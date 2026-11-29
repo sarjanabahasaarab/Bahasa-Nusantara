@@ -32,6 +32,7 @@ typedef struct nusantara_os_scheduler {
  uint64_t total_ticks;
  uint64_t context_switches;
  uint64_t total_preemptions;
+ uint64_t aging_interval_ticks;
 } nusantara_os_scheduler_t;
 void nusantara_os_scheduler_init(nusantara_os_scheduler_t *);
 nusantara_os_scheduler_status_t nusantara_os_scheduler_add(nusantara_os_scheduler_t *,uintptr_t,void *,uint32_t,uint64_t *);
