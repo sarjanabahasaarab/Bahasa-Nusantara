@@ -33,9 +33,15 @@ int main(void){
  w64(fdt+p,UINT64_C(0x40000000));w32(fdt+p+8,0x20000);p+=12;
  w32(fdt+p,2);p+=4;w32(fdt+p,2);p+=4;w32(fdt+p,9);
  memset(fdt+240,0,16);memcpy(fdt+256,strings,sizeof(strings));
- assert(nusantara_arm64_fdt_pmm_bootstrap(fdt,sizeof(fdt),&pmm,
-   bitmap,sizeof(bitmap),ri,4,si,8,ro,4,&rn,so,12,&sn,extra,1)
-   ==NUSANTARA_ARM64_FDT_PMM_OK);
+ {
+  nusantara_arm64_fdt_pmm_status_t status=nusantara_arm64_fdt_pmm_bootstrap(
+   fdt,sizeof(fdt),&pmm,bitmap,sizeof(bitmap),ri,4,si,8,ro,4,&rn,
+   so,12,&sn,extra,1);
+  if(status!=NUSANTARA_ARM64_FDT_PMM_OK) {
+   fprintf(stderr,"Phase151 bootstrap status=%d rn=%zu sn=%zu\\n",(int)status,rn,sn);
+   return 1;
+  }
+ }
  assert(rn==1u && ro[0].base==UINT64_C(0x40000000));
  assert(sn==1u); /* Adjacent reserved extents are coalesced. */
  assert(nusantara_os_pmm_total_frames(&pmm)==16384u);
