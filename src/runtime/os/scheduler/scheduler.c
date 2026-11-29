@@ -82,8 +82,8 @@ nusantara_os_scheduler_status_t nusantara_os_scheduler_tick(nusantara_os_schedul
  for(i=0;i<NUSANTARA_OS_SCHEDULER_MAX_TASKS;++i) {
   const nusantara_os_task_t *candidate=&s->tasks[i];
   if(candidate->state==NUSANTARA_OS_TASK_READY&&
-     (!has_higher_ready||candidate->effective_priority>highest_ready)) {
-   highest_ready=candidate->effective_priority;has_higher_ready=1;
+     (!has_higher_ready||scheduling_priority(s,candidate)>highest_ready)) {
+   highest_ready=scheduling_priority(s,candidate);has_higher_ready=1;
   }
  }
  if(has_higher_ready&&highest_ready>(uint64_t)s->tasks[s->current].effective_priority) {
