@@ -69,8 +69,17 @@ int nusantara_arm64_address_space_manager_init(
 nusantara_arm64_address_space_status_t nusantara_arm64_address_space_set_kernel_root(
     nusantara_arm64_address_space_manager_t *manager, uint64_t kernel_root_physical)
 {
+    int found_kernel_space = 0;
+    size_t i;
     if (manager == 0 || !valid_page_address(kernel_root_physical))
         return NUSANTARA_ARM64_AS_INVALID_ARGUMENT;
+    for (i = 0u; i < NUSANTARA_ARM64_ADDRESS_SPACE_MAX; ++i) {
+        const nusantara_arm64_address_space_t *space = manager->spaces[i];
+        if (space != 0 && space->initialized && space->kernel_space &&
+            space->root_physical == kernel_root_physical)
+            found_kernel_space = 1;
+    }
+    if (!found_kernel_space) return NUSANTARA_ARM64_AS_INVALID_ARGUMENT;
     if (manager->kernel_root_physical != 0u &&
         manager->kernel_root_physical != kernel_root_physical)
         return NUSANTARA_ARM64_AS_INVALID_ARGUMENT;
@@ -112,6 +121,7 @@ nusantara_arm64_address_space_status_t nusantara_arm64_address_space_create(
     space->table_page_count = 1u;
     space->table_pages[0] = root_physical;
     space->mapping_count = 0u;
+    space->kernel_space = 0u;
     space->initialized = 0u;
     if (!nusantara_arm64_mmu_init(&space->mmu, root_alias, root_physical,
                                   resolve_or_allocate_table, space)) {
@@ -122,6 +132,22 @@ nusantara_arm64_address_space_status_t nusantara_arm64_address_space_create(
     space->initialized = 1u;
     manager->spaces[slot] = space;
     ++manager->count;
+    return NUSANTARA_ARM64_AS_OK;
+}
+
+nusantara_arm64_address_space_status_t nusantara_arm64_address_space_create_kernel(
+    nusantara_arm64_address_space_manager_t *manager,
+    nusantara_arm64_address_space_t *space, uint64_t id)
+{
+    size_t i;
+    nusantara_arm64_address_space_status_t status;
+    if (manager == 0 || space == 0) return NUSANTARA_ARM64_AS_INVALID_ARGUMENT;
+    for (i = 0u; i < NUSANTARA_ARM64_ADDRESS_SPACE_MAX; ++i)
+        if (manager->spaces[i] != 0 && manager->spaces[i]->kernel_space)
+            return NUSANTARA_ARM64_AS_INVALID_ARGUMENT;
+    status = nusantara_arm64_address_space_create(manager, space, id);
+    if (status != NUSANTARA_ARM64_AS_OK) return status;
+    space->kernel_space = 1u;
     return NUSANTARA_ARM64_AS_OK;
 }
 
@@ -219,6 +245,7 @@ nusantara_arm64_address_space_status_t nusantara_arm64_address_space_destroy(
     size_t i, slot = NUSANTARA_ARM64_ADDRESS_SPACE_MAX;
     if (!registered_space(manager, space))
         return NUSANTARA_ARM64_AS_NOT_FOUND;
+    if (space->kernel_space) return NUSANTARA_ARM64_AS_INVALID_ARGUMENT;
     if (manager->active == space) return NUSANTARA_ARM64_AS_ACTIVE;
     for (i = 0u; i < space->mapping_count; ++i)
         if (space->mappings[i].owns_frame)
@@ -233,6 +260,7 @@ nusantara_arm64_address_space_status_t nusantara_arm64_address_space_destroy(
         if (manager->count > 0u) --manager->count;
     }
     space->initialized = 0u;
+    space->kernel_space = 0u;
     space->id = 0u;
     space->root_physical = 0u;
     space->table_page_count = 0u;

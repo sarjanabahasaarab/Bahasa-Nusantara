@@ -60,6 +60,7 @@ typedef struct nusantara_arm64_address_space {
     nusantara_arm64_user_mapping_t mappings[NUSANTARA_ARM64_ADDRESS_SPACE_MAX_MAPPINGS];
     size_t mapping_count;
     uint8_t initialized;
+    uint8_t kernel_space;
 } nusantara_arm64_address_space_t;
 
 typedef struct nusantara_arm64_address_space_manager {
@@ -77,6 +78,9 @@ nusantara_arm64_address_space_status_t nusantara_arm64_address_space_set_kernel_
 int nusantara_arm64_address_space_manager_init(
     nusantara_arm64_address_space_manager_t *manager,
     const nusantara_arm64_address_space_ops_t *ops, void *context);
+nusantara_arm64_address_space_status_t nusantara_arm64_address_space_create_kernel(
+    nusantara_arm64_address_space_manager_t *manager,
+    nusantara_arm64_address_space_t *space, uint64_t id);
 nusantara_arm64_address_space_status_t nusantara_arm64_address_space_create(
     nusantara_arm64_address_space_manager_t *manager,
     nusantara_arm64_address_space_t *space, uint64_t id);

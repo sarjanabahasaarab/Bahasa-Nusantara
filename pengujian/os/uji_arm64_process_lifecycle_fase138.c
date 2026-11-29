@@ -47,11 +47,19 @@ int main(void) {
         allocate_page,resolve_page,release_page,install_root
     };
     nusantara_arm64_process_scheduler_t process_scheduler={0};
+    nusantara_arm64_address_space_t kernel_space={0};
     uint64_t previous_id=0u;
     unsigned i;
 
     nusantara_os_scheduler_init(&scheduler);
     assert(nusantara_arm64_address_space_manager_init(&spaces,&ops,NULL));
+    kernel_space.manager=&spaces;
+    kernel_space.id=UINT64_C(0x4b45524e454c);
+    kernel_space.root_physical=0x9000u;
+    kernel_space.initialized=1u;
+    kernel_space.kernel_space=1u;
+    spaces.spaces[0]=&kernel_space;
+    spaces.count=1u;
     assert(nusantara_arm64_process_scheduler_init(
         &process_scheduler,&scheduler,&spaces,0x9000u)==
         NUSANTARA_ARM64_PROCESS_SCHEDULER_OK);
@@ -71,9 +79,9 @@ int main(void) {
         process.address_space.initialized=1u;
         process.initial_frame=&frame;
         process.initialized=1u;
-        assert(spaces.count==0u);
-        spaces.spaces[0]=&process.address_space;
-        spaces.count=1u;
+        assert(spaces.count==1u && spaces.spaces[0]==&kernel_space);
+        spaces.spaces[1]=&process.address_space;
+        spaces.count=2u;
 
         assert(nusantara_os_scheduler_add(
             &scheduler,(uintptr_t)&frame,NULL,1u,&id)==NUSANTARA_OS_SCHEDULER_OK);
@@ -124,7 +132,8 @@ int main(void) {
         assert(!binding.attached && !binding.exited && binding.process==NULL);
         assert(task->architecture_context==NULL && task->saved_stack_pointer==0u);
         assert(process.initialized==0u && !process.address_space.initialized);
-        assert(spaces.count==0u && spaces.active==NULL);
+        assert(spaces.count==1u && spaces.spaces[0]==&kernel_space &&
+               spaces.active==NULL);
         assert(nusantara_os_scheduler_find(&scheduler,id)==NULL);
         assert(scheduler.count==0u);
     }

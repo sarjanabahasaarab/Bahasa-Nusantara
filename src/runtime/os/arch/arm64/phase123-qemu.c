@@ -181,7 +181,7 @@ void phase123_main(uintptr_t dtb) {
         uart_puts("NUSANTARA_PHASE123_FAIL_INIT\r\n");halt();
     }
     uart_puts("P123:MANAGER\\r\\n");
-    if(nusantara_arm64_address_space_create(&manager,&kernel_space,1u)!=
+    if(nusantara_arm64_address_space_create_kernel(&manager,&kernel_space,1u)!=
        NUSANTARA_ARM64_AS_OK||!map_kernel(&kernel_space)){
         uart_puts("NUSANTARA_PHASE123_FAIL_KERNEL\r\n");halt();
     }

@@ -18,6 +18,7 @@ int main(void){
  nusantara_arm64_process_scheduler_t ps={0};
  nusantara_arm64_process_task_t ba={0},bb={0};
  nusantara_arm64_process_bootstrap_t a={0},b={0};
+ nusantara_arm64_address_space_t kernel={0};
  _Alignas(16) nusantara_arm64_exception_frame_t fa,fb;
  nusantara_arm64_exception_frame_t *selected=0;
  nusantara_os_task_t *ta=0,*tb=0,*next=0;uint64_t ia=0,ib=0;size_t i;
@@ -27,12 +28,19 @@ int main(void){
  a.initial_frame=&fa;a.initialized=1;
  b.address_space.manager=&spaces;b.address_space.id=2;b.address_space.root_physical=0x2000;b.address_space.initialized=1;
  b.initial_frame=&fb;b.initialized=1;
- spaces.spaces[0]=&a.address_space;spaces.spaces[1]=&b.address_space;spaces.count=2;
+ spaces.spaces[0]=&a.address_space;spaces.spaces[1]=&b.address_space;
+ kernel.manager=&spaces;kernel.id=3;kernel.root_physical=0x3000;
+ kernel.initialized=1;kernel.kernel_space=1;
+ spaces.spaces[2]=&kernel;spaces.count=3;
  assert(nusantara_os_scheduler_add(&sched,(uintptr_t)&fa,0,1,&ia)==NUSANTARA_OS_SCHEDULER_OK);
  assert(nusantara_os_scheduler_add(&sched,(uintptr_t)&fb,0,1,&ib)==NUSANTARA_OS_SCHEDULER_OK);
  for(i=0;i<NUSANTARA_OS_SCHEDULER_MAX_TASKS;i++){if(sched.tasks[i].id==ia)ta=&sched.tasks[i];if(sched.tasks[i].id==ib)tb=&sched.tasks[i];}
  assert(ta&&tb);
  /* Designate the kernel root explicitly, then reject other managed roots. */
+ assert(nusantara_arm64_address_space_set_kernel_root(&spaces,0x1000)==
+        NUSANTARA_ARM64_AS_INVALID_ARGUMENT);
+ assert(nusantara_arm64_address_space_set_kernel_root(&spaces,0x4000)==
+        NUSANTARA_ARM64_AS_INVALID_ARGUMENT);
  assert(nusantara_arm64_process_scheduler_init(&ps,&sched,&spaces,0x3000)==
         NUSANTARA_ARM64_PROCESS_SCHEDULER_OK);
  assert(spaces.kernel_root_physical==0x3000u);
@@ -41,6 +49,8 @@ int main(void){
  assert(nusantara_arm64_address_space_deactivate(&spaces,0x3000)==
         NUSANTARA_ARM64_AS_OK);
  assert(active_root==0x3000u&&spaces.active==NULL);
+ assert(nusantara_arm64_address_space_destroy(&spaces,&kernel)==
+        NUSANTARA_ARM64_AS_INVALID_ARGUMENT);
  assert(nusantara_arm64_process_scheduler_attach(&ps,ta,&ba,&a)==NUSANTARA_ARM64_PROCESS_SCHEDULER_OK);
  assert(nusantara_arm64_process_scheduler_attach(&ps,tb,&bb,&b)==NUSANTARA_ARM64_PROCESS_SCHEDULER_OK);
  assert(nusantara_arm64_process_scheduler_start(&ps,&selected)==NUSANTARA_ARM64_PROCESS_SCHEDULER_OK);

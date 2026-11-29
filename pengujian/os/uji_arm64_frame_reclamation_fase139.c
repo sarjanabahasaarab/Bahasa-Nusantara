@@ -76,6 +76,7 @@ int main(void) {
     nusantara_os_scheduler_t scheduler;
     nusantara_arm64_address_space_manager_t spaces;
     nusantara_arm64_process_scheduler_t process_scheduler={0};
+    nusantara_arm64_address_space_t kernel_space={0};
     uint64_t last_task_id=0u;
     unsigned cycle;
 
@@ -83,6 +84,10 @@ int main(void) {
     allocation_count=release_count=0u;
     nusantara_os_scheduler_init(&scheduler);
     assert(nusantara_arm64_address_space_manager_init(&spaces,&ops,NULL));
+    kernel_space.manager=&spaces;kernel_space.id=1u;
+    kernel_space.root_physical=UINT64_C(0x900000);
+    kernel_space.initialized=1u;kernel_space.kernel_space=1u;
+    spaces.spaces[0]=&kernel_space;spaces.count=1u;
     assert(nusantara_arm64_process_scheduler_init(
         &process_scheduler,&scheduler,&spaces,UINT64_C(0x900000))==
         NUSANTARA_ARM64_PROCESS_SCHEDULER_OK);
@@ -97,7 +102,7 @@ int main(void) {
         uint64_t *owned_alias=NULL,*borrowed_alias=NULL;
         size_t i;
 
-        assert(spaces.count==0u&&spaces.active==NULL&&live_frames()==0u);
+        assert(spaces.count==1u&&spaces.spaces[0]==&kernel_space&&spaces.active==NULL&&live_frames()==0u);
         assert(nusantara_arm64_address_space_create(
             &spaces,&process.address_space,(uint64_t)cycle+1u)==NUSANTARA_ARM64_AS_OK);
         assert(frame_allocate(NULL,&owned_frame,&owned_alias)&&owned_alias!=NULL);
@@ -144,7 +149,7 @@ int main(void) {
 
         assert(nusantara_arm64_process_scheduler_reap(&process_scheduler,task_id)==
             NUSANTARA_ARM64_PROCESS_SCHEDULER_OK);
-        assert(spaces.count==0u&&spaces.active==NULL);
+        assert(spaces.count==1u&&spaces.spaces[0]==&kernel_space&&spaces.active==NULL);
         assert(scheduler.count==0u);
         assert(nusantara_os_scheduler_find(&scheduler,task_id)==NULL);
         /* Owned user frame and all page-table frames are gone; borrowed frame remains. */
