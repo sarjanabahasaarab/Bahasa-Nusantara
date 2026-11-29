@@ -34,6 +34,9 @@ nusantara_arm64_process_scheduler_status_t nusantara_arm64_process_scheduler_ini
  if(!s||!sched||!spaces||!spaces->ops.install_root||!kernel_root||
     (kernel_root&(NUSANTARA_ARM64_PAGE_SIZE-1u)))
   return NUSANTARA_ARM64_PROCESS_SCHEDULER_INVALID_ARGUMENT;
+ if(nusantara_arm64_address_space_set_kernel_root(spaces,kernel_root)!=
+    NUSANTARA_ARM64_AS_OK)
+  return NUSANTARA_ARM64_PROCESS_SCHEDULER_INVALID_ARGUMENT;
  s->scheduler=sched;s->address_spaces=spaces;s->kernel_root_physical=kernel_root;
  s->initialized=1u;return NUSANTARA_ARM64_PROCESS_SCHEDULER_OK;
 }

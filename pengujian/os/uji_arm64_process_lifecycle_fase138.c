@@ -67,7 +67,7 @@ int main(void) {
 
         process.address_space.manager=&spaces;
         process.address_space.id=(uint64_t)i+1u;
-        process.address_space.root_physical=0x1000u+((uint64_t)i*0x1000u);
+        process.address_space.root_physical=0x100000u+((uint64_t)i*0x1000u);
         process.address_space.initialized=1u;
         process.initial_frame=&frame;
         process.initialized=1u;
