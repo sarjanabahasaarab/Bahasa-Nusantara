@@ -1,0 +1,32 @@
+name: ARM64 production bootstrap reclamation — Phase 140
+on:
+  pull_request:
+    paths:
+      - 'src/runtime/os/arch/arm64/process-bootstrap.*'
+      - 'src/runtime/os/arch/arm64/process-scheduler.*'
+      - 'src/runtime/os/arch/arm64/address-space.*'
+      - 'src/runtime/os/arch/arm64/mmu.*'
+      - 'src/runtime/os/scheduler/scheduler.*'
+      - 'pengujian/os/uji_arm64_bootstrap_reclamation_fase140.c'
+      - '.github/workflows/arm64-bootstrap-reclamation-phase140.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  production-bootstrap-reclamation:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compile production process bootstrap and scheduler with strict C11
+        run: |
+          cc -std=c11 -O2 -Wall -Wextra -Werror -pedantic \
+            -Isrc/runtime/os/arch/arm64 -Isrc/runtime/os/scheduler \
+            src/runtime/os/scheduler/scheduler.c \
+            src/runtime/os/arch/arm64/mmu.c \
+            src/runtime/os/arch/arm64/address-space.c \
+            src/runtime/os/arch/arm64/process-bootstrap.c \
+            src/runtime/os/arch/arm64/process-scheduler.c \
+            pengujian/os/uji_arm64_bootstrap_reclamation_fase140.c \
+            -o /tmp/nusantara-phase140-bootstrap-reclamation
+      - name: Run production bootstrap destruction and frame accounting
+        run: /tmp/nusantara-phase140-bootstrap-reclamation
