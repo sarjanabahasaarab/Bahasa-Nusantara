@@ -21,6 +21,8 @@ int main(void) {
  low_task=nusantara_os_scheduler_find(&s,low);
  assert(low_task&&low_task->ready_wait_ticks==3u);
  assert(low_task->ready_wait_events==0u&&low_task->max_ready_wait_ticks==0u);
+ /* Disable effective aging during this counter-only saturation assertion. */
+ assert(nusantara_os_scheduler_set_aging_interval(&s,UINT64_MAX)==NUSANTARA_OS_SCHEDULER_OK);
  /* Saturation must hold while the task remains READY. */
  s.tasks[(size_t)(low_task-s.tasks)].ready_wait_ticks=UINT64_MAX;
  assert(nusantara_os_scheduler_tick(&s,&next)==NUSANTARA_OS_SCHEDULER_OK);
