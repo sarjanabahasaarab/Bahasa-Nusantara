@@ -1,0 +1,53 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+#include <assert.h>
+#include <stdint.h>
+#include <stdio.h>
+#include <string.h>
+#include "fdt-memory.h"
+
+static void w32(uint8_t *p, uint32_t v) {
+    p[0]=(uint8_t)(v>>24); p[1]=(uint8_t)(v>>16);
+    p[2]=(uint8_t)(v>>8); p[3]=(uint8_t)v;
+}
+static void w64(uint8_t *p, uint64_t v) {
+    w32(p,(uint32_t)(v>>32)); w32(p+4,(uint32_t)v);
+}
+int main(void) {
+    uint8_t b[256] = {0};
+    const char strings[] = "#address-cells\0#size-cells\0device_type\0reg\0";
+    /* FDT header; structure starts at 56, strings follow structure at 188. */
+    uint32_t s=56, p=s;
+    nusantara_os_memory_extent_t ram[2], reserved[2];
+    nusantara_arm64_fdt_memory_result_t result={0};
+    w32(b,0xd00dfeed); w32(b+4,sizeof(b)); w32(b+8,s);
+    w32(b+12,188); w32(b+16,240); w32(b+20,17); w32(b+24,16);
+    w32(b+32,sizeof(strings)); w32(b+36,132);
+    /* root */
+    w32(b+p,1); p+=4; b[p++]=0; p=(p+3u)&~3u;
+    w32(b+p,3); w32(b+p+4,4); w32(b+p+8,0); p+=12; /* #address-cells=2 */
+    w32(b+p,3); w32(b+p+4,4); w32(b+p+8,15); p+=12; /* #size-cells=1 */
+    /* memory@40000000 */
+    w32(b+p,1); p+=4; memcpy(b+p,"memory@40000000",16); p+=16;
+    w32(b+p,3); w32(b+p+4,7); w32(b+p+8,28); p+=12; /* device_type */
+    memcpy(b+p,"memory",7); p+=8;
+    w32(b+p,3); w32(b+p+4,20); w32(b+p+8,34); p+=12; /* reg */
+    w64(b+p,0x40000000); w32(b+p+8,0x04000000); p+=12;
+    w32(b+p,2); p+=4;
+    /* reserved-memory uses same cell widths; one child region */
+    w32(b+p,1); p+=4; memcpy(b+p,"reserved-memory",16); p+=16;
+    w32(b+p,1); p+=4; memcpy(b+p,"kernel@40000000",16); p+=16;
+    w32(b+p,3); w32(b+p+4,20); w32(b+p+8,34); p+=12;
+    w64(b+p,0x40000000); w32(b+p+8,0x20000); p+=12;
+    w32(b+p,2); p+=4; w32(b+p,2); p+=4; w32(b+p,9); p+=4;
+    /* reserve map terminator */
+    memset(b+240,0,16);
+    memcpy(b+188,strings,sizeof(strings));
+    w32(b+4,p+16);
+    assert(nusantara_arm64_fdt_extract_memory(b,sizeof(b),ram,2,reserved,2,&result));
+    assert(result.memory_count==1 && result.reserved_count==1);
+    assert(ram[0].base==0x40000000 && ram[0].length==0x04000000);
+    assert(reserved[0].base==0x40000000 && reserved[0].length==0x20000);
+    assert(!nusantara_arm64_fdt_extract_memory(b,64,ram,2,reserved,2,&result));
+    puts("Phase 148: ARM64 FDT memory/reserved-memory extraction: PASS");
+    return 0;
+}
