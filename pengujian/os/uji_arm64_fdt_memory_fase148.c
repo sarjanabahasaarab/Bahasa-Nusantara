@@ -42,7 +42,7 @@ int main(void) {
     /* reserve map terminator */
     memset(b+240,0,16);
     memcpy(b+256,strings,sizeof(strings));
-    w32(b+4,p+16);
+    w32(b+4,sizeof(b));
     assert(nusantara_arm64_fdt_extract_memory(b,sizeof(b),ram,2,reserved,2,&result));
     assert(result.memory_count==1 && result.reserved_count==1);
     assert(ram[0].base==0x40000000 && ram[0].length==0x04000000);
