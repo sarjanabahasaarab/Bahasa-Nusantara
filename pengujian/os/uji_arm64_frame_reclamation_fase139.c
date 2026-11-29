@@ -93,7 +93,7 @@ int main(void) {
         _Alignas(16) nusantara_arm64_exception_frame_t frame;
         nusantara_arm64_exception_frame_t *selected=NULL;
         nusantara_os_task_t *task=NULL;
-        uint64_t task_id=0u,owned_frame=0u,borrowed_frame=0u;
+        uint64_t task_id=0u,owned_frame=0u,borrowed_frame=0u;\n        uint64_t *owned_alias=NULL,*borrowed_alias=NULL;
         size_t i;
 
         assert(spaces.count==0u&&spaces.active==NULL&&live_frames()==0u);
