@@ -32,11 +32,15 @@ int main(void){
  assert(nusantara_os_scheduler_add(&sched,(uintptr_t)&fb,0,1,&ib)==NUSANTARA_OS_SCHEDULER_OK);
  for(i=0;i<NUSANTARA_OS_SCHEDULER_MAX_TASKS;i++){if(sched.tasks[i].id==ia)ta=&sched.tasks[i];if(sched.tasks[i].id==ib)tb=&sched.tasks[i];}
  assert(ta&&tb);
- /* A managed user root must never be accepted as the kernel fallback root. */
- assert(nusantara_arm64_process_scheduler_init(&ps,&sched,&spaces,0x1000)==
-        NUSANTARA_ARM64_PROCESS_SCHEDULER_INVALID_ARGUMENT);
- assert(ps.initialized==0u);
- assert(nusantara_arm64_process_scheduler_init(&ps,&sched,&spaces,0x3000)==NUSANTARA_ARM64_PROCESS_SCHEDULER_OK);
+ /* Designate the kernel root explicitly, then reject other managed roots. */
+ assert(nusantara_arm64_process_scheduler_init(&ps,&sched,&spaces,0x3000)==
+        NUSANTARA_ARM64_PROCESS_SCHEDULER_OK);
+ assert(spaces.kernel_root_physical==0x3000u);
+ assert(nusantara_arm64_address_space_deactivate(&spaces,0x1000)==
+        NUSANTARA_ARM64_AS_INVALID_ARGUMENT);
+ assert(nusantara_arm64_address_space_deactivate(&spaces,0x3000)==
+        NUSANTARA_ARM64_AS_OK);
+ assert(active_root==0x3000u&&spaces.active==NULL);
  assert(nusantara_arm64_process_scheduler_attach(&ps,ta,&ba,&a)==NUSANTARA_ARM64_PROCESS_SCHEDULER_OK);
  assert(nusantara_arm64_process_scheduler_attach(&ps,tb,&bb,&b)==NUSANTARA_ARM64_PROCESS_SCHEDULER_OK);
  assert(nusantara_arm64_process_scheduler_start(&ps,&selected)==NUSANTARA_ARM64_PROCESS_SCHEDULER_OK);
