@@ -180,8 +180,22 @@ nusantara_arm64_address_space_status_t nusantara_arm64_address_space_switch(
 nusantara_arm64_address_space_status_t nusantara_arm64_address_space_deactivate(
     nusantara_arm64_address_space_manager_t *manager, uint64_t kernel_root_physical)
 {
+    size_t i;
     if (manager == 0 || !valid_page_address(kernel_root_physical))
         return NUSANTARA_ARM64_AS_INVALID_ARGUMENT;
+
+    /*
+     * Deactivation is the boundary before a process address space may be
+     * destroyed. Never accept another manager-owned user root as the
+     * destination: doing so would clear the active bookkeeping while TTBR0
+     * still references reclaimable user page tables.
+     */
+    for (i = 0u; i < NUSANTARA_ARM64_ADDRESS_SPACE_MAX; ++i) {
+        const nusantara_arm64_address_space_t *space = manager->spaces[i];
+        if (space != 0 && space->initialized &&
+            space->root_physical == kernel_root_physical)
+            return NUSANTARA_ARM64_AS_INVALID_ARGUMENT;
+    }
     if (!manager->ops.install_root(manager->ops_context, kernel_root_physical))
         return NUSANTARA_ARM64_AS_MMU_FAILURE;
     manager->active = 0;
