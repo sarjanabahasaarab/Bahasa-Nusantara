@@ -67,8 +67,12 @@ typedef struct nusantara_arm64_address_space_manager {
     void *ops_context;
     nusantara_arm64_address_space_t *spaces[NUSANTARA_ARM64_ADDRESS_SPACE_MAX];
     size_t count;
+    uint64_t kernel_root_physical;
     nusantara_arm64_address_space_t *active;
 } nusantara_arm64_address_space_manager_t;
+
+nusantara_arm64_address_space_status_t nusantara_arm64_address_space_set_kernel_root(
+    nusantara_arm64_address_space_manager_t *manager, uint64_t kernel_root_physical);
 
 int nusantara_arm64_address_space_manager_init(
     nusantara_arm64_address_space_manager_t *manager,
