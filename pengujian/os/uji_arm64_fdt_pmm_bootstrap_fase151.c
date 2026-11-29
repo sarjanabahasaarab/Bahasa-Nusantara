@@ -4,6 +4,8 @@
 #include <stdio.h>
 #include <string.h>
 #include "fdt-pmm-bootstrap.h"
+#include "fdt-header.h"
+#include "fdt-memory.h"
 static void w32(uint8_t *p,uint32_t v){p[0]=(uint8_t)(v>>24);p[1]=(uint8_t)(v>>16);p[2]=(uint8_t)(v>>8);p[3]=(uint8_t)v;}
 static void w64(uint8_t *p,uint64_t v){w32(p,(uint32_t)(v>>32));w32(p+4,(uint32_t)v);}
 int main(void){
@@ -33,6 +35,14 @@ int main(void){
  w64(fdt+p,UINT64_C(0x40000000));w32(fdt+p+8,0x20000);p+=12;
  w32(fdt+p,2);p+=4;w32(fdt+p,2);p+=4;w32(fdt+p,9);
  memset(fdt+240,0,16);memcpy(fdt+256,strings,sizeof(strings));
+ {
+  uint32_t total=0u;
+  nusantara_arm64_fdt_memory_result_t er={0u,0u};
+  int ex;
+  fprintf(stderr,"header=%d ",(int)nusantara_arm64_fdt_validate_header(fdt,sizeof(fdt),&total));
+  ex=nusantara_arm64_fdt_extract_memory(fdt,sizeof(fdt),ri,4,si,8,&er);
+  fprintf(stderr,"extract=%d total=%u mem=%zu res=%zu\\n",ex,total,er.memory_count,er.reserved_count);
+ }
  {
   nusantara_arm64_fdt_pmm_status_t status=nusantara_arm64_fdt_pmm_bootstrap(
    fdt,sizeof(fdt),&pmm,bitmap,sizeof(bitmap),ri,4,si,8,ro,4,&rn,
