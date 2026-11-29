@@ -93,22 +93,16 @@ int main(void) {
         _Alignas(16) nusantara_arm64_exception_frame_t frame;
         nusantara_arm64_exception_frame_t *selected=NULL;
         nusantara_os_task_t *task=NULL;
-        uint64_t task_id=0u,owned_frame=0u,borrowed_frame=0u;\n        uint64_t *owned_alias=NULL,*borrowed_alias=NULL;
+        uint64_t task_id=0u,owned_frame=0u,borrowed_frame=0u;
+        uint64_t *owned_alias=NULL,*borrowed_alias=NULL;
         size_t i;
 
         assert(spaces.count==0u&&spaces.active==NULL&&live_frames()==0u);
         assert(nusantara_arm64_address_space_create(
             &spaces,&process.address_space,(uint64_t)cycle+1u)==NUSANTARA_ARM64_AS_OK);
-        assert(frame_allocate(NULL,&owned_frame,(uint64_t **)&selected));
-        selected=NULL;
-        {
-            uint64_t *alias=NULL;
-            assert(frame_resolve(NULL,owned_frame,&alias)&&alias!=NULL);
-        }
-        {
-            uint64_t *alias=NULL;
-            assert(frame_allocate(NULL,&borrowed_frame,&alias)&&alias!=NULL);
-        }
+        assert(frame_allocate(NULL,&owned_frame,&owned_alias)&&owned_alias!=NULL);
+        assert(frame_resolve(NULL,owned_frame,&owned_alias)&&owned_alias!=NULL);
+        assert(frame_allocate(NULL,&borrowed_frame,&borrowed_alias)&&borrowed_alias!=NULL);
         assert(nusantara_arm64_address_space_map_user(
             &spaces,&process.address_space,UINT64_C(0x400000),owned_frame,
             NUSANTARA_ARM64_PAGE_USER_RW,0,1)==NUSANTARA_ARM64_AS_OK);
@@ -155,8 +149,8 @@ int main(void) {
         assert(nusantara_os_scheduler_find(&scheduler,task_id)==NULL);
         /* Owned user frame and all page-table frames are gone; borrowed frame remains. */
         assert(live_frames()==1u);
-        assert(frame_resolve(NULL,borrowed_frame,(uint64_t **)&selected));
-        assert(!frame_resolve(NULL,owned_frame,(uint64_t **)&selected));
+        assert(frame_resolve(NULL,borrowed_frame,&borrowed_alias));
+        assert(!frame_resolve(NULL,owned_frame,&owned_alias));
         frame_release(NULL,borrowed_frame);
         assert(live_frames()==0u);
         assert(allocation_count==release_count);
@@ -164,7 +158,8 @@ int main(void) {
 
     assert(allocation_count==release_count);
     assert(live_frames()==0u);
-    printf("Phase 139: %u process lifecycles reclaimed %llu/%llu frames; borrowed frames preserved: PASS\n",
+    printf("Phase 139: %u process lifecycles reclaimed %llu/%llu frames; borrowed frames preserved: PASS
+",
         LIFETIMES,(unsigned long long)release_count,(unsigned long long)allocation_count);
     return 0;
 }
