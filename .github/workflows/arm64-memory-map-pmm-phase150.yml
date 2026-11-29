@@ -1,0 +1,30 @@
+name: ARM64 normalized memory map to PMM — Phase 150
+on:
+  pull_request:
+    paths:
+      - 'src/runtime/os/arch/arm64/boot-memory.*'
+      - 'src/runtime/os/arch/arm64/memory-map.*'
+      - 'src/runtime/os/arch/arm64/fdt-header.*'
+      - 'src/runtime/os/memory/physical-frame-allocator.*'
+      - 'pengujian/os/uji_arm64_memory_map_pmm_fase150.c'
+      - '.github/workflows/arm64-memory-map-pmm-phase150.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  normalized-map-pmm:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compile with strict C11
+        run: |
+          cc -std=c11 -O2 -Wall -Wextra -Werror -pedantic \
+            -Isrc/runtime/os/arch/arm64 -Isrc/runtime/os/memory \
+            src/runtime/os/memory/physical-frame-allocator.c \
+            src/runtime/os/arch/arm64/boot-memory.c \
+            src/runtime/os/arch/arm64/fdt-header.c \
+            src/runtime/os/arch/arm64/memory-map.c \
+            pengujian/os/uji_arm64_memory_map_pmm_fase150.c \
+            -o /tmp/nusantara-phase150-memory-map-pmm
+      - name: Run normalized memory map PMM handoff tests
+        run: /tmp/nusantara-phase150-memory-map-pmm
