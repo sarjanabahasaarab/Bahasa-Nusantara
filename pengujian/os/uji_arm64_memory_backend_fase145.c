@@ -38,7 +38,7 @@ int main(void)
     };
     nusantara_os_vmm_ops_t ops;
     nusantara_os_vmm_t vmm = {0};
-    uint64_t root, data, physical, flags;
+    uint64_t root, data, physical;
     uint32_t mapped_flags;
 
     memset(frames, 0, sizeof(frames));
