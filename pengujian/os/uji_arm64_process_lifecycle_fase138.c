@@ -6,7 +6,7 @@
 
 static int fail_destroy;
 static unsigned destroy_calls;
-static nusantara_arm64_address_space_status_t
+nusantara_arm64_address_space_status_t
 nusantara_arm64_process_bootstrap_destroy(
     nusantara_arm64_address_space_manager_t *manager,
     nusantara_arm64_process_bootstrap_t *process) {
