@@ -211,7 +211,7 @@ void phase125_main(uintptr_t dtb) {
        !nusantara_arm64_address_space_manager_init(&manager,&page_ops,0)){
         uart_puts("NUSANTARA_PHASE125_FAIL_INIT\r\n");halt();
     }
-    if(nusantara_arm64_address_space_create(&manager,&kernel_space,1u)!=
+    if(nusantara_arm64_address_space_create_kernel(&manager,&kernel_space,1u)!=
        NUSANTARA_ARM64_AS_OK||!map_kernel(&kernel_space)){
         uart_puts("NUSANTARA_PHASE125_FAIL_KERNEL\r\n");halt();
     }
