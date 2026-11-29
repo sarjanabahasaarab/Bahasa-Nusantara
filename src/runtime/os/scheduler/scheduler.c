@@ -26,6 +26,8 @@ void nusantara_os_scheduler_init(nusantara_os_scheduler_t *s) {
   s->tasks[i].base_priority=0u;s->tasks[i].effective_priority=0u;
   s->tasks[i].cpu_ticks=0u;s->tasks[i].dispatches=0u;s->tasks[i].preemptions=0u;
   s->tasks[i].ready_wait_ticks=0u;s->tasks[i].max_ready_wait_ticks=0u;s->tasks[i].ready_wait_events=0u;
+  s->tasks[i].ready_since_tick=0u;s->tasks[i].last_dispatch_latency_ticks=0u;
+  s->tasks[i].max_dispatch_latency_ticks=0u;s->tasks[i].dispatch_deadline_ticks=0u;s->tasks[i].deadline_misses=0u;
  }
  s->count=0u;s->current=0u;s->next_id=1u;s->has_current=0u;
  s->total_ticks=0u;s->context_switches=0u;s->total_preemptions=0u;s->aging_interval_ticks=NUSANTARA_OS_SCHEDULER_DEFAULT_AGING_INTERVAL;
@@ -40,9 +42,17 @@ nusantara_os_scheduler_status_t nusantara_os_scheduler_add(nusantara_os_schedule
   s->tasks[i].base_priority=0u;s->tasks[i].effective_priority=0u;
   s->tasks[i].cpu_ticks=0u;s->tasks[i].dispatches=0u;s->tasks[i].preemptions=0u;
   s->tasks[i].ready_wait_ticks=0u;s->tasks[i].max_ready_wait_ticks=0u;s->tasks[i].ready_wait_events=0u;
+  s->tasks[i].ready_since_tick=s->total_ticks;s->tasks[i].last_dispatch_latency_ticks=0u;
+  s->tasks[i].max_dispatch_latency_ticks=0u;s->tasks[i].dispatch_deadline_ticks=0u;s->tasks[i].deadline_misses=0u;
   ++s->count;*id=n;return NUSANTARA_OS_SCHEDULER_OK;
  }
  return NUSANTARA_OS_SCHEDULER_FULL;
+}
+static void record_dispatch_latency(nusantara_os_scheduler_t *s,nusantara_os_task_t *t) {
+ uint64_t latency=s->total_ticks>=t->ready_since_tick?s->total_ticks-t->ready_since_tick:0u;
+ t->last_dispatch_latency_ticks=latency;
+ if(latency>t->max_dispatch_latency_ticks)t->max_dispatch_latency_ticks=latency;
+ if(t->dispatch_deadline_ticks!=0u&&latency>t->dispatch_deadline_ticks)count_up(&t->deadline_misses);
 }
 static nusantara_os_task_t *choose_next(nusantara_os_scheduler_t *s) {
  size_t off,start=s->has_current?(s->current+1u)%NUSANTARA_OS_SCHEDULER_MAX_TASKS:0u;
@@ -57,11 +67,14 @@ static nusantara_os_task_t *choose_next(nusantara_os_scheduler_t *s) {
  }
  if(!best)return NULL;
  if(s->has_current&&s->current<NUSANTARA_OS_SCHEDULER_MAX_TASKS&&s->current!=best_i){
-  if(s->tasks[s->current].state==NUSANTARA_OS_TASK_RUNNING)
+  if(s->tasks[s->current].state==NUSANTARA_OS_TASK_RUNNING){
    s->tasks[s->current].state=NUSANTARA_OS_TASK_READY;
+   s->tasks[s->current].ready_since_tick=s->total_ticks;
+  }
   count_up(&s->context_switches);
  }
  s->current=best_i;s->has_current=1u;best->state=NUSANTARA_OS_TASK_RUNNING;best->remaining=best->quantum;
+ record_dispatch_latency(s,best);
  if(best->ready_wait_ticks>0u) {
   if(best->ready_wait_ticks>best->max_ready_wait_ticks)best->max_ready_wait_ticks=best->ready_wait_ticks;
   count_up(&best->ready_wait_events);best->ready_wait_ticks=0u;
@@ -80,7 +93,6 @@ nusantara_os_scheduler_status_t nusantara_os_scheduler_tick(nusantara_os_schedul
   if(s->tasks[i].state==NUSANTARA_OS_TASK_READY)count_up(&s->tasks[i].ready_wait_ticks);
  if(!s->has_current||s->current>=NUSANTARA_OS_SCHEDULER_MAX_TASKS||s->tasks[s->current].state!=NUSANTARA_OS_TASK_RUNNING)return nusantara_os_scheduler_schedule(s,next);
  count_up(&s->tasks[s->current].cpu_ticks);
- /* A newly runnable task with strictly higher effective priority preempts immediately. */
  for(i=0;i<NUSANTARA_OS_SCHEDULER_MAX_TASKS;++i) {
   const nusantara_os_task_t *candidate=&s->tasks[i];
   if(candidate->state==NUSANTARA_OS_TASK_READY&&
@@ -106,7 +118,7 @@ nusantara_os_scheduler_status_t nusantara_os_scheduler_unblock(nusantara_os_sche
  nusantara_os_task_t*t;if(!s)return NUSANTARA_OS_SCHEDULER_INVALID_ARGUMENT;t=find_mut(s,id);
  if(!t)return NUSANTARA_OS_SCHEDULER_NOT_FOUND;
  if(t->state!=NUSANTARA_OS_TASK_BLOCKED)return NUSANTARA_OS_SCHEDULER_INVALID_STATE;
- t->state=NUSANTARA_OS_TASK_READY;t->remaining=t->quantum;return NUSANTARA_OS_SCHEDULER_OK;
+ t->state=NUSANTARA_OS_TASK_READY;t->remaining=t->quantum;t->ready_since_tick=s->total_ticks;t->ready_wait_ticks=0u;return NUSANTARA_OS_SCHEDULER_OK;
 }
 nusantara_os_scheduler_status_t nusantara_os_scheduler_terminate(nusantara_os_scheduler_t *s,uint64_t id) {
  nusantara_os_task_t*t;if(!s)return NUSANTARA_OS_SCHEDULER_INVALID_ARGUMENT;t=find_mut(s,id);
@@ -129,8 +141,12 @@ nusantara_os_scheduler_status_t nusantara_os_scheduler_reset_effective_prioritie
  for(i=0;i<NUSANTARA_OS_SCHEDULER_MAX_TASKS;++i)if(s->tasks[i].state!=NUSANTARA_OS_TASK_UNUSED)s->tasks[i].effective_priority=s->tasks[i].base_priority;
  return NUSANTARA_OS_SCHEDULER_OK;
 }
-
 nusantara_os_scheduler_status_t nusantara_os_scheduler_set_aging_interval(nusantara_os_scheduler_t *s,uint64_t ticks) {
  if(!s||ticks==0u)return NUSANTARA_OS_SCHEDULER_INVALID_ARGUMENT;
  s->aging_interval_ticks=ticks;return NUSANTARA_OS_SCHEDULER_OK;
+}
+nusantara_os_scheduler_status_t nusantara_os_scheduler_set_dispatch_deadline(nusantara_os_scheduler_t *s,uint64_t id,uint64_t ticks) {
+ nusantara_os_task_t *t;if(!s||id==0u)return NUSANTARA_OS_SCHEDULER_INVALID_ARGUMENT;
+ t=find_mut(s,id);if(!t)return NUSANTARA_OS_SCHEDULER_NOT_FOUND;
+ t->dispatch_deadline_ticks=ticks;return NUSANTARA_OS_SCHEDULER_OK;
 }

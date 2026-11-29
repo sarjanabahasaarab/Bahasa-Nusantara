@@ -23,6 +23,11 @@ typedef struct nusantara_os_task {
  uint64_t ready_wait_ticks;
  uint64_t max_ready_wait_ticks;
  uint64_t ready_wait_events;
+ uint64_t ready_since_tick;
+ uint64_t last_dispatch_latency_ticks;
+ uint64_t max_dispatch_latency_ticks;
+ uint64_t dispatch_deadline_ticks;
+ uint64_t deadline_misses;
 } nusantara_os_task_t;
 typedef struct nusantara_os_scheduler {
  nusantara_os_task_t tasks[NUSANTARA_OS_SCHEDULER_MAX_TASKS];
@@ -46,5 +51,7 @@ nusantara_os_scheduler_status_t nusantara_os_scheduler_set_priority(nusantara_os
 nusantara_os_scheduler_status_t nusantara_os_scheduler_set_effective_priority(nusantara_os_scheduler_t *,uint64_t,uint32_t);
 nusantara_os_scheduler_status_t nusantara_os_scheduler_reset_effective_priorities(nusantara_os_scheduler_t *);
 nusantara_os_scheduler_status_t nusantara_os_scheduler_set_aging_interval(nusantara_os_scheduler_t *,uint64_t);
+/* Zero disables the READY-to-dispatch deadline for the selected task. */
+nusantara_os_scheduler_status_t nusantara_os_scheduler_set_dispatch_deadline(nusantara_os_scheduler_t *,uint64_t,uint64_t);
 const nusantara_os_task_t *nusantara_os_scheduler_find(const nusantara_os_scheduler_t *,uint64_t);
 #endif
