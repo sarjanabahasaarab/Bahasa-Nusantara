@@ -78,6 +78,7 @@ int main(void)
     nusantara_arm64_process_scheduler_t process_scheduler = {0};
     nusantara_arm64_process_task_t binding_a = {0}, binding_b = {0};
     nusantara_arm64_process_bootstrap_t process_a = {0}, process_b = {0};
+    nusantara_arm64_address_space_t kernel_space = {0};
     nusantara_arm64_process_syscall_adapter_t adapter = {0};
     nusantara_arm64_user_syscall_ops_t syscall_ops = {
         0, validate, write_user, 0, 0, 0, 0
@@ -106,9 +107,15 @@ int main(void)
     process_b.address_space.initialized = 1u;
     process_b.initial_frame = &frame_b;
     process_b.initialized = 1u;
+    kernel_space.manager = &spaces;
+    kernel_space.id = 3u;
+    kernel_space.root_physical = 0x3000u;
+    kernel_space.initialized = 1u;
+    kernel_space.kernel_space = 1u;
     spaces.spaces[0] = &process_a.address_space;
     spaces.spaces[1] = &process_b.address_space;
-    spaces.count = 2u;
+    spaces.spaces[2] = &kernel_space;
+    spaces.count = 3u;
 
     assert(nusantara_os_scheduler_add(
         &task_scheduler, (uintptr_t)&frame_a, 0, 1u, &id_a) ==
