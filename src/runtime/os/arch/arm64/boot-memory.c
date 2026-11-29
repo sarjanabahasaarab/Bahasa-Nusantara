@@ -68,3 +68,49 @@ nusantara_arm64_boot_memory_status_t nusantara_arm64_boot_memory_init(
 
     return NUSANTARA_ARM64_BOOT_MEMORY_OK;
 }
+
+/* Phase 150: hand normalized Phase 149 ranges to PMM. Validate all
+ * reservations before PMM initialization to avoid partial mutation on input
+ * errors. The PMM itself validates RAM ordering, overlap, and page alignment.
+ */
+nusantara_arm64_boot_memory_status_t nusantara_arm64_boot_memory_init_from_map(
+    nusantara_os_physical_frame_allocator_t *allocator,
+    const nusantara_os_memory_extent_t *ram_extents,
+    size_t ram_extent_count,
+    uint8_t *state_map,
+    size_t state_map_bytes,
+    const nusantara_os_memory_extent_t *reserved_extents,
+    size_t reserved_extent_count)
+{
+    size_t i;
+    nusantara_os_pmm_status_t status;
+
+    if (allocator == 0 || ram_extents == 0 || ram_extent_count == 0u ||
+        state_map == 0 ||
+        (reserved_extent_count != 0u && reserved_extents == 0))
+        return NUSANTARA_ARM64_BOOT_MEMORY_INVALID_ARGUMENT;
+
+    for (i = 0u; i < reserved_extent_count; ++i) {
+        if ((reserved_extents[i].base & (NUSANTARA_OS_PAGE_SIZE - 1u)) != 0u ||
+            (reserved_extents[i].length & (NUSANTARA_OS_PAGE_SIZE - 1u)) != 0u ||
+            !range_inside_one_extent(ram_extents, ram_extent_count,
+                                     reserved_extents[i].base,
+                                     reserved_extents[i].length))
+            return NUSANTARA_ARM64_BOOT_MEMORY_INVALID_RANGE;
+    }
+
+    status = nusantara_os_pmm_init(allocator, ram_extents, ram_extent_count,
+                                   state_map, state_map_bytes);
+    if (status != NUSANTARA_OS_PMM_OK)
+        return NUSANTARA_ARM64_BOOT_MEMORY_PMM_ERROR;
+
+    for (i = 0u; i < reserved_extent_count; ++i) {
+        status = nusantara_os_pmm_reserve(allocator, reserved_extents[i].base,
+                                          reserved_extents[i].length);
+        if (status != NUSANTARA_OS_PMM_OK) {
+            allocator->initialized = 0u;
+            return NUSANTARA_ARM64_BOOT_MEMORY_PMM_ERROR;
+        }
+    }
+    return NUSANTARA_ARM64_BOOT_MEMORY_OK;
+}

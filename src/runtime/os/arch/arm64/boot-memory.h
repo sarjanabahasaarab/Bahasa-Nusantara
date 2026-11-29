@@ -32,4 +32,11 @@ nusantara_arm64_boot_memory_status_t nusantara_arm64_boot_memory_init(
     const nusantara_arm64_boot_reservation_t *reservations,
     size_t reservation_count);
 
+/* Phase 150: consume normalized RAM and reservation extents directly. */
+nusantara_arm64_boot_memory_status_t nusantara_arm64_boot_memory_init_from_map(
+    nusantara_os_physical_frame_allocator_t *allocator,
+    const nusantara_os_memory_extent_t *ram_extents, size_t ram_extent_count,
+    uint8_t *state_map, size_t state_map_bytes,
+    const nusantara_os_memory_extent_t *reserved_extents, size_t reserved_extent_count);
+
 #endif
