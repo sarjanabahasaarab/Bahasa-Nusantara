@@ -103,7 +103,7 @@ int main(void) {
 
         assert(spaces.count==1u&&spaces.spaces[0]==&kernel_space&&spaces.active==NULL&&live_frames()==0u);
         assert(nusantara_arm64_address_space_create(
-            &spaces,&process.address_space,(uint64_t)cycle+1u)==NUSANTARA_ARM64_AS_OK);
+            &spaces,&process.address_space,(uint64_t)cycle+2u)==NUSANTARA_ARM64_AS_OK);
         assert(frame_allocate(NULL,&owned_frame,&owned_alias)&&owned_alias!=NULL);
         assert(frame_resolve(NULL,owned_frame,&owned_alias)&&owned_alias!=NULL);
         assert(frame_allocate(NULL,&borrowed_frame,&borrowed_alias)&&borrowed_alias!=NULL);
