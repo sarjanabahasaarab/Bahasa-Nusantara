@@ -31,9 +31,16 @@ static nusantara_arm64_process_scheduler_status_t activate(
 nusantara_arm64_process_scheduler_status_t nusantara_arm64_process_scheduler_init(
  nusantara_arm64_process_scheduler_t *s,nusantara_os_scheduler_t *sched,
  nusantara_arm64_address_space_manager_t *spaces,uint64_t kernel_root){
+ size_t i;
  if(!s||!sched||!spaces||!spaces->ops.install_root||!kernel_root||
     (kernel_root&(NUSANTARA_ARM64_PAGE_SIZE-1u)))
   return NUSANTARA_ARM64_PROCESS_SCHEDULER_INVALID_ARGUMENT;
+ /* Never designate a manager-owned user root as the kernel root. */
+ for(i=0u;i<NUSANTARA_ARM64_ADDRESS_SPACE_MAX;i++){
+  const nusantara_arm64_address_space_t *space=spaces->spaces[i];
+  if(space&&space->initialized&&space->root_physical==kernel_root)
+   return NUSANTARA_ARM64_PROCESS_SCHEDULER_INVALID_ARGUMENT;
+ }
  s->scheduler=sched;s->address_spaces=spaces;s->kernel_root_physical=kernel_root;
  s->initialized=1u;return NUSANTARA_ARM64_PROCESS_SCHEDULER_OK;
 }
