@@ -29,7 +29,7 @@ nusantara_arm64_fdt_status_t nusantara_arm64_fdt_validate_header(
     const uint8_t *p = (const uint8_t *)blob;
     uint32_t total, structure_offset, strings_offset, reserve_offset;
     uint32_t strings_size, structure_size, version, last_compatible;
-    uint32_t cursor;
+    uint32_t cursor, reserve_length;
 
     if (blob == 0 || total_size == 0)
         return NUSANTARA_ARM64_FDT_INVALID_ARGUMENT;
@@ -79,6 +79,13 @@ nusantara_arm64_fdt_status_t nusantara_arm64_fdt_validate_header(
         if (address == 0u && size == 0u)
             break;
     }
+
+    reserve_length = cursor - reserve_offset;
+    if (spans_overlap(reserve_offset, reserve_length,
+                      structure_offset, structure_size) ||
+        spans_overlap(reserve_offset, reserve_length,
+                      strings_offset, strings_size))
+        return NUSANTARA_ARM64_FDT_INVALID_LAYOUT;
 
     *total_size = total;
     return NUSANTARA_ARM64_FDT_OK;
