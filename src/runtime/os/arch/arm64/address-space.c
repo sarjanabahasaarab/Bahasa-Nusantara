@@ -121,6 +121,7 @@ nusantara_arm64_address_space_status_t nusantara_arm64_address_space_create(
     space->table_page_count = 1u;
     space->table_pages[0] = root_physical;
     space->mapping_count = 0u;
+    space->kernel_space = 0u;
     space->initialized = 0u;
     if (!nusantara_arm64_mmu_init(&space->mmu, root_alias, root_physical,
                                   resolve_or_allocate_table, space)) {
