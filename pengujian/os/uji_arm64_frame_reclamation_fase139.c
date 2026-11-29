@@ -158,8 +158,7 @@ int main(void) {
 
     assert(allocation_count==release_count);
     assert(live_frames()==0u);
-    printf("Phase 139: %u process lifecycles reclaimed %llu/%llu frames; borrowed frames preserved: PASS
-",
+    printf("Phase 139: %u process lifecycles reclaimed %llu/%llu frames; borrowed frames preserved: PASS\n",
         LIFETIMES,(unsigned long long)release_count,(unsigned long long)allocation_count);
     return 0;
 }
