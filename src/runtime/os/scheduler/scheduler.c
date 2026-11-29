@@ -3,7 +3,9 @@
 static void count_up(uint64_t *value) { if (*value != UINT64_MAX) ++*value; }
 static uint64_t scheduling_priority(const nusantara_os_scheduler_t *s,const nusantara_os_task_t *t) {
  uint64_t interval=s->aging_interval_ticks?s->aging_interval_ticks:NUSANTARA_OS_SCHEDULER_DEFAULT_AGING_INTERVAL;
- return (uint64_t)t->effective_priority+(t->ready_wait_ticks/interval);
+ uint64_t age=t->ready_wait_ticks/interval;
+ if(age>UINT64_MAX-(uint64_t)t->effective_priority)return UINT64_MAX;
+ return (uint64_t)t->effective_priority+age;
 }
 static nusantara_os_task_t *find_mut(nusantara_os_scheduler_t *s,uint64_t id) {
  size_t i;for(i=0;i<NUSANTARA_OS_SCHEDULER_MAX_TASKS;++i)
