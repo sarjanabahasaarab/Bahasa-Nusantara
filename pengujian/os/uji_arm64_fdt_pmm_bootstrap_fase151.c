@@ -37,7 +37,7 @@ int main(void){
    bitmap,sizeof(bitmap),ri,4,si,8,ro,4,&rn,so,12,&sn,extra,1)
    ==NUSANTARA_ARM64_FDT_PMM_OK);
  assert(rn==1u && ro[0].base==UINT64_C(0x40000000));
- assert(sn==2u);
+ assert(sn==1u); /* Adjacent reserved extents are coalesced. */
  assert(nusantara_os_pmm_total_frames(&pmm)==16384u);
  assert(nusantara_os_pmm_free_frames(&pmm)==16336u);
  assert(nusantara_os_pmm_free(&pmm,UINT64_C(0x40000000))==NUSANTARA_OS_PMM_RESERVED_FRAME);
