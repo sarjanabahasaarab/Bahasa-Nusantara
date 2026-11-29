@@ -1,19 +1,17 @@
-# Phase 142 — Kernel Root Identity Validation
+# Phase 142 — Designated Kernel Translation Root
 
-## Perubahan
-Process scheduler kini memeriksa daftar address space yang dikelola manager ketika diinisialisasi. Jika `kernel_root_physical` sama dengan root milik address space pengguna yang terdaftar dan terinisialisasi, inisialisasi ditolak dengan `NUSANTARA_ARM64_PROCESS_SCHEDULER_INVALID_ARGUMENT`.
+## Temuan regresi Phase 141
+Kernel address space QEMU juga terdaftar di address-space manager. Phase 141 menolak semua root terdaftar sebagai tujuan deactivation, sehingga secara tidak sengaja menolak root kernel yang sah. Ini memutus proses ketika harus meninggalkan EL0 dan beralih ke idle/kernel context. Pengujian lifecycle juga memakai rentang alamat sintetis yang akhirnya bertabrakan dengan root kernel 0x9000.
 
-## Alasan
-Phase 141 mencegah fungsi deactivation memasang root user yang dikelola manager sebagai root kernel. Phase 142 menutup kesalahan konfigurasi lebih awal: scheduler tidak boleh menerima root tersebut sebagai fallback kernel, karena exit proses terakhir bergantung pada root ini untuk meninggalkan address space proses sebelum reclamation.
+## Perbaikan
+- Manager menyimpan `kernel_root_physical` yang ditetapkan eksplisit.
+- Process scheduler mendaftarkan root kernel melalui `nusantara_arm64_address_space_set_kernel_root`.
+- Jika root kernel sudah ditetapkan, deactivation hanya menerima root yang persis sama.
+- Jika belum ditetapkan, deactivation tetap menolak root yang dimiliki address space terdaftar.
+- Pengujian lifecycle memakai rentang root sintetis yang tidak tumpang tindih dengan root kernel.
 
-## Pengujian
-Kontrak Phase 120 diperluas:
-- Root user yang terdaftar ditolak sebagai root kernel.
-- Objek scheduler tetap tidak terinisialisasi setelah penolakan.
-- Root kernel eksternal yang valid tetap diterima.
-- Siklus dua proses, pergantian address space, yield, exit, dan reap tetap diuji oleh kontrak yang sama.
-
-Workflow khusus Phase 120 otomatis dijalankan ulang untuk perubahan ini.
+## Validasi
+Kontrak Phase 120 menguji root kernel terdaftar, penolakan root user lain, dan deactivation ke root kernel. Regresi Phase 123/124 dan lifecycle Phase 138 dijalankan kembali pada PR ini.
 
 ## Batasan
-Validasi memastikan root kernel bukan root user yang saat itu terdaftar. Ia belum membuktikan bahwa root eksternal tersebut benar-benar root kernel yang dipasang firmware/bootloader; sumber kebenaran konfigurasi boot dan SMP/TLB shootdown masih pekerjaan lanjutan.
+Root kernel masih ditetapkan oleh pemanggil process scheduler; belum diverifikasi terhadap sumber boot/firmware yang tepercaya. SMP/TLB shootdown lintas CPU tetap di luar cakupan.
