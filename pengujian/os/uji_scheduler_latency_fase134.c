@@ -9,19 +9,20 @@ static void test_dispatch_latency_and_deadline_boundary(void) {
  nusantara_os_task_t *next=NULL;
  const nusantara_os_task_t *low;
  uint64_t high_id=0u,low_id=0u;
+ unsigned i;
  nusantara_os_scheduler_init(&s);
- assert(nusantara_os_scheduler_set_aging_interval(&s,UINT64_MAX)==NUSANTARA_OS_SCHEDULER_OK);
+ assert(nusantara_os_scheduler_set_aging_interval(&s,1u)==NUSANTARA_OS_SCHEDULER_OK);
  assert(nusantara_os_scheduler_add(&s,0x1000u,NULL,2u,&high_id)==NUSANTARA_OS_SCHEDULER_OK);
  assert(nusantara_os_scheduler_add(&s,0x2000u,NULL,2u,&low_id)==NUSANTARA_OS_SCHEDULER_OK);
  assert(nusantara_os_scheduler_set_priority(&s,high_id,10u)==NUSANTARA_OS_SCHEDULER_OK);
  assert(nusantara_os_scheduler_set_priority(&s,low_id,1u)==NUSANTARA_OS_SCHEDULER_OK);
- assert(nusantara_os_scheduler_set_dispatch_deadline(&s,low_id,2u)==NUSANTARA_OS_SCHEDULER_OK);
+ assert(nusantara_os_scheduler_set_dispatch_deadline(&s,low_id,10u)==NUSANTARA_OS_SCHEDULER_OK);
  assert(nusantara_os_scheduler_schedule(&s,&next)==NUSANTARA_OS_SCHEDULER_OK&&next->id==high_id);
- assert(nusantara_os_scheduler_tick(&s,&next)==NUSANTARA_OS_SCHEDULER_OK&&next->id==high_id);
+ for(i=0u;i<9u;++i)assert(nusantara_os_scheduler_tick(&s,&next)==NUSANTARA_OS_SCHEDULER_OK&&next->id==high_id);
  assert(nusantara_os_scheduler_tick(&s,&next)==NUSANTARA_OS_SCHEDULER_OK&&next->id==low_id);
  low=nusantara_os_scheduler_find(&s,low_id);
- assert(low&&low->last_dispatch_latency_ticks==2u);
- assert(low->max_dispatch_latency_ticks==2u&&low->deadline_misses==0u);
+ assert(low&&low->last_dispatch_latency_ticks==10u);
+ assert(low->max_dispatch_latency_ticks==10u&&low->deadline_misses==0u);
 }
 
 static void test_unblock_starts_a_new_deadline_window(void) {
@@ -29,8 +30,9 @@ static void test_unblock_starts_a_new_deadline_window(void) {
  nusantara_os_task_t *next=NULL;
  const nusantara_os_task_t *low;
  uint64_t high_id=0u,low_id=0u;
+ unsigned i;
  nusantara_os_scheduler_init(&s);
- assert(nusantara_os_scheduler_set_aging_interval(&s,UINT64_MAX)==NUSANTARA_OS_SCHEDULER_OK);
+ assert(nusantara_os_scheduler_set_aging_interval(&s,1u)==NUSANTARA_OS_SCHEDULER_OK);
  assert(nusantara_os_scheduler_add(&s,0x3000u,NULL,2u,&high_id)==NUSANTARA_OS_SCHEDULER_OK);
  assert(nusantara_os_scheduler_add(&s,0x4000u,NULL,2u,&low_id)==NUSANTARA_OS_SCHEDULER_OK);
  assert(nusantara_os_scheduler_set_priority(&s,high_id,10u)==NUSANTARA_OS_SCHEDULER_OK);
@@ -40,11 +42,11 @@ static void test_unblock_starts_a_new_deadline_window(void) {
  assert(nusantara_os_scheduler_tick(&s,&next)==NUSANTARA_OS_SCHEDULER_OK&&next->id==high_id);
  assert(nusantara_os_scheduler_set_dispatch_deadline(&s,low_id,1u)==NUSANTARA_OS_SCHEDULER_OK);
  assert(nusantara_os_scheduler_unblock(&s,low_id)==NUSANTARA_OS_SCHEDULER_OK);
- assert(nusantara_os_scheduler_tick(&s,&next)==NUSANTARA_OS_SCHEDULER_OK&&next->id==high_id);
+ for(i=0u;i<9u;++i)assert(nusantara_os_scheduler_tick(&s,&next)==NUSANTARA_OS_SCHEDULER_OK&&next->id==high_id);
  assert(nusantara_os_scheduler_tick(&s,&next)==NUSANTARA_OS_SCHEDULER_OK&&next->id==low_id);
  low=nusantara_os_scheduler_find(&s,low_id);
- assert(low&&low->last_dispatch_latency_ticks==2u);
- assert(low->max_dispatch_latency_ticks==2u&&low->deadline_misses==1u);
+ assert(low&&low->last_dispatch_latency_ticks==10u);
+ assert(low->max_dispatch_latency_ticks==10u&&low->deadline_misses==1u);
 }
 
 static void test_deadline_configuration_validation(void) {
