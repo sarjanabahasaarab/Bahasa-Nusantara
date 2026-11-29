@@ -4,7 +4,7 @@
 #include <stddef.h>
 #include <stdint.h>
 #define NUSANTARA_OS_SCHEDULER_MAX_TASKS 64u
-#define NUSANTARA_OS_SCHEDULER_DEFAULT_QUANTUM 5u
+#define NUSANTARA_OS_SCHEDULER_DEFAULT_QUANTUM 5u\n#define NUSANTARA_OS_SCHEDULER_DEFAULT_AGING_INTERVAL 10u
 typedef enum nusantara_os_task_state { NUSANTARA_OS_TASK_UNUSED=0, NUSANTARA_OS_TASK_READY, NUSANTARA_OS_TASK_RUNNING, NUSANTARA_OS_TASK_BLOCKED, NUSANTARA_OS_TASK_TERMINATED } nusantara_os_task_state_t;
 typedef enum nusantara_os_scheduler_status { NUSANTARA_OS_SCHEDULER_OK=0, NUSANTARA_OS_SCHEDULER_INVALID_ARGUMENT, NUSANTARA_OS_SCHEDULER_FULL, NUSANTARA_OS_SCHEDULER_NOT_FOUND, NUSANTARA_OS_SCHEDULER_INVALID_STATE, NUSANTARA_OS_SCHEDULER_NO_RUNNABLE_TASK } nusantara_os_scheduler_status_t;
 typedef struct nusantara_os_task {
@@ -42,6 +42,6 @@ nusantara_os_scheduler_status_t nusantara_os_scheduler_unblock(nusantara_os_sche
 nusantara_os_scheduler_status_t nusantara_os_scheduler_terminate(nusantara_os_scheduler_t *,uint64_t);
 nusantara_os_scheduler_status_t nusantara_os_scheduler_set_priority(nusantara_os_scheduler_t *,uint64_t,uint32_t);
 nusantara_os_scheduler_status_t nusantara_os_scheduler_set_effective_priority(nusantara_os_scheduler_t *,uint64_t,uint32_t);
-nusantara_os_scheduler_status_t nusantara_os_scheduler_reset_effective_priorities(nusantara_os_scheduler_t *);
+nusantara_os_scheduler_status_t nusantara_os_scheduler_reset_effective_priorities(nusantara_os_scheduler_t *);\nnusantara_os_scheduler_status_t nusantara_os_scheduler_set_aging_interval(nusantara_os_scheduler_t *,uint64_t);
 const nusantara_os_task_t *nusantara_os_scheduler_find(const nusantara_os_scheduler_t *,uint64_t);
 #endif
