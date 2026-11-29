@@ -123,5 +123,7 @@ nusantara_arm64_process_scheduler_status_t nusantara_arm64_process_scheduler_rea
  if(nusantara_arm64_process_bootstrap_destroy(s->address_spaces,b->process)!=NUSANTARA_ARM64_AS_OK)
   return NUSANTARA_ARM64_PROCESS_SCHEDULER_ADDRESS_SPACE_FAILURE;
  b->process=0;b->attached=0;b->exited=0;t->architecture_context=0;t->saved_stack_pointer=0;
+ if(nusantara_os_scheduler_release_terminated(s->scheduler,id)!=NUSANTARA_OS_SCHEDULER_OK)
+  return NUSANTARA_ARM64_PROCESS_SCHEDULER_INVALID_STATE;
  return NUSANTARA_ARM64_PROCESS_SCHEDULER_OK;
 }

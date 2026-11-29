@@ -126,6 +126,16 @@ nusantara_os_scheduler_status_t nusantara_os_scheduler_terminate(nusantara_os_sc
  if(t->state==NUSANTARA_OS_TASK_TERMINATED)return NUSANTARA_OS_SCHEDULER_INVALID_STATE;
  t->state=NUSANTARA_OS_TASK_TERMINATED;if(s->count>0u)--s->count;return NUSANTARA_OS_SCHEDULER_OK;
 }
+nusantara_os_scheduler_status_t nusantara_os_scheduler_release_terminated(nusantara_os_scheduler_t *s,uint64_t id) {
+ nusantara_os_task_t *t;
+ if(!s||id==0u)return NUSANTARA_OS_SCHEDULER_INVALID_ARGUMENT;
+ t=find_mut(s,id);
+ if(!t)return NUSANTARA_OS_SCHEDULER_NOT_FOUND;
+ if(t->state!=NUSANTARA_OS_TASK_TERMINATED)return NUSANTARA_OS_SCHEDULER_INVALID_STATE;
+ /* Termination already removed this task from the active count. Keep IDs monotonic. */
+ *t=(nusantara_os_task_t){0};
+ return NUSANTARA_OS_SCHEDULER_OK;
+}
 nusantara_os_scheduler_status_t nusantara_os_scheduler_set_priority(nusantara_os_scheduler_t *s,uint64_t id,uint32_t p) {
  nusantara_os_task_t*t;if(!s||!id)return NUSANTARA_OS_SCHEDULER_INVALID_ARGUMENT;t=find_mut(s,id);
  if(!t)return NUSANTARA_OS_SCHEDULER_NOT_FOUND;

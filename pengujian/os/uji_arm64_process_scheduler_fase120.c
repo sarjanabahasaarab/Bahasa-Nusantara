@@ -52,5 +52,15 @@ int main(void){
  assert(selected==&fb&&active_root==0x2000);
  assert(nusantara_arm64_process_scheduler_exit(&ps,&fb,7,&selected)==NUSANTARA_ARM64_PROCESS_SCHEDULER_OK);
  assert(selected==&fa&&active_root==0x1000&&bb.exited&&bb.exit_status==7);
+ /* Reaping is legal only after switching away from the exited address space. */
+ assert(nusantara_arm64_process_scheduler_reap(&ps,ib)==NUSANTARA_ARM64_PROCESS_SCHEDULER_OK);
+ assert(nusantara_os_scheduler_find(&sched,ib)==NULL);
+ assert(sched.count==1u);
+ {
+  uint64_t recycled_id=0u;
+  assert(nusantara_os_scheduler_add(&sched,(uintptr_t)0x3000u,0,1u,&recycled_id)==NUSANTARA_OS_SCHEDULER_OK);
+  assert(recycled_id>ib&&sched.count==2u);
+  assert(nusantara_os_scheduler_find(&sched,recycled_id)!=NULL);
+ }
  puts("Phase 120 ARM64 process scheduler contract: PASS");return 0;
 }

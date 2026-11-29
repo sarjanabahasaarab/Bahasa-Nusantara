@@ -47,6 +47,8 @@ nusantara_os_scheduler_status_t nusantara_os_scheduler_tick(nusantara_os_schedul
 nusantara_os_scheduler_status_t nusantara_os_scheduler_block(nusantara_os_scheduler_t *,uint64_t);
 nusantara_os_scheduler_status_t nusantara_os_scheduler_unblock(nusantara_os_scheduler_t *,uint64_t);
 nusantara_os_scheduler_status_t nusantara_os_scheduler_terminate(nusantara_os_scheduler_t *,uint64_t);
+/* Release a TERMINATED task slot after its external resources have been reaped. */
+nusantara_os_scheduler_status_t nusantara_os_scheduler_release_terminated(nusantara_os_scheduler_t *,uint64_t);
 nusantara_os_scheduler_status_t nusantara_os_scheduler_set_priority(nusantara_os_scheduler_t *,uint64_t,uint32_t);
 nusantara_os_scheduler_status_t nusantara_os_scheduler_set_effective_priority(nusantara_os_scheduler_t *,uint64_t,uint32_t);
 nusantara_os_scheduler_status_t nusantara_os_scheduler_reset_effective_priorities(nusantara_os_scheduler_t *);
