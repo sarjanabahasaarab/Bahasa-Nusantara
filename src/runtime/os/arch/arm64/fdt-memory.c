@@ -96,8 +96,7 @@ int nusantara_arm64_fdt_extract_memory(
                 stack[depth].address_cells = stack[depth-1u].address_cells;
                 stack[depth].size_cells = stack[depth-1u].size_cells;
                 stack[depth].under_reserved =
-                    stack[depth-1u].is_reserved_root ||
-                    stack[depth-1u].under_reserved;
+                    stack[depth-1u].is_reserved_root;
             }
             stack[depth].is_reserved_root =
                 (depth == 1u && strcmp(stack[depth].name, "reserved-memory") == 0);
@@ -131,7 +130,8 @@ int nusantara_arm64_fdt_extract_memory(
             uint32_t len, nameoff, padded;
             const uint8_t *name;
             node_state_t *node;
-            if (depth == 0u || pos > structure_off + structure_len - 8u)
+            if (depth == 0u || pos > structure_off + structure_len ||
+                structure_off + structure_len - pos < 8u)
                 return 0;
             len = be32(blob + pos); nameoff = be32(blob + pos + 4u);
             pos += 8u;
