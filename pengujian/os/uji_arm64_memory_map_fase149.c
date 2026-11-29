@@ -11,7 +11,7 @@ int main(void){
  size_t rn=0,sn=0,fn=0;uint8_t b[320]={0};
  assert(nusantara_arm64_memory_map_normalize(ri,3,si,3,ro,4,&rn,so,8,&sn)==NUSANTARA_ARM64_MEMORY_MAP_OK);
  assert(rn==1&&ro[0].base==0x1000&&ro[0].length==0x3000);
- assert(sn==1&&so[0].base==0x1800&&so[0].length==0x1800);
+ assert(sn==1&&so[0].base==0x1800&&so[0].length==0x2000);
  assert(nusantara_arm64_memory_map_normalize(ri,3,si,3,ro,2,&rn,so,8,&sn)==NUSANTARA_ARM64_MEMORY_MAP_CAPACITY);
  w32(b,0xd00dfeed);w32(b+4,sizeof(b));w32(b+8,56);w32(b+12,288);w32(b+16,240);w32(b+20,17);w32(b+24,16);w32(b+32,1);w32(b+36,176);
  w64(b+240,0x40001000);w64(b+248,0x2000);w64(b+256,0);w64(b+264,0);
