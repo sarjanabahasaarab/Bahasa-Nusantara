@@ -3,6 +3,7 @@
 #include <stdint.h>
 #include <stdio.h>
 #include "boot-memory.h"
+#include "memory-map.h"
 #define PAGE NUSANTARA_OS_PAGE_SIZE
 #define BASE UINT64_C(0x40000000)
 int main(void) {
