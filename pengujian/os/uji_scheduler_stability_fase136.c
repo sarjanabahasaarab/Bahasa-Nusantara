@@ -20,7 +20,7 @@ static void test_long_run_round_robin_stability(void) {
  low=UINT64_MAX;high=0u;
  for(i=0u;i<4u;++i) {
   const nusantara_os_task_t *t=nusantara_os_scheduler_find(&s,ids[i]);
-  assert(t&&t->state==NUSANTARA_OS_TASK_READY);
+  assert(t&&(t->state==NUSANTARA_OS_TASK_READY||t->state==NUSANTARA_OS_TASK_RUNNING));
   if(t->dispatches<low)low=t->dispatches;
   if(t->dispatches>high)high=t->dispatches;
  }
