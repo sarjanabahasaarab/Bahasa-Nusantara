@@ -1,0 +1,27 @@
+name: ARM64 boot memory reservations — Phase 146
+on:
+  pull_request:
+    paths:
+      - 'src/runtime/os/arch/arm64/boot-memory.*'
+      - 'src/runtime/os/memory/physical-frame-allocator.*'
+      - 'pengujian/os/uji_arm64_boot_memory_fase146.c'
+      - '.github/workflows/arm64-boot-memory-phase146.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  boot-memory-reservations:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compile ARM64 boot memory bootstrap with strict C11
+        run: |
+          cc -std=c11 -O2 -Wall -Wextra -Werror -pedantic \
+            -Isrc/runtime/os/arch/arm64 \
+            -Isrc/runtime/os/memory \
+            src/runtime/os/memory/physical-frame-allocator.c \
+            src/runtime/os/arch/arm64/boot-memory.c \
+            pengujian/os/uji_arm64_boot_memory_fase146.c \
+            -o /tmp/nusantara-phase146-boot-memory
+      - name: Verify reservations precede PMM allocation
+        run: /tmp/nusantara-phase146-boot-memory
