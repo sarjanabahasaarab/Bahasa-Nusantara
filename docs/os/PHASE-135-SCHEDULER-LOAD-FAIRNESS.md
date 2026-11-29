@@ -8,7 +8,7 @@ Memvalidasi perilaku scheduler pada kapasitas task maksimum dan memastikan task 
 - Menolak task ke-65 tanpa mengubah jumlah task.
 - Menjalankan 64 tick dengan quantum satu dan memverifikasi seluruh task mendapat dispatch setidaknya sekali.
 - Memastikan total dispatch, tick, dan context switch sesuai urutan yang diharapkan.
-- Memastikan slot task yang diterminasi dapat dipakai kembali tanpa menggunakan ulang ID task.
+- Memastikan task yang diterminasi tidak pernah dipilih lagi oleh scheduler dan jumlah task aktif berkurang.
 
 ## Batasan
 Ini adalah stress contract deterministik pada host C11, bukan benchmark performa perangkat keras. Belum mengukur waktu nyata, throughput nanodetik, kontensi multicore, atau worst-case execution time pada perangkat fisik.
