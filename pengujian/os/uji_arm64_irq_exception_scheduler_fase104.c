@@ -3,6 +3,8 @@
 #include <stdint.h>
 #include <stdio.h>
 #include "irq-scheduler.h"
+#include "exception-router.h"
+#include "user-syscall.h"
 
 typedef struct fake_hw {
     uint32_t iar;
@@ -33,12 +35,24 @@ static void previous_unhandled(void *p, uint32_t id) {
     fake_hw_t *h = (fake_hw_t *)p; (void)id; ++h->unhandled_count;
 }
 
-static nusantara_arm64_exception_frame_t *sentinel_handler(
-    void *context, nusantara_arm64_exception_frame_t *frame)
+typedef struct syscall_probe { unsigned yields; } syscall_probe_t;
+static int syscall_validate(void *context, uintptr_t address, size_t length)
 {
-    unsigned *calls = (unsigned *)context;
-    ++*calls;
-    return frame;
+    (void)context; (void)address; (void)length; return 1;
+}
+static int64_t syscall_write(void *context, uintptr_t address, size_t length)
+{
+    (void)context; (void)address; return (int64_t)length;
+}
+static int64_t syscall_exit(void *context, int status)
+{
+    (void)context; return status;
+}
+static int64_t syscall_yield(void *context)
+{
+    syscall_probe_t *probe = (syscall_probe_t *)context;
+    ++probe->yields;
+    return 17;
 }
 
 /* The host test validates the C contract, not the privileged ERET entry. */
@@ -64,9 +78,15 @@ int main(void)
     nusantara_os_scheduler_t scheduler;
     nusantara_arm64_irq_runtime_t runtime;
     nusantara_arm64_irq_scheduler_t integration;
+    nusantara_arm64_exception_router_t router;
+    syscall_probe_t syscall_probe = {0u};
+    const nusantara_arm64_user_syscall_ops_t syscall_ops = {
+        &syscall_probe, syscall_validate, syscall_write,
+        syscall_exit, syscall_yield, 0, 0
+    };
     nusantara_os_task_t *first = 0;
     uint64_t id_a = 0u, id_b = 0u;
-    unsigned sentinel_calls = 0u;
+
 
     frame_a->vector = 9u; /* IRQ from a lower-EL AArch64 task. */
     frame_b->vector = 9u;
@@ -88,15 +108,14 @@ int main(void)
     assert(nusantara_arm64_irq_runtime_init(&runtime, &timer, &cpu, &scheduler,
         30u, 10u, &hw, previous_selected, previous_unhandled) ==
         NUSANTARA_ARM64_IRQ_RUNTIME_OK);
-    assert(nusantara_arm64_exception_set_handler(
-        sentinel_handler, &sentinel_calls) == 1);
     assert(nusantara_arm64_irq_scheduler_prepare(&integration, &runtime, &scheduler) ==
         NUSANTARA_ARM64_IRQ_SCHEDULER_OK);
-    /* Preparation must leave the existing architectural dispatcher untouched. */
-    assert(nusantara_arm64_exception_dispatch(frame_a) == frame_a);
-    assert(sentinel_calls == 1u);
-    assert(nusantara_arm64_exception_set_handler(
-        nusantara_arm64_irq_scheduler_handle_exception, &integration) == 1);
+    assert(nusantara_arm64_user_syscall_prepare(&syscall_ops));
+    /* One router owns architectural dispatch for both IRQ and SVC. */
+    assert(nusantara_arm64_exception_router_init(
+        &router, nusantara_arm64_irq_scheduler_handle_exception, &integration,
+        nusantara_arm64_user_syscall_handle_exception,
+        nusantara_arm64_user_syscall_context()));
     timer.armed = 0u;
     assert(nusantara_arm64_irq_scheduler_start_first_task(&integration) ==
         NUSANTARA_ARM64_IRQ_SCHEDULER_TIMER_NOT_ARMED);
@@ -131,10 +150,17 @@ int main(void)
     assert(scheduler.tasks[0].state == NUSANTARA_OS_TASK_RUNNING);
     assert(hw.eoi == 30u && hw.eoi_count == 3u);
 
-    /* Non-IRQ exception vector is rejected by this IRQ-only dispatcher. */
+    /* SVC is routed to the prepared syscall service by the same dispatcher. */
+    frame_a->vector = 8u;
+    frame_a->esr_el1 = ((uint64_t)0x15u << 26);
+    frame_a->x[8] = NUSANTARA_ARM64_SYSCALL_YIELD;
+    assert(nusantara_arm64_exception_dispatch(frame_a) == frame_a);
+    assert(frame_a->x[0] == 17u && syscall_probe.yields == 1u);
+
+    /* Unsupported exception vectors remain rejected by the unified router. */
     frame_a->vector = 4u;
     assert(nusantara_arm64_exception_dispatch(frame_a) == 0);
 
-    puts("Phase 104 ARM64 IRQ-to-exception-frame scheduler: PASS");
+    puts("Phase 172 ARM64 unified IRQ scheduler + SVC router integration: PASS");
     return 0;
 }
