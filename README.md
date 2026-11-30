@@ -62,6 +62,7 @@ Kompatibilitas aplikasi Windows, Linux, Android, dan macOS merupakan sasaran ber
 - **Dokumen arah produk:** [Visi dan Arsitektur Induk](docs/os/00-visi-dan-arsitektur-induk.md), [Roadmap Phase 51–100](docs/os/ROADMAP-PHASE-51-100.md), [Strategi Percepatan Paralel — Phase 154](docs/os/STRATEGI-PERCEPATAN-PARALEL.md), [Rencana Audit Ulang Phase 1–50](docs/os/RENCANA-AUDIT-ULANG-PHASE-1-50.md), dan [Matriks Kompatibilitas](docs/os/MATRIKS-KOMPATIBILITAS.md).
 - **ARM64 Phase 173:** [Konteks layanan syscall independen](docs/os/arm64/PHASE-173-SYSCALL-SERVICE-CONTEXT.md).
 - **ARM64 Phase 174:** [Arsitektur state per-CPU](docs/os/arm64/PHASE-174-PERCPU-STATE-ARCHITECTURE.md) — rancangan sebelum implementasi SMP.
+- **ARM64 Phase 176:** [Dispatcher exception per-CPU](docs/os/arm64/PHASE-176-PERCPU-EXCEPTION-DISPATCH.md) — satu trampoline arsitektural memilih router berdasarkan state CPU aktif; mode legacy single-core tetap tersedia.
 - **ARM64 Phase 175:** [API state per-CPU](docs/os/arm64/PHASE-175-PERCPU-STATE-API.md) — lifecycle dan accessor CPU lokal.
 - **ARM64 Phase 172:** [Integrasi router IRQ scheduler dan syscall](docs/os/arm64/PHASE-172-UNIFIED-ROUTER-INTEGRATION.md).
 - **ARM64 Phase 171:** [API persiapan subsistem dispatcher exception](docs/os/arm64/PHASE-171-DISPATCHER-PREPARE-API.md).
