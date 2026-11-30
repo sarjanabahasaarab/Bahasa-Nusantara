@@ -14,6 +14,7 @@ static void w64(uint8_t *p, uint64_t v) {
 }
 int main(void) {
     uint8_t b[320] = {0};
+    uint8_t original[320];
     const char strings[] = "#address-cells\0#size-cells\0device_type\0reg\0";
     /* FDT header; structure starts at 56, strings follow reserve map at 256. */
     uint32_t s=56, p=s, device_type_length_field, device_type_data;
@@ -49,6 +50,7 @@ int main(void) {
     assert(ram[0].base==0x40000000 && ram[0].length==0x04000000);
     assert(reserved[0].base==0x40000000 && reserved[0].length==0x20000);
     /* Duplicate device_type on one node is malformed and ambiguous. */
+    memcpy(original, b, sizeof(b));
     {
         uint32_t insert_at = device_type_data + 8u;
         uint32_t old_end = p;
@@ -62,8 +64,9 @@ int main(void) {
         w32(b + 36u, p - s);
         assert(!nusantara_arm64_fdt_extract_memory(b,sizeof(b),ram,2,reserved,2,&result));
         assert(result.memory_count==0 && result.reserved_count==0);
-        memmove(b + insert_at, b + insert_at + 20u, p - insert_at - 20u);
-        p -= 20u;
+        /* Restore the complete known-good fixture, including all padding. */
+        memcpy(b, original, sizeof(b));
+        p = old_end;
         w32(b + 36u, p - s);
     }
     w32(b+device_type_length_field,8u);
