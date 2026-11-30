@@ -62,6 +62,11 @@ int nusantara_arm64_fdt_extract_memory(
     size_t memory_count = 0u, reserved_count = 0u;
     int ended = 0;
 
+    /* Failure must never leave counts from an earlier successful extraction. */
+    if (result != 0) {
+        result->memory_count = 0u;
+        result->reserved_count = 0u;
+    }
     if (input == 0 || result == 0 ||
         (memory_capacity != 0u && memory == 0) ||
         (reserved_capacity != 0u && reserved == 0) ||
