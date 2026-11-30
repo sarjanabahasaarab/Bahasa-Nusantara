@@ -21,7 +21,7 @@ int main(void) {
     nusantara_os_memory_extent_t ram[2], reserved[2];
     nusantara_arm64_fdt_memory_result_t result={0};
     w32(b,0xd00dfeed); w32(b+4,sizeof(b)); w32(b+8,s);
-    w32(b+12,256); w32(b+16,240); w32(b+20,17); w32(b+24,16);
+    w32(b+12,272); w32(b+16,256); w32(b+20,17); w32(b+24,16);
     w32(b+32,sizeof(strings)); w32(b+36,176);
     /* root */
     w32(b+p,1); p+=4; b[p++]=0; p=(p+3u)&~3u;
@@ -42,8 +42,8 @@ int main(void) {
     w32(b+p,2); p+=4; w32(b+p,2); p+=4; w32(b+p,2); p+=4; w32(b+p,9); p+=4;
     /* reserve map terminator */
     w32(b+36,p-s);
-    memset(b+240,0,16);
-    memcpy(b+256,strings,sizeof(strings));
+    memset(b+256,0,16);
+    memcpy(b+272,strings,sizeof(strings));
     w32(b+4,sizeof(b));
     {
         uint32_t total=0u;
