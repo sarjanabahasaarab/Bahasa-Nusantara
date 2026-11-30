@@ -62,17 +62,23 @@ int main(void)
     const nusantara_arm64_user_syscall_ops_t ops = {
         &state, validate, write_user, exit_user, yield_user, 0, 0
     };
+    nusantara_arm64_user_syscall_service_t service_a = {0};
+    test_state_t state_b = { 0x2000u, 0x80u, 0u, 0u, 0u };
+    const nusantara_arm64_user_syscall_ops_t ops_b = {
+        &state_b, validate, write_user, exit_user, yield_user, 0, 0
+    };
+    nusantara_arm64_user_syscall_service_t service_b = {0};
     assert(nusantara_arm64_exception_context_prepare(
         &frame, stack, sizeof(stack), 0x2000u, 0u, 0x3000u));
     assert(nusantara_arm64_exception_set_handler(sentinel_handler, 0) == 1);
-    assert(nusantara_arm64_user_syscall_prepare(&ops));
+    assert(nusantara_arm64_user_syscall_service_prepare(&service_a, &ops));
+    assert(nusantara_arm64_user_syscall_service_prepare(&service_b, &ops_b));
     make_svc(frame, NUSANTARA_ARM64_SYSCALL_WRITE);
     frame->x[0] = 0x1010u; frame->x[1] = 12u;
     assert(nusantara_arm64_exception_dispatch(frame) == frame);
     assert(sentinel_calls == 1u && frame->x[0] == 0x1010u);
     assert(nusantara_arm64_exception_set_handler(
-        nusantara_arm64_user_syscall_handle_exception,
-        nusantara_arm64_user_syscall_context()) == 1);
+        nusantara_arm64_user_syscall_service_handle, &service_a) == 1);
 
     make_svc(frame, NUSANTARA_ARM64_SYSCALL_WRITE);
     frame->x[0] = 0x1010u; frame->x[1] = 12u;
@@ -124,7 +130,14 @@ int main(void)
     assert((int64_t)frame->x[0] == NUSANTARA_ARM64_SYSCALL_ENOSYS);
 
     frame->vector = 5u;
-    assert(nusantara_arm64_user_syscall_handle_exception(&state, frame) == 0);
-    puts("Phase 106 ARM64 EL0 syscall dispatch contract: PASS");
+    assert(nusantara_arm64_user_syscall_service_handle(&service_a, frame) == 0);
+
+    /* A second service keeps its own callback context and counters. */
+    make_svc(frame, NUSANTARA_ARM64_SYSCALL_YIELD);
+    assert(nusantara_arm64_user_syscall_service_handle(&service_b, frame) == frame);
+    assert(frame->x[0] == 7u && state_b.yields == 1u);
+    assert(state.yields == 1u);
+    assert(!nusantara_arm64_user_syscall_service_prepare(&service_b, 0));
+    puts("Phase 173 ARM64 isolated syscall service contexts: PASS");
     return 0;
 }
