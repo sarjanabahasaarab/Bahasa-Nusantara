@@ -15,6 +15,7 @@ typedef struct node_state {
     uint32_t address_cells, size_cells;
     uint32_t reg_offset, reg_length;
     uint8_t has_reg, is_memory, is_reserved_root, under_reserved;
+    uint8_t has_address_cells, has_size_cells, has_device_type;
 } node_state_t;
 
 static uint32_t be32(const uint8_t *p) {
@@ -167,17 +168,22 @@ int nusantara_arm64_fdt_extract_memory(
             if (memchr(name, 0, strings_len - nameoff) == 0) return 0;
             node = &stack[depth - 1u];
             if (strcmp((const char *)name, "#address-cells") == 0) {
-                if (len != 4u) return 0;
+                if (len != 4u || node->has_address_cells) return 0;
+                node->has_address_cells = 1u;
                 node->address_cells = be32(blob + pos);
             } else if (strcmp((const char *)name, "#size-cells") == 0) {
-                if (len != 4u) return 0;
+                if (len != 4u || node->has_size_cells) return 0;
+                node->has_size_cells = 1u;
                 node->size_cells = be32(blob + pos);
             } else if (strcmp((const char *)name, "reg") == 0) {
+                if (node->has_reg) return 0;
                 node->has_reg = 1u;
                 node->reg_offset = pos;
                 node->reg_length = len;
-            } else if (strcmp((const char *)name, "device_type") == 0 &&
-                       len == 7u && memcmp(blob + pos, "memory", 7u) == 0) {
+            } else if (strcmp((const char *)name, "device_type") == 0) {
+                if (node->has_device_type || len != 7u ||
+                    memcmp(blob + pos, "memory", 7u) != 0) return 0;
+                node->has_device_type = 1u;
                 node->is_memory = 1u;
             }
             pos += padded;
