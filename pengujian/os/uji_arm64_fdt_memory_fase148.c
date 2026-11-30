@@ -55,6 +55,13 @@ int main(void) {
     w32(b+device_type_length_field,7u);
     b[device_type_data+7u]=0u;
     assert(nusantara_arm64_fdt_extract_memory(b,sizeof(b),ram,2,reserved,2,&result));
+    /* FDT_END is the final structure token; reject even a trailing FDT_NOP. */
+    w32(b+p,4u);
+    w32(b+36,(p+4u)-s);
+    assert(!nusantara_arm64_fdt_extract_memory(b,sizeof(b),ram,2,reserved,2,&result));
+    assert(result.memory_count==0 && result.reserved_count==0);
+    w32(b+36,p-s);
+    assert(nusantara_arm64_fdt_extract_memory(b,sizeof(b),ram,2,reserved,2,&result));
     /* A failed extraction must retract counts from the prior successful call. */
     assert(!nusantara_arm64_fdt_extract_memory(b,64,ram,2,reserved,2,&result));
     assert(result.memory_count==0 && result.reserved_count==0);
@@ -75,6 +82,6 @@ int main(void) {
     result.reserved_count=94u;
     assert(!nusantara_arm64_fdt_extract_memory(b,sizeof(b),ram,2,reserved,2,&result));
     assert(result.memory_count==0 && result.reserved_count==0);
-    puts("Phase 148/158: ARM64 FDT root-node validation: PASS");
+    puts("Phase 148/158/161: ARM64 FDT structure termination validation: PASS");
     return 0;
 }
