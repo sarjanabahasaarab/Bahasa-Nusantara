@@ -48,7 +48,9 @@ int main(void) {
     assert(result.memory_count==1 && result.reserved_count==1);
     assert(ram[0].base==0x40000000 && ram[0].length==0x04000000);
     assert(reserved[0].base==0x40000000 && reserved[0].length==0x20000);
+    /* A failed extraction must retract counts from the prior successful call. */
     assert(!nusantara_arm64_fdt_extract_memory(b,64,ram,2,reserved,2,&result));
-    puts("Phase 148: ARM64 FDT memory/reserved-memory extraction: PASS");
+    assert(result.memory_count==0 && result.reserved_count==0);
+    puts("Phase 148/156: ARM64 FDT memory extraction failure contract: PASS");
     return 0;
 }
