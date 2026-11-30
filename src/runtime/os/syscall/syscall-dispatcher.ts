@@ -10,6 +10,7 @@ import { SyscallNumber, SYSCALL_NAMES } from './syscall-numbers';
 import { SyscallTable } from './syscall-table';
 import { SyscallContext, SyscallError, SyscallTraceEvent } from './types';
 import { KernelABI } from '../abi/kernel-abi';
+import { UserlandABI } from '../abi/userland-abi';
 import { RegisterContext } from '../abi/types';
 import { UserPointerSecurity } from '../security/user-pointer';
 
@@ -51,17 +52,17 @@ export class SyscallDispatcher {
    * Hasil dikembalikan pada RAX (jika galat, nilai negatif -E).
    */
   public async dispatchFromRegisters(regs: RegisterContext, ctx: SyscallContext): Promise<bigint> {
-    const syscallNum = Number(regs.rax);
-    const args: bigint[] = [
-      regs.rdi,
-      regs.rsi,
-      regs.rdx,
-      regs.r10,
-      regs.r8,
-      regs.r9,
-    ];
-
-    const result = await this.dispatch(syscallNum, args, ctx);
+    let result: bigint;
+    try {
+      // Jangan mengonversi RAX ke Number sebelum rentangnya divalidasi:
+      // nilai bigint di luar integer aman dapat membulat ke nomor syscall lain.
+      const frame = UserlandABI.decodeSyscallFrame(regs);
+      result = await this.dispatch(frame.number, [...frame.args], ctx);
+    } catch {
+      // Frame register yang tidak dapat direpresentasikan sebagai nomor syscall
+      // ABI yang aman ditolak sebelum handler mana pun dijalankan.
+      result = BigInt(SyscallError.K_EINVAL);
+    }
     regs.rax = result;
     return result;
   }
