@@ -58,12 +58,14 @@ export class SyscallDispatcher {
       // nilai bigint di luar integer aman dapat membulat ke nomor syscall lain.
       const frame = UserlandABI.decodeSyscallFrame(regs);
       result = await this.dispatch(frame.number, [...frame.args], ctx);
+      // ABI menjanjikan hasil signed 64-bit. Tolak hasil handler yang melampaui
+      // rentang register agar nilai arbitrer tidak bocor ke ruang pengguna.
+      UserlandABI.writeSyscallResult(regs, result);
     } catch {
-      // Frame register yang tidak dapat direpresentasikan sebagai nomor syscall
-      // ABI yang aman ditolak sebelum handler mana pun dijalankan.
+      // Frame tidak sah atau hasil handler di luar signed 64-bit ditolak.
       result = BigInt(SyscallError.K_EINVAL);
+      UserlandABI.writeSyscallResult(regs, result);
     }
-    regs.rax = result;
     return result;
   }
 

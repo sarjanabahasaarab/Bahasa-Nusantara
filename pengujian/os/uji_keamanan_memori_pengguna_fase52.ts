@@ -506,6 +506,57 @@ await asyncTest('52.45 dispatcher mempertahankan pemetaan register syscall x86-6
 });
 }
 
+
+await asyncTest('52.46 dispatcher menolak hasil syscall di atas signed 64-bit', async () => {
+  const table = new SyscallTable();
+  table.register({ number: 9008, name: 'test_positive_return_overflow', minArgs: 0, handler: () => 1n << 63n });
+  const dispatcher = new SyscallDispatcher(table);
+  const registers = {
+    rax: 9008n, rbx: 0n, rcx: 0n, rdx: 0n, rsi: 0n, rdi: 0n, rbp: 0n, rsp: 0n,
+    r8: 0n, r9: 0n, r10: 0n, r11: 0n, r12: 0n, r13: 0n, r14: 0n, r15: 0n,
+    rip: 0n, rflags: 0n, cs: 0x23, ss: 0x1b,
+  };
+  assert.equal(await dispatcher.dispatchFromRegisters(registers, {
+    callingProcessId: 1, callingThreadId: 1, isKernelCaller: false,
+  }), -22n);
+  assert.equal(registers.rax, -22n);
+});
+
+await asyncTest('52.47 dispatcher menolak hasil syscall di bawah signed 64-bit', async () => {
+  const table = new SyscallTable();
+  table.register({ number: 9009, name: 'test_negative_return_overflow', minArgs: 0, handler: () => -(1n << 63n) - 1n });
+  const dispatcher = new SyscallDispatcher(table);
+  const registers = {
+    rax: 9009n, rbx: 0n, rcx: 0n, rdx: 0n, rsi: 0n, rdi: 0n, rbp: 0n, rsp: 0n,
+    r8: 0n, r9: 0n, r10: 0n, r11: 0n, r12: 0n, r13: 0n, r14: 0n, r15: 0n,
+    rip: 0n, rflags: 0n, cs: 0x23, ss: 0x1b,
+  };
+  assert.equal(await dispatcher.dispatchFromRegisters(registers, {
+    callingProcessId: 1, callingThreadId: 1, isKernelCaller: false,
+  }), -22n);
+  assert.equal(registers.rax, -22n);
+});
+
+await asyncTest('52.48 dispatcher mempertahankan batas minimum dan maksimum signed 64-bit', async () => {
+  const table = new SyscallTable();
+  table.register({ number: 9010, name: 'test_signed_return_boundaries', minArgs: 0, handler: (args) => args[0] });
+  const dispatcher = new SyscallDispatcher(table);
+  const registers = (rax: bigint, rdi: bigint) => ({
+    rax, rbx: 0n, rcx: 0n, rdx: 0n, rsi: 0n, rdi, rbp: 0n, rsp: 0n,
+    r8: 0n, r9: 0n, r10: 0n, r11: 0n, r12: 0n, r13: 0n, r14: 0n, r15: 0n,
+    rip: 0n, rflags: 0n, cs: 0x23, ss: 0x1b,
+  });
+  const ctx = { callingProcessId: 1, callingThreadId: 1, isKernelCaller: false };
+  const max = (1n << 63n) - 1n;
+  const min = -(1n << 63n);
+  const maxRegs = registers(9010n, max);
+  const minRegs = registers(9010n, min);
+  assert.equal(await dispatcher.dispatchFromRegisters(maxRegs, ctx), max);
+  assert.equal(maxRegs.rax, max);
+  assert.equal(await dispatcher.dispatchFromRegisters(minRegs, ctx), min);
+  assert.equal(minRegs.rax, min);
+});
+
 void runAsyncDispatcherTests().then(() => {
 console.log('Phase 52: LULUS=' + passed + ', GAGAL=' + failed + ', TOTAL=' + (passed + failed));
 if (failed > 0) process.exitCode = 1;
