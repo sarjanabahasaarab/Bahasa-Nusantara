@@ -80,6 +80,7 @@ int main(void)
     nusantara_arm64_irq_scheduler_t integration;
     nusantara_arm64_exception_router_t router;
     syscall_probe_t syscall_probe = {0u};
+    nusantara_arm64_user_syscall_service_t syscall_service = {0};
     const nusantara_arm64_user_syscall_ops_t syscall_ops = {
         &syscall_probe, syscall_validate, syscall_write,
         syscall_exit, syscall_yield, 0, 0
@@ -110,12 +111,12 @@ int main(void)
         NUSANTARA_ARM64_IRQ_RUNTIME_OK);
     assert(nusantara_arm64_irq_scheduler_prepare(&integration, &runtime, &scheduler) ==
         NUSANTARA_ARM64_IRQ_SCHEDULER_OK);
-    assert(nusantara_arm64_user_syscall_prepare(&syscall_ops));
+    assert(nusantara_arm64_user_syscall_service_prepare(&syscall_service, &syscall_ops));
     /* One router owns architectural dispatch for both IRQ and SVC. */
     assert(nusantara_arm64_exception_router_init(
         &router, nusantara_arm64_irq_scheduler_handle_exception, &integration,
-        nusantara_arm64_user_syscall_handle_exception,
-        nusantara_arm64_user_syscall_context()));
+        nusantara_arm64_user_syscall_service_handle,
+        &syscall_service));
     timer.armed = 0u;
     assert(nusantara_arm64_irq_scheduler_start_first_task(&integration) ==
         NUSANTARA_ARM64_IRQ_SCHEDULER_TIMER_NOT_ARMED);
