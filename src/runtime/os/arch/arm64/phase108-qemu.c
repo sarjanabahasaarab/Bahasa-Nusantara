@@ -99,13 +99,14 @@ void phase108_main(uintptr_t dtb)
         uart_puts("NUSANTARA_PHASE108_FAIL_VBAR\r\n");
         stop_forever();
     }
-    if (!nusantara_arm64_user_syscall_init(&syscall_ops)) {
+    if (!nusantara_arm64_user_syscall_prepare(&syscall_ops)) {
         uart_puts("NUSANTARA_PHASE108_FAIL_SYSCALL_INIT\r\n");
         stop_forever();
     }
     if (!nusantara_arm64_exception_router_init(
             &exception_router, unexpected_irq, 0,
-            nusantara_arm64_user_syscall_handle_exception, (void *)&syscall_ops)) {
+            nusantara_arm64_user_syscall_handle_exception,
+            nusantara_arm64_user_syscall_context())) {
         uart_puts("NUSANTARA_PHASE108_FAIL_ROUTER_INIT\r\n");
         stop_forever();
     }
