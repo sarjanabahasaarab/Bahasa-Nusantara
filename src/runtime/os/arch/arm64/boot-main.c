@@ -30,6 +30,7 @@ static int make_extent(uint64_t start,uint64_t end,nusantara_os_memory_extent_t 
 int nusantara_arm64_boot_main(uint64_t dtb_phys) {
  const uint8_t *dtb=(const uint8_t *)(uintptr_t)dtb_phys;
  uint32_t dtb_size;
+ size_t ram_count=0u, reserved_count=0u;
  nusantara_os_memory_extent_t extra[2];
  uint64_t probe;
  if(!dtb_phys||(dtb_phys&7u)){puts_uart("NUSANTARA_ARM64_PMM_FAIL: DTB address\r\n");return 1;}
@@ -41,9 +42,12 @@ int nusantara_arm64_boot_main(uint64_t dtb_phys) {
  }
  if(nusantara_arm64_fdt_pmm_bootstrap(dtb,FDT_MAX_BYTES,&allocator,
    state_map,sizeof(state_map),ram_in,MAX_RAM,reserved_in,MAX_RESERVED,
-   ram_out,MAX_RAM,&(size_t){0},reserved_out,MAX_RESERVED,&(size_t){0},
+   ram_out,MAX_RAM,&ram_count,reserved_out,MAX_RESERVED,&reserved_count,
    extra,2u)!=NUSANTARA_ARM64_FDT_PMM_OK){
   puts_uart("NUSANTARA_ARM64_PMM_FAIL: FDT/PMM bootstrap\r\n");return 4;
+ }
+ if(ram_count==0u||reserved_count<2u||nusantara_os_pmm_total_frames(&allocator)==0u||nusantara_os_pmm_free_frames(&allocator)==0u){
+  puts_uart("NUSANTARA_ARM64_PMM_FAIL: empty PMM map\r\n");return 5;
  }
  if(nusantara_os_pmm_allocate(&allocator,&probe)!=NUSANTARA_OS_PMM_OK||
     nusantara_os_pmm_free(&allocator,probe)!=NUSANTARA_OS_PMM_OK){
