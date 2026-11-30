@@ -10,6 +10,7 @@
 #define NUSANTARA_ARM64_SYSCALL_YIELD 3u
 #define NUSANTARA_ARM64_SYSCALL_ENOSYS (-38)
 #define NUSANTARA_ARM64_SYSCALL_EFAULT (-14)
+#define NUSANTARA_ARM64_SYSCALL_EINVAL (-22)
 typedef struct nusantara_arm64_user_syscall_ops {
  void *context;
  int (*validate_user_range)(void *context,uintptr_t address,size_t length);

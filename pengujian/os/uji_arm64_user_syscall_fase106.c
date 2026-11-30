@@ -1,6 +1,7 @@
 /* SPDX-License-Identifier: Apache-2.0 */
 #include "user-syscall.h"
 #include <assert.h>
+#include <limits.h>
 #include <stdint.h>
 #include <stdio.h>
 
@@ -10,6 +11,7 @@ typedef struct test_state {
     unsigned writes;
     unsigned exits;
     unsigned yields;
+    int last_exit_status;
 } test_state_t;
 
 static int validate(void *context, uintptr_t address, size_t length)
@@ -29,6 +31,7 @@ static int64_t exit_user(void *context, int status)
 {
     test_state_t *s = (test_state_t *)context;
     ++s->exits;
+    s->last_exit_status = status;
     return status;
 }
 static int64_t yield_user(void *context)
@@ -70,6 +73,31 @@ int main(void)
     frame->x[0] = 23u;
     assert(nusantara_arm64_exception_dispatch(frame) == frame);
     assert(frame->x[0] == 23u && state.exits == 1u);
+
+    /* Exit status is a signed 32-bit callback argument: reject truncation. */
+    make_svc(frame, NUSANTARA_ARM64_SYSCALL_EXIT);
+    frame->x[0] = UINT64_C(0x100000000);
+    assert(nusantara_arm64_exception_dispatch(frame) == frame);
+    assert((int64_t)frame->x[0] == NUSANTARA_ARM64_SYSCALL_EINVAL);
+    assert(state.exits == 1u);
+
+    make_svc(frame, NUSANTARA_ARM64_SYSCALL_EXIT);
+    frame->x[0] = UINT64_MAX - UINT64_C(2147483648);
+    assert(nusantara_arm64_exception_dispatch(frame) == frame);
+    assert((int64_t)frame->x[0] == NUSANTARA_ARM64_SYSCALL_EINVAL);
+    assert(state.exits == 1u);
+
+    make_svc(frame, NUSANTARA_ARM64_SYSCALL_EXIT);
+    frame->x[0] = (uint64_t)INT_MAX;
+    assert(nusantara_arm64_exception_dispatch(frame) == frame);
+    assert((int64_t)frame->x[0] == INT_MAX && state.exits == 2u);
+    assert(state.last_exit_status == INT_MAX);
+
+    make_svc(frame, NUSANTARA_ARM64_SYSCALL_EXIT);
+    frame->x[0] = (uint64_t)(int64_t)INT_MIN;
+    assert(nusantara_arm64_exception_dispatch(frame) == frame);
+    assert((int64_t)frame->x[0] == INT_MIN && state.exits == 3u);
+    assert(state.last_exit_status == INT_MIN);
 
     make_svc(frame, NUSANTARA_ARM64_SYSCALL_YIELD);
     assert(nusantara_arm64_exception_dispatch(frame) == frame);
