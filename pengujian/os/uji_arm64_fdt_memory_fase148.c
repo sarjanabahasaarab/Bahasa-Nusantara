@@ -58,6 +58,16 @@ int main(void) {
     result.reserved_count=92u;
     assert(!nusantara_arm64_fdt_extract_memory(b,sizeof(b),ram,2,reserved,2,&result));
     assert(result.memory_count==0 && result.reserved_count==0);
-    puts("Phase 148/156: ARM64 FDT memory extraction failure contract: PASS");
+    /* Reject a second root node even when the original root was valid. */
+    w32(b+p-4u,1u);       /* Replace FDT_END with BEGIN_NODE. */
+    w32(b+p,0u);          /* Empty node name. */
+    w32(b+p+4u,2u);       /* END_NODE. */
+    w32(b+p+8u,9u);       /* FDT_END. */
+    w32(b+36,(p+12u)-s);
+    result.memory_count=93u;
+    result.reserved_count=94u;
+    assert(!nusantara_arm64_fdt_extract_memory(b,sizeof(b),ram,2,reserved,2,&result));
+    assert(result.memory_count==0 && result.reserved_count==0);
+    puts("Phase 148/158: ARM64 FDT root-node validation: PASS");
     return 0;
 }
