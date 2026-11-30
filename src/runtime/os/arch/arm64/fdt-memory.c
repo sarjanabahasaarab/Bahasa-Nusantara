@@ -60,7 +60,7 @@ int nusantara_arm64_fdt_extract_memory(
     uint32_t total, structure_off, structure_len, strings_off, strings_len;
     uint32_t pos, depth = 0u;
     size_t memory_count = 0u, reserved_count = 0u;
-    int ended = 0;
+    int ended = 0, root_seen = 0, root_closed = 0;
 
     /* Failure must never leave counts from an earlier successful extraction. */
     if (result != 0) {
@@ -91,11 +91,17 @@ int nusantara_arm64_fdt_extract_memory(
         if (token == FDT_BEGIN_NODE) {
             uint32_t start = pos, n = 0u;
             if (depth >= FDT_MAX_DEPTH) return 0;
+            if (depth == 0u && root_seen) return 0;
             while (pos < structure_off + structure_len && blob[pos] != 0u) {
                 ++pos; ++n;
             }
             if (pos >= structure_off + structure_len || n >= sizeof(stack[0].name))
                 return 0;
+            if (depth == 0u) {
+                /* The FDT structure has exactly one root node, named "". */
+                if (n != 0u) return 0;
+                root_seen = 1;
+            }
             memset(&stack[depth], 0, sizeof(stack[depth]));
             memcpy(stack[depth].name, blob + start, n);
             if (depth == 0u) {
@@ -135,6 +141,7 @@ int nusantara_arm64_fdt_extract_memory(
                     &memory_count)) return 0;
             }
             --depth;
+            if (depth == 0u) root_closed = 1;
         } else if (token == FDT_PROP) {
             uint32_t len, nameoff, padded;
             const uint8_t *name;
@@ -169,7 +176,7 @@ int nusantara_arm64_fdt_extract_memory(
         } else if (token == FDT_NOP) {
             continue;
         } else if (token == FDT_END) {
-            if (depth != 0u) return 0;
+            if (depth != 0u || !root_seen || !root_closed) return 0;
             ended = 1;
             break;
         } else {
