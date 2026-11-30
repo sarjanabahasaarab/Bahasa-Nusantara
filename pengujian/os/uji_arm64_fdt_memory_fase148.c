@@ -51,6 +51,13 @@ int main(void) {
     /* A failed extraction must retract counts from the prior successful call. */
     assert(!nusantara_arm64_fdt_extract_memory(b,64,ram,2,reserved,2,&result));
     assert(result.memory_count==0 && result.reserved_count==0);
+    /* A declared structure block shorter than one token must be rejected
+     * without reading four bytes beyond that block. */
+    w32(b+36,2u);
+    result.memory_count=91u;
+    result.reserved_count=92u;
+    assert(!nusantara_arm64_fdt_extract_memory(b,sizeof(b),ram,2,reserved,2,&result));
+    assert(result.memory_count==0 && result.reserved_count==0);
     puts("Phase 148/156: ARM64 FDT memory extraction failure contract: PASS");
     return 0;
 }
