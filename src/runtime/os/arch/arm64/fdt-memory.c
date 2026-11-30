@@ -1,7 +1,7 @@
 /* SPDX-License-Identifier: Apache-2.0 */
 #include "fdt-memory.h"
 #include "fdt-header.h"
-#include <string.h>
+#include "freestanding/string.h"
 
 #define FDT_BEGIN_NODE 1u
 #define FDT_END_NODE 2u
