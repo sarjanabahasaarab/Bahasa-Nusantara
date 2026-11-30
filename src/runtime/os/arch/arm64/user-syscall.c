@@ -3,11 +3,20 @@
 #include <limits.h>
 static nusantara_arm64_user_syscall_ops_t active_ops;
 static uint8_t active;
-int nusantara_arm64_user_syscall_init(const nusantara_arm64_user_syscall_ops_t *ops)
+int nusantara_arm64_user_syscall_prepare(const nusantara_arm64_user_syscall_ops_t *ops)
 {
  if(!ops||!ops->validate_user_range||!ops->write||
     (!ops->exit&&!ops->exit_frame)||(!ops->yield&&!ops->yield_frame)) return 0;
  active_ops=*ops;active=1u;
+ return 1;
+}
+void *nusantara_arm64_user_syscall_context(void)
+{
+ return active ? (void *)&active_ops : 0;
+}
+int nusantara_arm64_user_syscall_init(const nusantara_arm64_user_syscall_ops_t *ops)
+{
+ if(!nusantara_arm64_user_syscall_prepare(ops)) return 0;
  return nusantara_arm64_exception_set_handler(
   nusantara_arm64_user_syscall_handle_exception,&active_ops);
 }

@@ -33,6 +33,14 @@ static void previous_unhandled(void *p, uint32_t id) {
     fake_hw_t *h = (fake_hw_t *)p; (void)id; ++h->unhandled_count;
 }
 
+static nusantara_arm64_exception_frame_t *sentinel_handler(
+    void *context, nusantara_arm64_exception_frame_t *frame)
+{
+    unsigned *calls = (unsigned *)context;
+    ++*calls;
+    return frame;
+}
+
 /* The host test validates the C contract, not the privileged ERET entry. */
 void nusantara_arm64_exception_start_first_task(uintptr_t frame_pointer)
 {
@@ -58,6 +66,7 @@ int main(void)
     nusantara_arm64_irq_scheduler_t integration;
     nusantara_os_task_t *first = 0;
     uint64_t id_a = 0u, id_b = 0u;
+    unsigned sentinel_calls = 0u;
 
     frame_a->vector = 9u; /* IRQ from a lower-EL AArch64 task. */
     frame_b->vector = 9u;
@@ -79,8 +88,15 @@ int main(void)
     assert(nusantara_arm64_irq_runtime_init(&runtime, &timer, &cpu, &scheduler,
         30u, 10u, &hw, previous_selected, previous_unhandled) ==
         NUSANTARA_ARM64_IRQ_RUNTIME_OK);
-    assert(nusantara_arm64_irq_scheduler_init(&integration, &runtime, &scheduler) ==
+    assert(nusantara_arm64_exception_set_handler(
+        sentinel_handler, &sentinel_calls) == 1);
+    assert(nusantara_arm64_irq_scheduler_prepare(&integration, &runtime, &scheduler) ==
         NUSANTARA_ARM64_IRQ_SCHEDULER_OK);
+    /* Preparation must leave the existing architectural dispatcher untouched. */
+    assert(nusantara_arm64_exception_dispatch(frame_a) == frame_a);
+    assert(sentinel_calls == 1u);
+    assert(nusantara_arm64_exception_set_handler(
+        nusantara_arm64_irq_scheduler_handle_exception, &integration) == 1);
     timer.armed = 0u;
     assert(nusantara_arm64_irq_scheduler_start_first_task(&integration) ==
         NUSANTARA_ARM64_IRQ_SCHEDULER_TIMER_NOT_ARMED);

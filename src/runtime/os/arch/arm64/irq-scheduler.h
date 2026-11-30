@@ -35,8 +35,17 @@ typedef struct nusantara_arm64_irq_scheduler {
 } nusantara_arm64_irq_scheduler_t;
 
 /*
- * Install the EL1h IRQ exception handler and connect IRQ-runtime scheduler
- * callbacks. Call only after the scheduler has selected its first RUNNING task.
+ * Configure IRQ-runtime scheduler callbacks without claiming the architectural
+ * exception dispatcher. Use this when a unified exception router owns dispatch.
+ */
+nusantara_arm64_irq_scheduler_status_t nusantara_arm64_irq_scheduler_prepare(
+    nusantara_arm64_irq_scheduler_t *integration,
+    nusantara_arm64_irq_runtime_t *irq_runtime,
+    nusantara_os_scheduler_t *scheduler);
+
+/*
+ * Compatibility helper: prepare the scheduler and install it as the global
+ * exception handler. Prefer prepare() plus the unified router in a full kernel.
  */
 nusantara_arm64_irq_scheduler_status_t nusantara_arm64_irq_scheduler_init(
     nusantara_arm64_irq_scheduler_t *integration,
