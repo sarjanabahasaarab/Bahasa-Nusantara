@@ -38,7 +38,7 @@ int main(void){
  node(fdt,&p,"kernel@40000000");
  w32(fdt+p,3u);w32(fdt+p+4u,12u);w32(fdt+p+8u,39u);
  w64(fdt+p+12u,UINT64_C(0x40000000));w32(fdt+p+20u,0x20000u);p+=24u;
- w32(fdt+p,2u);p+=4u;w32(fdt+p,2u);p+=4u;w32(fdt+p,9u);p+=4u;
+ w32(fdt+p,2u);p+=4u;w32(fdt+p,2u);p+=4u;w32(fdt+p,2u);p+=4u;w32(fdt+p,9u);p+=4u;
  w32(fdt,0xd00dfeed);w32(fdt+4u,sizeof(fdt));w32(fdt+8u,56u);
  w32(fdt+12u,272u);w32(fdt+16u,256u);w32(fdt+20u,17u);w32(fdt+24u,16u);
  w32(fdt+32u,sizeof(strings));w32(fdt+36u,p-56u);
