@@ -30,13 +30,13 @@ int main(void) {
     w32(b+p,1); p+=4; memcpy(b+p,"memory@40000000",16); p+=16;
     w32(b+p,3); w32(b+p+4,7); w32(b+p+8,27); p+=12; /* device_type */
     memcpy(b+p,"memory",7); p+=8;
-    w32(b+p,3); w32(b+p+4,20); w32(b+p+8,39); p+=12; /* reg */
+    w32(b+p,3); w32(b+p+4,12); w32(b+p+8,39); p+=12; /* reg */
     w64(b+p,0x40000000); w32(b+p+8,0x04000000); p+=12;
     w32(b+p,2); p+=4;
     /* reserved-memory uses same cell widths; one child region */
     w32(b+p,1); p+=4; memcpy(b+p,"reserved-memory",16); p+=16;
     w32(b+p,1); p+=4; memcpy(b+p,"kernel@40000000",16); p+=16;
-    w32(b+p,3); w32(b+p+4,20); w32(b+p+8,34); p+=12;
+    w32(b+p,3); w32(b+p+4,12); w32(b+p+8,39); p+=12;
     w64(b+p,0x40000000); w32(b+p+8,0x20000); p+=12;
     w32(b+p,2); p+=4; w32(b+p,2); p+=4; w32(b+p,9); p+=4;
     /* reserve map terminator */
