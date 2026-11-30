@@ -4,8 +4,6 @@
 #include <stdio.h>
 #include <string.h>
 #include "fdt-pmm-bootstrap.h"
-#include "fdt-memory.h"
-#include "fdt-header.h"
 static void w32(uint8_t*p,uint32_t v){p[0]=(uint8_t)(v>>24);p[1]=(uint8_t)(v>>16);p[2]=(uint8_t)(v>>8);p[3]=(uint8_t)v;}
 static void w64(uint8_t*p,uint64_t v){w32(p,(uint32_t)(v>>32));w32(p+4,(uint32_t)v);}
 static void node(uint8_t*b,uint32_t*p,const char*n){
@@ -43,18 +41,9 @@ int main(void){
  w32(fdt+12u,272u);w32(fdt+16u,256u);w32(fdt+20u,17u);w32(fdt+24u,16u);
  w32(fdt+32u,sizeof(strings));w32(fdt+36u,p-56u);
  memset(fdt+256u,0,16u);memcpy(fdt+272u,strings,sizeof(strings));
- {
-  uint32_t total=0u;
-  nusantara_arm64_fdt_memory_result_t er={0u,0u};
-  int hs=(int)nusantara_arm64_fdt_validate_header(fdt,sizeof(fdt),&total);
-  int es=nusantara_arm64_fdt_extract_memory(fdt,sizeof(fdt),ri,4u,si,8u,&er);
-  nusantara_arm64_fdt_pmm_status_t bs=nusantara_arm64_fdt_pmm_bootstrap(
-   fdt,sizeof(fdt),&pmm,bitmap,sizeof(bitmap),ri,4u,si,8u,ro,4u,&rn,
-   so,12u,&sn,extra,1u);
-  fprintf(stderr,"Phase151 diag: header=%d extract=%d total=%u mem=%zu res=%zu status=%d\\n",
-   hs,es,total,er.memory_count,er.reserved_count,(int)bs);
-  if(bs!=NUSANTARA_ARM64_FDT_PMM_OK) return 1;
- }
+ assert(nusantara_arm64_fdt_pmm_bootstrap(fdt,sizeof(fdt),&pmm,
+  bitmap,sizeof(bitmap),ri,4u,si,8u,ro,4u,&rn,so,12u,&sn,extra,1u)
+  ==NUSANTARA_ARM64_FDT_PMM_OK);
  assert(rn==1u && ro[0].base==UINT64_C(0x40000000));
  assert(sn==1u); /* Adjacent reserved extents are coalesced. */
  assert(nusantara_os_pmm_total_frames(&pmm)==16384u);
