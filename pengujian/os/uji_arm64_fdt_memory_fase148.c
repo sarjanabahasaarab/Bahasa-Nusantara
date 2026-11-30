@@ -38,7 +38,7 @@ int main(void) {
     w32(b+p,1); p+=4; memcpy(b+p,"kernel@40000000",16); p+=16;
     w32(b+p,3); w32(b+p+4,12); w32(b+p+8,39); p+=12;
     w64(b+p,0x40000000); w32(b+p+8,0x20000); p+=12;
-    w32(b+p,2); p+=4; w32(b+p,2); p+=4; w32(b+p,9); p+=4;
+    w32(b+p,2); p+=4; w32(b+p,2); p+=4; w32(b+p,2); p+=4; w32(b+p,9); p+=4;
     /* reserve map terminator */
     w32(b+36,p-s);\n    memset(b+240,0,16);
     memcpy(b+256,strings,sizeof(strings));
