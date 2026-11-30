@@ -10,6 +10,10 @@ int nusantara_arm64_user_syscall_prepare(const nusantara_arm64_user_syscall_ops_
  active_ops=*ops;active=1u;
  return 1;
 }
+void *nusantara_arm64_user_syscall_context(void)
+{
+ return active ? (void *)&active_ops : 0;
+}
 int nusantara_arm64_user_syscall_init(const nusantara_arm64_user_syscall_ops_t *ops)
 {
  if(!nusantara_arm64_user_syscall_prepare(ops)) return 0;
