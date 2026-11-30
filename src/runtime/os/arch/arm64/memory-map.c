@@ -48,6 +48,7 @@ nusantara_arm64_memory_map_status_t nusantara_arm64_fdt_extract_reserve_map(
     const uint8_t *b = (const uint8_t *)input;
     uint32_t total, offset;
     size_t n = 0u;
+    if (count != 0) *count = 0u;
     if (!input || !count || (capacity != 0u && !out))
         return NUSANTARA_ARM64_MEMORY_MAP_INVALID_ARGUMENT;
     if (nusantara_arm64_fdt_validate_header(input, available, &total) !=
@@ -80,6 +81,8 @@ nusantara_arm64_memory_map_status_t nusantara_arm64_memory_map_normalize(
     size_t *ram_out_count, nusantara_os_memory_extent_t *reserved_out,
     size_t reserved_capacity, size_t *reserved_out_count) {
     size_t i, ram_n, reserved_n, write_n = 0u;
+    if (ram_out_count != 0) *ram_out_count = 0u;
+    if (reserved_out_count != 0) *reserved_out_count = 0u;
     if (!ram_in || ram_count == 0u || !ram_out || !ram_out_count ||
         !reserved_out_count || (reserved_count != 0u &&
         (!reserved_in || !reserved_out)))
