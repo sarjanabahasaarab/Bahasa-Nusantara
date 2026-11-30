@@ -60,6 +60,7 @@ Kompatibilitas aplikasi Windows, Linux, Android, dan macOS merupakan sasaran ber
   - **Build ISO & Eksekusi QEMU:** Build ISO dan boot kernel/user-mode telah lulus pada workflow OS CI dengan 18 sentinel; pengujian perangkat keras fisik tetap belum dilakukan.
 - **Audit Terakhir:** 24 November 2026.
 - **Dokumen arah produk:** [Visi dan Arsitektur Induk](docs/os/00-visi-dan-arsitektur-induk.md), [Roadmap Phase 51–100](docs/os/ROADMAP-PHASE-51-100.md), [Strategi Percepatan Paralel — Phase 154](docs/os/STRATEGI-PERCEPATAN-PARALEL.md), [Rencana Audit Ulang Phase 1–50](docs/os/RENCANA-AUDIT-ULANG-PHASE-1-50.md), dan [Matriks Kompatibilitas](docs/os/MATRIKS-KOMPATIBILITAS.md).
+- **ARM64 Phase 172:** [Integrasi router IRQ scheduler dan syscall](docs/os/arm64/PHASE-172-UNIFIED-ROUTER-INTEGRATION.md).
 - **ARM64 Phase 171:** [API persiapan subsistem dispatcher exception](docs/os/arm64/PHASE-171-DISPATCHER-PREPARE-API.md).
 - **Audit ARM64 dispatcher:** [Phase 170 — Audit integrasi exception, IRQ scheduler, dan syscall](docs/os/arm64/PHASE-170-DISPATCHER-INTEGRATION-AUDIT.md).
 - **Uji komunitas ISO:** [Panduan mengunduh, memeriksa checksum, dan mencoba ISO Phase 50 dengan aman](docs/os/PANDUAN-UJI-KOMUNITAS-ISO-PHASE-50.md) serta [Issue pelaporan hasil uji #228](https://github.com/sarjanabahasaarab/Bahasa-Nusantara/issues/228).
