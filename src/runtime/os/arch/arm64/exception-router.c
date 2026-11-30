@@ -1,7 +1,8 @@
 /* SPDX-License-Identifier: Apache-2.0 */
 #include "exception-router.h"
+#include "percpu.h"
 
-int nusantara_arm64_exception_router_init(
+int nusantara_arm64_exception_router_prepare(
     nusantara_arm64_exception_router_t *router,
     nusantara_arm64_exception_handler_fn irq_handler, void *irq_context,
     nusantara_arm64_exception_handler_fn syscall_handler, void *syscall_context)
@@ -13,6 +14,39 @@ int nusantara_arm64_exception_router_init(
     router->syscall_handler = syscall_handler;
     router->syscall_context = syscall_context;
     router->initialized = 1u;
+    return 1;
+}
+
+static nusantara_arm64_exception_frame_t *percpu_exception_dispatch(
+    void *unused, nusantara_arm64_exception_frame_t *frame)
+{
+    nusantara_arm64_percpu_t *cpu;
+    nusantara_arm64_exception_router_t *router;
+    (void)unused;
+    if (frame == 0)
+        return 0;
+    cpu = nusantara_arm64_percpu_current();
+    if (cpu == 0 || cpu->exception_router == 0)
+        return 0;
+    router = (nusantara_arm64_exception_router_t *)cpu->exception_router;
+    if (router->initialized != 1u)
+        return 0;
+    return nusantara_arm64_exception_router_dispatch(router, frame);
+}
+
+int nusantara_arm64_exception_router_enable_percpu_dispatch(void)
+{
+    return nusantara_arm64_exception_set_handler(percpu_exception_dispatch, 0);
+}
+
+int nusantara_arm64_exception_router_init(
+    nusantara_arm64_exception_router_t *router,
+    nusantara_arm64_exception_handler_fn irq_handler, void *irq_context,
+    nusantara_arm64_exception_handler_fn syscall_handler, void *syscall_context)
+{
+    if (!nusantara_arm64_exception_router_prepare(
+            router, irq_handler, irq_context, syscall_handler, syscall_context))
+        return 0;
     return nusantara_arm64_exception_set_handler(
         nusantara_arm64_exception_router_dispatch, router);
 }
@@ -22,7 +56,7 @@ nusantara_arm64_exception_frame_t *nusantara_arm64_exception_router_dispatch(
 {
     nusantara_arm64_exception_router_t *router =
         (nusantara_arm64_exception_router_t *)context;
-    if (router == 0 || router->initialized == 0u || frame == 0)
+    if (router == 0 || router->initialized != 1u || frame == 0)
         return 0;
     if (frame->vector == 5u || frame->vector == 9u)
         return router->irq_handler(router->irq_context, frame);
