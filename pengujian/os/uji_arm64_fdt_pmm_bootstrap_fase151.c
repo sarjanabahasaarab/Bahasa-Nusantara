@@ -21,10 +21,12 @@ int main(void){
  const char strings[]="#address-cells\0#size-cells\0device_type\0reg\0";
  uint32_t p=56u;
  nusantara_os_memory_extent_t ri[4],si[8],ro[4],so[12];
- const nusantara_os_memory_extent_t extra[]={{UINT64_C(0x40020000),UINT64_C(0x10000)}};\n const nusantara_os_memory_extent_t bad_extra[]={{UINT64_C(0x43fff000),UINT64_C(0x2000)}};
+ const nusantara_os_memory_extent_t extra[]={{UINT64_C(0x40020000),UINT64_C(0x10000)}};
+ const nusantara_os_memory_extent_t bad_extra[]={{UINT64_C(0x43fff000),UINT64_C(0x2000)}};
  size_t rn=0u,sn=0u,reserve_map_count=99u;
  nusantara_os_physical_frame_allocator_t pmm={0};
- nusantara_os_physical_frame_allocator_t failed_pmm={0};\n nusantara_os_physical_frame_allocator_t invalid_reservation_pmm={0};
+ nusantara_os_physical_frame_allocator_t failed_pmm={0};
+ nusantara_os_physical_frame_allocator_t invalid_reservation_pmm={0};
  uint8_t bitmap[4096]={0};
  /* A failed call must clear output counts instead of leaking stale results. */
  rn=77u; sn=88u;
