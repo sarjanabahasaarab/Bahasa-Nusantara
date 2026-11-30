@@ -40,7 +40,7 @@ int main(void) {
     w64(b+p,0x40000000); w32(b+p+8,0x20000); p+=12;
     w32(b+p,2); p+=4; w32(b+p,2); p+=4; w32(b+p,9); p+=4;
     /* reserve map terminator */
-    memset(b+240,0,16);
+    w32(b+36,p-s);\n    memset(b+240,0,16);
     memcpy(b+256,strings,sizeof(strings));
     w32(b+4,sizeof(b));
     assert(nusantara_arm64_fdt_extract_memory(b,sizeof(b),ram,2,reserved,2,&result));
