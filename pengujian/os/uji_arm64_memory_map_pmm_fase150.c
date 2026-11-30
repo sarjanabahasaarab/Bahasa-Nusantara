@@ -29,6 +29,22 @@ int main(void) {
     assert(ram_count == 1u && ram[0].base == BASE && ram[0].length == 32u * PAGE);
     assert(reserved_count == 3u);
 
+    /* Failed normalization must not leak counts from the previous success. */
+    {
+        const nusantara_os_memory_extent_t invalid_ram = {BASE, 0u};
+        ram_count = 71u;
+        reserved_count = 72u;
+        assert(nusantara_arm64_memory_map_normalize(
+            &invalid_ram, 1u, 0, 0u, ram, 4u, &ram_count,
+            reserved, 4u, &reserved_count) ==
+            NUSANTARA_ARM64_MEMORY_MAP_INVALID_RANGE);
+        assert(ram_count == 0u && reserved_count == 0u);
+    }
+    /* Restore the valid normalized map for the PMM handoff below. */
+    assert(nusantara_arm64_memory_map_normalize(
+        ram_in, 3u, reserved_in, 3u, ram, 4u, &ram_count,
+        reserved, 4u, &reserved_count) == NUSANTARA_ARM64_MEMORY_MAP_OK);
+
     assert(nusantara_arm64_boot_memory_init_from_map(
         &pmm, ram, ram_count, bitmap, sizeof(bitmap),
         reserved, reserved_count) == NUSANTARA_ARM64_BOOT_MEMORY_OK);
