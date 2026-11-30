@@ -7,6 +7,8 @@ on:
       - "pengujian/os/uji_arm64_percpu_fase175.c"
       - "src/runtime/os/arch/arm64/exception-router.*"
       - "pengujian/os/uji_arm64_percpu_exception_dispatch_fase176.c"
+      - "src/runtime/os/arch/arm64/psci.*"
+      - "pengujian/os/uji_arm64_psci_cpu_on_fase177.c"
       - "src/runtime/os/arch/arm64/user-syscall.*"
       - "pengujian/os/uji_arm64_user_syscall_fase106.c"
       - "src/runtime/os/arch/arm64/exception.h"
@@ -85,6 +87,14 @@ jobs:
             pengujian/os/uji_arm64_percpu_exception_dispatch_fase176.c \\
             -o /tmp/nusantara-phase176
           /tmp/nusantara-phase176
+      - name: PSCI CPU_ON contract tests
+        run: |
+          gcc -std=c11 -Wall -Wextra -Werror -pedantic \\
+            -Isrc/runtime/os/arch/arm64 \\
+            src/runtime/os/arch/arm64/psci.c \\
+            pengujian/os/uji_arm64_psci_cpu_on_fase177.c \\
+            -o /tmp/nusantara-phase177
+          /tmp/nusantara-phase177
       - name: Cross-compile C integration
         run: |
           for file in src/runtime/os/arch/arm64/percpu.c \
