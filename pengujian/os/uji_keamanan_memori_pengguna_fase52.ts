@@ -462,6 +462,48 @@ await asyncTest('52.35 accessor membatalkan copyout saat pemetaan berubah di ten
   assert.equal(calls, 1);
 });
 
+
+await asyncTest('52.44 dispatcher menolak nomor syscall RAX di luar integer aman tanpa menjalankan handler', async () => {
+  let calls = 0;
+  const table = new SyscallTable();
+  table.register({
+    number: 9006, name: 'test_register_frame_guard', minArgs: 0,
+    handler: () => { calls++; return 123n; },
+  });
+  const dispatcher = new SyscallDispatcher(table);
+  const registers = (rax: bigint) => ({
+    rax, rbx: 0n, rcx: 0n, rdx: 0n, rsi: 0n, rdi: 0n, rbp: 0n, rsp: 0n,
+    r8: 0n, r9: 0n, r10: 0n, r11: 0n, r12: 0n, r13: 0n, r14: 0n, r15: 0n,
+    rip: 0n, rflags: 0n, cs: 0x23, ss: 0x1b,
+  });
+  const ctx = { callingProcessId: 1, callingThreadId: 1, isKernelCaller: false };
+  const tooLarge = registers(BigInt(Number.MAX_SAFE_INTEGER) + 1n);
+  assert.equal(await dispatcher.dispatchFromRegisters(tooLarge, ctx), -22n);
+  assert.equal(tooLarge.rax, -22n);
+  const negative = registers(-1n);
+  assert.equal(await dispatcher.dispatchFromRegisters(negative, ctx), -22n);
+  assert.equal(negative.rax, -22n);
+  assert.equal(calls, 0);
+});
+
+await asyncTest('52.45 dispatcher mempertahankan pemetaan register syscall x86-64 yang valid', async () => {
+  const table = new SyscallTable();
+  table.register({
+    number: 9007, name: 'test_register_argument_mapping', minArgs: 6,
+    handler: (args) => args.reduce((sum, value) => sum + value, 0n),
+  });
+  const dispatcher = new SyscallDispatcher(table);
+  const registers = {
+    rax: 9007n, rbx: 0n, rcx: 0n, rdx: 3n, rsi: 2n, rdi: 1n, rbp: 0n, rsp: 0n,
+    r8: 5n, r9: 6n, r10: 4n, r11: 0n, r12: 0n, r13: 0n, r14: 0n, r15: 0n,
+    rip: 0n, rflags: 0n, cs: 0x23, ss: 0x1b,
+  };
+  const result = await dispatcher.dispatchFromRegisters(registers, {
+    callingProcessId: 1, callingThreadId: 1, isKernelCaller: false,
+  });
+  assert.equal(result, 21n);
+  assert.equal(registers.rax, 21n);
+});
 }
 
 void runAsyncDispatcherTests().then(() => {
