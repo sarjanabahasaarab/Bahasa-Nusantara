@@ -176,7 +176,8 @@ int nusantara_arm64_fdt_extract_memory(
         } else if (token == FDT_NOP) {
             continue;
         } else if (token == FDT_END) {
-            if (depth != 0u || !root_seen || !root_closed) return 0;
+            if (depth != 0u || !root_seen || !root_closed ||
+                pos != structure_off + structure_len) return 0;
             ended = 1;
             break;
         } else {
