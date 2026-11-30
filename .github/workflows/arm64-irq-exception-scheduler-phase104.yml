@@ -5,6 +5,8 @@ on:
       - "src/runtime/os/arch/arm64/irq-scheduler.*"
       - "src/runtime/os/arch/arm64/percpu.*"
       - "pengujian/os/uji_arm64_percpu_fase175.c"
+      - "src/runtime/os/arch/arm64/exception-router.*"
+      - "pengujian/os/uji_arm64_percpu_exception_dispatch_fase176.c"
       - "src/runtime/os/arch/arm64/user-syscall.*"
       - "pengujian/os/uji_arm64_user_syscall_fase106.c"
       - "src/runtime/os/arch/arm64/exception.h"
@@ -73,6 +75,16 @@ jobs:
             pengujian/os/uji_arm64_percpu_fase175.c \
             -o /tmp/nusantara-phase175
           /tmp/nusantara-phase175
+      - name: Per-CPU exception routing tests
+        run: |
+          gcc -std=c11 -Wall -Wextra -Werror -pedantic \\
+            -Isrc/runtime/os/arch/arm64 \\
+            src/runtime/os/arch/arm64/exception.c \\
+            src/runtime/os/arch/arm64/percpu.c \\
+            src/runtime/os/arch/arm64/exception-router.c \\
+            pengujian/os/uji_arm64_percpu_exception_dispatch_fase176.c \\
+            -o /tmp/nusantara-phase176
+          /tmp/nusantara-phase176
       - name: Cross-compile C integration
         run: |
           for file in src/runtime/os/arch/arm64/percpu.c \
