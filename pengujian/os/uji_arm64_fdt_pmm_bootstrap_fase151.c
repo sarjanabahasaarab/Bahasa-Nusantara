@@ -4,6 +4,8 @@
 #include <stdio.h>
 #include <string.h>
 #include "fdt-pmm-bootstrap.h"
+#include "fdt-memory.h"
+#include "fdt-header.h"
 static void w32(uint8_t*p,uint32_t v){p[0]=(uint8_t)(v>>24);p[1]=(uint8_t)(v>>16);p[2]=(uint8_t)(v>>8);p[3]=(uint8_t)v;}
 static void w64(uint8_t*p,uint64_t v){w32(p,(uint32_t)(v>>32));w32(p+4,(uint32_t)v);}
 static void node(uint8_t*b,uint32_t*p,const char*n){
