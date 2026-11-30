@@ -3,6 +3,8 @@ on:
   pull_request:
     paths:
       - "src/runtime/os/arch/arm64/irq-scheduler.*"
+      - "src/runtime/os/arch/arm64/percpu.*"
+      - "pengujian/os/uji_arm64_percpu_fase175.c"
       - "src/runtime/os/arch/arm64/user-syscall.*"
       - "pengujian/os/uji_arm64_user_syscall_fase106.c"
       - "src/runtime/os/arch/arm64/exception.h"
@@ -61,7 +63,7 @@ jobs:
             pengujian/os/uji_arm64_user_syscall_fase106.c \
             -o /tmp/nusantara-phase173
           /tmp/nusantara-phase173
-      - name: Cross-compile C integration
+      - name: Per-CPU lifecycle and host accessor tests\n        run: |\n          gcc -std=c11 -Wall -Wextra -Werror -pedantic \\\n            -Isrc/runtime/os/arch/arm64 \\\n            src/runtime/os/arch/arm64/percpu.c \\\n            pengujian/os/uji_arm64_percpu_fase175.c \\\n            -o /tmp/nusantara-phase175\n          /tmp/nusantara-phase175\n      - name: Cross-compile C integration
         run: |
           for file in src/runtime/os/arch/arm64/exception.c \
             src/runtime/os/arch/arm64/generic_timer.c \
