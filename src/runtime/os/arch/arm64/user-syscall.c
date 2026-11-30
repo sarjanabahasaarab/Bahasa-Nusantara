@@ -1,5 +1,6 @@
 /* SPDX-License-Identifier: Apache-2.0 */
 #include "user-syscall.h"
+#include <limits.h>
 static nusantara_arm64_user_syscall_ops_t active_ops;
 static uint8_t active;
 int nusantara_arm64_user_syscall_init(const nusantara_arm64_user_syscall_ops_t *ops)
@@ -30,8 +31,14 @@ nusantara_arm64_exception_frame_t *nusantara_arm64_user_syscall_handle_exception
   else result=ops->write(ops->context,(uintptr_t)frame->x[0],(size_t)frame->x[1]);
   break;
  case NUSANTARA_ARM64_SYSCALL_EXIT:
-  if(ops->exit_frame)return ops->exit_frame(ops->context,frame,(int)frame->x[0]);
-  result=ops->exit(ops->context,(int)frame->x[0]);break;
+  /* x0 carries a signed 64-bit argument; int callbacks must not receive a
+   * silently truncated exit status. Accept only the exact int range. */
+  if(frame->x[0]>(uint64_t)INT_MAX &&
+     frame->x[0]<(uint64_t)(int64_t)INT_MIN){
+   result=NUSANTARA_ARM64_SYSCALL_EINVAL;break;
+  }
+  if(ops->exit_frame)return ops->exit_frame(ops->context,frame,(int)(int64_t)frame->x[0]);
+  result=ops->exit(ops->context,(int)(int64_t)frame->x[0]);break;
  case NUSANTARA_ARM64_SYSCALL_YIELD:
   if(ops->yield_frame)return ops->yield_frame(ops->context,frame);
   result=ops->yield(ops->context);break;
