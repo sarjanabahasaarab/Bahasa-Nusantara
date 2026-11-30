@@ -169,7 +169,7 @@ int nusantara_arm64_fdt_extract_memory(
                 node->reg_offset = pos;
                 node->reg_length = len;
             } else if (strcmp((const char *)name, "device_type") == 0 &&
-                       len >= 7u && memcmp(blob + pos, "memory", 7u) == 0) {
+                       len == 7u && memcmp(blob + pos, "memory", 7u) == 0) {
                 node->is_memory = 1u;
             }
             pos += padded;
