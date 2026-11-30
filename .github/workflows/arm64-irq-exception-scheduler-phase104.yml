@@ -13,6 +13,8 @@ on:
     branches: [main]
     paths:
       - "src/runtime/os/arch/arm64/irq-scheduler.*"
+      - "src/runtime/os/arch/arm64/user-syscall.*"
+      - "pengujian/os/uji_arm64_user_syscall_fase106.c"
       - "src/runtime/os/arch/arm64/exception.h"
       - "src/runtime/os/arch/arm64/exception-vectors.S"
       - "pengujian/os/uji_arm64_irq_exception_scheduler_fase104.c"
@@ -50,6 +52,15 @@ jobs:
             pengujian/os/uji_arm64_gicv3_fase95.c \
             -o /tmp/nusantara-gicv3-ppi-phase104
           /tmp/nusantara-gicv3-ppi-phase104
+      - name: Independent syscall service context tests
+        run: |
+          gcc -std=c11 -Wall -Wextra -Werror -pedantic \
+            -Isrc/runtime/os/arch/arm64 \
+            src/runtime/os/arch/arm64/exception.c \
+            src/runtime/os/arch/arm64/user-syscall.c \
+            pengujian/os/uji_arm64_user_syscall_fase106.c \
+            -o /tmp/nusantara-phase173
+          /tmp/nusantara-phase173
       - name: Cross-compile C integration
         run: |
           for file in src/runtime/os/arch/arm64/exception.c \
