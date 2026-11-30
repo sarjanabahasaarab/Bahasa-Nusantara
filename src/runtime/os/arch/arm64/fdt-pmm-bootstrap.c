@@ -20,6 +20,9 @@ nusantara_arm64_fdt_pmm_status_t nusantara_arm64_fdt_pmm_bootstrap(
  nusantara_arm64_memory_map_status_t map_status;
  nusantara_arm64_boot_memory_status_t boot_status;
  uint32_t total_size=0u;
+ /* Never expose counts left by an earlier successful bootstrap on failure. */
+ if (ram_normalized_count) *ram_normalized_count=0u;
+ if (reserved_normalized_count) *reserved_normalized_count=0u;
  if (!fdt || !allocator || !state_map || !ram_input || !reserved_input ||
      !ram_normalized || !ram_normalized_count || !reserved_normalized ||
      !reserved_normalized_count ||

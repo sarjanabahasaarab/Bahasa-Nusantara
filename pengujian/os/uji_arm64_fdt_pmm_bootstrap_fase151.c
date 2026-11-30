@@ -16,6 +16,7 @@ static void prop32(uint8_t*b,uint32_t*p,uint32_t nameoff,uint32_t value){
 }
 int main(void){
  uint8_t fdt[384]={0};
+ uint8_t invalid_fdt[40]={0};
  const char strings[]="#address-cells\0#size-cells\0device_type\0reg\0";
  uint32_t p=56u;
  nusantara_os_memory_extent_t ri[4],si[8],ro[4],so[12];
@@ -23,6 +24,12 @@ int main(void){
  size_t rn=0u,sn=0u;
  nusantara_os_physical_frame_allocator_t pmm={0};
  uint8_t bitmap[4096]={0};
+ /* A failed call must clear output counts instead of leaking stale results. */
+ rn=77u; sn=88u;
+ assert(nusantara_arm64_fdt_pmm_bootstrap(invalid_fdt,sizeof(invalid_fdt),&pmm,
+  bitmap,sizeof(bitmap),ri,4u,si,8u,ro,4u,&rn,so,12u,&sn,extra,1u)
+  ==NUSANTARA_ARM64_FDT_PMM_FDT_ERROR);
+ assert(rn==0u && sn==0u);
  node(fdt,&p,"");
  prop32(fdt,&p,0u,2u);
  prop32(fdt,&p,15u,1u);
