@@ -79,8 +79,11 @@ int main(void)
     assert(nusantara_arm64_irq_runtime_init(&runtime, &timer, &cpu, &scheduler,
         30u, 10u, &hw, previous_selected, previous_unhandled) ==
         NUSANTARA_ARM64_IRQ_RUNTIME_OK);
-    assert(nusantara_arm64_irq_scheduler_init(&integration, &runtime, &scheduler) ==
+    assert(nusantara_arm64_irq_scheduler_prepare(&integration, &runtime, &scheduler) ==
         NUSANTARA_ARM64_IRQ_SCHEDULER_OK);
+    /* Preparation configures scheduler callbacks but does not claim dispatch. */
+    assert(nusantara_arm64_exception_set_handler(
+        nusantara_arm64_irq_scheduler_handle_exception, &integration) == 1);
     timer.armed = 0u;
     assert(nusantara_arm64_irq_scheduler_start_first_task(&integration) ==
         NUSANTARA_ARM64_IRQ_SCHEDULER_TIMER_NOT_ARMED);
