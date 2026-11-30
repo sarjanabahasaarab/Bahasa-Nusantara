@@ -4,6 +4,7 @@
 #include <stdio.h>
 #include <string.h>
 #include "fdt-memory.h"
+#include "fdt-header.h"
 
 static void w32(uint8_t *p, uint32_t v) {
     p[0]=(uint8_t)(v>>24); p[1]=(uint8_t)(v>>16);
@@ -44,7 +45,13 @@ int main(void) {
     memset(b+240,0,16);
     memcpy(b+256,strings,sizeof(strings));
     w32(b+4,sizeof(b));
-    assert(nusantara_arm64_fdt_extract_memory(b,sizeof(b),ram,2,reserved,2,&result));
+    {
+        uint32_t total=0u;
+        int hs=(int)nusantara_arm64_fdt_validate_header(b,sizeof(b),&total);
+        int es=nusantara_arm64_fdt_extract_memory(b,sizeof(b),ram,2,reserved,2,&result);
+        fprintf(stderr,"Phase148 diag: header=%d extract=%d total=%u\\n",hs,es,total);
+        assert(es);
+    }
     assert(result.memory_count==1 && result.reserved_count==1);
     assert(ram[0].base==0x40000000 && ram[0].length==0x04000000);
     assert(reserved[0].base==0x40000000 && reserved[0].length==0x20000);
