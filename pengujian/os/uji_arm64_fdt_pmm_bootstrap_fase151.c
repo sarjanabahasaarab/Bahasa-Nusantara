@@ -65,6 +65,13 @@ int main(void){
   so,12u,&sn,extra,1u)==NUSANTARA_ARM64_FDT_PMM_BOOT_MEMORY_ERROR);
  assert(rn==0u && sn==0u);
  assert(!failed_pmm.initialized);
+ /* Mandatory boot reservations must be wholly inside one RAM extent. */
+ rn=77u; sn=88u;
+ assert(nusantara_arm64_fdt_pmm_bootstrap(fdt,sizeof(fdt),&invalid_reservation_pmm,
+  bitmap,sizeof(bitmap),ri,4u,si,8u,ro,4u,&rn,so,12u,&sn,bad_extra,1u)
+  ==NUSANTARA_ARM64_FDT_PMM_MAP_ERROR);
+ assert(rn==0u && sn==0u);
+ assert(!invalid_reservation_pmm.initialized);
  assert(nusantara_arm64_fdt_pmm_bootstrap(fdt,sizeof(fdt),&pmm,
   bitmap,sizeof(bitmap),ri,4u,si,8u,ro,4u,&rn,so,12u,&sn,extra,1u)
   ==NUSANTARA_ARM64_FDT_PMM_OK);
