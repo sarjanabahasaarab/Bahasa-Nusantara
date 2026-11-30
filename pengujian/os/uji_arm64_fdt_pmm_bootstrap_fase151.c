@@ -17,12 +17,14 @@ static void prop32(uint8_t*b,uint32_t*p,uint32_t nameoff,uint32_t value){
 int main(void){
  uint8_t fdt[384]={0};
  uint8_t invalid_fdt[40]={0};
+ uint8_t undersized_bitmap[1]={0};
  const char strings[]="#address-cells\0#size-cells\0device_type\0reg\0";
  uint32_t p=56u;
  nusantara_os_memory_extent_t ri[4],si[8],ro[4],so[12];
  const nusantara_os_memory_extent_t extra[]={{UINT64_C(0x40020000),UINT64_C(0x10000)}};
  size_t rn=0u,sn=0u;
  nusantara_os_physical_frame_allocator_t pmm={0};
+ nusantara_os_physical_frame_allocator_t failed_pmm={0};
  uint8_t bitmap[4096]={0};
  /* A failed call must clear output counts instead of leaking stale results. */
  rn=77u; sn=88u;
@@ -48,6 +50,13 @@ int main(void){
  w32(fdt+12u,272u);w32(fdt+16u,256u);w32(fdt+20u,17u);w32(fdt+24u,16u);
  w32(fdt+32u,sizeof(strings));w32(fdt+36u,p-56u);
  memset(fdt+256u,0,16u);memcpy(fdt+272u,strings,sizeof(strings));
+ /* A PMM initialization failure happens after map normalization. */
+ rn=77u; sn=88u;
+ assert(nusantara_arm64_fdt_pmm_bootstrap(fdt,sizeof(fdt),&failed_pmm,
+  undersized_bitmap,sizeof(undersized_bitmap),ri,4u,si,8u,ro,4u,&rn,
+  so,12u,&sn,extra,1u)==NUSANTARA_ARM64_FDT_PMM_BOOT_MEMORY_ERROR);
+ assert(rn==0u && sn==0u);
+ assert(!failed_pmm.initialized);
  assert(nusantara_arm64_fdt_pmm_bootstrap(fdt,sizeof(fdt),&pmm,
   bitmap,sizeof(bitmap),ri,4u,si,8u,ro,4u,&rn,so,12u,&sn,extra,1u)
   ==NUSANTARA_ARM64_FDT_PMM_OK);

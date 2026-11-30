@@ -63,7 +63,11 @@ nusantara_arm64_fdt_pmm_status_t nusantara_arm64_fdt_pmm_bootstrap(
  boot_status=nusantara_arm64_boot_memory_init_from_map(allocator,
      ram_normalized,*ram_normalized_count,state_map,state_map_bytes,
      reserved_normalized,*reserved_normalized_count);
- if (boot_status!=NUSANTARA_ARM64_BOOT_MEMORY_OK)
+ if (boot_status!=NUSANTARA_ARM64_BOOT_MEMORY_OK) {
+  /* Normalization may already have published counts; retract them on PMM failure. */
+  *ram_normalized_count=0u;
+  *reserved_normalized_count=0u;
   return NUSANTARA_ARM64_FDT_PMM_BOOT_MEMORY_ERROR;
+ }
  return NUSANTARA_ARM64_FDT_PMM_OK;
 }
