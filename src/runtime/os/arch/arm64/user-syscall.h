@@ -23,6 +23,20 @@ typedef struct nusantara_arm64_user_syscall_ops {
  nusantara_arm64_exception_frame_t *(*yield_frame)(
      void *context,nusantara_arm64_exception_frame_t *current);
 } nusantara_arm64_user_syscall_ops_t;
+
+/* Caller-owned immutable-after-prepare service context; one per CPU/process
+ * domain as required by the kernel's scheduling and address-space model. */
+typedef struct nusantara_arm64_user_syscall_service {
+ nusantara_arm64_user_syscall_ops_t ops;
+ uint8_t initialized;
+} nusantara_arm64_user_syscall_service_t;
+
+/* Prepare an independent syscall service without modifying global dispatch. */
+int nusantara_arm64_user_syscall_service_prepare(
+ nusantara_arm64_user_syscall_service_t *service,
+ const nusantara_arm64_user_syscall_ops_t *ops);
+nusantara_arm64_exception_frame_t *nusantara_arm64_user_syscall_service_handle(
+ void *context,nusantara_arm64_exception_frame_t *frame);
 /* Configure syscall operations without taking ownership of the exception dispatcher. */
 int nusantara_arm64_user_syscall_prepare(const nusantara_arm64_user_syscall_ops_t *ops);
 /* Stable context pointer for router registration after prepare(). */
