@@ -2,6 +2,28 @@
 #include "fdt-pmm-bootstrap.h"
 #include "fdt-memory.h"
 #include "fdt-header.h"
+
+static int extra_reservation_inside_ram(
+ const nusantara_os_memory_extent_t *ram, size_t ram_count,
+ const nusantara_os_memory_extent_t *reservation)
+{
+ size_t i;
+ uint64_t end;
+ if (!ram || !reservation || reservation->length==0u ||
+     reservation->base>UINT64_MAX-reservation->length)
+  return 0;
+ end=reservation->base+reservation->length;
+ for (i=0u;i<ram_count;++i) {
+  uint64_t ram_end;
+  if (ram[i].length==0u || ram[i].base>UINT64_MAX-ram[i].length)
+   return 0;
+  ram_end=ram[i].base+ram[i].length;
+  if (reservation->base>=ram[i].base && end<=ram_end)
+   return 1;
+ }
+ return 0;
+}
+
 nusantara_arm64_fdt_pmm_status_t nusantara_arm64_fdt_pmm_bootstrap(
  const void *fdt, size_t fdt_available_bytes,
  nusantara_os_physical_frame_allocator_t *allocator,
@@ -29,7 +51,7 @@ nusantara_arm64_fdt_pmm_status_t nusantara_arm64_fdt_pmm_bootstrap(
      (extra_reservation_count && !extra_reservations))
   return NUSANTARA_ARM64_FDT_PMM_INVALID_ARGUMENT;
  if (nusantara_arm64_fdt_validate_header(fdt,fdt_available_bytes,&total_size)
-     != NUSANTARA_ARM64_FDT_OK)
+     !=NUSANTARA_ARM64_FDT_OK)
   return NUSANTARA_ARM64_FDT_PMM_FDT_ERROR;
  if (!nusantara_arm64_fdt_extract_memory(fdt,total_size,ram_input,
      ram_input_capacity,reserved_input,reserved_input_capacity,&extracted))
@@ -37,6 +59,15 @@ nusantara_arm64_fdt_pmm_status_t nusantara_arm64_fdt_pmm_bootstrap(
  if (!extracted.memory_count || extracted.memory_count>ram_normalized_capacity ||
      extracted.reserved_count>reserved_input_capacity)
   return NUSANTARA_ARM64_FDT_PMM_CAPACITY;
+ /* Kernel, DTB and bitmap reservations are mandatory safety boundaries.
+  * Unlike firmware/MMIO ranges, they must never be silently clipped away. */
+ {
+  size_t i;
+  for (i=0u;i<extra_reservation_count;++i)
+   if (!extra_reservation_inside_ram(ram_input,extracted.memory_count,
+                                    &extra_reservations[i]))
+    return NUSANTARA_ARM64_FDT_PMM_MAP_ERROR;
+ }
  combined_reserved_count=extracted.reserved_count;
  if (nusantara_arm64_fdt_extract_reserve_map(fdt,total_size,
      reserved_input+combined_reserved_count,
