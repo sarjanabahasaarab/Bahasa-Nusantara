@@ -53,8 +53,9 @@ nusantara_arm64_fdt_status_t nusantara_arm64_fdt_validate_header(
     if (total < FDT_HEADER_SIZE || (uint64_t)total > (uint64_t)available_bytes)
         return NUSANTARA_ARM64_FDT_TRUNCATED;
     if (structure_offset < FDT_HEADER_SIZE || (structure_offset & 3u) != 0u ||
+        (structure_size & 3u) != 0u ||
         reserve_offset < FDT_HEADER_SIZE || (reserve_offset & 7u) != 0u ||
-        strings_offset < FDT_HEADER_SIZE ||
+        strings_offset < FDT_HEADER_SIZE || (strings_offset & 3u) != 0u ||
         !span_valid(structure_offset, structure_size, total) ||
         !span_valid(strings_offset, strings_size, total) ||
         reserve_offset >= total ||

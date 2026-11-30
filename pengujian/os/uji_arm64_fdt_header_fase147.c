@@ -57,6 +57,18 @@ int main(void)
     put32(blob + 16, 72u);
     assert(nusantara_arm64_fdt_validate_header(blob, sizeof(blob), &total) ==
            NUSANTARA_ARM64_FDT_INVALID_LAYOUT);
+    make_valid(blob);
+
+    /* FDT structure blocks contain 32-bit tokens and must be word-sized. */
+    put32(blob + 36, 14u);
+    assert(nusantara_arm64_fdt_validate_header(blob, sizeof(blob), &total) ==
+           NUSANTARA_ARM64_FDT_INVALID_LAYOUT);
+    make_valid(blob);
+
+    /* The strings block starts on a 4-byte boundary. */
+    put32(blob + 12, 57u);
+    assert(nusantara_arm64_fdt_validate_header(blob, sizeof(blob), &total) ==
+           NUSANTARA_ARM64_FDT_INVALID_LAYOUT);
 
     assert(nusantara_arm64_fdt_validate_header(0, sizeof(blob), &total) ==
            NUSANTARA_ARM64_FDT_INVALID_ARGUMENT);
