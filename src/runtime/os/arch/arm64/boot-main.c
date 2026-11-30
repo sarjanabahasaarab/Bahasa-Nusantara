@@ -36,8 +36,10 @@ int nusantara_arm64_boot_main(uint64_t dtb_phys) {
  if(!dtb_phys||(dtb_phys&7u)){puts_uart("NUSANTARA_ARM64_PMM_FAIL: DTB address\r\n");return 1;}
  dtb_size=be32(dtb+4u);
  if(dtb_size<40u||dtb_size>FDT_MAX_BYTES){puts_uart("NUSANTARA_ARM64_PMM_FAIL: DTB size\r\n");return 2;}
- if(!make_extent((uint64_t)(uintptr_t)_image_start,(uint64_t)(uintptr_t)_image_end,&extra[0])||
-    !make_extent(dtb_phys,dtb_phys+dtb_size,&extra[1])){
+ /* Validate before addition: a wrapped DTB end could reserve unrelated RAM. */
+ if(dtb_phys>UINT64_MAX-(uint64_t)dtb_size||
+    !make_extent((uint64_t)(uintptr_t)_image_start,(uint64_t)(uintptr_t)_image_end,&extra[0])||
+    !make_extent(dtb_phys,dtb_phys+(uint64_t)dtb_size,&extra[1])){
   puts_uart("NUSANTARA_ARM64_PMM_FAIL: reservation range\r\n");return 3;
  }
  if(nusantara_arm64_fdt_pmm_bootstrap(dtb,FDT_MAX_BYTES,&allocator,
