@@ -71,7 +71,8 @@ int main(void)
     assert(nusantara_arm64_exception_dispatch(frame) == frame);
     assert(sentinel_calls == 1u && frame->x[0] == 0x1010u);
     assert(nusantara_arm64_exception_set_handler(
-        nusantara_arm64_user_syscall_handle_exception, (void *)&ops) == 1);
+        nusantara_arm64_user_syscall_handle_exception,
+        nusantara_arm64_user_syscall_context()) == 1);
 
     make_svc(frame, NUSANTARA_ARM64_SYSCALL_WRITE);
     frame->x[0] = 0x1010u; frame->x[1] = 12u;
