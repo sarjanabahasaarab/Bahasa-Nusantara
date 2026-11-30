@@ -11,10 +11,22 @@ typedef struct nusantara_arm64_exception_router {
     uint8_t initialized;
 } nusantara_arm64_exception_router_t;
 
+/* Prepare a CPU-local router without changing the global exception handler. */
+int nusantara_arm64_exception_router_prepare(
+    nusantara_arm64_exception_router_t *router,
+    nusantara_arm64_exception_handler_fn irq_handler, void *irq_context,
+    nusantara_arm64_exception_handler_fn syscall_handler, void *syscall_context);
+
 /*
- * Install the single architectural exception entry point.
- * Routes VBAR slots 5/9 (EL1/EL0 IRQ) and 8 (EL0 SVC).
- * Call after the IRQ scheduler and syscall services are initialized.
+ * Install one architectural trampoline. Each exception resolves the ready
+ * CPU through TPIDR_EL1 and dispatches only through that CPU's router.
+ * Missing or invalid per-CPU state fails closed (returns NULL).
+ */
+int nusantara_arm64_exception_router_enable_percpu_dispatch(void);
+
+/*
+ * Legacy single-core compatibility initializer. Installs this router directly
+ * as the global handler; do not combine with per-CPU dispatch mode.
  */
 int nusantara_arm64_exception_router_init(
     nusantara_arm64_exception_router_t *router,
