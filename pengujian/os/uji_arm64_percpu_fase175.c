@@ -12,7 +12,7 @@ int main(void)
 {
     static nusantara_arm64_percpu_t cpu0;
     static nusantara_arm64_percpu_t cpu1;
-    static unsigned char misaligned_storage[sizeof(nusantara_arm64_percpu_t) + 16u];
+    _Alignas(16) static unsigned char misaligned_storage[sizeof(nusantara_arm64_percpu_t) + 16u];
     nusantara_arm64_percpu_t *misaligned =
         (nusantara_arm64_percpu_t *)(void *)(misaligned_storage + 1u);
     int router0, irq0, svc0, router1, irq1, svc1;
