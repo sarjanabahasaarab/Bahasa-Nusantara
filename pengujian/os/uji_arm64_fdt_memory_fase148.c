@@ -48,6 +48,24 @@ int main(void) {
     assert(result.memory_count==1 && result.reserved_count==1);
     assert(ram[0].base==0x40000000 && ram[0].length==0x04000000);
     assert(reserved[0].base==0x40000000 && reserved[0].length==0x20000);
+    /* Duplicate device_type on one node is malformed and ambiguous. */
+    {
+        uint32_t insert_at = device_type_data + 8u;
+        uint32_t old_end = p;
+        memmove(b + insert_at + 20u, b + insert_at, old_end - insert_at);
+        w32(b + insert_at, 3u);
+        w32(b + insert_at + 4u, 7u);
+        w32(b + insert_at + 8u, 27u);
+        memcpy(b + insert_at + 12u, "memory", 7u);
+        b[insert_at + 19u] = 0u;
+        p += 20u;
+        w32(b + 36u, p - s);
+        assert(!nusantara_arm64_fdt_extract_memory(b,sizeof(b),ram,2,reserved,2,&result));
+        assert(result.memory_count==0 && result.reserved_count==0);
+        memmove(b + insert_at, b + insert_at + 20u, p - insert_at - 20u);
+        p -= 20u;
+        w32(b + 36u, p - s);
+    }
     w32(b+device_type_length_field,8u);
     b[device_type_data+7u]=88u;
     assert(!nusantara_arm64_fdt_extract_memory(b,sizeof(b),ram,2,reserved,2,&result));
