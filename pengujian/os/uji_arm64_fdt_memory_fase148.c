@@ -24,8 +24,8 @@ int main(void) {
     w32(b+32,sizeof(strings)); w32(b+36,176);
     /* root */
     w32(b+p,1); p+=4; b[p++]=0; p=(p+3u)&~3u;
-    w32(b+p,3); w32(b+p+4,4); w32(b+p+8,0); p+=12; /* #address-cells=2 */
-    w32(b+p,3); w32(b+p+4,4); w32(b+p+8,15); p+=12; /* #size-cells=1 */
+    w32(b+p,3); w32(b+p+4,4); w32(b+p+8,0); w32(b+p+12,2); p+=16; /* #address-cells=2 */
+    w32(b+p,3); w32(b+p+4,4); w32(b+p+8,15); w32(b+p+12,1); p+=16; /* #size-cells=1 */
     /* memory@40000000 */
     w32(b+p,1); p+=4; memcpy(b+p,"memory@40000000",16); p+=16;
     w32(b+p,3); w32(b+p+4,7); w32(b+p+8,27); p+=12; /* device_type */
