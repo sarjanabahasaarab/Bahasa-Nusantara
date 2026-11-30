@@ -82,7 +82,11 @@ int nusantara_arm64_fdt_extract_memory(
 
     pos = structure_off;
     while (pos < structure_off + structure_len) {
-        uint32_t token = be32(blob + pos);
+        uint32_t token;
+        /* A structure block may end with fewer than four bytes; never read
+         * a token past its declared boundary, even if the FDT total is larger. */
+        if (structure_off + structure_len - pos < 4u) return 0;
+        token = be32(blob + pos);
         pos += 4u;
         if (token == FDT_BEGIN_NODE) {
             uint32_t start = pos, n = 0u;
