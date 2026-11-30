@@ -115,8 +115,16 @@ int nusantara_arm64_fdt_extract_memory(
             }
             stack[depth].is_reserved_root =
                 (depth == 1u && strcmp(stack[depth].name, "reserved-memory") == 0);
-            pos = (pos + 4u) & ~3u;
-            if (pos > structure_off + structure_len) return 0;
+            {
+                uint32_t name_end = pos + 1u;
+                uint32_t padding = (4u - (name_end & 3u)) & 3u;
+                uint32_t structure_end = structure_off + structure_len;
+                /* Avoid pos + 4 alignment arithmetic: it can wrap near the
+                 * 32-bit FDT address-space limit. Check remaining bytes first. */
+                if (name_end > structure_end ||
+                    padding > structure_end - name_end) return 0;
+                pos = name_end + padding;
+            }
             ++depth;
         } else if (token == FDT_END_NODE) {
             node_state_t *node;
