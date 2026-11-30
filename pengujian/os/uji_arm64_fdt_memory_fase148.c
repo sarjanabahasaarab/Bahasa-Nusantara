@@ -16,7 +16,7 @@ int main(void) {
     uint8_t b[320] = {0};
     const char strings[] = "#address-cells\0#size-cells\0device_type\0reg\0";
     /* FDT header; structure starts at 56, strings follow reserve map at 256. */
-    uint32_t s=56, p=s;
+    uint32_t s=56, p=s, device_type_length_field, device_type_data;
     nusantara_os_memory_extent_t ram[2], reserved[2];
     nusantara_arm64_fdt_memory_result_t result={0};
     w32(b,0xd00dfeed); w32(b+4,sizeof(b)); w32(b+8,s);
@@ -28,7 +28,7 @@ int main(void) {
     w32(b+p,3); w32(b+p+4,4); w32(b+p+8,15); w32(b+p+12,1); p+=16; /* #size-cells=1 */
     /* memory@40000000 */
     w32(b+p,1); p+=4; memcpy(b+p,"memory@40000000",16); p+=16;
-    w32(b+p,3); w32(b+p+4,7); w32(b+p+8,27); p+=12; /* device_type */
+    w32(b+p,3); device_type_length_field=p+4u; device_type_data=p+12u; w32(b+p+4,7); w32(b+p+8,27); p+=12; /* device_type */
     memcpy(b+p,"memory",7); p+=8;
     w32(b+p,3); w32(b+p+4,12); w32(b+p+8,39); p+=12; /* reg */
     w64(b+p,0x40000000); w32(b+p+8,0x04000000); p+=12;
@@ -48,6 +48,13 @@ int main(void) {
     assert(result.memory_count==1 && result.reserved_count==1);
     assert(ram[0].base==0x40000000 && ram[0].length==0x04000000);
     assert(reserved[0].base==0x40000000 && reserved[0].length==0x20000);
+    w32(b+device_type_length_field,8u);
+    b[device_type_data+7u]=88u;
+    assert(!nusantara_arm64_fdt_extract_memory(b,sizeof(b),ram,2,reserved,2,&result));
+    assert(result.memory_count==0 && result.reserved_count==0);
+    w32(b+device_type_length_field,7u);
+    b[device_type_data+7u]=0u;
+    assert(nusantara_arm64_fdt_extract_memory(b,sizeof(b),ram,2,reserved,2,&result));
     /* A failed extraction must retract counts from the prior successful call. */
     assert(!nusantara_arm64_fdt_extract_memory(b,64,ram,2,reserved,2,&result));
     assert(result.memory_count==0 && result.reserved_count==0);
