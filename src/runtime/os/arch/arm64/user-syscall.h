@@ -23,6 +23,9 @@ typedef struct nusantara_arm64_user_syscall_ops {
  nusantara_arm64_exception_frame_t *(*yield_frame)(
      void *context,nusantara_arm64_exception_frame_t *current);
 } nusantara_arm64_user_syscall_ops_t;
+/* Configure syscall operations without taking ownership of the exception dispatcher. */
+int nusantara_arm64_user_syscall_prepare(const nusantara_arm64_user_syscall_ops_t *ops);
+/* Compatibility helper that also installs the syscall handler globally. */
 int nusantara_arm64_user_syscall_init(const nusantara_arm64_user_syscall_ops_t *ops);
 nusantara_arm64_exception_frame_t *nusantara_arm64_user_syscall_handle_exception(
  void *context,nusantara_arm64_exception_frame_t *frame);
