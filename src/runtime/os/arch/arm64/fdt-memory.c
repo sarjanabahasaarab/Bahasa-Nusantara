@@ -181,10 +181,10 @@ int nusantara_arm64_fdt_extract_memory(
                 node->reg_offset = pos;
                 node->reg_length = len;
             } else if (strcmp((const char *)name, "device_type") == 0) {
-                if (node->has_device_type || len != 7u ||
-                    memcmp(blob + pos, "memory", 7u) != 0) return 0;
+                if (node->has_device_type) return 0;
                 node->has_device_type = 1u;
-                node->is_memory = 1u;
+                if (len == 7u && memcmp(blob + pos, "memory", 7u) == 0)
+                    node->is_memory = 1u;
             }
             pos += padded;
         } else if (token == FDT_NOP) {
