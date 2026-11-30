@@ -45,7 +45,7 @@ static void unhandled_irq_callback(void *context, uint32_t intid)
     }
 }
 
-nusantara_arm64_irq_scheduler_status_t nusantara_arm64_irq_scheduler_init(
+nusantara_arm64_irq_scheduler_status_t nusantara_arm64_irq_scheduler_prepare(
     nusantara_arm64_irq_scheduler_t *integration,
     nusantara_arm64_irq_runtime_t *irq_runtime,
     nusantara_os_scheduler_t *scheduler)
@@ -76,6 +76,18 @@ nusantara_arm64_irq_scheduler_status_t nusantara_arm64_irq_scheduler_init(
     irq_runtime->task_selected = selected_task_callback;
     irq_runtime->unhandled_irq = unhandled_irq_callback;
 
+    return NUSANTARA_ARM64_IRQ_SCHEDULER_OK;
+}
+
+nusantara_arm64_irq_scheduler_status_t nusantara_arm64_irq_scheduler_init(
+    nusantara_arm64_irq_scheduler_t *integration,
+    nusantara_arm64_irq_runtime_t *irq_runtime,
+    nusantara_os_scheduler_t *scheduler)
+{
+    nusantara_arm64_irq_scheduler_status_t status =
+        nusantara_arm64_irq_scheduler_prepare(integration, irq_runtime, scheduler);
+    if (status != NUSANTARA_ARM64_IRQ_SCHEDULER_OK)
+        return status;
     if (nusantara_arm64_exception_set_handler(
             nusantara_arm64_irq_scheduler_handle_exception, integration) == 0) {
         integration->initialized = 0u;
