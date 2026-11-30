@@ -14,6 +14,22 @@ API `nusantara_arm64_exception_set_handler()` juga dapat mengganti handler yang 
 
 Model global tersebut hanya boleh dianggap sebagai model bootstrap/satu dispatcher. Belum ada bukti bahwa state ini aman untuk dispatch serentak dari beberapa CPU.
 
+## 1A. Inventarisasi pemanggil yang sudah ditemukan
+
+Pemeriksaan source pada branch `main` menemukan beberapa pemilik registrasi yang berbeda:
+
+| Komponen | Perilaku saat ini | Implikasi |
+|---|---|---|
+| `user-syscall.c` | `nusantara_arm64_user_syscall_init()` memasang `nusantara_arm64_user_syscall_handle_exception` dengan konteks `active_ops`. | Dapat menggantikan handler subsistem lain jika dipanggil setelahnya. |
+| `exception-router.c` | Router menyimpan handler IRQ dan syscall, lalu mendaftarkan dirinya sebagai handler global. | Ini kandidat pemilik dispatcher tunggal, tetapi harus dipakai konsisten oleh semua jalur boot. |
+| `irq-scheduler.c` | Inisialisasi scheduler mendaftarkan `nusantara_arm64_irq_scheduler_handle_exception` langsung sebagai handler global. | Dapat menggantikan router jika keduanya diinisialisasi pada jalur yang sama. |
+| `phase113-qemu.c` dan `phase117-qemu.c` | Uji boot mandiri memasang handler lokal masing-masing. | Cocok untuk fixture QEMU khusus, bukan bukti integrasi multi-subsistem. |
+| Pengujian fase 103 | Menguji penggantian handler dan penghapusan handler. | Kontrak API saat ini memang mengizinkan registrasi ulang; perubahan harus menjaga atau secara sengaja memigrasikan kontrak ini. |
+
+Pengujian fase 107 menguji router untuk membedakan IRQ dan SVC. Pengujian fase 104 menguji scheduler IRQ melalui dispatcher. Keduanya menguji komponen secara terpisah; belum membuktikan bahwa router, scheduler, dan syscall terhubung sebagai satu rantai yang konsisten pada satu boot kernel.
+
+**Kesimpulan audit:** sebelum menambahkan state per-CPU, tetapkan satu pemilik dispatcher di setiap konfigurasi boot. Router perlu meneruskan IRQ ke scheduler dan SVC ke dispatcher syscall, bukan membiarkan subsistem mendaftarkan handler global secara bergantian. Jalur uji khusus yang sengaja memakai handler lokal harus diberi batas yang jelas agar tidak disalahartikan sebagai konfigurasi kernel produksi.
+
 ## 2. Sasaran desain
 
 1. Setiap CPU memiliki dispatcher exception yang eksplisit.
