@@ -40,8 +40,12 @@ static void make_blob(void) {
     strings_len=off;
     structure_start=reserve;
     token(1u); /* root */
+    blob[structure_start++]=0u; /* FDT_BEGIN_NODE root name: empty string */
     prop32(0u,2u); prop32(1u,2u);
     token(1u); /* framebuffer node */
+    { const uint8_t node_name[]="framebuffer";
+      uint32_t n; for(n=0;n<sizeof(node_name);++n) blob[structure_start++]=node_name[n];
+      while((structure_start & 3u)!=0u) blob[structure_start++]=0u; }
     { const uint8_t c[]="vendor,simple-framebuffer\0simple-framebuffer";
       prop(2u,c,sizeof(c)); }
     prop64pair(3u,0x40000000u,640u*480u*4u);
