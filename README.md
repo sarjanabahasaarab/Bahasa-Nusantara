@@ -29,6 +29,12 @@
 
 ---
 
+## Identitas Visual NUSANTARA OS
+
+![Identitas NUSANTARA OS](assets/branding/nusantara-os-logo.svg)
+
+Lambang, logo, dan rancangan layar awal resmi tersedia di [panduan identitas visual](docs/os/BRANDING-NUSANTARA-OS.md).
+
 ## 1. Tentang NUSANTARA OS
 
 **NUSANTARA OS** adalah proyek sistem operasi mandiri yang menargetkan kernel, layanan inti, driver, sistem berkas, jaringan, antarmuka grafis, aplikasi bawaan, dan ekosistem pengembang yang dibangun untuk berjalan langsung pada perangkat keras yang didukung. Kernel NUSANTARA tidak menggunakan Linux, Windows, atau macOS sebagai kernel induk.
