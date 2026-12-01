@@ -1,9 +1,9 @@
 name: NUSANTARA OS — ARM64 IRQ Exception Scheduler Phase 104
 on:
   pull_request:
+    paths:
       - "pengujian/os/uji_arm64_ipi_irq_integration_fase183.c"
       - "src/runtime/os/arch/arm64/irq-runtime.*"
-    paths:
       - "src/runtime/os/arch/arm64/irq-scheduler.*"
       - "src/runtime/os/arch/arm64/percpu.*"
       - "pengujian/os/uji_arm64_percpu_fase175.c"
@@ -27,10 +27,10 @@ on:
       - "pengujian/os/uji_arm64_irq_exception_scheduler_fase104.c"
       - ".github/workflows/arm64-irq-exception-scheduler-phase104.yml"
   push:
-      - "pengujian/os/uji_arm64_ipi_irq_integration_fase183.c"
-      - "src/runtime/os/arch/arm64/irq-runtime.*"
     branches: [main]
     paths:
+      - "pengujian/os/uji_arm64_ipi_irq_integration_fase183.c"
+      - "src/runtime/os/arch/arm64/irq-runtime.*"
       - "src/runtime/os/arch/arm64/ipi.*"
       - "pengujian/os/uji_arm64_ipi_mailbox_fase182.c"
       - "src/runtime/os/arch/arm64/irq-scheduler.*"
@@ -133,7 +133,6 @@ jobs:
             pengujian/os/uji_arm64_ipi_mailbox_fase182.c \
             -o /tmp/nusantara-phase182
           /tmp/nusantara-phase182
-      - name: PSCI CPU_ON contract tests
       - name: SGI IRQ runtime and mailbox dispatch integration tests
         run: |
           gcc -std=c11 -Wall -Wextra -Werror -pedantic \
@@ -146,6 +145,7 @@ jobs:
             pengujian/os/uji_arm64_ipi_irq_integration_fase183.c \
             -o /tmp/nusantara-phase183
           /tmp/nusantara-phase183
+      - name: PSCI CPU_ON contract tests
         run: |
           gcc -std=c11 -Wall -Wextra -Werror -pedantic \
             -Isrc/runtime/os/arch/arm64 \
