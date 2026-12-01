@@ -24,6 +24,8 @@ jobs:
             src/runtime/os/arch/arm64/framebuffer-window.c \
             src/runtime/os/arch/arm64/framebuffer-window-layout-bind.c \
             src/runtime/os/arch/arm64/framebuffer-boot-plan.c \
+            src/runtime/os/arch/arm64/fdt-framebuffer.c \
+            src/runtime/os/arch/arm64/framebuffer-reservation.c \
             pengujian/os/uji_arm64_framebuffer_boot_plan_fase166.c \
             -o /tmp/nusantara-framebuffer-boot-plan-phase166
           /tmp/nusantara-framebuffer-boot-plan-phase166
