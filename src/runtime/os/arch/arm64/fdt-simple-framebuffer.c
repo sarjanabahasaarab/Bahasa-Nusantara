@@ -43,7 +43,7 @@ static int fb_compatible_has(const uint8_t *p, uint32_t length,
     while (offset < length) {
         const uint8_t *end = (const uint8_t *)memchr(p + offset, 0, length - offset);
         uint32_t item_length;
-        if (end == 0) return 0;
+        if (end == 0) return -1;
         item_length = (uint32_t)(end - (p + offset)) + 1u;
         if (fb_string_equal(p + offset, item_length, wanted)) return 1;
         offset += item_length;
@@ -178,10 +178,14 @@ static int fb_probe_impl(
             node = &stack[depth - 1u];
             if (fb_property_name(strings, strings_len, nameoff, "compatible")) {
                 if (node->compatible || length == 0u) return -1;
-                node->compatible = (uint8_t)fb_compatible_has(
-                    value, length, "simple-framebuffer");
-                if (node->compatible && compatible_seen != 0)
-                    *compatible_seen = 1;
+                {
+                    int compatible_match = fb_compatible_has(
+                        value, length, "simple-framebuffer");
+                    if (compatible_match < 0) return -1;
+                    node->compatible = (uint8_t)compatible_match;
+                    if (node->compatible && compatible_seen != 0)
+                        *compatible_seen = 1;
+                }
             } else if (fb_property_name(strings, strings_len, nameoff, "reg")) {
                 if (node->have_reg) return -1;
                 node->have_reg = 1u; node->reg_off = pos; node->reg_len = length;
