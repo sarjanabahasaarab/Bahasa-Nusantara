@@ -36,7 +36,7 @@ nusantara_arm64_framebuffer_boot_plan_prepare(
         (handoff->memory_kind != NUSANTARA_ARM64_FRAMEBUFFER_RAM_BACKED &&
          handoff->memory_kind != NUSANTARA_ARM64_FRAMEBUFFER_DEVICE_MEMORY) ||
         !nusantara_arm64_fdt_framebuffer_validate(
-            &handoff->framebuffer, NUSANTARA_ARM64_PAGE_SIZE, &validated_span) ||
+            &handoff->framebuffer, NUSANTARA_OS_PAGE_SIZE, &validated_span) ||
         validated_span.base != handoff->physical_span.base ||
         validated_span.length != handoff->physical_span.length ||
         validated_span.length == 0u)
