@@ -29,6 +29,7 @@ import { ProcessFaultHandler } from '../src/runtime/os/interrupt/fault-handler';
 import { SegmentSelector } from '../src/runtime/os/hal/gdt-tss';
 import { ProcessManager } from '../src/runtime/os/process/manager';
 import { ProcessState } from '../src/runtime/os/process/types';
+import { buatKonfigurasiGrubNusantara } from '../src/runtime/os/boot/grub-branding';
 
 function commandExists(bin: string): boolean {
   const res = spawnSync('which', [bin], { encoding: 'utf-8' });
@@ -151,8 +152,8 @@ async function generatePhase50Artifacts() {
       fs.copyFileSync(userTestPath, path.join(tmpIsoDir, 'boot', 'user-test.elf'));
       fs.copyFileSync(userFaultPath, path.join(tmpIsoDir, 'boot', 'user-fault-test.elf'));
 
-      // Sertakan aset identitas resmi ke dalam ISO agar tersedia bagi boot UI
-      // berikutnya. GRUB/kernel belum merender SVG/JPEG sebagai splash pada fase ini.
+      // Sertakan aset identitas resmi; ikon JPG dipakai sebagai splash bootloader GRUB.
+      // Ini belum menggantikan renderer grafis kernel.
       const brandingSourceDir = path.resolve('assets', 'branding');
       const brandingTargetDir = path.join(tmpIsoDir, 'boot', 'branding');
       const brandingAssets = [
@@ -171,23 +172,7 @@ async function generatePhase50Artifacts() {
       }
       console.log('       -> Aset branding resmi disertakan di /boot/branding/');
 
-      fs.writeFileSync(
-        path.join(bootGrubDir, 'grub.cfg'),
-        [
-          'set timeout=0',
-          'set default=0',
-          '',
-          'serial --unit=0 --speed=115200',
-          'terminal_input serial console',
-          'terminal_output serial console',
-          '',
-          'menuentry "NUSANTARA OS (x86_64 Multiboot2 Kernel)" {',
-          '    multiboot2 /boot/kernel.elf',
-          '    boot',
-          '}',
-          '',
-        ].join('\n')
-      );
+      fs.writeFileSync(path.join(bootGrubDir, 'grub.cfg'), buatKonfigurasiGrubNusantara());
 
       if (fs.existsSync(isoPath)) fs.unlinkSync(isoPath);
       if (fs.existsSync(isoAliasPath)) fs.unlinkSync(isoAliasPath);
