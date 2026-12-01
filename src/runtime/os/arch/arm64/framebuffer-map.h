@@ -38,6 +38,11 @@ nusantara_arm64_framebuffer_map_range_with_kind(
     nusantara_arm64_framebuffer_memory_kind_t memory_kind,
     uint64_t virtual_base,
     nusantara_arm64_framebuffer_mapping_t *mapping);
+/* Remove a complete mapping after verifying its physical pages and MAIR AttrIdx. */
+nusantara_arm64_framebuffer_map_status_t
+nusantara_arm64_framebuffer_unmap_range(
+    nusantara_arm64_mmu_t *mmu,
+    const nusantara_arm64_framebuffer_mapping_t *mapping);
 /* Compatibility entry point: maps as RAM-backed Normal Non-cacheable. */
 nusantara_arm64_framebuffer_map_status_t
 nusantara_arm64_framebuffer_map_range(
