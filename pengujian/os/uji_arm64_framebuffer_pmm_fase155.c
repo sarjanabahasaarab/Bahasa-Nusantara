@@ -34,7 +34,7 @@ int main(void) {
     fb.physical_base=0x40001000u; fb.byte_length=0x2000u;
     count=2u; kind=0;
     assert(nusantara_arm64_framebuffer_pmm_prepare(&fb,4096u,ram,2u,
-        extra,2u,&count,&kind)==NUSANTARA_ARM64_FRAMEBUFFER_PMM_OK);
-    assert(count==3u);
+        extra,2u,&count,&kind)==NUSANTARA_ARM64_FRAMEBUFFER_PMM_CAPACITY);
+    assert(count==2u && kind==0);
     return 0;
 }
