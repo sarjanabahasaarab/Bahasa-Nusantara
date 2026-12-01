@@ -25,6 +25,12 @@
 #define NUSANTARA_GICD_CTLR_ENABLE_G1NS (1u << 1)
 
 #define NUSANTARA_GICR_WAKER 0x0014u
+#define NUSANTARA_GICR_TYPER 0x0008u
+#define NUSANTARA_GICR_TYPER_VLPIS (UINT64_C(1) << 1)
+#define NUSANTARA_GICR_TYPER_LAST (UINT64_C(1) << 4)
+#define NUSANTARA_GICR_TYPER_AFFINITY_SHIFT 32u
+#define NUSANTARA_GICR_FRAME_BYTES 0x20000u
+#define NUSANTARA_GICR_FRAME_BYTES_VLPIS 0x40000u
 #define NUSANTARA_GICR_WAKER_PROCESSOR_SLEEP (1u << 1)
 #define NUSANTARA_GICR_WAKER_CHILDREN_ASLEEP (1u << 2)
 #define NUSANTARA_GICR_SGI_BASE 0x10000u
@@ -42,7 +48,9 @@ typedef enum nusantara_gicv3_status {
     NUSANTARA_GICV3_INVALID_IRQ,
     NUSANTARA_GICV3_INVALID_AFFINITY,
     NUSANTARA_GICV3_NOT_INITIALIZED,
-    NUSANTARA_GICV3_UNSUPPORTED_HOST
+    NUSANTARA_GICV3_UNSUPPORTED_HOST,
+    NUSANTARA_GICV3_REDISTRIBUTOR_NOT_FOUND,
+    NUSANTARA_GICV3_REDISTRIBUTOR_REGION_TRUNCATED
 } nusantara_gicv3_status_t;
 
 typedef struct nusantara_gicv3_mmio {
@@ -54,6 +62,7 @@ typedef struct nusantara_gicv3_mmio {
     void (*barrier)(void *context);
 } nusantara_gicv3_mmio_t;
 
+typedef uint64_t (*nusantara_gicv3_read64_fn)(void *context, uintptr_t address);
 typedef void (*nusantara_gicv3_write_sgi1r_fn)(void *context, uint64_t value);
 
 typedef struct nusantara_gicv3_sgi_transport {
@@ -90,6 +99,10 @@ nusantara_gicv3_status_t nusantara_gicv3_distributor_init(
     uintptr_t distributor_base, uint32_t poll_limit);
 nusantara_gicv3_status_t nusantara_gicv3_redistributor_wake(
     nusantara_gicv3_t *gic, uintptr_t redistributor_base);
+/* Scan a bounded GICR frame region for the full MPIDR affinity of one PE. */
+nusantara_gicv3_status_t nusantara_gicv3_find_redistributor(
+    uintptr_t region_base, uintptr_t region_size, uint64_t target_mpidr,
+    nusantara_gicv3_read64_fn read64, void *context, uintptr_t *redistributor_base);
 nusantara_gicv3_status_t nusantara_gicv3_cpu_interface_enable(
     nusantara_gicv3_t *gic, const nusantara_gicv3_cpu_interface_t *cpu);
 nusantara_gicv3_status_t nusantara_gicv3_enable_spi(nusantara_gicv3_t *gic, uint32_t intid);
@@ -100,10 +113,8 @@ nusantara_gicv3_status_t nusantara_gicv3_route_spi(
 nusantara_gicv3_status_t nusantara_gicv3_send_sgi(
     const nusantara_gicv3_sgi_transport_t *transport,
     uint64_t target_mpidr, uint32_t intid);
-
 nusantara_gicv3_status_t nusantara_gicv3_send_sgi_native(
     uint64_t target_mpidr, uint32_t intid);
-
 uint32_t nusantara_gicv3_acknowledge(const nusantara_gicv3_cpu_interface_t *cpu);
 void nusantara_gicv3_end_interrupt(const nusantara_gicv3_cpu_interface_t *cpu, uint32_t token);
 
