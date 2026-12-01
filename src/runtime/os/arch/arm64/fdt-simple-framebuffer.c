@@ -28,8 +28,13 @@ static uint64_t fb_cells(const uint8_t *p, uint32_t cells) {
     for (i = 0u; i < cells; ++i) value = (value << 32) | fb_be32(p + i * 4u);
     return value;
 }
+static size_t fb_cstring_length(const char *s) {
+    size_t n = 0u;
+    while (s[n] != '\\0') ++n;
+    return n;
+}
 static int fb_string_equal(const uint8_t *p, uint32_t length, const char *s) {
-    size_t n = strlen(s);
+    size_t n = fb_cstring_length(s);
     return n + 1u == length && memcmp(p, s, n + 1u) == 0;
 }
 static int fb_compatible_has(const uint8_t *p, uint32_t length,
@@ -71,7 +76,7 @@ int nusantara_arm64_fdt_find_simple_framebuffer(
     nusantara_os_memory_extent_t *reservation)
 {
     const uint8_t *blob = (const uint8_t *)input, *strings;
-    fb_node_t stack[FDT_MAX_DEPTH], found;
+    fb_node_t stack[FDT_MAX_DEPTH];
     uint32_t total, structure_off, structure_len, strings_off, strings_len;
     uint32_t pos, end;
     uint32_t depth = 0u;
