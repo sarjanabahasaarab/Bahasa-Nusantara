@@ -71,7 +71,25 @@ int main(void) {
     assert(nusantara_arm64_fdt_find_simple_framebuffer(blob,sizeof(blob),4096u,&fb,&reservation));
     assert(fb.physical_base==0x40000000u && fb.width==640u && fb.height==480u);
     assert(reservation.base==0x40000000u);
+    assert(nusantara_arm64_fdt_probe_simple_framebuffer(
+        blob,sizeof(blob),4096u,&fb,&reservation)==NUSANTARA_ARM64_FDT_FB_VALID);
+    {
+        uint32_t i;
+        int changed=0;
+        for(i=1u;i+18u<sizeof(blob);++i) {
+            if(blob[i-1u]==0u && memcmp(blob+i,"simple-framebuffer",18u)==0) {
+                blob[i]='X'; changed=1; break;
+            }
+        }
+        assert(changed);
+        assert(nusantara_arm64_fdt_probe_simple_framebuffer(
+            blob,sizeof(blob),4096u,&fb,&reservation)==NUSANTARA_ARM64_FDT_FB_NOT_FOUND);
+        assert(fb.width==0u && reservation.length==0u);
+    }
+    make_blob();
     blob[0]=0u;
+    assert(nusantara_arm64_fdt_probe_simple_framebuffer(
+        blob,sizeof(blob),4096u,&fb,&reservation)==NUSANTARA_ARM64_FDT_FB_INVALID);
     assert(!nusantara_arm64_fdt_find_simple_framebuffer(blob,sizeof(blob),4096u,&fb,&reservation));
     assert(fb.width==0u && reservation.length==0u);
     return 0;
