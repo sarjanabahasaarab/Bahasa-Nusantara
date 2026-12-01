@@ -163,6 +163,37 @@ nusantara_gicv3_status_t nusantara_gicv3_route_spi(
     return NUSANTARA_GICV3_OK;
 }
 
+
+nusantara_gicv3_status_t nusantara_gicv3_send_sgi(
+    const nusantara_gicv3_sgi_transport_t *transport,
+    uint64_t target_mpidr, uint32_t intid) {
+    const uint64_t affinity_mask = NUSANTARA_GICV3_AFFINITY_ROUTE_MASK;
+    if (!transport || !transport->write_sgi1r_el1 || !transport->isb)
+        return NUSANTARA_GICV3_INVALID_ARGUMENT;
+    if (intid > NUSANTARA_GICV3_IRQ_SGI_LAST)
+        return NUSANTARA_GICV3_INVALID_IRQ;
+    if ((target_mpidr & ~affinity_mask) != 0u)
+        return NUSANTARA_GICV3_INVALID_AFFINITY;
+
+    const uint64_t aff0 = target_mpidr & 0xffu;
+    const uint64_t aff1 = (target_mpidr >> 8u) & 0xffu;
+    const uint64_t aff2 = (target_mpidr >> 16u) & 0xffu;
+    const uint64_t aff3 = (target_mpidr >> 32u) & 0xffu;
+    const uint64_t range_selector = (aff0 >> 4u) & 0x0fu;
+    const uint64_t target_list = UINT64_C(1) << (aff0 & 0x0fu);
+    const uint64_t value =
+        (aff3 << 48u) |
+        (range_selector << 44u) |
+        (aff2 << 32u) |
+        ((uint64_t)intid << 24u) |
+        (aff1 << 16u) |
+        target_list;
+
+    transport->write_sgi1r_el1(transport->context, value);
+    transport->isb(transport->context);
+    return NUSANTARA_GICV3_OK;
+}
+
 uint32_t nusantara_gicv3_acknowledge(const nusantara_gicv3_cpu_interface_t *cpu) {
     if (!cpu || !cpu->read_iar1_el1) return NUSANTARA_GICV3_IRQ_SPURIOUS_MIN;
     return cpu->read_iar1_el1(cpu->context);
