@@ -36,6 +36,7 @@ on:
       - "src/runtime/os/arch/arm64/exception.h"
       - "src/runtime/os/arch/arm64/exception-vectors.S"
       - "pengujian/os/uji_arm64_irq_exception_scheduler_fase104.c"
+      - "pengujian/os/uji_arm64_gicv3_redistributor_fase180.c"
       - ".github/workflows/arm64-irq-exception-scheduler-phase104.yml"
   workflow_dispatch:
 permissions:
@@ -99,10 +100,10 @@ jobs:
           /tmp/nusantara-phase176
       - name: GICv3 SGI/IPI encoding tests
         run: |
-          gcc -std=c11 -Wall -Wextra -Werror -pedantic \\
-            -Isrc/runtime/os/arch/arm64 \\
-            src/runtime/os/arch/arm64/gicv3.c \\
-            pengujian/os/uji_arm64_gicv3_sgi_fase179.c \\
+          gcc -std=c11 -Wall -Wextra -Werror -pedantic \
+            -Isrc/runtime/os/arch/arm64 \
+            src/runtime/os/arch/arm64/gicv3.c \
+            pengujian/os/uji_arm64_gicv3_sgi_fase179.c \
             -o /tmp/nusantara-phase179
           /tmp/nusantara-phase179
       - name: GICv3 redistributor MPIDR discovery tests
