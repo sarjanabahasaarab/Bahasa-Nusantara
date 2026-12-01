@@ -30,6 +30,18 @@ nusantara_arm64_irq_runtime_status_t nusantara_arm64_irq_runtime_init(
     return NUSANTARA_ARM64_IRQ_RUNTIME_OK;
 }
 
+nusantara_arm64_irq_runtime_status_t nusantara_arm64_irq_runtime_bind_ipi(
+    nusantara_arm64_irq_runtime_t *runtime, void *context,
+    nusantara_arm64_irq_ipi_fn handler)
+{
+    if (runtime == 0 || runtime->initialized == 0u ||
+        context == 0 || handler == 0)
+        return NUSANTARA_ARM64_IRQ_RUNTIME_INVALID_ARGUMENT;
+    runtime->ipi_context = context;
+    runtime->ipi_handler = handler;
+    return NUSANTARA_ARM64_IRQ_RUNTIME_OK;
+}
+
 nusantara_arm64_irq_runtime_status_t nusantara_arm64_irq_runtime_handle_one(
     nusantara_arm64_irq_runtime_t *runtime)
 {
@@ -49,7 +61,16 @@ nusantara_arm64_irq_runtime_status_t nusantara_arm64_irq_runtime_handle_one(
     if (intid >= NUSANTARA_GICV3_IRQ_SPURIOUS_MIN)
         return NUSANTARA_ARM64_IRQ_RUNTIME_SPURIOUS;
 
-    if (intid == runtime->timer_intid) {
+    if (intid <= NUSANTARA_GICV3_IRQ_SGI_LAST) {
+        if (runtime->ipi_handler != 0 &&
+            runtime->ipi_handler(runtime->ipi_context, intid) != 0)
+            result = NUSANTARA_ARM64_IRQ_RUNTIME_IPI_HANDLED;
+        else {
+            if (runtime->unhandled_irq != 0)
+                runtime->unhandled_irq(runtime->callback_context, intid);
+            result = NUSANTARA_ARM64_IRQ_RUNTIME_UNHANDLED;
+        }
+    } else if (intid == runtime->timer_intid) {
         nusantara_arm64_timer_status_t timer_status;
         nusantara_os_task_t *next = 0;
 
