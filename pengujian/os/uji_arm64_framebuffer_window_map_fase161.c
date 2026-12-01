@@ -39,7 +39,7 @@ int main(void)
     nusantara_arm64_framebuffer_window_entry_t entries[4];
     nusantara_arm64_framebuffer_window_mapping_t result;
     nusantara_arm64_fdt_framebuffer_t fb = {0};
-    nusantara_arm64_mmu_t mmu = {0};
+    nusantara_arm64_mmu_t mmu;
     assert(nusantara_arm64_framebuffer_window_init(
         &window, UINT64_C(0x400000), UINT64_C(0x20000), entries, 4u) ==
         NUSANTARA_ARM64_FRAMEBUFFER_WINDOW_OK);
