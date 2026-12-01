@@ -30,6 +30,10 @@ int main(void) {
     assert(nusantara_gicv3_send_sgi(0, 0u, 1u) ==
         NUSANTARA_GICV3_INVALID_ARGUMENT);
     assert(mock.writes == 2u);
+#if !defined(__aarch64__)
+    assert(nusantara_gicv3_send_sgi_native(0u, 1u) ==
+        NUSANTARA_GICV3_UNSUPPORTED_HOST);
+#endif
     puts("Phase 179: GICv3 SGI1R encoding and validation tests passed.");
     return 0;
 }
