@@ -1,5 +1,6 @@
 /* SPDX-License-Identifier: Apache-2.0 */
 #include "framebuffer-boot-handoff.h"
+#include "mmu.h"
 static nusantara_arm64_framebuffer_boot_handoff_t handoff;
 void nusantara_arm64_framebuffer_handoff_clear(void)
 {
