@@ -48,5 +48,9 @@ int nusantara_arm64_mmu_map_framebuffer_device_page(nusantara_arm64_mmu_t *mmu,
     uint64_t virtual_address, uint64_t physical_address);
 uint64_t nusantara_arm64_mmu_lookup_page(const nusantara_arm64_mmu_t *mmu,
     uint64_t virtual_address);
+/* Remove a verified contiguous mapping and invalidate the local EL1 TLB. */
+int nusantara_arm64_mmu_unmap_range(nusantara_arm64_mmu_t *mmu,
+    uint64_t virtual_base, uint64_t physical_base,
+    uint64_t length, unsigned attribute_index);
 int nusantara_arm64_mmu_install_ttbr0(uint64_t root_physical);
 #endif
