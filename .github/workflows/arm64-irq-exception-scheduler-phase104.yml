@@ -8,6 +8,9 @@ on:
       - "src/runtime/os/arch/arm64/exception-router.*"
       - "pengujian/os/uji_arm64_percpu_exception_dispatch_fase176.c"
       - "src/runtime/os/arch/arm64/psci.*"
+      - "src/runtime/os/arch/arm64/secondary-boot.*"
+      - "src/runtime/os/arch/arm64/secondary-entry.S"
+      - "pengujian/os/uji_arm64_secondary_bootstrap_fase178.c"
       - "pengujian/os/uji_arm64_psci_cpu_on_fase177.c"
       - "src/runtime/os/arch/arm64/user-syscall.*"
       - "pengujian/os/uji_arm64_user_syscall_fase106.c"
@@ -99,9 +102,19 @@ jobs:
             pengujian/os/uji_arm64_psci_cpu_on_fase177.c \
             -o /tmp/nusantara-phase177
           /tmp/nusantara-phase177
+      - name: Secondary bootstrap host contract test
+        run: |
+          gcc -std=c11 -Wall -Wextra -Werror -pedantic \
+            -Isrc/runtime/os/arch/arm64 \
+            src/runtime/os/arch/arm64/percpu.c \
+            src/runtime/os/arch/arm64/secondary-boot.c \
+            pengujian/os/uji_arm64_secondary_bootstrap_fase178.c \
+            -o /tmp/nusantara-phase178
+          /tmp/nusantara-phase178
       - name: Cross-compile C integration
         run: |
-          for file in src/runtime/os/arch/arm64/psci.c \
+          for file in src/runtime/os/arch/arm64/secondary-boot.c \
+            src/runtime/os/arch/arm64/psci.c \
             src/runtime/os/arch/arm64/percpu.c \
             src/runtime/os/arch/arm64/exception.c \
             src/runtime/os/arch/arm64/generic_timer.c \
@@ -116,6 +129,12 @@ jobs:
               -Isrc/runtime/os/arch/arm64 -Isrc/runtime/os/scheduler \
               -c "$file" -o "/tmp/$(basename "$file").o"
           done
+      - name: Cross-assemble secondary entry trampoline
+        run: |
+          clang --target=aarch64-none-elf -mcpu=cortex-a57 -ffreestanding \
+            -fno-stack-protector -c src/runtime/os/arch/arm64/secondary-entry.S \
+            -o /tmp/nusantara-phase178-secondary-entry.o
+          llvm-readelf -h /tmp/nusantara-phase178-secondary-entry.o | grep -E "Machine:.*AArch64"
       - name: Cross-assemble exception vectors
         run: |
           clang --target=aarch64-none-elf -mcpu=cortex-a57 -ffreestanding \
