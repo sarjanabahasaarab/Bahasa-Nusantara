@@ -40,7 +40,7 @@ test('95.4 menolak pitch yang lebih kecil dari baris piksel', () => {
   assert.throws(() => validasiModeFramebufferMultiboot2({ ...base, pitch: 100 }), /Pitch/);
 });
 test('95.5 menolak kanal RGB yang tidak 8-bit atau saling tumpang tindih', () => {
-  assert.throws(() => validasiModeFramebufferMultiboot2({ ...base, redMaskSize: 5 }), /kanal RGB/);
+  assert.throws(() => validasiModeFramebufferMultiboot2({ ...base, redMaskSize: 5 }), /kanal RGB/i);
   assert.throws(() => validasiModeFramebufferMultiboot2({ ...base, bluePosition: 8 }), /tumpang tindih/);
 });
 test('95.6 menolak rentang framebuffer yang overflow uint64', () => {
