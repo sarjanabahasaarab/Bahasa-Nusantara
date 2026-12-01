@@ -30,7 +30,7 @@ static uint64_t fb_cells(const uint8_t *p, uint32_t cells) {
 }
 static size_t fb_cstring_length(const char *s) {
     size_t n = 0u;
-    while (s[n] != '\\0') ++n;
+    while (s[n] != '\0') ++n;
     return n;
 }
 static int fb_string_equal(const uint8_t *p, uint32_t length, const char *s) {
