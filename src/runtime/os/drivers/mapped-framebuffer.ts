@@ -32,7 +32,6 @@ export interface FramebufferMappingOptions {
 export class MappedFramebuffer {
   public readonly surface: LinearFramebufferSurface;
   public readonly physicalBase: bigint;
-  public readonly mappedLength: bigint;
   private active = true;
 
   private constructor(

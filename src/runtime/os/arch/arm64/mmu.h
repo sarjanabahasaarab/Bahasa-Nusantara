@@ -42,6 +42,9 @@ int nusantara_arm64_mmu_init(nusantara_arm64_mmu_t *mmu,
 int nusantara_arm64_mmu_map_page(nusantara_arm64_mmu_t *mmu,
     uint64_t virtual_address, uint64_t physical_address,
     nusantara_arm64_page_access_t access, int executable);
+/* Maps one 4 KiB framebuffer page as kernel RW, Normal Non-cacheable (MAIR AttrIdx 2). */
+int nusantara_arm64_mmu_map_framebuffer_page(nusantara_arm64_mmu_t *mmu,
+    uint64_t virtual_address, uint64_t physical_address);
 /* Returns the descriptor for a mapped L3 page; zero means unmapped/invalid. */
 uint64_t nusantara_arm64_mmu_lookup_page(const nusantara_arm64_mmu_t *mmu,
     uint64_t virtual_address);

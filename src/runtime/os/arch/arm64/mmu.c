@@ -64,9 +64,10 @@ static uint64_t *walk_to_l3(nusantara_arm64_mmu_t *mmu, uint64_t va, int create)
     }
     return entries;
 }
-int nusantara_arm64_mmu_map_page(nusantara_arm64_mmu_t *mmu,
+static int map_page_with_attribute(nusantara_arm64_mmu_t *mmu,
     uint64_t virtual_address, uint64_t physical_address,
-    nusantara_arm64_page_access_t access, int executable)
+    nusantara_arm64_page_access_t access, int executable,
+    unsigned attribute_index)
 {
     uint64_t *entries;
     uint64_t descriptor;
@@ -75,7 +76,7 @@ int nusantara_arm64_mmu_map_page(nusantara_arm64_mmu_t *mmu,
         !valid_page(virtual_address) || virtual_address >= (UINT64_C(1) << 48) ||
         !valid_page(physical_address) ||
         access < NUSANTARA_ARM64_PAGE_KERNEL_RW ||
-        access > NUSANTARA_ARM64_PAGE_USER_RO)
+        access > NUSANTARA_ARM64_PAGE_USER_RO || attribute_index > 7u)
         return NUSANTARA_ARM64_MMU_INVALID;
     entries = walk_to_l3(mmu, virtual_address, 1);
     if (entries == 0) return NUSANTARA_ARM64_MMU_INVALID;
@@ -84,7 +85,8 @@ int nusantara_arm64_mmu_map_page(nusantara_arm64_mmu_t *mmu,
         return NUSANTARA_ARM64_MMU_INVALID;
     descriptor = (physical_address & NUSANTARA_ARM64_PA_MASK) |
                  NUSANTARA_ARM64_DESC_VALID | NUSANTARA_ARM64_DESC_TABLE_PAGE |
-                 NUSANTARA_ARM64_DESC_AF | NUSANTARA_ARM64_DESC_INNER_SHAREABLE;
+                 NUSANTARA_ARM64_DESC_AF | NUSANTARA_ARM64_DESC_INNER_SHAREABLE |
+                 ((uint64_t)attribute_index << 2);
     if (access == NUSANTARA_ARM64_PAGE_USER_RW)
         descriptor |= NUSANTARA_ARM64_DESC_AP_EL0_RW;
     else if (access == NUSANTARA_ARM64_PAGE_USER_RO)
@@ -100,6 +102,26 @@ int nusantara_arm64_mmu_map_page(nusantara_arm64_mmu_t *mmu,
     entries[index] = descriptor;
     return NUSANTARA_ARM64_MMU_OK;
 }
+
+int nusantara_arm64_mmu_map_page(nusantara_arm64_mmu_t *mmu,
+    uint64_t virtual_address, uint64_t physical_address,
+    nusantara_arm64_page_access_t access, int executable)
+{
+    /* AttrIdx 0 is Normal memory, Write-Back Write-Allocate (MAIR 0xff). */
+    return map_page_with_attribute(mmu, virtual_address, physical_address,
+                                   access, executable, 0u);
+}
+
+int nusantara_arm64_mmu_map_framebuffer_page(nusantara_arm64_mmu_t *mmu,
+    uint64_t virtual_address, uint64_t physical_address)
+{
+    /* AttrIdx 2 is Normal Non-cacheable (MAIR 0x44), kernel RW, never executable.
+     * The caller must avoid any simultaneous cacheable alias of this PA page.
+     */
+    return map_page_with_attribute(mmu, virtual_address, physical_address,
+                                   NUSANTARA_ARM64_PAGE_KERNEL_RW, 0, 2u);
+}
+
 uint64_t nusantara_arm64_mmu_lookup_page(const nusantara_arm64_mmu_t *mmu,
     uint64_t virtual_address)
 {

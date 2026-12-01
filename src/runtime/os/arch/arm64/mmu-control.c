@@ -14,7 +14,8 @@ uint64_t nusantara_arm64_mmu_tcr_value(void)
 uint64_t nusantara_arm64_mmu_mair_value(void)
 {
     return NUSANTARA_ARM64_MMU_MAIR_NORMAL_WBWA |
-           (NUSANTARA_ARM64_MMU_MAIR_DEVICE_NGNRE << 8);
+           (NUSANTARA_ARM64_MMU_MAIR_DEVICE_NGNRE << 8) |
+           (NUSANTARA_ARM64_MMU_MAIR_NORMAL_NC << 16);
 }
 int nusantara_arm64_mmu_enable_el1(uint64_t root_physical)
 {

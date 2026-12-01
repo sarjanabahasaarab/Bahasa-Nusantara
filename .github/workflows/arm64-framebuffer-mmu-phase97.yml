@@ -1,0 +1,43 @@
+name: ARM64 framebuffer page mapping — Phase 97
+on:
+  pull_request:
+    paths:
+      - 'src/runtime/os/arch/arm64/mmu.*'
+      - 'src/runtime/os/arch/arm64/mmu-control.*'
+      - 'pengujian/os/uji_arm64_framebuffer_mmu_fase97.c'
+      - '.github/workflows/arm64-framebuffer-mmu-phase97.yml'
+  workflow_dispatch:
+jobs:
+  host-contract:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compile ARM64 page-table logic with strict C11
+        run: |
+          cc -std=c11 -O2 -Wall -Wextra -Werror -pedantic \
+            -Isrc/runtime/os/arch/arm64 \
+            src/runtime/os/arch/arm64/mmu.c \
+            pengujian/os/uji_arm64_framebuffer_mmu_fase97.c \
+            -o /tmp/nusantara-framebuffer-mmu-phase97
+          /tmp/nusantara-framebuffer-mmu-phase97
+      - name: Verify MAIR includes Normal Non-cacheable AttrIdx 2
+        run: |
+          cc -std=c11 -O2 -Wall -Wextra -Werror -pedantic \
+            -Isrc/runtime/os/arch/arm64 \
+            src/runtime/os/arch/arm64/mmu-control.c \
+            pengujian/os/uji_arm64_mmu_control_fase110.c \
+            -o /tmp/nusantara-mmu-control
+          /tmp/nusantara-mmu-control
+  cross-compile:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install AArch64 compiler
+        run: sudo apt-get update && sudo apt-get install -y clang
+      - name: Cross-compile MMU mapping
+        run: |
+          clang --target=aarch64-none-elf -mcpu=cortex-a57 -std=c11 -O2 \
+            -ffreestanding -fno-builtin -fno-stack-protector -mgeneral-regs-only \
+            -Wall -Wextra -Werror -pedantic \
+            -Isrc/runtime/os/arch/arm64 \
+            -c src/runtime/os/arch/arm64/mmu.c -o /tmp/mmu-phase97.o
