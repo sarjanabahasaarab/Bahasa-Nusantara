@@ -24,6 +24,8 @@ nusantara_arm64_irq_runtime_status_t nusantara_arm64_irq_runtime_init(
     runtime->callback_context = callback_context;
     runtime->task_selected = task_selected;
     runtime->unhandled_irq = unhandled_irq;
+    runtime->ipi_context = 0;
+    runtime->ipi_handler = 0;
     runtime->timer_intid = timer_intid;
     runtime->interval_ms = interval_ms;
     runtime->initialized = 1u;
