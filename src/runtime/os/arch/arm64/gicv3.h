@@ -8,6 +8,7 @@
 
 #define NUSANTARA_GICV3_IRQ_SGI_FIRST 0u
 #define NUSANTARA_GICV3_IRQ_PPI_FIRST 16u
+#define NUSANTARA_GICV3_IRQ_SGI_LAST 15u
 #define NUSANTARA_GICV3_IRQ_SPI_FIRST 32u
 #define NUSANTARA_GICV3_IRQ_SPURIOUS_MIN 1020u
 #define NUSANTARA_GICV3_MAX_IRQS 1020u
@@ -52,6 +53,14 @@ typedef struct nusantara_gicv3_mmio {
     void (*barrier)(void *context);
 } nusantara_gicv3_mmio_t;
 
+typedef void (*nusantara_gicv3_write_sgi1r_fn)(void *context, uint64_t value);
+
+typedef struct nusantara_gicv3_sgi_transport {
+    void *context;
+    nusantara_gicv3_write_sgi1r_fn write_sgi1r_el1;
+    void (*isb)(void *context);
+} nusantara_gicv3_sgi_transport_t;
+
 typedef struct nusantara_gicv3_cpu_interface {
     void *context;
     void (*write_sre_el1)(void *context, uint64_t value);
@@ -86,6 +95,11 @@ nusantara_gicv3_status_t nusantara_gicv3_enable_spi(nusantara_gicv3_t *gic, uint
 nusantara_gicv3_status_t nusantara_gicv3_enable_ppi(nusantara_gicv3_t *gic, uint32_t intid);
 nusantara_gicv3_status_t nusantara_gicv3_route_spi(
     nusantara_gicv3_t *gic, uint32_t intid, uint64_t affinity_route);
+/* Send one Group-1 SGI to one PE selected by its full MPIDR affinity. */
+nusantara_gicv3_status_t nusantara_gicv3_send_sgi(
+    const nusantara_gicv3_sgi_transport_t *transport,
+    uint64_t target_mpidr, uint32_t intid);
+
 uint32_t nusantara_gicv3_acknowledge(const nusantara_gicv3_cpu_interface_t *cpu);
 void nusantara_gicv3_end_interrupt(const nusantara_gicv3_cpu_interface_t *cpu, uint32_t token);
 
