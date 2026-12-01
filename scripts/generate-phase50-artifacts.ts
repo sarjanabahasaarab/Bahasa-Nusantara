@@ -150,6 +150,27 @@ async function generatePhase50Artifacts() {
       fs.copyFileSync(kernelPath, path.join(tmpIsoDir, 'boot', 'kernel.elf'));
       fs.copyFileSync(userTestPath, path.join(tmpIsoDir, 'boot', 'user-test.elf'));
       fs.copyFileSync(userFaultPath, path.join(tmpIsoDir, 'boot', 'user-fault-test.elf'));
+
+      // Sertakan aset identitas resmi ke dalam ISO agar tersedia bagi boot UI
+      // berikutnya. GRUB/kernel belum merender SVG/JPEG sebagai splash pada fase ini.
+      const brandingSourceDir = path.resolve('assets', 'branding');
+      const brandingTargetDir = path.join(tmpIsoDir, 'boot', 'branding');
+      const brandingAssets = [
+        'nusantara-os-icon.jpg',
+        'nusantara-os-logo.svg',
+        'nusantara-os-boot.svg',
+      ];
+      fs.mkdirSync(brandingTargetDir, { recursive: true });
+      for (const asset of brandingAssets) {
+        const source = path.join(brandingSourceDir, asset);
+        if (!fs.existsSync(source)) {
+          console.error(`[GALAT FATAL] Aset branding ISO wajib tidak ditemukan: ${source}`);
+          process.exit(1);
+        }
+        fs.copyFileSync(source, path.join(brandingTargetDir, asset));
+      }
+      console.log('       -> Aset branding resmi disertakan di /boot/branding/');
+
       fs.writeFileSync(
         path.join(bootGrubDir, 'grub.cfg'),
         [
