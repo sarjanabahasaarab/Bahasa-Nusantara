@@ -10,10 +10,7 @@ int nusantara_arm64_framebuffer_reservation_make(
     uint64_t physical_base, uint64_t byte_length, uint64_t page_size,
     nusantara_os_memory_extent_t *reservation)
 {
-    uint64_t end;
-    uint64_t aligned_base;
-    uint64_t aligned_end;
-    uint64_t remainder;
+    uint64_t end, aligned_base, aligned_end, remainder;
     if (reservation == 0) return 0;
     reservation->base = 0u;
     reservation->length = 0u;
@@ -33,5 +30,22 @@ int nusantara_arm64_framebuffer_reservation_make(
     if (aligned_end <= aligned_base) return 0;
     reservation->base = aligned_base;
     reservation->length = aligned_end - aligned_base;
+    return 1;
+}
+
+int nusantara_arm64_framebuffer_reservation_append(
+    uint64_t physical_base, uint64_t byte_length, uint64_t page_size,
+    nusantara_os_memory_extent_t *extra_reservations,
+    size_t capacity, size_t *count)
+{
+    nusantara_os_memory_extent_t candidate;
+    if (count == 0 || extra_reservations == 0 || *count > capacity ||
+        *count == capacity)
+        return 0;
+    if (!nusantara_arm64_framebuffer_reservation_make(
+            physical_base, byte_length, page_size, &candidate))
+        return 0;
+    extra_reservations[*count] = candidate;
+    ++*count;
     return 1;
 }
