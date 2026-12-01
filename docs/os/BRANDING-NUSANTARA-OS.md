@@ -23,7 +23,7 @@ Identitas resmi proyek menggunakan lambang gerbang Nusantara berwarna emas, lata
 - Ikon JPG ini adalah gambar identitas utama yang disetujui. Buat varian PNG/ICO beresolusi lebih tinggi dari master artwork saat packaging; jangan mengganti desain tanpa persetujuan.
 
 ## Status integrasi sistem
-Aset identitas tersedia di repositori sebagai sumber resmi untuk antarmuka dan paket distribusi. Generator ISO Phase 50 menyertakan ikon, logo, dan komposisi splash ke dalam direktori `/boot/branding/` pada ISO. Ini memastikan aset ikut didistribusikan, tetapi **belum berarti splash ditampilkan saat boot**: GRUB/kernel belum merender SVG/JPEG tersebut. Tampilan saat boot perangkat keras tetap memerlukan renderer framebuffer/boot UI. Progress pemuatan harus terhubung ke status boot nyata, bukan animasi atau persentase palsu.
+Aset identitas tersedia di repositori sebagai sumber resmi untuk antarmuka dan paket distribusi. Generator ISO menyertakan ikon, logo, dan komposisi splash ke direktori `/boot/branding/`. GRUB memakai ikon JPG resmi sebagai gambar latar pada tahap bootloader, dengan fallback konsol/serial jika font atau mode grafis tidak tersedia. Ini **belum merupakan splash kernel**: setelah kernel mengambil alih, tampilan grafis masih memerlukan inisialisasi framebuffer dan renderer kernel. Progress pemuatan tidak ditampilkan sebagai persentase palsu.
 
 ## Lisensi
 Mengikuti lisensi Apache-2.0 repositori.
