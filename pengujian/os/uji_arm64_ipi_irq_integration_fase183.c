@@ -103,6 +103,22 @@ int main(void)
     if (probe.eoi_count != 3u || probe.eoi != 4u)
         return fail("non-spurious SGI tokens not consistently EOI'd");
 
+    /* Reinitialization must not retain a callback from the previous CPU runtime. */
+    if (nusantara_arm64_irq_runtime_init(&runtime, &timer, &cpu, &scheduler,
+            30u, 10u, 0, 0, 0) != NUSANTARA_ARM64_IRQ_RUNTIME_OK)
+        return fail("IRQ runtime reinitialization");
+    __atomic_store_n(&mailbox.pending,
+        UINT64_C(1) << NUSANTARA_ARM64_IPI_RESCHEDULE, __ATOMIC_RELEASE);
+    probe.iar = 3u;
+    if (nusantara_arm64_irq_runtime_handle_one(&runtime) !=
+        NUSANTARA_ARM64_IRQ_RUNTIME_UNHANDLED)
+        return fail("stale IPI callback survived runtime reinitialization");
+    if (nusantara_arm64_ipi_take_pending(&mailbox) !=
+        (UINT64_C(1) << NUSANTARA_ARM64_IPI_RESCHEDULE))
+        return fail("message consumed without a registered CPU-local handler");
+    if (probe.eoi_count != 4u || probe.eoi != 3u)
+        return fail("reinitialized runtime failed to EOI SGI");
+
     puts("Phase 183 SGI integration: PASS");
     return 0;
 }
