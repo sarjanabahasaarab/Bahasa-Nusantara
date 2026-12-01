@@ -194,6 +194,32 @@ nusantara_gicv3_status_t nusantara_gicv3_send_sgi(
     return NUSANTARA_GICV3_OK;
 }
 
+
+#if defined(__aarch64__)
+static void native_write_sgi1r(void *context, uint64_t value) {
+    (void)context;
+    __asm__ volatile("msr ICC_SGI1R_EL1, %0" :: "r"(value) : "memory");
+}
+static void native_sgi_isb(void *context) {
+    (void)context;
+    __asm__ volatile("isb" ::: "memory");
+}
+#endif
+
+nusantara_gicv3_status_t nusantara_gicv3_send_sgi_native(
+    uint64_t target_mpidr, uint32_t intid) {
+#if defined(__aarch64__)
+    const nusantara_gicv3_sgi_transport_t transport = {
+        0, native_write_sgi1r, native_sgi_isb
+    };
+    return nusantara_gicv3_send_sgi(&transport, target_mpidr, intid);
+#else
+    (void)target_mpidr;
+    (void)intid;
+    return NUSANTARA_GICV3_UNSUPPORTED_HOST;
+#endif
+}
+
 uint32_t nusantara_gicv3_acknowledge(const nusantara_gicv3_cpu_interface_t *cpu) {
     if (!cpu || !cpu->read_iar1_el1) return NUSANTARA_GICV3_IRQ_SPURIOUS_MIN;
     return cpu->read_iar1_el1(cpu->context);
