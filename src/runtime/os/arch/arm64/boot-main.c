@@ -5,6 +5,7 @@
 #include "fdt-memory.h"
 #include "fdt-simple-framebuffer.h"
 #include "framebuffer-pmm.h"
+#include "framebuffer-boot-handoff.h"
 #define FDT_MAX_BYTES (2u * 1024u * 1024u)
 #define MAX_RAM 32u
 #define MAX_RESERVED 128u
@@ -69,12 +70,18 @@ int nusantara_arm64_boot_main(uint64_t dtb_phys) {
        &framebuffer_kind)!=NUSANTARA_ARM64_FRAMEBUFFER_PMM_OK){
    puts_uart("NUSANTARA_ARM64_FRAMEBUFFER_FAIL: unsafe RAM classification\r\n");return 5;
   }
+  if(nusantara_arm64_framebuffer_handoff_publish(
+       &framebuffer,&framebuffer_reservation,framebuffer_kind)!=
+       NUSANTARA_ARM64_FRAMEBUFFER_HANDOFF_OK){
+   puts_uart("NUSANTARA_ARM64_FRAMEBUFFER_FAIL: boot handoff\\r\\n");return 5;
+  }
   if(framebuffer_kind==NUSANTARA_ARM64_FRAMEBUFFER_RAM_BACKED)
    puts_uart("NUSANTARA_ARM64_FRAMEBUFFER_RAM_RESERVED\r\n");
   else
    puts_uart("NUSANTARA_ARM64_FRAMEBUFFER_DEVICE_MEMORY\r\n");
  } else {
   /* Only a genuinely absent compatible node is optional. */
+  nusantara_arm64_framebuffer_handoff_clear();
   puts_uart("NUSANTARA_ARM64_FRAMEBUFFER_NOT_PRESENT\r\n");
  }
  if(nusantara_arm64_fdt_pmm_bootstrap(dtb,dtb_size,&allocator,
