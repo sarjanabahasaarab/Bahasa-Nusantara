@@ -43,21 +43,22 @@ int main(void)
         &mmu, UINT64_C(0x400000), UINT64_C(0x800000)));
     descriptor = nusantara_arm64_mmu_lookup_page(&mmu, UINT64_C(0x400000));
     assert((descriptor & NUSANTARA_ARM64_PA_MASK) == UINT64_C(0x800000));
-    assert(((descriptor >> 2) & 7u) == 2u); /* MAIR AttrIdx 2: Normal NC */
-    assert((descriptor & (UINT64_C(3) << 6)) == 0u); /* privileged RW */
+    assert(((descriptor >> 2) & 7u) == 2u);
+    assert((descriptor & (UINT64_C(3) << 6)) == 0u);
     assert((descriptor & NUSANTARA_ARM64_DESC_PXN) != 0u);
     assert((descriptor & NUSANTARA_ARM64_DESC_UXN) != 0u);
     assert((descriptor & NUSANTARA_ARM64_DESC_AF) != 0u);
     assert(!nusantara_arm64_mmu_map_framebuffer_page(
-        &mmu, UINT64_C(0x400000), UINT64_C(0x801000))); /* no overwrite */
+        &mmu, UINT64_C(0x400000), UINT64_C(0x801000)));
     assert(!nusantara_arm64_mmu_map_framebuffer_page(
-        &mmu, UINT64_C(0x400001), UINT64_C(0x801000))); /* alignment */
+        &mmu, UINT64_C(0x400001), UINT64_C(0x801000)));
+    /* 0x0001000000000000 is 2^48, outside the configured 48-bit PA mask. */
     assert(!nusantara_arm64_mmu_map_framebuffer_page(
-        &mmu, UINT64_C(0x401000), UINT64_C(0x100000000000))); /* PA width */
+        &mmu, UINT64_C(0x401000), UINT64_C(0x0001000000000000)));
     assert(nusantara_arm64_mmu_map_page(
         &mmu, UINT64_C(0x401000), UINT64_C(0x801000),
         NUSANTARA_ARM64_PAGE_KERNEL_RW, 0));
     descriptor = nusantara_arm64_mmu_lookup_page(&mmu, UINT64_C(0x401000));
-    assert(((descriptor >> 2) & 7u) == 0u); /* ordinary WBWA mapping unchanged */
+    assert(((descriptor >> 2) & 7u) == 0u);
     return 0;
 }

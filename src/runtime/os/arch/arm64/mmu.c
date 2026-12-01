@@ -93,12 +93,16 @@ static int map_page_with_attribute(nusantara_arm64_mmu_t *mmu,
         descriptor |= NUSANTARA_ARM64_DESC_AP_EL0_RO;
     else if (access == NUSANTARA_ARM64_PAGE_KERNEL_RO)
         descriptor |= UINT64_C(2) << 6;
+    /* Kernel mappings are always UXN; user mappings are always PXN.
+     * Non-executable pages must block execution at both privilege levels.
+     */
     if (access == NUSANTARA_ARM64_PAGE_KERNEL_RW ||
         access == NUSANTARA_ARM64_PAGE_KERNEL_RO)
         descriptor |= NUSANTARA_ARM64_DESC_UXN;
     else
         descriptor |= NUSANTARA_ARM64_DESC_PXN;
-    if (!executable) descriptor |= NUSANTARA_ARM64_DESC_UXN;
+    if (!executable)
+        descriptor |= NUSANTARA_ARM64_DESC_PXN | NUSANTARA_ARM64_DESC_UXN;
     entries[index] = descriptor;
     return NUSANTARA_ARM64_MMU_OK;
 }
