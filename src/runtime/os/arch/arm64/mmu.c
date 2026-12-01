@@ -44,12 +44,10 @@ static uint64_t *walk_to_l3(nusantara_arm64_mmu_t *mmu, uint64_t va, int create)
                              NUSANTARA_ARM64_DESC_TABLE_PAGE;
             ++mmu->allocated_tables;
             descriptor = entries[index];
-            /* The allocator's identity mapping is the writable table alias. */
             entries = child.entries;
         } else {
             if ((descriptor & 3u) != NUSANTARA_ARM64_DESC_TABLE_PAGE)
-                return 0; /* A block descriptor cannot be silently replaced. */
-            /* Recover the table alias through the allocator's physical mapping contract. */
+                return 0;
             {
                 nusantara_arm64_page_table_t child;
                 child.entries = 0;
@@ -93,9 +91,6 @@ static int map_page_with_attribute(nusantara_arm64_mmu_t *mmu,
         descriptor |= NUSANTARA_ARM64_DESC_AP_EL0_RO;
     else if (access == NUSANTARA_ARM64_PAGE_KERNEL_RO)
         descriptor |= UINT64_C(2) << 6;
-    /* Kernel mappings are always UXN; user mappings are always PXN.
-     * Non-executable pages must block execution at both privilege levels.
-     */
     if (access == NUSANTARA_ARM64_PAGE_KERNEL_RW ||
         access == NUSANTARA_ARM64_PAGE_KERNEL_RO)
         descriptor |= NUSANTARA_ARM64_DESC_UXN;
@@ -106,30 +101,30 @@ static int map_page_with_attribute(nusantara_arm64_mmu_t *mmu,
     entries[index] = descriptor;
     return NUSANTARA_ARM64_MMU_OK;
 }
-
 int nusantara_arm64_mmu_map_page(nusantara_arm64_mmu_t *mmu,
     uint64_t virtual_address, uint64_t physical_address,
     nusantara_arm64_page_access_t access, int executable)
 {
-    /* AttrIdx 0 is Normal memory, Write-Back Write-Allocate (MAIR 0xff). */
     return map_page_with_attribute(mmu, virtual_address, physical_address,
                                    access, executable, 0u);
 }
-
 int nusantara_arm64_mmu_map_framebuffer_page(nusantara_arm64_mmu_t *mmu,
     uint64_t virtual_address, uint64_t physical_address)
 {
-    /* AttrIdx 2 is Normal Non-cacheable (MAIR 0x44), kernel RW, never executable.
-     * The caller must avoid any simultaneous cacheable alias of this PA page.
-     */
+    /* mmu-control.c installs MAIR AttrIdx 2 as Normal Non-cacheable (0x44). */
     return map_page_with_attribute(mmu, virtual_address, physical_address,
                                    NUSANTARA_ARM64_PAGE_KERNEL_RW, 0, 2u);
 }
-
+int nusantara_arm64_mmu_map_framebuffer_device_page(nusantara_arm64_mmu_t *mmu,
+    uint64_t virtual_address, uint64_t physical_address)
+{
+    /* mmu-control.c installs MAIR AttrIdx 1 as Device-nGnRE (0x04). */
+    return map_page_with_attribute(mmu, virtual_address, physical_address,
+                                   NUSANTARA_ARM64_PAGE_KERNEL_RW, 0, 1u);
+}
 uint64_t nusantara_arm64_mmu_lookup_page(const nusantara_arm64_mmu_t *mmu,
     uint64_t virtual_address)
 {
-    /* Lookup intentionally uses the same allocator callback to resolve table aliases. */
     nusantara_arm64_mmu_t *mutable_mmu = (nusantara_arm64_mmu_t *)mmu;
     uint64_t *entries;
     if (mmu == 0 || mmu->root.entries == 0 ||

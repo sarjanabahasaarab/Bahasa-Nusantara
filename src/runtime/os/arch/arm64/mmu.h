@@ -34,20 +34,19 @@ typedef struct nusantara_arm64_mmu {
     void *allocator_context;
     uint32_t allocated_tables;
 } nusantara_arm64_mmu_t;
-/* Root storage must be 4 KiB aligned and remain identity-accessible while building. */
 int nusantara_arm64_mmu_init(nusantara_arm64_mmu_t *mmu,
     uint64_t *root_entries, uint64_t root_physical,
     nusantara_arm64_page_table_allocate_fn allocate_table, void *context);
-/* Maps exactly one 4 KiB page in the lower 48-bit TTBR0 address space. */
 int nusantara_arm64_mmu_map_page(nusantara_arm64_mmu_t *mmu,
     uint64_t virtual_address, uint64_t physical_address,
     nusantara_arm64_page_access_t access, int executable);
-/* Maps one 4 KiB framebuffer page as kernel RW, Normal Non-cacheable (MAIR AttrIdx 2). */
+/* AttrIdx 2: Normal Non-cacheable (MAIR_EL1 byte 0x44). */
 int nusantara_arm64_mmu_map_framebuffer_page(nusantara_arm64_mmu_t *mmu,
     uint64_t virtual_address, uint64_t physical_address);
-/* Returns the descriptor for a mapped L3 page; zero means unmapped/invalid. */
+/* AttrIdx 1: Device-nGnRE (MAIR_EL1 byte 0x04) for MMIO framebuffer pages. */
+int nusantara_arm64_mmu_map_framebuffer_device_page(nusantara_arm64_mmu_t *mmu,
+    uint64_t virtual_address, uint64_t physical_address);
 uint64_t nusantara_arm64_mmu_lookup_page(const nusantara_arm64_mmu_t *mmu,
     uint64_t virtual_address);
-/* Install the root in TTBR0_EL1 and invalidate the local stage-1 TLB. EL1 only. */
 int nusantara_arm64_mmu_install_ttbr0(uint64_t root_physical);
 #endif
