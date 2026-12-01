@@ -1,0 +1,23 @@
+name: ARM64 framebuffer virtual window contract — Phase 160
+on:
+  pull_request:
+    paths:
+      - 'src/runtime/os/arch/arm64/framebuffer-window.*'
+      - 'pengujian/os/uji_arm64_framebuffer_window_fase160.c'
+      - '.github/workflows/arm64-framebuffer-virtual-window-phase160.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  framebuffer-virtual-window:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compile strict C11 contract test
+        run: |
+          cc -std=c11 -O2 -Wall -Wextra -Werror -pedantic \
+            -Isrc/runtime/os/arch/arm64 \
+            src/runtime/os/arch/arm64/framebuffer-window.c \
+            pengujian/os/uji_arm64_framebuffer_window_fase160.c \
+            -o /tmp/nusantara-framebuffer-window-phase160
+          /tmp/nusantara-framebuffer-window-phase160
