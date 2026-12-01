@@ -73,7 +73,7 @@ int nusantara_arm64_boot_main(uint64_t dtb_phys) {
   if(nusantara_arm64_framebuffer_handoff_publish(
        &framebuffer,&framebuffer_reservation,framebuffer_kind)!=
        NUSANTARA_ARM64_FRAMEBUFFER_HANDOFF_OK){
-   puts_uart("NUSANTARA_ARM64_FRAMEBUFFER_FAIL: boot handoff\\r\\n");return 5;
+   puts_uart("NUSANTARA_ARM64_FRAMEBUFFER_FAIL: boot handoff\r\n");return 5;
   }
   if(framebuffer_kind==NUSANTARA_ARM64_FRAMEBUFFER_RAM_BACKED)
    puts_uart("NUSANTARA_ARM64_FRAMEBUFFER_RAM_RESERVED\r\n");
