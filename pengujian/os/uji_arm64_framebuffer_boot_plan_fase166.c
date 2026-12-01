@@ -9,23 +9,6 @@ static nusantara_arm64_kernel_va_region_t regions[5] = {
     {NUSANTARA_ARM64_KERNEL_VA_PAGE_TABLES, 0x10700000u, 0x100000u},
     {NUSANTARA_ARM64_KERNEL_VA_FRAMEBUFFER_WINDOW, 0x10800000u, 0x800000u}
 };
-int nusantara_arm64_fdt_framebuffer_validate(
-    const nusantara_arm64_fdt_framebuffer_t *fb, uint64_t page_size,
-    nusantara_os_memory_extent_t *span)
-{
-    uint64_t end, lo, hi;
-    if (fb == 0 || span == 0 || page_size != 4096u ||
-        fb->physical_base == 0u || fb->byte_length == 0u ||
-        fb->physical_base > UINT64_MAX - fb->byte_length)
-        return 0;
-    end = fb->physical_base + fb->byte_length;
-    lo = fb->physical_base & ~(page_size - 1u);
-    if (end > UINT64_MAX - (page_size - 1u)) return 0;
-    hi = (end + page_size - 1u) & ~(page_size - 1u);
-    span->base = lo;
-    span->length = hi - lo;
-    return span->length != 0u;
-}
 int main(void)
 {
     nusantara_arm64_kernel_va_layout_t layout;
@@ -42,9 +25,9 @@ int main(void)
     handoff.state = NUSANTARA_ARM64_FRAMEBUFFER_HANDOFF_VALID;
     handoff.framebuffer.physical_base = 0x50000003u;
     handoff.framebuffer.byte_length = 0x5000u;
-    handoff.framebuffer.width = 640u;
-    handoff.framebuffer.height = 480u;
-    handoff.framebuffer.stride = 2560u;
+    handoff.framebuffer.width = 32u;
+    handoff.framebuffer.height = 64u;
+    handoff.framebuffer.stride = 128u;
     handoff.framebuffer.format = NUSANTARA_ARM64_FDT_FB_X8R8G8B8;
     handoff.physical_span.base = 0x50000000u;
     handoff.physical_span.length = 0x6000u;
