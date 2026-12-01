@@ -223,7 +223,8 @@ static int fb_probe_impl(
             break;
         } else return -1;
     }
-    if (!terminated || matches != 1u) {
+    if (!terminated) return -1;
+    if (matches != 1u) {
         memset(framebuffer, 0, sizeof(*framebuffer));
         reservation->base = 0u;
         reservation->length = 0u;
