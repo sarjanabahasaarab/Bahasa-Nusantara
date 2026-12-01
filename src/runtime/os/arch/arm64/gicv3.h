@@ -41,7 +41,8 @@ typedef enum nusantara_gicv3_status {
     NUSANTARA_GICV3_TIMEOUT,
     NUSANTARA_GICV3_INVALID_IRQ,
     NUSANTARA_GICV3_INVALID_AFFINITY,
-    NUSANTARA_GICV3_NOT_INITIALIZED
+    NUSANTARA_GICV3_NOT_INITIALIZED,
+    NUSANTARA_GICV3_UNSUPPORTED_HOST
 } nusantara_gicv3_status_t;
 
 typedef struct nusantara_gicv3_mmio {
@@ -98,6 +99,9 @@ nusantara_gicv3_status_t nusantara_gicv3_route_spi(
 /* Send one Group-1 SGI to one PE selected by its full MPIDR affinity. */
 nusantara_gicv3_status_t nusantara_gicv3_send_sgi(
     const nusantara_gicv3_sgi_transport_t *transport,
+    uint64_t target_mpidr, uint32_t intid);
+
+nusantara_gicv3_status_t nusantara_gicv3_send_sgi_native(
     uint64_t target_mpidr, uint32_t intid);
 
 uint32_t nusantara_gicv3_acknowledge(const nusantara_gicv3_cpu_interface_t *cpu);
