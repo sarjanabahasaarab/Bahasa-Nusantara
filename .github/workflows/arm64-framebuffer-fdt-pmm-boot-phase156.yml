@@ -1,0 +1,45 @@
+name: ARM64 framebuffer-aware FDT to PMM boot — Phase 156
+on:
+  pull_request:
+    paths:
+      - 'src/runtime/os/arch/arm64/**'
+      - 'src/runtime/os/memory/physical-frame-allocator.*'
+      - 'scripts/build-arm64-image.mjs'
+      - 'docs/os/arm64/PHASE-156-FRAMEBUFFER-FDT-PMM-BOOT.md'
+      - '.github/workflows/arm64-framebuffer-fdt-pmm-boot-phase156.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  arm64-framebuffer-pmm-boot:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install AArch64 toolchain and QEMU
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends clang lld llvm qemu-system-arm
+      - name: Build framebuffer-aware freestanding kernel
+        run: node scripts/build-arm64-image.mjs /tmp/nusantara-arm64/Image
+      - name: Boot QEMU virt and require live PMM sentinel
+        shell: bash
+        run: |
+          set +e
+          timeout 12s qemu-system-aarch64 \
+            -machine virt,gic-version=3 -cpu cortex-a57 -m 256M \
+            -nographic -serial stdio -monitor none -nic none \
+            -kernel /tmp/nusantara-arm64/Image -no-reboot -no-shutdown \
+            > /tmp/arm64-phase156.log 2>&1
+          qemu_status=$?
+          set -e
+          cat /tmp/arm64-phase156.log
+          grep -Fq 'NUSANTARA_ARM64_PMM_READY' /tmp/arm64-phase156.log
+          if grep -Fq 'NUSANTARA_ARM64_PMM_FAIL' /tmp/arm64-phase156.log || grep -Fq 'NUSANTARA_ARM64_FRAMEBUFFER_FAIL' /tmp/arm64-phase156.log; then
+            echo 'ARM64 framebuffer/PMM boot failed' >&2
+            exit 1
+          fi
+          if [ "$qemu_status" -ne 124 ] && [ "$qemu_status" -ne 0 ]; then
+            echo "Unexpected QEMU exit code: $qemu_status"
+            exit "$qemu_status"
+          fi

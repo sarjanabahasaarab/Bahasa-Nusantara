@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-/* SPDX-License-Identifier: Apache-2.0 — Phase 152 freestanding kernel build. */
+/* SPDX-License-Identifier: Apache-2.0 — Phase 156 framebuffer-aware boot build. */
 import { mkdirSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { spawnSync } from 'node:child_process';
@@ -11,6 +11,10 @@ const sources=[
  'src/runtime/os/arch/arm64/boot-main.c',
  'src/runtime/os/arch/arm64/fdt-header.c',
  'src/runtime/os/arch/arm64/fdt-memory.c',
+ 'src/runtime/os/arch/arm64/fdt-framebuffer.c',
+ 'src/runtime/os/arch/arm64/fdt-simple-framebuffer.c',
+ 'src/runtime/os/arch/arm64/framebuffer-reservation.c',
+ 'src/runtime/os/arch/arm64/framebuffer-pmm.c',
  'src/runtime/os/arch/arm64/memory-map.c',
  'src/runtime/os/arch/arm64/fdt-pmm-bootstrap.c',
  'src/runtime/os/arch/arm64/boot-memory.c',
@@ -40,4 +44,4 @@ run('ld.lld',['-m','aarch64elf','-nostdlib','--no-undefined',
  '-T',resolve(root,'src/runtime/os/arch/arm64/image.ld'),'-o',elf,...objects]);
 run('llvm-objcopy',['-O','binary',elf,output]);
 run('llvm-readelf',['-h',elf]);
-console.log(`ARM64 Image dengan PMM boot integration: ${output}`);
+console.log(`ARM64 Image dengan framebuffer FDT → PMM boot integration: ${output}`);
