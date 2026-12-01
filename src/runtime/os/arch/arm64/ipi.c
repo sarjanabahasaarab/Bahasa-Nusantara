@@ -65,3 +65,35 @@ uint64_t nusantara_arm64_ipi_take_pending(
         return 0u;
     return __atomic_exchange_n(&local_mailbox->pending, 0u, __ATOMIC_ACQUIRE);
 }
+
+int nusantara_arm64_ipi_handle_sgi(void *context, uint32_t intid)
+{
+    nusantara_arm64_ipi_dispatch_t *dispatch =
+        (nusantara_arm64_ipi_dispatch_t *)context;
+    uint64_t pending;
+    uint64_t retry = 0u;
+    uint32_t bit;
+    int handled = 0;
+
+    if (dispatch == 0 || dispatch->mailbox == 0 ||
+        dispatch->handle_message == 0 || intid != dispatch->sgi_intid ||
+        intid > NUSANTARA_GICV3_IRQ_SGI_LAST ||
+        !mailbox_valid(dispatch->mailbox))
+        return 0;
+
+    pending = nusantara_arm64_ipi_take_pending(dispatch->mailbox);
+    for (bit = 0u; bit < NUSANTARA_ARM64_IPI_MAX_MESSAGE_BITS; ++bit) {
+        const uint64_t mask = UINT64_C(1) << bit;
+        if ((pending & mask) == 0u)
+            continue;
+        if (bit > NUSANTARA_ARM64_IPI_CPU_STOP ||
+            dispatch->handle_message(dispatch->message_context, bit) == 0) {
+            retry |= mask;
+        } else {
+            handled = 1;
+        }
+    }
+    if (retry != 0u)
+        __atomic_fetch_or(&dispatch->mailbox->pending, retry, __ATOMIC_RELEASE);
+    return handled;
+}
