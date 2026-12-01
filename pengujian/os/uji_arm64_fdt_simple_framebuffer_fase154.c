@@ -43,7 +43,7 @@ static void make_blob(void) {
     prop32(0u,2u); prop32(1u,2u);
     token(1u); /* framebuffer node */
     { const uint8_t c[]="vendor,simple-framebuffer\0simple-framebuffer";
-      prop(2u,c,sizeof(c)-1u); }
+      prop(2u,c,sizeof(c)); }
     prop64pair(3u,0x40000000u,640u*480u*4u);
     prop32(4u,640u); prop32(5u,480u); prop32(6u,640u*4u);
     { const uint8_t f[]="x8r8g8b8"; prop(7u,f,sizeof(f)); }
