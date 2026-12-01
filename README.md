@@ -63,6 +63,7 @@ Kompatibilitas aplikasi Windows, Linux, Android, dan macOS merupakan sasaran ber
 - **ARM64 Phase 173:** [Konteks layanan syscall independen](docs/os/arm64/PHASE-173-SYSCALL-SERVICE-CONTEXT.md).
 - **ARM64 Phase 174:** [Arsitektur state per-CPU](docs/os/arm64/PHASE-174-PERCPU-STATE-ARCHITECTURE.md) — rancangan sebelum implementasi SMP.
 - **ARM64 Phase 179:** [GICv3 SGI/IPI transport](docs/os/arm64/PHASE-179-GICV3-SGI-IPI.md) — encoding SGI1R untuk mengirim interrupt ke satu CPU berdasarkan MPIDR affinity.
+- **ARM64 Phase 180:** [Penemuan GIC Redistributor berdasarkan MPIDR](docs/os/arm64/PHASE-180-GICV3-REDISTRIBUTOR-DISCOVERY.md) — pencarian frame GICR dengan validasi batas, stride VLPIS, dan affinity CPU.
 - **ARM64 Phase 178:** [Bootstrap CPU sekunder](docs/os/arm64/PHASE-178-SECONDARY-CPU-BOOTSTRAP.md) — handoff context, stack privat, pemasangan state per-CPU, dan publikasi status ONLINE.
 - **ARM64 Phase 177:** [PSCI CPU_ON](docs/os/arm64/PHASE-177-PSCI-CPU-ON.md) — kontrak pemanggilan firmware HVC/SMC untuk meminta CPU sekunder aktif; belum menyatakan CPU sudah online.
 - **ARM64 Phase 176:** [Dispatcher exception per-CPU](docs/os/arm64/PHASE-176-PERCPU-EXCEPTION-DISPATCH.md) — satu trampoline arsitektural memilih router berdasarkan state CPU aktif; mode legacy single-core tetap tersedia.
