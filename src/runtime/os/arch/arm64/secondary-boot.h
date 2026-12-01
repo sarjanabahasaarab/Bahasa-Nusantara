@@ -3,6 +3,7 @@
 #define NUSANTARA_ARM64_SECONDARY_BOOT_H
 
 #include "percpu.h"
+#include "psci.h"
 #include <stdint.h>
 
 #define NUSANTARA_ARM64_SECONDARY_BOOT_MAGIC UINT64_C(0x4e55534153454342)
@@ -45,5 +46,44 @@ void nusantara_arm64_secondary_bootstrap(uint64_t context_id);
 
 /* Entry passed to PSCI CPU_ON; its first action is to establish the stack. */
 void nusantara_arm64_secondary_entry(uint64_t context_id);
+
+typedef enum nusantara_arm64_secondary_start_status {
+    NUSANTARA_ARM64_SECONDARY_START_OK = 0,
+    NUSANTARA_ARM64_SECONDARY_START_INVALID_ARGUMENT,
+    NUSANTARA_ARM64_SECONDARY_START_NOT_PREPARED,
+    NUSANTARA_ARM64_SECONDARY_START_PUBLISH_FAILED,
+    NUSANTARA_ARM64_SECONDARY_START_PSCI_TRANSPORT_FAILED
+} nusantara_arm64_secondary_start_status_t;
+
+/*
+ * Platform callback: clean/publish the descriptor to the point of coherency
+ * and issue required barriers before firmware can release the secondary PE.
+ * Return nonzero only when publication is complete.
+ */
+typedef int (*nusantara_arm64_secondary_publish_fn)(
+    void *context, const nusantara_arm64_secondary_boot_t *boot);
+
+/*
+ * descriptor_phys and entry_phys are platform-supplied physical addresses.
+ * The platform must ensure the descriptor is addressable at the same address
+ * used by the secondary trampoline, and that entry_phys is executable.
+ * This API deliberately does not guess virtual-to-physical translations.
+ */
+nusantara_arm64_secondary_start_status_t
+nusantara_arm64_secondary_start_with_transport(
+    nusantara_arm64_secondary_boot_t *boot,
+    uintptr_t descriptor_phys, uintptr_t entry_phys,
+    nusantara_arm64_psci_conduit_t conduit,
+    nusantara_arm64_psci_transport_fn transport, void *transport_context,
+    nusantara_arm64_secondary_publish_fn publish, void *publish_context,
+    int64_t *psci_result);
+
+nusantara_arm64_secondary_start_status_t
+nusantara_arm64_secondary_start(
+    nusantara_arm64_secondary_boot_t *boot,
+    uintptr_t descriptor_phys, uintptr_t entry_phys,
+    nusantara_arm64_psci_conduit_t conduit,
+    nusantara_arm64_secondary_publish_fn publish, void *publish_context,
+    int64_t *psci_result);
 
 #endif
