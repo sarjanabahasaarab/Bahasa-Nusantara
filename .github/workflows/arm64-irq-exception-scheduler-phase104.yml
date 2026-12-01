@@ -14,6 +14,7 @@ on:
       - "src/runtime/os/arch/arm64/secondary-boot.*"
       - "src/runtime/os/arch/arm64/secondary-entry.S"
       - "pengujian/os/uji_arm64_secondary_bootstrap_fase178.c"
+      - "pengujian/os/uji_arm64_psci_secondary_start_fase181.c"
       - "pengujian/os/uji_arm64_psci_cpu_on_fase177.c"
       - "src/runtime/os/arch/arm64/user-syscall.*"
       - "pengujian/os/uji_arm64_user_syscall_fase106.c"
@@ -131,6 +132,16 @@ jobs:
             pengujian/os/uji_arm64_secondary_bootstrap_fase178.c \
             -o /tmp/nusantara-phase178
           /tmp/nusantara-phase178
+      - name: PSCI secondary CPU start orchestration tests
+        run: |
+          gcc -std=c11 -Wall -Wextra -Werror -pedantic \
+            -Isrc/runtime/os/arch/arm64 \
+            src/runtime/os/arch/arm64/percpu.c \
+            src/runtime/os/arch/arm64/psci.c \
+            src/runtime/os/arch/arm64/secondary-boot.c \
+            pengujian/os/uji_arm64_psci_secondary_start_fase181.c \
+            -o /tmp/nusantara-phase181
+          /tmp/nusantara-phase181
       - name: Cross-compile C integration
         run: |
           for file in src/runtime/os/arch/arm64/secondary-boot.c \

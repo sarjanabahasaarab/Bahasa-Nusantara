@@ -79,3 +79,66 @@ void nusantara_arm64_secondary_bootstrap(uint64_t context_id)
     __atomic_store_n(&boot->state, NUSANTARA_ARM64_SECONDARY_ONLINE,
                      __ATOMIC_RELEASE);
 }
+
+
+nusantara_arm64_secondary_start_status_t
+nusantara_arm64_secondary_start_with_transport(
+    nusantara_arm64_secondary_boot_t *boot,
+    uintptr_t descriptor_phys, uintptr_t entry_phys,
+    nusantara_arm64_psci_conduit_t conduit,
+    nusantara_arm64_psci_transport_fn transport, void *transport_context,
+    nusantara_arm64_secondary_publish_fn publish, void *publish_context,
+    int64_t *psci_result)
+{
+    if (boot == 0 || descriptor_phys == 0u || entry_phys == 0u ||
+        (descriptor_phys & 63u) != 0u || (entry_phys & 3u) != 0u ||
+        transport == 0 || publish == 0 || psci_result == 0)
+        return NUSANTARA_ARM64_SECONDARY_START_INVALID_ARGUMENT;
+    if (!boot_valid(boot) ||
+        nusantara_arm64_secondary_get_state(boot) !=
+            NUSANTARA_ARM64_SECONDARY_PREPARED)
+        return NUSANTARA_ARM64_SECONDARY_START_NOT_PREPARED;
+
+    /* Firmware must not observe a partially initialized handoff descriptor. */
+    if (publish(publish_context, boot) == 0)
+        return NUSANTARA_ARM64_SECONDARY_START_PUBLISH_FAILED;
+
+    if (nusantara_arm64_psci_cpu_on_with_transport(
+            transport, transport_context, conduit, boot->target_mpidr,
+            entry_phys, (uint64_t)descriptor_phys, psci_result) !=
+            NUSANTARA_ARM64_PSCI_OK)
+        return NUSANTARA_ARM64_SECONDARY_START_PSCI_TRANSPORT_FAILED;
+
+    /* A zero PSCI result means request accepted, not that the PE is ONLINE. */
+    return NUSANTARA_ARM64_SECONDARY_START_OK;
+}
+
+nusantara_arm64_secondary_start_status_t
+nusantara_arm64_secondary_start(
+    nusantara_arm64_secondary_boot_t *boot,
+    uintptr_t descriptor_phys, uintptr_t entry_phys,
+    nusantara_arm64_psci_conduit_t conduit,
+    nusantara_arm64_secondary_publish_fn publish, void *publish_context,
+    int64_t *psci_result)
+{
+#if defined(__aarch64__)
+    if (boot == 0 || descriptor_phys == 0u || entry_phys == 0u ||
+        (descriptor_phys & 63u) != 0u || (entry_phys & 3u) != 0u ||
+        publish == 0 || psci_result == 0)
+        return NUSANTARA_ARM64_SECONDARY_START_INVALID_ARGUMENT;
+    if (!boot_valid(boot) ||
+        nusantara_arm64_secondary_get_state(boot) !=
+            NUSANTARA_ARM64_SECONDARY_PREPARED)
+        return NUSANTARA_ARM64_SECONDARY_START_NOT_PREPARED;
+    if (publish(publish_context, boot) == 0)
+        return NUSANTARA_ARM64_SECONDARY_START_PUBLISH_FAILED;
+    if (nusantara_arm64_psci_cpu_on(conduit, boot->target_mpidr, entry_phys,
+            (uint64_t)descriptor_phys, psci_result) != NUSANTARA_ARM64_PSCI_OK)
+        return NUSANTARA_ARM64_SECONDARY_START_PSCI_TRANSPORT_FAILED;
+    return NUSANTARA_ARM64_SECONDARY_START_OK;
+#else
+    (void)boot; (void)descriptor_phys; (void)entry_phys; (void)conduit;
+    (void)publish; (void)publish_context; (void)psci_result;
+    return NUSANTARA_ARM64_SECONDARY_START_PSCI_TRANSPORT_FAILED;
+#endif
+}
