@@ -74,6 +74,53 @@ nusantara_gicv3_status_t nusantara_gicv3_distributor_init(
     return NUSANTARA_GICV3_OK;
 }
 
+static uint32_t gicr_mpidr_affinity(uint64_t mpidr) {
+    return (uint32_t)((((mpidr >> 32u) & 0xffu) << 24u) |
+        (((mpidr >> 16u) & 0xffu) << 16u) |
+        (((mpidr >> 8u) & 0xffu) << 8u) |
+        (mpidr & 0xffu));
+}
+
+nusantara_gicv3_status_t nusantara_gicv3_find_redistributor(
+    uintptr_t region_base, uintptr_t region_size, uint64_t target_mpidr,
+    nusantara_gicv3_read64_fn read64, void *context, uintptr_t *redistributor_base) {
+    if (!read64 || !redistributor_base || region_base == 0u ||
+        (region_base & 0xffffu) != 0u || region_size < NUSANTARA_GICR_FRAME_BYTES ||
+        (target_mpidr & ~NUSANTARA_GICV3_AFFINITY_ROUTE_MASK) != 0u ||
+        region_size > UINTPTR_MAX - region_base) {
+        return NUSANTARA_GICV3_INVALID_ARGUMENT;
+    }
+
+    *redistributor_base = 0u;
+    const uint32_t wanted_affinity = gicr_mpidr_affinity(target_mpidr);
+    uintptr_t offset = 0u;
+    while (offset < region_size) {
+        const uintptr_t remaining = region_size - offset;
+        if (remaining < NUSANTARA_GICR_FRAME_BYTES)
+            return NUSANTARA_GICV3_REDISTRIBUTOR_REGION_TRUNCATED;
+        if (offset > UINTPTR_MAX - region_base ||
+            region_base + offset > UINTPTR_MAX - NUSANTARA_GICR_TYPER)
+            return NUSANTARA_GICV3_INVALID_ARGUMENT;
+
+        const uintptr_t frame_base = region_base + offset;
+        const uint64_t typer = read64(context, frame_base + NUSANTARA_GICR_TYPER);
+        const uint32_t affinity = (uint32_t)(typer >> NUSANTARA_GICR_TYPER_AFFINITY_SHIFT);
+        if (affinity == wanted_affinity) {
+            *redistributor_base = frame_base;
+            return NUSANTARA_GICV3_OK;
+        }
+        if ((typer & NUSANTARA_GICR_TYPER_LAST) != 0u)
+            return NUSANTARA_GICV3_REDISTRIBUTOR_NOT_FOUND;
+
+        const uintptr_t stride = (typer & NUSANTARA_GICR_TYPER_VLPIS) != 0u ?
+            NUSANTARA_GICR_FRAME_BYTES_VLPIS : NUSANTARA_GICR_FRAME_BYTES;
+        if (stride > remaining)
+            return NUSANTARA_GICV3_REDISTRIBUTOR_REGION_TRUNCATED;
+        offset += stride;
+    }
+    return NUSANTARA_GICV3_REDISTRIBUTOR_REGION_TRUNCATED;
+}
+
 nusantara_gicv3_status_t nusantara_gicv3_redistributor_wake(
     nusantara_gicv3_t *gic, uintptr_t redistributor_base) {
     if (!gic || !gic->distributor_ready || !gic->mmio.read32 || !gic->mmio.write32 ||
