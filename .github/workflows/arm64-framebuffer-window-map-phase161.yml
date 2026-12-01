@@ -17,6 +17,7 @@ jobs:
         run: |
           cc -std=c11 -O2 -Wall -Wextra -Werror -pedantic \
             -Isrc/runtime/os/arch/arm64 \
+            src/runtime/os/arch/arm64/framebuffer-window.c \
             src/runtime/os/arch/arm64/framebuffer-window-map.c \
             pengujian/os/uji_arm64_framebuffer_window_map_fase161.c \
             -o /tmp/nusantara-framebuffer-window-map-phase161
