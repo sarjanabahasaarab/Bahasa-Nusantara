@@ -39,7 +39,7 @@ int main(void)
     };
     nusantara_arm64_framebuffer_mapping_t mapping;
     uint64_t descriptor;
-    assert(nusantara_arm64_mmu_mair_value() == UINT64_C(0x0044ff));
+    assert(nusantara_arm64_mmu_mair_value() == UINT64_C(0x004404ff));
     memset(root, 0, sizeof(root));
     memset(tables, 0, sizeof(tables));
     next_table = 0u;
