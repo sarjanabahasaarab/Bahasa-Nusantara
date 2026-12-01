@@ -40,7 +40,8 @@ static void make_blob(void) {
     strings_len=off;
     structure_start=reserve;
     token(1u); /* root */
-    blob[structure_start++]=0u; /* FDT_BEGIN_NODE root name: empty string */
+    blob[structure_start++]=0u; /* empty root node name */
+    while((structure_start & 3u)!=0u) blob[structure_start++]=0u;
     prop32(0u,2u); prop32(1u,2u);
     token(1u); /* framebuffer node */
     { const uint8_t node_name[]="framebuffer";
@@ -54,11 +55,9 @@ static void make_blob(void) {
     token(2u); token(2u); token(9u);
     strings_start=structure_start;
     for(i=0;i<8;i++){memcpy(blob+strings_start+strings[i],names[i],strlen(names[i])+1u);}
-    /* header v17 */
-    blob[0]=0xd0;blob[1]=0x0d;blob[2]=0xfe;blob[3]=0xed;
     { uint32_t total=strings_start+strings_len, vals[9]={total,reserve,strings_start,40u,17u,16u,0u,strings_len,structure_start-reserve};
       unsigned j; for(j=0;j<9;j++){uint32_t v=vals[j];uint32_t at=4u+j*4u;blob[at]=(uint8_t)(v>>24);blob[at+1]=(uint8_t)(v>>16);blob[at+2]=(uint8_t)(v>>8);blob[at+3]=(uint8_t)v;} }
-    /* FDT header offsets: structure=56, strings=..., reserve map=40 */
+    blob[0]=0xd0;blob[1]=0x0d;blob[2]=0xfe;blob[3]=0xed;
     blob[8]=0;blob[9]=0;blob[10]=0;blob[11]=(uint8_t)reserve;
     blob[12]=(uint8_t)(strings_start>>24);blob[13]=(uint8_t)(strings_start>>16);blob[14]=(uint8_t)(strings_start>>8);blob[15]=(uint8_t)strings_start;
     blob[16]=0;blob[17]=0;blob[18]=0;blob[19]=40u;
