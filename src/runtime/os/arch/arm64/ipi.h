@@ -51,6 +51,19 @@ nusantara_arm64_ipi_status_t nusantara_arm64_ipi_send(
     uint32_t sgi_intid, const nusantara_gicv3_sgi_transport_t *transport,
     nusantara_arm64_ipi_publish_fn publish, void *publish_context);
 
+typedef int (*nusantara_arm64_ipi_message_fn)(
+    void *context, uint32_t message);
+
+typedef struct nusantara_arm64_ipi_dispatch {
+    nusantara_arm64_ipi_mailbox_t *mailbox;
+    uint32_t sgi_intid;
+    void *message_context;
+    nusantara_arm64_ipi_message_fn handle_message;
+} nusantara_arm64_ipi_dispatch_t;
+
+/* Suitable as irq-runtime's SGI callback; returns nonzero when messages handled. */
+int nusantara_arm64_ipi_handle_sgi(void *context, uint32_t intid);
+
 /* Called by the target CPU's SGI handler; atomically consumes all pending bits. */
 uint64_t nusantara_arm64_ipi_take_pending(
     nusantara_arm64_ipi_mailbox_t *local_mailbox);

@@ -16,12 +16,15 @@ typedef enum nusantara_arm64_irq_runtime_status {
     NUSANTARA_ARM64_IRQ_RUNTIME_SPURIOUS,
     NUSANTARA_ARM64_IRQ_RUNTIME_UNHANDLED,
     NUSANTARA_ARM64_IRQ_RUNTIME_TIMER_ERROR,
-    NUSANTARA_ARM64_IRQ_RUNTIME_SCHEDULER_IDLE
+    NUSANTARA_ARM64_IRQ_RUNTIME_SCHEDULER_IDLE,
+    NUSANTARA_ARM64_IRQ_RUNTIME_IPI_HANDLED
 } nusantara_arm64_irq_runtime_status_t;
 
 typedef void (*nusantara_arm64_irq_task_selected_fn)(
     void *context, const nusantara_os_task_t *task);
 typedef void (*nusantara_arm64_irq_unhandled_fn)(
+    void *context, uint32_t intid);
+typedef int (*nusantara_arm64_irq_ipi_fn)(
     void *context, uint32_t intid);
 
 typedef struct nusantara_arm64_irq_runtime {
@@ -31,6 +34,8 @@ typedef struct nusantara_arm64_irq_runtime {
     void *callback_context;
     nusantara_arm64_irq_task_selected_fn task_selected;
     nusantara_arm64_irq_unhandled_fn unhandled_irq;
+    void *ipi_context;
+    nusantara_arm64_irq_ipi_fn ipi_handler;
     uint32_t timer_intid;
     uint32_t interval_ms;
     uint8_t initialized;
@@ -47,6 +52,11 @@ nusantara_arm64_irq_runtime_status_t nusantara_arm64_irq_runtime_init(
     void *callback_context,
     nusantara_arm64_irq_task_selected_fn task_selected,
     nusantara_arm64_irq_unhandled_fn unhandled_irq);
+
+/* Register a CPU-local SGI handler (INTID 0..15) before enabling interrupts. */
+nusantara_arm64_irq_runtime_status_t nusantara_arm64_irq_runtime_bind_ipi(
+    nusantara_arm64_irq_runtime_t *runtime, void *context,
+    nusantara_arm64_irq_ipi_fn handler);
 
 /* Acknowledge and service one Group-1 interrupt; every non-spurious token is EOI'd. */
 nusantara_arm64_irq_runtime_status_t nusantara_arm64_irq_runtime_handle_one(
