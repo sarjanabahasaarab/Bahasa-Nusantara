@@ -31,7 +31,7 @@
 
 ## Identitas Visual NUSANTARA OS
 
-![Identitas NUSANTARA OS](assets/branding/nusantara-os-logo.svg)
+![Ikon resmi NUSANTARA OS](assets/branding/nusantara-os-icon.jpg)
 
 Lambang, logo, dan rancangan layar awal resmi tersedia di [panduan identitas visual](docs/os/BRANDING-NUSANTARA-OS.md).
 
