@@ -46,7 +46,7 @@ int main(void)
     assert(((descriptor >> 2) & 7u) == 2u); /* MAIR AttrIdx 2: Normal NC */
     assert((descriptor & (UINT64_C(3) << 6)) == 0u); /* privileged RW */
     assert((descriptor & NUSANTARA_ARM64_DESC_PXN) != 0u);
-    assert((descriptor & NUSANTARA_ARM64_DESC_UXN) != 0u);
+    assert((descriptor & NUSANTARA_ARM64_DESC_UXN) != 0u); /* both ELs cannot execute */
     assert((descriptor & NUSANTARA_ARM64_DESC_AF) != 0u);
     assert(!nusantara_arm64_mmu_map_framebuffer_page(
         &mmu, UINT64_C(0x400000), UINT64_C(0x801000))); /* no overwrite */
