@@ -42,6 +42,7 @@ int nusantara_arm64_boot_main(uint64_t dtb_phys) {
  nusantara_arm64_fdt_framebuffer_t framebuffer;
  nusantara_os_memory_extent_t framebuffer_reservation;
  nusantara_arm64_framebuffer_memory_kind_t framebuffer_kind;
+ nusantara_arm64_fdt_fb_result_t framebuffer_result;
  uint64_t probe;
  if(!dtb_phys||(dtb_phys&7u)){puts_uart("NUSANTARA_ARM64_PMM_FAIL: DTB address\r\n");return 1;}
  dtb_size=be32(dtb+4u);
@@ -57,8 +58,12 @@ int nusantara_arm64_boot_main(uint64_t dtb_phys) {
       framebuffer_reserved,MAX_RESERVED,&decoded)){
   puts_uart("NUSANTARA_ARM64_PMM_FAIL: FDT memory decode\r\n");return 4;
  }
- if(nusantara_arm64_fdt_find_simple_framebuffer(dtb,dtb_size,PAGE_SIZE,
-      &framebuffer,&framebuffer_reservation)){
+ framebuffer_result=nusantara_arm64_fdt_probe_simple_framebuffer(dtb,dtb_size,PAGE_SIZE,
+      &framebuffer,&framebuffer_reservation);
+ if(framebuffer_result==NUSANTARA_ARM64_FDT_FB_INVALID){
+  puts_uart("NUSANTARA_ARM64_FRAMEBUFFER_FAIL: invalid FDT descriptor\\r\\n");return 5;
+ }
+ if(framebuffer_result==NUSANTARA_ARM64_FDT_FB_VALID){
   if(nusantara_arm64_framebuffer_pmm_prepare(&framebuffer,PAGE_SIZE,
        framebuffer_ram,decoded.memory_count,extra,3u,&extra_count,
        &framebuffer_kind)!=NUSANTARA_ARM64_FRAMEBUFFER_PMM_OK){
@@ -69,7 +74,7 @@ int nusantara_arm64_boot_main(uint64_t dtb_phys) {
   else
    puts_uart("NUSANTARA_ARM64_FRAMEBUFFER_DEVICE_MEMORY\r\n");
  } else {
-  /* simple-framebuffer is optional on QEMU virt and on headless systems. */
+  /* Only a genuinely absent compatible node is optional. */
   puts_uart("NUSANTARA_ARM64_FRAMEBUFFER_NOT_PRESENT\r\n");
  }
  if(nusantara_arm64_fdt_pmm_bootstrap(dtb,dtb_size,&allocator,

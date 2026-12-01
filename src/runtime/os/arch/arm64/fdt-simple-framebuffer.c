@@ -43,7 +43,7 @@ static int fb_compatible_has(const uint8_t *p, uint32_t length,
     while (offset < length) {
         const uint8_t *end = (const uint8_t *)memchr(p + offset, 0, length - offset);
         uint32_t item_length;
-        if (end == 0) return 0;
+        if (end == 0) return -1;
         item_length = (uint32_t)(end - (p + offset)) + 1u;
         if (fb_string_equal(p + offset, item_length, wanted)) return 1;
         offset += item_length;
@@ -70,10 +70,10 @@ static int fb_format(const uint8_t *p, uint32_t length,
     return 1;
 }
 
-int nusantara_arm64_fdt_find_simple_framebuffer(
+static int fb_probe_impl(
     const void *input, size_t available_bytes, uint64_t page_size,
     nusantara_arm64_fdt_framebuffer_t *framebuffer,
-    nusantara_os_memory_extent_t *reservation)
+    nusantara_os_memory_extent_t *reservation, int *compatible_seen)
 {
     const uint8_t *blob = (const uint8_t *)input, *strings;
     fb_node_t stack[FDT_MAX_DEPTH];
@@ -83,6 +83,7 @@ int nusantara_arm64_fdt_find_simple_framebuffer(
     unsigned matches = 0u;
     int root_seen = 0, root_closed = 0, terminated = 0;
 
+    if (compatible_seen != 0) *compatible_seen = 0;
     if (framebuffer != 0) memset(framebuffer, 0, sizeof(*framebuffer));
     if (reservation != 0) {
         reservation->base = 0u;
@@ -90,30 +91,30 @@ int nusantara_arm64_fdt_find_simple_framebuffer(
     }
     if (input == 0 || framebuffer == 0 || reservation == 0 ||
         nusantara_arm64_fdt_validate_header(input, available_bytes, &total) !=
-            NUSANTARA_ARM64_FDT_OK) return 0;
+            NUSANTARA_ARM64_FDT_OK) return -1;
 
     structure_off = fb_be32(blob + 8u);
     strings_off = fb_be32(blob + 12u);
     strings_len = fb_be32(blob + 32u);
     structure_len = fb_be32(blob + 36u);
     if (structure_off > total || structure_len > total - structure_off ||
-        strings_off > total || strings_len > total - strings_off) return 0;
+        strings_off > total || strings_len > total - strings_off) return -1;
     strings = blob + strings_off;
     pos = structure_off;
     end = structure_off + structure_len;
 
     while (pos < end) {
         uint32_t token;
-        if (end - pos < 4u) return 0;
+        if (end - pos < 4u) return -1;
         token = fb_be32(blob + pos);
         pos += 4u;
         if (token == FDT_BEGIN_NODE) {
             uint32_t name_start = pos, name_length = 0u, name_end, padding;
-            if (depth >= FDT_MAX_DEPTH || (depth == 0u && root_seen)) return 0;
+            if (depth >= FDT_MAX_DEPTH || (depth == 0u && root_seen)) return -1;
             while (pos < end && blob[pos] != 0u) { ++pos; ++name_length; }
-            if (pos >= end || name_length >= 64u) return 0;
+            if (pos >= end || name_length >= 64u) return -1;
             if (depth == 0u) {
-                if (name_length != 0u) return 0;
+                if (name_length != 0u) return -1;
                 root_seen = 1u;
             }
             memset(&stack[depth], 0, sizeof(stack[depth]));
@@ -128,12 +129,12 @@ int nusantara_arm64_fdt_find_simple_framebuffer(
             (void)name_start;
             name_end = pos + 1u;
             padding = (4u - (name_end & 3u)) & 3u;
-            if (name_end > end || padding > end - name_end) return 0;
+            if (name_end > end || padding > end - name_end) return -1;
             pos = name_end + padding;
             ++depth;
         } else if (token == FDT_END_NODE) {
             fb_node_t *node;
-            if (depth == 0u) return 0;
+            if (depth == 0u) return -1;
             node = &stack[depth - 1u];
             if (node->compatible) {
                 nusantara_arm64_fdt_framebuffer_t candidate;
@@ -141,11 +142,11 @@ int nusantara_arm64_fdt_find_simple_framebuffer(
                 uint32_t tuple;
                 if (node->disabled || !node->have_reg || !node->have_width ||
                     !node->have_height || !node->have_stride ||
-                    !node->have_format) return 0;
+                    !node->have_format) return -1;
                 if ((node->parent_ac != 1u && node->parent_ac != 2u) ||
-                    (node->parent_sc != 1u && node->parent_sc != 2u)) return 0;
+                    (node->parent_sc != 1u && node->parent_sc != 2u)) return -1;
                 tuple = (node->parent_ac + node->parent_sc) * 4u;
-                if (node->reg_len != tuple) return 0;
+                if (node->reg_len != tuple) return -1;
                 base = fb_cells(blob + node->reg_off, node->parent_ac);
                 size = fb_cells(blob + node->reg_off + node->parent_ac * 4u,
                                 node->parent_sc);
@@ -156,7 +157,7 @@ int nusantara_arm64_fdt_find_simple_framebuffer(
                 candidate.stride = node->stride;
                 candidate.format = node->format;
                 if (!nusantara_arm64_fdt_framebuffer_validate(
-                        &candidate, page_size, reservation)) return 0;
+                        &candidate, page_size, reservation)) return -1;
                 *framebuffer = candidate;
                 ++matches;
             }
@@ -166,48 +167,54 @@ int nusantara_arm64_fdt_find_simple_framebuffer(
             uint32_t length, nameoff, padded;
             fb_node_t *node;
             const uint8_t *value;
-            if (depth == 0u || end - pos < 8u) return 0;
+            if (depth == 0u || end - pos < 8u) return -1;
             length = fb_be32(blob + pos);
             nameoff = fb_be32(blob + pos + 4u);
             pos += 8u;
-            if (length > UINT32_MAX - 3u) return 0;
+            if (length > UINT32_MAX - 3u) return -1;
             padded = (length + 3u) & ~3u;
-            if (padded > end - pos || nameoff >= strings_len) return 0;
+            if (padded > end - pos || nameoff >= strings_len) return -1;
             value = blob + pos;
             node = &stack[depth - 1u];
             if (fb_property_name(strings, strings_len, nameoff, "compatible")) {
-                if (node->compatible || length == 0u) return 0;
-                node->compatible = (uint8_t)fb_compatible_has(
-                    value, length, "simple-framebuffer");
+                if (node->compatible || length == 0u) return -1;
+                {
+                    int compatible_match = fb_compatible_has(
+                        value, length, "simple-framebuffer");
+                    if (compatible_match < 0) return -1;
+                    node->compatible = (uint8_t)compatible_match;
+                    if (node->compatible && compatible_seen != 0)
+                        *compatible_seen = 1;
+                }
             } else if (fb_property_name(strings, strings_len, nameoff, "reg")) {
-                if (node->have_reg) return 0;
+                if (node->have_reg) return -1;
                 node->have_reg = 1u; node->reg_off = pos; node->reg_len = length;
             } else if (fb_property_name(strings, strings_len, nameoff, "width")) {
-                if (node->have_width || length != 4u) return 0;
+                if (node->have_width || length != 4u) return -1;
                 node->have_width = 1u; node->width = fb_be32(value);
             } else if (fb_property_name(strings, strings_len, nameoff, "height")) {
-                if (node->have_height || length != 4u) return 0;
+                if (node->have_height || length != 4u) return -1;
                 node->have_height = 1u; node->height = fb_be32(value);
             } else if (fb_property_name(strings, strings_len, nameoff, "stride")) {
-                if (node->have_stride || length != 4u) return 0;
+                if (node->have_stride || length != 4u) return -1;
                 node->have_stride = 1u; node->stride = fb_be32(value);
             } else if (fb_property_name(strings, strings_len, nameoff, "format")) {
                 if (node->have_format || !fb_format(value, length, &node->format))
-                    return 0;
+                    return -1;
                 node->have_format = 1u;
             } else if (fb_property_name(strings, strings_len, nameoff, "status")) {
-                if (node->have_status) return 0;
+                if (node->have_status) return -1;
                 node->have_status = 1u;
                 if (!fb_string_equal(value, length, "okay") &&
                     !fb_string_equal(value, length, "ok"))
                     node->disabled = 1u;
             } else if (fb_property_name(strings, strings_len, nameoff,
                                         "#address-cells")) {
-                if (length != 4u) return 0;
+                if (length != 4u) return -1;
                 node->parent_ac = fb_be32(value);
             } else if (fb_property_name(strings, strings_len, nameoff,
                                         "#size-cells")) {
-                if (length != 4u) return 0;
+                if (length != 4u) return -1;
                 node->parent_sc = fb_be32(value);
             }
             pos += padded;
@@ -215,16 +222,41 @@ int nusantara_arm64_fdt_find_simple_framebuffer(
             continue;
         } else if (token == FDT_END) {
             if (depth != 0u || !root_seen || !root_closed || pos != end)
-                return 0;
+                return -1;
             terminated = 1;
             break;
-        } else return 0;
+        } else return -1;
     }
-    if (!terminated || matches != 1u) {
+    if (!terminated) return -1;
+    if (matches != 1u) {
         memset(framebuffer, 0, sizeof(*framebuffer));
         reservation->base = 0u;
         reservation->length = 0u;
-        return 0;
+        return (compatible_seen != 0 && *compatible_seen == 0) ? 0 : -1;
     }
     return 1;
+}
+
+
+nusantara_arm64_fdt_fb_result_t nusantara_arm64_fdt_probe_simple_framebuffer(
+    const void *blob, size_t available_bytes, uint64_t page_size,
+    nusantara_arm64_fdt_framebuffer_t *framebuffer,
+    nusantara_os_memory_extent_t *reservation)
+{
+    int seen = 0;
+    int result = fb_probe_impl(blob, available_bytes, page_size, framebuffer,
+                               reservation, &seen);
+    if (result > 0) return NUSANTARA_ARM64_FDT_FB_VALID;
+    if (result == 0 && !seen) return NUSANTARA_ARM64_FDT_FB_NOT_FOUND;
+    return NUSANTARA_ARM64_FDT_FB_INVALID;
+}
+
+int nusantara_arm64_fdt_find_simple_framebuffer(
+    const void *blob, size_t available_bytes, uint64_t page_size,
+    nusantara_arm64_fdt_framebuffer_t *framebuffer,
+    nusantara_os_memory_extent_t *reservation)
+{
+    return nusantara_arm64_fdt_probe_simple_framebuffer(
+        blob, available_bytes, page_size, framebuffer, reservation) ==
+        NUSANTARA_ARM64_FDT_FB_VALID;
 }
