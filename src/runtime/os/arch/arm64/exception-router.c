@@ -29,7 +29,9 @@ static nusantara_arm64_exception_frame_t *percpu_exception_dispatch(
     if (cpu == 0 || cpu->exception_router == 0)
         return 0;
     router = (nusantara_arm64_exception_router_t *)cpu->exception_router;
-    if (router->initialized != 1u)
+    if (router->initialized != 1u ||
+        router->irq_context != cpu->irq_scheduler ||
+        router->syscall_context != cpu->syscall_service)
         return 0;
     return nusantara_arm64_exception_router_dispatch(router, frame);
 }
