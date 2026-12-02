@@ -88,6 +88,8 @@ int main(void) {
                &(nusantara_os_task_t *){0}) == NUSANTARA_OS_SCHEDULER_OK);
         assert(nusantara_os_scheduler_claim_owner(&claimed_scheduler, 0u) ==
                NUSANTARA_OS_SCHEDULER_OK);
+        /* A damaged nonzero ownership marker must also fail closed. */
+        claimed_scheduler.ownership_reserved = 1u;
         assert(nusantara_os_scheduler_owner_claimed(&claimed_scheduler));
         assert(nusantara_arm64_irq_runtime_init(&runtime, &timer, &cpu,
                &claimed_scheduler, 30u, 10u, &hw, selected, unhandled) ==
