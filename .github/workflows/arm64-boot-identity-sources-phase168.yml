@@ -1,0 +1,25 @@
+name: ARM64 boot identity-map sources — Phase 168
+on:
+  pull_request:
+    paths:
+      - 'src/runtime/os/arch/arm64/boot-identity-map.*'
+      - 'src/runtime/os/arch/arm64/boot-identity-sources.*'
+      - 'pengujian/os/uji_arm64_boot_identity_sources_fase168.c'
+      - '.github/workflows/arm64-boot-identity-sources-phase168.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  boot-identity-sources:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compile strict C11 source-backed identity plan
+        run: |
+          cc -std=c11 -O2 -Wall -Wextra -Werror -pedantic \
+            -Isrc/runtime/os/arch/arm64 \
+            src/runtime/os/arch/arm64/boot-identity-map.c \
+            src/runtime/os/arch/arm64/boot-identity-sources.c \
+            pengujian/os/uji_arm64_boot_identity_sources_fase168.c \
+            -o /tmp/nusantara-boot-identity-sources-phase168
+          /tmp/nusantara-boot-identity-sources-phase168
