@@ -70,9 +70,13 @@ Urutan berikut diselaraskan dengan implementasi yang benar-benar masuk ke reposi
 | 186 | Binding timer IRQ ke scheduler lokal CPU dan fail-closed legacy fallback | Timer tick divalidasi melalui scheduler lokal; host dan AArch64 compile lulus |
 | 187 | Isolasi konteks IRQ/syscall per-CPU dan kontrak publikasi dispatcher | Router context harus identik dengan slot CPU-local; SVC CPU0/CPU1 terisolasi |
 | 188 | Remote wakeup queue dan IPI reschedule request | Publikasi, retry, duplikasi, dan kegagalan diuji |
-| 189 | Reschedule pada exception return | Context switch hanya terjadi pada frame/titik aman |
+| 189 | Reschedule pada exception return | CPU-local return hook memilih frame tersimpan setelah IRQ/SVC handler dan sebelum assembly restore; hook tidak melakukan ERET atau switch stack langsung |
 | 190 | Task lifecycle lintas-CPU | Tidak ada use-after-free saat task dihentikan atau dipindahkan |
 | 191 | QEMU SMP multi-core | Kedua CPU online, menjalankan task, dan saling mengirim IPI dengan log bukti |
+
+## Pembaruan implementasi Phase 189
+
+Phase 189 kini memiliki hook CPU-local pada `exception-router`: handler IRQ/SVC mengembalikan frame, lalu hook opsional dijalankan sebagai titik kebijakan C terakhir sebelum frame dikembalikan ke dispatcher umum dan assembly melakukan restore/ERET. Binding dilakukan saat setup boot sebelum CPU READY. Pengujian host memverifikasi urutan callback dan isolasi hook CPU0/CPU1. Ini belum menghubungkan hook dengan `need_reschedule`/remote-wakeup atau membuktikan pergantian task lintas CPU di QEMU.
 
 ## Gerbang validasi
 
