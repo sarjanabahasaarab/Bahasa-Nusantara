@@ -59,7 +59,7 @@ void nusantara_os_scheduler_init(nusantara_os_scheduler_t *s) {
   s->tasks[i].cpu_ticks=0u;s->tasks[i].dispatches=0u;s->tasks[i].preemptions=0u;
   s->tasks[i].ready_wait_ticks=0u;s->tasks[i].max_ready_wait_ticks=0u;s->tasks[i].ready_wait_events=0u;
   s->tasks[i].ready_since_tick=0u;s->tasks[i].last_dispatch_latency_ticks=0u;
-  s->tasks[i].max_dispatch_latency_ticks=0u;s->tasks[i].dispatch_deadline_ticks=0u;s->tasks[i].deadline_misses=0u;
+  s->tasks[i].max_dispatch_latency_ticks=0u;s->tasks[i].dispatch_deadline_ticks=0u;s->tasks[i].deadline_misses=0u;s->tasks[i].switch_acknowledged=0u;
  }
  s->ownership_magic=0u;s->owner_cpu_id=0u;s->ownership_reserved=0u;
  s->count=0u;s->current=0u;s->next_id=1u;s->has_current=0u;
@@ -76,7 +76,7 @@ nusantara_os_scheduler_status_t nusantara_os_scheduler_add(nusantara_os_schedule
   s->tasks[i].cpu_ticks=0u;s->tasks[i].dispatches=0u;s->tasks[i].preemptions=0u;
   s->tasks[i].ready_wait_ticks=0u;s->tasks[i].max_ready_wait_ticks=0u;s->tasks[i].ready_wait_events=0u;
   s->tasks[i].ready_since_tick=s->total_ticks;s->tasks[i].last_dispatch_latency_ticks=0u;
-  s->tasks[i].max_dispatch_latency_ticks=0u;s->tasks[i].dispatch_deadline_ticks=0u;s->tasks[i].deadline_misses=0u;
+  s->tasks[i].max_dispatch_latency_ticks=0u;s->tasks[i].dispatch_deadline_ticks=0u;s->tasks[i].deadline_misses=0u;s->tasks[i].switch_acknowledged=0u;
   ++s->count;*id=n;return NUSANTARA_OS_SCHEDULER_OK;
  }
  return NUSANTARA_OS_SCHEDULER_FULL;
@@ -157,14 +157,35 @@ nusantara_os_scheduler_status_t nusantara_os_scheduler_terminate(nusantara_os_sc
  nusantara_os_task_t*t;if(!s)return NUSANTARA_OS_SCHEDULER_INVALID_ARGUMENT;t=find_mut(s,id);
  if(!t)return NUSANTARA_OS_SCHEDULER_NOT_FOUND;
  if(t->state==NUSANTARA_OS_TASK_TERMINATED)return NUSANTARA_OS_SCHEDULER_INVALID_STATE;
- t->state=NUSANTARA_OS_TASK_TERMINATED;if(s->count>0u)--s->count;return NUSANTARA_OS_SCHEDULER_OK;
+ t->state=NUSANTARA_OS_TASK_TERMINATED;
+ t->switch_acknowledged=(uint8_t)(!(s->has_current&&s->current<NUSANTARA_OS_SCHEDULER_MAX_TASKS&&
+                                  &s->tasks[s->current]==t));
+ if(s->count>0u)--s->count;return NUSANTARA_OS_SCHEDULER_OK;
+}
+nusantara_os_scheduler_status_t nusantara_os_scheduler_acknowledge_switch(
+    nusantara_os_scheduler_t *s,uint64_t id)
+{
+ nusantara_os_task_t *t,*current;
+ if(!s||id==0u)return NUSANTARA_OS_SCHEDULER_INVALID_ARGUMENT;
+ t=find_mut(s,id);
+ if(!t)return NUSANTARA_OS_SCHEDULER_NOT_FOUND;
+ if(t->state!=NUSANTARA_OS_TASK_TERMINATED||t->switch_acknowledged)
+  return NUSANTARA_OS_SCHEDULER_INVALID_STATE;
+ if(!s->has_current||s->current>=NUSANTARA_OS_SCHEDULER_MAX_TASKS)
+  return NUSANTARA_OS_SCHEDULER_INVALID_STATE;
+ current=&s->tasks[s->current];
+ if(current==t||current->state!=NUSANTARA_OS_TASK_RUNNING)
+  return NUSANTARA_OS_SCHEDULER_INVALID_STATE;
+ /* Caller contract: this is invoked from the replacement task's execution context. */
+ t->switch_acknowledged=1u;
+ return NUSANTARA_OS_SCHEDULER_OK;
 }
 nusantara_os_scheduler_status_t nusantara_os_scheduler_release_terminated(nusantara_os_scheduler_t *s,uint64_t id) {
  nusantara_os_task_t *t;
  if(!s||id==0u)return NUSANTARA_OS_SCHEDULER_INVALID_ARGUMENT;
  t=find_mut(s,id);
  if(!t)return NUSANTARA_OS_SCHEDULER_NOT_FOUND;
- if(t->state!=NUSANTARA_OS_TASK_TERMINATED)return NUSANTARA_OS_SCHEDULER_INVALID_STATE;
+ if(t->state!=NUSANTARA_OS_TASK_TERMINATED||!t->switch_acknowledged)return NUSANTARA_OS_SCHEDULER_INVALID_STATE;
  /* A terminated task may still own the active scheduler context/stack. */
  if(s->has_current&&s->current<NUSANTARA_OS_SCHEDULER_MAX_TASKS&&
     &s->tasks[s->current]==t)
