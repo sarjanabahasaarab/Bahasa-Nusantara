@@ -86,8 +86,9 @@ Tidak ada gate yang boleh dinyatakan lulus hanya berdasarkan host unit test, moc
 ## 6. Status awal per 3 Desember 2026
 
 - Fondasi ARM64, exception routing, syscall, timer, per-CPU scheduler primitives, IPI mailbox, dan remote-wakeup queue telah memiliki implementasi serta test terkait di repository.
-- PR #297 sedang menjadi perbaikan draft untuk Phase 123; CI belum tersedia pada saat baseline dokumen ini ditulis.
-- Integrasi production post-switch acknowledgement belum terbukti end-to-end.
+- PR #297 telah merged, tetapi CI pada head-nya tetap gagal di Phase 123/129 dengan `NUSANTARA_PHASE123_FAIL_REAP`; merge bukan bukti lulus.
+- Draft PR #304 menambahkan acknowledgement task-to-task dari syscall callback pada replacement task yang sudah berjalan, serta idle acknowledgement generik untuk Phase 123/124. CI PR #304 masih menjadi gerbang validasi.
+- Integrasi maintenance umum untuk task yang hanya dipreempt timer tanpa memasuki syscall masih belum tersedia.
 - QEMU `-smp 2` end-to-end untuk remote wakeup dan scheduler belum terbukti.
 - Storage/userland Alpha minimum perlu dipastikan melalui audit implementasi dan acceptance test sebelum diberi tanggal komitmen.
 - Dukungan hardware fisik belum boleh diasumsikan dari hasil QEMU.
