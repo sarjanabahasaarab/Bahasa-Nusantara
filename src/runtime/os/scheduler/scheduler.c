@@ -182,6 +182,28 @@ nusantara_os_scheduler_status_t nusantara_os_scheduler_acknowledge_switch(
  t->switch_acknowledged=1u;
  return NUSANTARA_OS_SCHEDULER_OK;
 }
+nusantara_os_scheduler_status_t nusantara_os_scheduler_acknowledge_idle(
+    nusantara_os_scheduler_t *s,uint64_t id)
+{
+ nusantara_os_task_t *t;
+ size_t i;
+ if(!s||id==0u)return NUSANTARA_OS_SCHEDULER_INVALID_ARGUMENT;
+ t=find_mut(s,id);
+ if(!t)return NUSANTARA_OS_SCHEDULER_NOT_FOUND;
+ if(t->state!=NUSANTARA_OS_TASK_TERMINATED||t->switch_acknowledged||
+    !s->has_current||s->current>=NUSANTARA_OS_SCHEDULER_MAX_TASKS||
+    &s->tasks[s->current]!=t)
+  return NUSANTARA_OS_SCHEDULER_INVALID_STATE;
+ for(i=0;i<NUSANTARA_OS_SCHEDULER_MAX_TASKS;i++)
+  if(s->tasks[i].state==NUSANTARA_OS_TASK_READY||
+     s->tasks[i].state==NUSANTARA_OS_TASK_RUNNING)
+   return NUSANTARA_OS_SCHEDULER_INVALID_STATE;
+ /* Caller contract: CPU has already left the task stack and resumed on idle stack. */
+ s->has_current=0u;
+ s->current=0u;
+ t->switch_acknowledged=1u;
+ return NUSANTARA_OS_SCHEDULER_OK;
+}
 nusantara_os_scheduler_status_t nusantara_os_scheduler_release_terminated(nusantara_os_scheduler_t *s,uint64_t id) {
  nusantara_os_task_t *t;
  if(!s||id==0u)return NUSANTARA_OS_SCHEDULER_INVALID_ARGUMENT;
