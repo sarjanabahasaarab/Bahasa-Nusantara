@@ -27,6 +27,12 @@ static void write_sgi(void *context, uint64_t value)
     p->sgi_value = value;
 }
 static void isb(void *context) { (void)context; }
+static void record_wakeup(void *context, uint64_t task_id)
+{
+    probe_t *p = context;
+    if (p->received_count < NUSANTARA_ARM64_REMOTE_WAKEUP_CAPACITY)
+        p->received[p->received_count++] = task_id;
+}
 static int fail(const char *message)
 {
     fprintf(stderr, "Phase 188 remote wakeup: FAIL: %s\n", message);
@@ -38,6 +44,9 @@ int main(void)
     _Alignas(64) static nusantara_arm64_remote_wakeup_queue_t queue;
     _Alignas(64) static nusantara_arm64_ipi_mailbox_t mailbox;
     probe_t probe = {0};
+    nusantara_arm64_remote_wakeup_dispatch_t dispatch = {
+        &queue, &probe, record_wakeup
+    };
     const nusantara_gicv3_sgi_transport_t transport = {
         &probe, write_sgi, isb
     };
@@ -91,10 +100,12 @@ int main(void)
 
     if (nusantara_arm64_remote_wakeup_enqueue(&queue, 77u) !=
         NUSANTARA_ARM64_REMOTE_WAKEUP_OK ||
-        nusantara_arm64_remote_wakeup_handle_ipi(&queue,
+        nusantara_arm64_remote_wakeup_handle_ipi(&dispatch,
             NUSANTARA_ARM64_IPI_RESCHEDULE) != 1)
         return fail("RESCHEDULE handler did not drain queue");
-    if (nusantara_arm64_remote_wakeup_handle_ipi(&queue,
+    if (probe.received_count != 1u || probe.received[0] != 77u)
+        return fail("target callback did not receive task ID");
+    if (nusantara_arm64_remote_wakeup_handle_ipi(&dispatch,
             NUSANTARA_ARM64_IPI_TLB_SHOOTDOWN) != 0)
         return fail("non-reschedule IPI accepted");
     if (nusantara_arm64_remote_wakeup_dequeue(&queue, &id) !=
