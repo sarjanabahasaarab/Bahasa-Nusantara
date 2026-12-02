@@ -7,6 +7,7 @@
 typedef struct probe {
     unsigned irq;
     unsigned writes;
+    unsigned return_calls;
     uintptr_t marker;
 } probe_t;
 
@@ -17,6 +18,17 @@ static nusantara_arm64_exception_frame_t *irq_handler(
     ++p->irq;
     frame->x[0] = p->marker;
     return frame;
+}
+
+static nusantara_arm64_exception_frame_t *return_hook(
+    void *context, nusantara_arm64_exception_frame_t *selected)
+{
+    probe_t *p = (probe_t *)context;
+    ++p->return_calls;
+    if (selected == 0 || selected->x[0] != p->marker)
+        return 0;
+    selected->x[1] = p->marker + 100u;
+    return selected;
 }
 
 static int validate_user_range(void *context, uintptr_t address, size_t length)
@@ -47,7 +59,7 @@ static int64_t syscall_yield(void *context)
 
 static int fail(const char *message)
 {
-    fprintf(stderr, "Phase 187 ARM64 per-CPU syscall dispatch: FAIL: %s\n", message);
+    fprintf(stderr, "Phase 189 ARM64 exception-return hook: FAIL: %s\n", message);
     return 1;
 }
 
@@ -59,8 +71,8 @@ int main(void)
     static nusantara_arm64_exception_router_t router1;
     static nusantara_arm64_user_syscall_service_t service0;
     static nusantara_arm64_user_syscall_service_t service1;
-    static probe_t probe0 = {0u, 0u, 10u};
-    static probe_t probe1 = {0u, 0u, 20u};
+    static probe_t probe0 = {0u, 0u, 0u, 10u};
+    static probe_t probe1 = {0u, 0u, 0u, 20u};
     static const nusantara_arm64_user_syscall_ops_t ops0 = {
         &probe0, validate_user_range, syscall_write, syscall_exit, syscall_yield, 0, 0
     };
@@ -82,6 +94,9 @@ int main(void)
             &router1, irq_handler, &probe1,
             nusantara_arm64_user_syscall_service_handle, &service1))
         return fail("router prepare failed");
+    if (!nusantara_arm64_exception_router_bind_return_hook(
+            &router0, return_hook, &probe0))
+        return fail("CPU0 exception-return hook binding failed");
 
     if (nusantara_arm64_percpu_prepare(&cpu0, 0u) != NUSANTARA_ARM64_PERCPU_OK ||
         nusantara_arm64_percpu_prepare(&cpu1, 1u) != NUSANTARA_ARM64_PERCPU_OK)
@@ -105,12 +120,13 @@ int main(void)
     frame.vector = 9u;
     if (nusantara_arm64_percpu_set_current(&cpu0) != NUSANTARA_ARM64_PERCPU_OK ||
         nusantara_arm64_exception_dispatch(&frame) != &frame ||
-        probe0.irq != 1u || probe1.irq != 0u || frame.x[0] != 10u)
+        probe0.irq != 1u || probe1.irq != 0u || frame.x[0] != 10u ||
+        frame.x[1] != 110u || probe0.return_calls != 1u)
         return fail("IRQ did not use CPU0 scheduler context");
 
     if (nusantara_arm64_percpu_set_current(&cpu1) != NUSANTARA_ARM64_PERCPU_OK ||
         nusantara_arm64_exception_dispatch(&frame) != &frame ||
-        probe1.irq != 1u || frame.x[0] != 20u)
+        probe1.irq != 1u || frame.x[0] != 20u || probe1.return_calls != 0u)
         return fail("IRQ did not use CPU1 scheduler context");
 
     frame.vector = 8u;
@@ -119,7 +135,8 @@ int main(void)
     frame.x[0] = 0x1000u;
     frame.x[1] = 3u;
     if (nusantara_arm64_exception_dispatch(&frame) != &frame ||
-        probe1.writes != 1u || probe0.writes != 0u || frame.x[0] != 23u)
+        probe1.writes != 1u || probe0.writes != 0u || frame.x[0] != 23u ||
+        probe0.return_calls != 1u)
         return fail("CPU1 SVC used another CPU's syscall service");
 
     if (nusantara_arm64_percpu_set_current(&cpu0) != NUSANTARA_ARM64_PERCPU_OK)
@@ -127,7 +144,8 @@ int main(void)
     frame.x[0] = 0x1000u;
     frame.x[1] = 5u;
     if (nusantara_arm64_exception_dispatch(&frame) != &frame ||
-        probe0.writes != 1u || probe1.writes != 1u || frame.x[0] != 15u)
+        probe0.writes != 1u || probe1.writes != 1u || frame.x[0] != 15u ||
+        frame.x[1] != 110u || probe0.return_calls != 2u)
         return fail("CPU0 SVC did not use its own syscall service");
 
     /* A mismatched router context must fail closed, never dispatch cross-CPU. */
