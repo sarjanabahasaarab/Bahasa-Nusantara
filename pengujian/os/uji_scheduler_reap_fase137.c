@@ -20,6 +20,8 @@ int main(void) {
  assert(s.count==1u);
  /* Select the replacement before releasing the former current slot. */
  assert(nusantara_os_scheduler_schedule(&s,&running)==NUSANTARA_OS_SCHEDULER_OK&&running->id==second);
+ assert(nusantara_os_scheduler_release_terminated(&s,first)==NUSANTARA_OS_SCHEDULER_INVALID_STATE);
+ assert(nusantara_os_scheduler_acknowledge_switch(&s,first)==NUSANTARA_OS_SCHEDULER_OK);
  assert(nusantara_os_scheduler_release_terminated(&s,first)==NUSANTARA_OS_SCHEDULER_OK);
  assert(s.count==1u);
  assert(nusantara_os_scheduler_find(&s,first)==0);
