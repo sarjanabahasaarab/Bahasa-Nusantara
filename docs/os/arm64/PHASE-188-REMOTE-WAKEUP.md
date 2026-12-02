@@ -20,8 +20,8 @@ The MPSC sequence-slot algorithm reserves a slot with relaxed CAS, publishes its
 
 ## Integration boundary
 
-Install `nusantara_arm64_remote_wakeup_handle_ipi` as the IPI message callback with the queue as its context. The current adapter consumes task IDs only; a later owner-CPU callback must validate task ownership and lifecycle before changing scheduler state. It must not mutate another CPU's run queue remotely.
+Install `nusantara_arm64_remote_wakeup_handle_ipi` as the IPI message callback with a `nusantara_arm64_remote_wakeup_dispatch_t` context containing the queue and owner-CPU callback. The callback receives each task ID on the target CPU and must validate task ownership/lifecycle before changing scheduler state. It must not mutate another CPU's run queue remotely.
 
 ## Validation
 
-Host tests cover queue capacity, FIFO order, zero-ID rejection, empty status, RESCHEDULE-only dispatch, and retry-safe notification semantics. A real multi-producer stress test and QEMU `-smp 2` proof remain required before claiming SMP remote wakeup support.
+Host tests cover queue capacity, FIFO order, zero-ID rejection, empty status, RESCHEDULE-only dispatch, retry-safe notification semantics, and a concurrent four-producer/one-consumer stress run (4,000 unique task IDs). QEMU `-smp 2` proof remains required before claiming SMP remote wakeup support.
