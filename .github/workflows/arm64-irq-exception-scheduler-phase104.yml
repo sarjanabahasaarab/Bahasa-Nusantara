@@ -14,6 +14,8 @@ on:
       - "src/runtime/os/arch/arm64/psci.*"
       - "src/runtime/os/arch/arm64/gicv3.*"
       - "src/runtime/os/arch/arm64/ipi.*"
+      - "src/runtime/os/arch/arm64/remote-wakeup.*"
+      - "pengujian/os/uji_arm64_remote_wakeup_fase188.c"
       - "pengujian/os/uji_arm64_ipi_mailbox_fase182.c"
       - "pengujian/os/uji_arm64_gicv3_sgi_fase179.c"
       - "pengujian/os/uji_arm64_gicv3_redistributor_fase180.c"
@@ -37,6 +39,8 @@ on:
       - "pengujian/os/uji_arm64_ipi_irq_integration_fase183.c"
       - "src/runtime/os/arch/arm64/irq-runtime.*"
       - "src/runtime/os/arch/arm64/ipi.*"
+      - "src/runtime/os/arch/arm64/remote-wakeup.*"
+      - "pengujian/os/uji_arm64_remote_wakeup_fase188.c"
       - "pengujian/os/uji_arm64_ipi_mailbox_fase182.c"
       - "src/runtime/os/arch/arm64/irq-scheduler.*"
       - "src/runtime/os/arch/arm64/percpu.*"
@@ -74,6 +78,7 @@ jobs:
             src/runtime/os/arch/arm64/scheduler-local.c \
             src/runtime/os/arch/arm64/gicv3.c \
             src/runtime/os/arch/arm64/ipi.c \
+            src/runtime/os/arch/arm64/remote-wakeup.c \
             src/runtime/os/arch/arm64/irq-scheduler.c \
             src/runtime/os/arch/arm64/exception-router.c \
             src/runtime/os/arch/arm64/user-syscall.c \
@@ -195,6 +200,16 @@ jobs:
             pengujian/os/uji_arm64_scheduler_local_fase185.c \
             -o /tmp/nusantara-phase185
           /tmp/nusantara-phase185
+      - name: Bounded remote wakeup queue and RESCHEDULE dispatch (Phase 188)
+        run: |
+          gcc -std=c11 -Wall -Wextra -Werror -pedantic \
+            -Isrc/runtime/os/arch/arm64 \
+            src/runtime/os/arch/arm64/gicv3.c \
+            src/runtime/os/arch/arm64/ipi.c \
+            src/runtime/os/arch/arm64/remote-wakeup.c \
+            pengujian/os/uji_arm64_remote_wakeup_fase188.c \
+            -o /tmp/nusantara-phase188
+          /tmp/nusantara-phase188
       - name: Cross-compile C integration
         run: |
           for file in src/runtime/os/arch/arm64/scheduler-local.c \
