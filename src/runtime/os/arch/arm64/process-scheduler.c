@@ -131,6 +131,13 @@ nusantara_arm64_process_scheduler_acknowledge_previous_switches(
     scheduler->current>=NUSANTARA_OS_SCHEDULER_MAX_TASKS||
     scheduler->tasks[scheduler->current].state!=NUSANTARA_OS_TASK_RUNNING)
   return NUSANTARA_ARM64_PROCESS_SCHEDULER_INVALID_STATE;
+ {
+  nusantara_arm64_process_task_t *running=binding(
+      &scheduler->tasks[scheduler->current]);
+  if(!running||!running->process||
+     s->address_spaces->active!=&running->process->address_space)
+   return NUSANTARA_ARM64_PROCESS_SCHEDULER_INVALID_STATE;
+ }
  for(i=0u;i<NUSANTARA_OS_SCHEDULER_MAX_TASKS;i++){
   nusantara_os_task_t *task=&scheduler->tasks[i];
   if(task->state==NUSANTARA_OS_TASK_TERMINATED&&
@@ -157,7 +164,8 @@ nusantara_arm64_process_scheduler_acknowledge_idle_current(
     scheduler->current>=NUSANTARA_OS_SCHEDULER_MAX_TASKS)
   return NUSANTARA_ARM64_PROCESS_SCHEDULER_INVALID_STATE;
  current=&scheduler->tasks[scheduler->current];
- if(current->state!=NUSANTARA_OS_TASK_TERMINATED)
+ if(current->state!=NUSANTARA_OS_TASK_TERMINATED||
+    s->address_spaces->active!=0)
   return NUSANTARA_ARM64_PROCESS_SCHEDULER_INVALID_STATE;
  if(nusantara_os_scheduler_acknowledge_idle(scheduler,current->id)!=
     NUSANTARA_OS_SCHEDULER_OK)
