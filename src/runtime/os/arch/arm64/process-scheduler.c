@@ -119,7 +119,8 @@ nusantara_arm64_process_scheduler_status_t nusantara_arm64_process_scheduler_rea
  if(!s||!s->initialized||!id)return NUSANTARA_ARM64_PROCESS_SCHEDULER_INVALID_ARGUMENT;
  for(i=0;i<NUSANTARA_OS_SCHEDULER_MAX_TASKS;i++)
   if(s->scheduler->tasks[i].id==id&&s->scheduler->tasks[i].state!=NUSANTARA_OS_TASK_UNUSED){t=&s->scheduler->tasks[i];break;}
- if(!t||t->state!=NUSANTARA_OS_TASK_TERMINATED||(b=binding(t))==0||!b->exited)
+ if(!t||t->state!=NUSANTARA_OS_TASK_TERMINATED||!t->switch_acknowledged||
+    (b=binding(t))==0||!b->exited)
   return NUSANTARA_ARM64_PROCESS_SCHEDULER_INVALID_STATE;
  if(s->address_spaces->active==&b->process->address_space)
   return NUSANTARA_ARM64_PROCESS_SCHEDULER_INVALID_STATE;
