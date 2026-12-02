@@ -1,0 +1,69 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+#ifndef NUSANTARA_ARM64_REMOTE_WAKEUP_H
+#define NUSANTARA_ARM64_REMOTE_WAKEUP_H
+
+#include "ipi.h"
+#include <stdint.h>
+
+#define NUSANTARA_ARM64_REMOTE_WAKEUP_MAGIC UINT64_C(0x4e55534152574b50)
+#define NUSANTARA_ARM64_REMOTE_WAKEUP_CAPACITY 32u
+
+typedef enum nusantara_arm64_remote_wakeup_status {
+    NUSANTARA_ARM64_REMOTE_WAKEUP_OK = 0,
+    NUSANTARA_ARM64_REMOTE_WAKEUP_INVALID_ARGUMENT,
+    NUSANTARA_ARM64_REMOTE_WAKEUP_NOT_INITIALIZED,
+    NUSANTARA_ARM64_REMOTE_WAKEUP_FULL,
+    NUSANTARA_ARM64_REMOTE_WAKEUP_EMPTY,
+    NUSANTARA_ARM64_REMOTE_WAKEUP_NOTIFY_FAILED
+} nusantara_arm64_remote_wakeup_status_t;
+
+/*
+ * Bounded MPSC queue: any CPUs may enqueue; only the owning target CPU drains.
+ * Queue storage must be cache-coherent and remain alive while producers exist.
+ */
+typedef struct nusantara_arm64_remote_wakeup_slot {
+    uint64_t sequence;
+    uint64_t task_id;
+} nusantara_arm64_remote_wakeup_slot_t;
+
+typedef struct nusantara_arm64_remote_wakeup_queue {
+    _Alignas(64) uint64_t magic;
+    uint64_t enqueue_position;
+    uint64_t dequeue_position;
+    nusantara_arm64_remote_wakeup_slot_t slots[NUSANTARA_ARM64_REMOTE_WAKEUP_CAPACITY];
+} nusantara_arm64_remote_wakeup_queue_t;
+
+typedef void (*nusantara_arm64_remote_wakeup_fn)(
+    void *context, uint64_t task_id);
+
+nusantara_arm64_remote_wakeup_status_t
+nusantara_arm64_remote_wakeup_init(nusantara_arm64_remote_wakeup_queue_t *queue);
+
+/* Multi-producer enqueue. Task IDs must be nonzero and unique within their scheduler. */
+nusantara_arm64_remote_wakeup_status_t
+nusantara_arm64_remote_wakeup_enqueue(
+    nusantara_arm64_remote_wakeup_queue_t *queue, uint64_t task_id);
+
+/* Single-consumer dequeue; call only on the CPU that owns this queue. */
+nusantara_arm64_remote_wakeup_status_t
+nusantara_arm64_remote_wakeup_dequeue(
+    nusantara_arm64_remote_wakeup_queue_t *queue, uint64_t *task_id);
+
+/*
+ * Send the RESCHEDULE SGI after one or more requests have been enqueued.
+ * If notification fails, requests remain queued; retry this function without
+ * enqueuing the same task again.
+ */
+nusantara_arm64_remote_wakeup_status_t
+nusantara_arm64_remote_wakeup_notify(
+    nusantara_arm64_ipi_mailbox_t *target_mailbox,
+    uint32_t sgi_intid,
+    const nusantara_gicv3_sgi_transport_t *transport,
+    nusantara_arm64_ipi_publish_fn publish,
+    void *publish_context);
+
+/* Install as ipi_dispatch.handle_message; drains a bounded batch on RESCHEDULE. */
+int nusantara_arm64_remote_wakeup_handle_ipi(
+    void *context, uint32_t message);
+
+#endif
