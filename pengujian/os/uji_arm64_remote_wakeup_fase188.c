@@ -28,14 +28,17 @@ static void write_sgi(void *context, uint64_t value)
     p->sgi_value = value;
 }
 static void isb(void *context) { (void)context; }
-static int record_wakeup(void *context, uint64_t task_id)
+static nusantara_arm64_remote_wakeup_result_t record_wakeup(
+    void *context, uint64_t task_id)
 {
     probe_t *p = context;
+    if (task_id == 66u)
+        return NUSANTARA_ARM64_REMOTE_WAKEUP_DISCARD;
     if (!p->callback_accept)
-        return 0;
+        return NUSANTARA_ARM64_REMOTE_WAKEUP_RETRY;
     if (p->received_count < NUSANTARA_ARM64_REMOTE_WAKEUP_CAPACITY)
         p->received[p->received_count++] = task_id;
-    return 1;
+    return NUSANTARA_ARM64_REMOTE_WAKEUP_ACCEPT;
 }
 typedef struct producer_args {
     nusantara_arm64_remote_wakeup_queue_t *queue;
@@ -150,6 +153,21 @@ int main(void)
     if (nusantara_arm64_remote_wakeup_dequeue(&queue, &id) !=
         NUSANTARA_ARM64_REMOTE_WAKEUP_EMPTY)
         return fail("handler left queued request");
+
+    /* A definitively stale head must be discarded so a valid request behind it progresses. */
+    if (nusantara_arm64_remote_wakeup_enqueue(&queue, 66u) !=
+            NUSANTARA_ARM64_REMOTE_WAKEUP_OK ||
+        nusantara_arm64_remote_wakeup_enqueue(&queue, 78u) !=
+            NUSANTARA_ARM64_REMOTE_WAKEUP_OK)
+        return fail("enqueue stale-discard probe");
+    if (nusantara_arm64_remote_wakeup_handle_ipi(&dispatch,
+            NUSANTARA_ARM64_IPI_RESCHEDULE) != 1)
+        return fail("stale head was not consumed");
+    if (probe.received_count != 2u || probe.received[1] != 78u)
+        return fail("valid request behind stale head did not progress");
+    if (nusantara_arm64_remote_wakeup_dequeue(&queue, &id) !=
+        NUSANTARA_ARM64_REMOTE_WAKEUP_EMPTY)
+        return fail("stale-discard handler left queued request");
 
     /* Exercise simultaneous producers against the single target-CPU consumer. */
     if (nusantara_arm64_remote_wakeup_init(&queue) !=

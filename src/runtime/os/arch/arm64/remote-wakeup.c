@@ -145,12 +145,12 @@ int nusantara_arm64_remote_wakeup_handle_ipi(void *context, uint32_t message)
     nusantara_arm64_remote_wakeup_dispatch_t *dispatch =
         (nusantara_arm64_remote_wakeup_dispatch_t *)context;
     uint64_t task_id;
-    uint32_t drained = 0u;
+    uint32_t processed = 0u;
     if (message != NUSANTARA_ARM64_IPI_RESCHEDULE || dispatch == 0 ||
         dispatch->wake_task == 0 || !queue_valid(dispatch->queue))
         return 0;
 
-    while (drained < NUSANTARA_ARM64_REMOTE_WAKEUP_CAPACITY) {
+    while (processed < NUSANTARA_ARM64_REMOTE_WAKEUP_CAPACITY) {
         /*
          * Peek first: a rejected wakeup stays at the queue head. Only the
          * owner-CPU consumer advances the dequeue position after acceptance.
@@ -158,12 +158,19 @@ int nusantara_arm64_remote_wakeup_handle_ipi(void *context, uint32_t message)
         if (nusantara_arm64_remote_wakeup_peek(dispatch->queue, &task_id) !=
             NUSANTARA_ARM64_REMOTE_WAKEUP_OK)
             break;
-        if (dispatch->wake_task(dispatch->callback_context, task_id) == 0)
-            break;
+        {
+            const nusantara_arm64_remote_wakeup_result_t result =
+                dispatch->wake_task(dispatch->callback_context, task_id);
+            if (result == NUSANTARA_ARM64_REMOTE_WAKEUP_RETRY)
+                break;
+            if (result != NUSANTARA_ARM64_REMOTE_WAKEUP_ACCEPT &&
+                result != NUSANTARA_ARM64_REMOTE_WAKEUP_DISCARD)
+                break; /* Unknown callback result: fail closed and retain head. */
+        }
         if (nusantara_arm64_remote_wakeup_dequeue(dispatch->queue, &task_id) !=
             NUSANTARA_ARM64_REMOTE_WAKEUP_OK)
             break;
-        ++drained;
+        ++processed;
     }
-    return drained != 0u;
+    return processed != 0u;
 }
