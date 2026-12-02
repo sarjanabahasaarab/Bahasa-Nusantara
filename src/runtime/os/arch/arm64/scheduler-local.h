@@ -62,6 +62,11 @@ nusantara_arm64_scheduler_local_status_t
 nusantara_arm64_scheduler_local_terminate(
     nusantara_arm64_scheduler_local_t *local, uint64_t task_id);
 
+/* Invoke only from the replacement task context after the architectural switch. */
+nusantara_arm64_scheduler_local_status_t
+nusantara_arm64_scheduler_local_acknowledge_switch(
+    nusantara_arm64_scheduler_local_t *local, uint64_t task_id);
+
 nusantara_arm64_scheduler_local_status_t
 nusantara_arm64_scheduler_local_release_terminated(
     nusantara_arm64_scheduler_local_t *local, uint64_t task_id);
