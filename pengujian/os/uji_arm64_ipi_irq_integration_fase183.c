@@ -43,7 +43,8 @@ int main(void)
     nusantara_arm64_irq_runtime_t runtime = {0};
     nusantara_arm64_generic_timer_t timer = {0};
     nusantara_os_scheduler_t scheduler = {0};
-    probe_t probe = {0};
+    /* Zero is a valid message ID (RESCHEDULE), not the success sentinel. */
+    probe_t probe = {.fail_message = -1};
     nusantara_gicv3_cpu_interface_t cpu = {0};
 
     cpu.context = &probe;
