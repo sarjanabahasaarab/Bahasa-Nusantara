@@ -13,6 +13,8 @@ int nusantara_arm64_exception_router_prepare(
     router->irq_context = irq_context;
     router->syscall_handler = syscall_handler;
     router->syscall_context = syscall_context;
+    router->exception_return = 0;
+    router->exception_return_context = 0;
     router->initialized = 1u;
     return 1;
 }
@@ -34,6 +36,19 @@ static nusantara_arm64_exception_frame_t *percpu_exception_dispatch(
         router->syscall_context != cpu->syscall_service)
         return 0;
     return nusantara_arm64_exception_router_dispatch(router, frame);
+}
+
+int nusantara_arm64_exception_router_bind_return_hook(
+    nusantara_arm64_exception_router_t *router,
+    nusantara_arm64_exception_return_fn hook, void *hook_context)
+{
+    if (router == 0 || router->initialized != 1u || hook == 0 ||
+        hook_context == 0)
+        return 0;
+    /* Boot-time only: callers must finish binding before CPU READY/dispatch. */
+    router->exception_return_context = hook_context;
+    router->exception_return = hook;
+    return 1;
 }
 
 int nusantara_arm64_exception_router_enable_percpu_dispatch(void)
@@ -60,9 +75,23 @@ nusantara_arm64_exception_frame_t *nusantara_arm64_exception_router_dispatch(
         (nusantara_arm64_exception_router_t *)context;
     if (router == 0 || router->initialized != 1u || frame == 0)
         return 0;
+    nusantara_arm64_exception_frame_t *selected;
     if (frame->vector == 5u || frame->vector == 9u)
-        return router->irq_handler(router->irq_context, frame);
-    if (frame->vector == 8u)
-        return router->syscall_handler(router->syscall_context, frame);
-    return 0;
+        selected = router->irq_handler(router->irq_context, frame);
+    else if (frame->vector == 8u)
+        selected = router->syscall_handler(router->syscall_context, frame);
+    else
+        return 0;
+
+    if (selected == 0)
+        return 0;
+    /*
+     * This is the final C-level policy point before exception_dispatch returns
+     * the frame to the assembly restore path. Hooks only select a frame; ERET
+     * remains exclusively in exception-vectors.S.
+     */
+    if (router->exception_return != 0)
+        selected = router->exception_return(
+            router->exception_return_context, selected);
+    return selected;
 }
