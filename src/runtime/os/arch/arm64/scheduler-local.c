@@ -41,7 +41,7 @@ nusantara_arm64_scheduler_local_prepare(
         cpu->irq_scheduler != 0)
         return NUSANTARA_ARM64_SCHEDULER_LOCAL_INVALID_STATE;
 
-    nusantara_os_scheduler_init(scheduler);
+    /* The caller initializes the scheduler first; never reset a claimed instance. */
     if (nusantara_os_scheduler_claim_owner(scheduler, cpu->logical_id) !=
         NUSANTARA_OS_SCHEDULER_OK)
         return NUSANTARA_ARM64_SCHEDULER_LOCAL_SCHEDULER_ERROR;
