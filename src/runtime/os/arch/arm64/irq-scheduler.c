@@ -154,6 +154,7 @@ nusantara_arm64_exception_frame_t *nusantara_arm64_irq_scheduler_handle_exceptio
     }
     if (irq_status == NUSANTARA_ARM64_IRQ_RUNTIME_TIMER_ERROR ||
         irq_status == NUSANTARA_ARM64_IRQ_RUNTIME_NOT_INITIALIZED ||
+        irq_status == NUSANTARA_ARM64_IRQ_RUNTIME_SCHEDULER_ERROR ||
         irq_status == NUSANTARA_ARM64_IRQ_RUNTIME_INVALID_ARGUMENT)
         return 0;
 
