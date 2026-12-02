@@ -19,7 +19,7 @@ assert.match(assembly, /\.space\s+124/,
   'Each 4-byte branch must be padded to a 128-byte vector slot');
 assert.match(assembly, /stp\s+x16,\s*x17,\s*\[sp\][\s\S]*mov\s+x16,\s*#\\number/,
   'Vector stubs must preserve scratch registers before storing vector number');
-assert.match(assembly, /sub\s+sp,\s*sp,\s*#288/,
+assert.match(assembly, /sub\s+sp,\s*sp,\s*#304/,
   'Exception frame must reserve 304 bytes and retain 16-byte stack alignment');
 assert.match(assembly, /mrs\s+x0,\s*esr_el1[\s\S]*mrs\s+x0,\s*far_el1[\s\S]*mrs\s+x0,\s*elr_el1[\s\S]*mrs\s+x0,\s*spsr_el1/,
   'Frame must capture ESR, FAR, ELR and SPSR');
