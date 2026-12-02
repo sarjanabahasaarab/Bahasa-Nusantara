@@ -123,21 +123,20 @@ nusantara_arm64_remote_wakeup_notify(
 
 int nusantara_arm64_remote_wakeup_handle_ipi(void *context, uint32_t message)
 {
-    nusantara_arm64_remote_wakeup_queue_t *queue =
-        (nusantara_arm64_remote_wakeup_queue_t *)context;
+    nusantara_arm64_remote_wakeup_dispatch_t *dispatch =
+        (nusantara_arm64_remote_wakeup_dispatch_t *)context;
     uint64_t task_id;
     uint32_t drained = 0u;
-    if (message != NUSANTARA_ARM64_IPI_RESCHEDULE || !queue_valid(queue))
+    if (message != NUSANTARA_ARM64_IPI_RESCHEDULE || dispatch == 0 ||
+        dispatch->wake_task == 0 || !queue_valid(dispatch->queue))
         return 0;
 
     while (drained < NUSANTARA_ARM64_REMOTE_WAKEUP_CAPACITY &&
-           nusantara_arm64_remote_wakeup_dequeue(queue, &task_id) ==
+           nusantara_arm64_remote_wakeup_dequeue(dispatch->queue, &task_id) ==
                NUSANTARA_ARM64_REMOTE_WAKEUP_OK) {
-        /* The owning CPU validates task state and performs the local wakeup. */
+        /* Callback runs on the queue owner and must validate task lifecycle. */
+        dispatch->wake_task(dispatch->callback_context, task_id);
         ++drained;
-        if (queue->reserved_callback != 0) {
-            /* reserved_callback is intentionally not part of queue ABI */
-        }
     }
     return drained != 0u;
 }
