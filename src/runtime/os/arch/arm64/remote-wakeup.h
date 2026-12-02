@@ -36,6 +36,12 @@ typedef struct nusantara_arm64_remote_wakeup_queue {
 typedef void (*nusantara_arm64_remote_wakeup_fn)(
     void *context, uint64_t task_id);
 
+typedef struct nusantara_arm64_remote_wakeup_dispatch {
+    nusantara_arm64_remote_wakeup_queue_t *queue;
+    void *callback_context;
+    nusantara_arm64_remote_wakeup_fn wake_task;
+} nusantara_arm64_remote_wakeup_dispatch_t;
+
 nusantara_arm64_remote_wakeup_status_t
 nusantara_arm64_remote_wakeup_init(nusantara_arm64_remote_wakeup_queue_t *queue);
 
@@ -62,7 +68,7 @@ nusantara_arm64_remote_wakeup_notify(
     nusantara_arm64_ipi_publish_fn publish,
     void *publish_context);
 
-/* Install as ipi_dispatch.handle_message; drains a bounded batch on RESCHEDULE. */
+/* Install as ipi_dispatch.handle_message; callback validates and handles each ID. */
 int nusantara_arm64_remote_wakeup_handle_ipi(
     void *context, uint32_t message);
 
