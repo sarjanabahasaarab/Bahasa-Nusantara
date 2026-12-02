@@ -11,7 +11,7 @@ Audit terhadap `src/runtime/os/scheduler/scheduler.h/.c`, `src/runtime/os/arch/a
 1. `nusantara_os_scheduler_t` menyimpan satu tabel tugas, satu indeks `current`, satu `has_current`, dan penghitung global tanpa lock atau primitive atomik. Pemanggilan mutasi bersamaan dari beberapa PE tidak aman.
 2. IRQ runtime memegang pointer ke satu scheduler dan jalur timer memanggil fungsi tick/schedule secara langsung. Menggunakan instance yang sama dari beberapa CPU akan menyebabkan race pada state tugas dan indeks current.
 3. State per-CPU saat ini memiliki slot `irq_scheduler`, tetapi belum ada kontrak tipe, lifecycle, atau API yang memastikan setiap CPU memiliki scheduler instance yang berbeda.
-4. Mailbox IPI dan dispatch SGI telah tersedia, tetapi callback `RESCHEDULE` masih callback generik. Belum ada mekanisme yang membuktikan CPU target benar-benar melakukan reschedule setelah keluar dari exception.
+4. Mailbox IPI dan dispatch SGI telah tersedia, tetapi callback `RESCHEDULE` masih callback generik. Binding IRQ scheduler per-CPU Phase 186 tidak dengan sendirinya memproses remote wakeup atau membuktikan CPU target benar-benar melakukan reschedule setelah keluar dari exception.
 5. Operasi `block`, `unblock`, `terminate`, dan `release_terminated` belum memiliki protokol kepemilikan lintas-CPU atau pencegahan task yang sedang berjalan di CPU lain untuk dibebaskan.
 
 ## Keputusan arsitektur
@@ -60,15 +60,19 @@ Sebelum task dapat dilepas:
 - stack dan architecture context tidak boleh direklamasi sebelum tidak ada CPU yang menggunakannya;
 - penghentian CPU dan task harus memakai acknowledgment/generation agar ID atau pointer lama tidak dipakai ulang secara keliru.
 
-## Tahapan implementasi berikutnya
+## Tahapan implementasi dan urutan yang diperbarui
+
+Urutan berikut diselaraskan dengan implementasi yang benar-benar masuk ke repository. Nomor fase setelah 185 diperluas agar pekerjaan yang sudah dilakukan tidak disalahartikan sebagai implementasi remote wakeup atau SMP end-to-end.
 
 | Tahap | Pekerjaan | Kriteria selesai |
 |---|---|---|
 | 185 | API scheduler per-CPU dan validasi ownership | Dua instance scheduler independen tidak berbagi current/run queue |
-| 186 | Remote wakeup queue dan IPI reschedule request | Publikasi, retry, duplikasi, dan kegagalan diuji |
-| 187 | Reschedule pada exception return | Context switch hanya terjadi pada frame/titik aman |
-| 188 | Task lifecycle lintas-CPU | Tidak ada use-after-free saat task dihentikan atau dipindahkan |
-| 189 | QEMU SMP multi-core | Kedua CPU online, menjalankan task, dan saling mengirim IPI dengan log bukti |
+| 186 | Binding timer IRQ ke scheduler lokal CPU dan fail-closed legacy fallback | Timer tick divalidasi melalui scheduler lokal; host dan AArch64 compile lulus |
+| 187 | Isolasi konteks IRQ/syscall per-CPU dan kontrak publikasi dispatcher | Router context harus identik dengan slot CPU-local; SVC CPU0/CPU1 terisolasi |
+| 188 | Remote wakeup queue dan IPI reschedule request | Publikasi, retry, duplikasi, dan kegagalan diuji |
+| 189 | Reschedule pada exception return | Context switch hanya terjadi pada frame/titik aman |
+| 190 | Task lifecycle lintas-CPU | Tidak ada use-after-free saat task dihentikan atau dipindahkan |
+| 191 | QEMU SMP multi-core | Kedua CPU online, menjalankan task, dan saling mengirim IPI dengan log bukti |
 
 ## Gerbang validasi
 
