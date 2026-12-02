@@ -124,13 +124,13 @@ jobs:
           /tmp/nusantara-phase176
       - name: CPU-local exception-return frame selection (Phase 189)
         run: |
-          gcc -std=c11 -Wall -Wextra -Werror -pedantic \\
-            -Isrc/runtime/os/arch/arm64 \\
-            src/runtime/os/arch/arm64/exception.c \\
-            src/runtime/os/arch/arm64/percpu.c \\
+          gcc -std=c11 -Wall -Wextra -Werror -pedantic \
+            -Isrc/runtime/os/arch/arm64 \
+            src/runtime/os/arch/arm64/exception.c \
+            src/runtime/os/arch/arm64/percpu.c \
             src/runtime/os/arch/arm64/exception-router.c \
-            src/runtime/os/arch/arm64/user-syscall.c \\
-            pengujian/os/uji_arm64_percpu_exception_dispatch_fase176.c \\
+            src/runtime/os/arch/arm64/user-syscall.c \
+            pengujian/os/uji_arm64_percpu_exception_dispatch_fase176.c \
             -o /tmp/nusantara-phase189
           /tmp/nusantara-phase189
       - name: GICv3 SGI/IPI encoding tests
