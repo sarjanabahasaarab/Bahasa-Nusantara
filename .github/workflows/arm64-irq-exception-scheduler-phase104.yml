@@ -4,6 +4,7 @@ on:
     paths:
       - "src/runtime/os/scheduler/scheduler.*"
       - "pengujian/os/uji_scheduler_lifecycle_fase190.c"
+      - "pengujian/os/uji_scheduler_reap_fase137.c"
       - "pengujian/os/uji_arm64_scheduler_local_fase185.c"
       - "src/runtime/os/scheduler/scheduler.*"
       - "src/runtime/os/arch/arm64/scheduler-local.*"
