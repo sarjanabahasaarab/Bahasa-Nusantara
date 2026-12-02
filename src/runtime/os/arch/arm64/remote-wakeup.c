@@ -73,7 +73,7 @@ nusantara_arm64_remote_wakeup_enqueue(
 }
 
 nusantara_arm64_remote_wakeup_status_t
-nusantara_arm64_remote_wakeup_dequeue(
+nusantara_arm64_remote_wakeup_peek(
     nusantara_arm64_remote_wakeup_queue_t *queue, uint64_t *task_id)
 {
     uint64_t position;
@@ -92,6 +92,25 @@ nusantara_arm64_remote_wakeup_dequeue(
         return NUSANTARA_ARM64_REMOTE_WAKEUP_EMPTY;
 
     *task_id = slot->task_id;
+    return NUSANTARA_ARM64_REMOTE_WAKEUP_OK;
+}
+
+nusantara_arm64_remote_wakeup_status_t
+nusantara_arm64_remote_wakeup_dequeue(
+    nusantara_arm64_remote_wakeup_queue_t *queue, uint64_t *task_id)
+{
+    uint64_t position;
+    nusantara_arm64_remote_wakeup_slot_t *slot;
+    nusantara_arm64_remote_wakeup_status_t status;
+    if (task_id == 0)
+        return NUSANTARA_ARM64_REMOTE_WAKEUP_INVALID_ARGUMENT;
+    status = nusantara_arm64_remote_wakeup_peek(queue, task_id);
+    if (status != NUSANTARA_ARM64_REMOTE_WAKEUP_OK)
+        return status;
+
+    position = __atomic_load_n(&queue->dequeue_position, __ATOMIC_RELAXED);
+    slot = &queue->slots[position &
+        (NUSANTARA_ARM64_REMOTE_WAKEUP_CAPACITY - 1u)];
     __atomic_store_n(&queue->dequeue_position, position + 1u,
                      __ATOMIC_RELAXED);
     __atomic_store_n(&slot->sequence,
@@ -131,11 +150,19 @@ int nusantara_arm64_remote_wakeup_handle_ipi(void *context, uint32_t message)
         dispatch->wake_task == 0 || !queue_valid(dispatch->queue))
         return 0;
 
-    while (drained < NUSANTARA_ARM64_REMOTE_WAKEUP_CAPACITY &&
-           nusantara_arm64_remote_wakeup_dequeue(dispatch->queue, &task_id) ==
-               NUSANTARA_ARM64_REMOTE_WAKEUP_OK) {
-        /* Callback runs on the queue owner and must validate task lifecycle. */
-        dispatch->wake_task(dispatch->callback_context, task_id);
+    while (drained < NUSANTARA_ARM64_REMOTE_WAKEUP_CAPACITY) {
+        /*
+         * Peek first: a rejected wakeup stays at the queue head. Only the
+         * owner-CPU consumer advances the dequeue position after acceptance.
+         */
+        if (nusantara_arm64_remote_wakeup_peek(dispatch->queue, &task_id) !=
+            NUSANTARA_ARM64_REMOTE_WAKEUP_OK)
+            break;
+        if (dispatch->wake_task(dispatch->callback_context, task_id) == 0)
+            break;
+        if (nusantara_arm64_remote_wakeup_dequeue(dispatch->queue, &task_id) !=
+            NUSANTARA_ARM64_REMOTE_WAKEUP_OK)
+            break;
         ++drained;
     }
     return drained != 0u;
