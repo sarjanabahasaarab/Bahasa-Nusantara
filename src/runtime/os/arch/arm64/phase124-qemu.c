@@ -180,6 +180,14 @@ static int64_t write_active(void *ctx,uintptr_t address,size_t length) {
     return (int64_t)length;
 }
 static void phase124_idle(void) {
+    /*
+     * This callback runs on the kernel idle stack after ERET. Acknowledge the
+     * final terminated task before reclaiming either process.
+     */
+    if(nusantara_arm64_process_scheduler_acknowledge_idle_current(
+          &process_scheduler)!=NUSANTARA_ARM64_PROCESS_SCHEDULER_OK){
+        uart_puts("NUSANTARA_PHASE124_FAIL_IDLE_ACK\\r\\n");halt();
+    }
     if(nusantara_arm64_process_scheduler_reap(&process_scheduler,task_a_id)!=
        NUSANTARA_ARM64_PROCESS_SCHEDULER_OK||
        nusantara_arm64_process_scheduler_reap(&process_scheduler,task_b_id)!=
