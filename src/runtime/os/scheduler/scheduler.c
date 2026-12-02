@@ -160,7 +160,9 @@ nusantara_os_scheduler_status_t nusantara_os_scheduler_terminate(nusantara_os_sc
  t->state=NUSANTARA_OS_TASK_TERMINATED;
  t->switch_acknowledged=(uint8_t)(!(s->has_current&&s->current<NUSANTARA_OS_SCHEDULER_MAX_TASKS&&
                                   &s->tasks[s->current]==t));
- if(s->count>0u)--s->count;return NUSANTARA_OS_SCHEDULER_OK;
+ if(s->count>0u)
+  --s->count;
+ return NUSANTARA_OS_SCHEDULER_OK;
 }
 nusantara_os_scheduler_status_t nusantara_os_scheduler_acknowledge_switch(
     nusantara_os_scheduler_t *s,uint64_t id)
