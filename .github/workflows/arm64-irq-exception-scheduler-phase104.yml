@@ -71,6 +71,7 @@ jobs:
             src/runtime/os/arch/arm64/percpu.c \
             src/runtime/os/arch/arm64/generic_timer.c \
             src/runtime/os/arch/arm64/irq-runtime.c \
+            src/runtime/os/arch/arm64/scheduler-local.c \
             src/runtime/os/arch/arm64/gicv3.c \
             src/runtime/os/arch/arm64/ipi.c \
             src/runtime/os/arch/arm64/irq-scheduler.c \
@@ -112,6 +113,7 @@ jobs:
             src/runtime/os/arch/arm64/exception.c \
             src/runtime/os/arch/arm64/percpu.c \
             src/runtime/os/arch/arm64/exception-router.c \
+            src/runtime/os/arch/arm64/user-syscall.c \
             pengujian/os/uji_arm64_percpu_exception_dispatch_fase176.c \
             -o /tmp/nusantara-phase176
           /tmp/nusantara-phase176
@@ -145,6 +147,8 @@ jobs:
           gcc -std=c11 -Wall -Wextra -Werror -pedantic \
             -Isrc/runtime/os/arch/arm64 -Isrc/runtime/os/scheduler \
             src/runtime/os/arch/arm64/generic_timer.c \
+            src/runtime/os/arch/arm64/percpu.c \
+            src/runtime/os/arch/arm64/scheduler-local.c \
             src/runtime/os/arch/arm64/irq-runtime.c \
             src/runtime/os/arch/arm64/gicv3.c \
             src/runtime/os/arch/arm64/ipi.c \

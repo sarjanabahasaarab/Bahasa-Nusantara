@@ -19,8 +19,8 @@ assert.match(assembly, /\.space\s+124/,
   'Each 4-byte branch must be padded to a 128-byte vector slot');
 assert.match(assembly, /stp\s+x16,\s*x17,\s*\[sp\][\s\S]*mov\s+x16,\s*#\\number/,
   'Vector stubs must preserve scratch registers before storing vector number');
-assert.match(assembly, /sub\s+sp,\s*sp,\s*#288/,
-  'Exception frame must reserve 288 bytes and retain 16-byte stack alignment');
+assert.match(assembly, /sub\s+sp,\s*sp,\s*#304/,
+  'Exception frame must reserve 304 bytes and retain 16-byte stack alignment');
 assert.match(assembly, /mrs\s+x0,\s*esr_el1[\s\S]*mrs\s+x0,\s*far_el1[\s\S]*mrs\s+x0,\s*elr_el1[\s\S]*mrs\s+x0,\s*spsr_el1/,
   'Frame must capture ESR, FAR, ELR and SPSR');
 assert.match(assembly, /bl\s+nusantara_arm64_exception_dispatch/,
@@ -35,7 +35,7 @@ assert.match(assembly, /\.weak\s+nusantara_arm64_exception_dispatch[\s\S]*wfe/,
 assert.match(header, /NUSANTARA_ARM64_EXCEPTION_VECTOR_COUNT 16u/);
 assert.match(header, /NUSANTARA_ARM64_EXCEPTION_VECTOR_SLOT_BYTES 128u/);
 assert.match(header, /NUSANTARA_ARM64_EXCEPTION_TABLE_BYTES 2048u/);
-assert.match(header, /NUSANTARA_ARM64_EXCEPTION_FRAME_BYTES 288u/);
+assert.match(header, /NUSANTARA_ARM64_EXCEPTION_FRAME_BYTES 304u/);
 assert.match(header, /uint64_t x\[31\]/);
 assert.match(header, /offsetof\(nusantara_arm64_exception_frame_t, esr_el1\) == 248u/);
 assert.match(header, /offsetof\(nusantara_arm64_exception_frame_t, vector\) == 280u/);
