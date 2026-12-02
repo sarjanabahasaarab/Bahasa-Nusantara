@@ -25,7 +25,7 @@ static nusantara_arm64_exception_frame_t *return_hook(
 {
     probe_t *p = (probe_t *)context;
     ++p->return_calls;
-    if (selected == 0 || selected->x[0] != p->marker)
+    if (selected == 0)
         return 0;
     selected->x[1] = p->marker + 100u;
     return selected;
