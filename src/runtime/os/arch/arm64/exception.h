@@ -24,6 +24,12 @@ typedef struct nusantara_arm64_exception_frame {
 typedef nusantara_arm64_exception_frame_t *(*nusantara_arm64_exception_handler_fn)(
     void *context, nusantara_arm64_exception_frame_t *frame);
 int nusantara_arm64_install_exception_vectors(void);
+/*
+ * Boot-time registration only: call from the serialized primary-CPU setup
+ * before enabling exceptions or bringing secondary CPUs online. The handler
+ * and context must remain immutable and alive until all CPUs stop dispatching.
+ * This API does not provide concurrent replacement or reclamation semantics.
+ */
 int nusantara_arm64_exception_set_handler(
     nusantara_arm64_exception_handler_fn handler, void *context);
 nusantara_arm64_exception_frame_t *nusantara_arm64_exception_dispatch(nusantara_arm64_exception_frame_t *frame);
