@@ -9,7 +9,7 @@ static int valid_physical_range(uint64_t base,size_t pages)
     pages>UINT64_MAX/NUSANTARA_ARM64_PAGE_SIZE)return 0;
  bytes=(uint64_t)pages*NUSANTARA_ARM64_PAGE_SIZE;
  return (base&(NUSANTARA_ARM64_PAGE_SIZE-1u))==0u&&
-        base<NUSANTARA_ARM64_PAGE_PA_LIMIT&&
+        base<NUSANTARA_ARM64_PAGE_TABLE_PA_LIMIT&&
         bytes<=NUSANTARA_ARM64_PAGE_TABLE_PA_LIMIT-base;
 }
 nusantara_arm64_page_table_pool_status_t
