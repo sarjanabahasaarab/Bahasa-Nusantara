@@ -76,6 +76,32 @@ int main(void) {
     assert(nusantara_arm64_irq_runtime_handle_one(&runtime) == NUSANTARA_ARM64_IRQ_RUNTIME_SCHEDULER_IDLE);
     assert(hw.eoi == 30u && hw.eoi_count == 3u && hw.tval > 0u);
 
-    puts("Phase 101: ARM64 IRQ runtime contract tests passed");
+    /* A claimed per-CPU scheduler must never fall back to the legacy global tick. */
+    {
+        nusantara_os_scheduler_t claimed_scheduler;
+        uint64_t claimed_task_id = 0u;
+        uint64_t ticks_before;
+        nusantara_os_scheduler_init(&claimed_scheduler);
+        assert(nusantara_os_scheduler_add(&claimed_scheduler, 0x9000u, 0, 2u,
+               &claimed_task_id) == NUSANTARA_OS_SCHEDULER_OK);
+        assert(nusantara_os_scheduler_schedule(&claimed_scheduler,
+               &(nusantara_os_task_t *){0}) == NUSANTARA_OS_SCHEDULER_OK);
+        assert(nusantara_os_scheduler_claim_owner(&claimed_scheduler, 0u) ==
+               NUSANTARA_OS_SCHEDULER_OK);
+        assert(nusantara_os_scheduler_owner_claimed(&claimed_scheduler));
+        assert(nusantara_arm64_irq_runtime_init(&runtime, &timer, &cpu,
+               &claimed_scheduler, 30u, 10u, &hw, selected, unhandled) ==
+               NUSANTARA_ARM64_IRQ_RUNTIME_OK);
+        ticks_before = claimed_scheduler.total_ticks;
+        hw.iar = 30u;
+        hw.control = NUSANTARA_ARM64_TIMER_CTL_ENABLE |
+                     NUSANTARA_ARM64_TIMER_CTL_ISTATUS;
+        assert(nusantara_arm64_irq_runtime_handle_one(&runtime) ==
+               NUSANTARA_ARM64_IRQ_RUNTIME_SCHEDULER_ERROR);
+        assert(claimed_scheduler.total_ticks == ticks_before);
+        assert(hw.eoi == 30u && hw.eoi_count == 4u);
+    }
+
+    puts("Phase 186: per-CPU IRQ ownership guard tests passed");
     return 0;
 }
