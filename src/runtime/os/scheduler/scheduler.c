@@ -165,6 +165,10 @@ nusantara_os_scheduler_status_t nusantara_os_scheduler_release_terminated(nusant
  t=find_mut(s,id);
  if(!t)return NUSANTARA_OS_SCHEDULER_NOT_FOUND;
  if(t->state!=NUSANTARA_OS_TASK_TERMINATED)return NUSANTARA_OS_SCHEDULER_INVALID_STATE;
+ /* A terminated task may still own the active scheduler context/stack. */
+ if(s->has_current&&s->current<NUSANTARA_OS_SCHEDULER_MAX_TASKS&&
+    &s->tasks[s->current]==t)
+  return NUSANTARA_OS_SCHEDULER_INVALID_STATE;
  /* Termination already removed this task from the active count. Keep IDs monotonic. */
  *t=(nusantara_os_task_t){0};
  return NUSANTARA_OS_SCHEDULER_OK;
