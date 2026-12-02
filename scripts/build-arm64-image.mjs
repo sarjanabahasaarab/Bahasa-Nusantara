@@ -15,6 +15,7 @@ const sources=[
  'src/runtime/os/arch/arm64/fdt-simple-framebuffer.c',
  'src/runtime/os/arch/arm64/framebuffer-reservation.c',
  'src/runtime/os/arch/arm64/framebuffer-pmm.c',
+ 'src/runtime/os/arch/arm64/framebuffer-boot-handoff.c',
  'src/runtime/os/arch/arm64/memory-map.c',
  'src/runtime/os/arch/arm64/fdt-pmm-bootstrap.c',
  'src/runtime/os/arch/arm64/boot-memory.c',
