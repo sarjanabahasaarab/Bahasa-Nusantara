@@ -2,7 +2,7 @@ name: NUSANTARA OS — ARM64 IRQ Exception Scheduler Phase 104
 on:
   pull_request:
     paths:
-      - "pengujian/os/uji_arm64_ipi_irq_integration_fase183.c"
+      - "src/runtime/os/arch/arm64/scheduler-local.*"\n      - "pengujian/os/uji_arm64_scheduler_local_fase185.c"\n      - "pengujian/os/uji_arm64_ipi_irq_integration_fase183.c"
       - "src/runtime/os/arch/arm64/irq-runtime.*"
       - "src/runtime/os/arch/arm64/irq-scheduler.*"
       - "src/runtime/os/arch/arm64/percpu.*"
@@ -25,7 +25,7 @@ on:
       - "src/runtime/os/arch/arm64/exception.h"
       - "src/runtime/os/arch/arm64/exception-vectors.S"
       - "pengujian/os/uji_arm64_irq_exception_scheduler_fase104.c"
-      - ".github/workflows/arm64-irq-exception-scheduler-phase104.yml"
+      - ".github/workflows/arm64-percpu-scheduler-phase185.yml"\n      - ".github/workflows/arm64-irq-exception-scheduler-phase104.yml"
   push:
     branches: [main]
     paths:
@@ -172,6 +172,17 @@ jobs:
             pengujian/os/uji_arm64_psci_secondary_start_fase181.c \
             -o /tmp/nusantara-phase181
           /tmp/nusantara-phase181
+
+      - name: Per-CPU scheduler ownership and two-CPU isolation tests (Phase 185)
+        run: |
+          gcc -std=c11 -Wall -Wextra -Werror -pedantic \\
+            -Isrc/runtime/os/arch/arm64 -Isrc/runtime/os/scheduler \\
+            src/runtime/os/arch/arm64/percpu.c \\
+            src/runtime/os/arch/arm64/scheduler-local.c \\
+            src/runtime/os/scheduler/scheduler.c \\
+            pengujian/os/uji_arm64_scheduler_local_fase185.c \\
+            -o /tmp/nusantara-phase185
+          /tmp/nusantara-phase185
       - name: Cross-compile C integration
         run: |
           for file in src/runtime/os/arch/arm64/secondary-boot.c \
