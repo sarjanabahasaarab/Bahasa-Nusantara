@@ -1,5 +1,30 @@
 /* SPDX-License-Identifier: Apache-2.0 */
 #include "scheduler.h"
+
+#define NUSANTARA_OS_SCHEDULER_OWNER_MAGIC UINT64_C(0x4e55534153434844)
+
+nusantara_os_scheduler_status_t nusantara_os_scheduler_claim_owner(
+    nusantara_os_scheduler_t *scheduler, uint32_t logical_cpu_id)
+{
+    if (scheduler == NULL)
+        return NUSANTARA_OS_SCHEDULER_INVALID_ARGUMENT;
+    if (scheduler->ownership_magic != 0u)
+        return NUSANTARA_OS_SCHEDULER_INVALID_STATE;
+    scheduler->owner_cpu_id = logical_cpu_id;
+    scheduler->ownership_reserved = 0u;
+    scheduler->ownership_magic = NUSANTARA_OS_SCHEDULER_OWNER_MAGIC;
+    return NUSANTARA_OS_SCHEDULER_OK;
+}
+
+int nusantara_os_scheduler_owner_matches(
+    const nusantara_os_scheduler_t *scheduler, uint32_t logical_cpu_id)
+{
+    return scheduler != NULL &&
+        scheduler->ownership_magic == NUSANTARA_OS_SCHEDULER_OWNER_MAGIC &&
+        scheduler->owner_cpu_id == logical_cpu_id &&
+        scheduler->ownership_reserved == 0u;
+}
+
 static void count_up(uint64_t *value) { if (*value != UINT64_MAX) ++*value; }
 static uint64_t scheduling_priority(const nusantara_os_scheduler_t *s,const nusantara_os_task_t *t) {
  uint64_t interval=s->aging_interval_ticks?s->aging_interval_ticks:NUSANTARA_OS_SCHEDULER_DEFAULT_AGING_INTERVAL;
@@ -29,6 +54,7 @@ void nusantara_os_scheduler_init(nusantara_os_scheduler_t *s) {
   s->tasks[i].ready_since_tick=0u;s->tasks[i].last_dispatch_latency_ticks=0u;
   s->tasks[i].max_dispatch_latency_ticks=0u;s->tasks[i].dispatch_deadline_ticks=0u;s->tasks[i].deadline_misses=0u;
  }
+ s->ownership_magic=0u;s->owner_cpu_id=0u;s->ownership_reserved=0u;
  s->count=0u;s->current=0u;s->next_id=1u;s->has_current=0u;
  s->total_ticks=0u;s->context_switches=0u;s->total_preemptions=0u;s->aging_interval_ticks=NUSANTARA_OS_SCHEDULER_DEFAULT_AGING_INTERVAL;
 }
