@@ -19,9 +19,8 @@ nusantara_os_scheduler_status_t nusantara_os_scheduler_claim_owner(
 int nusantara_os_scheduler_owner_claimed(
     const nusantara_os_scheduler_t *scheduler)
 {
-    return scheduler != NULL &&
-        scheduler->ownership_magic == NUSANTARA_OS_SCHEDULER_OWNER_MAGIC &&
-        scheduler->ownership_reserved == 0u;
+    /* Any nonzero marker blocks legacy fallback; owner_matches validates it. */
+    return scheduler != NULL && scheduler->ownership_magic != 0u;
 }
 
 int nusantara_os_scheduler_owner_matches(
