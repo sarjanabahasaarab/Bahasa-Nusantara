@@ -33,7 +33,8 @@ typedef struct nusantara_arm64_remote_wakeup_queue {
     nusantara_arm64_remote_wakeup_slot_t slots[NUSANTARA_ARM64_REMOTE_WAKEUP_CAPACITY];
 } nusantara_arm64_remote_wakeup_queue_t;
 
-typedef void (*nusantara_arm64_remote_wakeup_fn)(
+/* Return nonzero only when the owner CPU accepted the wakeup request. */
+typedef int (*nusantara_arm64_remote_wakeup_fn)(
     void *context, uint64_t task_id);
 
 typedef struct nusantara_arm64_remote_wakeup_dispatch {
@@ -49,6 +50,11 @@ nusantara_arm64_remote_wakeup_init(nusantara_arm64_remote_wakeup_queue_t *queue)
 nusantara_arm64_remote_wakeup_status_t
 nusantara_arm64_remote_wakeup_enqueue(
     nusantara_arm64_remote_wakeup_queue_t *queue, uint64_t task_id);
+
+/* Inspect the head without releasing it; only the single consumer may call this. */
+nusantara_arm64_remote_wakeup_status_t
+nusantara_arm64_remote_wakeup_peek(
+    nusantara_arm64_remote_wakeup_queue_t *queue, uint64_t *task_id);
 
 /* Single-consumer dequeue; call only on the CPU that owns this queue. */
 nusantara_arm64_remote_wakeup_status_t
@@ -68,7 +74,10 @@ nusantara_arm64_remote_wakeup_notify(
     nusantara_arm64_ipi_publish_fn publish,
     void *publish_context);
 
-/* Install as ipi_dispatch.handle_message; callback validates and handles each ID. */
+/*
+ * Install as ipi_dispatch.handle_message. A callback returning zero leaves
+ * the head request queued for a later RESCHEDULE retry.
+ */
 int nusantara_arm64_remote_wakeup_handle_ipi(
     void *context, uint32_t message);
 
