@@ -79,7 +79,6 @@ jobs:
             src/runtime/os/arch/arm64/gicv3.c \
             src/runtime/os/arch/arm64/ipi.c \
             src/runtime/os/arch/arm64/remote-wakeup.c \
-            src/runtime/os/arch/arm64/remote-wakeup.c \
             src/runtime/os/arch/arm64/irq-scheduler.c \
             src/runtime/os/arch/arm64/exception-router.c \
             src/runtime/os/arch/arm64/user-syscall.c \
@@ -222,6 +221,7 @@ jobs:
             src/runtime/os/arch/arm64/irq-runtime.c \
             src/runtime/os/arch/arm64/gicv3.c \
             src/runtime/os/arch/arm64/ipi.c \
+            src/runtime/os/arch/arm64/remote-wakeup.c \
             src/runtime/os/arch/arm64/irq-scheduler.c \
             src/runtime/os/arch/arm64/exception-router.c \
             src/runtime/os/arch/arm64/user-syscall.c \
