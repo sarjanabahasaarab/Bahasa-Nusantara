@@ -45,3 +45,6 @@ jobs:
           clang --target=aarch64-none-elf -std=c11 -ffreestanding -Wall -Wextra -Werror -pedantic \
             -Isrc/runtime/os/arch/arm64 -Isrc/runtime/os/scheduler \
             -c src/runtime/os/arch/arm64/irq-runtime.c -o /tmp/irq-runtime-aarch64.o
+          clang --target=aarch64-none-elf -std=c11 -ffreestanding -Wall -Wextra -Werror -pedantic \\
+            -Isrc/runtime/os/arch/arm64 -Isrc/runtime/os/scheduler \\
+            -c src/runtime/os/arch/arm64/scheduler-local.c -o /tmp/scheduler-local-aarch64.o
