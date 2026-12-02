@@ -67,6 +67,11 @@ nusantara_arm64_scheduler_local_status_t
 nusantara_arm64_scheduler_local_acknowledge_switch(
     nusantara_arm64_scheduler_local_t *local, uint64_t task_id);
 
+/* Invoke only after the owner CPU has resumed on its kernel idle stack. */
+nusantara_arm64_scheduler_local_status_t
+nusantara_arm64_scheduler_local_acknowledge_idle(
+    nusantara_arm64_scheduler_local_t *local, uint64_t task_id);
+
 nusantara_arm64_scheduler_local_status_t
 nusantara_arm64_scheduler_local_release_terminated(
     nusantara_arm64_scheduler_local_t *local, uint64_t task_id);
