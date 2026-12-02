@@ -33,8 +33,18 @@ typedef struct nusantara_arm64_remote_wakeup_queue {
     nusantara_arm64_remote_wakeup_slot_t slots[NUSANTARA_ARM64_REMOTE_WAKEUP_CAPACITY];
 } nusantara_arm64_remote_wakeup_queue_t;
 
-/* Return nonzero only when the owner CPU accepted the wakeup request. */
-typedef int (*nusantara_arm64_remote_wakeup_fn)(
+/*
+ * ACCEPT: task is now READY/otherwise safely acknowledged by its owner.
+ * RETRY: transient condition; keep the head request queued.
+ * DISCARD: definitively stale/terminal ID; drop it so it cannot block the FIFO.
+ */
+typedef enum nusantara_arm64_remote_wakeup_result {
+    NUSANTARA_ARM64_REMOTE_WAKEUP_DISCARD = -1,
+    NUSANTARA_ARM64_REMOTE_WAKEUP_RETRY = 0,
+    NUSANTARA_ARM64_REMOTE_WAKEUP_ACCEPT = 1
+} nusantara_arm64_remote_wakeup_result_t;
+
+typedef nusantara_arm64_remote_wakeup_result_t (*nusantara_arm64_remote_wakeup_fn)(
     void *context, uint64_t task_id);
 
 typedef struct nusantara_arm64_remote_wakeup_dispatch {
@@ -75,8 +85,9 @@ nusantara_arm64_remote_wakeup_notify(
     void *publish_context);
 
 /*
- * Install as ipi_dispatch.handle_message. A callback returning zero leaves
- * the head request queued for a later RESCHEDULE retry.
+ * Install as ipi_dispatch.handle_message. RETRY leaves the head queued;
+ * ACCEPT and DISCARD both consume it. DISCARD is valid only when the owner
+ * CPU has proven the ID stale/terminal and task IDs cannot be reused.
  */
 int nusantara_arm64_remote_wakeup_handle_ipi(
     void *context, uint32_t message);
