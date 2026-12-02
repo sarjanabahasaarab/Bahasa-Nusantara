@@ -31,7 +31,7 @@ int main(void)
         NUSANTARA_ARM64_BOOT_IDENTITY_PAGE_TABLES)) != 0u);
     assert(plan.ranges[3].virtual_base == UINT64_C(0x41000000));
     assert(plan.ranges[3].physical_base == UINT64_C(0x41000000));
-    assert(plan.ranges[3].length == UINT64_C(16u * 4096u));
+    assert(plan.ranges[3].length == (UINT64_C(16) * UINT64_C(4096)));
     assert(plan.ranges[3].attribute_index == 0u);
 
     /* Collision with an existing identity region is rejected and output cleared. */
