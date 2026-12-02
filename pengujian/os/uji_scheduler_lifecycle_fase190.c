@@ -32,7 +32,9 @@ static void test_reap_after_scheduler_selects_replacement(void)
     assert(nusantara_os_scheduler_terminate(&scheduler, first) == NUSANTARA_OS_SCHEDULER_OK);
     assert(nusantara_os_scheduler_release_terminated(&scheduler, first) == NUSANTARA_OS_SCHEDULER_INVALID_STATE);
     assert(nusantara_os_scheduler_schedule(&scheduler, &next) == NUSANTARA_OS_SCHEDULER_OK && next->id == second);
-    /* Actual stack freeing must still wait until execution resumes on this replacement context. */
+    assert(nusantara_os_scheduler_release_terminated(&scheduler, first) == NUSANTARA_OS_SCHEDULER_INVALID_STATE);
+    /* Host model: acknowledge only after the replacement context is considered active. */
+    assert(nusantara_os_scheduler_acknowledge_switch(&scheduler, first) == NUSANTARA_OS_SCHEDULER_OK);
     assert(nusantara_os_scheduler_release_terminated(&scheduler, first) == NUSANTARA_OS_SCHEDULER_OK);
     assert(nusantara_os_scheduler_find(&scheduler, first) == 0);
     assert(scheduler.count == 1u);
