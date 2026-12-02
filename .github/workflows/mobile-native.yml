@@ -61,7 +61,37 @@ jobs:
           npm ci
           npm run build:android-runtime
           yes | sdkmanager --licenses >/dev/null || true
-          sdkmanager "platform-tools" "build-tools;35.0.0" "platforms;android-35" "emulator" "system-images;android-35;google_apis;x86_64"
+
+          # Install core SDK packages separately from the large emulator image.
+          # A transient/corrupt system-image archive must not invalidate the
+          # already-installed toolchain, and the download is retried from clean
+          # temporary state before the job is declared failed.
+          sdkmanager "platform-tools" "build-tools;35.0.0" "platforms;android-35" "emulator"
+
+          SYSTEM_IMAGE="system-images;android-35;google_apis;x86_64"
+          SYSTEM_IMAGE_DIR="$ANDROID_HOME/system-images/android-35/google_apis/x86_64"
+          SYSTEM_IMAGE_INSTALLED=false
+          for attempt in 1 2 3; do
+            echo "[INFO] Installing $SYSTEM_IMAGE (attempt $attempt/3)"
+            if sdkmanager "$SYSTEM_IMAGE" && test -s "$SYSTEM_IMAGE_DIR/source.properties"; then
+              SYSTEM_IMAGE_INSTALLED=true
+              break
+            fi
+
+            echo "[WARN] Android system-image installation failed on attempt $attempt."
+            # Remove only incomplete package files and SDK Manager temporary
+            # downloads; keep the successfully installed platform/tool packages.
+            rm -rf "$SYSTEM_IMAGE_DIR" "$ANDROID_HOME/.temp"
+            if [ "$attempt" -lt 3 ]; then
+              sleep "$((attempt * 10))"
+            fi
+          done
+
+          if [ "$SYSTEM_IMAGE_INSTALLED" != "true" ]; then
+            echo "[ERROR] Could not install a verified Android API 35 system image after 3 attempts."
+            exit 1
+          fi
+
           echo "$ANDROID_HOME/build-tools/35.0.0" >> "$GITHUB_PATH"
           echo "$ANDROID_HOME/platform-tools" >> "$GITHUB_PATH"
           echo "$ANDROID_HOME/emulator" >> "$GITHUB_PATH"
