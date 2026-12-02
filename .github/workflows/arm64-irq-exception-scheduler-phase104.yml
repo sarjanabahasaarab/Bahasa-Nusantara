@@ -2,6 +2,10 @@ name: NUSANTARA OS — ARM64 IRQ Exception Scheduler Phase 104
 on:
   pull_request:
     paths:
+      - "src/runtime/os/scheduler/scheduler.*"
+      - "pengujian/os/uji_scheduler_lifecycle_fase190.c"
+      - "src/runtime/os/scheduler/scheduler.*"
+      - "pengujian/os/uji_scheduler_lifecycle_fase190.c"
       - "src/runtime/os/arch/arm64/scheduler-local.*"
       - "pengujian/os/uji_arm64_scheduler_local_fase185.c"
       - "pengujian/os/uji_arm64_ipi_irq_integration_fase183.c"
@@ -221,6 +225,14 @@ jobs:
             pengujian/os/uji_arm64_remote_wakeup_fase188.c \
             -o /tmp/nusantara-phase188
           /tmp/nusantara-phase188
+      - name: Scheduler current-task reclamation guard (Phase 190)
+        run: |
+          gcc -std=c11 -Wall -Wextra -Werror -pedantic \
+            -Isrc/runtime/os/scheduler \
+            src/runtime/os/scheduler/scheduler.c \
+            pengujian/os/uji_scheduler_lifecycle_fase190.c \
+            -o /tmp/nusantara-phase190
+          /tmp/nusantara-phase190
       - name: Cross-compile C integration
         run: |
           for file in src/runtime/os/arch/arm64/scheduler-local.c \
