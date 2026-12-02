@@ -1,0 +1,142 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+#include "remote-wakeup.h"
+#include <stddef.h>
+
+_Static_assert((NUSANTARA_ARM64_REMOTE_WAKEUP_CAPACITY &
+    (NUSANTARA_ARM64_REMOTE_WAKEUP_CAPACITY - 1u)) == 0u,
+    "remote wakeup capacity must be a power of two");
+
+static int queue_valid(const nusantara_arm64_remote_wakeup_queue_t *queue)
+{
+    return queue != 0 &&
+        (((uintptr_t)queue & 63u) == 0u) &&
+        queue->magic == NUSANTARA_ARM64_REMOTE_WAKEUP_MAGIC;
+}
+
+nusantara_arm64_remote_wakeup_status_t
+nusantara_arm64_remote_wakeup_init(nusantara_arm64_remote_wakeup_queue_t *queue)
+{
+    uint64_t i;
+    if (queue == 0 || (((uintptr_t)queue & 63u) != 0u))
+        return NUSANTARA_ARM64_REMOTE_WAKEUP_INVALID_ARGUMENT;
+
+    __atomic_store_n(&queue->magic, 0u, __ATOMIC_RELAXED);
+    __atomic_store_n(&queue->enqueue_position, 0u, __ATOMIC_RELAXED);
+    __atomic_store_n(&queue->dequeue_position, 0u, __ATOMIC_RELAXED);
+    for (i = 0u; i < NUSANTARA_ARM64_REMOTE_WAKEUP_CAPACITY; ++i) {
+        queue->slots[i].task_id = 0u;
+        __atomic_store_n(&queue->slots[i].sequence, i, __ATOMIC_RELAXED);
+    }
+    __atomic_store_n(&queue->magic,
+        NUSANTARA_ARM64_REMOTE_WAKEUP_MAGIC, __ATOMIC_RELEASE);
+    return NUSANTARA_ARM64_REMOTE_WAKEUP_OK;
+}
+
+nusantara_arm64_remote_wakeup_status_t
+nusantara_arm64_remote_wakeup_enqueue(
+    nusantara_arm64_remote_wakeup_queue_t *queue, uint64_t task_id)
+{
+    uint64_t position;
+    nusantara_arm64_remote_wakeup_slot_t *slot;
+    if (task_id == 0u)
+        return NUSANTARA_ARM64_REMOTE_WAKEUP_INVALID_ARGUMENT;
+    if (!queue_valid(queue))
+        return NUSANTARA_ARM64_REMOTE_WAKEUP_NOT_INITIALIZED;
+
+    position = __atomic_load_n(&queue->enqueue_position, __ATOMIC_RELAXED);
+    for (;;) {
+        uint64_t sequence;
+        int64_t difference;
+        uint64_t expected;
+        slot = &queue->slots[position &
+            (NUSANTARA_ARM64_REMOTE_WAKEUP_CAPACITY - 1u)];
+        sequence = __atomic_load_n(&slot->sequence, __ATOMIC_ACQUIRE);
+        difference = (int64_t)(sequence - position);
+        if (difference == 0) {
+            expected = position;
+            if (__atomic_compare_exchange_n(&queue->enqueue_position,
+                    &expected, position + 1u, 1,
+                    __ATOMIC_RELAXED, __ATOMIC_RELAXED))
+                break;
+            position = expected;
+        } else if (difference < 0) {
+            return NUSANTARA_ARM64_REMOTE_WAKEUP_FULL;
+        } else {
+            position = __atomic_load_n(&queue->enqueue_position,
+                                       __ATOMIC_RELAXED);
+        }
+    }
+
+    slot->task_id = task_id;
+    __atomic_store_n(&slot->sequence, position + 1u, __ATOMIC_RELEASE);
+    return NUSANTARA_ARM64_REMOTE_WAKEUP_OK;
+}
+
+nusantara_arm64_remote_wakeup_status_t
+nusantara_arm64_remote_wakeup_dequeue(
+    nusantara_arm64_remote_wakeup_queue_t *queue, uint64_t *task_id)
+{
+    uint64_t position;
+    nusantara_arm64_remote_wakeup_slot_t *slot;
+    uint64_t sequence;
+    if (task_id == 0)
+        return NUSANTARA_ARM64_REMOTE_WAKEUP_INVALID_ARGUMENT;
+    if (!queue_valid(queue))
+        return NUSANTARA_ARM64_REMOTE_WAKEUP_NOT_INITIALIZED;
+
+    position = __atomic_load_n(&queue->dequeue_position, __ATOMIC_RELAXED);
+    slot = &queue->slots[position &
+        (NUSANTARA_ARM64_REMOTE_WAKEUP_CAPACITY - 1u)];
+    sequence = __atomic_load_n(&slot->sequence, __ATOMIC_ACQUIRE);
+    if ((int64_t)(sequence - (position + 1u)) != 0)
+        return NUSANTARA_ARM64_REMOTE_WAKEUP_EMPTY;
+
+    *task_id = slot->task_id;
+    __atomic_store_n(&queue->dequeue_position, position + 1u,
+                     __ATOMIC_RELAXED);
+    __atomic_store_n(&slot->sequence,
+        position + NUSANTARA_ARM64_REMOTE_WAKEUP_CAPACITY,
+        __ATOMIC_RELEASE);
+    return NUSANTARA_ARM64_REMOTE_WAKEUP_OK;
+}
+
+nusantara_arm64_remote_wakeup_status_t
+nusantara_arm64_remote_wakeup_notify(
+    nusantara_arm64_ipi_mailbox_t *target_mailbox,
+    uint32_t sgi_intid,
+    const nusantara_gicv3_sgi_transport_t *transport,
+    nusantara_arm64_ipi_publish_fn publish,
+    void *publish_context)
+{
+    const nusantara_arm64_ipi_status_t status = nusantara_arm64_ipi_send(
+        target_mailbox, NUSANTARA_ARM64_IPI_RESCHEDULE, sgi_intid,
+        transport, publish, publish_context);
+    if (status == NUSANTARA_ARM64_IPI_OK)
+        return NUSANTARA_ARM64_REMOTE_WAKEUP_OK;
+    if (status == NUSANTARA_ARM64_IPI_INVALID_ARGUMENT ||
+        status == NUSANTARA_ARM64_IPI_INVALID_MESSAGE)
+        return NUSANTARA_ARM64_REMOTE_WAKEUP_INVALID_ARGUMENT;
+    if (status == NUSANTARA_ARM64_IPI_NOT_INITIALIZED)
+        return NUSANTARA_ARM64_REMOTE_WAKEUP_NOT_INITIALIZED;
+    return NUSANTARA_ARM64_REMOTE_WAKEUP_NOTIFY_FAILED;
+}
+
+int nusantara_arm64_remote_wakeup_handle_ipi(void *context, uint32_t message)
+{
+    nusantara_arm64_remote_wakeup_dispatch_t *dispatch =
+        (nusantara_arm64_remote_wakeup_dispatch_t *)context;
+    uint64_t task_id;
+    uint32_t drained = 0u;
+    if (message != NUSANTARA_ARM64_IPI_RESCHEDULE || dispatch == 0 ||
+        dispatch->wake_task == 0 || !queue_valid(dispatch->queue))
+        return 0;
+
+    while (drained < NUSANTARA_ARM64_REMOTE_WAKEUP_CAPACITY &&
+           nusantara_arm64_remote_wakeup_dequeue(dispatch->queue, &task_id) ==
+               NUSANTARA_ARM64_REMOTE_WAKEUP_OK) {
+        /* Callback runs on the queue owner and must validate task lifecycle. */
+        dispatch->wake_task(dispatch->callback_context, task_id);
+        ++drained;
+    }
+    return drained != 0u;
+}
