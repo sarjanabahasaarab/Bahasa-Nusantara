@@ -8,6 +8,7 @@ typedef struct probe {
     unsigned publish_calls;
     unsigned sgi_calls;
     int publish_ok;
+    int callback_accept;
     uint64_t sgi_value;
     uint64_t received[NUSANTARA_ARM64_REMOTE_WAKEUP_CAPACITY];
     unsigned received_count;
@@ -27,11 +28,14 @@ static void write_sgi(void *context, uint64_t value)
     p->sgi_value = value;
 }
 static void isb(void *context) { (void)context; }
-static void record_wakeup(void *context, uint64_t task_id)
+static int record_wakeup(void *context, uint64_t task_id)
 {
     probe_t *p = context;
+    if (!p->callback_accept)
+        return 0;
     if (p->received_count < NUSANTARA_ARM64_REMOTE_WAKEUP_CAPACITY)
         p->received[p->received_count++] = task_id;
+    return 1;
 }
 typedef struct producer_args {
     nusantara_arm64_remote_wakeup_queue_t *queue;
@@ -125,10 +129,19 @@ int main(void)
         return fail("empty queue status");
 
     if (nusantara_arm64_remote_wakeup_enqueue(&queue, 77u) !=
-        NUSANTARA_ARM64_REMOTE_WAKEUP_OK ||
-        nusantara_arm64_remote_wakeup_handle_ipi(&dispatch,
+        NUSANTARA_ARM64_REMOTE_WAKEUP_OK)
+        return fail("enqueue callback retry probe");
+    probe.callback_accept = 0;
+    if (nusantara_arm64_remote_wakeup_handle_ipi(&dispatch,
+            NUSANTARA_ARM64_IPI_RESCHEDULE) != 0)
+        return fail("rejected callback reported handled");
+    if (nusantara_arm64_remote_wakeup_peek(&queue, &id) !=
+            NUSANTARA_ARM64_REMOTE_WAKEUP_OK || id != 77u)
+        return fail("rejected callback lost queued task");
+    probe.callback_accept = 1;
+    if (nusantara_arm64_remote_wakeup_handle_ipi(&dispatch,
             NUSANTARA_ARM64_IPI_RESCHEDULE) != 1)
-        return fail("RESCHEDULE handler did not drain queue");
+        return fail("accepted callback did not drain queue");
     if (probe.received_count != 1u || probe.received[0] != 77u)
         return fail("target callback did not receive task ID");
     if (nusantara_arm64_remote_wakeup_handle_ipi(&dispatch,
