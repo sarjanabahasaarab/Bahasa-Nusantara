@@ -169,6 +169,7 @@ jobs:
           gcc -std=c11 -Wall -Wextra -Werror -pedantic \
             -Isrc/runtime/os/arch/arm64 \
             src/runtime/os/arch/arm64/percpu.c \
+            src/runtime/os/arch/arm64/psci.c \
             src/runtime/os/arch/arm64/secondary-boot.c \
             pengujian/os/uji_arm64_secondary_bootstrap_fase178.c \
             -o /tmp/nusantara-phase178
