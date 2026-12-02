@@ -128,8 +128,7 @@ jobs:
             -Isrc/runtime/os/arch/arm64 \\
             src/runtime/os/arch/arm64/exception.c \\
             src/runtime/os/arch/arm64/percpu.c \\
-            src/runtime/os/arch/arm64/exception-router.c \\
-            src/runtime/os/arch/arm64/exception-router.c \\
+            src/runtime/os/arch/arm64/exception-router.c \
             src/runtime/os/arch/arm64/user-syscall.c \\
             pengujian/os/uji_arm64_percpu_exception_dispatch_fase176.c \\
             -o /tmp/nusantara-phase189
