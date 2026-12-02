@@ -16,12 +16,13 @@ Menyediakan lapisan kepemilikan scheduler yang mengikat satu instance scheduler 
 
 ## Urutan penggunaan
 
-1. Siapkan struktur per-CPU dengan `nusantara_arm64_percpu_prepare()`.
-2. Siapkan scheduler lokal melalui `nusantara_arm64_scheduler_local_prepare()`.
-3. Ikat pointer scheduler-local ke slot `irq_scheduler` saat `nusantara_arm64_percpu_bind()`.
-4. Tandai struktur per-CPU READY.
-5. Pasang CPU aktif melalui `nusantara_arm64_percpu_set_current()` sebelum menggunakan wrapper scheduler-local.
-6. Gunakan API `nusantara_arm64_scheduler_local_*` untuk operasi pada scheduler CPU tersebut.
+1. Inisialisasi instance scheduler yang masih belum diklaim dengan `nusantara_os_scheduler_init()`.
+2. Siapkan struktur per-CPU dengan `nusantara_arm64_percpu_prepare()`.
+3. Siapkan scheduler lokal melalui `nusantara_arm64_scheduler_local_prepare()`.
+4. Ikat pointer scheduler-local ke slot `irq_scheduler` saat `nusantara_arm64_percpu_bind()`.
+5. Tandai struktur per-CPU READY.
+6. Pasang CPU aktif melalui `nusantara_arm64_percpu_set_current()` sebelum menggunakan wrapper scheduler-local.
+7. Gunakan API `nusantara_arm64_scheduler_local_*` untuk operasi pada scheduler CPU tersebut.
 
 ## Kompatibilitas dan batasan
 
