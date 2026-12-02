@@ -71,6 +71,7 @@ int main(void){
  assert(nusantara_arm64_process_scheduler_exit(&ps,&fb,7,&selected)==NUSANTARA_ARM64_PROCESS_SCHEDULER_OK);
  assert(selected==&fa&&active_root==0x1000&&bb.exited&&bb.exit_status==7);
  /* Reaping is legal only after switching away from the exited address space. */
+ /* Host contract simulation: the replacement task is now the selected active context. */
  assert(nusantara_os_scheduler_acknowledge_switch(&sched,ib)==NUSANTARA_OS_SCHEDULER_OK);
  assert(nusantara_arm64_process_scheduler_reap(&ps,ib)==NUSANTARA_ARM64_PROCESS_SCHEDULER_OK);
  assert(nusantara_os_scheduler_find(&sched,ib)==NULL);
