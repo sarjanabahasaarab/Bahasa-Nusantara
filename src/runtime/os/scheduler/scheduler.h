@@ -28,6 +28,7 @@ typedef struct nusantara_os_task {
  uint64_t max_dispatch_latency_ticks;
  uint64_t dispatch_deadline_ticks;
  uint64_t deadline_misses;
+ uint8_t switch_acknowledged;
 } nusantara_os_task_t;
 typedef struct nusantara_os_scheduler {
  uint64_t ownership_magic;
@@ -55,6 +56,8 @@ nusantara_os_scheduler_status_t nusantara_os_scheduler_tick(nusantara_os_schedul
 nusantara_os_scheduler_status_t nusantara_os_scheduler_block(nusantara_os_scheduler_t *,uint64_t);
 nusantara_os_scheduler_status_t nusantara_os_scheduler_unblock(nusantara_os_scheduler_t *,uint64_t);
 nusantara_os_scheduler_status_t nusantara_os_scheduler_terminate(nusantara_os_scheduler_t *,uint64_t);
+/* Call on the owning CPU only after execution has resumed on a different task's stack. */
+nusantara_os_scheduler_status_t nusantara_os_scheduler_acknowledge_switch(nusantara_os_scheduler_t *,uint64_t);
 /*
  * Release only after a replacement context is selected and the architecture
  * has completed the handoff. A TERMINATED task that remains current is pinned.
