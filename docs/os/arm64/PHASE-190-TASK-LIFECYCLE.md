@@ -28,3 +28,15 @@ A scheduler selection is not proof that the assembly exception-return path has c
 4. Prove the full sequence with QEMU -smp 2: remote wakeup, target-owner dispatch, exception-return reschedule, post-switch acknowledgement, and safe reclamation.
 
 Until those items are complete, NUSANTARA OS must not claim SMP-safe task destruction or end-to-end remote scheduling.
+
+
+## Phase 191 — Explicit post-switch acknowledgement
+
+The scheduler now records whether a terminated task has been acknowledged as quiescent. A task terminated while it is not the current scheduler context is marked acknowledged immediately; a task terminated while current remains pinned. The owning-CPU scheduler-local wrapper exposes an acknowledgement operation which checks CPU ownership and requires a different RUNNING task to be current. Only then can the terminated slot be released.
+
+**Critical integration contract:** the acknowledgement call must be made only after the processor has actually resumed execution on the replacement task's stack (for example, from a later exception/maintenance path running in that task context). Calling it immediately after selecting a frame but before exception return violates the contract. Host tests validate the state machine only; they do not prove a hardware stack switch. Process reaping must not call this API speculatively.
+
+
+## Idle-stack handoff
+
+A terminated current task with no READY task cannot be acknowledged as a task-to-task switch. The scheduler now exposes a separate idle acknowledgement. It requires the terminated task to remain current and the run queue to contain no READY/RUNNING task, then clears scheduler.current and marks the task quiescent. The owning-CPU wrapper additionally checks CPU identity. This call is valid only after the architecture has actually resumed on the kernel idle stack; invoking it directly after `process_scheduler_exit()` but before the stack handoff is not valid. Host tests model this post-handoff point.

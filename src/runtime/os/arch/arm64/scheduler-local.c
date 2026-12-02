@@ -130,5 +130,31 @@ LOCAL_TASK_OPERATION(nusantara_arm64_scheduler_local_unblock,
                      nusantara_os_scheduler_unblock)
 LOCAL_TASK_OPERATION(nusantara_arm64_scheduler_local_terminate,
                      nusantara_os_scheduler_terminate)
+nusantara_arm64_scheduler_local_status_t
+nusantara_arm64_scheduler_local_acknowledge_switch(
+    nusantara_arm64_scheduler_local_t *local, uint64_t task_id)
+{
+    nusantara_arm64_scheduler_local_status_t owner = check_current(local);
+    if (owner != NUSANTARA_ARM64_SCHEDULER_LOCAL_OK)
+        return owner;
+    return nusantara_os_scheduler_acknowledge_switch(local->scheduler, task_id) ==
+        NUSANTARA_OS_SCHEDULER_OK ?
+        NUSANTARA_ARM64_SCHEDULER_LOCAL_OK :
+        NUSANTARA_ARM64_SCHEDULER_LOCAL_SCHEDULER_ERROR;
+}
+
+nusantara_arm64_scheduler_local_status_t
+nusantara_arm64_scheduler_local_acknowledge_idle(
+    nusantara_arm64_scheduler_local_t *local, uint64_t task_id)
+{
+    nusantara_arm64_scheduler_local_status_t owner = check_current(local);
+    if (owner != NUSANTARA_ARM64_SCHEDULER_LOCAL_OK)
+        return owner;
+    return nusantara_os_scheduler_acknowledge_idle(local->scheduler, task_id) ==
+        NUSANTARA_OS_SCHEDULER_OK ?
+        NUSANTARA_ARM64_SCHEDULER_LOCAL_OK :
+        NUSANTARA_ARM64_SCHEDULER_LOCAL_SCHEDULER_ERROR;
+}
+
 LOCAL_TASK_OPERATION(nusantara_arm64_scheduler_local_release_terminated,
                      nusantara_os_scheduler_release_terminated)

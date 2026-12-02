@@ -3,9 +3,10 @@
 #include <stdint.h>
 #include <stdio.h>
 #include "process-scheduler.h"
+static unsigned destroy_calls;
 nusantara_arm64_address_space_status_t nusantara_arm64_process_bootstrap_destroy(
  nusantara_arm64_address_space_manager_t *manager,nusantara_arm64_process_bootstrap_t *process){
- (void)manager;(void)process;return NUSANTARA_ARM64_AS_OK;
+ (void)manager;(void)process;++destroy_calls;return NUSANTARA_ARM64_AS_OK;
 }
 static uint64_t active_root;
 static int install_root(void *ctx,uint64_t root){(void)ctx;active_root=root;return 1;}
@@ -71,6 +72,11 @@ int main(void){
  assert(nusantara_arm64_process_scheduler_exit(&ps,&fb,7,&selected)==NUSANTARA_ARM64_PROCESS_SCHEDULER_OK);
  assert(selected==&fa&&active_root==0x1000&&bb.exited&&bb.exit_status==7);
  /* Reaping is legal only after switching away from the exited address space. */
+ /* Reap must not destroy resources before the post-switch acknowledgement. */
+ assert(nusantara_arm64_process_scheduler_reap(&ps,ib)==NUSANTARA_ARM64_PROCESS_SCHEDULER_INVALID_STATE);
+ assert(destroy_calls==0u&&bb.attached&&bb.process==&b);
+ /* Host contract simulation: the replacement task is now the selected active context. */
+ assert(nusantara_os_scheduler_acknowledge_switch(&sched,ib)==NUSANTARA_OS_SCHEDULER_OK);
  assert(nusantara_arm64_process_scheduler_reap(&ps,ib)==NUSANTARA_ARM64_PROCESS_SCHEDULER_OK);
  assert(nusantara_os_scheduler_find(&sched,ib)==NULL);
  assert(sched.count==1u);

@@ -14,7 +14,8 @@ int main(void)
     static nusantara_arm64_scheduler_local_t local0, local1, duplicate_local;
     static nusantara_os_scheduler_t scheduler0, scheduler1;
     static int router0, router1, syscall0, syscall1;
-    _Alignas(16) static unsigned char stack0[1024], stack1[1024];
+    _Alignas(16) static unsigned char stack0[1024], stack1[1024], replacement_stack[1024];
+    uint64_t replacement0 = 0u;
     uint64_t task0 = 0u, task1 = 0u;
     nusantara_os_task_t *next = 0;
 
@@ -77,8 +78,30 @@ int main(void)
         nusantara_arm64_scheduler_local_terminate(&local0, task0) !=
             NUSANTARA_ARM64_SCHEDULER_LOCAL_OK ||
         nusantara_arm64_scheduler_local_release_terminated(&local0, task0) !=
+            NUSANTARA_ARM64_SCHEDULER_LOCAL_SCHEDULER_ERROR ||
+        nusantara_arm64_scheduler_local_add(&local0,
+            (uintptr_t)(replacement_stack + sizeof(replacement_stack)), 0, 3u, &replacement0) !=
+            NUSANTARA_ARM64_SCHEDULER_LOCAL_OK ||
+        nusantara_arm64_scheduler_local_schedule(&local0, &next) !=
+            NUSANTARA_ARM64_SCHEDULER_LOCAL_OK ||
+        next == 0 || next->id != replacement0 ||
+        nusantara_arm64_percpu_set_current(&cpu1) != NUSANTARA_ARM64_PERCPU_OK ||
+        nusantara_arm64_scheduler_local_acknowledge_switch(&local0, task0) !=
+            NUSANTARA_ARM64_SCHEDULER_LOCAL_WRONG_CPU ||
+        nusantara_arm64_percpu_set_current(&cpu0) != NUSANTARA_ARM64_PERCPU_OK ||
+        nusantara_arm64_scheduler_local_acknowledge_switch(&local0, task0) !=
+            NUSANTARA_ARM64_SCHEDULER_LOCAL_OK ||
+        nusantara_arm64_scheduler_local_release_terminated(&local0, task0) !=
             NUSANTARA_ARM64_SCHEDULER_LOCAL_OK)
         return fail("CPU-local task lifecycle wrappers failed");
+
+    if (nusantara_arm64_scheduler_local_terminate(&local0, replacement0) !=
+            NUSANTARA_ARM64_SCHEDULER_LOCAL_OK ||
+        nusantara_arm64_scheduler_local_acknowledge_idle(&local0, replacement0) !=
+            NUSANTARA_ARM64_SCHEDULER_LOCAL_OK ||
+        nusantara_arm64_scheduler_local_release_terminated(&local0, replacement0) !=
+            NUSANTARA_ARM64_SCHEDULER_LOCAL_OK)
+        return fail("CPU-local idle-stack reclamation acknowledgement failed");
 
     puts("Phase 185 ARM64 per-CPU scheduler: PASS");
     return 0;

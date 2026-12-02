@@ -136,6 +136,8 @@ int main(void) {
         assert(selected==NULL&&spaces.active==NULL);
         assert(installed_root==UINT64_C(0x900000));
 
+        assert(nusantara_os_scheduler_acknowledge_idle(&scheduler,task_id)==NUSANTARA_OS_SCHEDULER_OK);
+
         /* Reaping while active is rejected and must release no frames. */
         spaces.active=&process.address_space;
         {
