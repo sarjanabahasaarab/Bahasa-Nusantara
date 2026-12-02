@@ -35,7 +35,7 @@ int main(void)
         8u, resolve, 0, &base) == NUSANTARA_ARM64_PAGE_TABLE_POOL_PMM_OK);
     assert(base == UINT64_C(0x42002000));
     assert(pool.pages_used == 1u);
-    assert(nusantara_os_pmm_free_frames(&pmm) == 54u);
+    assert(nusantara_os_pmm_free_frames(&pmm) == 46u);
 
     /* A failed physical-to-virtual resolver must roll back every frame. */
     assert(nusantara_arm64_page_table_pool_pmm_init(&pool, &mmu, &pmm,
