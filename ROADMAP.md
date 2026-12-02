@@ -8,6 +8,12 @@ Repositori ini kini berorientasi pada produk **NUSANTARA OS**, yaitu sistem oper
 
 ---
 
+## Roadmap Eksekusi Alpha 6 Bulan
+
+Untuk target eksekusi 24 minggu, acceptance gates, prioritas P0–P3, dan definisi selesai NUSANTARA OS Alpha, lihat [Roadmap NUSANTARA OS Alpha — 6 Bulan](docs/os/ROADMAP-ALPHA-6-BULAN.md). Dokumen ini adalah rencana kerja; status fitur tetap harus dibuktikan melalui source code dan CI.
+
+---
+
 ## 1. Definisi Status Pengembangan
 
 Sesuai standar audit transparan dan kejujuran teknis proyek NUSANTARA, status setiap fase diklasifikasikan sebagai berikut:
