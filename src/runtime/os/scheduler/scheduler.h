@@ -30,6 +30,9 @@ typedef struct nusantara_os_task {
  uint64_t deadline_misses;
 } nusantara_os_task_t;
 typedef struct nusantara_os_scheduler {
+ uint64_t ownership_magic;
+ uint32_t owner_cpu_id;
+ uint32_t ownership_reserved;
  nusantara_os_task_t tasks[NUSANTARA_OS_SCHEDULER_MAX_TASKS];
  size_t count;
  size_t current;
@@ -41,6 +44,9 @@ typedef struct nusantara_os_scheduler {
  uint64_t aging_interval_ticks;
 } nusantara_os_scheduler_t;
 void nusantara_os_scheduler_init(nusantara_os_scheduler_t *);
+/* Claim an initialized scheduler for one logical CPU during its current lifecycle. */
+nusantara_os_scheduler_status_t nusantara_os_scheduler_claim_owner(nusantara_os_scheduler_t *, uint32_t logical_cpu_id);
+int nusantara_os_scheduler_owner_matches(const nusantara_os_scheduler_t *, uint32_t logical_cpu_id);
 nusantara_os_scheduler_status_t nusantara_os_scheduler_add(nusantara_os_scheduler_t *,uintptr_t,void *,uint32_t,uint64_t *);
 nusantara_os_scheduler_status_t nusantara_os_scheduler_schedule(nusantara_os_scheduler_t *,nusantara_os_task_t **);
 nusantara_os_scheduler_status_t nusantara_os_scheduler_tick(nusantara_os_scheduler_t *,nusantara_os_task_t **);
