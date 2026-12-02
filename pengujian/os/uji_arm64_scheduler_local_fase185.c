@@ -11,7 +11,7 @@ static int fail(const char *message)
 int main(void)
 {
     static nusantara_arm64_percpu_t cpu0, cpu1;
-    static nusantara_arm64_scheduler_local_t local0, local1;
+    static nusantara_arm64_scheduler_local_t local0, local1, duplicate_local;
     static nusantara_os_scheduler_t scheduler0, scheduler1;
     static int router0, router1, syscall0, syscall1;
     _Alignas(16) static unsigned char stack0[1024], stack1[1024];
@@ -22,11 +22,16 @@ int main(void)
         nusantara_arm64_percpu_prepare(&cpu1, 1u) != NUSANTARA_ARM64_PERCPU_OK)
         return fail("per-CPU prepare failed");
 
+    nusantara_os_scheduler_init(&scheduler0);
+    nusantara_os_scheduler_init(&scheduler1);
     if (nusantara_arm64_scheduler_local_prepare(&local0, &cpu0, &scheduler0) !=
             NUSANTARA_ARM64_SCHEDULER_LOCAL_OK ||
         nusantara_arm64_scheduler_local_prepare(&local1, &cpu1, &scheduler1) !=
             NUSANTARA_ARM64_SCHEDULER_LOCAL_OK)
         return fail("scheduler ownership claim failed");
+    if (nusantara_arm64_scheduler_local_prepare(&duplicate_local, &cpu1, &scheduler0) !=
+        NUSANTARA_ARM64_SCHEDULER_LOCAL_SCHEDULER_ERROR)
+        return fail("a scheduler instance was claimed by a second CPU");
 
     if (nusantara_arm64_percpu_bind(&cpu0, &router0, &local0, &syscall0,
             (uintptr_t)(stack0 + sizeof(stack0))) != NUSANTARA_ARM64_PERCPU_OK ||
