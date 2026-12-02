@@ -33,6 +33,28 @@ static void record_wakeup(void *context, uint64_t task_id)
     if (p->received_count < NUSANTARA_ARM64_REMOTE_WAKEUP_CAPACITY)
         p->received[p->received_count++] = task_id;
 }
+typedef struct producer_args {
+    nusantara_arm64_remote_wakeup_queue_t *queue;
+    uint64_t first_id;
+    unsigned count;
+    unsigned *done;
+} producer_args_t;
+
+static void *producer_thread(void *argument)
+{
+    producer_args_t *args = argument;
+    unsigned i;
+    for (i = 0u; i < args->count; ++i) {
+        const uint64_t id = args->first_id + i;
+        while (nusantara_arm64_remote_wakeup_enqueue(args->queue, id) ==
+               NUSANTARA_ARM64_REMOTE_WAKEUP_FULL) {
+            /* Retry while the target CPU frees a slot. */
+        }
+    }
+    __atomic_add_fetch(args->done, 1u, __ATOMIC_RELEASE);
+    return 0;
+}
+
 static int fail(const char *message)
 {
     fprintf(stderr, "Phase 188 remote wakeup: FAIL: %s\n", message);
