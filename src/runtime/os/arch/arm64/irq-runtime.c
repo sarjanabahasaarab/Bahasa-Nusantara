@@ -21,6 +21,7 @@ nusantara_arm64_irq_runtime_status_t nusantara_arm64_irq_runtime_init(
     runtime->timer = timer;
     runtime->cpu_interface = cpu;
     runtime->scheduler = scheduler;
+    runtime->scheduler_local = 0;
     runtime->callback_context = callback_context;
     runtime->task_selected = task_selected;
     runtime->unhandled_irq = unhandled_irq;
@@ -29,6 +30,19 @@ nusantara_arm64_irq_runtime_status_t nusantara_arm64_irq_runtime_init(
     runtime->timer_intid = timer_intid;
     runtime->interval_ms = interval_ms;
     runtime->initialized = 1u;
+    return NUSANTARA_ARM64_IRQ_RUNTIME_OK;
+}
+
+nusantara_arm64_irq_runtime_status_t nusantara_arm64_irq_runtime_bind_scheduler_local(
+    nusantara_arm64_irq_runtime_t *runtime,
+    nusantara_arm64_scheduler_local_t *scheduler_local)
+{
+    if (runtime == 0 || runtime->initialized == 0u ||
+        scheduler_local == 0 || scheduler_local->scheduler != runtime->scheduler)
+        return NUSANTARA_ARM64_IRQ_RUNTIME_INVALID_ARGUMENT;
+    if (!nusantara_arm64_scheduler_local_validate_current(scheduler_local))
+        return NUSANTARA_ARM64_IRQ_RUNTIME_SCHEDULER_ERROR;
+    runtime->scheduler_local = scheduler_local;
     return NUSANTARA_ARM64_IRQ_RUNTIME_OK;
 }
 
@@ -80,15 +94,30 @@ nusantara_arm64_irq_runtime_status_t nusantara_arm64_irq_runtime_handle_one(
         if (timer_status != NUSANTARA_ARM64_TIMER_OK) {
             result = NUSANTARA_ARM64_IRQ_RUNTIME_TIMER_ERROR;
         } else if (expired != 0u) {
-            nusantara_os_scheduler_status_t sched_status;
-            sched_status = nusantara_os_scheduler_tick(runtime->scheduler, &next);
-            if (sched_status == NUSANTARA_OS_SCHEDULER_OK) {
-                if (runtime->task_selected != 0)
+            if (runtime->scheduler_local != 0) {
+                nusantara_arm64_scheduler_local_status_t local_status;
+                local_status = nusantara_arm64_scheduler_local_tick(
+                    runtime->scheduler_local, &next);
+                if (local_status != NUSANTARA_ARM64_SCHEDULER_LOCAL_OK)
+                    result = NUSANTARA_ARM64_IRQ_RUNTIME_SCHEDULER_ERROR;
+                else if (next == 0)
+                    result = NUSANTARA_ARM64_IRQ_RUNTIME_SCHEDULER_IDLE;
+                else if (runtime->task_selected != 0)
                     runtime->task_selected(runtime->callback_context, next);
-            } else if (sched_status == NUSANTARA_OS_SCHEDULER_NO_RUNNABLE_TASK) {
-                result = NUSANTARA_ARM64_IRQ_RUNTIME_SCHEDULER_IDLE;
+            } else if (nusantara_os_scheduler_owner_claimed(runtime->scheduler)) {
+                /* Never bypass per-CPU ownership through the legacy scheduler API. */
+                result = NUSANTARA_ARM64_IRQ_RUNTIME_SCHEDULER_ERROR;
             } else {
-                result = NUSANTARA_ARM64_IRQ_RUNTIME_NOT_INITIALIZED;
+                nusantara_os_scheduler_status_t sched_status;
+                sched_status = nusantara_os_scheduler_tick(runtime->scheduler, &next);
+                if (sched_status == NUSANTARA_OS_SCHEDULER_OK) {
+                    if (runtime->task_selected != 0)
+                        runtime->task_selected(runtime->callback_context, next);
+                } else if (sched_status == NUSANTARA_OS_SCHEDULER_NO_RUNNABLE_TASK) {
+                    result = NUSANTARA_ARM64_IRQ_RUNTIME_SCHEDULER_IDLE;
+                } else {
+                    result = NUSANTARA_ARM64_IRQ_RUNTIME_NOT_INITIALIZED;
+                }
             }
 
             /* Keep the one-shot timer alive even when the run queue is empty. */

@@ -44,8 +44,10 @@ typedef struct nusantara_os_scheduler {
  uint64_t aging_interval_ticks;
 } nusantara_os_scheduler_t;
 void nusantara_os_scheduler_init(nusantara_os_scheduler_t *);
-/* Claim an initialized scheduler for one logical CPU during its current lifecycle. */
+/* Claim during serialized boot setup, before the owning CPU is brought online. */
 nusantara_os_scheduler_status_t nusantara_os_scheduler_claim_owner(nusantara_os_scheduler_t *, uint32_t logical_cpu_id);
+/* True for any nonzero ownership marker; use owner_matches() to validate it. */
+int nusantara_os_scheduler_owner_claimed(const nusantara_os_scheduler_t *);
 int nusantara_os_scheduler_owner_matches(const nusantara_os_scheduler_t *, uint32_t logical_cpu_id);
 nusantara_os_scheduler_status_t nusantara_os_scheduler_add(nusantara_os_scheduler_t *,uintptr_t,void *,uint32_t,uint64_t *);
 nusantara_os_scheduler_status_t nusantara_os_scheduler_schedule(nusantara_os_scheduler_t *,nusantara_os_task_t **);

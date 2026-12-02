@@ -1,8 +1,10 @@
-name: NUSANTARA OS — ARM64 IRQ Scheduler Phase 101
+name: NUSANTARA OS — ARM64 IRQ Scheduler Phase 186
 on:
   pull_request:
     paths:
       - "src/runtime/os/arch/arm64/irq-runtime.*"
+      - "src/runtime/os/arch/arm64/scheduler-local.*"
+      - "src/runtime/os/arch/arm64/percpu.*"
       - "src/runtime/os/arch/arm64/generic_timer.*"
       - "src/runtime/os/arch/arm64/gicv3.*"
       - "src/runtime/os/scheduler/**"
@@ -12,6 +14,8 @@ on:
     branches: [main]
     paths:
       - "src/runtime/os/arch/arm64/irq-runtime.*"
+      - "src/runtime/os/arch/arm64/scheduler-local.*"
+      - "src/runtime/os/arch/arm64/percpu.*"
       - "src/runtime/os/arch/arm64/generic_timer.*"
       - "src/runtime/os/arch/arm64/gicv3.*"
       - "src/runtime/os/scheduler/**"
@@ -34,14 +38,22 @@ jobs:
           gcc -std=c11 -Wall -Wextra -Werror -pedantic \
             -Isrc/runtime/os/arch/arm64 -Isrc/runtime/os/scheduler \
             src/runtime/os/arch/arm64/irq-runtime.c \
+            src/runtime/os/arch/arm64/scheduler-local.c \
+            src/runtime/os/arch/arm64/percpu.c \
             src/runtime/os/arch/arm64/generic_timer.c \
             src/runtime/os/arch/arm64/gicv3.c \
             src/runtime/os/scheduler/scheduler.c \
             pengujian/os/uji_arm64_irq_runtime_fase101.c \
-            -o /tmp/nusantara-arm64-irq-phase101
-          /tmp/nusantara-arm64-irq-phase101
+            -o /tmp/nusantara-arm64-irq-phase186
+          /tmp/nusantara-arm64-irq-phase186
       - name: AArch64 freestanding compile
         run: |
-          clang --target=aarch64-none-elf -std=c11 -ffreestanding -Wall -Wextra -Werror -pedantic \
-            -Isrc/runtime/os/arch/arm64 -Isrc/runtime/os/scheduler \
-            -c src/runtime/os/arch/arm64/irq-runtime.c -o /tmp/irq-runtime-aarch64.o
+          for file in src/runtime/os/arch/arm64/irq-runtime.c \
+            src/runtime/os/arch/arm64/scheduler-local.c \
+            src/runtime/os/arch/arm64/percpu.c \
+            src/runtime/os/scheduler/scheduler.c; do
+            clang --target=aarch64-none-elf -std=c11 -ffreestanding \
+              -Wall -Wextra -Werror -pedantic \
+              -Isrc/runtime/os/arch/arm64 -Isrc/runtime/os/scheduler \
+              -c "$file" -o "/tmp/$(basename "$file").o"
+          done

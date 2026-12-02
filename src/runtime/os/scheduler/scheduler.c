@@ -16,6 +16,13 @@ nusantara_os_scheduler_status_t nusantara_os_scheduler_claim_owner(
     return NUSANTARA_OS_SCHEDULER_OK;
 }
 
+int nusantara_os_scheduler_owner_claimed(
+    const nusantara_os_scheduler_t *scheduler)
+{
+    /* Any nonzero marker blocks legacy fallback; owner_matches validates it. */
+    return scheduler != NULL && scheduler->ownership_magic != 0u;
+}
+
 int nusantara_os_scheduler_owner_matches(
     const nusantara_os_scheduler_t *scheduler, uint32_t logical_cpu_id)
 {
