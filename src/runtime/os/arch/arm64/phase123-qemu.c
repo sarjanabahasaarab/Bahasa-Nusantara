@@ -148,6 +148,15 @@ static int64_t write_active(void *ctx,uintptr_t address,size_t length) {
     return (int64_t)length;
 }
 static void phase123_idle(void) {
+    /*
+     * This callback is entered only after exception return has switched from
+     * the final process frame to the kernel idle frame. Acknowledge that
+     * completed stack handoff before either process can be reclaimed.
+     */
+    if(nusantara_os_scheduler_acknowledge_idle(&task_scheduler,task_b_id)!=
+       NUSANTARA_OS_SCHEDULER_OK){
+        uart_puts("NUSANTARA_PHASE123_FAIL_IDLE_ACK\\r\\n");halt();
+    }
     if(nusantara_arm64_process_scheduler_reap(&process_scheduler,task_a_id)!=
        NUSANTARA_ARM64_PROCESS_SCHEDULER_OK||
        nusantara_arm64_process_scheduler_reap(&process_scheduler,task_b_id)!=
