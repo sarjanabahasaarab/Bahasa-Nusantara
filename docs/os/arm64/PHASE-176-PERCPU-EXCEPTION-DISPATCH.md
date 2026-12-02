@@ -27,3 +27,12 @@ Host test Phase 176 memverifikasi bahwa IRQ pada CPU0 dan CPU1 masuk ke router m
 ## Batasan
 
 Ini belum mengaktifkan SMP. Belum ada secondary CPU boot, PSCI, GIC redistributor per-CPU, IPI, sinkronisasi publikasi CPU online, atau bukti eksekusi QEMU multi-core. Pemanggil tetap bertanggung jawab atas urutan startup, masking IRQ, lifetime objek, dan pengaturan TPIDR_EL1 pada setiap CPU.
+
+
+## Phase 187 — Konsistensi konteks syscall per-CPU
+
+- Trampoline kini memeriksa bahwa `router->irq_context` identik dengan pointer `cpu->irq_scheduler` dan `router->syscall_context` identik dengan `cpu->syscall_service` sebelum dispatch.
+- Pengujian menggunakan dua `nusantara_arm64_user_syscall_service_t` independen dan membuktikan SVC CPU0/CPU1 hanya menyentuh konteks milik CPU aktif.
+- Ketidaksesuaian pointer router/service ditolak secara fail-closed.
+- Registrasi handler global adalah operasi setup boot yang diserialisasi. Handler, konteks, router, service, dan callback harus immutable serta memiliki lifetime yang mencakup seluruh periode dispatch. API ini tidak mendukung hot-replacement atau reclamation ketika CPU lain dapat masuk exception.
+- Ini adalah penguatan kontrak dan pengujian host; belum membuktikan startup SMP atau eksekusi multi-core QEMU.
