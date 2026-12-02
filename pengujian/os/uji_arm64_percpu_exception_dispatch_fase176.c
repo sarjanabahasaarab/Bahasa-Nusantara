@@ -9,6 +9,7 @@ typedef struct probe {
     unsigned writes;
     unsigned return_calls;
     uintptr_t marker;
+    nusantara_arm64_exception_frame_t *replacement;
 } probe_t;
 
 static nusantara_arm64_exception_frame_t *irq_handler(
@@ -27,6 +28,8 @@ static nusantara_arm64_exception_frame_t *return_hook(
     ++p->return_calls;
     if (selected == 0)
         return 0;
+    if (p->replacement != 0)
+        return p->replacement;
     selected->x[1] = p->marker + 100u;
     return selected;
 }
@@ -71,8 +74,8 @@ int main(void)
     static nusantara_arm64_exception_router_t router1;
     static nusantara_arm64_user_syscall_service_t service0;
     static nusantara_arm64_user_syscall_service_t service1;
-    static probe_t probe0 = {0u, 0u, 0u, 10u};
-    static probe_t probe1 = {0u, 0u, 0u, 20u};
+    static probe_t probe0 = {0u, 0u, 0u, 10u, 0};
+    static probe_t probe1 = {0u, 0u, 0u, 20u, 0};
     static const nusantara_arm64_user_syscall_ops_t ops0 = {
         &probe0, validate_user_range, syscall_write, syscall_exit, syscall_yield, 0, 0
     };
@@ -82,6 +85,7 @@ int main(void)
     _Alignas(16) static unsigned char stack0[256];
     _Alignas(16) static unsigned char stack1[256];
     _Alignas(16) static nusantara_arm64_exception_frame_t frame;
+    _Alignas(16) static nusantara_arm64_exception_frame_t alternate_frame;
 
     if (!nusantara_arm64_user_syscall_service_prepare(&service0, &ops0) ||
         !nusantara_arm64_user_syscall_service_prepare(&service1, &ops1))
@@ -118,11 +122,13 @@ int main(void)
         return fail("per-CPU trampoline install failed");
 
     frame.vector = 9u;
+    probe0.replacement = &alternate_frame;
     if (nusantara_arm64_percpu_set_current(&cpu0) != NUSANTARA_ARM64_PERCPU_OK ||
-        nusantara_arm64_exception_dispatch(&frame) != &frame ||
+        nusantara_arm64_exception_dispatch(&frame) != &alternate_frame ||
         probe0.irq != 1u || probe1.irq != 0u || frame.x[0] != 10u ||
-        frame.x[1] != 110u || probe0.return_calls != 1u)
-        return fail("IRQ did not use CPU0 scheduler context");
+        probe0.return_calls != 1u)
+        return fail("CPU0 return hook did not select its alternate saved frame");
+    probe0.replacement = 0;
 
     if (nusantara_arm64_percpu_set_current(&cpu1) != NUSANTARA_ARM64_PERCPU_OK ||
         nusantara_arm64_exception_dispatch(&frame) != &frame ||
@@ -159,6 +165,6 @@ int main(void)
     if (nusantara_arm64_exception_dispatch(&frame) != 0)
         return fail("invalid current CPU did not fail closed");
 
-    puts("Phase 189 ARM64 exception-return hook: PASS");
+    puts("Phase 189 ARM64 exception-return frame selection: PASS");
     return 0;
 }
