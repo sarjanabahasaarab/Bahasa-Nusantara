@@ -1,12 +1,27 @@
 /* SPDX-License-Identifier: Apache-2.0 */
 #include "process-syscall-adapter.h"
 
+/*
+ * These callbacks run after an EL0 exception has entered the currently
+ * executing task's kernel stack. That makes this a valid post-ERET point to
+ * acknowledge any terminated task that was switched out before this task ran.
+ */
+static int adapter_acknowledge_previous_switches(
+    nusantara_arm64_process_syscall_adapter_t *adapter)
+{
+    return adapter != 0 && adapter->initialized &&
+        nusantara_arm64_process_scheduler_acknowledge_previous_switches(
+            adapter->process_scheduler) ==
+            NUSANTARA_ARM64_PROCESS_SCHEDULER_OK;
+}
+
 static int adapter_validate(void *context, uintptr_t address, size_t length)
 {
     nusantara_arm64_process_syscall_adapter_t *adapter =
         (nusantara_arm64_process_syscall_adapter_t *)context;
     if (adapter == 0 || !adapter->initialized ||
-        adapter->validate_user_range == 0)
+        adapter->validate_user_range == 0 ||
+        !adapter_acknowledge_previous_switches(adapter))
         return 0;
     return adapter->validate_user_range(
         adapter->io_context, address, length);
@@ -16,7 +31,8 @@ static int64_t adapter_write(void *context, uintptr_t address, size_t length)
 {
     nusantara_arm64_process_syscall_adapter_t *adapter =
         (nusantara_arm64_process_syscall_adapter_t *)context;
-    if (adapter == 0 || !adapter->initialized || adapter->write == 0)
+    if (adapter == 0 || !adapter->initialized || adapter->write == 0 ||
+        !adapter_acknowledge_previous_switches(adapter))
         return NUSANTARA_ARM64_SYSCALL_EFAULT;
     return adapter->write(adapter->io_context, address, length);
 }
@@ -28,6 +44,7 @@ static nusantara_arm64_exception_frame_t *adapter_yield_frame(
         (nusantara_arm64_process_syscall_adapter_t *)context;
     nusantara_arm64_exception_frame_t *selected = 0;
     if (adapter == 0 || !adapter->initialized ||
+        !adapter_acknowledge_previous_switches(adapter) ||
         nusantara_arm64_process_scheduler_yield(
             adapter->process_scheduler, current, &selected) !=
             NUSANTARA_ARM64_PROCESS_SCHEDULER_OK)
@@ -42,7 +59,8 @@ static nusantara_arm64_exception_frame_t *adapter_exit_frame(
         (nusantara_arm64_process_syscall_adapter_t *)context;
     nusantara_arm64_exception_frame_t *selected = 0;
     nusantara_arm64_process_scheduler_status_t result;
-    if (adapter == 0 || !adapter->initialized)
+    if (adapter == 0 || !adapter->initialized ||
+        !adapter_acknowledge_previous_switches(adapter))
         return 0;
     result = nusantara_arm64_process_scheduler_exit(
         adapter->process_scheduler, current, (int64_t)status, &selected);
