@@ -159,6 +159,6 @@ int main(void)
     if (nusantara_arm64_exception_dispatch(&frame) != 0)
         return fail("invalid current CPU did not fail closed");
 
-    puts("Phase 187 ARM64 per-CPU syscall dispatch: PASS");
+    puts("Phase 189 ARM64 exception-return hook: PASS");
     return 0;
 }
