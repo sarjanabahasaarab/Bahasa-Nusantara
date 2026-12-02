@@ -2,7 +2,7 @@
 #include "remote-wakeup.h"
 #include <stdint.h>
 #include <stdio.h>
-#include <string.h>
+#include <pthread.h>
 
 typedef struct probe {
     unsigned publish_calls;
@@ -52,6 +52,10 @@ int main(void)
     };
     uint64_t id;
     unsigned i;
+    unsigned producers_done = 0u;
+    unsigned char seen[4001] = {0};
+    pthread_t threads[4];
+    producer_args_t args[4];
     probe.publish_ok = 1;
 
     if (nusantara_arm64_remote_wakeup_init(&queue) !=
@@ -111,6 +115,38 @@ int main(void)
     if (nusantara_arm64_remote_wakeup_dequeue(&queue, &id) !=
         NUSANTARA_ARM64_REMOTE_WAKEUP_EMPTY)
         return fail("handler left queued request");
+
+    /* Exercise simultaneous producers against the single target-CPU consumer. */
+    if (nusantara_arm64_remote_wakeup_init(&queue) !=
+        NUSANTARA_ARM64_REMOTE_WAKEUP_OK)
+        return fail("queue reinitialization for MPSC stress");
+    for (i = 0u; i < 4u; ++i) {
+        args[i].queue = &queue;
+        args[i].first_id = (uint64_t)i * 1000u + 1u;
+        args[i].count = 1000u;
+        args[i].done = &producers_done;
+        if (pthread_create(&threads[i], 0, producer_thread, &args[i]) != 0)
+            return fail("producer thread creation");
+    }
+    for (;;) {
+        const nusantara_arm64_remote_wakeup_status_t status =
+            nusantara_arm64_remote_wakeup_dequeue(&queue, &id);
+        if (status == NUSANTARA_ARM64_REMOTE_WAKEUP_OK) {
+            if (id == 0u || id > 4000u || seen[id] != 0u)
+                return fail("MPSC stress produced invalid or duplicate task ID");
+            seen[id] = 1u;
+        } else if (__atomic_load_n(&producers_done, __ATOMIC_ACQUIRE) == 4u) {
+            break;
+        }
+    }
+    for (i = 0u; i < 4u; ++i) {
+        if (pthread_join(threads[i], 0) != 0)
+            return fail("producer thread join");
+    }
+    for (i = 1u; i <= 4000u; ++i) {
+        if (seen[i] == 0u)
+            return fail("MPSC stress lost a task ID");
+    }
 
     puts("Phase 188 remote wakeup: PASS");
     return 0;
