@@ -186,7 +186,7 @@ static void phase124_idle(void) {
      */
     if(nusantara_arm64_process_scheduler_acknowledge_idle_current(
           &process_scheduler)!=NUSANTARA_ARM64_PROCESS_SCHEDULER_OK){
-        uart_puts("NUSANTARA_PHASE124_FAIL_IDLE_ACK\\r\\n");halt();
+        uart_puts("NUSANTARA_PHASE124_FAIL_IDLE_ACK\r\n");halt();
     }
     if(nusantara_arm64_process_scheduler_reap(&process_scheduler,task_a_id)!=
        NUSANTARA_ARM64_PROCESS_SCHEDULER_OK||
