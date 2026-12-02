@@ -58,6 +58,8 @@ nusantara_os_scheduler_status_t nusantara_os_scheduler_unblock(nusantara_os_sche
 nusantara_os_scheduler_status_t nusantara_os_scheduler_terminate(nusantara_os_scheduler_t *,uint64_t);
 /* Call on the owning CPU only after execution has resumed on a different task's stack. */
 nusantara_os_scheduler_status_t nusantara_os_scheduler_acknowledge_switch(nusantara_os_scheduler_t *,uint64_t);
+/* Call only after the CPU has resumed on its kernel idle stack with no runnable task. */
+nusantara_os_scheduler_status_t nusantara_os_scheduler_acknowledge_idle(nusantara_os_scheduler_t *,uint64_t);
 /*
  * Release only after a replacement context is selected and the architecture
  * has completed the handoff. A TERMINATED task that remains current is pinned.

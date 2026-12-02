@@ -112,6 +112,8 @@ int main(void) {
         assert(scheduler.count==0u);
         assert(nusantara_os_scheduler_find(&scheduler,id)!=NULL);
 
+        assert(nusantara_os_scheduler_acknowledge_idle(&scheduler,id)==NUSANTARA_OS_SCHEDULER_OK);
+
         /* Refuse destruction while the process page tables are active. */
         spaces.active=&process.address_space;
         assert(nusantara_arm64_process_scheduler_reap(&process_scheduler,id)==

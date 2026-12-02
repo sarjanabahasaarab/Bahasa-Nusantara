@@ -17,7 +17,10 @@ static void test_current_task_cannot_be_reaped_without_handoff(void)
     assert(nusantara_os_scheduler_schedule(&scheduler, &next) == NUSANTARA_OS_SCHEDULER_NO_RUNNABLE_TASK);
     assert(next == 0);
     assert(nusantara_os_scheduler_release_terminated(&scheduler, current_id) == NUSANTARA_OS_SCHEDULER_INVALID_STATE);
-    assert(nusantara_os_scheduler_find(&scheduler, current_id) != 0);
+    assert(nusantara_os_scheduler_acknowledge_switch(&scheduler, current_id) == NUSANTARA_OS_SCHEDULER_INVALID_STATE);
+    assert(nusantara_os_scheduler_acknowledge_idle(&scheduler, current_id) == NUSANTARA_OS_SCHEDULER_OK);
+    assert(nusantara_os_scheduler_release_terminated(&scheduler, current_id) == NUSANTARA_OS_SCHEDULER_OK);
+    assert(nusantara_os_scheduler_find(&scheduler, current_id) == 0);
 }
 
 static void test_reap_after_scheduler_selects_replacement(void)

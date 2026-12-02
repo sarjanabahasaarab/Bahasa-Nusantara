@@ -95,6 +95,14 @@ int main(void)
             NUSANTARA_ARM64_SCHEDULER_LOCAL_OK)
         return fail("CPU-local task lifecycle wrappers failed");
 
+    if (nusantara_arm64_scheduler_local_terminate(&local0, replacement0) !=
+            NUSANTARA_ARM64_SCHEDULER_LOCAL_OK ||
+        nusantara_arm64_scheduler_local_acknowledge_idle(&local0, replacement0) !=
+            NUSANTARA_ARM64_SCHEDULER_LOCAL_OK ||
+        nusantara_arm64_scheduler_local_release_terminated(&local0, replacement0) !=
+            NUSANTARA_ARM64_SCHEDULER_LOCAL_OK)
+        return fail("CPU-local idle-stack reclamation acknowledgement failed");
+
     puts("Phase 185 ARM64 per-CPU scheduler: PASS");
     return 0;
 }
