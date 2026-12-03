@@ -31,6 +31,11 @@ static int psci_string(const uint8_t *value, uint32_t length,
     return length == wanted_length &&
            memcmp(value, wanted, wanted_length) == 0;
 }
+static size_t psci_string_length(const char *text) {
+    size_t length = 0u;
+    while (text[length] != '\0') ++length;
+    return length;
+}
 static int psci_compatible(const uint8_t *value, uint32_t length) {
     static const char *const supported[] = {
         "arm,psci-1.1", "arm,psci-1.0", "arm,psci-0.2"
@@ -43,7 +48,7 @@ static int psci_compatible(const uint8_t *value, uint32_t length) {
         if (terminator == 0 || terminator == value + offset) return -1;
         item_length = (uint32_t)(terminator - (value + offset)) + 1u;
         for (i = 0u; i < sizeof(supported) / sizeof(supported[0]); ++i) {
-            size_t n = strlen(supported[i]) + 1u;
+            size_t n = psci_string_length(supported[i]) + 1u;
             if (item_length == n &&
                 memcmp(value + offset, supported[i], n) == 0)
                 return 1;
