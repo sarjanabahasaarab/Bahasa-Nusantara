@@ -12,7 +12,7 @@
 #define MAX_REGIONS 16u
 
 typedef struct gic_node {
-    uint32_t ac, sc, reg_offset, reg_length, names_offset, names_length;
+    uint32_t ac, sc, reg_ac, reg_sc, reg_offset, reg_length, names_offset, names_length;
     uint32_t redist_regions;
     uint8_t have_reg, have_names, have_redist_regions;
     uint8_t compatible, disabled, have_status;
@@ -97,6 +97,8 @@ nusantara_arm64_fdt_gicv3_result_t nusantara_arm64_fdt_probe_gicv3(
             memset(&stack[depth],0,sizeof(stack[depth]));
             if(depth==0u) {stack[depth].ac=2u;stack[depth].sc=1u;}
             else {stack[depth].ac=stack[depth-1u].ac;stack[depth].sc=stack[depth-1u].sc;}
+            stack[depth].reg_ac=stack[depth].ac;
+            stack[depth].reg_sc=stack[depth].sc;
             name_end=pos+1u; pad=(4u-(name_end&3u))&3u;
             if(name_end>end || pad>end-name_end) return NUSANTARA_ARM64_FDT_GICV3_INVALID;
             pos=name_end+pad; ++depth;
@@ -105,7 +107,7 @@ nusantara_arm64_fdt_gicv3_result_t nusantara_arm64_fdt_probe_gicv3(
             if(depth==0u) return NUSANTARA_ARM64_FDT_GICV3_INVALID;
             node=&stack[depth-1u];
             if(node->compatible && !node->disabled) {
-                uint32_t tuple,count,i,ac=node->ac,sc=node->sc;
+                uint32_t tuple,count,i,ac=node->reg_ac,sc=node->reg_sc;
                 int gicd_index=0;
                 if(found || node->disabled || !node->have_reg ||
                    (ac!=1u && ac!=2u) || (sc!=1u && sc!=2u))

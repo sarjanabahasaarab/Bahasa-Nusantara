@@ -1,0 +1,34 @@
+name: ARM64 FDT secondary boot plan — Phase 203
+on:
+  pull_request:
+    paths:
+      - 'src/runtime/os/arch/arm64/fdt-boot-plan.*'
+      - 'src/runtime/os/arch/arm64/fdt-gicv3.*'
+      - 'src/runtime/os/arch/arm64/fdt-cpus.*'
+      - 'src/runtime/os/arch/arm64/fdt-psci.*'
+      - 'src/runtime/os/arch/arm64/secondary-cpu-*.c'
+      - 'pengujian/os/uji_arm64_fdt_boot_plan_fase203.c'
+      - '.github/workflows/arm64-fdt-secondary-boot-plan-phase203.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  fdt-secondary-boot-plan:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compile strict C11 integration test
+        run: |
+          cc -std=c11 -O2 -Wall -Wextra -Werror -pedantic \
+            -Isrc/runtime/os/arch/arm64 \
+            src/runtime/os/arch/arm64/fdt-header.c \
+            src/runtime/os/arch/arm64/fdt-gicv3.c \
+            src/runtime/os/arch/arm64/fdt-cpus.c \
+            src/runtime/os/arch/arm64/fdt-psci.c \
+            src/runtime/os/arch/arm64/secondary-cpu-plan.c \
+            src/runtime/os/arch/arm64/secondary-cpu-discovery-plan.c \
+            src/runtime/os/arch/arm64/fdt-boot-plan.c \
+            pengujian/os/uji_arm64_fdt_boot_plan_fase203.c \
+            -o /tmp/nusantara-phase203-fdt-boot-plan
+      - name: Run integration contract test
+        run: /tmp/nusantara-phase203-fdt-boot-plan

@@ -15,12 +15,14 @@ static void prop(uint32_t id,const uint8_t *v,uint32_t n){
 static void prop32(uint32_t id,uint32_t v){uint8_t b[4]={(uint8_t)(v>>24),(uint8_t)(v>>16),(uint8_t)(v>>8),(uint8_t)v};prop(id,b,4u);}
 static void pair(uint8_t *b,uint64_t a,uint64_t n){unsigned i;for(i=0;i<8;i++){b[i]=(uint8_t)(a>>(56u-i*8u));b[8u+i]=(uint8_t)(n>>(56u-i*8u));}}
 static void make(int compatible,int disabled,int named,int badreg,int invalidbase){
- uint32_t i,off=0u,struct_at=56u;uint8_t regs[32],regnames[9];
+ uint32_t i,off=0u,struct_at=56u;uint8_t regs[32],regnames[10];
  memset(blob,0,sizeof(blob));for(i=0;i<6;i++){offsets[i]=off;off+=(uint32_t)strlen(names[i])+1u;}strings_len=off;
  p=struct_at;token(1u);blob[p++]=0u;while(p&3u)blob[p++]=0u;
  prop32(0u,2u);prop32(1u,2u);
  token(1u);memcpy(blob+p,"intc",5u);p+=5u;while(p&3u)blob[p++]=0u;
  if(compatible){const uint8_t c[]="arm,gic-v3";prop(2u,c,sizeof(c));}
+ /* Child cell widths must not reinterpret this node's own reg property. */
+ prop32(0u,1u);prop32(1u,1u);
  pair(regs,invalidbase?0x08000001u:0x08000000u,0x10000u);pair(regs+16u,0x080a0000u,0x20000u);prop(3u,regs,badreg?31u:32u);
  if(named){memcpy(regnames,"GICD\0GICR\0",10u);prop(4u,regnames,10u);}
  if(disabled){const uint8_t s[]="disabled";prop(5u,s,sizeof(s));}
@@ -42,7 +44,10 @@ int main(void){
  assert(out.redistributor_count==1u&&r[0].base==0x080a0000u&&r[0].length==0x20000u);
  make(0,0,0,0,0);assert(nusantara_arm64_fdt_probe_gicv3(blob,sizeof(blob),r,2u,&out)==NUSANTARA_ARM64_FDT_GICV3_NOT_FOUND);
  make(1,1,0,0,0);assert(nusantara_arm64_fdt_probe_gicv3(blob,sizeof(blob),r,2u,&out)==NUSANTARA_ARM64_FDT_GICV3_NOT_FOUND);
- make(1,0,0,0,0);assert(nusantara_arm64_fdt_probe_gicv3(blob,sizeof(blob),r,2u,&out)==NUSANTARA_ARM64_FDT_GICV3_VALID);\n make(1,0,0,0,0);assert(nusantara_arm64_fdt_probe_gicv3(blob,sizeof(blob),r,0u,&out)==NUSANTARA_ARM64_FDT_GICV3_INVALID);\n make(1,0,0,1,0);assert(nusantara_arm64_fdt_probe_gicv3(blob,sizeof(blob),r,2u,&out)==NUSANTARA_ARM64_FDT_GICV3_INVALID);\n make(1,0,0,0,1);assert(nusantara_arm64_fdt_probe_gicv3(blob,sizeof(blob),r,2u,&out)==NUSANTARA_ARM64_FDT_GICV3_INVALID);
+ make(1,0,0,0,0);assert(nusantara_arm64_fdt_probe_gicv3(blob,sizeof(blob),r,2u,&out)==NUSANTARA_ARM64_FDT_GICV3_VALID);
+ make(1,0,0,0,0);assert(nusantara_arm64_fdt_probe_gicv3(blob,sizeof(blob),r,0u,&out)==NUSANTARA_ARM64_FDT_GICV3_INVALID);
+ make(1,0,0,1,0);assert(nusantara_arm64_fdt_probe_gicv3(blob,sizeof(blob),r,2u,&out)==NUSANTARA_ARM64_FDT_GICV3_INVALID);
+ make(1,0,0,0,1);assert(nusantara_arm64_fdt_probe_gicv3(blob,sizeof(blob),r,2u,&out)==NUSANTARA_ARM64_FDT_GICV3_INVALID);
  make(1,0,1,0,0);blob[0]=0u;assert(nusantara_arm64_fdt_probe_gicv3(blob,sizeof(blob),r,2u,&out)==NUSANTARA_ARM64_FDT_GICV3_INVALID);
  return 0;
 }
