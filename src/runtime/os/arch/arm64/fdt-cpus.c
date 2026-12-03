@@ -14,8 +14,8 @@ typedef struct cpu_node {
     char name[64];
     uint32_t address_cells;
     uint32_t reg_offset, reg_length;
-    uint8_t in_cpus, is_cpu, have_reg, disabled, have_status;
-    uint8_t have_enable_method, psci;
+    uint8_t in_cpus, is_cpu, have_device_type, have_reg, disabled, have_status;
+    uint8_t have_enable_method, have_address_cells, psci;
 } cpu_node_t;
 
 static uint32_t cpu_be32(const uint8_t *p) {
@@ -121,7 +121,7 @@ int nusantara_arm64_fdt_enumerate_cpus(
             if (node->in_cpus == 2u && node->is_cpu) {
                 uint64_t mpidr;
                 size_t i;
-                if (!node->have_reg ||
+                if (!node->have_reg || !stack[depth - 2u].have_address_cells ||
                     (node->address_cells != 1u && node->address_cells != 2u) ||
                     node->reg_length != node->address_cells * 4u ||
                     found >= capacity)
@@ -154,15 +154,16 @@ int nusantara_arm64_fdt_enumerate_cpus(
             if (node->in_cpus == 1u &&
                 cpu_property_name(strings, strings_length, name_offset,
                                   "#address-cells")) {
-                if (length != 4u) return 0;
+                if (length != 4u || node->have_address_cells) return 0;
+                node->have_address_cells = 1u;
                 node->address_cells = cpu_be32(value);
             } else if (node->in_cpus == 2u &&
                 cpu_property_name(strings, strings_length, name_offset,
                                   "device_type")) {
-                if (node->is_cpu ||
-                    !cpu_string_is(value, length, "cpu", 4u))
-                    return 0;
-                node->is_cpu = 1u;
+                if (node->have_device_type) return 0;
+                node->have_device_type = 1u;
+                node->is_cpu = (uint8_t)cpu_string_is(
+                    value, length, "cpu", 4u);
             } else if (node->in_cpus == 2u &&
                 cpu_property_name(strings, strings_length, name_offset,
                                   "reg")) {
