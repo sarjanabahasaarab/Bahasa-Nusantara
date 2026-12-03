@@ -18,7 +18,8 @@ typedef enum nusantara_arm64_ipi_message {
 typedef struct nusantara_arm64_ipi_mailbox {
  _Alignas(64) uint64_t magic; uint32_t logical_id; uint32_t ready;
  uint64_t target_mpidr; uint64_t pending; uint64_t request_seq; uint64_t ack_seq;
- uint8_t reserved[16];
+ /* Held by the end-to-end SMP gate until the matching ACK is observed. */
+ uint32_t send_lock; uint8_t reserved[12];
 } nusantara_arm64_ipi_mailbox_t;
 typedef int (*nusantara_arm64_ipi_publish_fn)(void *,const nusantara_arm64_ipi_mailbox_t *);
 nusantara_arm64_ipi_status_t nusantara_arm64_ipi_mailbox_init(nusantara_arm64_ipi_mailbox_t *,uint32_t,uint64_t);
