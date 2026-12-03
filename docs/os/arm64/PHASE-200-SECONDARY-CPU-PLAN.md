@@ -21,4 +21,4 @@ exception/GIC initialization, and real QEMU SMP validation.
 
 ## Validation
 Strict-C11 host tests cover filtering, boot CPU exclusion, missing boot CPU,
-invalid conduit, capacity failure without partial output, and count-only query.
+invalid conduit, duplicate/malformed topology records, capacity failure without partial output, and count-only query.
