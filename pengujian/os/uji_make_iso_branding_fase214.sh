@@ -24,6 +24,6 @@ grep -q 'multiboot2 /boot/kernel.elf' "$ISO_DIR/boot/grub/grub.cfg"
 printf 'mock-iso' > "$OUT"
 MOCK
 chmod +x "$TMP/bin/grub-mkrescue"
-PATH="$TMP/bin:$PATH" GRUB_FONT="$TMP/unicode.pf2" "$ROOT/scripts/make-iso" "$TMP/kernel.elf" "$TMP/output.iso"
+PATH="$TMP/bin:$PATH" GRUB_FONT="$TMP/unicode.pf2" bash "$ROOT/scripts/make-iso" "$TMP/kernel.elf" "$TMP/output.iso"
 test "$(cat "$TMP/output.iso")" = "mock-iso"
 echo "LULUS: ISO menyertakan identitas NUSANTARA dan konfigurasi splash GRUB."
