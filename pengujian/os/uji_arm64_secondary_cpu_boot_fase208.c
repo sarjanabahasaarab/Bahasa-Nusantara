@@ -49,7 +49,7 @@ int main(void)
     assert(result.launch.failed_index == SIZE_MAX);
 
     assert(nusantara_arm64_secondary_cpu_boot_from_fdt(
-        invalid_fdt, sizeof(invalid_fdt), 0u, &storage,
+        0, sizeof(invalid_fdt), 0u, &storage,
         0, 0, 8u, &result) ==
         NUSANTARA_ARM64_SECONDARY_CPU_BOOT_INVALID_ARGUMENT);
     assert(result.launch.prepared_count == 0u);
