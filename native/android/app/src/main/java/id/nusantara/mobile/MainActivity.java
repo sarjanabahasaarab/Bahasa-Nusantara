@@ -16,6 +16,8 @@ import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
 import android.widget.Toast;
+
+import androidx.core.splashscreen.SplashScreen;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
@@ -55,6 +57,7 @@ public final class MainActivity extends Activity {
     private final List<String> terminalLines = new ArrayList<>();
 
     @Override public void onCreate(Bundle state) {
+        SplashScreen.installSplashScreen(this);
         super.onCreate(state);
         if (state != null) {
             activeFile = state.getString("activeFile", activeFile);

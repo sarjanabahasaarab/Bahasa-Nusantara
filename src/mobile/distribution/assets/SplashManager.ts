@@ -1,7 +1,7 @@
 /**
  * @license
  * SPDX-License-Identifier: Apache-2.0
- * NUSANTARA OS - Phase 216: identitas splash Android/iOS.
+ * NUSANTARA OS - Phase 217: tautkan splash Android ke aset native yang tersedia.
  */
 import { SpesifikasiSplashScreen } from '../types';
 
@@ -31,10 +31,10 @@ export class SplashManager {
     warnaHexKeRgb(warnaLatar);
     return `<?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- Identitas resmi NUSANTARA OS untuk Android 12+ SplashScreen API -->
+    <!-- Menggunakan aset foreground resmi yang tersedia pada proyek native Android. -->
     <style name="Theme.NusantaraMobile.Starting" parent="Theme.SplashScreen">
         <item name="windowSplashScreenBackground">${warnaLatar}</item>
-        <item name="windowSplashScreenAnimatedIcon">@drawable/ic_splash_logo</item>
+        <item name="windowSplashScreenAnimatedIcon">@drawable/nusantara_os_icon_foreground</item>
         <item name="postSplashScreenTheme">@style/Theme.NusantaraMobile</item>
     </style>
 </resources>`;
@@ -82,6 +82,9 @@ export class SplashManager {
             <point key="canvasLocation" x="53" y="375"/>
         </scene>
     </scenes>
+    <resources>
+        <image name="${asetLogo}" width="512" height="512"/>
+    </resources>
 </document>`;
   }
 }
