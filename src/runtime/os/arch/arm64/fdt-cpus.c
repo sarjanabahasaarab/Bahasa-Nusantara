@@ -147,7 +147,9 @@ int nusantara_arm64_fdt_enumerate_cpus(
             position += 8u;
             if (length > UINT32_MAX - 3u) return 0;
             padded = (length + 3u) & ~3u;
-            if (padded > end - position || name_offset >= strings_length)
+            if (padded > end - position || name_offset >= strings_length ||
+                memchr(strings + name_offset, 0,
+                       strings_length - name_offset) == 0)
                 return 0;
             value = blob + position;
             node = &stack[depth - 1u];

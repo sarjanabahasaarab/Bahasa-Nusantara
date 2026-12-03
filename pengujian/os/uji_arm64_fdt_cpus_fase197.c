@@ -113,6 +113,13 @@ int main(void) {
     assert(!nusantara_arm64_fdt_enumerate_cpus(
         blob, 40u, cpus, 2u, &count));
     assert(count == 0u);
+
+    /* A property-name offset into an unterminated strings block is malformed. */
+    make_fdt(1u, 8u);
+    w32(blob + 32u, 1u); /* First property name starts at offset zero: '#'. */
+    assert(!nusantara_arm64_fdt_enumerate_cpus(
+        blob, sizeof(blob), cpus, 2u, &count));
+    assert(count == 0u);
     puts("Phase 197: bounded ARM64 FDT CPU topology enumeration: PASS");
     return 0;
 }
