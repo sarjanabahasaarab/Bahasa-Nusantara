@@ -17,6 +17,6 @@ or two-cell values.
   assume a particular QEMU physical address.
 
 ## Validation
-Strict C11 host tests cover valid named and positional tuples, absent node,
-disabled node, bad tuple lengths, insufficient output capacity, and invalid
-physical ranges. Passing host tests is not hardware validation.
+Strict C11 host tests cover valid named and positional tuples, absent and
+disabled nodes, malformed tuple lengths, insufficient output capacity, invalid
+physical alignment, and a malformed FDT header. Passing host tests is not hardware validation.
