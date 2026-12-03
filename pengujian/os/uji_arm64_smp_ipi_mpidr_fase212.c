@@ -91,23 +91,34 @@ int main(void)
     gic.cpu_interface_ready = 1u;
     gic.redistributor_base = 0x100000u;
 
+    /* A matching logical ID cannot override a hardware MPIDR mismatch. */
+    p.mpidr = UINT64_C(0x0000000100020305);
+    assert(nusantara_arm64_smp_ipi_enable_verified_current(
+        &runtime, &gic, &mailbox, 3u, 6u, &seen, handle_ipi,
+        read_mpidr, &p) == NUSANTARA_ARM64_SMP_IPI_MPIDR_MISMATCH);
+    assert(runtime.ipi_handler == 0);
+    assert(read32(&p, gic.redistributor_base + NUSANTARA_GICR_ISENABLER0) ==
+        0u);
+    assert(seen == UINT32_MAX);
+
+    /* A failed hardware identity read must also leave local IPI state untouched. */
+    p.reader_ok = 0;
+    assert(nusantara_arm64_smp_ipi_enable_verified_current(
+        &runtime, &gic, &mailbox, 3u, 6u, &seen, handle_ipi,
+        read_mpidr, &p) == NUSANTARA_ARM64_SMP_IPI_MPIDR_READ_FAILED);
+    assert(runtime.ipi_handler == 0);
+    assert(read32(&p, gic.redistributor_base + NUSANTARA_GICR_ISENABLER0) ==
+        0u);
+
+    /* Correct affinity is the only path allowed to bind and enable the SGI. */
+    p.reader_ok = 1;
+    p.mpidr = UINT64_C(0x0000000100020304);
     assert(nusantara_arm64_smp_ipi_enable_verified_current(
         &runtime, &gic, &mailbox, 3u, 5u, &seen, handle_ipi,
         read_mpidr, &p) == NUSANTARA_ARM64_SMP_IPI_MPIDR_OK);
     assert(runtime.ipi_handler == handle_ipi);
     assert(read32(&p, gic.redistributor_base + NUSANTARA_GICR_ISENABLER0) ==
         (1u << 5u));
-
-    /* Same logical CPU is insufficient when the hardware affinity differs. */
-    p.mpidr = UINT64_C(0x0000000100020305);
-    assert(nusantara_arm64_smp_ipi_enable_verified_current(
-        &runtime, &gic, &mailbox, 3u, 6u, &seen, handle_ipi,
-        read_mpidr, &p) == NUSANTARA_ARM64_SMP_IPI_MPIDR_MISMATCH);
-
-    p.reader_ok = 0;
-    assert(nusantara_arm64_smp_ipi_enable_verified_current(
-        &runtime, &gic, &mailbox, 3u, 6u, &seen, handle_ipi,
-        read_mpidr, &p) == NUSANTARA_ARM64_SMP_IPI_MPIDR_READ_FAILED);
 
     puts("Phase 212: MPIDR-verified local IPI activation contract passed.");
     return 0;
