@@ -53,5 +53,17 @@ int main(void)
         0, 0, 8u, &result) ==
         NUSANTARA_ARM64_SECONDARY_CPU_BOOT_INVALID_ARGUMENT);
     assert(result.launch.prepared_count == 0u);
+    assert(result.discovery_status ==
+        NUSANTARA_ARM64_FDT_BOOT_PLAN_INVALID_ARGUMENT);
+    assert(result.launch_status ==
+        NUSANTARA_ARM64_SECONDARY_CPU_LAUNCH_INVALID_ARGUMENT);
+    assert(result.plan.distributor_base == 0u);
+    assert(result.plan.distributor_length == 0u);
+    assert(result.plan.secondary_cpu_count == 0u);
+    assert(result.plan.redistributor_region_count == 0u);
+    assert((int)result.plan.psci_conduit == 0);
+    assert(result.launch.accepted_count == 0u);
+    assert(result.launch.online_count == 0u);
+    assert(result.launch.failed_index == SIZE_MAX);
     return 0;
 }
