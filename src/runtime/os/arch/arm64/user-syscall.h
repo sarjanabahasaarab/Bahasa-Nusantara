@@ -24,14 +24,16 @@ typedef struct nusantara_arm64_user_syscall_ops {
      void *context,nusantara_arm64_exception_frame_t *current);
 } nusantara_arm64_user_syscall_ops_t;
 
-/* Caller-owned immutable-after-prepare service context; one per CPU/process
- * domain as required by the kernel's scheduling and address-space model. */
+/* Caller-owned immutable-after-prepare service context. Zero-initialize the
+ * service before use, prepare it exactly once from a serialized setup path while dispatch is quiescent, and
+ * keep it alive until no CPU can dispatch through it. Use one service per CPU
+ * or process domain according to the scheduler/address-space ownership model. */
 typedef struct nusantara_arm64_user_syscall_service {
  nusantara_arm64_user_syscall_ops_t ops;
  uint8_t initialized;
 } nusantara_arm64_user_syscall_service_t;
 
-/* Prepare an independent syscall service without modifying global dispatch. */
+/* Prepare an independent one-shot syscall service without changing global dispatch. */
 int nusantara_arm64_user_syscall_service_prepare(
  nusantara_arm64_user_syscall_service_t *service,
  const nusantara_arm64_user_syscall_ops_t *ops);

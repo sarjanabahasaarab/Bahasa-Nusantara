@@ -15,7 +15,8 @@ int nusantara_arm64_user_syscall_service_prepare(
  nusantara_arm64_user_syscall_service_t *service,
  const nusantara_arm64_user_syscall_ops_t *ops)
 {
- if (!service || !valid_ops(ops)) return 0;
+ /* Service storage is zero-initialized before publication and prepared once. */
+ if (!service || service->initialized != 0u || !valid_ops(ops)) return 0;
  service->ops = *ops;
  service->initialized = 1u;
  return 1;
