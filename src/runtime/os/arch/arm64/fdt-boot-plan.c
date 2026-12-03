@@ -26,7 +26,7 @@ nusantara_arm64_fdt_build_secondary_boot_plan(
     size_t cpu_count = 0u;
 
     if (fdt == 0 || fdt_bytes == 0u || cpu_scratch == 0 ||
-        cpu_capacity == 0u || candidate_scratch == 0 ||
+        cpu_capacity == 0u || candidate_scratch == 0 || candidate_capacity == 0u ||
         (candidate_capacity != 0u && secondary_cpus == 0) ||
         redistributor_scratch == 0 || redistributor_scratch_capacity == 0u ||
         (redistributor_capacity != 0u && redistributor_regions == 0) ||
