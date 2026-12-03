@@ -1,0 +1,32 @@
+name: NUSANTARA OS application branding
+on:
+  pull_request:
+    paths:
+      - 'src/App.tsx'
+      - 'index.html'
+      - 'assets/branding/nusantara-os-mark.svg'
+      - 'public/nusantara-os-mark.svg'
+      - 'pengujian/branding/uji_identitas_aplikasi_fase215.mjs'
+      - '.github/workflows/app-branding-phase215.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'src/App.tsx'
+      - 'index.html'
+      - 'assets/branding/nusantara-os-mark.svg'
+      - 'public/nusantara-os-mark.svg'
+      - 'pengujian/branding/uji_identitas_aplikasi_fase215.mjs'
+      - '.github/workflows/app-branding-phase215.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  app-branding:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Validate official application identity
+        run: node pengujian/branding/uji_identitas_aplikasi_fase215.mjs
