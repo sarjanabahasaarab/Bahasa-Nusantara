@@ -28,6 +28,8 @@ assert.match(splashManager, /@drawable\/nusantara_os_icon_foreground/);
 assert.match(iosProject, /INFOPLIST_KEY_UILaunchStoryboardName: LaunchScreen/);
 assert.doesNotMatch(iosProject, /INFOPLIST_KEY_UILaunchScreen_Generation/);
 assert.match(iosStoryboard, /launchScreen="YES"/);
+assert.match(iosStoryboard, /sceneMemberID="firstResponder"/);
+assert.match(splashManager, /sceneMemberID="firstResponder"/);
 assert.match(iosStoryboard, /image="NusantaraOSMark"/);
 assert.match(iosStoryboard, /red="0\.062745" green="0\.094118" blue="0\.176471"/);
 assert.equal(iosContents.images[0].filename, 'NusantaraOSMark.svg');
