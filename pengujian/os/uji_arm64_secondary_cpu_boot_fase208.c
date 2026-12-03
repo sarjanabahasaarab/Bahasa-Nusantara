@@ -6,8 +6,8 @@
 #include "secondary-cpu-boot.h"
 
 #define FDT_STRUCT_OFFSET 56u
-#define FDT_STRINGS_OFFSET 768u
-#define FDT_TOTAL_SIZE 1024u
+#define FDT_STRINGS_OFFSET 1024u
+#define FDT_TOTAL_SIZE 1280u
 
 static const char fdt_strings[] =
     "#address-cells\0#size-cells\0device_type\0reg\0enable-method\0"
