@@ -4,6 +4,8 @@ on:
     paths:
       - 'src/runtime/os/arch/arm64/secondary-cpu-boot.*'
       - 'src/runtime/os/arch/arm64/fdt-boot-plan.*'
+      - 'src/runtime/os/arch/arm64/secondary-cpu-discovery-plan.*'
+      - 'src/runtime/os/arch/arm64/secondary-cpu-plan.*'
       - 'src/runtime/os/arch/arm64/secondary-cpu-launch.*'
       - 'src/runtime/os/arch/arm64/secondary-cpu-resources.*'
       - 'src/runtime/os/arch/arm64/secondary-cpu-batch-start.*'
