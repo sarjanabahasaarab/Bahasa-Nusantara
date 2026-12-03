@@ -113,6 +113,66 @@ nusantara_arm64_process_scheduler_status_t nusantara_arm64_process_scheduler_exi
  }
  return activate(s,next,out);
 }
+nusantara_arm64_process_scheduler_status_t
+nusantara_arm64_process_scheduler_acknowledge_previous_switches(
+ nusantara_arm64_process_scheduler_t *s)
+{
+ size_t i;
+ nusantara_os_scheduler_t *scheduler;
+ if(!s||!s->initialized||!s->scheduler)
+  return NUSANTARA_ARM64_PROCESS_SCHEDULER_INVALID_ARGUMENT;
+ scheduler=s->scheduler;
+ /*
+  * This routine is deliberately called only from a later exception/syscall
+  * executing on the replacement task's stack. A live RUNNING current task is
+  * therefore the proof that the CPU has completed the preceding ERET handoff.
+  */
+ if(!scheduler->has_current||
+    scheduler->current>=NUSANTARA_OS_SCHEDULER_MAX_TASKS||
+    scheduler->tasks[scheduler->current].state!=NUSANTARA_OS_TASK_RUNNING)
+  return NUSANTARA_ARM64_PROCESS_SCHEDULER_INVALID_STATE;
+ {
+  nusantara_arm64_process_task_t *running=binding(
+      &scheduler->tasks[scheduler->current]);
+  if(!running||!running->process||
+     s->address_spaces->active!=&running->process->address_space)
+   return NUSANTARA_ARM64_PROCESS_SCHEDULER_INVALID_STATE;
+ }
+ for(i=0u;i<NUSANTARA_OS_SCHEDULER_MAX_TASKS;i++){
+  nusantara_os_task_t *task=&scheduler->tasks[i];
+  if(task->state==NUSANTARA_OS_TASK_TERMINATED&&
+     !task->switch_acknowledged){
+   if(i==scheduler->current||
+      nusantara_os_scheduler_acknowledge_switch(scheduler,task->id)!=
+       NUSANTARA_OS_SCHEDULER_OK)
+    return NUSANTARA_ARM64_PROCESS_SCHEDULER_INVALID_STATE;
+  }
+ }
+ return NUSANTARA_ARM64_PROCESS_SCHEDULER_OK;
+}
+
+nusantara_arm64_process_scheduler_status_t
+nusantara_arm64_process_scheduler_acknowledge_idle_current(
+ nusantara_arm64_process_scheduler_t *s)
+{
+ nusantara_os_scheduler_t *scheduler;
+ nusantara_os_task_t *current;
+ if(!s||!s->initialized||!s->scheduler)
+  return NUSANTARA_ARM64_PROCESS_SCHEDULER_INVALID_ARGUMENT;
+ scheduler=s->scheduler;
+ if(!scheduler->has_current||
+    scheduler->current>=NUSANTARA_OS_SCHEDULER_MAX_TASKS)
+  return NUSANTARA_ARM64_PROCESS_SCHEDULER_INVALID_STATE;
+ current=&scheduler->tasks[scheduler->current];
+ if(current->state!=NUSANTARA_OS_TASK_TERMINATED||
+    s->address_spaces->active!=0)
+  return NUSANTARA_ARM64_PROCESS_SCHEDULER_INVALID_STATE;
+ if(nusantara_os_scheduler_acknowledge_idle(scheduler,current->id)!=
+    NUSANTARA_OS_SCHEDULER_OK)
+  return NUSANTARA_ARM64_PROCESS_SCHEDULER_INVALID_STATE;
+ return NUSANTARA_ARM64_PROCESS_SCHEDULER_OK;
+}
+
 nusantara_arm64_process_scheduler_status_t nusantara_arm64_process_scheduler_reap(
  nusantara_arm64_process_scheduler_t *s,uint64_t id){
  size_t i;nusantara_os_task_t *t=0;nusantara_arm64_process_task_t *b;
