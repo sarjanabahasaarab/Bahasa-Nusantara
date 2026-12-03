@@ -104,7 +104,7 @@ nusantara_arm64_fdt_gicv3_result_t nusantara_arm64_fdt_probe_gicv3(
             gic_node_t *node;
             if(depth==0u) return NUSANTARA_ARM64_FDT_GICV3_INVALID;
             node=&stack[depth-1u];
-            if(node->compatible) {
+            if(node->compatible && !node->disabled) {
                 uint32_t tuple,count,i,ac=node->ac,sc=node->sc;
                 int gicd_index=0;
                 if(found || node->disabled || !node->have_reg ||
