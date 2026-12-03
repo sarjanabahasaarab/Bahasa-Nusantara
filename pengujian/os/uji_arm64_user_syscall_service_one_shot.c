@@ -44,8 +44,8 @@ static int64_t yield_user(void *context)
 int main(void)
 {
     nusantara_arm64_user_syscall_service_t service = {0};
-    probe_t original = {UINTPTR_C(0x4000), 3u, 0u, 0u};
-    probe_t replacement = {UINTPTR_C(0x5000), 7u, 0u, 0u};
+    probe_t original = {(uintptr_t)0x4000u, 3u, 0u, 0u};
+    probe_t replacement = {(uintptr_t)0x5000u, 7u, 0u, 0u};
     nusantara_arm64_user_syscall_ops_t original_ops = {
         &original, validate_user_range, write_user, exit_user, yield_user, 0, 0
     };
