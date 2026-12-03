@@ -20,8 +20,10 @@ typedef enum nusantara_arm64_smp_ipi_status {
  * The transport issues a unicast SGI; publish performs platform cache
  * maintenance/barriers. ACKNOWLEDGED means the target IPI handler completed
  * its message callback, not merely that PSCI or the SGI write succeeded.
- * One outstanding request per mailbox is allowed. Failed or timed-out sends
- * leave the mailbox locked until platform recovery/reinitialization.
+ * One outstanding request per mailbox is allowed. If a pre-existing request
+ * is detected after acquiring the gate lock, this call releases only its own
+ * lock and leaves the old request untouched. Failed or timed-out sends leave
+ * the mailbox locked until platform recovery/reinitialization.
  */
 nusantara_arm64_smp_ipi_status_t nusantara_arm64_smp_ipi_send_online(
  const nusantara_arm64_secondary_boot_t *target_boot,
