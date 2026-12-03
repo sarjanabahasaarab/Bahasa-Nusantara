@@ -81,6 +81,27 @@ void nusantara_arm64_secondary_bootstrap(uint64_t context_id)
 }
 
 
+nusantara_arm64_secondary_wait_status_t
+nusantara_arm64_secondary_wait_online(
+    const nusantara_arm64_secondary_boot_t *boot, uint32_t poll_limit)
+{
+    if (boot == 0 || poll_limit == 0u)
+        return NUSANTARA_ARM64_SECONDARY_WAIT_INVALID_ARGUMENT;
+
+    for (uint32_t poll = 0u; poll < poll_limit; ++poll) {
+        const nusantara_arm64_secondary_state_t state =
+            nusantara_arm64_secondary_get_state(boot);
+        if (state == NUSANTARA_ARM64_SECONDARY_ONLINE)
+            return NUSANTARA_ARM64_SECONDARY_WAIT_ONLINE;
+        if (state == NUSANTARA_ARM64_SECONDARY_FAILED ||
+            (state != NUSANTARA_ARM64_SECONDARY_PREPARED &&
+             state != NUSANTARA_ARM64_SECONDARY_ENTERED))
+            return NUSANTARA_ARM64_SECONDARY_WAIT_FAILED;
+    }
+    return NUSANTARA_ARM64_SECONDARY_WAIT_TIMEOUT;
+}
+
+
 nusantara_arm64_secondary_start_status_t
 nusantara_arm64_secondary_start_with_transport(
     nusantara_arm64_secondary_boot_t *boot,
