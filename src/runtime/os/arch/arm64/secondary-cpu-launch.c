@@ -25,7 +25,7 @@ nusantara_arm64_secondary_cpu_launch(
     size_t failed = SIZE_MAX;
     nusantara_arm64_secondary_batch_start_status_t batch_status =
         NUSANTARA_ARM64_SECONDARY_BATCH_START_INVALID_ARGUMENT;
-    nusantara_arm64_secondary_cpu_launch_status_t status;
+    nusantara_arm64_secondary_resources_status_t resource_status;
 
     if (result != 0) {
         result->prepared_count = 0u;
@@ -70,10 +70,10 @@ nusantara_arm64_secondary_cpu_launch(
         }
     }
 
-    status = nusantara_arm64_secondary_cpu_resources_prepare(
+    resource_status = nusantara_arm64_secondary_cpu_resources_prepare(
         candidates, resources, plan->secondary_cpu_count, &prepared);
     result->prepared_count = prepared;
-    if (status != NUSANTARA_ARM64_SECONDARY_RESOURCES_OK)
+    if (resource_status != NUSANTARA_ARM64_SECONDARY_RESOURCES_OK)
         return NUSANTARA_ARM64_SECONDARY_CPU_LAUNCH_RESOURCE_FAILED;
 
     for (size_t i = 0u; i < plan->secondary_cpu_count; ++i) {
