@@ -1,0 +1,22 @@
+name: ARM64 local IPI SGI activation — Phase 211
+on:
+  pull_request:
+    paths:
+      - 'src/runtime/os/arch/arm64/smp-ipi-local.*'
+      - 'src/runtime/os/arch/arm64/percpu.*'
+      - 'src/runtime/os/arch/arm64/irq-runtime.*'
+      - 'src/runtime/os/arch/arm64/gicv3.*'
+      - 'pengujian/os/uji_arm64_smp_ipi_local_fase211.c'
+      - '.github/workflows/arm64-smp-ipi-local-phase211.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  local-ipi-sgi:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compile strict C11 contract test
+        run: cc -std=c11 -O2 -Wall -Wextra -Werror -pedantic -ffunction-sections -fdata-sections -Isrc/runtime/os/arch/arm64 src/runtime/os/arch/arm64/smp-ipi-local.c src/runtime/os/arch/arm64/percpu.c src/runtime/os/arch/arm64/irq-runtime.c src/runtime/os/arch/arm64/gicv3.c src/runtime/os/arch/arm64/ipi.c pengujian/os/uji_arm64_smp_ipi_local_fase211.c -Wl,--gc-sections -o /tmp/nusantara-phase211
+      - name: Run local IPI SGI contract
+        run: /tmp/nusantara-phase211
