@@ -31,6 +31,10 @@ static nusantara_gicv3_status_t dispatch(
     mock_t *m=(mock_t *)context;
     ++m->dispatches;
     if (mpidr == m->fail_mpidr) return NUSANTARA_GICV3_TIMEOUT;
+    m->typer = (m->typer & ~
+        (UINT64_C(0xffffffff) << NUSANTARA_GICR_TYPER_AFFINITY_SHIFT)) |
+        ((mpidr & UINT64_C(0xffffffff)) <<
+         NUSANTARA_GICR_TYPER_AFFINITY_SHIFT);
     return nusantara_gicv3_secondary_cpu_init(primary, region, region_size,
         mpidr, read64, read_context, cpu, output);
 }
