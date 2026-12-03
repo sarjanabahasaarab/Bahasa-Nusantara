@@ -13,6 +13,8 @@ typedef struct start_probe {
     int64_t firmware_result;
     int publish_ok;
     int bootstrap_on_success;
+    /* Host virtual descriptor corresponding to the simulated physical context_id. */
+    nusantara_arm64_secondary_boot_t *bootstrap_descriptor;
 } start_probe_t;
 
 static int publish_descriptor(void *context,
@@ -33,8 +35,15 @@ static int64_t mock_psci(void *context, nusantara_arm64_psci_conduit_t conduit,
     p->target = arg0;
     p->entry = arg1;
     p->context_id = arg2;
-    if (p->bootstrap_on_success && p->firmware_result == 0)
-        nusantara_arm64_secondary_bootstrap(arg2);
+    /*
+     * PSCI receives a platform physical address. A host test cannot
+     * dereference that address; use the explicitly mapped host descriptor
+     * while retaining arg2 checks for the firmware ABI contract.
+     */
+    if (p->bootstrap_on_success && p->firmware_result == 0 &&
+        p->bootstrap_descriptor != 0)
+        nusantara_arm64_secondary_bootstrap(
+            (uint64_t)(uintptr_t)p->bootstrap_descriptor);
     return p->firmware_result;
 }
 
@@ -140,6 +149,7 @@ int main(void)
 
     probe.firmware_result = 0;
     probe.bootstrap_on_success = 1;
+    probe.bootstrap_descriptor = &online_boot;
     if (nusantara_arm64_secondary_start_and_wait_with_transport(
             &online_boot, (uintptr_t)0x81000u, (uintptr_t)0x91000u,
             NUSANTARA_ARM64_PSCI_CONDUIT_HVC, mock_psci, &probe,
@@ -164,6 +174,7 @@ int main(void)
         return fail("unable to prepare timeout integration descriptor");
 
     probe.bootstrap_on_success = 0;
+    probe.bootstrap_descriptor = &timeout_boot;
     probe.firmware_result = 0;
     if (nusantara_arm64_secondary_start_and_wait_with_transport(
             &timeout_boot, (uintptr_t)0x82000u, (uintptr_t)0x92000u,
