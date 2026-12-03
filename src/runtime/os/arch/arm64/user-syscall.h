@@ -25,7 +25,7 @@ typedef struct nusantara_arm64_user_syscall_ops {
 } nusantara_arm64_user_syscall_ops_t;
 
 /* Caller-owned immutable-after-prepare service context. Zero-initialize the
- * service before use, prepare it exactly once while dispatch is quiescent, and
+ * service before use, prepare it exactly once from a serialized setup path while dispatch is quiescent, and
  * keep it alive until no CPU can dispatch through it. Use one service per CPU
  * or process domain according to the scheduler/address-space ownership model. */
 typedef struct nusantara_arm64_user_syscall_service {
