@@ -4,6 +4,7 @@
  */
 
 import React, { useState, useMemo } from 'react';
+import nusantaraOsMark from '../assets/branding/nusantara-os-mark.svg';
 import {
   Folder,
   FileCode,
@@ -985,17 +986,24 @@ pastikan_sama(aktual, target, "Nilai aktual tidak memenuhi target ekspektasi")`,
       <header className="border-b border-slate-800 bg-slate-900/90 backdrop-blur sticky top-0 z-50">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-gradient-to-tr from-rose-600 via-indigo-600 to-teal-500 flex items-center justify-center font-bold text-lg text-white shadow-lg shadow-teal-950/40">
-              ID
+            <div className="w-10 h-10 rounded-xl bg-[#10182D] border border-[#D6A84F]/50 p-1 shadow-lg shadow-black/30 flex items-center justify-center overflow-hidden">
+              <img
+                src={nusantaraOsMark}
+                alt="Lambang resmi NUSANTARA OS"
+                className="w-full h-full object-contain"
+                width="40"
+                height="40"
+                fetchPriority="high"
+              />
             </div>
             <div>
               <div className="flex items-center gap-2">
-                <span className="font-extrabold tracking-wider text-white text-base">NUSANTARA</span>
+                <span className="font-extrabold tracking-wider text-white text-base">NUSANTARA OS</span>
                 <span className="text-[10px] uppercase font-bold tracking-widest px-2 py-0.5 rounded bg-indigo-500/20 text-indigo-300 border border-indigo-500/30">
                   Phase 25 (v0.25.0)
                 </span>
               </div>
-              <p className="text-xs text-slate-400">Bahasa Pemrograman Indonesia</p>
+              <p className="text-xs text-slate-400">Sistem Operasi Mandiri Indonesia</p>
             </div>
           </div>
 
