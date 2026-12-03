@@ -35,7 +35,10 @@ nusantara_arm64_ipi_status_t nusantara_arm64_ipi_wait_ack(const nusantara_arm64_
  return NUSANTARA_ARM64_IPI_ACK_TIMEOUT;
 }
 uint64_t nusantara_arm64_ipi_take_pending(nusantara_arm64_ipi_mailbox_t *m) {
- if(!mailbox_valid(m))return 0u; return __atomic_exchange_n(&m->pending,0u,__ATOMIC_ACQUIRE);
+ if (!mailbox_valid(m)) {
+  return 0u;
+ }
+ return __atomic_exchange_n(&m->pending, 0u, __ATOMIC_ACQUIRE);
 }
 int nusantara_arm64_ipi_handle_sgi(void *ctx,uint32_t intid) {
  nusantara_arm64_ipi_dispatch_t *d=ctx; if(!d||!d->mailbox||!d->handle_message||intid!=d->sgi_intid||intid>NUSANTARA_GICV3_IRQ_SGI_LAST||!mailbox_valid(d->mailbox))return 0;
