@@ -168,6 +168,18 @@ int main(void)
     assert(registered_handler(registered_context, &frame_a) == &idle);
     assert(active_root == 0x3000u);
     assert(binding_a.exited && binding_a.exit_status == 0);
+    /* The exit syscall from replacement task A acknowledged task B after
+     * A was running on its own stack; the final A->idle handoff is separate. */
+    assert(task_b->switch_acknowledged == 1u);
+    assert(task_a->switch_acknowledged == 0u);
+    assert(nusantara_arm64_process_scheduler_acknowledge_idle_current(
+        &process_scheduler) == NUSANTARA_ARM64_PROCESS_SCHEDULER_OK);
+    assert(nusantara_arm64_process_scheduler_reap(
+        &process_scheduler, id_b) == NUSANTARA_ARM64_PROCESS_SCHEDULER_OK);
+    assert(nusantara_arm64_process_scheduler_reap(
+        &process_scheduler, id_a) == NUSANTARA_ARM64_PROCESS_SCHEDULER_OK);
+    assert(nusantara_os_scheduler_find(&task_scheduler, id_a) == 0);
+    assert(nusantara_os_scheduler_find(&task_scheduler, id_b) == 0);
 
     puts("Phase 122 ARM64 scheduler/syscall integration contract: PASS");
     return 0;

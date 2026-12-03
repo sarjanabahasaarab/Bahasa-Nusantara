@@ -76,14 +76,29 @@ int main(void){
  assert(nusantara_arm64_process_scheduler_reap(&ps,ib)==NUSANTARA_ARM64_PROCESS_SCHEDULER_INVALID_STATE);
  assert(destroy_calls==0u&&bb.attached&&bb.process==&b);
  /* Host contract simulation: the replacement task is now the selected active context. */
- assert(nusantara_os_scheduler_acknowledge_switch(&sched,ib)==NUSANTARA_OS_SCHEDULER_OK);
+ /* The replacement task is now executing: its first maintenance point
+  * acknowledges the exited task only after the real stack handoff. */
+ assert(nusantara_arm64_process_scheduler_acknowledge_previous_switches(&ps)==
+        NUSANTARA_ARM64_PROCESS_SCHEDULER_OK);
+ assert(ta->state==NUSANTARA_OS_TASK_RUNNING&&tb->switch_acknowledged);
  assert(nusantara_arm64_process_scheduler_reap(&ps,ib)==NUSANTARA_ARM64_PROCESS_SCHEDULER_OK);
  assert(nusantara_os_scheduler_find(&sched,ib)==NULL);
  assert(sched.count==1u);
+
+ /* The final task exits; acknowledge it only from the modeled idle-stack point. */
+ assert(nusantara_arm64_process_scheduler_exit(&ps,&fa,0,&selected)==
+        NUSANTARA_ARM64_PROCESS_SCHEDULER_NO_RUNNABLE);
+ assert(selected==NULL&&active_root==0x3000u&&ba.exited);
+ assert(nusantara_arm64_process_scheduler_acknowledge_idle_current(&ps)==
+        NUSANTARA_ARM64_PROCESS_SCHEDULER_OK);
+ assert(nusantara_arm64_process_scheduler_reap(&ps,ia)==
+        NUSANTARA_ARM64_PROCESS_SCHEDULER_OK);
+ assert(nusantara_os_scheduler_find(&sched,ia)==NULL);
+ assert(sched.count==0u);
  {
   uint64_t recycled_id=0u;
   assert(nusantara_os_scheduler_add(&sched,(uintptr_t)0x3000u,0,1u,&recycled_id)==NUSANTARA_OS_SCHEDULER_OK);
-  assert(recycled_id>ib&&sched.count==2u);
+  assert(recycled_id>ib&&sched.count==1u);
   assert(nusantara_os_scheduler_find(&sched,recycled_id)!=NULL);
  }
  puts("Phase 120 ARM64 process scheduler contract: PASS");return 0;

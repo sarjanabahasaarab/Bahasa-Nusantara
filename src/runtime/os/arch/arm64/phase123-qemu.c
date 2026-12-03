@@ -148,22 +148,12 @@ static int64_t write_active(void *ctx,uintptr_t address,size_t length) {
     return (int64_t)length;
 }
 static void phase123_idle(void) {
-    uint64_t terminated_current_id;
     /*
-     * This callback is entered only after exception return has switched from
-     * the final process frame to the kernel idle frame. The last exiting
-     * process is not guaranteed to be task B: identify the actual terminated
-     * scheduler.current slot and acknowledge that completed stack handoff.
+     * This callback executes on the kernel idle stack after ERET. Identify
+     * and acknowledge whichever task actually remained current at handoff.
      */
-    if(!task_scheduler.has_current||
-       task_scheduler.current>=NUSANTARA_OS_SCHEDULER_MAX_TASKS||
-       task_scheduler.tasks[task_scheduler.current].state!=
-          NUSANTARA_OS_TASK_TERMINATED){
-        uart_puts("NUSANTARA_PHASE123_FAIL_IDLE_CURRENT\r\n");halt();
-    }
-    terminated_current_id=task_scheduler.tasks[task_scheduler.current].id;
-    if(nusantara_os_scheduler_acknowledge_idle(
-          &task_scheduler,terminated_current_id)!=NUSANTARA_OS_SCHEDULER_OK){
+    if(nusantara_arm64_process_scheduler_acknowledge_idle_current(
+          &process_scheduler)!=NUSANTARA_ARM64_PROCESS_SCHEDULER_OK){
         uart_puts("NUSANTARA_PHASE123_FAIL_IDLE_ACK\r\n");halt();
     }
     if(nusantara_arm64_process_scheduler_reap(&process_scheduler,task_a_id)!=
