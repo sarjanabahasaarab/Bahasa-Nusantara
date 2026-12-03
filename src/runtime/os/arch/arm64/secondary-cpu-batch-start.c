@@ -38,7 +38,8 @@ nusantara_arm64_secondary_cpu_batch_start(
             if (r->boot->target_mpidr ==
                     requests[j].boot->target_mpidr ||
                 r->descriptor_phys == requests[j].descriptor_phys ||
-                r->boot == requests[j].boot)
+                r->boot == requests[j].boot ||
+                r->boot->percpu == requests[j].boot->percpu)
                 return NUSANTARA_ARM64_SECONDARY_BATCH_START_DUPLICATE_RESOURCE;
         }
     }
