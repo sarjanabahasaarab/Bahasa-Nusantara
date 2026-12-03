@@ -67,6 +67,16 @@ int main(void)
             NUSANTARA_ARM64_SECONDARY_WAIT_TIMEOUT)
         return fail("bounded waiter did not time out for PREPARED CPU");
 
+    /* A valid header with a damaged per-CPU payload must fail explicitly. */
+    pending_cpu.flags &= ~NUSANTARA_ARM64_PERCPU_READY;
+    nusantara_arm64_secondary_bootstrap((uint64_t)(uintptr_t)&pending_boot);
+    if (nusantara_arm64_secondary_get_state(&pending_boot) !=
+            NUSANTARA_ARM64_SECONDARY_FAILED)
+        return fail("invalid per-CPU payload remained PREPARED");
+    if (nusantara_arm64_secondary_wait_online(&pending_boot, 1u) !=
+            NUSANTARA_ARM64_SECONDARY_WAIT_FAILED)
+        return fail("waiter did not distinguish bootstrap failure from timeout");
+
     boot.magic = 0u;
     if (nusantara_arm64_secondary_wait_online(&boot, 1u) !=
             NUSANTARA_ARM64_SECONDARY_WAIT_FAILED)
