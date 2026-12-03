@@ -15,8 +15,8 @@ static const char fdt_strings[] =
 static uint8_t fdt_blob[FDT_TOTAL_SIZE];
 static uint32_t fdt_pos;
 
-static _Alignas(64) nusantara_arm64_secondary_boot_t secondary_boot;
-static _Alignas(16) nusantara_arm64_percpu_t secondary_percpu;
+static _Alignas(64) nusantara_arm64_secondary_boot_t secondary_boots[2];
+static _Alignas(16) nusantara_arm64_percpu_t secondary_percps[2];
 static int exception_router, irq_scheduler, syscall_service;
 
 static void put32(uint8_t *p, uint32_t value)
@@ -121,6 +121,11 @@ static void make_valid_fdt(void)
     property64("reg", 1u);
     property("enable-method", psci_method, sizeof(psci_method));
     end_node();
+    begin_node("cpu@2");
+    property("device_type", cpu, sizeof(cpu));
+    property64("reg", 2u);
+    property("enable-method", psci_method, sizeof(psci_method));
+    end_node();
     end_node();
 
     begin_node("psci");
@@ -176,9 +181,9 @@ static int64_t mock_psci_transport(
     ++mock->calls;
     assert(conduit == NUSANTARA_ARM64_PSCI_CONDUIT_HVC);
     assert(function_id == NUSANTARA_ARM64_PSCI_FN_CPU_ON64);
-    assert(target_mpidr == 1u);
+    assert(target_mpidr == 1u || target_mpidr == 2u);
     assert(entry == UINT64_C(0x8000));
-    assert(descriptor == (uint64_t)(uintptr_t)&secondary_boot);
+    assert(descriptor == (uint64_t)(uintptr_t)&secondary_boots[target_mpidr - 1u]);
     nusantara_arm64_secondary_bootstrap(descriptor);
     return 0;
 }
@@ -245,8 +250,8 @@ int main(void)
     make_valid_fdt();
     resources[0] = (nusantara_arm64_secondary_cpu_resources_t) {
         .logical_id = 1u,
-        .boot = &secondary_boot,
-        .percpu = &secondary_percpu,
+        .boot = &secondary_boots[0],
+        .percpu = &secondary_percps[0],
         .boot_stack_base = (uintptr_t)0x100000u,
         .boot_stack_size = 0x1000u,
         .exception_stack_base = (uintptr_t)0x110000u,
@@ -255,8 +260,23 @@ int main(void)
         .irq_scheduler = &irq_scheduler,
         .syscall_service = &syscall_service
     };
+    resources[1] = (nusantara_arm64_secondary_cpu_resources_t) {
+        .logical_id = 2u,
+        .boot = &secondary_boots[1],
+        .percpu = &secondary_percps[1],
+        .boot_stack_base = (uintptr_t)0x102000u,
+        .boot_stack_size = 0x1000u,
+        .exception_stack_base = (uintptr_t)0x112000u,
+        .exception_stack_size = 0x1000u,
+        .exception_router = &exception_router,
+        .irq_scheduler = &irq_scheduler,
+        .syscall_service = &syscall_service
+    };
     bindings[0] = (nusantara_arm64_secondary_cpu_launch_binding_t) {
-        (uintptr_t)&secondary_boot, (uintptr_t)0x8000u, publish_ok, 0
+        (uintptr_t)&secondary_boots[0], (uintptr_t)0x8000u, publish_ok, 0
+    };
+    bindings[1] = (nusantara_arm64_secondary_cpu_launch_binding_t) {
+        (uintptr_t)&secondary_boots[1], (uintptr_t)0x8000u, publish_ok, 0
     };
 
     assert(nusantara_arm64_secondary_cpu_boot_from_fdt(
@@ -267,16 +287,19 @@ int main(void)
     assert(result.launch_status == NUSANTARA_ARM64_SECONDARY_CPU_LAUNCH_OK);
     assert(result.plan.distributor_base == UINT64_C(0x08000000));
     assert(result.plan.distributor_length == UINT64_C(0x10000));
-    assert(result.plan.secondary_cpu_count == 1u);
+    assert(result.plan.secondary_cpu_count == 2u);
     assert(result.plan.redistributor_region_count == 1u);
     assert(result.plan.psci_conduit == NUSANTARA_ARM64_PSCI_CONDUIT_HVC);
-    assert(result.launch.prepared_count == 1u);
-    assert(result.launch.accepted_count == 1u);
-    assert(result.launch.online_count == 1u);
+    assert(result.launch.prepared_count == 2u);
+    assert(result.launch.accepted_count == 2u);
+    assert(result.launch.online_count == 2u);
     assert(result.launch.failed_index == SIZE_MAX);
-    assert(transport.calls == 1u);
-    assert(nusantara_arm64_secondary_get_state(&secondary_boot) ==
+    assert(transport.calls == 2u);
+    assert(nusantara_arm64_secondary_get_state(&secondary_boots[0]) ==
         NUSANTARA_ARM64_SECONDARY_ONLINE);
-    puts("Phase 208: FDT-to-secondary CPU boot coordinator: PASS");
+    assert(nusantara_arm64_secondary_get_state(&secondary_boots[1]) ==
+        NUSANTARA_ARM64_SECONDARY_ONLINE);
+    assert(nusantara_arm64_percpu_current() == &secondary_percps[1]);
+    puts("Phase 208: FDT-to-secondary CPU boot coordinator (2 CPUs): PASS");
     return 0;
 }
