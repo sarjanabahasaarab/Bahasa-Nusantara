@@ -33,8 +33,12 @@ nusantara_arm64_smp_ipi_status_t nusantara_arm64_smp_ipi_send_online(
   * advance its sequence or claim a later request can safely reuse this slot.
   */
  if(__atomic_load_n(&mailbox->request_seq,__ATOMIC_ACQUIRE)!=
-    __atomic_load_n(&mailbox->ack_seq,__ATOMIC_ACQUIRE))
+    __atomic_load_n(&mailbox->ack_seq,__ATOMIC_ACQUIRE)) {
+  /* We acquired the gate lock, but the outstanding request predates us.
+   * Release only our lock; do not alter the pending request or its sequence. */
+  __atomic_store_n(&mailbox->send_lock,0u,__ATOMIC_RELEASE);
   return NUSANTARA_ARM64_SMP_IPI_MAILBOX_BUSY;
+ }
  result=NUSANTARA_ARM64_SMP_IPI_SEND_FAILED;
  if(nusantara_arm64_ipi_send_tracked(mailbox,message,sgi,transport,publish,
       publish_context,&sequence)!=NUSANTARA_ARM64_IPI_OK)
