@@ -1,6 +1,6 @@
 /* SPDX-License-Identifier: Apache-2.0 */
 #include "gicv3-secondary.h"
-#include <string.h>
+#include "freestanding/string.h"
 
 nusantara_gicv3_status_t nusantara_gicv3_secondary_cpu_init(
  const nusantara_gicv3_t *primary,
