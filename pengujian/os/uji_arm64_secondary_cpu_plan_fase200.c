@@ -19,5 +19,21 @@ int main(void) {
  assert(nusantara_arm64_secondary_cpu_plan_build(cpus,5u,0u,(nusantara_arm64_psci_conduit_t)0,out,2u,&count)==NUSANTARA_ARM64_CPU_PLAN_INVALID_CONDUIT && count==0u);
  assert(nusantara_arm64_secondary_cpu_plan_build(cpus,0u,0u,NUSANTARA_ARM64_PSCI_CONDUIT_HVC,out,2u,&count)==NUSANTARA_ARM64_CPU_PLAN_INVALID_ARGUMENT && count==0u);
  assert(nusantara_arm64_secondary_cpu_plan_build(cpus,5u,0u,NUSANTARA_ARM64_PSCI_CONDUIT_HVC,0,0u,&count)==NUSANTARA_ARM64_CPU_PLAN_OK && count==2u);
+
+ {
+  nusantara_arm64_fdt_cpu_t duplicate[2] = {
+   { .mpidr=0u, .enabled=1u, .psci=0u },
+   { .mpidr=0u, .enabled=1u, .psci=1u }
+  };
+  assert(nusantara_arm64_secondary_cpu_plan_build(duplicate,2u,0u,
+   NUSANTARA_ARM64_PSCI_CONDUIT_HVC,out,2u,&count)==
+   NUSANTARA_ARM64_CPU_PLAN_INVALID_TOPOLOGY);
+  assert(count==0u);
+  duplicate[1].mpidr=1u; duplicate[1].enabled=2u;
+  assert(nusantara_arm64_secondary_cpu_plan_build(duplicate,2u,0u,
+   NUSANTARA_ARM64_PSCI_CONDUIT_HVC,out,2u,&count)==
+   NUSANTARA_ARM64_CPU_PLAN_INVALID_TOPOLOGY);
+  assert(count==0u);
+ }
  puts("Phase 200: bounded secondary CPU plan: PASS"); return 0;
 }
