@@ -1,0 +1,27 @@
+name: NUSANTARA OS ISO branding packaging
+on:
+  pull_request:
+    paths:
+      - 'scripts/make-iso'
+      - 'assets/branding/**'
+      - 'pengujian/os/uji_make_iso_branding_fase214.sh'
+      - '.github/workflows/iso-branding-phase214.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'scripts/make-iso'
+      - 'assets/branding/**'
+      - 'pengujian/os/uji_make_iso_branding_fase214.sh'
+      - '.github/workflows/iso-branding-phase214.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  iso-branding:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Validate shell syntax
+        run: bash -n scripts/make-iso pengujian/os/uji_make_iso_branding_fase214.sh
+      - name: Validate ISO staging includes official branding
+        run: bash pengujian/os/uji_make_iso_branding_fase214.sh

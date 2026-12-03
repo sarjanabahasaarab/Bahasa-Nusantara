@@ -1,40 +1,79 @@
 #!/usr/bin/env bash
-set -e
+set -euo pipefail
 
 KERNEL_ELF="${1:-bin/nusantara-kernel.elf}"
 ISO_OUT="${2:-bin/nusantara-kernel.iso}"
+REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+BRANDING_DIR="$REPO_ROOT/assets/branding"
 
 if [ ! -f "$KERNEL_ELF" ]; then
     echo "Biner kernel belum ada. Membangun terlebih dahulu..."
-    ./scripts/build-kernel "$KERNEL_ELF"
+    "$REPO_ROOT/scripts/build-kernel" "$KERNEL_ELF"
 fi
 
 if ! command -v grub-mkrescue >/dev/null 2>&1; then
-    echo "[PERINGATAN] grub-mkrescue tidak ditemukan. Tidak dapat membuat berkas ISO bootable fisik."
-    echo "Pasang paket grub-pc-bin dan xorriso terlebih dahulu."
+    echo "[GAGAL] grub-mkrescue tidak ditemukan. Pasang grub-pc-bin/grub-common dan xorriso."
     exit 1
 fi
 
-ISODIR=$(mktemp -d)
-mkdir -p "$ISODIR/boot/grub"
-cp "$KERNEL_ELF" "$ISODIR/boot/kernel.elf"
+if [ ! -f "$BRANDING_DIR/nusantara-os-icon.jpg" ] ||
+   [ ! -f "$BRANDING_DIR/nusantara-os-logo.svg" ] ||
+   [ ! -f "$BRANDING_DIR/nusantara-os-boot.svg" ]; then
+    echo "[GAGAL] Aset identitas visual NUSANTARA OS tidak lengkap di $BRANDING_DIR."
+    exit 1
+fi
 
-cat << 'EOF' > "$ISODIR/boot/grub/grub.cfg"
-set timeout=0
+# GRUB gfxterm membutuhkan font. Cari lokasi umum dan izinkan override distro.
+GRUB_FONT="${GRUB_FONT:-}"
+if [ -z "$GRUB_FONT" ]; then
+    for candidate in /usr/share/grub/unicode.pf2 /usr/share/grub2/unicode.pf2 /boot/grub/fonts/unicode.pf2; do
+        if [ -f "$candidate" ]; then
+            GRUB_FONT="$candidate"
+            break
+        fi
+    done
+fi
+if [ -z "$GRUB_FONT" ] || [ ! -f "$GRUB_FONT" ]; then
+    echo "[GAGAL] Font GRUB unicode.pf2 tidak ditemukan. Pasang grub-common atau set GRUB_FONT."
+    exit 1
+fi
+
+ISODIR="$(mktemp -d)"
+cleanup() { rm -rf "$ISODIR"; }
+trap cleanup EXIT
+
+mkdir -p "$ISODIR/boot/grub/fonts" "$ISODIR/boot/branding" "$(dirname "$ISO_OUT")"
+cp "$KERNEL_ELF" "$ISODIR/boot/kernel.elf"
+cp "$GRUB_FONT" "$ISODIR/boot/grub/fonts/unicode.pf2"
+cp "$BRANDING_DIR/nusantara-os-icon.jpg" "$ISODIR/boot/branding/nusantara-os-icon.jpg"
+cp "$BRANDING_DIR/nusantara-os-logo.svg" "$ISODIR/boot/branding/nusantara-os-logo.svg"
+cp "$BRANDING_DIR/nusantara-os-boot.svg" "$ISODIR/boot/branding/nusantara-os-boot.svg"
+
+cat > "$ISODIR/boot/grub/grub.cfg" <<'EOF'
+set timeout=3
 set default=0
 
 serial --unit=0 --speed=115200
-terminal_input serial console
-terminal_output serial console
+terminal_input console serial
 
-menuentry "NUSANTARA OS (x86_64 Bootable Kernel)" {
+# Tampilkan identitas resmi pada layar GRUB; pertahankan serial/konsol sebagai fallback.
+insmod all_video
+insmod gfxterm
+insmod jpeg
+set gfxmode=auto
+if loadfont /boot/grub/fonts/unicode.pf2; then
+    terminal_output gfxterm serial
+    background_image --mode=center /boot/branding/nusantara-os-icon.jpg
+else
+    terminal_output console serial
+fi
+
+menuentry "NUSANTARA OS (x86_64 Multiboot2 Kernel)" {
     multiboot2 /boot/kernel.elf
     boot
 }
 EOF
 
-mkdir -p "$(dirname "$ISO_OUT")"
 grub-mkrescue -o "$ISO_OUT" "$ISODIR"
-rm -rf "$ISODIR"
-
-echo "[✓ SUKSES] Image ISO Bootable berhasil dibuat: $ISO_OUT"
+echo "[SUKSES] ISO NUSANTARA OS dibuat: $ISO_OUT"
+echo "[SUKSES] Ikon, logo, splash, dan font GRUB disertakan di /boot/branding dan /boot/grub/fonts."
