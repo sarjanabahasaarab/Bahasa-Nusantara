@@ -1,0 +1,31 @@
+name: ARM64 syscall service one-shot lifecycle
+on:
+  pull_request:
+    paths:
+      - 'src/runtime/os/arch/arm64/user-syscall.c'
+      - 'src/runtime/os/arch/arm64/user-syscall.h'
+      - 'src/runtime/os/arch/arm64/exception.c'
+      - 'src/runtime/os/arch/arm64/exception.h'
+      - 'pengujian/os/uji_arm64_user_syscall_service_one_shot.c'
+      - '.github/workflows/arm64-syscall-service-one-shot.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  syscall-service-one-shot:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compile strict C11 regression
+        run: >-
+          cc -std=c11 -O2 -Wall -Wextra -Werror -pedantic
+          -ffunction-sections -fdata-sections
+          -Isrc/runtime/os/arch/arm64
+          src/runtime/os/arch/arm64/exception.c
+          src/runtime/os/arch/arm64/user-syscall.c
+          pengujian/os/uji_arm64_user_syscall_service_one_shot.c
+          -Wl,--gc-sections
+          -o /tmp/nusantara-arm64-syscall-service-one-shot
+      - name: Run syscall service lifecycle regression
+        run: /tmp/nusantara-arm64-syscall-service-one-shot
