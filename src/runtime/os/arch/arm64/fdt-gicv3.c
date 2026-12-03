@@ -174,13 +174,8 @@ nusantara_arm64_fdt_gicv3_result_t nusantara_arm64_fdt_probe_gicv3(
                 node->have_status=1u;
                 if(!((len==5u && memcmp(value,"okay",5u)==0) ||
                      (len==3u && memcmp(value,"ok",3u)==0))) node->disabled=1u;
-            } else if(prop_name(strings,tl,nameoff,"#address-cells")) {
-                if(len!=4u) return NUSANTARA_ARM64_FDT_GICV3_INVALID;
-                node->ac=rd32(value);
-            } else if(prop_name(strings,tl,nameoff,"#size-cells")) {
-                if(len!=4u) return NUSANTARA_ARM64_FDT_GICV3_INVALID;
-                node->sc=rd32(value);
-            }
+            } /* #address-cells and #size-cells on this node describe
+               * its children. The node's own reg uses inherited parent cells. */
             pos+=padded;
         } else if(token==TOK_NOP) {
             continue;
