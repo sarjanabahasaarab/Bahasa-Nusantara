@@ -8,7 +8,11 @@ const output=resolve(process.argv[2]??'/tmp/nusantara-arm64/Image');
 const work='/tmp/nusantara-arm64-build';
 const sources=[
  'src/runtime/os/arch/arm64/image.S',
+ 'src/runtime/os/arch/arm64/secondary-entry.S',
  'src/runtime/os/arch/arm64/boot-main.c',
+ 'src/runtime/os/arch/arm64/secondary-boot.c',
+ 'src/runtime/os/arch/arm64/percpu.c',
+ 'src/runtime/os/arch/arm64/psci.c',
  'src/runtime/os/arch/arm64/fdt-header.c',
  'src/runtime/os/arch/arm64/fdt-memory.c',
  'src/runtime/os/arch/arm64/fdt-framebuffer.c',
@@ -43,6 +47,14 @@ for(let i=0;i<sources.length;i++){
 const elf=resolve(work,'nusantara-arm64.elf');
 run('ld.lld',['-m','aarch64elf','-nostdlib','--no-undefined',
  '-T',resolve(root,'src/runtime/os/arch/arm64/image.ld'),'-o',elf,...objects]);
+const symbols=spawnSync('llvm-nm',['-g',elf],{cwd:root,encoding:'utf8'});
+if(symbols.error)throw symbols.error;
+if(symbols.status!==0)throw new Error('Gagal memeriksa simbol kernel ARM64');
+for(const symbol of ['_start','nusantara_arm64_secondary_entry','nusantara_arm64_secondary_bootstrap','nusantara_arm64_psci_cpu_on']) {
+ if(!symbols.stdout.split(/\r?\n/).some(line=>line.trim().endsWith(' '+symbol)))
+  throw new Error('Simbol wajib tidak tertaut ke Image: '+symbol);
+}
+console.log('Simbol boot utama, secondary trampoline, bootstrap, dan PSCI tertaut.');
 run('llvm-objcopy',['-O','binary',elf,output]);
 run('llvm-readelf',['-h',elf]);
 console.log(`ARM64 Image dengan framebuffer FDT → PMM boot integration: ${output}`);
