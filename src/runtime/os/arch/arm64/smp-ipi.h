@@ -12,13 +12,16 @@ typedef enum nusantara_arm64_smp_ipi_status {
  NUSANTARA_ARM64_SMP_IPI_GIC_NOT_READY,
  NUSANTARA_ARM64_SMP_IPI_MAILBOX_MISMATCH,
  NUSANTARA_ARM64_SMP_IPI_SEND_FAILED,
- NUSANTARA_ARM64_SMP_IPI_ACK_TIMEOUT
+ NUSANTARA_ARM64_SMP_IPI_ACK_TIMEOUT,
+ NUSANTARA_ARM64_SMP_IPI_MAILBOX_BUSY
 } nusantara_arm64_smp_ipi_status_t;
 /*
  * End-to-end software gate for one already-ONLINE target PE.
  * The transport issues a unicast SGI; publish performs platform cache
  * maintenance/barriers. ACKNOWLEDGED means the target IPI handler completed
  * its message callback, not merely that PSCI or the SGI write succeeded.
+ * One outstanding request per mailbox is allowed. Failed or timed-out sends
+ * leave the mailbox locked until platform recovery/reinitialization.
  */
 nusantara_arm64_smp_ipi_status_t nusantara_arm64_smp_ipi_send_online(
  const nusantara_arm64_secondary_boot_t *target_boot,
