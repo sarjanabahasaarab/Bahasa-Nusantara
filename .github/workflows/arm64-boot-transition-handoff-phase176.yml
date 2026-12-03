@@ -1,0 +1,22 @@
+name: ARM64 boot transition handoff — Phase 176
+on:
+  pull_request:
+    paths:
+      - 'src/runtime/os/arch/arm64/boot-transition-handoff.*'
+      - 'src/runtime/os/arch/arm64/mmu-transition-preflight.*'
+      - 'src/runtime/os/arch/arm64/mmu-activation-preflight.*'
+      - 'src/runtime/os/arch/arm64/exception-mapping-preflight.*'
+      - 'src/runtime/os/arch/arm64/boot-identity-map.*'
+      - 'src/runtime/os/arch/arm64/mmu.*'
+      - 'pengujian/os/uji_arm64_boot_transition_handoff_fase176.c'
+      - '.github/workflows/arm64-boot-transition-handoff-phase176.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  boot-transition-handoff:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compile and test handoff record
+        run: cc -std=c11 -O2 -Wall -Wextra -Werror -pedantic -Isrc/runtime/os/arch/arm64 src/runtime/os/arch/arm64/mmu.c src/runtime/os/arch/arm64/boot-identity-map.c src/runtime/os/arch/arm64/mmu-activation-preflight.c src/runtime/os/arch/arm64/exception-mapping-preflight.c src/runtime/os/arch/arm64/mmu-transition-preflight.c src/runtime/os/arch/arm64/boot-transition-handoff.c pengujian/os/uji_arm64_boot_transition_handoff_fase176.c -o /tmp/nusantara-arm64-boot-handoff-phase176 && /tmp/nusantara-arm64-boot-handoff-phase176
