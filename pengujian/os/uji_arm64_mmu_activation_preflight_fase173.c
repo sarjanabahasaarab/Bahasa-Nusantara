@@ -11,7 +11,7 @@ static int alloc(void *ctx,nusantara_arm64_page_table_t *t)
  size_t i;(void)ctx;
  if(t->physical_address){for(i=0;i<used;i++)if(phys[i]==t->physical_address){t->entries=pages[i];return 1;}return 0;}
  if(used==16)return 0;
- phys[used]=UINT64_C(0x800000)+(uint64_t)used*PAGE;t->physical_address=phys[used];t->entries=pages[used];memset(t->entries,0,sizeof pages[0]);used++;return 1;
+ phys[used]=UINT64_C(0x801000)+(uint64_t)used*PAGE;t->physical_address=phys[used];t->entries=pages[used];memset(t->entries,0,sizeof pages[0]);used++;return 1;
 }
 int main(void)
 {
