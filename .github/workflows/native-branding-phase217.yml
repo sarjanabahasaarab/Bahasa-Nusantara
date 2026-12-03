@@ -1,0 +1,30 @@
+name: NUSANTARA Native Branding — Phase 217
+on:
+  pull_request:
+    paths:
+      - 'native/android/**'
+      - 'native/ios/**'
+      - 'src/mobile/distribution/assets/SplashManager.ts'
+      - 'pengujian/mobile/uji_native_branding_fase217.mjs'
+      - '.github/workflows/native-branding-phase217.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'native/android/**'
+      - 'native/ios/**'
+      - 'src/mobile/distribution/assets/SplashManager.ts'
+      - 'pengujian/mobile/uji_native_branding_fase217.mjs'
+      - '.github/workflows/native-branding-phase217.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  native-branding-contract:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Uji aset dan konfigurasi native
+        run: node pengujian/mobile/uji_native_branding_fase217.mjs
