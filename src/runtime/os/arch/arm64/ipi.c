@@ -13,6 +13,7 @@ nusantara_arm64_ipi_status_t nusantara_arm64_ipi_mailbox_init(nusantara_arm64_ip
  m->magic=NUSANTARA_ARM64_IPI_MAILBOX_MAGIC; m->logical_id=id; m->target_mpidr=mpidr;
  __atomic_store_n(&m->pending,0u,__ATOMIC_RELAXED); __atomic_store_n(&m->request_seq,0u,__ATOMIC_RELAXED);
  __atomic_store_n(&m->ack_seq,0u,__ATOMIC_RELAXED);
+ __atomic_store_n(&m->send_lock,0u,__ATOMIC_RELAXED);
  for(size_t i=0;i<sizeof(m->reserved);++i)m->reserved[i]=0u;
  __atomic_store_n(&m->ready,1u,__ATOMIC_RELEASE); return NUSANTARA_ARM64_IPI_OK;
 }
