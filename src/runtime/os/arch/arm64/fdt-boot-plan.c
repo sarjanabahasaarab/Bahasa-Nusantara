@@ -36,6 +36,8 @@ nusantara_arm64_fdt_build_secondary_boot_plan(
     cpu_status = nusantara_arm64_secondary_cpu_plan_from_fdt(
         fdt, fdt_bytes, boot_mpidr, cpu_scratch, cpu_capacity,
         candidate_scratch, candidate_capacity, &cpu_count, &conduit);
+    if (cpu_status == NUSANTARA_ARM64_SECONDARY_DISCOVERY_INVALID_FDT)
+        return NUSANTARA_ARM64_FDT_BOOT_PLAN_INVALID_FDT;
     if (cpu_status == NUSANTARA_ARM64_SECONDARY_DISCOVERY_PSCI_NOT_FOUND ||
         cpu_status == NUSANTARA_ARM64_SECONDARY_DISCOVERY_PSCI_UNSUPPORTED)
         return NUSANTARA_ARM64_FDT_BOOT_PLAN_PSCI_UNAVAILABLE;
