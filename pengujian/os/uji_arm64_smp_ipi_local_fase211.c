@@ -6,25 +6,39 @@
 #include "smp-ipi-local.h"
 #include "percpu.h"
 
-static uint32_t regs[4];
-static size_t barriers;
+typedef struct register_probe {
+    uintptr_t address[8];
+    uint32_t value[8];
+    size_t count;
+    size_t barriers;
+} register_probe_t;
+
+static size_t locate(register_probe_t *probe, uintptr_t address)
+{
+    for (size_t i = 0u; i < probe->count; ++i)
+        if (probe->address[i] == address)
+            return i;
+    assert(probe->count < 8u);
+    probe->address[probe->count] = address;
+    probe->value[probe->count] = 0u;
+    return probe->count++;
+}
 
 static uint32_t read32(void *context, uintptr_t address)
 {
-    (void)context;
-    return regs[(address >> 2u) & 3u];
+    register_probe_t *probe = context;
+    return probe->value[locate(probe, address)];
 }
 
 static void write32(void *context, uintptr_t address, uint32_t value)
 {
-    (void)context;
-    regs[(address >> 2u) & 3u] = value;
+    register_probe_t *probe = context;
+    probe->value[locate(probe, address)] = value;
 }
 
 static void barrier(void *context)
 {
-    (void)context;
-    ++barriers;
+    ++((register_probe_t *)context)->barriers;
 }
 
 static int ipi_handler(void *context, uint32_t intid)
@@ -38,16 +52,17 @@ int main(void)
 {
     static _Alignas(64) nusantara_arm64_percpu_t cpu;
     static _Alignas(64) nusantara_arm64_ipi_mailbox_t mailbox;
+    register_probe_t probe = {0};
     nusantara_arm64_irq_runtime_t runtime;
     nusantara_gicv3_t gic;
     nusantara_gicv3_mmio_t mmio = {
-        0, read32, write32, 0, 0, barrier
+        &probe, read32, write32, 0, 0, barrier
     };
+    const uintptr_t redist = 0x100000u;
     uint32_t seen = 0u;
 
     memset(&runtime, 0, sizeof(runtime));
     memset(&gic, 0, sizeof(gic));
-    memset(regs, 0, sizeof(regs));
     assert(nusantara_arm64_percpu_prepare(&cpu, 2u) ==
         NUSANTARA_ARM64_PERCPU_OK);
     assert(nusantara_arm64_percpu_bind(&cpu, &runtime, &runtime,
@@ -64,13 +79,19 @@ int main(void)
     gic.distributor_ready = 1u;
     gic.redistributor_ready = 1u;
     gic.cpu_interface_ready = 1u;
-    gic.redistributor_base = 0x1000u;
+    gic.redistributor_base = redist;
 
     assert(nusantara_arm64_smp_ipi_local_enable(&runtime, &gic, &mailbox,
         2u, 3u, &seen, ipi_handler) == NUSANTARA_ARM64_SMP_IPI_LOCAL_OK);
     assert(runtime.ipi_handler == ipi_handler);
     assert(runtime.ipi_context == &seen);
-    assert(barriers == 2u);
+    assert(runtime.ipi_handler(runtime.ipi_context, 3u) == 1);
+    assert(seen == 4u);
+    assert(read32(&probe, redist + NUSANTARA_GICR_IGROUPR0) == (1u << 3u));
+    assert(read32(&probe, redist + NUSANTARA_GICR_IPRIORITYR) ==
+        ((uint32_t)NUSANTARA_GICV3_PRIORITY_DEFAULT << 24u));
+    assert(read32(&probe, redist + NUSANTARA_GICR_ISENABLER0) == (1u << 3u));
+    assert(probe.barriers == 2u);
 
     assert(nusantara_arm64_smp_ipi_local_enable(&runtime, &gic, &mailbox,
         1u, 3u, &seen, ipi_handler) ==
