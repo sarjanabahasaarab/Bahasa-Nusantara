@@ -1,0 +1,25 @@
+name: ARM64 page-table identity manifest — Phase 171
+on:
+  pull_request:
+    paths:
+      - 'src/runtime/os/arch/arm64/boot-identity-map.*'
+      - 'src/runtime/os/arch/arm64/boot-page-table-identity.*'
+      - 'pengujian/os/uji_arm64_boot_page_table_identity_fase171.c'
+      - '.github/workflows/arm64-boot-page-table-identity-phase171.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  page-table-identity:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compile and test page-table identity manifest
+        run: |
+          cc -std=c11 -O2 -Wall -Wextra -Werror -pedantic \
+            -Isrc/runtime/os/arch/arm64 \
+            src/runtime/os/arch/arm64/boot-identity-map.c \
+            src/runtime/os/arch/arm64/boot-page-table-identity.c \
+            pengujian/os/uji_arm64_boot_page_table_identity_fase171.c \
+            -o /tmp/nusantara-boot-page-table-identity-phase171
+          /tmp/nusantara-boot-page-table-identity-phase171
