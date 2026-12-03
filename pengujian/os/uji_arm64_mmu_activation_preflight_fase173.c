@@ -44,7 +44,12 @@ int main(void)
  }
  assert(nusantara_arm64_mmu_activation_preflight(&mmu,&plan,0x800000,required)==NUSANTARA_ARM64_MMU_ACTIVATION_READY);
  assert(nusantara_arm64_mmu_activation_preflight(&mmu,&plan,0x900000,required)==NUSANTARA_ARM64_MMU_ACTIVATION_ROOT_NOT_MAPPED);
- assert(nusantara_arm64_mmu_activation_preflight(&mmu,&plan,0x800000,required&~NUSANTARA_ARM64_BOOT_IDENTITY_ROLE_BIT(NUSANTARA_ARM64_BOOT_IDENTITY_UART))==NUSANTARA_ARM64_MMU_ACTIVATION_READY);
+ {
+  uint32_t saved_mask=plan.present_mask;
+  plan.present_mask &= ~NUSANTARA_ARM64_BOOT_IDENTITY_ROLE_BIT(NUSANTARA_ARM64_BOOT_IDENTITY_UART);
+  assert(nusantara_arm64_mmu_activation_preflight(&mmu,&plan,0x800000,required)==NUSANTARA_ARM64_MMU_ACTIVATION_MISSING_ROLE);
+  plan.present_mask=saved_mask;
+ }
  plan.ranges[0].attribute_index=1;
  assert(nusantara_arm64_mmu_activation_preflight(&mmu,&plan,0x800000,required)==NUSANTARA_ARM64_MMU_ACTIVATION_MAPPING_MISMATCH);
  return 0;
