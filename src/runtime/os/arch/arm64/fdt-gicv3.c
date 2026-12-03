@@ -30,6 +30,11 @@ static int prop_name(const uint8_t *s,uint32_t n,uint32_t off,const char *want) 
     if(off>=n || memchr(s+off,0,n-off)==0) return 0;
     return strcmp((const char *)(s+off),want)==0;
 }
+static size_t bounded_string_length(const char *s) {
+    size_t length = 0u;
+    while (s[length] != '\0') ++length;
+    return length;
+}
 static int has_string(const uint8_t *p,uint32_t n,const char *want) {
     uint32_t off=0u;
     while(off<n) {
@@ -37,7 +42,7 @@ static int has_string(const uint8_t *p,uint32_t n,const char *want) {
         uint32_t len;
         if(z==0) return -1;
         len=(uint32_t)(z-(p+off))+1u;
-        if(strlen(want)+1u==len && memcmp(p+off,want,len)==0) return 1;
+        if(bounded_string_length(want)+1u==len && memcmp(p+off,want,len)==0) return 1;
         off+=len;
     }
     return 0;

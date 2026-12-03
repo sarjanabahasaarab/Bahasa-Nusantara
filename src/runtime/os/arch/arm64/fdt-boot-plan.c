@@ -27,7 +27,7 @@ nusantara_arm64_fdt_build_secondary_boot_plan(
 
     if (fdt == 0 || fdt_bytes == 0u || cpu_scratch == 0 ||
         cpu_capacity == 0u || candidate_scratch == 0 || candidate_capacity == 0u ||
-        (candidate_capacity != 0u && secondary_cpus == 0) ||
+        (secondary_cpu_capacity != 0u && secondary_cpus == 0) ||
         redistributor_scratch == 0 || redistributor_scratch_capacity == 0u ||
         (redistributor_capacity != 0u && redistributor_regions == 0) ||
         plan == 0)
@@ -36,6 +36,8 @@ nusantara_arm64_fdt_build_secondary_boot_plan(
     cpu_status = nusantara_arm64_secondary_cpu_plan_from_fdt(
         fdt, fdt_bytes, boot_mpidr, cpu_scratch, cpu_capacity,
         candidate_scratch, candidate_capacity, &cpu_count, &conduit);
+    if (cpu_status == NUSANTARA_ARM64_SECONDARY_DISCOVERY_INVALID_FDT)
+        return NUSANTARA_ARM64_FDT_BOOT_PLAN_INVALID_FDT;
     if (cpu_status == NUSANTARA_ARM64_SECONDARY_DISCOVERY_PSCI_NOT_FOUND ||
         cpu_status == NUSANTARA_ARM64_SECONDARY_DISCOVERY_PSCI_UNSUPPORTED)
         return NUSANTARA_ARM64_FDT_BOOT_PLAN_PSCI_UNAVAILABLE;

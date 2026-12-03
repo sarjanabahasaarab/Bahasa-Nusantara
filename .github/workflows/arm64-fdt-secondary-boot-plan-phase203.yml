@@ -1,4 +1,5 @@
 name: ARM64 FDT secondary boot plan — Phase 203
+# Strict C11 regression gate for the complete FDT-to-secondary-CPU planning path.
 on:
   pull_request:
     paths:
