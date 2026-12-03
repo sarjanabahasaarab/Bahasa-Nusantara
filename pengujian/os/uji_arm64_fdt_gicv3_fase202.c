@@ -21,6 +21,8 @@ static void make(int compatible,int disabled,int named,int badreg,int invalidbas
  prop32(0u,2u);prop32(1u,2u);
  token(1u);memcpy(blob+p,"intc",5u);p+=5u;while(p&3u)blob[p++]=0u;
  if(compatible){const uint8_t c[]="arm,gic-v3";prop(2u,c,sizeof(c));}
+ /* Child cell widths must not reinterpret this node's own reg property. */
+ prop32(0u,1u);prop32(1u,1u);
  pair(regs,invalidbase?0x08000001u:0x08000000u,0x10000u);pair(regs+16u,0x080a0000u,0x20000u);prop(3u,regs,badreg?31u:32u);
  if(named){memcpy(regnames,"GICD\0GICR\0",10u);prop(4u,regnames,10u);}
  if(disabled){const uint8_t s[]="disabled";prop(5u,s,sizeof(s));}
