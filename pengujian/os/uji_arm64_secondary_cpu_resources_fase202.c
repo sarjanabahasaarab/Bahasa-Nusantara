@@ -11,9 +11,8 @@ static void init_resources(nusantara_arm64_secondary_cpu_resources_t r[2])
 {
     r[0] = (nusantara_arm64_secondary_cpu_resources_t) {
         .logical_id = 1u, .boot = &boots[0], .percpu = &percpu[0],
-        .boot_stack_base = UINTPTR_C(0x100000),
-        .boot_stack_size = 0x1000u,
-        .exception_stack_base = UINTPTR_C(0x110000),
+        .boot_stack_base = (uintptr_t)0x100000u, .boot_stack_size = 0x1000u,
+        .exception_stack_base = (uintptr_t)0x110000u,
         .exception_stack_size = 0x1000u,
         .exception_router = (void *)(uintptr_t)1u,
         .irq_scheduler = (void *)(uintptr_t)2u,
@@ -21,9 +20,8 @@ static void init_resources(nusantara_arm64_secondary_cpu_resources_t r[2])
     };
     r[1] = (nusantara_arm64_secondary_cpu_resources_t) {
         .logical_id = 2u, .boot = &boots[1], .percpu = &percpu[1],
-        .boot_stack_base = UINTPTR_C(0x120000),
-        .boot_stack_size = 0x1000u,
-        .exception_stack_base = UINTPTR_C(0x130000),
+        .boot_stack_base = (uintptr_t)0x120000u, .boot_stack_size = 0x1000u,
+        .exception_stack_base = (uintptr_t)0x130000u,
         .exception_stack_size = 0x1000u,
         .exception_router = (void *)(uintptr_t)4u,
         .irq_scheduler = (void *)(uintptr_t)5u,
