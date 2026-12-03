@@ -4,6 +4,19 @@
 #include <string.h>
 #include "secondary-cpu-boot.h"
 
+static int64_t unused_psci_transport(
+    void *context, nusantara_arm64_psci_conduit_t conduit,
+    uint32_t function_id, uint64_t arg0, uint64_t arg1, uint64_t arg2)
+{
+    (void)context;
+    (void)conduit;
+    (void)function_id;
+    (void)arg0;
+    (void)arg1;
+    (void)arg2;
+    return -1;
+}
+
 int main(void)
 {
     uint8_t invalid_fdt[40] = {0};
@@ -25,7 +38,7 @@ int main(void)
 
     assert(nusantara_arm64_secondary_cpu_boot_from_fdt(
         invalid_fdt, sizeof(invalid_fdt), 0u, &storage,
-        (nusantara_arm64_psci_transport_fn)(uintptr_t)1u,
+        unused_psci_transport,
         0, 8u, &result) ==
         NUSANTARA_ARM64_SECONDARY_CPU_BOOT_DISCOVERY_FAILED);
     assert(result.discovery_status ==
