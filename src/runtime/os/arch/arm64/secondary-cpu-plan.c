@@ -22,7 +22,12 @@ nusantara_arm64_secondary_cpu_plan_status_t nusantara_arm64_secondary_cpu_plan_b
    ++eligible;
  }
  if (!boot_found) return NUSANTARA_ARM64_CPU_PLAN_BOOT_CPU_NOT_FOUND;
- if (eligible > output_capacity) return NUSANTARA_ARM64_CPU_PLAN_CAPACITY;
+ if (eligible > output_capacity && output_capacity != 0u)
+  return NUSANTARA_ARM64_CPU_PLAN_CAPACITY;
+ if (output_capacity == 0u) {
+  *output_count = eligible;
+  return NUSANTARA_ARM64_CPU_PLAN_OK;
+ }
  eligible = 0u;
  for (i = 0u; i < cpu_count; ++i)
   if (cpus[i].mpidr != boot_mpidr && cpus[i].enabled != 0u && cpus[i].psci != 0u) {
