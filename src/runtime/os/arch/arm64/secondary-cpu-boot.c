@@ -30,10 +30,10 @@ nusantara_arm64_secondary_cpu_boot_from_fdt(
         storage->candidate_scratch == 0 || storage->candidate_capacity == 0u ||
         storage->redistributor_scratch == 0 ||
         storage->redistributor_scratch_capacity == 0u ||
-        storage->resources == 0 || storage->bindings == 0 ||
-        storage->request_scratch == 0 ||
-        storage->secondary_cpus == 0 ||
-        storage->redistributor_regions == 0)
+        (storage->secondary_cpu_capacity != 0u &&
+         storage->secondary_cpus == 0) ||
+        (storage->redistributor_capacity != 0u &&
+         storage->redistributor_regions == 0))
         return NUSANTARA_ARM64_SECONDARY_CPU_BOOT_INVALID_ARGUMENT;
 
     discovery = nusantara_arm64_fdt_build_secondary_boot_plan(
@@ -48,6 +48,15 @@ nusantara_arm64_secondary_cpu_boot_from_fdt(
     result->discovery_status = discovery;
     if (discovery != NUSANTARA_ARM64_FDT_BOOT_PLAN_OK)
         return NUSANTARA_ARM64_SECONDARY_CPU_BOOT_DISCOVERY_FAILED;
+
+    if (plan.secondary_cpu_count != 0u &&
+        (storage->resources == 0 || storage->bindings == 0 ||
+         storage->request_scratch == 0)) {
+        result->plan = plan;
+        result->launch_status =
+            NUSANTARA_ARM64_SECONDARY_CPU_LAUNCH_INVALID_ARGUMENT;
+        return NUSANTARA_ARM64_SECONDARY_CPU_BOOT_LAUNCH_FAILED;
+    }
 
     launch_status = nusantara_arm64_secondary_cpu_launch(
         &plan, storage->secondary_cpus, storage->resources,
