@@ -47,6 +47,22 @@ void nusantara_arm64_secondary_bootstrap(uint64_t context_id);
 /* Entry passed to PSCI CPU_ON; its first action is to establish the stack. */
 void nusantara_arm64_secondary_entry(uint64_t context_id);
 
+typedef enum nusantara_arm64_secondary_wait_status {
+    NUSANTARA_ARM64_SECONDARY_WAIT_ONLINE = 0,
+    NUSANTARA_ARM64_SECONDARY_WAIT_INVALID_ARGUMENT,
+    NUSANTARA_ARM64_SECONDARY_WAIT_FAILED,
+    NUSANTARA_ARM64_SECONDARY_WAIT_TIMEOUT
+} nusantara_arm64_secondary_wait_status_t;
+
+/*
+ * Bounded acquire-poll for the secondary's ONLINE publication. This only
+ * confirms completion of the per-CPU bootstrap; it does not imply that the
+ * CPU has initialized its GIC interface or entered a scheduler.
+ */
+nusantara_arm64_secondary_wait_status_t
+nusantara_arm64_secondary_wait_online(
+    const nusantara_arm64_secondary_boot_t *boot, uint32_t poll_limit);
+
 typedef enum nusantara_arm64_secondary_start_status {
     NUSANTARA_ARM64_SECONDARY_START_OK = 0,
     NUSANTARA_ARM64_SECONDARY_START_INVALID_ARGUMENT,
