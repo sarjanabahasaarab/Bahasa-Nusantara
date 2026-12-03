@@ -23,16 +23,22 @@ Callback publikasi wajib membersihkan cache descriptor ke point of coherency dan
 
 NUSANTARA_ARM64_SECONDARY_START_OK berarti permintaan PSCI berhasil dikirim melalui transport. Nilai PSCI mentah tetap berada di psci_result. Status ini tidak berarti CPU telah mencapai ONLINE. CPU sekunder baru mempublikasikan ONLINE setelah menjalankan trampoline dan bootstrap per-CPU Phase 178.
 
+## Menunggu status ONLINE (Phase 195)
+
+API `nusantara_arm64_secondary_wait_online()` melakukan polling acquire terbatas terhadap state descriptor. Hasilnya membedakan ONLINE, FAILED, timeout, dan argumen tidak valid. Polling dibatasi agar CPU boot tidak dapat menunggu tanpa batas jika firmware menerima CPU_ON tetapi CPU target tidak mencapai trampoline.
+
+Status WAIT_ONLINE hanya membuktikan bootstrap per-CPU selesai. API ini tidak membuktikan GIC Redistributor/CPU interface siap, IRQ aktif, scheduler berjalan, atau task dieksekusi pada CPU sekunder. Pemanggil tetap harus menginisialisasi tahap-tahap tersebut sebelum mempublikasikan CPU sebagai scheduler-available.
+
 ## Pengujian
 
-Pengujian pengujian/os/uji_arm64_psci_secondary_start_fase181.c memeriksa urutan publikasi sebelum PSCI, pemetaan argumen MPIDR/entry/context ID, preservasi hasil firmware, penolakan descriptor fisik tidak aligned, serta penolakan descriptor yang tidak lagi PREPARED.
+Pengujian Phase 178 juga memeriksa observasi ONLINE, timeout pada descriptor yang tetap PREPARED, penolakan poll limit nol, dan state descriptor rusak. Pengujian pengujian/os/uji_arm64_psci_secondary_start_fase181.c memeriksa urutan publikasi sebelum PSCI, pemetaan argumen MPIDR/entry/context ID, preservasi hasil firmware, penolakan descriptor fisik tidak aligned, serta penolakan descriptor yang tidak lagi PREPARED.
 
 ## Batasan yang belum diselesaikan
 
 - Integrasi pemanggilan ini ke boot-main dan enumerasi topology dari FDT/ACPI.
 - Pemetaan fisik/virtual awal yang konkret untuk platform QEMU virt dan perangkat.
 - Cache maintenance dan coherency yang benar-benar diimplementasikan untuk platform target.
-- Menunggu status ONLINE dengan timeout dan kebijakan PSCI_ALREADY_ON.
+- Kebijakan PSCI_ALREADY_ON dan retry CPU_ON tetap menjadi tanggung jawab platform.
 - Inisialisasi GIC Redistributor per CPU, SGI/IPI handler, dan scheduler SMP.
 - Pembuktian end-to-end QEMU multi-core dan perangkat fisik.
 
