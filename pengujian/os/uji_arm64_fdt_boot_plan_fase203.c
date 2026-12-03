@@ -37,6 +37,13 @@ int main(void)
     assert(redist_output[0].base == UINT64_C(0x1111));
     assert(redist_output[1].base == UINT64_C(0x3333));
 
+    /* A zero-capacity public CPU output may use a NULL output pointer. */
+    assert(nusantara_arm64_fdt_build_secondary_boot_plan(
+        invalid_fdt, sizeof(invalid_fdt), 0u,
+        cpus, 2u, candidate_scratch, 2u, redist_scratch, 2u,
+        0, 0u, redist_output, 2u, &plan) ==
+        NUSANTARA_ARM64_FDT_BOOT_PLAN_INVALID_FDT);
+
     assert(nusantara_arm64_fdt_build_secondary_boot_plan(
         0, sizeof(invalid_fdt), 0u,
         cpus, 2u, candidate_scratch, 2u, redist_scratch, 2u,
