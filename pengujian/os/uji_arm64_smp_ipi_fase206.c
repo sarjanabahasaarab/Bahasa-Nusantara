@@ -48,6 +48,14 @@ int main(void){
  CHECK(nusantara_arm64_smp_ipi_send_online(&boot,&gic,&mailbox,NUSANTARA_ARM64_IPI_RESCHEDULE,1u,&transport,publish,&p,8u,&ack)==NUSANTARA_ARM64_SMP_IPI_ACKNOWLEDGED);
  CHECK(ack==1u&&p.writes==1u);
  CHECK(p.nested_status==NUSANTARA_ARM64_SMP_IPI_MAILBOX_BUSY);
+ /* A stale outstanding request must not strand the gate lock we acquired. */
+ __atomic_store_n(&mailbox.ack_seq,0u,__ATOMIC_RELEASE);
+ CHECK(nusantara_arm64_smp_ipi_send_online(&boot,&gic,&mailbox,
+  NUSANTARA_ARM64_IPI_RESCHEDULE,1u,&transport,publish,&p,2u,&ack)==
+  NUSANTARA_ARM64_SMP_IPI_MAILBOX_BUSY);
+ CHECK(__atomic_load_n(&mailbox.send_lock,__ATOMIC_ACQUIRE)==0u);
+ CHECK(p.writes==1u);
+ __atomic_store_n(&mailbox.ack_seq,1u,__ATOMIC_RELEASE);
  p.attempt_nested=0;p.handle_ok=0;ack=99u;
  CHECK(nusantara_arm64_smp_ipi_send_online(&boot,&gic,&mailbox,NUSANTARA_ARM64_IPI_RESCHEDULE,1u,&transport,publish,&p,2u,&ack)==NUSANTARA_ARM64_SMP_IPI_ACK_TIMEOUT);
  CHECK(ack==0u);
