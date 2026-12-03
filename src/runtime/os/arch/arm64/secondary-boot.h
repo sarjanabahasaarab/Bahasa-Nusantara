@@ -85,6 +85,32 @@ typedef int (*nusantara_arm64_secondary_publish_fn)(
  * used by the secondary trampoline, and that entry_phys is executable.
  * This API deliberately does not guess virtual-to-physical translations.
  */
+typedef enum nusantara_arm64_secondary_start_wait_status {
+    NUSANTARA_ARM64_SECONDARY_START_WAIT_ONLINE = 0,
+    NUSANTARA_ARM64_SECONDARY_START_WAIT_INVALID_ARGUMENT,
+    NUSANTARA_ARM64_SECONDARY_START_WAIT_NOT_PREPARED,
+    NUSANTARA_ARM64_SECONDARY_START_WAIT_PUBLISH_FAILED,
+    NUSANTARA_ARM64_SECONDARY_START_WAIT_TRANSPORT_FAILED,
+    NUSANTARA_ARM64_SECONDARY_START_WAIT_FIRMWARE_REJECTED,
+    NUSANTARA_ARM64_SECONDARY_START_WAIT_BOOTSTRAP_FAILED,
+    NUSANTARA_ARM64_SECONDARY_START_WAIT_TIMEOUT
+} nusantara_arm64_secondary_start_wait_status_t;
+
+/*
+ * Publish descriptor, request PSCI CPU_ON, then wait for the secondary's
+ * acquire-published ONLINE state. Firmware nonzero return codes are rejected
+ * and preserved in psci_result; a bounded wait never implies GIC/scheduler
+ * readiness.
+ */
+nusantara_arm64_secondary_start_wait_status_t
+nusantara_arm64_secondary_start_and_wait_with_transport(
+    nusantara_arm64_secondary_boot_t *boot,
+    uintptr_t descriptor_phys, uintptr_t entry_phys,
+    nusantara_arm64_psci_conduit_t conduit,
+    nusantara_arm64_psci_transport_fn transport, void *transport_context,
+    nusantara_arm64_secondary_publish_fn publish, void *publish_context,
+    int64_t *psci_result, uint32_t poll_limit);
+
 nusantara_arm64_secondary_start_status_t
 nusantara_arm64_secondary_start_with_transport(
     nusantara_arm64_secondary_boot_t *boot,
