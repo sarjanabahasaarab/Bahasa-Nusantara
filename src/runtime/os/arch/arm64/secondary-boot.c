@@ -9,16 +9,26 @@ _Static_assert(offsetof(nusantara_arm64_secondary_boot_t, percpu) == 32u,
 _Static_assert(_Alignof(nusantara_arm64_secondary_boot_t) >= 64u,
                "secondary boot descriptor must be cache-line aligned");
 
-static int boot_valid(const nusantara_arm64_secondary_boot_t *boot)
+static int boot_header_valid(const nusantara_arm64_secondary_boot_t *boot)
 {
     return boot != 0 && (((uintptr_t)boot & 63u) == 0u) &&
            boot->magic == NUSANTARA_ARM64_SECONDARY_BOOT_MAGIC &&
            boot->version == NUSANTARA_ARM64_SECONDARY_BOOT_VERSION &&
-           boot->target_mpidr != UINT64_MAX &&
-           boot->stack_top != 0u && (boot->stack_top & 15u) == 0u &&
+           boot->target_mpidr != UINT64_MAX;
+}
+
+static int boot_payload_valid(const nusantara_arm64_secondary_boot_t *boot)
+{
+    return boot != 0 && boot->stack_top != 0u &&
+           (boot->stack_top & 15u) == 0u &&
            nusantara_arm64_percpu_validate(boot->percpu) &&
            boot->percpu->logical_id == boot->logical_id &&
            (boot->percpu->flags & NUSANTARA_ARM64_PERCPU_READY) != 0u;
+}
+
+static int boot_valid(const nusantara_arm64_secondary_boot_t *boot)
+{
+    return boot_header_valid(boot) && boot_payload_valid(boot);
 }
 
 nusantara_arm64_secondary_state_t nusantara_arm64_secondary_prepare(
@@ -62,8 +72,22 @@ void nusantara_arm64_secondary_bootstrap(uint64_t context_id)
         (nusantara_arm64_secondary_boot_t *)(uintptr_t)context_id;
     uint32_t expected = NUSANTARA_ARM64_SECONDARY_PREPARED;
 
-    if (!boot_valid(boot))
+    /*
+     * The primary publishes PREPARED with release semantics. Once the header
+     * is trusted, report a damaged payload as FAILED instead of leaving the
+     * descriptor PREPARED until the primary's bounded wait expires.
+     */
+    if (!boot_header_valid(boot))
         return;
+    if (__atomic_load_n(&boot->state, __ATOMIC_ACQUIRE) !=
+            NUSANTARA_ARM64_SECONDARY_PREPARED)
+        return;
+    if (!boot_payload_valid(boot)) {
+        (void)__atomic_compare_exchange_n(&boot->state, &expected,
+            NUSANTARA_ARM64_SECONDARY_FAILED, 0,
+            __ATOMIC_ACQ_REL, __ATOMIC_ACQUIRE);
+        return;
+    }
     if (!__atomic_compare_exchange_n(&boot->state, &expected,
             NUSANTARA_ARM64_SECONDARY_ENTERED, 0,
             __ATOMIC_ACQ_REL, __ATOMIC_ACQUIRE))
