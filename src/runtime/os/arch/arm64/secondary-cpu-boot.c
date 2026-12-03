@@ -25,7 +25,6 @@ nusantara_arm64_secondary_cpu_boot_from_fdt(
             NUSANTARA_ARM64_SECONDARY_BATCH_START_INVALID_ARGUMENT;
     }
     if (fdt == 0 || fdt_bytes == 0u || storage == 0 || result == 0 ||
-        transport == 0 || poll_limit == 0u ||
         storage->cpu_scratch == 0 || storage->cpu_capacity == 0u ||
         storage->candidate_scratch == 0 || storage->candidate_capacity == 0u ||
         storage->redistributor_scratch == 0 ||
@@ -50,7 +49,8 @@ nusantara_arm64_secondary_cpu_boot_from_fdt(
         return NUSANTARA_ARM64_SECONDARY_CPU_BOOT_DISCOVERY_FAILED;
 
     if (plan.secondary_cpu_count != 0u &&
-        (storage->resources == 0 || storage->bindings == 0 ||
+        (transport == 0 || poll_limit == 0u ||
+         storage->resources == 0 || storage->bindings == 0 ||
          storage->request_scratch == 0)) {
         result->plan = plan;
         result->launch_status =
