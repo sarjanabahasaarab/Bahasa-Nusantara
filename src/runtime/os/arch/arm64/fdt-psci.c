@@ -40,7 +40,7 @@ static int psci_compatible(const uint8_t *value, uint32_t length) {
         const uint8_t *terminator = (const uint8_t *)
             memchr(value + offset, 0, length - offset);
         uint32_t item_length, i;
-        if (terminator == 0) return -1;
+        if (terminator == 0 || terminator == value + offset) return -1;
         item_length = (uint32_t)(terminator - (value + offset)) + 1u;
         for (i = 0u; i < sizeof(supported) / sizeof(supported[0]); ++i) {
             size_t n = strlen(supported[i]) + 1u;
