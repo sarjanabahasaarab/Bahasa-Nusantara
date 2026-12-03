@@ -14,6 +14,12 @@ nusantara_arm64_secondary_cpu_plan_status_t nusantara_arm64_secondary_cpu_plan_b
      conduit != NUSANTARA_ARM64_PSCI_CONDUIT_SMC)
   return NUSANTARA_ARM64_CPU_PLAN_INVALID_CONDUIT;
  for (i = 0u; i < cpu_count; ++i) {
+  size_t j;
+  if (cpus[i].enabled > 1u || cpus[i].psci > 1u)
+   return NUSANTARA_ARM64_CPU_PLAN_INVALID_TOPOLOGY;
+  for (j = i + 1u; j < cpu_count; ++j)
+   if (cpus[i].mpidr == cpus[j].mpidr)
+    return NUSANTARA_ARM64_CPU_PLAN_INVALID_TOPOLOGY;
   if (cpus[i].mpidr == boot_mpidr) {
    if (boot_found) return NUSANTARA_ARM64_CPU_PLAN_BOOT_CPU_NOT_FOUND;
    boot_found = 1;
