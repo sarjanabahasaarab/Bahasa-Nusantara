@@ -15,6 +15,11 @@ nusantara_arm64_secondary_cpu_boot_from_fdt(
     nusantara_arm64_secondary_cpu_launch_status_t launch_status;
 
     if (result != 0) {
+        result->plan.distributor_base = 0u;
+        result->plan.distributor_length = 0u;
+        result->plan.secondary_cpu_count = 0u;
+        result->plan.redistributor_region_count = 0u;
+        result->plan.psci_conduit = (nusantara_arm64_psci_conduit_t)0;
         result->discovery_status = NUSANTARA_ARM64_FDT_BOOT_PLAN_INVALID_ARGUMENT;
         result->launch_status = NUSANTARA_ARM64_SECONDARY_CPU_LAUNCH_INVALID_ARGUMENT;
         result->launch.prepared_count = 0u;
