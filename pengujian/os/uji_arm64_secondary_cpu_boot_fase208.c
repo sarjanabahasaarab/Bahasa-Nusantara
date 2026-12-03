@@ -10,8 +10,8 @@
 #define FDT_TOTAL_SIZE 1024u
 
 static const char fdt_strings[] =
-    "#address-cells\\0#size-cells\\0device_type\\0reg\\0enable-method\\0"
-    "compatible\\0method\\0reg-names\\0";
+    "#address-cells\0#size-cells\0device_type\0reg\0enable-method\0"
+    "compatible\0method\0reg-names\0";
 static uint8_t fdt_blob[FDT_TOTAL_SIZE];
 static uint32_t fdt_pos;
 
@@ -100,7 +100,7 @@ static void make_valid_fdt(void)
     uint8_t gic_reg[24];
     static const char cpu[] = "cpu";
     static const char psci_method[] = "psci";
-    static const char gic_names[] = "GICD\\0GICR\\0";
+    static const char gic_names[] = "GICD\0GICR\0";
 
     memset(fdt_blob, 0, sizeof(fdt_blob));
     fdt_pos = FDT_STRUCT_OFFSET;
