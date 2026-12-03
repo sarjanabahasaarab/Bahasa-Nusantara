@@ -1000,7 +1000,7 @@ pastikan_sama(aktual, target, "Nilai aktual tidak memenuhi target ekspektasi")`,
               <div className="flex items-center gap-2">
                 <span className="font-extrabold tracking-wider text-white text-base">NUSANTARA OS</span>
                 <span className="text-[10px] uppercase font-bold tracking-widest px-2 py-0.5 rounded bg-indigo-500/20 text-indigo-300 border border-indigo-500/30">
-                  Phase 25 (v0.25.0)
+                  SISTEM OPERASI
                 </span>
               </div>
               <p className="text-xs text-slate-400">Sistem Operasi Mandiri Indonesia</p>
