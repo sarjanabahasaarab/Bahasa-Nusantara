@@ -134,6 +134,48 @@ nusantara_arm64_secondary_start_with_transport(
     return NUSANTARA_ARM64_SECONDARY_START_OK;
 }
 
+nusantara_arm64_secondary_start_wait_status_t
+nusantara_arm64_secondary_start_and_wait_with_transport(
+    nusantara_arm64_secondary_boot_t *boot,
+    uintptr_t descriptor_phys, uintptr_t entry_phys,
+    nusantara_arm64_psci_conduit_t conduit,
+    nusantara_arm64_psci_transport_fn transport, void *transport_context,
+    nusantara_arm64_secondary_publish_fn publish, void *publish_context,
+    int64_t *psci_result, uint32_t poll_limit)
+{
+    nusantara_arm64_secondary_start_status_t start_status;
+    nusantara_arm64_secondary_wait_status_t wait_status;
+
+    if (poll_limit == 0u || psci_result == 0)
+        return NUSANTARA_ARM64_SECONDARY_START_WAIT_INVALID_ARGUMENT;
+
+    start_status = nusantara_arm64_secondary_start_with_transport(
+        boot, descriptor_phys, entry_phys, conduit, transport,
+        transport_context, publish, publish_context, psci_result);
+    if (start_status == NUSANTARA_ARM64_SECONDARY_START_INVALID_ARGUMENT)
+        return NUSANTARA_ARM64_SECONDARY_START_WAIT_INVALID_ARGUMENT;
+    if (start_status == NUSANTARA_ARM64_SECONDARY_START_NOT_PREPARED)
+        return NUSANTARA_ARM64_SECONDARY_START_WAIT_NOT_PREPARED;
+    if (start_status == NUSANTARA_ARM64_SECONDARY_START_PUBLISH_FAILED)
+        return NUSANTARA_ARM64_SECONDARY_START_WAIT_PUBLISH_FAILED;
+    if (start_status == NUSANTARA_ARM64_SECONDARY_START_PSCI_TRANSPORT_FAILED)
+        return NUSANTARA_ARM64_SECONDARY_START_WAIT_TRANSPORT_FAILED;
+
+    /* PSCI error values (including ALREADY_ON) are policy inputs, not success. */
+    if (*psci_result != 0)
+        return NUSANTARA_ARM64_SECONDARY_START_WAIT_FIRMWARE_REJECTED;
+
+    wait_status = nusantara_arm64_secondary_wait_online(boot, poll_limit);
+    if (wait_status == NUSANTARA_ARM64_SECONDARY_WAIT_ONLINE)
+        return NUSANTARA_ARM64_SECONDARY_START_WAIT_ONLINE;
+    if (wait_status == NUSANTARA_ARM64_SECONDARY_WAIT_TIMEOUT)
+        return NUSANTARA_ARM64_SECONDARY_START_WAIT_TIMEOUT;
+    if (wait_status == NUSANTARA_ARM64_SECONDARY_WAIT_INVALID_ARGUMENT)
+        return NUSANTARA_ARM64_SECONDARY_START_WAIT_INVALID_ARGUMENT;
+    return NUSANTARA_ARM64_SECONDARY_START_WAIT_BOOTSTRAP_FAILED;
+}
+
+
 nusantara_arm64_secondary_start_status_t
 nusantara_arm64_secondary_start(
     nusantara_arm64_secondary_boot_t *boot,

@@ -23,15 +23,17 @@ Callback publikasi wajib membersihkan cache descriptor ke point of coherency dan
 
 NUSANTARA_ARM64_SECONDARY_START_OK berarti permintaan PSCI berhasil dikirim melalui transport. Nilai PSCI mentah tetap berada di psci_result. Status ini tidak berarti CPU telah mencapai ONLINE. CPU sekunder baru mempublikasikan ONLINE setelah menjalankan trampoline dan bootstrap per-CPU Phase 178.
 
-## Menunggu status ONLINE (Phase 195)
+## Menunggu status ONLINE (Phase 195) dan orkestrasi bounded (Phase 196)
 
 API `nusantara_arm64_secondary_wait_online()` melakukan polling acquire terbatas terhadap state descriptor. Hasilnya membedakan ONLINE, FAILED, timeout, dan argumen tidak valid. Polling dibatasi agar CPU boot tidak dapat menunggu tanpa batas jika firmware menerima CPU_ON tetapi CPU target tidak mencapai trampoline.
+
+API `nusantara_arm64_secondary_start_and_wait_with_transport()` menyatukan publikasi descriptor, permintaan PSCI CPU_ON, pemeriksaan hasil firmware, dan bounded wait. Nilai PSCI nonzero (termasuk ALREADY_ON) menghasilkan status FIRMWARE_REJECTED dan tidak ditafsirkan sebagai startup baru yang berhasil. Timeout dan kegagalan bootstrap dibedakan dari penolakan firmware.
 
 Status WAIT_ONLINE hanya membuktikan bootstrap per-CPU selesai. API ini tidak membuktikan GIC Redistributor/CPU interface siap, IRQ aktif, scheduler berjalan, atau task dieksekusi pada CPU sekunder. Pemanggil tetap harus menginisialisasi tahap-tahap tersebut sebelum mempublikasikan CPU sebagai scheduler-available.
 
 ## Pengujian
 
-Pengujian Phase 178 juga memeriksa observasi ONLINE, timeout pada descriptor yang tetap PREPARED, penolakan poll limit nol, dan state descriptor rusak. Pengujian pengujian/os/uji_arm64_psci_secondary_start_fase181.c memeriksa urutan publikasi sebelum PSCI, pemetaan argumen MPIDR/entry/context ID, preservasi hasil firmware, penolakan descriptor fisik tidak aligned, serta penolakan descriptor yang tidak lagi PREPARED.
+Pengujian Phase 178 juga memeriksa observasi ONLINE, timeout pada descriptor yang tetap PREPARED, penolakan poll limit nol, dan state descriptor rusak. Pengujian pengujian/os/uji_arm64_psci_secondary_start_fase181.c memeriksa urutan publikasi sebelum PSCI, pemetaan argumen MPIDR/entry/context ID, preservasi hasil firmware, penolakan descriptor fisik tidak aligned, penolakan descriptor yang tidak lagi PREPARED, keberhasilan start-and-wait dengan bootstrap mock, timeout jika CPU tidak bootstrap, dan pembedaan error firmware.
 
 ## Batasan yang belum diselesaikan
 
