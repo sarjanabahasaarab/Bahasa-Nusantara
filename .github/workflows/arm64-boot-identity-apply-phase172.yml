@@ -1,0 +1,27 @@
+name: ARM64 boot identity map apply — Phase 172
+on:
+  pull_request:
+    paths:
+      - 'src/runtime/os/arch/arm64/mmu.*'
+      - 'src/runtime/os/arch/arm64/boot-identity-map.*'
+      - 'src/runtime/os/arch/arm64/boot-identity-apply.*'
+      - 'pengujian/os/uji_arm64_boot_identity_apply_fase172.c'
+      - '.github/workflows/arm64-boot-identity-apply-phase172.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  identity-apply:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compile and test strict C11 identity map application
+        run: |
+          cc -std=c11 -O2 -Wall -Wextra -Werror -pedantic \
+            -Isrc/runtime/os/arch/arm64 \
+            src/runtime/os/arch/arm64/mmu.c \
+            src/runtime/os/arch/arm64/boot-identity-map.c \
+            src/runtime/os/arch/arm64/boot-identity-apply.c \
+            pengujian/os/uji_arm64_boot_identity_apply_fase172.c \
+            -o /tmp/nusantara-boot-identity-apply-phase172
+          /tmp/nusantara-boot-identity-apply-phase172

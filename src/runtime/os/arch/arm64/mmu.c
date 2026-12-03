@@ -108,7 +108,7 @@ int nusantara_arm64_mmu_map_page(nusantara_arm64_mmu_t *mmu,
     return map_page_with_attribute(mmu, virtual_address, physical_address,
                                    access, executable, 0u);
 }
-int nusantara_arm64_mmu_map_framebuffer_page(nusantara_arm64_mmu_t *mmu,
+int nusantara_arm64_mmu_map_device_page(nusantara_arm64_mmu_t *mmu,\n    uint64_t virtual_address, uint64_t physical_address)\n{\n    /* MAIR AttrIdx 1 is Device-nGnRE (0x04). */\n    return map_page_with_attribute(mmu, virtual_address, physical_address,\n                                   NUSANTARA_ARM64_PAGE_KERNEL_RW, 0, 1u);\n}\nint nusantara_arm64_mmu_map_framebuffer_page(nusantara_arm64_mmu_t *mmu,
     uint64_t virtual_address, uint64_t physical_address)
 {
     /* mmu-control.c installs MAIR AttrIdx 2 as Normal Non-cacheable (0x44). */
