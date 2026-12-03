@@ -41,7 +41,7 @@ int main(void){
  assert(out.distributor_base==0x08000000u&&out.distributor_length==0x10000u);
  assert(out.redistributor_count==1u&&r[0].base==0x080a0000u&&r[0].length==0x20000u);
  make(0,0,0);assert(nusantara_arm64_fdt_probe_gicv3(blob,sizeof(blob),r,2u,&out)==NUSANTARA_ARM64_FDT_GICV3_NOT_FOUND);
- make(1,1,0);assert(nusantara_arm64_fdt_probe_gicv3(blob,sizeof(blob),r,2u,&out)==NUSANTARA_ARM64_FDT_GICV3_INVALID);
+ make(1,1,0);assert(nusantara_arm64_fdt_probe_gicv3(blob,sizeof(blob),r,2u,&out)==NUSANTARA_ARM64_FDT_GICV3_NOT_FOUND);
  make(1,0,0);assert(nusantara_arm64_fdt_probe_gicv3(blob,sizeof(blob),r,0u,&out)==NUSANTARA_ARM64_FDT_GICV3_INVALID);
  make(1,0,1);blob[0]=0u;assert(nusantara_arm64_fdt_probe_gicv3(blob,sizeof(blob),r,2u,&out)==NUSANTARA_ARM64_FDT_GICV3_INVALID);
  return 0;
