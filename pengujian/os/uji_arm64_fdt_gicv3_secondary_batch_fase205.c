@@ -14,7 +14,7 @@ typedef struct mock {
 } mock_t;
 
 static uint32_t rd32(void *p, uintptr_t a) { (void)a; return ((mock_t *)p)->waker; }
-static void wr32(void *p, uintptr_t a, uint32_t v) { (void)a; ((mock_t *)p)->waker=v; }
+static void wr32(void *p, uintptr_t a, uint32_t v) { (void)a; ((mock_t *)p)->waker = v & ~NUSANTARA_GICR_WAKER_CHILDREN_ASLEEP; }
 static uint64_t rd64(void *p, uintptr_t a)
 {
     mock_t *m=(mock_t *)p;
