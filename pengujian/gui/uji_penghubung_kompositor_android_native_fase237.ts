@@ -20,8 +20,7 @@ const result = bridge.jalankan([
 assert.equal(result.berhasil, true);
 assert.equal(result.perintahDiproses, 1);
 assert.ok(captured.value !== null);
-assert.equal(captured.value?.base64.length, 32);
-assert.match(captured.value?.base64 ?? '', /^[A-Za-z0-9+/]{32}$/);
+assert.equal(captured.value?.base64, 'AQAAAAEAAAACAAAAAAAAAAAAAAD/gED/');
 assert.deepEqual(
   { width: captured.value?.width, height: captured.value?.height, stride: captured.value?.stride, format: captured.value?.format },
   { width: 16, height: 9, stride: 64, format: 1 },
