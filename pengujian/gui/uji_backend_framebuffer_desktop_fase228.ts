@@ -2,7 +2,6 @@ import { strict as assert } from 'node:assert';
 import { KanvasFramebuffer } from '../../src/gui/render/framebuffer';
 import { RendererKompositorFramebufferDesktop } from '../../src/gui/render/desktop-compositor-renderer';
 import { OpsiPenghubungDesktop } from '../../src/gui/core/desktop-compositor-bridge';
-import { JendelaGUI } from '../../src/gui/core/window';
 import {
   BackendFramebufferLinearDesktop,
   BackendFramebufferTidakTersedia,
@@ -53,9 +52,6 @@ async function main(): Promise<void> {
   const renderer = new RendererKompositorFramebufferDesktop(backend);
   const callbackGambar: OpsiPenghubungDesktop['gambarJendela'] = (jendela, damage) => renderer.gambarJendela(jendela, damage);
   assert.equal(typeof callbackGambar, 'function', 'Renderer harus kompatibel dengan callback bridge compositor');
-  const jendelaTipe: JendelaGUI | null = null;
-  assert.equal(jendelaTipe, null);
-
   const unavailable = new BackendFramebufferTidakTersedia();
   const skipped = await unavailable.tampilkan(sumber, 0, 0, [{ x: 0, y: 0, lebar: 1, tinggi: 1 }]);
   assert.equal(skipped.berhasil, false);
