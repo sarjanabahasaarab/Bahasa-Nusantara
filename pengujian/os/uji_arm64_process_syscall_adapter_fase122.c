@@ -150,7 +150,7 @@ int main(void)
     setup_svc(&frame_a, NUSANTARA_ARM64_SYSCALL_WRITE);
     frame_a.x[0] = 0x4000u;
     frame_a.x[1] = 4u;
-    assert(registered_handler(registered_context, &frame_a) == &frame_a);
+    assert(nusantara_arm64_user_syscall_service_handle(&syscall_service, &frame_a) == &frame_a);
     assert((int64_t)frame_a.x[0] == 4 && writes == 1u);
 
     setup_svc(&frame_a, NUSANTARA_ARM64_SYSCALL_YIELD);
@@ -164,7 +164,7 @@ int main(void)
 
     setup_svc(&frame_b, NUSANTARA_ARM64_SYSCALL_EXIT);
     frame_b.x[0] = 7u;
-    assert(registered_handler(registered_context, &frame_b) == &frame_a);
+    assert(nusantara_arm64_user_syscall_service_handle(&syscall_service, &frame_b) == &frame_a);
     assert(active_root == 0x1000u);
     assert(binding_b.exited && binding_b.exit_status == 7);
 
