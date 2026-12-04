@@ -108,8 +108,10 @@ nusantara_arm64_process_scheduler_status_t nusantara_arm64_process_scheduler_att
  if(!s||!s->initialized||!managed(s->scheduler,t)||!b||!p)
   return NUSANTARA_ARM64_PROCESS_SCHEDULER_INVALID_ARGUMENT;
  if((t->state!=NUSANTARA_OS_TASK_READY&&t->state!=NUSANTARA_OS_TASK_RUNNING)||
-    t->architecture_context||b->attached||!p->initialized||!p->initial_frame||
-    ((uintptr_t)p->initial_frame&15u)||!p->address_space.initialized||
+    t->architecture_context||b->attached||!p->initialized||p->process_id==0u||
+    process_id_already_attached(s->scheduler,p->process_id,t)||
+    !p->initial_frame||((uintptr_t)p->initial_frame&15u)||
+    !p->address_space.initialized||
     p->address_space.manager!=s->address_spaces||
     t->saved_stack_pointer!=(uintptr_t)p->initial_frame)
   return NUSANTARA_ARM64_PROCESS_SCHEDULER_INVALID_STATE;
