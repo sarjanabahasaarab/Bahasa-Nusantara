@@ -5,3 +5,4 @@
 
 export * from './user-pointer';
 export * from './process-capabilities';
+export * from './process-context';
