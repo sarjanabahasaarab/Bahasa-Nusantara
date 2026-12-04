@@ -144,7 +144,7 @@ function tokenisasi(input: string): { tokens?: string[]; error?: ShellParseError
       continue;
     }
 
-    if (char === ' ' || char === '\\t') {
+    if (char === ' ' || char === '\t') {
       if (tokenStarted) {
         tokens.push(current);
         current = '';
@@ -178,7 +178,7 @@ export function uraikanPerintahShell(input: string): ShellParseResult {
   if (input.length > BATAS_PANJANG_PERINTAH) {
     return gagal('INPUT_TERLALU_PANJANG', 'Perintah melebihi batas 4096 karakter.');
   }
-  if (/[\\u0000-\\u001F\\u007F]/u.test(input)) {
+  if (/[\u0000-\u001F\u007F]/u.test(input)) {
     return gagal('KARAKTER_KENDALI', 'Perintah mengandung karakter kendali yang tidak diizinkan.');
   }
 
