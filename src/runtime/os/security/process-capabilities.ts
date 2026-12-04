@@ -7,6 +7,7 @@
  */
 export type ProcessCapability =
   | 'filesystem.read'
+  | 'filesystem.write'
   | 'filesystem.traverse'
   | 'filesystem.create'
   | 'filesystem.delete'
