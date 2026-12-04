@@ -77,7 +77,7 @@ export class CapabilityAwareVfs {
   seek(fd: FileDescriptor, offset: number, whence: 'set' | 'cur' | 'end'): number {
     const pid = this.context(), record = pid === null ? undefined : this.descriptors.get(pid)?.get(fd);
     if (pid === null || !record) return -1;
-    const capability = record.mode === 'w' ? 'filesystem.write' : 'filesystem.read';
+    const capability = record.mode === 'r' ? 'filesystem.read' : 'filesystem.write';
     if (!this.canTraverseParent(pid, record.path) || !this.allowed(pid, capability, record.path)) return -1;
     return this.vfs.seekForProcess(pid, fd, offset, whence);
   }
