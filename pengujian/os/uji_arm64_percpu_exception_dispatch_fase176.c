@@ -78,10 +78,10 @@ int main(void)
     static probe_t probe1 = {0u, 0u, 0u, 20u, 0};
     static const nusantara_arm64_user_syscall_ops_t ops0 = {
         &probe0, validate_user_range, syscall_write, syscall_exit, syscall_yield, 0, 0
-    };
+    , 0};
     static const nusantara_arm64_user_syscall_ops_t ops1 = {
         &probe1, validate_user_range, syscall_write, syscall_exit, syscall_yield, 0, 0
-    };
+    , 0};
     _Alignas(16) static unsigned char stack0[256];
     _Alignas(16) static unsigned char stack1[256];
     _Alignas(16) static nusantara_arm64_exception_frame_t frame;
