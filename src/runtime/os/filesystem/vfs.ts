@@ -111,6 +111,7 @@ export class VirtualFileSystem {
    * Nilai default 0 dipertahankan hanya untuk kompatibilitas pemanggil lama.
    */
   open(path: string, mode: FileMode = 'r', processId = 0): FileDescriptor {
+    if (mode !== 'r' && mode !== 'w' && mode !== 'rw' && mode !== 'a') return -1;
     const handles = this.handlesFor(processId, true);
     if (!handles) return -1;
     const res = this.resolve(path);
