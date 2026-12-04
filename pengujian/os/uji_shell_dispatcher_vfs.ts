@@ -40,7 +40,7 @@ assert.equal(jalankan('masuk dokumen').ok, true);
 assert.equal(sesi.direktoriKerja, '/rumah/dokumen');
 assert.equal(jalankan('lokasi').output, '/rumah/dokumen');
 assert.equal(jalankan('cari catatan /rumah').ok, true);
-assert.equal(jalankan('salin catatan.txt salinan.txt').ok, true);
+assert.equal(jalankan('salin catatan.txt salinan.txt').ok, true);\nassert.equal(jalankan('salin catatan.txt salinan.txt').code, 'SUDAH_ADA');
 assert.equal(new TextDecoder().decode(vfs.resolve('/rumah/dokumen/salinan.txt')!.fs.read('/rumah/dokumen/salinan.txt', 0, 32)!), 'NUSANTARA');
 assert.equal(jalankan('buat folder baru').ok, true);
 assert.equal(jalankan('buat folder baru').code, 'SUDAH_ADA');
@@ -69,6 +69,6 @@ if (pindah.ok) assert.equal(jalankanPerintahShell(pindah, sesi, opsi).code, 'LAY
 
 const proses = uraikanPerintahShell('daftar proses');
 assert.equal(proses.ok, true);
-if (proses.ok) assert.equal(jalankanPerintahShell(proses, sesi, opsi).code, 'LAYANAN_TIDAK_TERSEDIA');
+if (proses.ok) assert.equal(jalankanPerintahShell(proses, sesi, opsi).code, 'LAYANAN_TIDAK_TERSEDIA');\n\nconst daftarProsesTerkunci = uraikanPerintahShell('daftar proses');\nassert.equal(daftarProsesTerkunci.ok, true);\nif (daftarProsesTerkunci.ok) {\n  const hasil = jalankanPerintahShell(daftarProsesTerkunci, sesi, { ...opsi, izinkan: (operasi, jalur) => operasi !== 'lihat-proses' && opsi.izinkan(operasi, jalur), daftarProses: () => 'rahasia' });\n  assert.equal(hasil.code, 'TIDAK_DIIJINKAN');\n}
 
 console.log('[LULUS] Uji dispatcher shell VFS: 16 pemeriksaan.');
