@@ -42,6 +42,11 @@ assert.equal(jalankan('cari catatan /rumah').ok, true);
 assert.equal(jalankan('salin catatan.txt salinan.txt').ok, true);
 assert.equal(jalankan('salin catatan.txt salinan.txt').code, 'SUDAH_ADA');
 assert.equal(new TextDecoder().decode(vfs.resolve('/rumah/dokumen/salinan.txt')!.fs.read('/rumah/dokumen/salinan.txt', 0, 32)!), 'NUSANTARA');
+assert.equal(jalankan('pindah salinan.txt arsip.txt').ok, true);
+assert.equal(vfs.stat('/rumah/dokumen/salinan.txt'), null);
+assert.equal(new TextDecoder().decode(vfs.resolve('/rumah/dokumen/arsip.txt')!.fs.read('/rumah/dokumen/arsip.txt', 0, 32)!), 'NUSANTARA');
+assert.equal(jalankan('pindah arsip.txt catatan.txt').code, 'SUDAH_ADA');
+assert.equal(vfs.stat('/rumah/dokumen/arsip.txt')?.type, 'regular');
 assert.equal(jalankan('buat folder baru').ok, true);
 assert.equal(jalankan('buat folder baru').code, 'SUDAH_ADA');
 assert.equal(jalankan('hapus berkas catatan.txt').ok, true);
@@ -65,7 +70,22 @@ if (konfirmasiTidak.ok) {
 
 const pindah = uraikanPerintahShell('pindah a b');
 assert.equal(pindah.ok, true);
-if (pindah.ok) assert.equal(jalankanPerintahShell(pindah, sesi, opsi).code, 'LAYANAN_TIDAK_TERSEDIA');
+if (pindah.ok) assert.equal(jalankanPerintahShell(pindah, sesi, opsi).code, 'TIDAK_DITEMUKAN');
+
+const sumberLintas = vfs.resolve('/rumah/dokumen/arsip.txt')!;
+const fsLain = new RamFS();
+const vfsLintas = new VirtualFileSystem();
+assert.equal(vfsLintas.mount('/', fs), true);
+assert.equal(vfsLintas.mount('/media', fsLain), true);
+assert.equal(vfsLintas.mkdir('/media/tujuan'), true);
+assert.equal(vfsLintas.rename('/rumah/dokumen/arsip.txt', '/media/tujuan/arsip.txt'), false);
+assert.equal(sumberLintas.fs.stat(sumberLintas.relPath)?.type, 'regular');
+const izinPindahDitolak = uraikanPerintahShell('pindah arsip.txt cadangan.txt');
+assert.equal(izinPindahDitolak.ok, true);
+if (izinPindahDitolak.ok) {
+  const hasil = jalankanPerintahShell(izinPindahDitolak, sesi, { ...opsi, izinkan: (operasi: ShellOperation) => operasi !== 'pindah-tujuan' });
+  assert.equal(hasil.code, 'TIDAK_DIIJINKAN');
+}
 
 const proses = uraikanPerintahShell('daftar proses');
 assert.equal(proses.ok, true);

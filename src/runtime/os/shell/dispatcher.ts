@@ -18,6 +18,8 @@ export type ShellOperation =
   | 'hapus'
   | 'salin-sumber'
   | 'salin-tujuan'
+  | 'pindah-sumber'
+  | 'pindah-tujuan'
   | 'matikan'
   | 'mulai-ulang'
   | 'lihat-sistem'
@@ -228,8 +230,24 @@ export function jalankanPerintahShell(
       return options.infoJaringan ? sukses(options.infoJaringan()) : layananTidakTersedia('info jaringan');
     case 'bersihkan':
       return options.bersihkan ? sukses(options.bersihkan()) : sukses('[BERSIHKAN_TAMPILAN]');
-    case 'pindah':
-      return gagal('LAYANAN_TIDAK_TERSEDIA', 'Pemindahan belum didukung VFS secara atomik; perintah ditolak agar tidak berisiko kehilangan data.');
+    case 'pindah': {
+      const sumber = normalisasiJalur(sesi.direktoriKerja, args[0]);
+      const tujuan = normalisasiJalur(sesi.direktoriKerja, args[1]);
+      if (!izin(options, 'pindah-sumber', sumber) || !izin(options, 'pindah-tujuan', tujuan)) {
+        return gagal('TIDAK_DIIJINKAN', 'Izin membaca sumber atau membuat tujuan ditolak.');
+      }
+      const meta = vfs.stat(sumber);
+      if (!meta) return gagal('TIDAK_DITEMUKAN', 'Sumber tidak ditemukan: ' + sumber);
+      if (meta.type !== 'regular') return gagal('JENIS_TIDAK_SESUAI', 'Hanya berkas biasa yang dapat dipindahkan.');
+      if (vfs.stat(tujuan)) return gagal('SUDAH_ADA', 'Tujuan sudah ada; penimpaan tidak diizinkan: ' + tujuan);
+      const sumberTerurai = vfs.resolve(sumber);
+      const tujuanTerurai = vfs.resolve(tujuan);
+      if (!sumberTerurai || !tujuanTerurai) return gagal('TIDAK_DITEMUKAN', 'Sumber atau tujuan tidak berada pada filesystem terpasang.');
+      if (sumberTerurai.fs !== tujuanTerurai.fs) return gagal('LAYANAN_TIDAK_TERSEDIA', 'Pemindahan lintas filesystem belum didukung.');
+      return vfs.rename(sumber, tujuan)
+        ? sukses('Berkas dipindahkan: ' + sumber + ' → ' + tujuan)
+        : gagal('GAGAL', 'Filesystem menolak pemindahan; sumber dipertahankan.');
+    }
     case 'matikan':
     case 'mulai-ulang': {
       const operasi: ShellOperation = command.id === 'matikan' ? 'matikan' : 'mulai-ulang';
