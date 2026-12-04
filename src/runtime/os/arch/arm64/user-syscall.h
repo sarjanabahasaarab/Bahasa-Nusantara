@@ -23,6 +23,8 @@ typedef struct nusantara_arm64_user_syscall_ops {
      void *context,nusantara_arm64_exception_frame_t *current,int status);
  nusantara_arm64_exception_frame_t *(*yield_frame)(
      void *context,nusantara_arm64_exception_frame_t *current);
+ /* Optional trusted process identity provider; never receives user arguments. */
+ int64_t (*getpid)(void *context);
 } nusantara_arm64_user_syscall_ops_t;
 
 /* Caller-owned immutable-after-prepare service context. Zero-initialize the
