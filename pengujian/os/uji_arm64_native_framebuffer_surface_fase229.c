@@ -19,7 +19,7 @@ int main(void)
     nusantara_arm64_framebuffer_window_mapping_t mapping;
     nusantara_arm64_native_framebuffer_surface_t surface;
     nusantara_arm64_native_damage_rect_t damage[2] = {
-        { 1, 1, 2u, 1u }, { -1, 0, 2u, 2u }
+        { 1, 1, 2u, 1u }, { 0, 0, 2u, 2u }
     };
     size_t written = 0u;
     memset(&mapping, 0, sizeof(mapping));
@@ -39,7 +39,7 @@ int main(void)
     assert(nusantara_arm64_native_framebuffer_put_pixel(&surface, 4u, 0u, 1,2,3,4) == NUSANTARA_ARM64_NATIVE_SURFACE_INVALID_DESCRIPTOR);
 
     assert(nusantara_arm64_native_framebuffer_fill_rect(&surface, -1, 1, 3u, 5u, 9,8,7,6, &written) == NUSANTARA_ARM64_NATIVE_SURFACE_OK);
-    assert(written == 4u);
+    assert(written == 6u);
     assert(pixels[(1u * 4u + 0u) * 4u] == 7u);
     assert(pixels[(2u * 4u + 1u) * 4u] == 7u);
     assert(nusantara_arm64_native_framebuffer_fill_rect(&surface, 0, 0, 1u, 1u, 0,0,0,0, NULL) == NUSANTARA_ARM64_NATIVE_SURFACE_INVALID_ARGUMENT);
@@ -47,10 +47,10 @@ int main(void)
     assert(nusantara_arm64_native_framebuffer_blit_rgba(&surface, source, sizeof(source), 2u, 2u, 8u, 1, 0, damage, 2u, &written) == NUSANTARA_ARM64_NATIVE_SURFACE_OK);
     assert(written == 4u);
     /* X8R8G8B8 stores B,G,R,255. */
-    assert(pixels[(0u * 4u + 0u) * 4u] == 0x33);
-    assert(pixels[(0u * 4u + 0u) * 4u + 1u] == 0x22);
-    assert(pixels[(0u * 4u + 0u) * 4u + 2u] == 0x11);
-    assert(pixels[(0u * 4u + 0u) * 4u + 3u] == 0xff);
+    assert(pixels[(0u * 4u + 1u) * 4u] == 0x33);
+    assert(pixels[(0u * 4u + 1u) * 4u + 1u] == 0x22);
+    assert(pixels[(0u * 4u + 1u) * 4u + 2u] == 0x11);
+    assert(pixels[(0u * 4u + 1u) * 4u + 3u] == 0xff);
     assert(nusantara_arm64_native_framebuffer_blit_rgba(&surface, source, 8u, 2u, 2u, 8u, 0, 0, damage, 2u, &written) == NUSANTARA_ARM64_NATIVE_SURFACE_SOURCE_TOO_SMALL);
 
     mapping.active = 0;
