@@ -8,7 +8,7 @@ int main(void)
 {
     uint8_t pixels[4u * 2u * 4u];
     const uint8_t wire[24] = {
-        1,0,0,0, 2,0,0,0, 1,0,0,0, 0,0,0,0, 0,0,0,0, 0x11,0x22,0x33,0xff
+        1,0,0,0, 1,0,0,0, 0,0,0,0, 0,0,0,0, 0,0,0,0, 0x11,0x22,0x33,0xff
     };
     nusantara_arm64_fdt_framebuffer_t fb = {
         UINT64_C(0x930000), sizeof(pixels), 4u, 2u, 16u,
