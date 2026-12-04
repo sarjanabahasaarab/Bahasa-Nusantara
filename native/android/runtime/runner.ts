@@ -8,8 +8,9 @@
 import { Interpreter } from "../../../src/interpreter/interpreter";
 import { OutputWriter } from "../../../src/interpreter/outputWriter";
 import { PembacaBerkasMemori } from "../../../src/modul/pembacaBerkas";
-import { PerintahGambarNativeARM64 } from "../../../src/gui/platform/arm64-native-framebuffer-adapter";
-import { FORMAT_PIKSEL_ANDROID_NATIVE, HasilBatchKompositorAndroid, PenghubungKompositorAndroidNative } from "../../../src/gui/platform/android-native-compositor-bridge";
+import type { PerintahGambarNativeARM64 } from "../../../src/gui/platform/arm64-native-framebuffer-adapter";
+import { FORMAT_PIKSEL_ANDROID_NATIVE, PenghubungKompositorAndroidNative } from "../../../src/gui/platform/android-native-compositor-bridge";
+import type { HasilBatchKompositorAndroid } from "../../../src/gui/platform/android-native-compositor-bridge";
 
 export interface HasilRuntimeAndroid {
   berhasil: boolean;
