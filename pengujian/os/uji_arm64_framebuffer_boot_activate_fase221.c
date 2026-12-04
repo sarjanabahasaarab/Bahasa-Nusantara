@@ -27,7 +27,7 @@ nusantara_arm64_framebuffer_map_range_with_kind(
     mapping->physical_base = fb->physical_base;
     mapping->mapped_length = fb->byte_length;
     mapping->byte_length = fb->byte_length;
-    mapping->mapped_pages = map_mode == 2 ? 1u : 3u;
+    mapping->mapped_pages = map_mode == 2 ? 1u : (map_mode == 1 ? 0u : 3u);
     mapping->memory_kind = kind;
     return map_mode == 1 ? NUSANTARA_ARM64_FRAMEBUFFER_MAP_MMU_FAILURE :
            NUSANTARA_ARM64_FRAMEBUFFER_MAP_OK;
@@ -68,6 +68,7 @@ int main(void)
     assert(nusantara_arm64_framebuffer_window_init(
         &window, UINT64_C(0x400000), UINT64_C(0x20000), entries, 2u) ==
         NUSANTARA_ARM64_FRAMEBUFFER_WINDOW_OK);
+    memset(pixels, 0, sizeof(pixels));
     map_mode = 2;
     assert(nusantara_arm64_framebuffer_boot_splash_activate(
         &plan, &window, &mmu, &mapping, &splash) ==
