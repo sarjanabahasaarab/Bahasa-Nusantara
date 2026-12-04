@@ -15,7 +15,6 @@ import type { ProcessCapability } from '../security/process-capabilities.js';
 
 export function buatPemeriksaIzinShellDariProses(
   processManager: ProcessManager,
-  pid: number,
 ): (operasi: ShellOperation, jalur: string) => boolean {
   const kapabilitas: Record<ShellOperation, ProcessCapability> = {
     baca: 'filesystem.read',
@@ -33,7 +32,7 @@ export function buatPemeriksaIzinShellDariProses(
     'lihat-memori': 'memory.inspect',
     'lihat-jaringan': 'network.inspect',
   };
-  return (operasi, jalur) => processManager.has_capability(pid, kapabilitas[operasi], jalur);
+  return (operasi, jalur) => processManager.has_current_capability(kapabilitas[operasi], jalur);
 }
 
 export type ShellOperation =
