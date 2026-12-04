@@ -47,7 +47,7 @@ assert.equal(izinkan('matikan', '/'), true);
 
 manager.process_exit(pid, 0);
 assert.equal(manager.has_capability(pid, 'system.power', '/'), false, 'proses zombie tidak boleh memakai kapabilitas');
-assert.equal(manager.process_wait(pid), 0, 'proses zombie dapat direap');
+assert.equal(await manager.process_wait(pid), 0, 'proses zombie dapat direap');
 assert.equal(manager.has_capability(pid, 'filesystem.create', '/dokumen'), false, 'proses terminated tidak boleh memakai kapabilitas');
 assert.equal(manager.grant_capability(pid, 'filesystem.read', '/'), false, 'proses terminated tidak boleh menerima grant');
 
