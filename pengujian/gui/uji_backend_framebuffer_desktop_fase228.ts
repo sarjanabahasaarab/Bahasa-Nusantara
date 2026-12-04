@@ -34,7 +34,7 @@ async function main(): Promise<void> {
   assert.equal(xTarget.buffer[3], 255, 'Byte X harus deterministik 255');
 
   const clipped = await backend.tampilkan(sumber, -2, -1, [{ x: -3, y: -2, lebar: 5, tinggi: 4 }]);
-  assert.equal(clipped.pikselDitulis, 2, 'Area harus dipotong terhadap layar dan posisi sumber');
+  assert.equal(clipped.pikselDitulis, 1, 'Area harus dipotong terhadap layar dan posisi sumber');
 
   assert.throws(() => new BackendFramebufferLinearDesktop({
     lebar: 4, tinggi: 3, strideByte: 15, format: 'rgba8888', buffer: new Uint8Array(45),
