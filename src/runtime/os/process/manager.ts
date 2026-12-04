@@ -10,11 +10,13 @@ import { Process } from './process';
 import { Thread } from './thread';
 import { ProcessID, ProcessState, ThreadID, ThreadState } from './types';
 import { AddressSpace } from '../memory/address-space';
+import { ProcessCapability, ProcessCapabilityRegistry } from '../security/process-capabilities';
 
 export class ProcessManager {
   private static instance?: ProcessManager;
   private readonly processes: Map<ProcessID, Process> = new Map();
   private readonly waitingParents: Map<ProcessID, ((code: number) => void)[]> = new Map();
+  private readonly capabilityRegistry = new ProcessCapabilityRegistry();
 
   constructor() {
     this.initKernelProcess();
@@ -177,6 +179,27 @@ export class ProcessManager {
 
   public getAllProcesses(): Process[] {
     return Array.from(this.processes.values());
+  }
+
+  /** Hanya proses kernel (PID 0) yang dapat mengubah kapabilitas proses. */
+  public grant_capability(actorPid: ProcessID, targetPid: ProcessID, capability: ProcessCapability, scope = '/'): boolean {
+    const actor = this.processes.get(actorPid);
+    const target = this.processes.get(targetPid);
+    if (!actor?.isKernelProcess || !target || target.state === ProcessState.TERMINATED || target.state === ProcessState.ZOMBIE) return false;
+    return this.capabilityRegistry.grant(targetPid, capability, scope);
+  }
+
+  /** Pencabutan kapabilitas juga dibatasi untuk proses kernel. */
+  public revoke_capability(actorPid: ProcessID, targetPid: ProcessID, capability: ProcessCapability, scope = '/'): boolean {
+    const actor = this.processes.get(actorPid);
+    if (!actor?.isKernelProcess || !this.processes.has(targetPid)) return false;
+    return this.capabilityRegistry.revoke(targetPid, capability, scope);
+  }
+
+  public has_capability(pid: ProcessID, capability: ProcessCapability, resourcePath = '/'): boolean {
+    const process = this.processes.get(pid);
+    if (!process || process.state === ProcessState.TERMINATED || process.state === ProcessState.ZOMBIE) return false;
+    return this.capabilityRegistry.has(pid, capability, resourcePath);
   }
 
   public getActiveProcessCount(): number {
