@@ -59,6 +59,7 @@ const ramfs = new RamFS();
 assert.equal(vfs.mount('/', ramfs), true);
 assert.equal(vfs.mkdir('/dokumen'), true);
 const sesiShell = buatSesiShell('/');
+assert.equal(manager.revoke_capability(pid, 'filesystem.create', '/dokumen'), true);
 const izinShell = buatPemeriksaIzinShellDariProses(manager, pid);
 const opsiShell = { vfs, izinkan: izinShell, konfirmasi: () => true };
 function jalankan(input: string) {
