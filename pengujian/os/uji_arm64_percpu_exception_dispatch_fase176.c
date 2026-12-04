@@ -98,9 +98,21 @@ int main(void)
             &router1, irq_handler, &probe1,
             nusantara_arm64_user_syscall_service_handle, &service1))
         return fail("router prepare failed");
+    /* Reconfiguration after publication must fail without replacing contexts. */
+    if (nusantara_arm64_exception_router_prepare(
+            &router0, irq_handler, &probe1,
+            nusantara_arm64_user_syscall_service_handle, &service1) ||
+        router0.irq_context != &probe0 ||
+        router0.syscall_context != &service0)
+        return fail("router prepare allowed replacement after publication");
+
     if (!nusantara_arm64_exception_router_bind_return_hook(
             &router0, return_hook, &probe0))
         return fail("CPU0 exception-return hook binding failed");
+    if (nusantara_arm64_exception_router_bind_return_hook(
+            &router0, return_hook, &probe1) ||
+        router0.exception_return_context != &probe0)
+        return fail("exception-return hook allowed replacement");
 
     if (nusantara_arm64_percpu_prepare(&cpu0, 0u) != NUSANTARA_ARM64_PERCPU_OK ||
         nusantara_arm64_percpu_prepare(&cpu1, 1u) != NUSANTARA_ARM64_PERCPU_OK)
