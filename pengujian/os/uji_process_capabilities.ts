@@ -6,6 +6,16 @@
 import assert from 'node:assert/strict';
 import { ProcessManager, ProcessState, buatPemeriksaIzinShellDariProses } from '../../src/runtime/os/index.js';
 
+const tanpaIdentitas = new ProcessManager();
+const targetTanpaIdentitas = tanpaIdentitas.process_create('tanpa-otoritas');
+assert.equal(tanpaIdentitas.grant_capability(targetTanpaIdentitas.pid, 'filesystem.read', '/'), false, 'tanpa provider identitas, grant harus ditolak');
+
+let pidAktif = -1;
+const konteksAplikasi = new ProcessManager(() => pidAktif);
+const aplikasi = konteksAplikasi.process_create('aplikasi-tidak-tepercaya');
+pidAktif = aplikasi.pid;
+assert.equal(konteksAplikasi.grant_capability(aplikasi.pid, 'filesystem.read', '/'), false, 'PID aplikasi tidak boleh menyamar sebagai kernel');
+
 const manager = new ProcessManager(() => 0);
 const proses = manager.process_create('aplikasi-uji', 0);
 const pid = proses.pid;
