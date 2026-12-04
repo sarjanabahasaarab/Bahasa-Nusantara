@@ -178,7 +178,7 @@ export function uraikanPerintahShell(input: string): ShellParseResult {
   if (input.length > BATAS_PANJANG_PERINTAH) {
     return gagal('INPUT_TERLALU_PANJANG', 'Perintah melebihi batas 4096 karakter.');
   }
-  if (/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/u.test(input)) {
+  if (/[\\u0000-\\u001F\\u007F]/u.test(input)) {
     return gagal('KARAKTER_KENDALI', 'Perintah mengandung karakter kendali yang tidak diizinkan.');
   }
 
