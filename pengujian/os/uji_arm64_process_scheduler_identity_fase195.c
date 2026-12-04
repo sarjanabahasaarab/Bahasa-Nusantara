@@ -5,6 +5,16 @@
 #include "process-scheduler.h"
 #include "percpu.h"
 
+nusantara_arm64_address_space_status_t nusantara_arm64_address_space_destroy(
+    nusantara_arm64_address_space_manager_t *manager,
+    nusantara_arm64_address_space_t *space)
+{
+    (void)manager;
+    if (!space) return NUSANTARA_ARM64_AS_INVALID_ARGUMENT;
+    space->initialized = 0u;
+    return NUSANTARA_ARM64_AS_OK;
+}
+
 int main(void)
 {
     nusantara_os_scheduler_t scheduler;
@@ -88,6 +98,11 @@ int main(void)
         &process_scheduler, &pid) ==
         NUSANTARA_ARM64_PROCESS_SCHEDULER_INVALID_STATE);
     assert(pid == UINT64_C(0xfeedface));
+
+    assert(nusantara_arm64_process_bootstrap_destroy(&spaces, &process) ==
+           NUSANTARA_ARM64_AS_OK);
+    assert(process.process_id == 0u);
+    assert(process.initialized == 0u);
 
     puts("ARM64 active process identity and PID uniqueness: PASS");
     return 0;
