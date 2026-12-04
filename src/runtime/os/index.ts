@@ -13,6 +13,7 @@ export * from './drivers/index.js';
 export * from './process/index.js';
 export * from './scheduler/index.js';
 export * from './filesystem/index.js';
+export * from './shell/index.js';
 export * from './tools/project-generator.js';
 export * from './tools/toolchain-detector.js';
 export * from './tools/qemu-runner.js';
