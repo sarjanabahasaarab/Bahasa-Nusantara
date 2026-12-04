@@ -3,17 +3,22 @@
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 OUT="$1"
+REVERSE_START="${2:-0}"
 BUILD="/tmp/nusantara-phase123-build"
 mkdir -p "$BUILD" "$(dirname "$OUT")"
 cd "$ROOT"
 for source in phase123-qemu address-space mmu mmu-control exception \
               elf64-loader elf64-load process-bootstrap user-syscall \
               user-memory process-scheduler process-syscall-adapter; do
+  extra_flags=()
+  if [[ "$source" == "phase123-qemu" && "$REVERSE_START" == "1" ]]; then
+    extra_flags+=("-DNUSANTARA_PHASE123_REVERSE_START=1")
+  fi
   clang --target=aarch64-none-elf -mcpu=cortex-a57 -std=c11 -O2 \
     -ffreestanding -fno-builtin -fno-stack-protector -fno-pic -mgeneral-regs-only \
     -Wall -Wextra -Werror -pedantic -Isrc/runtime/os/arch/arm64 \
     -Isrc/runtime/os/arch/arm64/freestanding -Isrc/runtime/os/scheduler \
-    -c "src/runtime/os/arch/arm64/$source.c" -o "$BUILD/$source.o"
+    "${extra_flags[@]}" -c "src/runtime/os/arch/arm64/$source.c" -o "$BUILD/$source.o"
 done
 clang --target=aarch64-none-elf -mcpu=cortex-a57 -std=c11 -O2 \
   -ffreestanding -fno-builtin -fno-stack-protector -fno-pic -mgeneral-regs-only \
@@ -37,4 +42,4 @@ ld.lld -m aarch64elf -nostdlib -T src/runtime/os/arch/arm64/phase117-image.ld \
 llvm-readelf -h "$BUILD/nusantara-phase123.elf" | grep -Eq 'Machine:.*AArch64'
 llvm-objcopy -O binary "$BUILD/nusantara-phase123.elf" "$OUT"
 test -s "$OUT"
-echo "Phase 123 two-process QEMU image built: $OUT"
+echo "Phase 123 two-process QEMU image built (reverse start=$REVERSE_START): $OUT"
