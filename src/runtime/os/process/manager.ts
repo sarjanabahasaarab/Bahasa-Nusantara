@@ -18,6 +18,7 @@ export class ProcessManager {
   private readonly processes: Map<ProcessID, Process> = new Map();
   private readonly waitingParents: Map<ProcessID, ((code: number) => void)[]> = new Map();
   private readonly capabilityRegistry = new ProcessCapabilityRegistry();
+  private readonly processExitHooks = new Set<(pid: ProcessID) => void>();
 
   constructor(private readonly currentProcessId: () => ProcessID | null = () => null) {
     this.initKernelProcess();
