@@ -74,5 +74,6 @@ export * from './platform/bridge';
 export * from './platform/detector';
 export * from './platform/webview_server';
 export * from './platform/native_desktop';
+export * from './platform/arm64-native-framebuffer-adapter';
 export * from './packaging/desktop_packager';
 export * from './accessibility/a11y';
