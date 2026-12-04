@@ -87,7 +87,8 @@ nusantara_arm64_process_scheduler_current_process_id(
  if(!s||!s->initialized||!s->scheduler||!process_id)
   return NUSANTARA_ARM64_PROCESS_SCHEDULER_INVALID_ARGUMENT;
  scheduler=s->scheduler;
- if(!owner_cpu_current(scheduler)||!scheduler->has_current||
+ if(!nusantara_os_scheduler_owner_claimed(scheduler)||
+    !owner_cpu_current(scheduler)||!scheduler->has_current||
     scheduler->current>=NUSANTARA_OS_SCHEDULER_MAX_TASKS)
   return NUSANTARA_ARM64_PROCESS_SCHEDULER_INVALID_STATE;
  task=&scheduler->tasks[scheduler->current];
