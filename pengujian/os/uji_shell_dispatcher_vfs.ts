@@ -4,7 +4,7 @@
  * Uji dispatcher shell yang terhubung ke VFS.
  */
 import assert from 'node:assert/strict';
-import { RamFS, VirtualFileSystem, uraikanPerintahShell, buatSesiShell, jalankanPerintahShell } from '../../src/runtime/os/index.js';
+import { RamFS, VirtualFileSystem, uraikanPerintahShell, buatSesiShell, jalankanPerintahShell, type ShellOperation } from '../../src/runtime/os/index.js';
 
 const vfs = new VirtualFileSystem();
 const fs = new RamFS();
@@ -75,7 +75,7 @@ if (proses.ok) assert.equal(jalankanPerintahShell(proses, sesi, opsi).code, 'LAY
 const daftarProsesTerkunci = uraikanPerintahShell('daftar proses');
 assert.equal(daftarProsesTerkunci.ok, true);
 if (daftarProsesTerkunci.ok) {
-  const hasil = jalankanPerintahShell(daftarProsesTerkunci, sesi, { ...opsi, izinkan: (operasi, jalur) => operasi !== 'lihat-proses' && opsi.izinkan(operasi, jalur), daftarProses: () => 'rahasia' });
+  const hasil = jalankanPerintahShell(daftarProsesTerkunci, sesi, { ...opsi, izinkan: (operasi: ShellOperation, jalur: string) => operasi !== 'lihat-proses' && opsi.izinkan(operasi, jalur), daftarProses: () => 'rahasia' });
   assert.equal(hasil.code, 'TIDAK_DIIJINKAN');
 }
 
