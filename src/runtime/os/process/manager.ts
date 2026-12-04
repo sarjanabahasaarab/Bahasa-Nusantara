@@ -46,6 +46,18 @@ export class ProcessManager {
     this.processes.set(0, kernelProc);
   }
 
+  /** Daftarkan pembersih resource kernel yang dipanggil saat proses berakhir. */
+  public register_process_exit_hook(hook: (pid: ProcessID) => void): () => void {
+    this.processExitHooks.add(hook);
+    return () => this.processExitHooks.delete(hook);
+  }
+
+  private notifyProcessExit(pid: ProcessID): void {
+    for (const hook of this.processExitHooks) {
+      try { hook(pid); } catch { /* Hook tidak boleh menggagalkan terminasi proses. */ }
+    }
+  }
+
   /**
    * Membuat proses baru (process_create)
    */
@@ -99,6 +111,7 @@ export class ProcessManager {
     const proc = this.processes.get(pid);
     if (!proc) return;
 
+    this.notifyProcessExit(pid);
     this.capabilityRegistry.revokeAll(pid);
     proc.terminate(exitCode);
     proc.state = ProcessState.ZOMBIE;
@@ -149,6 +162,7 @@ export class ProcessManager {
     const proc = this.processes.get(pid);
     if (!proc) return false;
 
+    this.notifyProcessExit(pid);
     this.capabilityRegistry.revokeAll(pid);
     proc.terminate(-9);
     proc.state = ProcessState.TERMINATED;
