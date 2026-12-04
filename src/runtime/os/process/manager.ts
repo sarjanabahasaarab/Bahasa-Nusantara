@@ -87,6 +87,7 @@ export class ProcessManager {
     const proc = this.processes.get(pid);
     if (!proc) return;
 
+    this.capabilityRegistry.revokeAll(pid);
     proc.terminate(exitCode);
     proc.state = ProcessState.ZOMBIE;
 
@@ -136,6 +137,7 @@ export class ProcessManager {
     const proc = this.processes.get(pid);
     if (!proc) return false;
 
+    this.capabilityRegistry.revokeAll(pid);
     proc.terminate(-9);
     proc.state = ProcessState.TERMINATED;
     return true;
@@ -187,8 +189,9 @@ export class ProcessManager {
    * Tanpa provider identitas proses aktif, operasi ditolak (fail-closed).
    */
   public grant_capability(targetPid: ProcessID, capability: ProcessCapability, scope = '/'): boolean {
-    const actorPid = this.currentProcessId();
-    if (actorPid === null) return false;
+    let actorPid: ProcessID | null;
+    try { actorPid = this.currentProcessId(); } catch { return false; }
+    if (actorPid === null || !Number.isSafeInteger(actorPid) || actorPid < 0) return false;
     const actor = this.processes.get(actorPid);
     const target = this.processes.get(targetPid);
     if (!actor?.isKernelProcess || !target || target.state === ProcessState.TERMINATED || target.state === ProcessState.ZOMBIE) return false;
@@ -197,8 +200,9 @@ export class ProcessManager {
 
   /** Pencabutan kapabilitas memakai identitas proses aktif dari provider tepercaya. */
   public revoke_capability(targetPid: ProcessID, capability: ProcessCapability, scope = '/'): boolean {
-    const actorPid = this.currentProcessId();
-    if (actorPid === null) return false;
+    let actorPid: ProcessID | null;
+    try { actorPid = this.currentProcessId(); } catch { return false; }
+    if (actorPid === null || !Number.isSafeInteger(actorPid) || actorPid < 0) return false;
     const actor = this.processes.get(actorPid);
     if (!actor?.isKernelProcess || !this.processes.has(targetPid)) return false;
     return this.capabilityRegistry.revoke(targetPid, capability, scope);
