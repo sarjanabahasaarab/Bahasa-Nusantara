@@ -102,6 +102,7 @@ int main(void) {
         size_t i;
 
         assert(spaces.count==1u&&spaces.spaces[0]==&kernel_space&&spaces.active==NULL&&live_frames()==0u);
+        process.process_id = (uint64_t)cycle + 1u;
         assert(nusantara_arm64_address_space_create(
             &spaces,&process.address_space,(uint64_t)cycle+2u)==NUSANTARA_ARM64_AS_OK);
         assert(frame_allocate(NULL,&owned_frame,&owned_alias)&&owned_alias!=NULL);
