@@ -61,10 +61,20 @@ int main(void)
               stderr);
         return 1;
     }
-    if (pthread_create(&threads[0], 0, cpu_worker, &args[0]) != 0 ||
-        pthread_create(&threads[1], 0, cpu_worker, &args[1]) != 0) {
-        fputs("Phase 214 ARM64 host per-CPU: pthread creation failed\n", stderr);
-        return 1;
+    {
+        const int first_created =
+            pthread_create(&threads[0], 0, cpu_worker, &args[0]) == 0;
+        const int second_created = first_created &&
+            pthread_create(&threads[1], 0, cpu_worker, &args[1]) == 0;
+        if (!first_created || !second_created) {
+            /* Release a first worker if creation of the second one fails. */
+            atomic_store_explicit(&ready_count, 2u, memory_order_release);
+            if (first_created)
+                (void)pthread_join(threads[0], 0);
+            fputs("Phase 214 ARM64 host per-CPU: pthread creation failed\\n",
+                  stderr);
+            return 1;
+        }
     }
     (void)pthread_join(threads[0], 0);
     (void)pthread_join(threads[1], 0);
