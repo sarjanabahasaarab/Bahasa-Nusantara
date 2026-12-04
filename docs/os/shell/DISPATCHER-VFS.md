@@ -42,3 +42,12 @@ npm run test:os-shell-dispatcher
 ```
 
 Hasil CI harus diperiksa pada PR; dokumentasi ini tidak menyatakan pengujian telah lulus sebelum runner menjalankannya.
+
+
+## Kepemilikan file descriptor
+
+VFS runtime kini menyediakan tabel descriptor terpisah per identitas proses melalui `openForProcess`, `readForProcess`, `writeForProcess`, `seekForProcess`, dan `closeForProcess`. Nomor descriptor dapat sama pada dua proses berbeda; operasi hanya mencari descriptor pada tabel pemiliknya. `closeAllForProcess` disediakan untuk pembersihan saat proses berakhir.
+
+**Batas kepercayaan:** `processId` harus berasal dari scheduler/process manager tepercaya di sisi kernel. Jangan meneruskan PID yang dapat dipilih langsung oleh program pengguna. API `open/read/write/close` tanpa argumen proses dipertahankan untuk kompatibilitas lama dan menggunakan ruang descriptor proses 0; API tersebut bukan boundary keamanan untuk syscall multi-proses.
+
+Isolasi descriptor ini merupakan penguatan runtime TypeScript. Penegakan setara di kernel ARM64 native dan pengikatan setiap operasi ke capability path masih merupakan pekerjaan lanjutan; jangan menganggap lapisan native telah selesai.
