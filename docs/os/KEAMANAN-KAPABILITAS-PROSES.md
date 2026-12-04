@@ -21,3 +21,11 @@ Gunakan `buatPemeriksaIzinShellDariProses(processManager, pid)` sebagai callback
 ## Batas keamanan yang belum selesai
 
 Ini masih model kebijakan runtime TypeScript. Provider identitas proses harus dihubungkan ke scheduler/context switch/kernel syscall yang tepercaya. Jangan mengambil PID dari argumen yang dikendalikan aplikasi atau dari teks shell. Sampai integrasi itu selesai, mekanisme ini bukan boundary keamanan kernel dan tidak boleh dipakai untuk mengklaim isolasi proses native. Penegakan akhir harus berada pada jalur syscall/VFS kernel, bukan hanya callback shell.
+
+## Integrasi identitas scheduler (runtime TypeScript)
+
+Adapter `buatPenyediaPidAktifDariScheduler` membaca PID dari thread yang sedang berstatus RUNNING pada `KernelScheduler`. Pemeriksa shell tidak lagi menerima PID dari pemanggil; ia memakai `has_current_capability`, yang membaca identitas dari provider. API singleton `ProcessManager.getInstance()` tetap fail-closed tanpa provider yang dipasang oleh composition root.
+
+API pembuatan proses biasa menolak permintaan `isKernelProcess=true`; proses kernel hanya dibuat oleh bootstrap internal. Terminasi proses juga menandai seluruh thread dengan `ThreadState.TERMINATED`.
+
+**Batas penting:** `KernelScheduler` ini adalah scheduler runtime TypeScript, bukan pembuktian bahwa PID telah terikat pada register CPU atau context switch native. Kernel produksi harus mengganti provider dengan accessor CPU-local yang hanya dapat dipanggil pada jalur kernel tepercaya. Jangan menganggap adapter TypeScript ini sebagai isolasi keamanan native.
