@@ -37,7 +37,9 @@ export class CapabilityAwareVfs {
   }
 
   private releaseProcess(processId: number): number {
-    return this.releaseProcess(processId);
+    const closed = this.vfs.closeAllForProcess(processId);
+    this.descriptors.delete(processId);
+    return closed;
   }
 
   /** Lepaskan hook saat adapter tidak lagi digunakan. */
@@ -146,8 +148,6 @@ export class CapabilityAwareVfs {
   /** Hanya konteks kernel PID 0 yang dapat membersihkan descriptor proses lain. */
   cleanupProcess(processId: number): number {
     if (this.context() !== 0 || !Number.isSafeInteger(processId) || processId < 0) return 0;
-    const closed = this.vfs.closeAllForProcess(processId);
-    this.descriptors.delete(processId);
-    return closed;
+    return this.releaseProcess(processId);
   }
 }
