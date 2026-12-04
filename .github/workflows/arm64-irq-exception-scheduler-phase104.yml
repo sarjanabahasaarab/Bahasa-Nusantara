@@ -8,9 +8,6 @@ on:
       - "pengujian/os/uji_arm64_process_scheduler_owner_fase194.c"
       - "pengujian/os/uji_scheduler_reap_fase137.c"
       - "pengujian/os/uji_arm64_scheduler_local_fase185.c"
-      - "src/runtime/os/scheduler/scheduler.*"
-      - "src/runtime/os/arch/arm64/process-scheduler.*"
-      - "pengujian/os/uji_arm64_process_scheduler_owner_fase194.c"
       - "src/runtime/os/arch/arm64/scheduler-local.*"
       - "pengujian/os/uji_arm64_scheduler_local_fase185.c"
       - "pengujian/os/uji_arm64_ipi_irq_integration_fase183.c"
@@ -43,6 +40,8 @@ on:
   push:
     branches: [main]
     paths:
+      - "src/runtime/os/arch/arm64/process-scheduler.*"
+      - "pengujian/os/uji_arm64_process_scheduler_owner_fase194.c"
       - "src/runtime/os/arch/arm64/scheduler-local.*"
       - "pengujian/os/uji_arm64_scheduler_local_fase185.c"
       - "pengujian/os/uji_arm64_ipi_irq_integration_fase183.c"
