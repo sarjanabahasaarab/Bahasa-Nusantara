@@ -114,7 +114,7 @@ testCase('menolak input kosong, karakter kendali, dan input terlalu panjang', ()
   const control = uraikanPerintahShell('status\u0001matikan');
   assert.equal(control.ok, false);
   if (!control.ok) assert.equal(control.code, 'KARAKTER_KENDALI');
-  const multiline = uraikanPerintahShell('status\\nmatikan');
+  const multiline = uraikanPerintahShell('status\nmatikan');
   assert.equal(multiline.ok, false);
   if (!multiline.ok) assert.equal(multiline.code, 'KARAKTER_KENDALI');
   const long = uraikanPerintahShell('x'.repeat(BATAS_PANJANG_PERINTAH + 1));
