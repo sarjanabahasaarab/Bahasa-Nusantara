@@ -1,0 +1,52 @@
+name: Android WebView Native Compositor Bridge — Phase 237
+on:
+  pull_request:
+    paths:
+      - 'native/android/**'
+      - 'src/gui/platform/android-native-compositor-bridge.ts'
+      - 'src/gui/index.ts'
+      - 'pengujian/gui/uji_penghubung_kompositor_android_native_fase237.ts'
+      - 'package.json'
+      - 'package-lock.json'
+      - '.github/workflows/android-webview-native-compositor-bridge-phase237.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'native/android/**'
+      - 'src/gui/platform/android-native-compositor-bridge.ts'
+      - 'src/gui/index.ts'
+      - 'pengujian/gui/uji_penghubung_kompositor_android_native_fase237.ts'
+      - 'package.json'
+      - 'package-lock.json'
+      - '.github/workflows/android-webview-native-compositor-bridge-phase237.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  phase237:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: android-actions/setup-android@v3
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+      - name: Install Android NDK and CMake
+        run: sdkmanager "ndk;27.2.12479018" "cmake;3.22.1"
+      - name: Install JavaScript dependencies
+        run: npm ci
+      - name: Test TypeScript to JNI wire bridge contract
+        run: npm run test:phase237
+      - name: TypeScript static check
+        run: npm run lint
+      - name: Build ARM64 Android APK and run Android unit tests
+        working-directory: native/android
+        run: gradle --no-daemon :app:assembleDebug :app:testDebugUnitTest
