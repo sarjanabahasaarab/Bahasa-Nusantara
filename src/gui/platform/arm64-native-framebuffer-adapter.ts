@@ -66,6 +66,7 @@ export interface PemeriksaLeaseFramebufferARM64 {
 
 export type StatusAdapterFramebufferARM64 =
   | 'siap'
+  | 'menutup'
   | 'ditutup'
   | 'lease_tidak_aktif'
   | 'abi_tidak_cocok';
@@ -129,6 +130,7 @@ function salinDanValidasiPerintah(
  */
 export class AdapterFramebufferNativeARM64 {
   private statusSaatIni: StatusAdapterFramebufferARM64 = 'siap';
+  private menerimaPerintah = true;
   private antrean: Promise<void> = Promise.resolve();
 
   constructor(
@@ -154,14 +156,11 @@ export class AdapterFramebufferNativeARM64 {
   }
 
   public async kirim(perintah: readonly PerintahGambarNativeARM64[]): Promise<HasilBridgeNativeARM64> {
-    if (this.statusSaatIni !== 'siap') {
+    if (!this.menerimaPerintah) {
       throw new KesalahanAdapterFramebufferARM64('ADAPTER_DITUTUP', 'Adapter framebuffer tidak menerima perintah baru.');
     }
     const batch = salinDanValidasiPerintah(perintah);
     const eksekusi = this.antrean.then(() => {
-      if (this.statusSaatIni !== 'siap') {
-        throw new KesalahanAdapterFramebufferARM64('ADAPTER_DITUTUP', 'Adapter telah ditutup sebelum batch dijalankan.');
-      }
       if (!this.lease.masihAktif()) {
         throw new KesalahanAdapterFramebufferARM64('LEASE_TIDAK_AKTIF', 'Lease framebuffer tidak lagi aktif.');
       }
@@ -179,7 +178,11 @@ export class AdapterFramebufferNativeARM64 {
 
   /** Menolak batch baru dan menunggu seluruh batch yang sudah diterima selesai. */
   public async tutup(): Promise<void> {
-    if (this.statusSaatIni === 'siap') this.statusSaatIni = 'ditutup';
+    if (this.menerimaPerintah) {
+      this.menerimaPerintah = false;
+      this.statusSaatIni = 'menutup';
+    }
     await this.antrean;
+    this.statusSaatIni = 'ditutup';
   }
 }
