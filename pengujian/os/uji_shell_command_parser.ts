@@ -81,7 +81,7 @@ testCase('mengizinkan escape terbatas tanpa ekspansi shell', () => {
 });
 
 testCase('perintah yang mengubah atau menghentikan sistem wajib konfirmasi', () => {
-  for (const input of ['hapus berkas catatan.txt', 'matikan', 'mulai ulang']) {
+  for (const input of ['hapus berkas catatan.txt', 'pindah asal tujuan', 'matikan', 'mulai ulang']) {
     const result = uraikanPerintahShell(input);
     assert.equal(result.ok, true);
     if (result.ok) assert.equal(result.perluKonfirmasi, true);
