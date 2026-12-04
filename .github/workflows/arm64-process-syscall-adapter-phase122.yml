@@ -4,6 +4,7 @@ on:
     paths:
       - 'src/runtime/os/arch/arm64/process-syscall-adapter.*'
       - 'src/runtime/os/arch/arm64/process-scheduler.*'
+      - 'src/runtime/os/arch/arm64/percpu.*'
       - 'src/runtime/os/arch/arm64/user-syscall.*'
       - 'src/runtime/os/arch/arm64/address-space.*'
       - 'src/runtime/os/scheduler/scheduler.*'
@@ -25,6 +26,7 @@ jobs:
             src/runtime/os/arch/arm64/mmu.c \
             src/runtime/os/arch/arm64/address-space.c \
             src/runtime/os/arch/arm64/process-scheduler.c \
+            src/runtime/os/arch/arm64/percpu.c \
             src/runtime/os/arch/arm64/process-syscall-adapter.c \
             src/runtime/os/arch/arm64/user-syscall.c \
             pengujian/os/uji_arm64_process_syscall_adapter_fase122.c \

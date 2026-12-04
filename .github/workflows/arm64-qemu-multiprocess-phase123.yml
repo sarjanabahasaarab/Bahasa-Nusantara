@@ -4,6 +4,7 @@ on:
     paths:
       - 'src/runtime/os/arch/arm64/phase123-*'
       - 'src/runtime/os/arch/arm64/process-scheduler.*'
+      - 'src/runtime/os/arch/arm64/percpu.*'
       - 'src/runtime/os/arch/arm64/process-syscall-adapter.*'
       - 'src/runtime/os/arch/arm64/user-syscall.*'
       - 'src/runtime/os/arch/arm64/process-bootstrap.*'

@@ -8,7 +8,7 @@ BUILD="/tmp/nusantara-phase123-build"
 mkdir -p "$BUILD" "$(dirname "$OUT")"
 cd "$ROOT"
 for source in phase123-qemu address-space mmu mmu-control exception \
-              elf64-loader elf64-load process-bootstrap user-syscall \
+              elf64-loader elf64-load process-bootstrap user-syscall percpu \
               user-memory process-scheduler process-syscall-adapter; do
   extra_flags=()
   if [[ "$source" == "phase123-qemu" && "$REVERSE_START" == "1" ]]; then
@@ -38,7 +38,7 @@ ld.lld -m aarch64elf -nostdlib -T src/runtime/os/arch/arm64/phase117-image.ld \
   "$BUILD/address-space.o" "$BUILD/mmu.o" "$BUILD/mmu-control.o" "$BUILD/exception.o" \
   "$BUILD/elf64-loader.o" "$BUILD/elf64-load.o" "$BUILD/process-bootstrap.o" \
   "$BUILD/user-syscall.o" "$BUILD/user-memory.o" "$BUILD/process-scheduler.o" \
-  "$BUILD/process-syscall-adapter.o" "$BUILD/scheduler.o" "$BUILD/memory.o"
+  "$BUILD/process-syscall-adapter.o" "$BUILD/percpu.o" "$BUILD/scheduler.o" "$BUILD/memory.o"
 llvm-readelf -h "$BUILD/nusantara-phase123.elf" | grep -Eq 'Machine:.*AArch64'
 llvm-objcopy -O binary "$BUILD/nusantara-phase123.elf" "$OUT"
 test -s "$OUT"
