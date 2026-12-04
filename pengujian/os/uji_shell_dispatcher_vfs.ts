@@ -29,8 +29,7 @@ const opsi = {
 
 function jalankan(input: string) {
   const hasilParse = uraikanPerintahShell(input);
-  assert.equal(hasilParse.ok, true, 'parser menerima: ' + input);
-  if (!hasilParse.ok) throw new Error(hasilParse.message);
+  if (!hasilParse.ok) throw new Error('Parser menolak input: ' + input + ' (' + hasilParse.code + ')');
   return jalankanPerintahShell(hasilParse, sesi, opsi);
 }
 
