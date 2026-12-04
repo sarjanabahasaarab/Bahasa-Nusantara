@@ -80,3 +80,6 @@ export * from './accessibility/a11y';
 
 // ARM64 native desktop compositor wire ABI
 export * from './platform/arm64-desktop-bridge-wire-abi';
+
+// ARM64 native wire FFI transport
+export * from './platform/arm64-native-wire-transport';
