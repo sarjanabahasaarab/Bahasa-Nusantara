@@ -147,7 +147,14 @@ int main(void)
     assert(nusantara_arm64_process_syscall_adapter_init(
         &adapter, &process_scheduler, &syscall_ops, &idle));
     assert(nusantara_arm64_user_syscall_init(&syscall_ops));
-    assert(registered_handler != 0);
+    assert(nusantara_arm64_process_syscall_adapter_install(&adapter));
+    assert(registered_handler != 0 && registered_context == &adapter);
+
+    /* GETPID must return the scheduler-owned PID, not a caller register. */
+    setup_svc(&frame_a, NUSANTARA_ARM64_SYSCALL_GETPID);
+    frame_a.x[0] = UINT64_C(0xdeadbeef);
+    assert(registered_handler(registered_context, &frame_a) == &frame_a);
+    assert(frame_a.x[0] == 1221u);
 
     setup_svc(&frame_a, NUSANTARA_ARM64_SYSCALL_WRITE);
     frame_a.x[0] = 0x4000u;
@@ -159,11 +166,21 @@ int main(void)
     assert(registered_handler(registered_context, &frame_a) == &frame_b);
     assert(active_root == 0x2000u);
 
+    setup_svc(&frame_b, NUSANTARA_ARM64_SYSCALL_GETPID);
+    frame_b.x[0] = UINT64_C(0xaaaaaaaa);
+    assert(registered_handler(registered_context, &frame_b) == &frame_b);
+    assert(frame_b.x[0] == 1222u);
+
     setup_svc(&frame_b, NUSANTARA_ARM64_SYSCALL_EXIT);
     frame_b.x[0] = 7u;
     assert(registered_handler(registered_context, &frame_b) == &frame_a);
     assert(active_root == 0x1000u);
     assert(binding_b.exited && binding_b.exit_status == 7);
+
+    setup_svc(&frame_a, NUSANTARA_ARM64_SYSCALL_GETPID);
+    frame_a.x[0] = UINT64_C(0xbbbbbbbb);
+    assert(registered_handler(registered_context, &frame_a) == &frame_a);
+    assert(frame_a.x[0] == 1221u);
 
     setup_svc(&frame_a, NUSANTARA_ARM64_SYSCALL_EXIT);
     frame_a.x[0] = 0u;
