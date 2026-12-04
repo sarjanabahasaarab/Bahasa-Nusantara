@@ -4,6 +4,7 @@ on:
     paths:
       - 'src/runtime/os/arch/arm64/process-bootstrap.*'
       - 'src/runtime/os/arch/arm64/process-scheduler.*'
+      - 'src/runtime/os/arch/arm64/percpu.*'
       - 'src/runtime/os/arch/arm64/address-space.*'
       - 'src/runtime/os/arch/arm64/mmu.*'
       - 'src/runtime/os/scheduler/scheduler.*'
@@ -26,6 +27,7 @@ jobs:
             src/runtime/os/arch/arm64/address-space.c \
             src/runtime/os/arch/arm64/process-bootstrap.c \
             src/runtime/os/arch/arm64/process-scheduler.c \
+            src/runtime/os/arch/arm64/percpu.c \
             pengujian/os/uji_arm64_bootstrap_reclamation_fase140.c \
             -o /tmp/nusantara-phase140-bootstrap-reclamation
       - name: Run production bootstrap destruction and frame accounting
