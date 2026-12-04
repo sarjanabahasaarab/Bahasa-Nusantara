@@ -61,12 +61,12 @@ int main(void)
     test_state_t state = { 0x1000u, 0x100u, 0u, 0u, 0u, 0 };
     const nusantara_arm64_user_syscall_ops_t ops = {
         &state, validate, write_user, exit_user, yield_user, 0, 0
-    };
+    , 0};
     nusantara_arm64_user_syscall_service_t service_a = {0};
     test_state_t state_b = { 0x2000u, 0x80u, 0u, 0u, 0u, 0 };
     const nusantara_arm64_user_syscall_ops_t ops_b = {
         &state_b, validate, write_user, exit_user, yield_user, 0, 0
-    };
+    , 0};
     nusantara_arm64_user_syscall_service_t service_b = {0};
     assert(nusantara_arm64_exception_context_prepare(
         &frame, stack, sizeof(stack), 0x2000u, 0u, 0x3000u));
