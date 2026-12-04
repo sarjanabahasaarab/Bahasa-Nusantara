@@ -79,4 +79,4 @@ if (daftarProsesTerkunci.ok) {
   assert.equal(hasil.code, 'TIDAK_DIIJINKAN');
 }
 
-console.log('[LULUS] Uji dispatcher shell VFS: 16 pemeriksaan.');
+console.log('[LULUS] Uji dispatcher shell VFS selesai.');
