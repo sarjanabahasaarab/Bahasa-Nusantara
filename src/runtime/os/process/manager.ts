@@ -25,7 +25,8 @@ export class ProcessManager {
 
   public static getInstance(): ProcessManager {
     if (!this.instance) {
-      // Singleton produksi fail-closed sampai composition root kernel memasang konteks tepercaya.
+      // Singleton global tidak memiliki provider CPU-local; semua grant tetap ditolak (fail-closed).
+      // Runtime yang memakai scheduler harus menyuntikkan provider pada instance yang dibuat di composition root.
       this.instance = new ProcessManager();
     }
     return this.instance;
