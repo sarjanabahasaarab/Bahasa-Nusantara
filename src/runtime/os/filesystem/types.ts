@@ -45,6 +45,8 @@ export interface IFileSystem {
 }
 
 export interface OpenFileHandle {
+  /** Identitas proses tepercaya yang memiliki descriptor ini. */
+  readonly ownerProcessId: number;
   readonly fd: FileDescriptor;
   readonly path: string;
   readonly mode: FileMode;
