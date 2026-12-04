@@ -76,6 +76,12 @@ export class ProcessManager {
     if (!proc || proc.state === ProcessState.TERMINATED) {
       return false;
     }
+    // process_create intentionally allocates only a PCB. Starting a process
+    // without an explicitly-created thread must materialize its initial user
+    // thread before publishing READY, otherwise the scheduler receives no TCB.
+    if (proc.getThreadCount() === 0) {
+      proc.createThread(0n, 3, true);
+    }
     proc.state = ProcessState.READY;
     for (const thread of proc.getAllThreads()) {
       if (thread.state === ThreadState.CREATED) {
