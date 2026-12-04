@@ -16,7 +16,7 @@ export class RendererKompositorFramebufferDesktop {
     private readonly opsi: OpsiRenderDesktop = {}
   ) {}
 
-  public async gambarJendela(
+  public async presentarJendela(
     jendela: JendelaGUI,
     damage: readonly PersegiLayar[]
   ): Promise<HasilPresentasiFramebufferDesktop> {
@@ -30,5 +30,10 @@ export class RendererKompositorFramebufferDesktop {
     }
     const raster = this.renderer.renderKeFramebuffer(jendela, this.opsi);
     return this.backend.tampilkan(raster, jendela.posisiX ?? 0, jendela.posisiY ?? 0, damage);
+  }
+
+  /** Callback bertipe void agar dapat dipasang langsung ke PenghubungDesktopKompositor. */
+  public async gambarJendela(jendela: JendelaGUI, damage: readonly PersegiLayar[]): Promise<void> {
+    await this.presentarJendela(jendela, damage);
   }
 }
