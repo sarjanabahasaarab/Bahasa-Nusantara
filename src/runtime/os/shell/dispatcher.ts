@@ -171,14 +171,16 @@ export function jalankanPerintahShell(
       const induk = tujuan.slice(0, tujuan.lastIndexOf('/')) || '/';
       const metaInduk = vfs.stat(induk);
       if (!metaInduk || metaInduk.type !== 'directory') return gagal('TIDAK_DITEMUKAN', 'Direktori tujuan tidak ditemukan: ' + induk);
-      const data = vfs.resolve(sumber)?.fs.read(vfs.resolve(sumber)!.relPath, 0, meta.size);
+      const sumberTerurai = vfs.resolve(sumber);
+      const tujuanTerurai = vfs.resolve(tujuan);
+      if (!sumberTerurai || !tujuanTerurai) return gagal('TIDAK_DITEMUKAN', 'Sumber atau tujuan tidak berada pada filesystem terpasang.');
+      const data = sumberTerurai.fs.read(sumberTerurai.relPath, 0, meta.size);
       if (!data || data.byteLength !== meta.size) return gagal('GAGAL', 'Tidak dapat membaca seluruh isi sumber.');
-      const fd = vfs.open(tujuan, 'w');
-      if (fd < 0) return gagal('GAGAL', 'Tidak dapat membuat berkas tujuan.');
-      const tertulis = vfs.write(fd, data);
-      vfs.close(fd);
+      // create() menolak tujuan yang sudah ada secara langsung pada filesystem.
+      if (!tujuanTerurai.fs.create(tujuanTerurai.relPath, 'regular')) return gagal('SUDAH_ADA', 'Tujuan sudah ada atau tidak dapat dibuat: ' + tujuan);
+      const tertulis = tujuanTerurai.fs.write(tujuanTerurai.relPath, 0, data);
       if (tertulis !== data.byteLength) {
-        vfs.unlink(tujuan);
+        tujuanTerurai.fs.remove(tujuanTerurai.relPath);
         return gagal('GAGAL', 'Penyalinan tidak lengkap; berkas parsial dibersihkan.');
       }
       return sukses('Berkas disalin: ' + sumber + ' → ' + tujuan);
