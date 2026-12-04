@@ -4,7 +4,7 @@
  * Uji kapabilitas proses dan adapter otorisasi shell.
  */
 import assert from 'node:assert/strict';
-import { ProcessManager, ProcessState, buatPemeriksaIzinShellDariProses } from '../../src/runtime/os/index.js';
+import { ProcessManager, buatPemeriksaIzinShellDariProses } from '../../src/runtime/os/index.js';
 
 const tanpaIdentitas = new ProcessManager();
 const targetTanpaIdentitas = tanpaIdentitas.process_create('tanpa-otoritas');
@@ -14,16 +14,16 @@ let pidAktif = -1;
 const konteksAplikasi = new ProcessManager(() => pidAktif);
 const aplikasi = konteksAplikasi.process_create('aplikasi-tidak-tepercaya');
 pidAktif = aplikasi.pid;
-assert.equal(konteksAplikasi.grant_capability(aplikasi.pid, 'filesystem.read', '/'), false, 'PID aplikasi tidak boleh menyamar sebagai kernel');
+assert.equal(konteksAplikasi.grant_capability(aplikasi.pid, 'filesystem.read', '/'), false, 'proses aplikasi tidak boleh memberi kapabilitas');
+assert.equal(konteksAplikasi.revoke_capability(aplikasi.pid, 'filesystem.read', '/'), false, 'proses aplikasi tidak boleh mencabut kapabilitas');
 
 const manager = new ProcessManager(() => 0);
 const proses = manager.process_create('aplikasi-uji', 0);
 const pid = proses.pid;
 
 assert.equal(manager.has_capability(pid, 'filesystem.read', '/dokumen/a.txt'), false);
-assert.equal(manager.grant_capability(pid, 'filesystem.read', '/dokumen'), false, 'proses biasa tidak boleh memberi kapabilitas');
 assert.equal(manager.grant_capability(pid, 'filesystem.read', '/dokumen'), true);
-assert.equal(manager.grant_capability(0, pid, 'filesystem.read', '/dokumen'), false, 'grant duplikat ditolak');
+assert.equal(manager.grant_capability(pid, 'filesystem.read', '/dokumen'), false, 'grant duplikat ditolak');
 assert.equal(manager.has_capability(pid, 'filesystem.read', '/dokumen/a.txt'), true);
 assert.equal(manager.has_capability(pid, 'filesystem.read', '/dokumen-lain/a.txt'), false, 'batas direktori harus memakai batas segmen');
 assert.equal(manager.has_capability(pid, 'filesystem.read', '/dokumen/../rahasia'), false, 'path traversal ditolak');
@@ -36,7 +36,6 @@ assert.equal(izinkan('buat', '/dokumen/baru'), true);
 assert.equal(izinkan('hapus', '/dokumen/a.txt'), false);
 assert.equal(izinkan('salin-sumber', '/dokumen/a.txt'), true);
 assert.equal(izinkan('salin-tujuan', '/dokumen/salinan.txt'), false);
-assert.equal(manager.revoke_capability(pid, 'filesystem.read', '/dokumen'), false);
 assert.equal(manager.revoke_capability(pid, 'filesystem.read', '/dokumen'), true);
 assert.equal(izinkan('baca', '/dokumen/a.txt'), false);
 
@@ -46,9 +45,9 @@ assert.equal(manager.grant_capability(pid, 'system.power', '/'), true);
 assert.equal(izinkan('pindah-sumber', '/dokumen/a.txt'), true);
 assert.equal(izinkan('matikan', '/'), true);
 
-proses.state = ProcessState.ZOMBIE;
+manager.process_exit(pid, 0);
 assert.equal(manager.has_capability(pid, 'system.power', '/'), false, 'proses zombie tidak boleh memakai kapabilitas');
-proses.state = ProcessState.TERMINATED;
+assert.equal(manager.process_wait(pid), 0, 'proses zombie dapat direap');
 assert.equal(manager.has_capability(pid, 'filesystem.create', '/dokumen'), false, 'proses terminated tidak boleh memakai kapabilitas');
 assert.equal(manager.grant_capability(pid, 'filesystem.read', '/'), false, 'proses terminated tidak boleh menerima grant');
 
