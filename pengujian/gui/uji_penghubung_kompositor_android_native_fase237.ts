@@ -28,4 +28,4 @@ assert.deepEqual(
 assert.equal(new PenghubungKompositorAndroidNative(null).tersedia(), false);
 assert.equal(new PenghubungKompositorAndroidNative(null).jalankan([], 1, 1, 4).berhasil, false);
 assert.throws(() => bridge.jalankan([], 0, 1, 4), /tidak valid/);
-console.log('Phase 237 Android native compositor bridge: 10 assertions passed');
+console.log('Phase 237 Android native compositor bridge: 9 assertions passed');
