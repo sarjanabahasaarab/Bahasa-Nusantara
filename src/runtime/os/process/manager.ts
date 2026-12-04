@@ -23,9 +23,10 @@ export class ProcessManager {
     this.initKernelProcess();
   }
 
-  public static getInstance(currentProcessId?: () => ProcessID | null): ProcessManager {
+  public static getInstance(): ProcessManager {
     if (!this.instance) {
-      this.instance = new ProcessManager(currentProcessId);
+      // Singleton produksi fail-closed sampai composition root kernel memasang konteks tepercaya.
+      this.instance = new ProcessManager();
     }
     return this.instance;
   }
@@ -52,11 +53,14 @@ export class ProcessManager {
     isKernelProcess: boolean = false,
     addressSpace?: AddressSpace
   ): Process {
+    if (isKernelProcess) {
+      throw new Error('Proses kernel hanya dapat dibuat oleh jalur bootstrap kernel.');
+    }
     const proc = new Process(
       undefined,
       name,
       addressSpace ?? new AddressSpace(),
-      isKernelProcess,
+      false,
       parentPid
     );
     this.processes.set(proc.pid, proc);
