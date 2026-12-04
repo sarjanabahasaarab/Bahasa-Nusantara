@@ -48,10 +48,10 @@ int main(void)
     probe_t replacement = {(uintptr_t)0x5000u, 7u, 0u, 0u};
     nusantara_arm64_user_syscall_ops_t original_ops = {
         &original, validate_user_range, write_user, exit_user, yield_user, 0, 0
-    };
+    , 0};
     nusantara_arm64_user_syscall_ops_t replacement_ops = {
         &replacement, validate_user_range, write_user, exit_user, yield_user, 0, 0
-    };
+    , 0};
     nusantara_arm64_user_syscall_ops_t invalid_ops = {0};
     _Alignas(16) nusantara_arm64_exception_frame_t frame;
 
