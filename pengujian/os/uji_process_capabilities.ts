@@ -1,0 +1,89 @@
+/**
+ * @license
+ * SPDX-License-Identifier: Apache-2.0
+ * Uji kapabilitas proses, konteks scheduler aktif, dan adapter otorisasi shell.
+ */
+import assert from 'node:assert/strict';
+import {
+  ProcessManager,
+  ProcessState,
+  KernelScheduler,
+  RamFS,
+  VirtualFileSystem,
+  uraikanPerintahShell,
+  buatSesiShell,
+  jalankanPerintahShell,
+  buatPemeriksaIzinShellDariProses,
+  buatPenyediaPidAktifDariScheduler,
+} from '../../src/runtime/os/index.js';
+
+const senzaIdentita = new ProcessManager();
+const targetSenzaIdentita = senzaIdentita.process_create('tanpa-otoritas');
+assert.equal(senzaIdentita.grant_capability(targetSenzaIdentita.pid, 'filesystem.read', '/'), false, 'tanpa provider identitas, grant harus ditolak');
+
+const scheduler = new KernelScheduler();
+const manager = new ProcessManager(buatPenyediaPidAktifDariScheduler(scheduler));
+const proses = manager.process_create('aplikasi-uji', 0);
+const pid = proses.pid;
+assert.equal(manager.process_start(pid), true);
+const kernelThread = manager.process_lookup(0)!.getAllThreads()[0];
+const appThread = proses.getAllThreads()[0];
+scheduler.addThread(kernelThread);
+scheduler.addThread(appThread);
+
+// Kernel menjadi konteks aktif dan memberi kapabilitas kepada aplikasi.
+assert.equal(scheduler.schedule()?.pid, 0);
+assert.equal(manager.get_current_process_id(), 0);
+assert.equal(manager.grant_capability(pid, 'filesystem.read', '/dokumen'), true);
+assert.equal(manager.grant_capability(pid, 'filesystem.read', '/dokumen'), false, 'grant duplikat ditolak');
+assert.equal(manager.grant_capability(pid, 'filesystem.create', '/dokumen'), true);
+assert.equal(manager.has_capability(pid, 'filesystem.read', '/dokumen/a.txt'), true);
+assert.equal(manager.has_capability(pid, 'filesystem.read', '/dokumen-lain/a.txt'), false, 'batas direktori harus memakai batas segmen');
+assert.equal(manager.has_capability(pid, 'filesystem.read', '/dokumen/../rahasia'), false, 'path traversal ditolak');
+
+// Identitas berubah mengikuti thread yang dijadwalkan, bukan PID pilihan pemanggil.
+const izinkan = buatPemeriksaIzinShellDariProses(manager);
+assert.equal(scheduler.schedule()?.pid, pid);
+assert.equal(manager.get_current_process_id(), pid);
+assert.equal(izinkan('baca', '/dokumen/a.txt'), true);
+assert.equal(izinkan('buat', '/dokumen/baru'), true);
+assert.equal(izinkan('hapus', '/dokumen/a.txt'), false);
+assert.equal(izinkan('salin-sumber', '/dokumen/a.txt'), true);
+assert.equal(izinkan('salin-tujuan', '/dokumen/salinan.txt'), false);
+assert.equal(manager.grant_capability(pid, 'filesystem.delete', '/dokumen'), false, 'aplikasi tidak boleh memberi kapabilitas');
+assert.equal(manager.revoke_capability(pid, 'filesystem.read', '/dokumen'), false, 'aplikasi tidak boleh mencabut kapabilitas');
+
+// Kernel context kembali aktif untuk mencabut hak.
+assert.equal(scheduler.schedule()?.pid, 0);
+assert.equal(manager.revoke_capability(pid, 'filesystem.read', '/dokumen'), true);
+assert.equal(izinkan('baca', '/dokumen/a.txt'), false);
+
+// Integrasi end-to-end: dispatcher memakai identitas proses aktif yang dinamis.
+assert.equal(manager.grant_capability(pid, 'filesystem.read', '/dokumen'), true);
+assert.equal(manager.grant_capability(pid, 'filesystem.traverse', '/dokumen'), true);
+assert.equal(manager.grant_capability(pid, 'filesystem.create', '/dokumen'), true);
+assert.equal(scheduler.schedule()?.pid, pid);
+const vfs = new VirtualFileSystem();
+const ramfs = new RamFS();
+assert.equal(vfs.mount('/', ramfs), true);
+assert.equal(vfs.mkdir('/dokumen'), true);
+const sesiShell = buatSesiShell('/');
+const opsiShell = { vfs, izinkan, konfirmasi: () => true };
+function jalankan(input: string) {
+  const parsed = uraikanPerintahShell(input);
+  assert.equal(parsed.ok, true, 'parser menerima ' + input);
+  if (!parsed.ok) throw new Error(parsed.message);
+  return jalankanPerintahShell(parsed, sesiShell, opsiShell);
+}
+assert.equal(jalankan('daftar berkas /dokumen').ok, true);
+assert.equal(jalankan('buat folder /dokumen/sub').ok, true);
+assert.equal(jalankan('masuk /dokumen').ok, true);
+
+// Proses yang dihentikan kehilangan semua hak; PID tidak dapat dipakai ulang untuk akses.
+manager.process_exit(pid, 0);
+assert.equal(manager.has_capability(pid, 'filesystem.create', '/dokumen'), false);
+assert.equal(manager.grant_capability(pid, 'filesystem.read', '/'), false);
+assert.equal(await manager.process_wait(pid), 0);
+assert.equal(manager.get_current_process_id(), 0);
+
+console.log('[LULUS] Uji kapabilitas proses dan konteks scheduler aktif selesai.');

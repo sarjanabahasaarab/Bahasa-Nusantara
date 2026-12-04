@@ -10,6 +10,30 @@ import type { DirectoryEntry, FileMetadata } from '../filesystem/types.js';
 import { VirtualFileSystem } from '../filesystem/vfs.js';
 import type { ParsedShellCommand } from './command-parser.js';
 import { daftarPerintahShell } from './command-parser.js';
+import type { ProcessManager } from '../process/manager.js';
+import type { ProcessCapability } from '../security/process-capabilities.js';
+
+export function buatPemeriksaIzinShellDariProses(
+  processManager: ProcessManager,
+): (operasi: ShellOperation, jalur: string) => boolean {
+  const kapabilitas: Record<ShellOperation, ProcessCapability> = {
+    baca: 'filesystem.read',
+    telusuri: 'filesystem.traverse',
+    buat: 'filesystem.create',
+    hapus: 'filesystem.delete',
+    'salin-sumber': 'filesystem.read',
+    'salin-tujuan': 'filesystem.copy',
+    'pindah-sumber': 'filesystem.move',
+    'pindah-tujuan': 'filesystem.move',
+    matikan: 'system.power',
+    'mulai-ulang': 'system.power',
+    'lihat-sistem': 'system.inspect',
+    'lihat-proses': 'process.inspect',
+    'lihat-memori': 'memory.inspect',
+    'lihat-jaringan': 'network.inspect',
+  };
+  return (operasi, jalur) => processManager.has_current_capability(kapabilitas[operasi], jalur);
+}
 
 export type ShellOperation =
   | 'baca'
