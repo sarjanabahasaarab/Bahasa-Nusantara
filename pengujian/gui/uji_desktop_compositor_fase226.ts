@@ -19,7 +19,7 @@ ok(c.snapshot().damage.length>0,'geometry damage');
 ok(c.tampilkan('a',false),'hide surface');ok(await c.arahkanPointer({jenis:'tekan',x:25,y:25})==='b','hidden surface ignores input');
 ok(c.tampilkan('a',true),'show surface');
 c.invalidasi({x:-10,y:-10,lebar:30,tinggi:30});ok(c.ambilDamage().every(r=>r.x>=0&&r.y>=0),'damage clipped');
-c.invalidasi({x:500,y:500,lebar:20,tinggi:20});await c.gambarUlang();ok(calls.some(v=>v.startsWith('a-draw:')),'damaged surface redraw');
+c.invalidasi({x:25,y:25,lebar:20,tinggi:20});await c.gambarUlang();ok(calls.some(v=>v.startsWith('a-draw:')),'damaged surface redraw');
 ok(!await c.arahkanKeyboard({jenis:'tekan',kunci:'Escape'}),'no focused handler false');
 ok(!c.ubahBatas('missing',{x:0,y:0,lebar:1,tinggi:1}),'unknown geometry rejected');
 ok(!c.tampilkan('missing',true),'unknown visibility rejected');ok(!c.hapus('missing'),'unknown remove safe');
