@@ -48,6 +48,6 @@ async function main(): Promise<void> {
     (e:unknown)=>e instanceof KesalahanAdapterFramebufferARM64 && e.kode==='ABI_TIDAK_COCOK');
   assert.throws(()=>new TransportWireNativeARM64(binding,1,{masihAktif:()=>false}),
     (e:unknown)=>e instanceof KesalahanAdapterFramebufferARM64 && e.kode==='LEASE_TIDAK_AKTIF');
-  console.log('Phase 233 ARM64 wire FFI transport: 12 assertions passed');
+  console.log('Phase 233 ARM64 wire FFI transport: 13 assertions passed');
 }
 void main();
