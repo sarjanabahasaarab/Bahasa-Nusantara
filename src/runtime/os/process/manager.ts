@@ -10,7 +10,8 @@ import { Process } from './process';
 import { Thread } from './thread';
 import { ProcessID, ProcessState, ThreadID, ThreadState } from './types';
 import { AddressSpace } from '../memory/address-space';
-import { ProcessCapability, ProcessCapabilityRegistry } from '../security/process-capabilities';
+import { ProcessCapabilityRegistry } from '../security/process-capabilities';
+import type { ProcessCapability } from '../security/process-capabilities';
 
 export class ProcessManager {
   private static instance?: ProcessManager;
@@ -18,7 +19,7 @@ export class ProcessManager {
   private readonly waitingParents: Map<ProcessID, ((code: number) => void)[]> = new Map();
   private readonly capabilityRegistry = new ProcessCapabilityRegistry();
 
-  constructor() {
+  constructor(private readonly currentProcessId: () => ProcessID | null = () => null) {
     this.initKernelProcess();
   }
 
@@ -181,16 +182,23 @@ export class ProcessManager {
     return Array.from(this.processes.values());
   }
 
-  /** Hanya proses kernel (PID 0) yang dapat mengubah kapabilitas proses. */
-  public grant_capability(actorPid: ProcessID, targetPid: ProcessID, capability: ProcessCapability, scope = '/'): boolean {
+  /**
+   * Hanya konteks proses kernel yang dibaca dari provider tepercaya yang dapat memberi kapabilitas.
+   * Tanpa provider identitas proses aktif, operasi ditolak (fail-closed).
+   */
+  public grant_capability(targetPid: ProcessID, capability: ProcessCapability, scope = '/'): boolean {
+    const actorPid = this.currentProcessId();
+    if (actorPid === null) return false;
     const actor = this.processes.get(actorPid);
     const target = this.processes.get(targetPid);
     if (!actor?.isKernelProcess || !target || target.state === ProcessState.TERMINATED || target.state === ProcessState.ZOMBIE) return false;
     return this.capabilityRegistry.grant(targetPid, capability, scope);
   }
 
-  /** Pencabutan kapabilitas juga dibatasi untuk proses kernel. */
-  public revoke_capability(actorPid: ProcessID, targetPid: ProcessID, capability: ProcessCapability, scope = '/'): boolean {
+  /** Pencabutan kapabilitas memakai identitas proses aktif dari provider tepercaya. */
+  public revoke_capability(targetPid: ProcessID, capability: ProcessCapability, scope = '/'): boolean {
+    const actorPid = this.currentProcessId();
+    if (actorPid === null) return false;
     const actor = this.processes.get(actorPid);
     if (!actor?.isKernelProcess || !this.processes.has(targetPid)) return false;
     return this.capabilityRegistry.revoke(targetPid, capability, scope);
