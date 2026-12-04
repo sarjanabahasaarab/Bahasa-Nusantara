@@ -18,7 +18,8 @@ async function main(): Promise<void> {
   assert.equal(hasil.berhasil, true);
   assert.equal(hasil.pikselDitulis, 2);
   assert.deepEqual(target.buffer.slice(24, 32), new Uint8Array([255, 0, 0, 255, 255, 0, 0, 255]));
-  assert.equal(target.buffer[20], 0, 'Padding stride tidak boleh tertimpa');
+  assert.equal(target.buffer[20], 0, 'Piksel di luar damage tidak boleh berubah');
+  assert.equal(target.buffer[36], 0, 'Padding stride tidak boleh tertimpa');
   assert.equal(flushes.length, 1);
   assert.deepEqual(backend.statistik(), { frame: 1, pikselDitulis: 2 });
 
@@ -52,6 +53,6 @@ async function main(): Promise<void> {
   assert.equal(skipped.alasan, 'BACKEND_TIDAK_TERSEDIA');
   assert.equal(skipped.pikselDitulis, 0);
 
-  console.log('Phase 228 desktop framebuffer backend: 11 assertions passed');
+  console.log('Phase 228 desktop framebuffer backend: 16 assertions passed');
 }
 void main();
