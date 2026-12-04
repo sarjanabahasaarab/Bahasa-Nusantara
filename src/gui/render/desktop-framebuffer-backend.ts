@@ -52,7 +52,7 @@ export class BackendFramebufferLinearDesktop implements BackendPresentasiDesktop
     if (strideByte < lebar * 4) {
       throw new RangeError('Stride framebuffer lebih kecil dari lebar × 4 byte.');
     }
-    if (buffer.byteLength < strideByte * tinggi) {
+    if (!Number.isSafeInteger(strideByte * tinggi) || buffer.byteLength < strideByte * tinggi) {
       throw new RangeError('Buffer framebuffer tidak mencakup seluruh baris layar.');
     }
     if (!['rgba8888', 'bgra8888', 'rgbx8888', 'bgrx8888'].includes(target.format)) {
@@ -69,20 +69,25 @@ export class BackendFramebufferLinearDesktop implements BackendPresentasiDesktop
     if (!Number.isFinite(posisiX) || !Number.isFinite(posisiY)) {
       throw new RangeError('Posisi permukaan harus berupa angka terbatas.');
     }
+    if (sumber.piksel.byteLength < sumber.lebar * sumber.tinggi * 4) {
+      throw new RangeError('Raster sumber tidak mencakup seluruh piksel.');
+    }
+    const originX = Math.round(posisiX);
+    const originY = Math.round(posisiY);
     const area: PersegiLayar[] = [];
     let pikselDitulis = 0;
     for (const rect of damage) {
       if (![rect.x, rect.y, rect.lebar, rect.tinggi].every(Number.isFinite) || rect.lebar <= 0 || rect.tinggi <= 0) continue;
-      const left = Math.max(0, Math.ceil(rect.x), Math.ceil(posisiX));
-      const top = Math.max(0, Math.ceil(rect.y), Math.ceil(posisiY));
-      const right = Math.min(this.target.lebar, Math.floor(rect.x + rect.lebar), Math.floor(posisiX + sumber.lebar));
-      const bottom = Math.min(this.target.tinggi, Math.floor(rect.y + rect.tinggi), Math.floor(posisiY + sumber.tinggi));
+      const left = Math.max(0, Math.ceil(rect.x), Math.ceil(originX));
+      const top = Math.max(0, Math.ceil(rect.y), Math.ceil(originY));
+      const right = Math.min(this.target.lebar, Math.floor(rect.x + rect.lebar), Math.floor(originX + sumber.lebar));
+      const bottom = Math.min(this.target.tinggi, Math.floor(rect.y + rect.tinggi), Math.floor(originY + sumber.tinggi));
       if (right <= left || bottom <= top) continue;
       const clipped = { x: left, y: top, lebar: right - left, tinggi: bottom - top };
       area.push(clipped);
       for (let y = top; y < bottom; y++) {
-        const sourceY = y - posisiY;
-        const sourceX = left - posisiX;
+        const sourceY = y - originY;
+        const sourceX = left - originX;
         const sourceOffset = (sourceY * sumber.lebar + sourceX) * 4;
         const targetOffset = y * this.target.strideByte + left * 4;
         for (let x = 0; x < clipped.lebar; x++) {
