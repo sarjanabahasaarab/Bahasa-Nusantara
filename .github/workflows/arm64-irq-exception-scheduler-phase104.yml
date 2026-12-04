@@ -43,6 +43,8 @@ on:
     branches: [main]
     paths:
       - "src/runtime/os/arch/arm64/process-scheduler.*"
+      - "src/runtime/os/arch/arm64/process-bootstrap.*"
+      - "pengujian/os/uji_arm64_process_scheduler_identity_fase195.c"
       - "pengujian/os/uji_arm64_process_scheduler_owner_fase194.c"
       - "src/runtime/os/arch/arm64/scheduler-local.*"
       - "pengujian/os/uji_arm64_scheduler_local_fase185.c"
