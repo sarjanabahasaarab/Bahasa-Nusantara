@@ -150,11 +150,11 @@ int main(void)
     setup_svc(&frame_a, NUSANTARA_ARM64_SYSCALL_WRITE);
     frame_a.x[0] = 0x4000u;
     frame_a.x[1] = 4u;
-    assert(registered_handler(registered_context, &frame_a) == &frame_a);
+    assert(nusantara_arm64_user_syscall_service_handle(&syscall_service, &frame_a) == &frame_a);
     assert((int64_t)frame_a.x[0] == 4 && writes == 1u);
 
     setup_svc(&frame_a, NUSANTARA_ARM64_SYSCALL_YIELD);
-    assert(registered_handler(registered_context, &frame_a) == &frame_b);
+    assert(nusantara_arm64_user_syscall_service_handle(&syscall_service, &frame_a) == &frame_b);
     assert(active_root == 0x2000u);
 
     setup_svc(&frame_b, NUSANTARA_ARM64_SYSCALL_GETPID);
@@ -164,18 +164,18 @@ int main(void)
 
     setup_svc(&frame_b, NUSANTARA_ARM64_SYSCALL_EXIT);
     frame_b.x[0] = 7u;
-    assert(registered_handler(registered_context, &frame_b) == &frame_a);
+    assert(nusantara_arm64_user_syscall_service_handle(&syscall_service, &frame_b) == &frame_a);
     assert(active_root == 0x1000u);
     assert(binding_b.exited && binding_b.exit_status == 7);
 
     setup_svc(&frame_a, NUSANTARA_ARM64_SYSCALL_GETPID);
     frame_a.x[0] = UINT64_C(0xbbbbbbbb);
-    assert(registered_handler(registered_context, &frame_a) == &frame_a);
+    assert(nusantara_arm64_user_syscall_service_handle(&syscall_service, &frame_a) == &frame_a);
     assert(frame_a.x[0] == 1221u);
 
     setup_svc(&frame_a, NUSANTARA_ARM64_SYSCALL_EXIT);
     frame_a.x[0] = 0u;
-    assert(registered_handler(registered_context, &frame_a) == &idle);
+    assert(nusantara_arm64_user_syscall_service_handle(&syscall_service, &frame_a) == &idle);
     assert(active_root == 0x3000u);
     assert(binding_a.exited && binding_a.exit_status == 0);
     /* The exit syscall from replacement task A acknowledged task B after
