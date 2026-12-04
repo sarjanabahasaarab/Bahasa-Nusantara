@@ -4,3 +4,4 @@
  */
 
 export * from './user-pointer';
+export * from './process-capabilities';
