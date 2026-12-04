@@ -20,7 +20,7 @@ const mode = validasiModeFramebufferMultiboot2({
   framebufferType: 1, redPosition: 16, redMaskSize: 8,
   greenPosition: 8, greenMaskSize: 8, bluePosition: 0, blueMaskSize: 8,
 });
-const memory = new Uint8Array(pitch * height);
+const memory = new Uint8Array(20480);
 let mapCalls = 0, unmapCalls = 0;
 const mapper: PhysicalFramebufferMapper = {
   mapPhysicalRange(_base, length) {
@@ -35,7 +35,7 @@ test('219.1 splash tampil setelah HAL berhasil memetakan framebuffer', () => {
   const framebuffer = MappedFramebuffer.buka(mapper, mode);
   assert.equal(framebuffer.aktif, true);
   assert.equal(framebuffer.tampilkanSplashNusantara(), true);
-  assert.ok(memory.some((value, index) => index % 4 === 0 && value === 214),
+  assert.ok(memory.some((value, index) => index % 4 === 2 && value === 214),
     'lambang emas harus benar-benar ditulis ke view framebuffer');
   assert.equal(mapCalls, 1);
 });
