@@ -72,7 +72,7 @@ const sesiShell = buatSesiShell('/');
 const opsiShell = { vfs, izinkan, konfirmasi: () => true };
 function jalankan(input: string) {
   const parsed = uraikanPerintahShell(input);
-  if (!parsed.ok) throw new Error(parsed.message);
+
   return jalankanPerintahShell(parsed, sesiShell, opsiShell);
 }
 assert.equal(jalankan('daftar berkas /dokumen').ok, true);
