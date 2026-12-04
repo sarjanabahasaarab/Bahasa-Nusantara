@@ -95,12 +95,14 @@ int main(void)
 
     nusantara_os_scheduler_init(&task_scheduler);
     assert(nusantara_arm64_address_space_manager_init(&spaces, &page_ops, 0));
+    process_a.process_id = 1221u;
     process_a.address_space.manager = &spaces;
     process_a.address_space.id = 1u;
     process_a.address_space.root_physical = 0x1000u;
     process_a.address_space.initialized = 1u;
     process_a.initial_frame = &frame_a;
     process_a.initialized = 1u;
+    process_b.process_id = 1222u;
     process_b.address_space.manager = &spaces;
     process_b.address_space.id = 2u;
     process_b.address_space.root_physical = 0x2000u;

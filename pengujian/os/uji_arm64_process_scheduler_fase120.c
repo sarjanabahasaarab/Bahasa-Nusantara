@@ -25,8 +25,10 @@ int main(void){
  nusantara_os_task_t *ta=0,*tb=0,*next=0;uint64_t ia=0,ib=0;size_t i;
  nusantara_os_scheduler_init(&sched);
  assert(nusantara_arm64_address_space_manager_init(&spaces,&ops,0));
+ a.process_id=1201u;
  a.address_space.manager=&spaces;a.address_space.id=1;a.address_space.root_physical=0x1000;a.address_space.initialized=1;
  a.initial_frame=&fa;a.initialized=1;
+ b.process_id=1202u;
  b.address_space.manager=&spaces;b.address_space.id=2;b.address_space.root_physical=0x2000;b.address_space.initialized=1;
  b.initial_frame=&fb;b.initialized=1;
  spaces.spaces[0]=&a.address_space;spaces.spaces[1]=&b.address_space;
