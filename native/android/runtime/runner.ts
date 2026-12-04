@@ -8,6 +8,8 @@
 import { Interpreter } from "../../../src/interpreter/interpreter";
 import { OutputWriter } from "../../../src/interpreter/outputWriter";
 import { PembacaBerkasMemori } from "../../../src/modul/pembacaBerkas";
+import { PerintahGambarNativeARM64 } from "../../../src/gui/platform/arm64-native-framebuffer-adapter";
+import { FORMAT_PIKSEL_ANDROID_NATIVE, HasilBatchKompositorAndroid, PenghubungKompositorAndroidNative } from "../../../src/gui/platform/android-native-compositor-bridge";
 
 export interface HasilRuntimeAndroid {
   berhasil: boolean;
@@ -119,14 +121,20 @@ declare global {
       siap: boolean;
       versi: string;
       jalankan: (sumber: string) => HasilRuntimeAndroid;
+      kompositorNativeTersedia: () => boolean;
+      gambarNative: (commands: readonly PerintahGambarNativeARM64[], width: number, height: number, strideBytes: number, pixelFormat?: number) => HasilBatchKompositorAndroid;
     };
   }
 }
 
 if (typeof window !== "undefined") {
+  const kompositorNative = new PenghubungKompositorAndroidNative();
   window.NusantaraMobileRuntime = {
     siap: true,
     versi: "0.50.0",
     jalankan: jalankanKodeAndroid,
+    kompositorNativeTersedia: () => kompositorNative.tersedia(),
+    gambarNative: (commands, width, height, strideBytes, pixelFormat = FORMAT_PIKSEL_ANDROID_NATIVE.A8R8G8B8) =>
+      kompositorNative.jalankan(commands, width, height, strideBytes, pixelFormat),
   };
 }
