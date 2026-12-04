@@ -10,10 +10,14 @@ import type { DirectoryEntry, FileMetadata } from '../filesystem/types.js';
 import { VirtualFileSystem } from '../filesystem/vfs.js';
 import type { ParsedShellCommand } from './command-parser.js';
 import { daftarPerintahShell } from './command-parser.js';
-import { ProcessManager } from '../process/manager.js';
+import type { ProcessManager } from '../process/manager.js';
+import type { ProcessCapability } from '../security/process-capabilities.js';
 
-export function buatPemeriksaIzinShellDariProses(processManager: ProcessManager, pid: number): (operasi: ShellOperation, jalur: string) => boolean {
-  const kapabilitas: Record<ShellOperation, import('../security/process-capabilities.js').ProcessCapability> = {
+export function buatPemeriksaIzinShellDariProses(
+  processManager: ProcessManager,
+  pid: number,
+): (operasi: ShellOperation, jalur: string) => boolean {
+  const kapabilitas: Record<ShellOperation, ProcessCapability> = {
     baca: 'filesystem.read',
     telusuri: 'filesystem.traverse',
     buat: 'filesystem.create',
