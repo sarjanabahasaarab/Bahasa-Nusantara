@@ -71,7 +71,7 @@ int main(void)
             atomic_store_explicit(&ready_count, 2u, memory_order_release);
             if (first_created)
                 (void)pthread_join(threads[0], 0);
-            fputs("Phase 214 ARM64 host per-CPU: pthread creation failed\\n",
+            fputs("Phase 214 ARM64 host per-CPU: pthread creation failed\n",
                   stderr);
             return 1;
         }
