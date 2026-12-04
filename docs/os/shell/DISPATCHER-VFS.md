@@ -24,9 +24,9 @@ Dispatcher awal menghubungkan parser shell ke `VirtualFileSystem` yang disediaka
 ## Kontrak keamanan
 
 - Pemanggil wajib memasok callback `izinkan` dan `konfirmasi`; dispatcher tidak menganggap akses otomatis diizinkan.
-- Callback izin berlaku untuk setiap operasi dan jalur yang relevan.
+- Callback izin berlaku untuk setiap operasi dan jalur yang relevan, termasuk provider informasi sistem/proses/memori/jaringan.
 - Kesalahan callback izin/konfirmasi diperlakukan sebagai penolakan.
-- Salin menolak berkas tujuan yang sudah ada dan membatasi ukuran default 1 MiB.
+- Salin membuat tujuan melalui operasi `create` eksklusif filesystem, menolak berkas tujuan yang sudah ada termasuk pada pemeriksaan akhir, dan membatasi ukuran default 1 MiB.
 - Pencarian dibatasi default 1000 entri dan kedalaman 16.
 - Tidak ada pemanggilan shell host, `eval`, atau subprocess.
 - Model izin VFS saat ini belum terikat ke identitas proses/kernel. Callback otorisasi masih merupakan kebijakan dari integrator, bukan pengganti capability enforcement kernel.
