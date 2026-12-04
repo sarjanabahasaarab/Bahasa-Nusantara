@@ -9,7 +9,7 @@ import java.nio.ByteBuffer;
 /** Bounded WebView bridge for the bundled local NUSANTARA runtime. */
 public final class NativeCompositorJavascriptBridge {
     private static final int MAX_WIDTH = 4096, MAX_HEIGHT = 4096;
-    private static final long MAX_PIXEL_BYTES = 32L * 1024L * 1024L;
+    private static final long MAX_PIXEL_BYTES = 16L * 1024L * 1024L;
     private static final int MAX_WIRE_BYTES = NativeDesktopCompositor.MAX_COMMANDS * 24;
     private final MainActivity activity;
 
