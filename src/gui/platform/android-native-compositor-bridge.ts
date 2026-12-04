@@ -61,7 +61,7 @@ export class PenghubungKompositorAndroidNative {
     if (![width, height, strideBytes, pixelFormat].every(Number.isSafeInteger) ||
         width <= 0 || height <= 0 || width > 4096 || height > 4096 ||
         strideBytes < width * 4 || strideBytes > width * 4 + 4096 ||
-        pixelFormat < 1 || pixelFormat > 4) {
+        strideBytes * height > 16 * 1024 * 1024 || pixelFormat < 1 || pixelFormat > 4) {
       throw new RangeError('Dimensi, stride, atau format native tidak valid.');
     }
     const wire = serialisasiPerintahBridgeARM64(commands);
