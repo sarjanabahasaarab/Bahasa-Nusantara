@@ -3,6 +3,7 @@
 #define NUSANTARA_ARM64_REMOTE_WAKEUP_H
 
 #include "ipi.h"
+#include "percpu.h"
 #include <stdint.h>
 
 #define NUSANTARA_ARM64_REMOTE_WAKEUP_MAGIC UINT64_C(0x4e55534152574b50)
@@ -51,6 +52,7 @@ typedef struct nusantara_arm64_remote_wakeup_dispatch {
     nusantara_arm64_remote_wakeup_queue_t *queue;
     void *callback_context;
     nusantara_arm64_remote_wakeup_fn wake_task;
+    uint32_t owner_logical_id;
 } nusantara_arm64_remote_wakeup_dispatch_t;
 
 nusantara_arm64_remote_wakeup_status_t
@@ -85,7 +87,9 @@ nusantara_arm64_remote_wakeup_notify(
     void *publish_context);
 
 /*
- * Install as ipi_dispatch.handle_message. RETRY leaves the head queued;
+ * Install as ipi_dispatch.handle_message. The handler verifies the active
+ * per-CPU logical ID against owner_logical_id before consuming any request.
+ * RETRY leaves the head queued;
  * ACCEPT and DISCARD both consume it. DISCARD is valid only when the owner
  * CPU has proven the ID stale/terminal and task IDs cannot be reused.
  */

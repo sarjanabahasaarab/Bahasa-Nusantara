@@ -1,5 +1,6 @@
 /* SPDX-License-Identifier: Apache-2.0 */
 #include "remote-wakeup.h"
+#include "percpu.h"
 #include <stdint.h>
 #include <stdio.h>
 #include <pthread.h>
@@ -72,9 +73,12 @@ int main(void)
 {
     _Alignas(64) static nusantara_arm64_remote_wakeup_queue_t queue;
     _Alignas(64) static nusantara_arm64_ipi_mailbox_t mailbox;
+    _Alignas(64) static nusantara_arm64_percpu_t owner_cpu;
+    _Alignas(64) static nusantara_arm64_percpu_t wrong_cpu;
+    static int cpu_context;
     probe_t probe = {0};
     nusantara_arm64_remote_wakeup_dispatch_t dispatch = {
-        &queue, &probe, record_wakeup
+        &queue, &probe, record_wakeup, 1u
     };
     const nusantara_gicv3_sgi_transport_t transport = {
         &probe, write_sgi, isb
@@ -86,6 +90,22 @@ int main(void)
     pthread_t threads[4];
     producer_args_t args[4];
     probe.publish_ok = 1;
+
+    if (nusantara_arm64_percpu_prepare(&owner_cpu, 1u) !=
+            NUSANTARA_ARM64_PERCPU_OK ||
+        nusantara_arm64_percpu_bind(&owner_cpu, &cpu_context, &cpu_context,
+            &cpu_context, 0x1000u) != NUSANTARA_ARM64_PERCPU_OK ||
+        nusantara_arm64_percpu_mark_ready(&owner_cpu) !=
+            NUSANTARA_ARM64_PERCPU_OK ||
+        nusantara_arm64_percpu_prepare(&wrong_cpu, 2u) !=
+            NUSANTARA_ARM64_PERCPU_OK ||
+        nusantara_arm64_percpu_bind(&wrong_cpu, &cpu_context, &cpu_context,
+            &cpu_context, 0x2000u) != NUSANTARA_ARM64_PERCPU_OK ||
+        nusantara_arm64_percpu_mark_ready(&wrong_cpu) !=
+            NUSANTARA_ARM64_PERCPU_OK ||
+        nusantara_arm64_percpu_set_current(&owner_cpu) !=
+            NUSANTARA_ARM64_PERCPU_OK)
+        return fail("per-CPU owner setup");
 
     if (nusantara_arm64_remote_wakeup_init(&queue) !=
         NUSANTARA_ARM64_REMOTE_WAKEUP_OK)
@@ -134,6 +154,18 @@ int main(void)
     if (nusantara_arm64_remote_wakeup_enqueue(&queue, 77u) !=
         NUSANTARA_ARM64_REMOTE_WAKEUP_OK)
         return fail("enqueue callback retry probe");
+    if (nusantara_arm64_percpu_set_current(&wrong_cpu) !=
+            NUSANTARA_ARM64_PERCPU_OK)
+        return fail("switch to non-owner CPU");
+    if (nusantara_arm64_remote_wakeup_handle_ipi(&dispatch,
+            NUSANTARA_ARM64_IPI_RESCHEDULE) != 0)
+        return fail("non-owner CPU consumed target queue");
+    if (nusantara_arm64_remote_wakeup_peek(&queue, &id) !=
+            NUSANTARA_ARM64_REMOTE_WAKEUP_OK || id != 77u)
+        return fail("non-owner CPU changed queue head");
+    if (nusantara_arm64_percpu_set_current(&owner_cpu) !=
+            NUSANTARA_ARM64_PERCPU_OK)
+        return fail("restore owner CPU");
     probe.callback_accept = 0;
     if (nusantara_arm64_remote_wakeup_handle_ipi(&dispatch,
             NUSANTARA_ARM64_IPI_RESCHEDULE) != 0)

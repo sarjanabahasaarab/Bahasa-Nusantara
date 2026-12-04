@@ -14,7 +14,7 @@ This still does **not** claim a complete cross-CPU scheduler wakeup or context s
 - Queue storage is fixed-size (32 requests), bounded, allocation-free, and requires cache-coherent shared memory.
 - A full queue returns an explicit status; callers must apply backpressure/retry rather than silently dropping a wakeup.
 - Enqueue is separate from notification. Producers enqueue first, then send IPI RESCHEDULE. If SGI publication/transport fails, the request remains in the queue and notification can be retried without enqueueing the same request again.
-- The IPI handler peeks at each request. A callback has three outcomes: RETRY leaves the request at the head; ACCEPT acknowledges a successful owner-CPU wakeup; DISCARD removes a definitively stale/terminal request so it cannot permanently block later valid requests.
+- The IPI handler first checks `percpu_current()->logical_id` against the dispatch binding `owner_logical_id`; a missing or mismatched CPU fails closed without peeking, calling the task callback, or dequeuing. It then peeks at each request. A callback has three outcomes: RETRY leaves the request at the head; ACCEPT acknowledges a successful owner-CPU wakeup; DISCARD removes a definitively stale/terminal request so it cannot permanently block later valid requests.
 - The IPI handler drains at most 32 accepted entries per invocation, keeping interrupt work bounded.
 
 ## Memory ordering
@@ -23,11 +23,11 @@ The MPSC sequence-slot algorithm reserves a slot with relaxed CAS, publishes its
 
 ## Integration boundary
 
-Install `nusantara_arm64_remote_wakeup_handle_ipi` as the IPI message callback with a `nusantara_arm64_remote_wakeup_dispatch_t` context containing the queue and owner-CPU callback. The callback runs on the queue owner and must validate task ownership/lifecycle before changing scheduler state. It must not mutate another CPU's run queue. If the task is temporarily not wakeable, return RETRY. Return DISCARD only after the owner CPU proves the ID is stale or terminal. Task IDs are monotonic and must not be reused within the lifetime of the scheduler/queue; scheduler reinitialization must quiesce producers and reset the queue together.
+Install `nusantara_arm64_remote_wakeup_handle_ipi` as the IPI message callback with a `nusantara_arm64_remote_wakeup_dispatch_t` context containing the queue, owner-CPU callback, and immutable `owner_logical_id`. The handler validates the active per-CPU identity before it touches the queue. The callback runs on the queue owner and must validate task ownership/lifecycle before changing scheduler state. It must not mutate another CPU's run queue. If the task is temporarily not wakeable, return RETRY. Return DISCARD only after the owner CPU proves the ID is stale or terminal. Task IDs are monotonic and must not be reused within the lifetime of the scheduler/queue; scheduler reinitialization must quiesce producers and reset the queue together.
 
 ## Validation
 
-Host tests cover queue capacity, FIFO order, zero-ID rejection, empty status, RESCHEDULE-only dispatch, retry-safe notification semantics, callback rejection/retry without losing a task ID, stale-head discard allowing a valid request behind it to progress, and a concurrent four-producer/one-consumer stress run (4,000 unique task IDs). QEMU `-smp 2` proof remains required before claiming SMP remote wakeup support.
+Host tests cover queue capacity, FIFO order, zero-ID rejection, empty status, RESCHEDULE-only dispatch, retry-safe notification semantics, non-owner CPU rejection without queue mutation, callback rejection/retry without losing a task ID, stale-head discard allowing a valid request behind it to progress, and a concurrent four-producer/one-consumer stress run (4,000 unique task IDs). QEMU `-smp 2` proof remains required before claiming SMP remote wakeup support.
 
 
 ## Phase 192 — Stale request handling

@@ -146,8 +146,15 @@ int nusantara_arm64_remote_wakeup_handle_ipi(void *context, uint32_t message)
         (nusantara_arm64_remote_wakeup_dispatch_t *)context;
     uint64_t task_id;
     uint32_t processed = 0u;
+    nusantara_arm64_percpu_t *current_cpu;
     if (message != NUSANTARA_ARM64_IPI_RESCHEDULE || dispatch == 0 ||
         dispatch->wake_task == 0 || !queue_valid(dispatch->queue))
+        return 0;
+
+    /* A misrouted SGI must not consume a queue owned by another CPU. */
+    current_cpu = nusantara_arm64_percpu_current();
+    if (current_cpu == 0 ||
+        current_cpu->logical_id != dispatch->owner_logical_id)
         return 0;
 
     while (processed < NUSANTARA_ARM64_REMOTE_WAKEUP_CAPACITY) {
