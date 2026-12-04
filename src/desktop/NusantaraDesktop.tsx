@@ -1,0 +1,102 @@
+import React, { useEffect, useRef, useState } from 'react';
+import {
+  AppWindow, Search, Folder, Globe, Code2, Terminal, Settings, Bell, Wifi,
+  BatteryFull, Volume2, Power, Minus, Square, X, Maximize2, ChevronRight,
+  FileText, HardDrive, Monitor, Palette, ShieldCheck, Command, Grid2X2,
+  Calculator, Image as ImageIcon, CalendarDays, UserRound, Menu
+} from 'lucide-react';
+import './NusantaraDesktop.css';
+
+type AppId = 'berkas' | 'peramban' | 'editor' | 'terminal' | 'pengaturan' | 'tentang' | 'kalkulator' | 'foto';
+type DesktopWindow = { id: AppId; title: string; x: number; y: number; width: number; height: number; minimized?: boolean; maximized?: boolean };
+
+const apps: { id: AppId; title: string; subtitle: string; icon: React.ReactNode; color: string }[] = [
+  { id: 'berkas', title: 'Berkas', subtitle: 'Jelajahi dokumen dan folder', icon: <Folder />, color: 'amber' },
+  { id: 'peramban', title: 'Peramban', subtitle: 'Jelajahi internet', icon: <Globe />, color: 'blue' },
+  { id: 'editor', title: 'Editor NUSANTARA', subtitle: 'Tulis dan jalankan kode', icon: <Code2 />, color: 'violet' },
+  { id: 'terminal', title: 'Terminal', subtitle: 'Perintah sistem', icon: <Terminal />, color: 'slate' },
+  { id: 'pengaturan', title: 'Pengaturan', subtitle: 'Personalisasi perangkat', icon: <Settings />, color: 'cyan' },
+  { id: 'kalkulator', title: 'Kalkulator', subtitle: 'Hitung dengan mudah', icon: <Calculator />, color: 'green' },
+  { id: 'foto', title: 'Galeri', subtitle: 'Foto dan gambar', icon: <ImageIcon />, color: 'pink' },
+  { id: 'tentang', title: 'Tentang NUSANTARA', subtitle: 'Informasi sistem operasi', icon: <Monitor />, color: 'gold' },
+];
+
+const initialWindows: DesktopWindow[] = [
+  { id: 'berkas', title: 'Berkas', x: 190, y: 105, width: 760, height: 470 },
+];
+
+export default function NusantaraDesktop() {
+  const [windows, setWindows] = useState<DesktopWindow[]>(initialWindows);
+  const [active, setActive] = useState<AppId>('berkas');
+  const [startOpen, setStartOpen] = useState(false);
+  const [quickOpen, setQuickOpen] = useState(false);
+  const [search, setSearch] = useState('');
+  const [clock, setClock] = useState(new Date());
+  const [wallpaper, setWallpaper] = useState<'malam' | 'senja' | 'laut'>('malam');
+  const [terminalText, setTerminalText] = useState('Selamat datang di Terminal NUSANTARA.\nKetik “bantuan” untuk melihat perintah.');
+  const drag = useRef<{ id: AppId; dx: number; dy: number } | null>(null);
+
+  useEffect(() => {
+    const timer = window.setInterval(() => setClock(new Date()), 1000);
+    return () => window.clearInterval(timer);
+  }, []);
+
+  const openApp = (id: AppId) => {
+    const existing = windows.find(w => w.id === id);
+    if (existing) {
+      setWindows(current => current.map(w => w.id === id ? { ...w, minimized: false } : w));
+    } else {
+      const app = apps.find(a => a.id === id)!;
+      setWindows(current => [...current, { id, title: app.title, x: 220 + current.length * 28, y: 90 + current.length * 24, width: id === 'pengaturan' ? 700 : 740, height: 460 }]);
+    }
+    setActive(id);
+    setStartOpen(false);
+    setQuickOpen(false);
+  };
+
+  const closeWindow = (id: AppId) => {
+    setWindows(current => current.filter(w => w.id !== id));
+    const next = windows.filter(w => w.id !== id && !w.minimized).at(-1);
+    if (next) setActive(next.id);
+  };
+
+  const moveWindow = (event: React.PointerEvent, id: AppId) => {
+    const target = event.currentTarget.parentElement as HTMLElement;
+    const rect = target.getBoundingClientRect();
+    drag.current = { id, dx: event.clientX - rect.left, dy: event.clientY - rect.top };
+    (event.currentTarget as HTMLElement).setPointerCapture(event.pointerId);
+    setActive(id);
+  };
+
+  const onPointerMove = (event: React.PointerEvent) => {
+    if (!drag.current) return;
+    const { id, dx, dy } = drag.current;
+    setWindows(current => current.map(w => w.id === id && !w.maximized ? { ...w, x: Math.max(8, event.clientX - dx), y: Math.max(36, event.clientY - dy) } : w));
+  };
+
+  const renderContent = (id: AppId) => {
+    switch (id) {
+      case 'berkas': return <div className="nd-files"><aside><b>Lokasi</b><span>⌂　Beranda</span><span>▣　Dokumen</span><span>▧　Unduhan</span><span>◈　Gambar</span><span>▤　Penyimpanan</span></aside><section><div className="nd-path">Beranda　›　Semua berkas</div><div className="nd-filegrid">{[['Dokumen','folder'],['Gambar','folder'],['Musik','folder'],['Video','folder'],['Proyek NUSANTARA','folder'],['Selamat datang.txt','file'],['Catatan.nusantara','file']].map(([name,type])=><div className="nd-file" key={name}><span>{type === 'folder' ? <Folder /> : <FileText />}</span><small>{name}</small></div>)}</div></section></div>;
+      case 'peramban': return <div className="nd-browser"><div className="nd-address">⌕　https://nusantara.id　 <span>↻</span></div><div className="nd-browser-home"><div className="nd-mark">N</div><h2>Jelajahi dunia bersama NUSANTARA</h2><p>Peramban bawaan untuk aktivitas digitalmu.</p><input placeholder="Cari di internet atau masukkan alamat" /><div className="nd-shortcuts"><span>◎　Pencarian</span><span>◈　Berita</span><span>▦　Pustaka</span></div></div></div>;
+      case 'editor': return <div className="nd-editor"><div className="nd-editor-side">PROYEK<br/><br/>▾ proyek-saya<br/>　▤ utama.nusantara<br/>　▤ catatan.nusantara</div><div className="nd-code"><div className="nd-tab">● utama.nusantara</div><pre>{'program HaloNusantara\n\nmulai\n    tampilkan("Halo, Nusantara!")\nselesai'}</pre><div className="nd-editor-foot">Siap　·　Bahasa NUSANTARA</div></div></div>;
+      case 'terminal': return <div className="nd-terminal"><pre>{terminalText}</pre><form onSubmit={e => { e.preventDefault(); const form = e.currentTarget; const input = new FormData(form).get('cmd')?.toString() || ''; setTerminalText(t => t + '\n$ ' + input + '\n' + (input === 'bantuan' ? 'Perintah: bantuan, versi, bersihkan' : input === 'versi' ? 'NUSANTARA OS • Pratinjau desktop' : input === 'bersihkan' ? '' : 'Perintah simulasi diterima.')); form.reset(); }}><span>$</span><input name="cmd" aria-label="Perintah terminal" placeholder="Masukkan perintah..." autoComplete="off" /></form></div>;
+      case 'pengaturan': return <div className="nd-settings"><aside><b>Pengaturan</b><span><Monitor /> Tampilan</span><span><Wifi /> Jaringan</span><span><ShieldCheck /> Keamanan</span><span><UserRound /> Akun</span></aside><section><h2>Personalisasi</h2><p>Pilih suasana desktop NUSANTARA.</p><div className="nd-wallpapers">{(['malam','senja','laut'] as const).map(w => <button key={w} className={'nd-wallpaper nd-wall-'+w+(wallpaper===w?' selected':'')} onClick={()=>setWallpaper(w)}>{w==='malam'?'Malam Nusantara':w==='senja'?'Senja':'Laut tropis'}</button>)}</div><p className="nd-muted">Pengaturan lain akan tersedia bertahap seiring pengembangan sistem.</p></section></div>;
+      case 'tentang': return <div className="nd-about"><div className="nd-about-logo">N</div><h2>NUSANTARA OS</h2><p>Sistem operasi mandiri yang dibangun untuk semua.</p><div className="nd-about-grid"><span>Versi<strong>Pratinjau pengembangan</strong></span><span>Bahasa<strong>Indonesia</strong></span><span>Arsitektur<strong>PC • ARM64</strong></span><span>Lisensi<strong>Apache-2.0</strong></span></div><small>Antarmuka desktop tahap awal — bukan bukti kernel telah menjalankan desktop native.</small></div>;
+      case 'kalkulator': return <div className="nd-simple"><Calculator size={42}/><h2>Kalkulator</h2><p>Aplikasi kalkulator akan dihubungkan ke layanan sistem.</p></div>;
+      case 'foto': return <div className="nd-simple"><ImageIcon size={42}/><h2>Galeri</h2><p>Belum ada gambar. Berkas gambar akan tampil di sini.</p></div>;
+    }
+  };
+
+  return <main className={'nusantara-desktop wallpaper-'+wallpaper} onPointerMove={onPointerMove} onPointerUp={()=>{drag.current=null;}}>
+    <div className="nd-topbar"><div className="nd-brand"><span className="nd-brand-mark">N</span><b>NUSANTARA</b></div><div className="nd-top-center">Ruang kerja</div><button className="nd-top-action" onClick={()=>setQuickOpen(v=>!v)}><Wifi size={15}/><Volume2 size={15}/><BatteryFull size={17}/><span>{clock.toLocaleTimeString('id-ID',{hour:'2-digit',minute:'2-digit'})}</span></button></div>
+    <div className="nd-desktop-icons">{apps.slice(0,5).map(app=><button className="nd-desktop-icon" key={app.id} onDoubleClick={()=>openApp(app.id)} onClick={()=>setActive(app.id)}><span className={'nd-app-icon '+app.color}>{app.icon}</span><small>{app.title}</small></button>)}</div>
+    {windows.filter(w=>!w.minimized).map(w=><section key={w.id} className={'nd-window'+(active===w.id?' focused':'')+(w.maximized?' maximized':'')} style={w.maximized?{}:{left:w.x,top:w.y,width:w.width,height:w.height}} onMouseDown={()=>setActive(w.id)}>
+      <header className="nd-window-title" onPointerDown={e=>moveWindow(e,w.id)}><div className="nd-window-app">{apps.find(a=>a.id===w.id)?.icon}<b>{w.title}</b></div><div className="nd-window-controls"><button aria-label="Minimalkan" onClick={()=>setWindows(cur=>cur.map(x=>x.id===w.id?{...x,minimized:true}:x))}><Minus size={14}/></button><button aria-label="Maksimalkan" onClick={()=>setWindows(cur=>cur.map(x=>x.id===w.id?{...x,maximized:!x.maximized}:x))}><Square size={12}/></button><button aria-label="Tutup" onClick={()=>closeWindow(w.id)}><X size={15}/></button></div></header>
+      <div className="nd-window-content">{renderContent(w.id)}</div>
+    </section>)}
+    {quickOpen&&<div className="nd-quick"><h3>Pengaturan cepat</h3><div className="nd-quick-grid"><button><Wifi/> Wi-Fi</button><button><Volume2/> Suara</button><button><BatteryFull/> Daya</button><button onClick={()=>openApp('pengaturan')}><Settings/> Pengaturan</button></div><p>Perangkat siap digunakan</p></div>}
+    {startOpen&&<section className="nd-start"><div className="nd-start-head"><div className="nd-user"><span className="nd-user-avatar">N</span><div><b>NUSANTARA</b><small>Ruang kerja pribadi</small></div></div><button onClick={()=>setStartOpen(false)}><X size={16}/></button></div><label className="nd-search"><Search size={17}/><input value={search} onChange={e=>setSearch(e.target.value)} placeholder="Cari aplikasi, berkas, dan pengaturan"/></label><div className="nd-start-label">Aplikasi tersemat <button onClick={()=>setSearch('')}>Semua aplikasi <ChevronRight size={14}/></button></div><div className="nd-app-grid">{apps.filter(a=>a.title.toLowerCase().includes(search.toLowerCase())).map(app=><button key={app.id} onClick={()=>openApp(app.id)}><span className={'nd-app-icon '+app.color}>{app.icon}</span><small>{app.title}</small></button>)}</div><div className="nd-start-bottom"><span>◉　NUSANTARA OS</span><button aria-label="Daya"><Power size={17}/></button></div></section>}
+    <nav className="nd-dock"><button className={'nd-dock-launcher'+(startOpen?' selected':'')} onClick={()=>setStartOpen(v=>!v)} aria-label="Menu utama"><Grid2X2 size={21}/></button><div className="nd-dock-divider"/>{apps.slice(0,7).map(app=><button key={app.id} className={'nd-dock-app'+(windows.some(w=>w.id===app.id&&!w.minimized)?' running':'')} onClick={()=>openApp(app.id)} title={app.title}><span className={'nd-app-icon '+app.color}>{app.icon}</span></button>)}<div className="nd-dock-spacer"/><button className="nd-dock-notify" onClick={()=>setQuickOpen(v=>!v)} aria-label="Notifikasi"><Bell size={18}/></button></nav>
+    <div className="nd-desktop-hint">Klik dua kali ikon untuk membuka aplikasi</div>
+  </main>;
+}

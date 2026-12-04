@@ -1,0 +1,24 @@
+name: NUSANTARA desktop shell preview — Phase 224
+on:
+  pull_request:
+    paths:
+      - 'src/desktop/**'
+      - 'src/main.tsx'
+      - 'pengujian/desktop/**'
+      - 'docs/os/PHASE-224-DESKTOP-SHELL-PREVIEW.md'
+      - '.github/workflows/desktop-shell-phase224.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  desktop-shell:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run build
