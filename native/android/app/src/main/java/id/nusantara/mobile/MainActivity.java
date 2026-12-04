@@ -240,8 +240,24 @@ public final class MainActivity extends Activity {
         card(text("Editor kode\nTulis dan simpan berkas .nusantara di penyimpanan privat aplikasi.", 15, TEXT, false));
         card(text("Terminal\nGunakan perintah bantuan, info perangkat, dan pengelolaan sesi terminal.", 15, TEXT, false));
         card(text("Status runtime\nInterpreter resmi NUSANTARA tertanam secara lokal. Eksekusi kode berjalan di WebView tanpa akses jaringan dan dengan batas waktu serta ukuran keluaran.", 14, MUTED, false));
+        content.addView(action("Uji Kompositor Native", this::testNativeCompositor), lp(-1, -2));
         content.addView(action("Buka Editor", () -> showShell("Editor")), lp(-1, -2));
         content.addView(action("Buka Terminal", () -> showShell("Terminal")), lp(-1, -2));
+    }
+
+    private void testNativeCompositor() {
+        if (!runtimeReady || runtimeWebView == null) {
+            Toast.makeText(this, "Runtime NUSANTARA belum siap.", Toast.LENGTH_SHORT).show();
+            return;
+        }
+        String script = "(function(){const r=window.NusantaraMobileRuntime.gambarNative([" +
+            "{kind:\"fill-rect\",x:0,y:0,width:320,height:180,red:12,green:20,blue:36,alpha:255}," +
+            "{kind:\"fill-rect\",x:20,y:20,width:280,height:140,red:25,green:70,blue:120,alpha:255}," +
+            "{kind:\"fill-rect\",x:42,y:42,width:90,height:96,red:40,green:180,blue:150,alpha:255}," +
+            "{kind:\"fill-rect\",x:150,y:42,width:128,height:16,red:240,green:190,blue:70,alpha:255}" +
+            "],320,180,1280,1);return !!r.berhasil;})()";
+        runtimeWebView.evaluateJavascript(script, value ->
+            Toast.makeText(this, "Kompositor native berhasil: " + value, Toast.LENGTH_SHORT).show());
     }
 
     public void presentNativeCompositorFrame(Bitmap bitmap) {
