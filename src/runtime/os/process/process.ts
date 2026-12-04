@@ -6,7 +6,7 @@
  * Target Milestone: Phase 50 (v0.50.0)
  */
 
-import { ProcessID, ProcessState, ThreadID } from './types';
+import { ProcessID, ProcessState, ThreadID, ThreadState } from './types';
 import { Thread } from './thread';
 import { VirtualMemoryManager } from '../memory/virtual-memory';
 import { AddressSpace, UserMemoryRegion } from '../memory/address-space';
@@ -95,7 +95,7 @@ export class Process {
     this.state = ProcessState.TERMINATED;
     this.exitCode = code;
     for (const t of this.threads.values()) {
-      t.state = Thread.prototype.state; // Mark terminated
+      t.state = ThreadState.TERMINATED;
     }
     // Bersihkan address space jika bukan proses kernel
     if (!this.isKernelProcess) {
