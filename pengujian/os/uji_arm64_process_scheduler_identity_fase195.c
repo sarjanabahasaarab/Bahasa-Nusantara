@@ -14,9 +14,9 @@ int main(void)
     nusantara_arm64_process_bootstrap_t duplicate_process = {0};
     nusantara_arm64_process_task_t binding = {0};
     nusantara_arm64_process_task_t duplicate_binding = {0};
-    nusantara_arm64_percpu_t cpu1;
-    nusantara_arm64_exception_frame_t frame1 = {0};
-    nusantara_arm64_exception_frame_t frame2 = {0};
+    _Alignas(16) nusantara_arm64_percpu_t cpu1;
+    _Alignas(16) nusantara_arm64_exception_frame_t frame1 = {0};
+    _Alignas(16) nusantara_arm64_exception_frame_t frame2 = {0};
     uint64_t pid = UINT64_C(0xfeedface);
 
     nusantara_os_scheduler_init(&scheduler);
