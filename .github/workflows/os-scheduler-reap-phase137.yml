@@ -4,6 +4,7 @@ on:
     paths:
       - 'src/runtime/os/scheduler/scheduler.*'
       - 'src/runtime/os/arch/arm64/process-scheduler.*'
+      - 'src/runtime/os/arch/arm64/percpu.*'
       - 'src/runtime/os/arch/arm64/process-bootstrap.*'
       - 'src/runtime/os/arch/arm64/address-space.*'
       - 'pengujian/os/uji_scheduler_reap_fase137.c'
@@ -34,6 +35,7 @@ jobs:
             src/runtime/os/arch/arm64/mmu.c \
             src/runtime/os/arch/arm64/address-space.c \
             src/runtime/os/arch/arm64/process-scheduler.c \
+            src/runtime/os/arch/arm64/percpu.c \
             pengujian/os/uji_arm64_process_scheduler_fase120.c \
             -o /tmp/nusantara-phase137-process-reap
       - name: Run process reap and task-slot reuse integration

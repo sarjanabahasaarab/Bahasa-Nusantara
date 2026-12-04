@@ -3,6 +3,7 @@ on:
   pull_request:
     paths:
       - 'src/runtime/os/arch/arm64/process-scheduler.*'
+      - 'src/runtime/os/arch/arm64/percpu.*'
       - 'src/runtime/os/arch/arm64/address-space.*'
       - 'src/runtime/os/scheduler/scheduler.*'
       - 'pengujian/os/uji_arm64_frame_reclamation_fase139.c'
