@@ -1,0 +1,23 @@
+name: ARM64 native boot splash contract — Phase 220
+on:
+  pull_request:
+    paths:
+      - 'src/runtime/os/arch/arm64/framebuffer-boot-splash.*'
+      - 'pengujian/os/uji_arm64_framebuffer_boot_splash_fase220.c'
+      - '.github/workflows/arm64-native-boot-splash-phase220.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  native-framebuffer-splash:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compile strict C11 native splash contract
+        run: |
+          cc -std=c11 -O2 -Wall -Wextra -Werror -pedantic \
+            -Isrc/runtime/os/arch/arm64 \
+            src/runtime/os/arch/arm64/framebuffer-boot-splash.c \
+            pengujian/os/uji_arm64_framebuffer_boot_splash_fase220.c \
+            -o /tmp/nusantara-arm64-native-splash-phase220
+          /tmp/nusantara-arm64-native-splash-phase220
