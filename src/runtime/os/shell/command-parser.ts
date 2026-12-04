@@ -187,15 +187,22 @@ export function uraikanPerintahShell(input: string): ShellParseResult {
   const tokens = parsed.tokens ?? [];
   if (tokens.length === 0) return gagal('INPUT_KOSONG', 'Masukkan perintah.');
 
-  const firstTwo = tokens.length >= 2 ? `${tokens[0]} ${tokens[1]}`.toLocaleLowerCase('id-ID') : '';
-  const first = tokens[0].toLocaleLowerCase('id-ID');
-  const twoWord = BY_NAME.get(firstTwo);
-  const command = twoWord ?? BY_NAME.get(first);
+  let command: ShellCommandDefinition | undefined;
+  let consumed = 0;
+  for (const [phrase, definition] of BY_NAME) {
+    const parts = phrase.split(' ');
+    if (parts.length <= consumed || parts.length > tokens.length) continue;
+    const matches = parts.every((part, index) =>
+      tokens[index].toLocaleLowerCase('id-ID') === part
+    );
+    if (matches) {
+      command = definition;
+      consumed = parts.length;
+    }
+  }
   if (!command) {
     return gagal('PERINTAH_TIDAK_DIKENAL', 'Perintah tidak dikenal. Ketik "bantuan" untuk melihat daftar perintah.');
   }
-
-  const consumed = twoWord ? 2 : 1;
   const args = tokens.slice(consumed);
   if (args.length < command.minArgs || args.length > command.maxArgs) {
     return gagal(
