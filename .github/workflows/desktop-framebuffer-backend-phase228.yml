@@ -1,0 +1,32 @@
+name: Phase 228 Desktop Framebuffer Backend
+on:
+  pull_request:
+    paths:
+      - 'src/gui/render/desktop-framebuffer-backend.ts'
+      - 'src/gui/render/desktop-compositor-renderer.ts'
+      - 'src/gui/index.ts'
+      - 'pengujian/gui/uji_backend_framebuffer_desktop_fase228.ts'
+      - 'docs/os/PHASE-228-DESKTOP-FRAMEBUFFER-BACKEND.md'
+      - '.github/workflows/desktop-framebuffer-backend-phase228.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'src/gui/render/desktop-framebuffer-backend.ts'
+      - 'src/gui/render/desktop-compositor-renderer.ts'
+      - 'src/gui/index.ts'
+      - 'pengujian/gui/uji_backend_framebuffer_desktop_fase228.ts'
+      - 'docs/os/PHASE-228-DESKTOP-FRAMEBUFFER-BACKEND.md'
+      - '.github/workflows/desktop-framebuffer-backend-phase228.yml'
+jobs:
+  framebuffer:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run lint
+      - run: npx tsx pengujian/gui/uji_backend_framebuffer_desktop_fase228.ts
+      - run: npm run build

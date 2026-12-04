@@ -56,6 +56,8 @@ export * from './layout/layout_engine';
 
 // Render Engine
 export * from './render/framebuffer';
+export * from './render/desktop-framebuffer-backend';
+export * from './render/desktop-compositor-renderer';
 export * from './render/renderer';
 
 // Dialogs & Menus
