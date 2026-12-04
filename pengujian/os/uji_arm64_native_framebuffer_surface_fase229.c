@@ -45,7 +45,7 @@ int main(void)
     assert(nusantara_arm64_native_framebuffer_fill_rect(&surface, 0, 0, 1u, 1u, 0,0,0,0, NULL) == NUSANTARA_ARM64_NATIVE_SURFACE_INVALID_ARGUMENT);
 
     assert(nusantara_arm64_native_framebuffer_blit_rgba(&surface, source, sizeof(source), 2u, 2u, 8u, 1, 0, damage, 2u, &written) == NUSANTARA_ARM64_NATIVE_SURFACE_OK);
-    assert(written == 5u);
+    assert(written == 4u);
     /* X8R8G8B8 stores B,G,R,255. */
     assert(pixels[(0u * 4u + 1u) * 4u] == 0x33);
     assert(pixels[(0u * 4u + 1u) * 4u + 1u] == 0x22);
