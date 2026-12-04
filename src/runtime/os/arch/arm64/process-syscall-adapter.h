@@ -12,7 +12,7 @@
  */
 typedef struct nusantara_arm64_process_syscall_adapter {
     nusantara_arm64_process_scheduler_t *process_scheduler;
-    nusantara_arm64_user_syscall_ops_t *syscall_ops;
+    nusantara_arm64_user_syscall_ops_t syscall_ops;
     void *io_context;
     int (*validate_user_range)(void *, uintptr_t, size_t);
     int64_t (*write)(void *, uintptr_t, size_t);
