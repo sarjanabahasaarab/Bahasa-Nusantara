@@ -49,10 +49,11 @@ int main(void)
     commands[0].kind = NUSANTARA_ARM64_DESKTOP_COMMAND_FILL_RECT;
     commands[0].width = 0u;
     assert(nusantara_arm64_desktop_compositor_execute(&surface, commands, 1u, &result) == NUSANTARA_ARM64_DESKTOP_BRIDGE_INVALID_COMMAND);
-    commands[0].width = 1u;
-    commands[0].x = -1;
+    commands[0].kind = NUSANTARA_ARM64_DESKTOP_COMMAND_PIXEL;
+    commands[0].x = 4;
+    commands[0].y = 0;
     assert(nusantara_arm64_desktop_compositor_execute(&surface, commands, 1u, &result) == NUSANTARA_ARM64_DESKTOP_BRIDGE_SURFACE_ERROR);
-    assert(result.surface_status == NUSANTARA_ARM64_NATIVE_SURFACE_OK);
+    assert(result.surface_status == NUSANTARA_ARM64_NATIVE_SURFACE_INVALID_DESCRIPTOR);
     assert(result.commands_processed == 0u);
     assert(nusantara_arm64_desktop_compositor_execute(&surface, commands, NUSANTARA_ARM64_DESKTOP_BRIDGE_MAX_COMMANDS + 1u, &result) == NUSANTARA_ARM64_DESKTOP_BRIDGE_TOO_MANY_COMMANDS);
     assert(nusantara_arm64_desktop_compositor_execute(&surface, commands, 1u, 0) == NUSANTARA_ARM64_DESKTOP_BRIDGE_INVALID_ARGUMENT);
