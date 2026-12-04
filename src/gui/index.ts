@@ -83,3 +83,6 @@ export * from './platform/arm64-desktop-bridge-wire-abi';
 
 // ARM64 native wire FFI transport
 export * from './platform/arm64-native-wire-transport';
+
+// Android WebView to native compositor bridge (Phase 237)
+export * from './platform/android-native-compositor-bridge';

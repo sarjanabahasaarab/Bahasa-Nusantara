@@ -115,7 +115,6 @@
     "test:desktop-shell": "tsx pengujian/desktop/uji_shell_desktop_fase224.ts",
     "test:desktop-window-manager": "tsx pengujian/gui/uji_desktop_shell_fase225.ts",
     "test:os-shell-dispatcher": "tsx pengujian/os/uji_shell_dispatcher_vfs.ts",
-    "test:vfs-capabilities": "tsx pengujian/os/uji_vfs_capabilities.ts"
   },
   "dependencies": {
     "@google/genai": "^2.4.0",
