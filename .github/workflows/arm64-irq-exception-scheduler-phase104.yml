@@ -4,9 +4,13 @@ on:
     paths:
       - "src/runtime/os/scheduler/scheduler.*"
       - "pengujian/os/uji_scheduler_lifecycle_fase190.c"
+      - "src/runtime/os/arch/arm64/process-scheduler.*"
+      - "pengujian/os/uji_arm64_process_scheduler_owner_fase194.c"
       - "pengujian/os/uji_scheduler_reap_fase137.c"
       - "pengujian/os/uji_arm64_scheduler_local_fase185.c"
       - "src/runtime/os/scheduler/scheduler.*"
+      - "src/runtime/os/arch/arm64/process-scheduler.*"
+      - "pengujian/os/uji_arm64_process_scheduler_owner_fase194.c"
       - "src/runtime/os/arch/arm64/scheduler-local.*"
       - "pengujian/os/uji_arm64_scheduler_local_fase185.c"
       - "pengujian/os/uji_arm64_ipi_irq_integration_fase183.c"
@@ -234,6 +238,16 @@ jobs:
             pengujian/os/uji_scheduler_lifecycle_fase190.c \
             -o /tmp/nusantara-phase190
           /tmp/nusantara-phase190
+      - name: Process scheduler owner-CPU enforcement (Phase 194)
+        run: |
+          gcc -std=c11 -Wall -Wextra -Werror -pedantic \\
+            -Isrc/runtime/os/arch/arm64 -Isrc/runtime/os/scheduler \\
+            src/runtime/os/arch/arm64/process-scheduler.c \\
+            src/runtime/os/arch/arm64/percpu.c \\
+            src/runtime/os/scheduler/scheduler.c \\
+            pengujian/os/uji_arm64_process_scheduler_owner_fase194.c \\
+            -o /tmp/nusantara-phase194
+          /tmp/nusantara-phase194
       - name: Cross-compile C integration
         run: |
           for file in src/runtime/os/arch/arm64/scheduler-local.c \
