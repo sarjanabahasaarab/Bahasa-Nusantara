@@ -83,7 +83,7 @@ const DEFINITIONS: readonly ShellCommandDefinition[] = Object.freeze([
   { id: 'bersihkan', nama: 'bersihkan', aliases: ['clear', 'cls'], minArgs: 0, maxArgs: 0, confirmation: 'tidak', description: 'Membersihkan tampilan terminal.' },
   { id: 'matikan', nama: 'matikan', aliases: ['shutdown', 'poweroff'], minArgs: 0, maxArgs: 0, confirmation: 'wajib', description: 'Mematikan sistem setelah izin dan konfirmasi.' },
   { id: 'mulai-ulang', nama: 'mulai ulang', aliases: ['reboot', 'restart'], minArgs: 0, maxArgs: 0, confirmation: 'wajib', description: 'Memulai ulang sistem setelah izin dan konfirmasi.' },
-].map((item) => Object.freeze({ ...item, aliases: Object.freeze([...item.aliases]) })));
+].map((item) => Object.freeze({ ...item, aliases: Object.freeze([...item.aliases]) }) as ShellCommandDefinition));
 
 const BY_NAME = new Map<string, ShellCommandDefinition>();
 for (const definition of DEFINITIONS) {
