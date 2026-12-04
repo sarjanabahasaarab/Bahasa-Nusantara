@@ -57,9 +57,14 @@ export class PengelolaDesktop {
     if (konfigurasi.tengahLayar) {
       j.setPosisi(Math.max(0, Math.round((this.batas.lebar - j.lebar) / 2)), Math.max(0, Math.round((this.batas.tinggi - j.tinggi) / 2)));
     }
+    const sebelumnya = this.idAktif ? this.jendela.get(this.idAktif) : undefined;
     this.jendela.set(j.id, j);
     this.urutan.push(j.id);
-    void this.fokus(j.id);
+    // Perbarui status fokus secara sinkron agar dua pembukaan beruntun tidak
+    // saling menimpa akibat event handler async yang belum selesai.
+    this.idAktif = j.id;
+    if (sebelumnya) void sebelumnya.picu('blur').catch(() => undefined);
+    void j.picu('fokus').catch(() => undefined);
     return j;
   }
 
@@ -96,11 +101,15 @@ export class PengelolaDesktop {
     if (!j || j.status === 'tersembunyi') return false;
     if (j.status === 'diminimalkan') j.pulihkan();
     const sebelumnya = this.idAktif ? this.jendela.get(this.idAktif) : undefined;
-    if (sebelumnya && sebelumnya.id !== id) await sebelumnya.picu('blur');
     this.urutan.splice(this.urutan.indexOf(id), 1);
     this.urutan.push(id);
+    // Mutasi state dilakukan sebelum menunggu callback event sehingga fokus
+    // selalu konsisten walau handler blur/fokus berjalan asynchronous.
     this.idAktif = id;
-    await j.picu('fokus');
+    const event: Promise<void>[] = [];
+    if (sebelumnya && sebelumnya.id !== id) event.push(sebelumnya.picu('blur'));
+    event.push(j.picu('fokus'));
+    await Promise.all(event);
     return true;
   }
 
