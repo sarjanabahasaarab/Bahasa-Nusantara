@@ -77,3 +77,6 @@ export * from './platform/native_desktop';
 export * from './platform/arm64-native-framebuffer-adapter';
 export * from './packaging/desktop_packager';
 export * from './accessibility/a11y';
+
+// ARM64 native desktop compositor wire ABI
+export * from './platform/arm64-desktop-bridge-wire-abi';
