@@ -22,6 +22,7 @@ jobs:
             src/runtime/os/scheduler/scheduler.c \
             src/runtime/os/arch/arm64/mmu.c \
             src/runtime/os/arch/arm64/address-space.c \
+            src/runtime/os/arch/arm64/percpu.c \
             src/runtime/os/arch/arm64/process-scheduler.c \
             pengujian/os/uji_arm64_frame_reclamation_fase139.c \
             -o /tmp/nusantara-phase139-frame-reclamation
