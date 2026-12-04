@@ -19,8 +19,24 @@ export interface MountPoint {
 
 export class VirtualFileSystem {
   private mounts: MountPoint[] = [];
-  private openFiles: Map<FileDescriptor, OpenFileHandle> = new Map();
-  private nextFd: FileDescriptor = 3; // 0: stdin, 1: stdout, 2: stderr
+  // Descriptor namespace is private to each trusted process identity.
+  private openFiles: Map<number, Map<FileDescriptor, OpenFileHandle>> = new Map();
+  private nextFd: Map<number, FileDescriptor> = new Map();
+
+  private validProcessId(processId: number): boolean {
+    return Number.isSafeInteger(processId) && processId >= 0;
+  }
+
+  private handlesFor(processId: number, create = false): Map<FileDescriptor, OpenFileHandle> | null {
+    if (!this.validProcessId(processId)) return null;
+    let handles = this.openFiles.get(processId);
+    if (!handles && create) {
+      handles = new Map<FileDescriptor, OpenFileHandle>();
+      this.openFiles.set(processId, handles);
+      this.nextFd.set(processId, 3);
+    }
+    return handles ?? null;
+  }
 
   constructor() {}
 
@@ -89,7 +105,15 @@ export class VirtualFileSystem {
     return null;
   }
 
-  open(path: string, mode: FileMode = 'r'): FileDescriptor {
+  /**
+   * Buka berkas dalam tabel descriptor milik proses. processId wajib berasal
+   * dari scheduler/kernel, bukan dari argumen yang dikirim ruang pengguna.
+   * Nilai default 0 dipertahankan hanya untuk kompatibilitas pemanggil lama.
+   */
+  open(path: string, mode: FileMode = 'r', processId = 0): FileDescriptor {
+    if (mode !== 'r' && mode !== 'w' && mode !== 'rw' && mode !== 'a') return -1;
+    const handles = this.handlesFor(processId, true);
+    if (!handles) return -1;
     const res = this.resolve(path);
     if (!res) return -1;
 
@@ -100,79 +124,100 @@ export class VirtualFileSystem {
         if (!created) return -1;
         meta = res.fs.lookup(res.relPath);
       } else {
-        return -1; // Berkas tidak ditemukan
+        return -1;
       }
     }
+    if (!meta || meta.type !== 'regular') return -1;
 
-    const fd = this.nextFd++;
-    const initialOffset = mode === 'a' ? (meta ? meta.size : 0) : 0;
-
-    const handle: OpenFileHandle = {
+    const fd = this.nextFd.get(processId) ?? 3;
+    if (!Number.isSafeInteger(fd) || fd < 3 || fd >= Number.MAX_SAFE_INTEGER) return -1;
+    this.nextFd.set(processId, fd + 1);
+    handles.set(fd, {
+      ownerProcessId: processId,
       fd,
       path: this.normalize(path),
       mode,
       fs: res.fs,
-      offset: initialOffset,
-    };
-
-    this.openFiles.set(fd, handle);
+      offset: mode === 'a' ? meta.size : 0,
+    });
     return fd;
   }
 
-  close(fd: FileDescriptor): boolean {
-    if (!this.openFiles.has(fd)) return false;
-    this.openFiles.delete(fd);
-    return true;
+  /** Bentuk eksplisit untuk pemanggil kernel yang telah memperoleh PID tepercaya. */
+  openForProcess(processId: number, path: string, mode: FileMode = 'r'): FileDescriptor {
+    return this.open(path, mode, processId);
   }
 
-  read(fd: FileDescriptor, length: number): Uint8Array | null {
-    const handle = this.openFiles.get(fd);
-    if (!handle) return null;
-    if (handle.mode === 'w') return null; // Write-only
+  close(fd: FileDescriptor, processId = 0): boolean {
+    const handles = this.handlesFor(processId);
+    if (!handles || !handles.has(fd)) return false;
+    return handles.delete(fd);
+  }
 
+  closeForProcess(processId: number, fd: FileDescriptor): boolean {
+    return this.close(fd, processId);
+  }
+
+  /** Tutup seluruh descriptor ketika proses berakhir; mencegah kebocoran handle. */
+  closeAllForProcess(processId: number): number {
+    const handles = this.handlesFor(processId);
+    if (!handles) return 0;
+    const closed = handles.size;
+    this.openFiles.delete(processId);
+    this.nextFd.delete(processId);
+    return closed;
+  }
+
+  read(fd: FileDescriptor, length: number, processId = 0): Uint8Array | null {
+    if (!Number.isSafeInteger(length) || length < 0) return null;
+    const handle = this.handlesFor(processId)?.get(fd);
+    if (!handle || handle.ownerProcessId !== processId) return null;
+    if (handle.mode === 'w') return null;
     const res = this.resolve(handle.path);
-    if (!res) return null;
-
+    if (!res || res.fs !== handle.fs) return null;
     const chunk = res.fs.read(res.relPath, handle.offset, length);
-    if (chunk) {
-      handle.offset += chunk.byteLength;
-    }
+    if (chunk) handle.offset += chunk.byteLength;
     return chunk;
   }
 
-  write(fd: FileDescriptor, data: Uint8Array): number {
-    const handle = this.openFiles.get(fd);
-    if (!handle) return -1;
-    if (handle.mode === 'r') return -1; // Read-only
+  readForProcess(processId: number, fd: FileDescriptor, length: number): Uint8Array | null {
+    return this.read(fd, length, processId);
+  }
 
+  write(fd: FileDescriptor, data: Uint8Array, processId = 0): number {
+    const handle = this.handlesFor(processId)?.get(fd);
+    if (!handle || handle.ownerProcessId !== processId) return -1;
+    if (handle.mode === 'r') return -1;
     const res = this.resolve(handle.path);
-    if (!res) return -1;
-
+    if (!res || res.fs !== handle.fs) return -1;
     const written = res.fs.write(res.relPath, handle.offset, data);
-    if (written > 0) {
-      handle.offset += written;
-    }
+    if (written > 0) handle.offset += written;
     return written;
   }
 
-  seek(fd: FileDescriptor, offset: number, whence: 'set' | 'cur' | 'end'): number {
-    const handle = this.openFiles.get(fd);
-    if (!handle) return -1;
+  writeForProcess(processId: number, fd: FileDescriptor, data: Uint8Array): number {
+    return this.write(fd, data, processId);
+  }
 
+  seek(fd: FileDescriptor, offset: number, whence: 'set' | 'cur' | 'end', processId = 0): number {
+    if (!Number.isSafeInteger(offset)) return -1;
+    const handle = this.handlesFor(processId)?.get(fd);
+    if (!handle || handle.ownerProcessId !== processId) return -1;
     const res = this.resolve(handle.path);
-    if (!res) return -1;
-
+    if (!res || res.fs !== handle.fs) return -1;
     const meta = res.fs.lookup(res.relPath);
     const size = meta ? meta.size : 0;
-
     let target = handle.offset;
     if (whence === 'set') target = offset;
     else if (whence === 'cur') target = handle.offset + offset;
     else if (whence === 'end') target = size + offset;
-
-    if (target < 0) return -1;
+    if (!Number.isSafeInteger(target) || target < 0) return -1;
     handle.offset = target;
     return handle.offset;
+  }
+
+  seekForProcess(processId: number, fd: FileDescriptor, offset: number, whence: 'set' | 'cur' | 'end'): number {
+    return this.seek(fd, offset, whence, processId);
   }
 
   stat(path: string): FileMetadata | null {
@@ -208,7 +253,10 @@ export class VirtualFileSystem {
     return res.fs.readdir(res.relPath);
   }
 
-  getOpenHandlesCount(): number {
-    return this.openFiles.size;
+  getOpenHandlesCount(processId?: number): number {
+    if (processId !== undefined) return this.handlesFor(processId)?.size ?? 0;
+    let total = 0;
+    for (const handles of this.openFiles.values()) total += handles.size;
+    return total;
   }
 }
