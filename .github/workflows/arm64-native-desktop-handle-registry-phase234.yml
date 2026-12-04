@@ -1,0 +1,34 @@
+name: ARM64 Native Desktop Handle Registry — Phase 234
+on:
+  pull_request:
+    paths:
+      - 'src/runtime/os/arch/arm64/desktop-compositor-*'
+      - 'src/runtime/os/arch/arm64/framebuffer-native-surface.*'
+      - 'pengujian/os/uji_arm64_desktop_compositor_handle_registry_fase234.c'
+      - '.github/workflows/arm64-native-desktop-handle-registry-phase234.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'src/runtime/os/arch/arm64/desktop-compositor-*'
+      - 'src/runtime/os/arch/arm64/framebuffer-native-surface.*'
+      - 'pengujian/os/uji_arm64_desktop_compositor_handle_registry_fase234.c'
+      - '.github/workflows/arm64-native-desktop-handle-registry-phase234.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  native-handle-registry:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compile and test native handle registry
+        run: |
+          cc -std=c11 -O2 -Wall -Wextra -Werror -pedantic \
+            -Isrc/runtime/os/arch/arm64 \
+            src/runtime/os/arch/arm64/framebuffer-native-surface.c \
+            src/runtime/os/arch/arm64/desktop-compositor-native-bridge.c \
+            src/runtime/os/arch/arm64/desktop-compositor-wire-abi-v1.c \
+            src/runtime/os/arch/arm64/desktop-compositor-handle-registry-v1.c \
+            pengujian/os/uji_arm64_desktop_compositor_handle_registry_fase234.c \
+            -o /tmp/nusantara-arm64-desktop-handle-registry-phase234
+          /tmp/nusantara-arm64-desktop-handle-registry-phase234
