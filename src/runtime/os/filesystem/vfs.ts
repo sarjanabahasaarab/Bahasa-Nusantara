@@ -193,6 +193,15 @@ export class VirtualFileSystem {
     return res.fs.remove(res.relPath);
   }
 
+  /** Pindahkan entri tanpa menyalin data; hanya didukung dalam satu filesystem yang sama. */
+  rename(sourcePath: string, destinationPath: string): boolean {
+    const source = this.resolve(sourcePath);
+    const destination = this.resolve(destinationPath);
+    if (!source || !destination || source.fs !== destination.fs || !source.fs.rename) return false;
+    if (source.relPath === '/' || destination.relPath === '/') return false;
+    return source.fs.rename(source.relPath, destination.relPath);
+  }
+
   readdir(path: string): DirectoryEntry[] | null {
     const res = this.resolve(path);
     if (!res) return null;
