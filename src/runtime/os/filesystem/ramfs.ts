@@ -176,6 +176,31 @@ export class RamFS implements IFileSystem {
     return data.byteLength;
   }
 
+  /** Rename atomik pada struktur Map RamFS; tidak menimpa entri yang telah ada. */
+  rename(sourcePath: string, destinationPath: string): boolean {
+    const source = this.findParentNode(sourcePath);
+    const destination = this.findParentNode(destinationPath);
+    if (!source || !destination) return false;
+    if (source.parent.type !== 'directory' || destination.parent.type !== 'directory') return false;
+    const node = source.parent.children.get(source.basename);
+    if (!node || destination.parent.children.has(destination.basename)) return false;
+    if (node.type === 'directory') {
+      const sourceNormalized = this.normalizePath(sourcePath);
+      const destinationNormalized = this.normalizePath(destinationPath);
+      if (destinationNormalized.startsWith(sourceNormalized + '/')) return false;
+    }
+    // Tidak ada operasi await/callback di antara delete dan set: perubahan bersifat atomik
+    // terhadap pemanggil JavaScript pada runtime tunggal ini.
+    source.parent.children.delete(source.basename);
+    node.name = destination.basename;
+    node.modifiedAt = Date.now();
+    destination.parent.children.set(destination.basename, node);
+    const now = Date.now();
+    source.parent.modifiedAt = now;
+    destination.parent.modifiedAt = now;
+    return true;
+  }
+
   remove(path: string): boolean {
     const loc = this.findParentNode(path);
     if (!loc) return false;
