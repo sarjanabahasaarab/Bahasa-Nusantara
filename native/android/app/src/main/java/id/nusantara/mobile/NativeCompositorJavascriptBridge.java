@@ -31,7 +31,7 @@ public final class NativeCompositorJavascriptBridge {
                 throw new IllegalArgumentException("Stride tidak valid.");
             long pixelBytes = (long) strideBytes * height;
             if (pixelBytes <= 0 || pixelBytes > MAX_PIXEL_BYTES)
-                throw new IllegalArgumentException("Buffer piksel melebihi batas 32 MiB.");
+                throw new IllegalArgumentException("Buffer piksel melebihi batas 16 MiB.");
             byte[] wireBytes = Base64.decode(wireBase64, Base64.DEFAULT);
             if (wireBytes.length > MAX_WIRE_BYTES || wireBytes.length % 24 != 0)
                 throw new IllegalArgumentException("Panjang wire harus kelipatan 24 byte dan maksimal 4096 perintah.");
@@ -70,7 +70,7 @@ public final class NativeCompositorJavascriptBridge {
             response.put("pikselDitulis", result.pixelsWritten);
             response.put("lebar", width);
             response.put("tinggi", height);
-        } catch (Throwable error) {
+        } catch (Exception error) {
             try {
                 response.put("berhasil", false);
                 response.put("galat", error.getMessage() == null ? "Kesalahan native compositor." : error.getMessage());
