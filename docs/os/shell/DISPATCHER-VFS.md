@@ -17,7 +17,7 @@ Dispatcher awal menghubungkan parser shell ke `VirtualFileSystem` yang disediaka
 
 ## Operasi yang sengaja belum diaktifkan
 
-- `pindah`: ditolak sampai VFS menyediakan operasi rename/move atomik.
+- `pindah`: hanya berkas biasa, dalam filesystem yang sama, tidak menimpa tujuan, dan memerlukan izin terpisah untuk sumber serta tujuan. RamFS melakukan rename pada struktur direktori tanpa menyalin isi; filesystem lain yang belum mengimplementasikan `rename` akan menolak operasi.
 - `matikan` dan `mulai ulang`: hanya dapat diteruskan jika layanan sistem disediakan pemanggil, izin dan konfirmasi lolos.
 - Informasi sistem, proses, memori, dan jaringan memerlukan provider runtime; tanpa provider, dispatcher mengembalikan status layanan belum tersedia.
 
