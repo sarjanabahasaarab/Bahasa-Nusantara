@@ -38,7 +38,7 @@ int main(void)
         &process_scheduler, &scheduler.tasks[0], &binding, &process) ==
         NUSANTARA_ARM64_PROCESS_SCHEDULER_OK);
 
-    duplicate_process.process_id = 41u;
+    duplicate_process.process_id = 0u;
     duplicate_process.initialized = 1u;
     duplicate_process.initial_frame = &frame2;
     duplicate_process.address_space.initialized = 1u;
@@ -46,6 +46,11 @@ int main(void)
     scheduler.tasks[1].id = 2u;
     scheduler.tasks[1].state = NUSANTARA_OS_TASK_READY;
     scheduler.tasks[1].saved_stack_pointer = (uintptr_t)&frame2;
+    assert(nusantara_arm64_process_scheduler_attach(
+        &process_scheduler, &scheduler.tasks[1], &duplicate_binding,
+        &duplicate_process) ==
+        NUSANTARA_ARM64_PROCESS_SCHEDULER_INVALID_STATE);
+    duplicate_process.process_id = 41u;
     assert(nusantara_arm64_process_scheduler_attach(
         &process_scheduler, &scheduler.tasks[1], &duplicate_binding,
         &duplicate_process) ==

@@ -114,6 +114,7 @@ int main(void) {
         assert(nusantara_arm64_address_space_map_user(
             &spaces,&process.address_space,UINT64_C(0x401000),borrowed_frame,
             NUSANTARA_ARM64_PAGE_USER_RW,0,0)==NUSANTARA_ARM64_AS_OK);
+        process.process_id=(uint64_t)cycle+1u;
         process.initial_frame=&frame;
         process.initialized=1u;
 
