@@ -33,7 +33,7 @@ int main(void)
     assert(result.commands_processed == 2u);
     assert(result.pixels_written == 3u);
     assert(pixels[4] == 0xccu && pixels[5] == 0xbbu && pixels[6] == 0xaau);
-    assert(pixels[20] == 0x30u && pixels[21] == 0x20u && pixels[22] == 0x10u);
+    assert(pixels[8] == 0x30u && pixels[9] == 0x20u && pixels[10] == 0x10u);
 
     assert(nusantara_arm64_desktop_compositor_execute_wire_v1(&surface, wire, 47u, 2u, &result) == NUSANTARA_ARM64_DESKTOP_BRIDGE_INVALID_ARGUMENT);
     assert(nusantara_arm64_desktop_compositor_execute_wire_v1(&surface, wire, sizeof(wire), 4097u, &result) == NUSANTARA_ARM64_DESKTOP_BRIDGE_TOO_MANY_COMMANDS);
