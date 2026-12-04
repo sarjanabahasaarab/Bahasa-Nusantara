@@ -128,7 +128,12 @@ export class BackendFramebufferLinearDesktop implements BackendPresentasiDesktop
 export class BackendFramebufferTidakTersedia implements BackendPresentasiDesktop {
   public readonly status = 'tidak_tersedia' as const;
 
-  public async tampilkan(): Promise<HasilPresentasiFramebufferDesktop> {
+  public async tampilkan(
+    _sumber: KanvasFramebuffer,
+    _posisiX: number,
+    _posisiY: number,
+    _damage: readonly PersegiLayar[]
+  ): Promise<HasilPresentasiFramebufferDesktop> {
     return {
       berhasil: false,
       alasan: 'BACKEND_TIDAK_TERSEDIA',
