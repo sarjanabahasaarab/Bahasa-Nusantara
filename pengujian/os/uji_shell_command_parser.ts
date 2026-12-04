@@ -51,6 +51,12 @@ testCase('mendukung alias Inggris untuk kompatibilitas', () => {
   if (result.ok) assert.equal(result.command.id, 'daftar-berkas');
 });
 
+testCase('mendukung alias kompatibilitas yang terdiri dari tiga kata', () => {
+  const result = uraikanPerintahShell('where am i');
+  assert.equal(result.ok, true);
+  if (result.ok) assert.equal(result.command.id, 'lokasi');
+});
+
 testCase('nama perintah kanonis tidak peka kapitalisasi', () => {
   const result = uraikanPerintahShell('DAFTAR BERKAS /');
   assert.equal(result.ok, true);
