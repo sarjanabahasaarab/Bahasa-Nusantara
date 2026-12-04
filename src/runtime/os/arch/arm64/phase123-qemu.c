@@ -17,6 +17,9 @@
 #define USER_STACK_TOP UINT64_C(0x7fff0000)
 #define PAGE_COUNT 128u
 #define ELF_BYTES 0x2100u
+#ifndef NUSANTARA_PHASE123_REVERSE_START
+#define NUSANTARA_PHASE123_REVERSE_START 0
+#endif
 
 static _Alignas(4096) uint8_t page_pool[PAGE_COUNT][4096];
 static uint8_t page_used[PAGE_COUNT];
@@ -148,10 +151,17 @@ static int64_t write_active(void *ctx,uintptr_t address,size_t length) {
     return (int64_t)length;
 }
 static void phase123_idle(void) {
+    uint64_t final_task_id;
     /*
      * This callback executes on the kernel idle stack after ERET. Identify
      * and acknowledge whichever task actually remained current at handoff.
      */
+    if(!task_scheduler.has_current||
+       task_scheduler.current>=NUSANTARA_OS_SCHEDULER_MAX_TASKS||
+       task_scheduler.tasks[task_scheduler.current].state!=NUSANTARA_OS_TASK_TERMINATED){
+        uart_puts("NUSANTARA_PHASE123_FAIL_IDLE_CURRENT\r\n");halt();
+    }
+    final_task_id=task_scheduler.tasks[task_scheduler.current].id;
     if(nusantara_arm64_process_scheduler_acknowledge_idle_current(
           &process_scheduler)!=NUSANTARA_ARM64_PROCESS_SCHEDULER_OK){
         uart_puts("NUSANTARA_PHASE123_FAIL_IDLE_ACK\r\n");halt();
@@ -168,6 +178,9 @@ static void phase123_idle(void) {
     uart_puts("NUSANTARA_PHASE123_A_YIELD_TO_B_OK\r\n");
     uart_puts("NUSANTARA_PHASE123_B_YIELD_TO_A_OK\r\n");
     uart_puts("NUSANTARA_PHASE123_EXIT_AND_REAP_OK\r\n");
+    if(final_task_id==task_a_id)uart_puts("NUSANTARA_PHASE123_FINAL_TASK_A\r\n");
+    else if(final_task_id==task_b_id)uart_puts("NUSANTARA_PHASE123_FINAL_TASK_B\r\n");
+    else {uart_puts("NUSANTARA_PHASE123_FAIL_FINAL_TASK\r\n");halt();}
     uart_puts("NUSANTARA_PHASE123_PASS\r\n");
     halt();
 }
@@ -178,7 +191,13 @@ void phase123_main(uintptr_t dtb) {
     nusantara_arm64_user_syscall_ops_t syscall_ops={
         &manager,validate_active,write_active,0,0,0,0
     };
-    nusantara_os_task_t *task_a=0,*task_b=0,*first=0;
+    nusantara_os_task_t *task_a=0,*task_b=0;
+    nusantara_arm64_process_bootstrap_t *first_process;
+#if NUSANTARA_PHASE123_REVERSE_START
+    first_process=&process_b;
+#else
+    first_process=&process_a;
+#endif
     nusantara_arm64_exception_frame_t *first_frame=0;
     size_t i;
     (void)dtb;
@@ -205,10 +224,17 @@ void phase123_main(uintptr_t dtb) {
     }
     uart_puts("P123:PROCESSES\r\n");
     nusantara_os_scheduler_init(&task_scheduler);
+#if NUSANTARA_PHASE123_REVERSE_START
+    if(nusantara_os_scheduler_add(&task_scheduler,(uintptr_t)process_b.initial_frame,
+       0,1u,&task_b_id)!=NUSANTARA_OS_SCHEDULER_OK||
+       nusantara_os_scheduler_add(&task_scheduler,(uintptr_t)process_a.initial_frame,
+       0,1u,&task_a_id)!=NUSANTARA_OS_SCHEDULER_OK){
+#else
     if(nusantara_os_scheduler_add(&task_scheduler,(uintptr_t)process_a.initial_frame,
        0,1u,&task_a_id)!=NUSANTARA_OS_SCHEDULER_OK||
        nusantara_os_scheduler_add(&task_scheduler,(uintptr_t)process_b.initial_frame,
        0,1u,&task_b_id)!=NUSANTARA_OS_SCHEDULER_OK){
+#endif
         uart_puts("NUSANTARA_PHASE123_FAIL_TASK_ADD\r\n");halt();
     }
     uart_puts("P123:TASKS_ADDED\r\n");
@@ -233,11 +259,10 @@ void phase123_main(uintptr_t dtb) {
        !nusantara_arm64_user_syscall_init(&syscall_ops)||
        nusantara_arm64_process_scheduler_start(&process_scheduler,&first_frame)!=
          NUSANTARA_ARM64_PROCESS_SCHEDULER_OK||
-       first_frame!=process_a.initial_frame||
-       !nusantara_arm64_mmu_enable_el1(process_a.address_space.root_physical)){
+       first_frame!=first_process->initial_frame||
+       !nusantara_arm64_mmu_enable_el1(first_process->address_space.root_physical)){
         uart_puts("NUSANTARA_PHASE123_FAIL_START\r\n");halt();
     }
-    (void)first;
     uart_puts("NUSANTARA_PHASE123_ERET_TO_EL0\r\n");
     nusantara_arm64_exception_start_first_task((uintptr_t)first_frame);
     uart_puts("NUSANTARA_PHASE123_FAIL_ERET_RETURNED\r\n");halt();
