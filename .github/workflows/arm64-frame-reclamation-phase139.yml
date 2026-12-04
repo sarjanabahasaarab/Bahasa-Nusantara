@@ -3,6 +3,7 @@ on:
   pull_request:
     paths:
       - 'src/runtime/os/arch/arm64/process-scheduler.*'
+      - 'src/runtime/os/arch/arm64/percpu.*'
       - 'src/runtime/os/arch/arm64/address-space.*'
       - 'src/runtime/os/scheduler/scheduler.*'
       - 'pengujian/os/uji_arm64_frame_reclamation_fase139.c'
@@ -24,6 +25,7 @@ jobs:
             src/runtime/os/arch/arm64/address-space.c \
             src/runtime/os/arch/arm64/percpu.c \
             src/runtime/os/arch/arm64/process-scheduler.c \
+            src/runtime/os/arch/arm64/percpu.c \
             pengujian/os/uji_arm64_frame_reclamation_fase139.c \
             -o /tmp/nusantara-phase139-frame-reclamation
       - name: Run real address-space destruction and frame accounting
