@@ -90,7 +90,6 @@ int nusantara_arm64_process_syscall_adapter_init(
         return 0;
 
     adapter->process_scheduler = scheduler;
-    adapter->syscall_ops = ops;
     adapter->io_context = ops->context;
     adapter->validate_user_range = ops->validate_user_range;
     adapter->write = ops->write;
@@ -104,6 +103,7 @@ int nusantara_arm64_process_syscall_adapter_init(
     ops->yield = 0;
     ops->exit_frame = adapter_exit_frame;
     ops->yield_frame = adapter_yield_frame;
+    adapter->syscall_ops = *ops;
     return 1;
 }
 
@@ -118,13 +118,13 @@ nusantara_arm64_process_syscall_adapter_handle_exception(
     uint64_t process_id = 0u;
 
     if (adapter == 0 || !adapter->initialized ||
-        adapter->syscall_ops == 0 || frame == 0 ||
-        (((uintptr_t)frame & 15u) != 0u) || frame->vector != 8u)
+        frame == 0 || (((uintptr_t)frame & 15u) != 0u) ||
+        frame->vector != 8u)
         return 0;
 
     if (frame->x[8] != NUSANTARA_ARM64_SYSCALL_GETPID)
         return nusantara_arm64_user_syscall_handle_exception(
-            adapter->syscall_ops, frame);
+            &adapter->syscall_ops, frame);
 
     exception_class = (uint32_t)((frame->esr_el1 >> 26) & 0x3fu);
     immediate = (uint32_t)(frame->esr_el1 & 0xffffu);
@@ -148,8 +148,7 @@ nusantara_arm64_process_syscall_adapter_handle_exception(
 int nusantara_arm64_process_syscall_adapter_install(
     nusantara_arm64_process_syscall_adapter_t *adapter)
 {
-    if (adapter == 0 || !adapter->initialized ||
-        adapter->syscall_ops == 0)
+    if (adapter == 0 || !adapter->initialized)
         return 0;
     return nusantara_arm64_exception_set_handler(
         nusantara_arm64_process_syscall_adapter_handle_exception, adapter);
