@@ -120,4 +120,4 @@ testCase('menolak nama perintah yang tidak terdaftar dan argumen salah', () => {
   if (!wrong.ok) assert.equal(wrong.code, 'JUMLAH_ARGUMEN_TIDAK_SAH');
 });
 
-console.log(\`Hasil uji parser shell: LULUS=\${passed}, GAGAL=0\`);
+console.log('Hasil uji parser shell: LULUS=' + passed + ', GAGAL=0);
