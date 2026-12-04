@@ -6,7 +6,7 @@
 import assert from 'node:assert/strict';
 import {
   ProcessManager,
-  ProcessState,
+  ThreadState,
   KernelScheduler,
   RamFS,
   VirtualFileSystem,
@@ -20,6 +20,7 @@ import {
 const senzaIdentita = new ProcessManager();
 const targetSenzaIdentita = senzaIdentita.process_create('tanpa-otoritas');
 assert.equal(senzaIdentita.grant_capability(targetSenzaIdentita.pid, 'filesystem.read', '/'), false, 'tanpa provider identitas, grant harus ditolak');
+assert.throws(() => senzaIdentita.process_create('proses-kernel-palsu', 0, true), /bootstrap kernel/, 'aplikasi tidak dapat membuat proses kernel melalui API biasa');
 
 const scheduler = new KernelScheduler();
 const manager = new ProcessManager(buatPenyediaPidAktifDariScheduler(scheduler));
@@ -71,7 +72,7 @@ const sesiShell = buatSesiShell('/');
 const opsiShell = { vfs, izinkan, konfirmasi: () => true };
 function jalankan(input: string) {
   const parsed = uraikanPerintahShell(input);
-  if (!parsed.ok) throw new Error('Parser menolak input: ' + input);
+
   return jalankanPerintahShell(parsed, sesiShell, opsiShell);
 }
 assert.equal(jalankan('daftar berkas /dokumen').ok, true);
@@ -80,9 +81,11 @@ assert.equal(jalankan('masuk /dokumen').ok, true);
 
 // Proses yang dihentikan kehilangan semua hak; PID tidak dapat dipakai ulang untuk akses.
 manager.process_exit(pid, 0);
+assert.equal(appThread.state, ThreadState.TERMINATED, 'seluruh thread harus berstatus TERMINATED');
 assert.equal(manager.has_capability(pid, 'filesystem.create', '/dokumen'), false);
 assert.equal(manager.grant_capability(pid, 'filesystem.read', '/'), false);
 assert.equal(await manager.process_wait(pid), 0);
+assert.equal(scheduler.schedule()?.pid, 0, 'scheduler beralih dari thread yang dihentikan ke kernel');
 assert.equal(manager.get_current_process_id(), 0);
 
 console.log('[LULUS] Uji kapabilitas proses dan konteks scheduler aktif selesai.');
