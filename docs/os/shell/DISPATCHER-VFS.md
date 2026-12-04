@@ -1,0 +1,44 @@
+# Dispatcher Shell NUSANTARA berbasis VFS
+
+## Status
+
+Dispatcher awal menghubungkan parser shell ke `VirtualFileSystem` yang disediakan pemanggil. Dispatcher ini merupakan lapisan runtime awal, bukan shell interaktif kernel dan bukan boundary keamanan kernel.
+
+## Operasi yang tersedia
+
+- `lokasi`: menampilkan direktori kerja sesi.
+- `masuk`: berpindah direktori setelah pemeriksaan izin telusur dan validasi tipe direktori.
+- `daftar berkas`: membaca daftar entri setelah izin baca dan telusur.
+- `buat folder`: membuat direktori baru, menolak tujuan yang sudah ada.
+- `hapus berkas`: hanya berkas biasa, pemeriksaan izin dan konfirmasi wajib.
+- `salin`: menyalin berkas biasa dengan batas ukuran, pemeriksaan izin sumber/tujuan, dan larangan menimpa berkas yang sudah ada.
+- `cari`: pencarian nama terbatas jumlah entri dan kedalaman, melewati lokasi yang tidak diizinkan.
+- `bantuan`: menampilkan katalog perintah.
+
+## Operasi yang sengaja belum diaktifkan
+
+- `pindah`: ditolak sampai VFS menyediakan operasi rename/move atomik.
+- `matikan` dan `mulai ulang`: hanya dapat diteruskan jika layanan sistem disediakan pemanggil, izin dan konfirmasi lolos.
+- Informasi sistem, proses, memori, dan jaringan memerlukan provider runtime; tanpa provider, dispatcher mengembalikan status layanan belum tersedia.
+
+## Kontrak keamanan
+
+- Pemanggil wajib memasok callback `izinkan` dan `konfirmasi`; dispatcher tidak menganggap akses otomatis diizinkan.
+- Callback izin berlaku untuk setiap operasi dan jalur yang relevan.
+- Kesalahan callback izin/konfirmasi diperlakukan sebagai penolakan.
+- Salin menolak berkas tujuan yang sudah ada dan membatasi ukuran default 1 MiB.
+- Pencarian dibatasi default 1000 entri dan kedalaman 16.
+- Tidak ada pemanggilan shell host, `eval`, atau subprocess.
+- Model izin VFS saat ini belum terikat ke identitas proses/kernel. Callback otorisasi masih merupakan kebijakan dari integrator, bukan pengganti capability enforcement kernel.
+
+## Pengujian
+
+Tes dispatcher memakai RamFS/VFS dan mencakup navigasi, daftar direktori, pencarian, pembuatan direktori, penyalinan tanpa overwrite, penghapusan dengan izin/konfirmasi, penolakan akses, dan penolakan layanan yang belum terhubung.
+
+Perintah:
+
+```sh
+npm run test:os-shell-dispatcher
+```
+
+Hasil CI harus diperiksa pada PR; dokumentasi ini tidak menyatakan pengujian telah lulus sebelum runner menjalankannya.
