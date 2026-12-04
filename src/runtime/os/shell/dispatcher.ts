@@ -19,7 +19,11 @@ export type ShellOperation =
   | 'salin-sumber'
   | 'salin-tujuan'
   | 'matikan'
-  | 'mulai-ulang';
+  | 'mulai-ulang'
+  | 'lihat-sistem'
+  | 'lihat-proses'
+  | 'lihat-memori'
+  | 'lihat-jaringan';
 
 export interface ShellSession {
   direktoriKerja: string;
