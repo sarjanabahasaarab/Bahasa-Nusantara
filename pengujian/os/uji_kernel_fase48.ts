@@ -549,6 +549,42 @@ async function jalankanSemuaPengujian() {
     samaDengan(new TextDecoder().decode(readBack!), 'Test VFS', 'String VFS harus cocok');
   });
 
+  uji('9.3 Isolasi file descriptor per proses dan pembersihan saat proses berakhir', () => {
+    const vfs = new VirtualFileSystem();
+    const ramfs = new RamFS();
+    vfs.mount('/', ramfs);
+
+    const pidA = 101;
+    const pidB = 202;
+    const fdA = vfs.openForProcess(pidA, '/milik-a.txt', 'w');
+    pastikan(fdA >= 3, 'Proses A harus memperoleh descriptor lokal');
+    samaDengan(vfs.writeForProcess(pidA, fdA, new TextEncoder().encode('rahasia-A')), 9,
+      'Proses A dapat menulis melalui descriptor miliknya');
+
+    samaDengan(vfs.readForProcess(pidB, fdA, 32), null,
+      'Proses B tidak boleh membaca descriptor milik A');
+    samaDengan(vfs.closeForProcess(pidB, fdA), false,
+      'Proses B tidak boleh menutup descriptor milik A');
+    samaDengan(vfs.writeForProcess(pidB, fdA, new TextEncoder().encode('bocor')), -1,
+      'Proses B tidak boleh menulis melalui descriptor milik A');
+
+    const fdB = vfs.openForProcess(pidB, '/milik-b.txt', 'w');
+    samaDengan(fdB, fdA, 'Nomor descriptor boleh sama pada tabel proses berbeda');
+    samaDengan(vfs.writeForProcess(pidB, fdB, new TextEncoder().encode('data-B')), 6,
+      'Descriptor B harus mengarah ke berkas milik B');
+    samaDengan(vfs.getOpenHandlesCount(pidA), 1, 'Tabel A harus tetap terisolasi');
+    samaDengan(vfs.getOpenHandlesCount(pidB), 1, 'Tabel B harus tetap terisolasi');
+
+    samaDengan(vfs.closeAllForProcess(pidA), 1,
+      'Terminasi A harus menutup seluruh descriptor miliknya');
+    samaDengan(vfs.readForProcess(pidA, fdA, 32), null,
+      'Descriptor A tidak boleh hidup setelah pembersihan proses');
+    samaDengan(vfs.readForProcess(pidB, fdB, 32)?.byteLength, 0,
+      'Pembersihan A tidak boleh memengaruhi descriptor B');
+    samaDengan(vfs.openForProcess(-1, '/invalid.txt', 'w'), -1,
+      'Identitas proses negatif harus ditolak');
+  });
+
   // ---------------------------------------------------------------------------
   // KELOMPOK 10: SYSTEM CALL INTERFACE
   // ---------------------------------------------------------------------------
