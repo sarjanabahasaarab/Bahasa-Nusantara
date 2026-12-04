@@ -75,7 +75,7 @@ const DEFINITIONS: readonly ShellCommandDefinition[] = Object.freeze([
   { id: 'buat-folder', nama: 'buat folder', aliases: ['mkdir', 'make directory'], minArgs: 1, maxArgs: 1, confirmation: 'tidak', description: 'Membuat direktori baru.' },
   { id: 'hapus-berkas', nama: 'hapus berkas', aliases: ['rm', 'del', 'delete file'], minArgs: 1, maxArgs: 1, confirmation: 'wajib', description: 'Menghapus berkas setelah izin dan konfirmasi.' },
   { id: 'salin', nama: 'salin', aliases: ['cp', 'copy'], minArgs: 2, maxArgs: 2, confirmation: 'tidak', description: 'Menyalin berkas.' },
-  { id: 'pindah', nama: 'pindah', aliases: ['mv', 'move'], minArgs: 2, maxArgs: 2, confirmation: 'tidak', description: 'Memindahkan atau mengganti nama berkas.' },
+  { id: 'pindah', nama: 'pindah', aliases: ['mv', 'move'], minArgs: 2, maxArgs: 2, confirmation: 'wajib', description: 'Memindahkan atau mengganti nama berkas.' },
   { id: 'cari', nama: 'cari', aliases: ['find', 'search'], minArgs: 1, maxArgs: 2, confirmation: 'tidak', description: 'Mencari berkas atau direktori.' },
   { id: 'daftar-proses', nama: 'daftar proses', aliases: ['ps', 'list processes'], minArgs: 0, maxArgs: 0, confirmation: 'tidak', description: 'Menampilkan proses yang berjalan.' },
   { id: 'info-memori', nama: 'info memori', aliases: ['memory-info', 'free'], minArgs: 0, maxArgs: 0, confirmation: 'tidak', description: 'Menampilkan informasi penggunaan memori.' },
