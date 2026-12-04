@@ -21,7 +21,7 @@ async function main(){
  await compositor.arahkanKeyboard({jenis:'tekan',kunci:'A'});
  assert.equal(pointers,1);assert.equal(keys,1);
  compositor.invalidasi({x:25,y:35,lebar:20,tinggi:20});await compositor.gambarUlang();assert.ok(drawn>0);
- manager.buka({id:'browser',judul:'Browser',lebar:500,tinggi:350,posisiX:100,posisiY:90,sempatDiAtas:true} as never);
+ manager.buka({id:'browser',judul:'Browser',lebar:500,tinggi:350,posisiX:100,posisiY:90,selaluDiAtas:true} as never);
  const result2=await bridge.sinkronkan();
  assert.equal(result2.terdaftar,1);
  assert.equal(compositor.snapshot().permukaan.length,2);
