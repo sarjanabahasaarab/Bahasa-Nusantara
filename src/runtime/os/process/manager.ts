@@ -23,9 +23,9 @@ export class ProcessManager {
     this.initKernelProcess();
   }
 
-  public static getInstance(): ProcessManager {
+  public static getInstance(currentProcessId?: () => ProcessID | null): ProcessManager {
     if (!this.instance) {
-      this.instance = new ProcessManager();
+      this.instance = new ProcessManager(currentProcessId);
     }
     return this.instance;
   }
@@ -206,6 +206,21 @@ export class ProcessManager {
     const actor = this.processes.get(actorPid);
     if (!actor?.isKernelProcess || !this.processes.has(targetPid)) return false;
     return this.capabilityRegistry.revoke(targetPid, capability, scope);
+  }
+
+  /** Identitas proses aktif selalu dibaca dari provider kernel; tidak menerima PID dari pemanggil. */
+  public get_current_process_id(): ProcessID | null {
+    let pid: ProcessID | null;
+    try { pid = this.currentProcessId(); } catch { return null; }
+    if (pid === null || !Number.isSafeInteger(pid) || pid < 0) return null;
+    const process = this.processes.get(pid);
+    if (!process || process.state === ProcessState.TERMINATED || process.state === ProcessState.ZOMBIE) return null;
+    return pid;
+  }
+
+  public has_current_capability(capability: ProcessCapability, resourcePath = '/'): boolean {
+    const pid = this.get_current_process_id();
+    return pid !== null && this.has_capability(pid, capability, resourcePath);
   }
 
   public has_capability(pid: ProcessID, capability: ProcessCapability, resourcePath = '/'): boolean {
