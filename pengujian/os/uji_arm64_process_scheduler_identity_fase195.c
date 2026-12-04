@@ -24,6 +24,7 @@ int main(void)
     nusantara_arm64_process_bootstrap_t duplicate_process = {0};
     nusantara_arm64_process_task_t binding = {0};
     nusantara_arm64_process_task_t duplicate_binding = {0};
+    _Alignas(16) nusantara_arm64_percpu_t cpu0;
     _Alignas(16) nusantara_arm64_percpu_t cpu1;
     _Alignas(16) nusantara_arm64_exception_frame_t frame1 = {0};
     _Alignas(16) nusantara_arm64_exception_frame_t frame2 = {0};
@@ -65,6 +66,23 @@ int main(void)
     scheduler.tasks[0].state = NUSANTARA_OS_TASK_RUNNING;
     assert(nusantara_arm64_process_scheduler_current_process_id(
         &process_scheduler, &pid) ==
+        NUSANTARA_ARM64_PROCESS_SCHEDULER_INVALID_STATE);
+    assert(pid == UINT64_C(0xfeedface));
+
+    assert(nusantara_os_scheduler_claim_owner(&scheduler, 0u) ==
+           NUSANTARA_OS_SCHEDULER_OK);
+    assert(nusantara_arm64_percpu_prepare(&cpu0, 0u) ==
+           NUSANTARA_ARM64_PERCPU_OK);
+    assert(nusantara_arm64_percpu_bind(
+        &cpu0, (void *)(uintptr_t)0x1000u,
+        (void *)(uintptr_t)0x2000u, (void *)(uintptr_t)0x3000u,
+        (uintptr_t)0x8000u) == NUSANTARA_ARM64_PERCPU_OK);
+    assert(nusantara_arm64_percpu_mark_ready(&cpu0) ==
+           NUSANTARA_ARM64_PERCPU_OK);
+    assert(nusantara_arm64_percpu_set_current(&cpu0) ==
+           NUSANTARA_ARM64_PERCPU_OK);
+    assert(nusantara_arm64_process_scheduler_current_process_id(
+        &process_scheduler, &pid) ==
         NUSANTARA_ARM64_PROCESS_SCHEDULER_OK);
     assert(pid == 41u);
 
@@ -82,8 +100,6 @@ int main(void)
         NUSANTARA_ARM64_PROCESS_SCHEDULER_INVALID_STATE);
     scheduler.tasks[0].state = NUSANTARA_OS_TASK_RUNNING;
 
-    assert(nusantara_os_scheduler_claim_owner(&scheduler, 0u) ==
-           NUSANTARA_OS_SCHEDULER_OK);
     assert(nusantara_arm64_percpu_prepare(&cpu1, 1u) ==
            NUSANTARA_ARM64_PERCPU_OK);
     assert(nusantara_arm64_percpu_bind(
