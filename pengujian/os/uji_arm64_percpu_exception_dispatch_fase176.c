@@ -173,6 +173,7 @@ int main(void)
 
     if (nusantara_arm64_percpu_set_current(&cpu0) != NUSANTARA_ARM64_PERCPU_OK)
         return fail("CPU0 current selection failed");
+    frame.x[8] = NUSANTARA_ARM64_SYSCALL_WRITE;
     frame.x[0] = 0x1000u;
     frame.x[1] = 5u;
     if (nusantara_arm64_exception_dispatch(&frame) != &frame ||

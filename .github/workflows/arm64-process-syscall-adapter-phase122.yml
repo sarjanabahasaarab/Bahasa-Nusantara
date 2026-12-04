@@ -23,6 +23,7 @@ jobs:
           cc -std=c11 -O2 -Wall -Wextra -Werror -pedantic \
             -Isrc/runtime/os/arch/arm64 -Isrc/runtime/os/scheduler \
             src/runtime/os/scheduler/scheduler.c \
+            src/runtime/os/arch/arm64/exception.c \
             src/runtime/os/arch/arm64/mmu.c \
             src/runtime/os/arch/arm64/address-space.c \
             src/runtime/os/arch/arm64/process-scheduler.c \
