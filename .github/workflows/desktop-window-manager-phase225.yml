@@ -1,0 +1,26 @@
+name: NUSANTARA desktop window manager — Phase 225
+on:
+  pull_request:
+    paths:
+      - 'src/gui/core/desktop-shell.ts'
+      - 'src/gui/index.ts'
+      - 'pengujian/gui/uji_desktop_shell_fase225.ts'
+      - 'package.json'
+      - '.github/workflows/desktop-window-manager-phase225.yml'
+      - 'docs/os/PHASE-225-DESKTOP-WINDOW-MANAGER.md'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  desktop-window-manager:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run test:desktop-window-manager
+      - run: npm run build

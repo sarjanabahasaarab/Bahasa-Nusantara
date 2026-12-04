@@ -9,6 +9,7 @@
 export * from './types';
 
 // Core
+export * from './core/desktop-shell';
 export * from './core/lifecycle';
 export * from './core/event_loop';
 export * from './core/window';
