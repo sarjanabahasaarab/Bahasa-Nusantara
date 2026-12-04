@@ -20,8 +20,10 @@ typedef struct nusantara_arm64_process_syscall_adapter {
 } nusantara_arm64_process_syscall_adapter_t;
 
 /*
- * Rebind ops in place: preserve its I/O callbacks, install scheduler-aware
- * yield/exit frame callbacks, then pass the resulting ops to syscall_init.
+ * Rebind ops in place: preserve its I/O callbacks and install scheduler-aware
+ * GETPID, yield, and exit callbacks. Prepare the resulting ops in a
+ * caller-owned syscall service, then attach that service to the CPU-local
+ * exception router. This adapter never replaces the global exception handler.
  */
 int nusantara_arm64_process_syscall_adapter_init(
     nusantara_arm64_process_syscall_adapter_t *adapter,
