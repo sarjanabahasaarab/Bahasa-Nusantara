@@ -190,7 +190,7 @@ void phase123_main(uintptr_t dtb) {
     };
     nusantara_arm64_user_syscall_ops_t syscall_ops={
         &manager,validate_active,write_active,0,0,0,0
-    };
+    , 0};
     nusantara_os_task_t *task_a=0,*task_b=0;
     nusantara_arm64_process_bootstrap_t *first_process;
 #if NUSANTARA_PHASE123_REVERSE_START
