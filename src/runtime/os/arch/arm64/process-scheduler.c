@@ -26,6 +26,10 @@ static nusantara_arm64_process_task_t *binding(nusantara_os_task_t *t){
  b=(nusantara_arm64_process_task_t*)t->architecture_context;
  return b->attached?b:0;
 }
+static int process_id_already_attached(
+ const nusantara_os_scheduler_t *scheduler,uint64_t process_id,
+ const nusantara_os_task_t *except);
+
 static nusantara_arm64_process_scheduler_status_t activate(
  nusantara_arm64_process_scheduler_t *s,nusantara_os_task_t *t,
  nusantara_arm64_exception_frame_t **out){
