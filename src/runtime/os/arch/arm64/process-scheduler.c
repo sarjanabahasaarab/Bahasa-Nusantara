@@ -1,5 +1,20 @@
 /* SPDX-License-Identifier: Apache-2.0 */
 #include "process-scheduler.h"
+#include "percpu.h"
+
+/* Legacy unclaimed schedulers remain single-core compatible. Once ownership is
+ * claimed, every runtime mutation must execute on the scheduler owner CPU. */
+static int owner_cpu_current(const nusantara_os_scheduler_t *scheduler)
+{
+    nusantara_arm64_percpu_t *cpu;
+    if (scheduler == 0)
+        return 0;
+    if (!nusantara_os_scheduler_owner_claimed(scheduler))
+        return 1;
+    cpu = nusantara_arm64_percpu_current();
+    return cpu != 0 &&
+        nusantara_os_scheduler_owner_matches(scheduler, cpu->logical_id);
+}
 static int managed(const nusantara_os_scheduler_t *s,const nusantara_os_task_t *t){
  size_t i;if(!s||!t)return 0;
  for(i=0;i<NUSANTARA_OS_SCHEDULER_MAX_TASKS;i++)if(&s->tasks[i]==t)return 1;
@@ -59,6 +74,8 @@ nusantara_arm64_process_scheduler_status_t nusantara_arm64_process_scheduler_sav
  nusantara_os_task_t *t;nusantara_arm64_process_task_t *b;
  if(!s||!s->initialized||!f||((uintptr_t)f&15u))
   return NUSANTARA_ARM64_PROCESS_SCHEDULER_INVALID_ARGUMENT;
+ if(!owner_cpu_current(s->scheduler))
+  return NUSANTARA_ARM64_PROCESS_SCHEDULER_INVALID_STATE;
  if(!s->scheduler->has_current||s->scheduler->current>=NUSANTARA_OS_SCHEDULER_MAX_TASKS)
   return NUSANTARA_ARM64_PROCESS_SCHEDULER_INVALID_STATE;
  t=&s->scheduler->tasks[s->scheduler->current];
@@ -72,12 +89,16 @@ nusantara_arm64_process_scheduler_status_t nusantara_arm64_process_scheduler_act
  nusantara_arm64_exception_frame_t **out){
  if(!s||!s->initialized||!task||!out)
   return NUSANTARA_ARM64_PROCESS_SCHEDULER_INVALID_ARGUMENT;
+ if(!owner_cpu_current(s->scheduler))
+  return NUSANTARA_ARM64_PROCESS_SCHEDULER_INVALID_STATE;
  return activate(s,task,out);
 }
 nusantara_arm64_process_scheduler_status_t nusantara_arm64_process_scheduler_start(
  nusantara_arm64_process_scheduler_t *s,nusantara_arm64_exception_frame_t **out){
  nusantara_os_task_t *next=0;
  if(!s||!s->initialized||!out)return NUSANTARA_ARM64_PROCESS_SCHEDULER_INVALID_ARGUMENT;
+ if(!owner_cpu_current(s->scheduler))
+  return NUSANTARA_ARM64_PROCESS_SCHEDULER_INVALID_STATE;
  if(nusantara_os_scheduler_schedule(s->scheduler,&next)!=NUSANTARA_OS_SCHEDULER_OK)
   return NUSANTARA_ARM64_PROCESS_SCHEDULER_NO_RUNNABLE;
  return activate(s,next,out);
@@ -122,6 +143,8 @@ nusantara_arm64_process_scheduler_acknowledge_previous_switches(
  if(!s||!s->initialized||!s->scheduler)
   return NUSANTARA_ARM64_PROCESS_SCHEDULER_INVALID_ARGUMENT;
  scheduler=s->scheduler;
+ if(!owner_cpu_current(scheduler))
+  return NUSANTARA_ARM64_PROCESS_SCHEDULER_INVALID_STATE;
  /*
   * This routine is deliberately called only from a later exception/syscall
   * executing on the replacement task's stack. A live RUNNING current task is
@@ -160,6 +183,8 @@ nusantara_arm64_process_scheduler_acknowledge_idle_current(
  if(!s||!s->initialized||!s->scheduler)
   return NUSANTARA_ARM64_PROCESS_SCHEDULER_INVALID_ARGUMENT;
  scheduler=s->scheduler;
+ if(!owner_cpu_current(scheduler))
+  return NUSANTARA_ARM64_PROCESS_SCHEDULER_INVALID_STATE;
  if(!scheduler->has_current||
     scheduler->current>=NUSANTARA_OS_SCHEDULER_MAX_TASKS)
   return NUSANTARA_ARM64_PROCESS_SCHEDULER_INVALID_STATE;
@@ -177,6 +202,8 @@ nusantara_arm64_process_scheduler_status_t nusantara_arm64_process_scheduler_rea
  nusantara_arm64_process_scheduler_t *s,uint64_t id){
  size_t i;nusantara_os_task_t *t=0;nusantara_arm64_process_task_t *b;
  if(!s||!s->initialized||!id)return NUSANTARA_ARM64_PROCESS_SCHEDULER_INVALID_ARGUMENT;
+ if(!owner_cpu_current(s->scheduler))
+  return NUSANTARA_ARM64_PROCESS_SCHEDULER_INVALID_STATE;
  for(i=0;i<NUSANTARA_OS_SCHEDULER_MAX_TASKS;i++)
   if(s->scheduler->tasks[i].id==id&&s->scheduler->tasks[i].state!=NUSANTARA_OS_TASK_UNUSED){t=&s->scheduler->tasks[i];break;}
  if(!t||t->state!=NUSANTARA_OS_TASK_TERMINATED||!t->switch_acknowledged||
