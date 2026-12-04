@@ -60,6 +60,12 @@ static int64_t syscall_yield(void *context)
     return 0;
 }
 
+static int64_t syscall_getpid(void *context)
+{
+    probe_t *p = (probe_t *)context;
+    return (int64_t)p->marker;
+}
+
 static int fail(const char *message)
 {
     fprintf(stderr, "Phase 189 ARM64 exception-return hook: FAIL: %s\n", message);
@@ -77,11 +83,13 @@ int main(void)
     static probe_t probe0 = {0u, 0u, 0u, 10u, 0};
     static probe_t probe1 = {0u, 0u, 0u, 20u, 0};
     static const nusantara_arm64_user_syscall_ops_t ops0 = {
-        &probe0, validate_user_range, syscall_write, syscall_exit, syscall_yield, 0, 0
-    , 0};
+        &probe0, validate_user_range, syscall_write, syscall_exit, syscall_yield, 0, 0,
+        syscall_getpid
+    };
     static const nusantara_arm64_user_syscall_ops_t ops1 = {
-        &probe1, validate_user_range, syscall_write, syscall_exit, syscall_yield, 0, 0
-    , 0};
+        &probe1, validate_user_range, syscall_write, syscall_exit, syscall_yield, 0, 0,
+        syscall_getpid
+    };
     _Alignas(16) static unsigned char stack0[256];
     _Alignas(16) static unsigned char stack1[256];
     _Alignas(16) static nusantara_arm64_exception_frame_t frame;
@@ -157,6 +165,12 @@ int main(void)
         probe0.return_calls != 1u)
         return fail("CPU1 SVC used another CPU's syscall service");
 
+    frame.x[8] = NUSANTARA_ARM64_SYSCALL_GETPID;
+    frame.x[0] = UINT64_C(0xaaaaaaaa);
+    if (nusantara_arm64_exception_dispatch(&frame) != &frame ||
+        frame.x[0] != 20u || probe0.writes != 0u)
+        return fail("CPU1 GETPID did not use its own syscall service");
+
     if (nusantara_arm64_percpu_set_current(&cpu0) != NUSANTARA_ARM64_PERCPU_OK)
         return fail("CPU0 current selection failed");
     frame.x[0] = 0x1000u;
@@ -165,6 +179,12 @@ int main(void)
         probe0.writes != 1u || probe1.writes != 1u || frame.x[0] != 15u ||
         frame.x[1] != 110u || probe0.return_calls != 2u)
         return fail("CPU0 SVC did not use its own syscall service");
+
+    frame.x[8] = NUSANTARA_ARM64_SYSCALL_GETPID;
+    frame.x[0] = UINT64_C(0xbbbbbbbb);
+    if (nusantara_arm64_exception_dispatch(&frame) != &frame ||
+        frame.x[0] != 10u || probe1.writes != 1u)
+        return fail("CPU0 GETPID did not use its own syscall service");
 
     /* A mismatched router context must fail closed, never dispatch cross-CPU. */
     router0.syscall_context = &service1;
