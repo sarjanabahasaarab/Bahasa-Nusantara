@@ -23,6 +23,10 @@ typedef struct nusantara_arm64_process_scheduler {
  uint64_t kernel_root_physical;
  uint8_t initialized;
 } nusantara_arm64_process_scheduler_t;
+/* Read the PID from the owner CPU's currently RUNNING attached process. */
+nusantara_arm64_process_scheduler_status_t
+nusantara_arm64_process_scheduler_current_process_id(
+    const nusantara_arm64_process_scheduler_t *, uint64_t *process_id);
 nusantara_arm64_process_scheduler_status_t nusantara_arm64_process_scheduler_init(
  nusantara_arm64_process_scheduler_t *,nusantara_os_scheduler_t *,
  nusantara_arm64_address_space_manager_t *,uint64_t);

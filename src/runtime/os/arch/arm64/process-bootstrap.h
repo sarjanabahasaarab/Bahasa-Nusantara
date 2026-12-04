@@ -18,6 +18,7 @@ typedef enum nusantara_arm64_process_bootstrap_status {
 } nusantara_arm64_process_bootstrap_status_t;
 
 typedef struct nusantara_arm64_process_bootstrap {
+    uint64_t process_id;
     nusantara_arm64_address_space_t address_space;
     nusantara_arm64_exception_frame_t *initial_frame;
     uint64_t entry_point;

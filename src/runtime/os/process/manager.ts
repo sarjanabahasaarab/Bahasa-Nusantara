@@ -23,9 +23,11 @@ export class ProcessManager {
     this.initKernelProcess();
   }
 
-  public static getInstance(currentProcessId?: () => ProcessID | null): ProcessManager {
+  public static getInstance(): ProcessManager {
     if (!this.instance) {
-      this.instance = new ProcessManager(currentProcessId);
+      // Singleton global tidak memiliki provider CPU-local; semua grant tetap ditolak (fail-closed).
+      // Runtime yang memakai scheduler harus menyuntikkan provider pada instance yang dibuat di composition root.
+      this.instance = new ProcessManager();
     }
     return this.instance;
   }
@@ -52,11 +54,14 @@ export class ProcessManager {
     isKernelProcess: boolean = false,
     addressSpace?: AddressSpace
   ): Process {
+    if (isKernelProcess) {
+      throw new Error('Proses kernel hanya dapat dibuat oleh jalur bootstrap kernel.');
+    }
     const proc = new Process(
       undefined,
       name,
       addressSpace ?? new AddressSpace(),
-      isKernelProcess,
+      false,
       parentPid
     );
     this.processes.set(proc.pid, proc);
