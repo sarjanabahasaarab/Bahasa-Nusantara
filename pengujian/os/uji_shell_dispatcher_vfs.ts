@@ -41,7 +41,7 @@ assert.equal(sesi.direktoriKerja, '/rumah/dokumen');
 assert.equal(jalankan('lokasi').output, '/rumah/dokumen');
 assert.equal(jalankan('cari catatan /rumah').ok, true);
 assert.equal(jalankan('salin catatan.txt salinan.txt').ok, true);
-assert.equal(new TextDecoder().decode(vfs.resolve('/rumah/dokumen/salinan.txt')!.fs.read('/dokumen/salinan.txt', 0, 32)!), 'NUSANTARA');
+assert.equal(new TextDecoder().decode(vfs.resolve('/rumah/dokumen/salinan.txt')!.fs.read('/rumah/dokumen/salinan.txt', 0, 32)!), 'NUSANTARA');
 assert.equal(jalankan('buat folder baru').ok, true);
 assert.equal(jalankan('buat folder baru').code, 'SUDAH_ADA');
 assert.equal(jalankan('hapus berkas catatan.txt').ok, true);
