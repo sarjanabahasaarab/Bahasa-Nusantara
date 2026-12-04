@@ -212,14 +212,19 @@ export function jalankanPerintahShell(
       return sukses(hasil.length ? hasil.join('\n') : 'Tidak ditemukan: ' + args[0]);
     }
     case 'info-sistem':
+      if (!izin(options, 'lihat-sistem', '/')) return gagal('TIDAK_DIIJINKAN', 'Izin melihat informasi sistem ditolak.');
       return options.infoSistem ? sukses(options.infoSistem()) : layananTidakTersedia('info sistem');
     case 'status':
+      if (!izin(options, 'lihat-sistem', '/')) return gagal('TIDAK_DIIJINKAN', 'Izin melihat status sistem ditolak.');
       return options.statusSistem ? sukses(options.statusSistem()) : layananTidakTersedia('status sistem');
     case 'daftar-proses':
+      if (!izin(options, 'lihat-proses', '/')) return gagal('TIDAK_DIIJINKAN', 'Izin melihat daftar proses ditolak.');
       return options.daftarProses ? sukses(options.daftarProses()) : layananTidakTersedia('daftar proses');
     case 'info-memori':
+      if (!izin(options, 'lihat-memori', '/')) return gagal('TIDAK_DIIJINKAN', 'Izin melihat informasi memori ditolak.');
       return options.infoMemori ? sukses(options.infoMemori()) : layananTidakTersedia('info memori');
     case 'info-jaringan':
+      if (!izin(options, 'lihat-jaringan', '/')) return gagal('TIDAK_DIIJINKAN', 'Izin melihat informasi jaringan ditolak.');
       return options.infoJaringan ? sukses(options.infoJaringan()) : layananTidakTersedia('info jaringan');
     case 'bersihkan':
       return options.bersihkan ? sukses(options.bersihkan()) : sukses('[BERSIHKAN_TAMPILAN]');
