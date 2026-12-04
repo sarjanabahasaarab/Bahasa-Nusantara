@@ -47,10 +47,10 @@ int main(void)
     probe_t original = {(uintptr_t)0x4000u, 3u, 0u, 0u};
     probe_t replacement = {(uintptr_t)0x5000u, 7u, 0u, 0u};
     nusantara_arm64_user_syscall_ops_t original_ops = {
-        &original, validate_user_range, write_user, exit_user, yield_user, 0, 0
+        &original, validate_user_range, write_user, exit_user, yield_user, 0, 0, 0
     };
     nusantara_arm64_user_syscall_ops_t replacement_ops = {
-        &replacement, validate_user_range, write_user, exit_user, yield_user, 0, 0
+        &replacement, validate_user_range, write_user, exit_user, yield_user, 0, 0, 0
     };
     nusantara_arm64_user_syscall_ops_t invalid_ops = {0};
     _Alignas(16) nusantara_arm64_exception_frame_t frame;
@@ -84,6 +84,15 @@ int main(void)
     assert(original.write_calls == 1u);
     assert(replacement.validate_calls == 0u);
     assert(replacement.write_calls == 0u);
+
+    /* GETPID is optional for generic services and fails closed when absent. */
+    frame.vector = 8u;
+    frame.esr_el1 = (UINT64_C(0x15) << 26) |
+                    NUSANTARA_ARM64_SVC_IMMEDIATE;
+    frame.x[8] = NUSANTARA_ARM64_SYSCALL_GETPID;
+    assert(nusantara_arm64_user_syscall_service_handle(
+        &service, &frame) == &frame);
+    assert((int64_t)frame.x[0] == NUSANTARA_ARM64_SYSCALL_ENOSYS);
 
     frame.vector = 4u;
     assert(nusantara_arm64_user_syscall_service_handle(

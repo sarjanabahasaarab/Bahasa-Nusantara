@@ -39,6 +39,20 @@ static int64_t adapter_write(void *context, uintptr_t address, size_t length)
     return adapter->write(adapter->io_context, address, length);
 }
 
+static int64_t adapter_getpid(void *context)
+{
+    nusantara_arm64_process_syscall_adapter_t *adapter =
+        (nusantara_arm64_process_syscall_adapter_t *)context;
+    uint64_t process_id = 0u;
+    if (adapter == 0 || !adapter->initialized ||
+        !adapter_acknowledge_previous_switches(adapter) ||
+        nusantara_arm64_process_scheduler_current_process_id(
+            adapter->process_scheduler, &process_id) !=
+            NUSANTARA_ARM64_PROCESS_SCHEDULER_OK)
+        return NUSANTARA_ARM64_SYSCALL_EFAULT;
+    return (int64_t)process_id;
+}
+
 static nusantara_arm64_exception_frame_t *adapter_yield_frame(
     void *context, nusantara_arm64_exception_frame_t *current)
 {
@@ -103,53 +117,6 @@ int nusantara_arm64_process_syscall_adapter_init(
     ops->yield = 0;
     ops->exit_frame = adapter_exit_frame;
     ops->yield_frame = adapter_yield_frame;
-    adapter->syscall_ops = *ops;
+    ops->getpid = adapter_getpid;
     return 1;
-}
-
-nusantara_arm64_exception_frame_t *
-nusantara_arm64_process_syscall_adapter_handle_exception(
-    void *context, nusantara_arm64_exception_frame_t *frame)
-{
-    nusantara_arm64_process_syscall_adapter_t *adapter =
-        (nusantara_arm64_process_syscall_adapter_t *)context;
-    uint32_t exception_class;
-    uint32_t immediate;
-    uint64_t process_id = 0u;
-
-    if (adapter == 0 || !adapter->initialized ||
-        frame == 0 || (((uintptr_t)frame & 15u) != 0u) ||
-        frame->vector != 8u)
-        return 0;
-
-    if (frame->x[8] != NUSANTARA_ARM64_SYSCALL_GETPID)
-        return nusantara_arm64_user_syscall_handle_exception(
-            &adapter->syscall_ops, frame);
-
-    exception_class = (uint32_t)((frame->esr_el1 >> 26) & 0x3fu);
-    immediate = (uint32_t)(frame->esr_el1 & 0xffffu);
-    if (exception_class != 0x15u ||
-        immediate != NUSANTARA_ARM64_SVC_IMMEDIATE)
-        return 0;
-
-    if (!adapter_acknowledge_previous_switches(adapter) ||
-        nusantara_arm64_process_scheduler_current_process_id(
-            adapter->process_scheduler, &process_id) !=
-            NUSANTARA_ARM64_PROCESS_SCHEDULER_OK) {
-        frame->x[0] = (uint64_t)(int64_t)NUSANTARA_ARM64_SYSCALL_EFAULT;
-        return frame;
-    }
-
-    /* PID is sourced only from the scheduler's validated RUNNING task. */
-    frame->x[0] = process_id;
-    return frame;
-}
-
-int nusantara_arm64_process_syscall_adapter_install(
-    nusantara_arm64_process_syscall_adapter_t *adapter)
-{
-    if (adapter == 0 || !adapter->initialized)
-        return 0;
-    return nusantara_arm64_exception_set_handler(
-        nusantara_arm64_process_syscall_adapter_handle_exception, adapter);
 }

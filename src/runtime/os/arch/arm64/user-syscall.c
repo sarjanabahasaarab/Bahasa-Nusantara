@@ -70,6 +70,10 @@ static nusantara_arm64_exception_frame_t *dispatch_syscall(
    result = ops->write(ops->context,
        (uintptr_t)frame->x[0], (size_t)frame->x[1]);
   break;
+ case NUSANTARA_ARM64_SYSCALL_GETPID:
+  result = ops->getpid ? ops->getpid(ops->context) :
+           NUSANTARA_ARM64_SYSCALL_ENOSYS;
+  break;
  case NUSANTARA_ARM64_SYSCALL_EXIT:
   if (frame->x[0] > (uint64_t)INT_MAX &&
       frame->x[0] < (uint64_t)(int64_t)INT_MIN) {
