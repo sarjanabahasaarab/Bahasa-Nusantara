@@ -21,7 +21,7 @@ assert.equal(result.berhasil, true);
 assert.equal(result.perintahDiproses, 1);
 assert.ok(captured !== null);
 assert.equal(captured?.base64.length, 32);
-assert.match(captured?.base64 ?? '', /^[A-Za-z0-9+/]{30}==$/);
+assert.match(captured?.base64 ?? '', /^[A-Za-z0-9+/]{32}$/);
 assert.deepEqual(
   { width: captured?.width, height: captured?.height, stride: captured?.stride, format: captured?.format },
   { width: 16, height: 9, stride: 64, format: 1 },
