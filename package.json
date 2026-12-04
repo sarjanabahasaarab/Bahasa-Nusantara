@@ -111,6 +111,7 @@
     "test:linear-framebuffer": "tsx pengujian/os/uji_linear_framebuffer_fase94.ts",
     "test:mb2-framebuffer-mode": "tsx pengujian/os/uji_multiboot2_framebuffer_mode_fase95.ts",
     "test:framebuffer-hal-mapping": "tsx pengujian/os/uji_mapped_framebuffer_fase96.ts",
+    "test:desktop-shell": "tsx pengujian/desktop/uji_shell_desktop_fase224.ts"
   },
   "dependencies": {
     "@google/genai": "^2.4.0",
