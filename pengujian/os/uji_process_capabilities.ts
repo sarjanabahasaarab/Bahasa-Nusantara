@@ -6,6 +6,7 @@
 import assert from 'node:assert/strict';
 import {
   ProcessManager,
+  ThreadState,
   KernelScheduler,
   RamFS,
   VirtualFileSystem,
@@ -81,6 +82,7 @@ assert.equal(jalankan('masuk /dokumen').ok, true);
 
 // Proses yang dihentikan kehilangan semua hak; PID tidak dapat dipakai ulang untuk akses.
 manager.process_exit(pid, 0);
+assert.equal(appThread.state, ThreadState.TERMINATED, 'seluruh thread harus berstatus TERMINATED');
 assert.equal(manager.has_capability(pid, 'filesystem.create', '/dokumen'), false);
 assert.equal(manager.grant_capability(pid, 'filesystem.read', '/'), false);
 assert.equal(await manager.process_wait(pid), 0);
