@@ -37,7 +37,6 @@ static void rollback_process(
         (void)nusantara_arm64_address_space_destroy(
             manager, &process->address_space);
     process->process_id = 0u;
-    process->process_id = 0u;
     process->initial_frame = 0;
     process->entry_point = 0u;
     process->user_stack_top = 0u;
@@ -138,6 +137,7 @@ nusantara_arm64_process_bootstrap_destroy(
     status = nusantara_arm64_address_space_destroy(
         manager, &process->address_space);
     if (status != NUSANTARA_ARM64_AS_OK) return status;
+    process->process_id = 0u;
     process->initial_frame = 0;
     process->entry_point = 0u;
     process->user_stack_top = 0u;
