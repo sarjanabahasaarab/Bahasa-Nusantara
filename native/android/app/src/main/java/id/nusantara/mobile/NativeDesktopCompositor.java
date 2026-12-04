@@ -32,7 +32,6 @@ public final class NativeDesktopCompositor {
      */
     public static Result execute(ByteBuffer pixels, int width, int height,
             int strideBytes, int pixelFormat, ByteBuffer wire, int commandCount) {
-        if (!AVAILABLE) throw new UnsupportedOperationException("Native compositor JNI tidak tersedia untuk ABI perangkat ini");
         if (pixels == null || wire == null || !pixels.isDirect() || !wire.isDirect())
             throw new IllegalArgumentException("Buffer piksel dan wire harus DirectByteBuffer");
         if (pixels.isReadOnly()) throw new IllegalArgumentException("Buffer piksel harus dapat ditulis");
@@ -45,6 +44,7 @@ public final class NativeDesktopCompositor {
         long expected = (long) commandCount * 24L;
         if (wire.remaining() != expected)
             throw new IllegalArgumentException("Panjang wire harus tepat 24 byte per perintah");
+        if (!AVAILABLE) throw new UnsupportedOperationException("Native compositor JNI tidak tersedia untuk ABI perangkat ini");
         int[] values = nativeExecute(pixels.slice(), width, height, strideBytes,
                 pixelFormat, wire.slice(), commandCount);
         if (values == null || values.length != 3)
