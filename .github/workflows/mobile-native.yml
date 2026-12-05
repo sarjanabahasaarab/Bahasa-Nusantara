@@ -226,6 +226,7 @@ jobs:
         env:
           ANDROID_SDK_COMPONENTS_OUTCOME: ${{ steps.android_sdk_components.outcome }}
           ANDROID_BUILD_OUTCOME: ${{ steps.android_build.outcome }}
+          ANDROID_DEMO_OUTCOME: ${{ steps.android_demo_e2e.outcome }}
           ANDROID_RUNTIME_TEST_OUTCOME: ${{ steps.android_runtime_tests.outcome }}
           ANDROID_UNIT_TEST_OUTCOME: ${{ steps.android_unit_tests.outcome }}
           ANDROID_EMULATOR_OUTCOME: ${{ steps.android_emulator.outcome }}
@@ -235,15 +236,16 @@ jobs:
           mkdir -p artifacts/mobile-evidence
           python3 - <<'PY'
           import datetime, json, os, platform, zipfile
-          outcomes = [os.environ.get("ANDROID_SDK_COMPONENTS_OUTCOME"), os.environ.get("ANDROID_RUNTIME_TEST_OUTCOME"), os.environ.get("ANDROID_UNIT_TEST_OUTCOME"), os.environ.get("ANDROID_BUILD_OUTCOME"), os.environ.get("ANDROID_EMULATOR_OUTCOME"), os.environ.get("ANDROID_TESTS_OUTCOME")]
+          outcomes = [os.environ.get("ANDROID_SDK_COMPONENTS_OUTCOME"), os.environ.get("ANDROID_RUNTIME_TEST_OUTCOME"), os.environ.get("ANDROID_UNIT_TEST_OUTCOME"), os.environ.get("ANDROID_BUILD_OUTCOME"), os.environ.get("ANDROID_DEMO_OUTCOME"), os.environ.get("ANDROID_EMULATOR_OUTCOME"), os.environ.get("ANDROID_TESTS_OUTCOME")]
           sdk_ok = os.environ.get("ANDROID_SDK_COMPONENTS_OUTCOME") == "success"
           build_ok = os.environ.get("ANDROID_BUILD_OUTCOME") == "success"
+          demo_ok = os.environ.get("ANDROID_DEMO_OUTCOME") == "success"
           runtime_ok = os.environ.get("ANDROID_RUNTIME_TEST_OUTCOME") == "success"
           unit_ok = os.environ.get("ANDROID_UNIT_TEST_OUTCOME") == "success"
           mobile_ok = os.environ.get("ANDROID_TESTS_OUTCOME") == "success"
           emulator_ok = os.environ.get("ANDROID_EMULATOR_OUTCOME") == "success"
           failed = "failure" in outcomes
-          complete = sdk_ok and build_ok and runtime_ok and unit_ok and mobile_ok and emulator_ok
+          complete = sdk_ok and build_ok and demo_ok and runtime_ok and unit_ok and mobile_ok and emulator_ok
           apk = "native/android/app/build/outputs/apk/debug/app-debug.apk"
           aab = "native/android/app/build/outputs/bundle/release/app-release.aab"
           def has_entry(archive, predicate):
@@ -272,6 +274,7 @@ jobs:
             "details": {
               "apkCompiledWithDex": apk_has_dex,
               "aabBuiltWithBundletool": aab_has_bundle,
+              "crossPlatformDemoE2E": "PASS" if demo_ok else "FAIL" if os.environ.get("ANDROID_DEMO_OUTCOME") == "failure" else "NOT_VERIFIED",
               "apksignerVerified": os.environ.get("EPHEMERAL_SIGNING_VERIFIED") == "true",
               "emulatorBooted": os.environ.get("ANDROID_EMULATOR_LAUNCHED") == "true",
               "physicalDeviceHardwareVerified": False,
