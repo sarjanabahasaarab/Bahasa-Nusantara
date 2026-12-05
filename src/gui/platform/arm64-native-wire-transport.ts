@@ -76,6 +76,10 @@ export class TransportWireNativeARM64 {
         throw new KesalahanAdapterFramebufferARM64('EKSEKUSI_NATIVE_GAGAL',
           `Native bridge gagal setelah ${result.commandsProcessed} perintah; status ${result.status}.`);
       }
+      if (result.surfaceStatus !== 0) {
+        throw new KesalahanAdapterFramebufferARM64('EKSEKUSI_NATIVE_GAGAL',
+          `Surface framebuffer native melaporkan status ${result.surfaceStatus}.`);
+      }
       if (result.commandsProcessed !== commands.length) {
         throw new KesalahanAdapterFramebufferARM64('EKSEKUSI_NATIVE_GAGAL', 'Native bridge tidak menyelesaikan seluruh batch.');
       }
