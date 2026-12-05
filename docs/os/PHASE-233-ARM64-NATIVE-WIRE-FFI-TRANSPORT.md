@@ -19,3 +19,10 @@ Host harus mengimplementasikan `executeWire` terhadap fungsi C `nusantara_arm64_
 ## Batas validasi
 
 Pengujian memakai binding tiruan untuk menguji kontrak, antrean, status, dan lease. Ini belum menyediakan Node-API/JNI/FFI konkret, belum menghubungkan kompositor TypeScript ke fungsi C pada runtime, dan bukan bukti QEMU atau perangkat keras.
+
+
+## Hardening Phase 238 — status permukaan
+
+Transport kini menolak hasil native apabila `surfaceStatus` bukan nol, sekalipun status eksekusi umum bernilai nol dan seluruh record dilaporkan telah diproses. Kondisi ini diperlakukan sebagai `EKSEKUSI_NATIVE_GAGAL` agar kerusakan atau status tidak siap pada surface tidak dilaporkan sebagai keberhasilan presentasi.
+
+Regresi tambahan mengirim hasil dengan `status=0`, jumlah perintah lengkap, tetapi `surfaceStatus=2`; batch wajib ditolak. Pemeriksaan ini tetap menguji kontrak melalui binding tiruan dan tidak mengklaim integrasi FFI konkret atau validasi perangkat keras.
