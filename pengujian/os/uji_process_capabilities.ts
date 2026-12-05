@@ -114,8 +114,9 @@ assert.equal(lifecycleScheduler.getThreadCount(), 0);
 
 /* Metrik scheduler menghitung proses unik dan thread runnable, bukan sekadar boolean antrean. */
 const metricsScheduler = new KernelScheduler();
-const metricsProcessA = new ProcessManager().process_create('metrics-a');
-const metricsProcessB = new ProcessManager().process_create('metrics-b');
+const metricsManager = new ProcessManager();
+const metricsProcessA = metricsManager.process_create('metrics-a');
+const metricsProcessB = metricsManager.process_create('metrics-b');
 const metricsThreadA1 = metricsProcessA.createThread(5);
 const metricsThreadA2 = metricsProcessA.createThread(3);
 const metricsThreadB1 = metricsProcessB.createThread(4);
