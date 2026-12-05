@@ -14,9 +14,10 @@ int main(void)
     static nusantara_arm64_scheduler_local_t local0, local1, duplicate_local;
     static nusantara_os_scheduler_t scheduler0, scheduler1;
     static int router0, router1, syscall0, syscall1;
-    _Alignas(16) static unsigned char stack0[1024], stack1[1024], replacement_stack[1024];
+    _Alignas(16) static unsigned char stack0[1024], stack1[1024];
+    _Alignas(16) static unsigned char replacement_stack[1024], wake_stack[1024];
     uint64_t replacement0 = 0u;
-    uint64_t task0 = 0u, task1 = 0u;
+    uint64_t task0 = 0u, task1 = 0u, wake_task = 0u;
     nusantara_os_task_t *next = 0;
 
     if (nusantara_arm64_percpu_prepare(&cpu0, 0u) != NUSANTARA_ARM64_PERCPU_OK ||
@@ -71,12 +72,34 @@ int main(void)
         return fail("one scheduler instance was claimed by two CPUs");
 
     if (nusantara_arm64_percpu_set_current(&cpu0) != NUSANTARA_ARM64_PERCPU_OK ||
-        nusantara_arm64_scheduler_local_block(&local0, task0) !=
+        nusantara_arm64_scheduler_local_add(&local0,
+            (uintptr_t)(wake_stack + sizeof(wake_stack)), 0, 3u, &wake_task) !=
+            NUSANTARA_ARM64_SCHEDULER_LOCAL_OK ||
+        nusantara_arm64_scheduler_local_block(&local0, wake_task) !=
+            NUSANTARA_ARM64_SCHEDULER_LOCAL_OK ||
+        nusantara_arm64_percpu_set_current(&cpu1) != NUSANTARA_ARM64_PERCPU_OK ||
+        nusantara_arm64_scheduler_local_remote_wakeup(&local0, wake_task) !=
+            NUSANTARA_ARM64_REMOTE_WAKEUP_RETRY ||
+        scheduler0.tasks[1].state != NUSANTARA_OS_TASK_BLOCKED ||
+        nusantara_arm64_percpu_set_current(&cpu0) != NUSANTARA_ARM64_PERCPU_OK ||
+        nusantara_arm64_scheduler_local_remote_wakeup(&local0, wake_task) !=
+            NUSANTARA_ARM64_REMOTE_WAKEUP_ACCEPT ||
+        nusantara_os_scheduler_find(&scheduler0, wake_task)->state !=
+            NUSANTARA_OS_TASK_READY ||
+        nusantara_arm64_scheduler_local_remote_wakeup(&local0, wake_task) !=
+            NUSANTARA_ARM64_REMOTE_WAKEUP_ACCEPT ||
+        nusantara_arm64_scheduler_local_remote_wakeup(&local0, UINT64_MAX) !=
+            NUSANTARA_ARM64_REMOTE_WAKEUP_DISCARD)
+        return fail("owner-CPU remote wakeup adapter lifecycle failed");
+
+    if (nusantara_arm64_scheduler_local_block(&local0, task0) !=
             NUSANTARA_ARM64_SCHEDULER_LOCAL_OK ||
         nusantara_arm64_scheduler_local_unblock(&local0, task0) !=
             NUSANTARA_ARM64_SCHEDULER_LOCAL_OK ||
         nusantara_arm64_scheduler_local_terminate(&local0, task0) !=
             NUSANTARA_ARM64_SCHEDULER_LOCAL_OK ||
+        nusantara_arm64_scheduler_local_remote_wakeup(&local0, task0) !=
+            NUSANTARA_ARM64_REMOTE_WAKEUP_DISCARD ||
         nusantara_arm64_scheduler_local_release_terminated(&local0, task0) !=
             NUSANTARA_ARM64_SCHEDULER_LOCAL_SCHEDULER_ERROR ||
         nusantara_arm64_scheduler_local_add(&local0,
