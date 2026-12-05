@@ -15,12 +15,14 @@ typedef enum nusantara_arm64_remote_wakeup_status {
     NUSANTARA_ARM64_REMOTE_WAKEUP_NOT_INITIALIZED,
     NUSANTARA_ARM64_REMOTE_WAKEUP_FULL,
     NUSANTARA_ARM64_REMOTE_WAKEUP_EMPTY,
-    NUSANTARA_ARM64_REMOTE_WAKEUP_NOTIFY_FAILED
+    NUSANTARA_ARM64_REMOTE_WAKEUP_NOTIFY_FAILED,
+    NUSANTARA_ARM64_REMOTE_WAKEUP_INVALID_STATE
 } nusantara_arm64_remote_wakeup_status_t;
 
 /*
  * Bounded MPSC queue: any CPUs may enqueue; only the owning target CPU drains.
- * Queue storage must be cache-coherent and remain alive while producers exist.
+ * Queue storage must be zero-initialized before its one-shot init call, cache-
+ * coherent, and remain alive while producers exist. Reinitialization is rejected.
  */
 typedef struct nusantara_arm64_remote_wakeup_slot {
     uint64_t sequence;
