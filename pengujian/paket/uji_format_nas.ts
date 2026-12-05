@@ -67,7 +67,7 @@ try {
     titikMasuk: 'src/tidak-ada.nusantara',
   });
   pastikan(!tanpaTitikMasuk.sukses, 'Paket harus menolak titik masuk yang tidak ada.');
-  console.log(`[NAS] ${lulus}/14 pemeriksaan lulus.`);
+  console.log(`[NAS] ${lulus}/15 pemeriksaan lulus.`);
 } finally {
   fs.rmSync(sementara, { recursive: true, force: true });
 }
