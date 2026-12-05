@@ -714,17 +714,21 @@ Contoh:
               ? targetProyek
               : safePath.join(targetProyek, 'src', 'utama.nusantara');
             const direktoriKeluaran = targetProyek.endsWith('.nusantara')
-              ? safePath.dirname(targetProyek)
+              ? (safePath.basename(safePath.dirname(targetProyek)) === 'src'
+                ? safePath.dirname(safePath.dirname(targetProyek))
+                : safePath.dirname(targetProyek))
               : targetProyek;
+            const namaAplikasi = safePath.basename(direktoriKeluaran) || 'aplikasi-nusantara';
             const argumenBuild = [
               '--source', sumberAplikasi,
+              '--nama', namaAplikasi,
               '--native',
               '--keluaran', safePath.join(direktoriKeluaran, 'dist'),
             ];
             // Meneruskan hanya opsi build yang didukung; nama proyek dan
             // subperintah tidak boleh salah dibaca sebagai target build.
             const opsiYangDidukung = new Set([
-              '--target', '-t', '--mode', '-m', '--debug', '-d',
+              '--target', '-t', '--mode', '-m', '--nama', '--debug', '-d',
               '--release', '-r', '--static', '--dynamic',
               '--verifikasi', '--verify', '--no-reproducible', '--json',
             ]);
@@ -732,7 +736,7 @@ Contoh:
               const nilai = args[i];
               if (opsiYangDidukung.has(nilai)) {
                 argumenBuild.push(nilai);
-                if ((nilai === '--target' || nilai === '-t' || nilai === '--mode' || nilai === '-m') && args[i + 1]) {
+                if ((nilai === '--target' || nilai === '-t' || nilai === '--mode' || nilai === '-m' || nilai === '--nama') && args[i + 1]) {
                   argumenBuild.push(args[++i]);
                 }
               } else if (nilai.startsWith('--target=') || nilai.startsWith('--mode=')) {
@@ -3261,7 +3265,11 @@ Penggunaan Perintah 'nusantara paket':
         return 1;
       }
 
-      const appName = safePath.basename(sourceFile, safePath.extname(sourceFile)) || 'nusantara-app';
+      const namaIdx = rawArgs.findIndex((a) => a === '--nama');
+      const appName =
+        (namaIdx !== -1 && rawArgs[namaIdx + 1] && !rawArgs[namaIdx + 1].startsWith('-')
+          ? rawArgs[namaIdx + 1]
+          : safePath.basename(sourceFile, safePath.extname(sourceFile))) || 'nusantara-app';
       const targetList =
         targetIdx !== -1 || rawArgs.includes('--all-targets')
           ? targets
