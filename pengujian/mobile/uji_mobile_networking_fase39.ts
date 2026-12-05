@@ -8,6 +8,7 @@
  */
 
 import * as fs from 'fs';
+import { createHash } from 'node:crypto';
 import * as http from 'http';
 import * as https from 'https';
 import * as os from 'os';
@@ -293,17 +294,24 @@ async function jalankanSemuaUji() {
     samaDengan(auth.dapatkanTokenAkses(), undefined);
   });
 
-  uji('6.2 Pembuatan parameter OAuth 2.0 PKCE (code_verifier & code_challenge S256)', () => {
-    const pkce = KlienAutentikasiMobile.buatKonfigurasiPKCE(
-      'klien_mobile_01',
-      'https://auth.nusantara.id/oauth/authorize',
-      'https://auth.nusantara.id/oauth/token',
-      'nusantara://oauth/callback'
-    );
+  uji('6.2 PKCE memakai CSPRNG dan SHA-256 S256 yang benar tanpa Math.random', () => {
+    const randomAsli = Math.random;
+    try {
+      Math.random = () => { throw new Error('Math.random dilarang untuk token dan PKCE'); };
+      const pkce = KlienAutentikasiMobile.buatKonfigurasiPKCE(
+        'klien_mobile_01',
+        'https://auth.nusantara.id/oauth/authorize',
+        'https://auth.nusantara.id/oauth/token',
+        'nusantara://oauth/callback'
+      );
 
-    pastikan(pkce.codeVerifier.length >= 43, 'code_verifier minimal 43 karakter');
-    pastikan(pkce.codeChallenge.length > 0, 'code_challenge harus dihasilkan');
-    pastikan(pkce.state.length > 0, 'state harus dihasilkan');
+      pastikan(pkce.codeVerifier.length >= 43, 'code_verifier minimal 43 karakter');
+      pastikan(pkce.codeChallenge === createHash('sha256').update(pkce.codeVerifier).digest('base64url'),
+        'code_challenge harus SHA-256(code_verifier) dalam Base64URL');
+      pastikan(pkce.state.length > 0, 'state harus dihasilkan');
+    } finally {
+      Math.random = randomAsli;
+    }
   });
 
   // ---------------------------------------------------------------------------
