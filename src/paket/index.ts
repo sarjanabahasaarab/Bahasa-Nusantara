@@ -16,3 +16,5 @@ export * from './cache';
 export * from './pengelolaPaket';
 export * from './cli';
 
+
+export * from './nas';
