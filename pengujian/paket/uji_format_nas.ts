@@ -55,7 +55,10 @@ try {
 
   const rusak = path.join(sementara, 'rusak.nas');
   const bytes = fs.readFileSync(paket);
-  bytes[bytes.length - 8] ^= 0xff;
+  const namaPanjang = bytes.readUInt16LE(26);
+  const ekstraPanjang = bytes.readUInt16LE(28);
+  const awalPayloadPertama = 30 + namaPanjang + ekstraPanjang;
+  bytes[awalPayloadPertama] ^= 0xff;
   fs.writeFileSync(rusak, bytes);
   pastikan(!periksaPaketNAS(rusak).sukses, 'Paket yang korup atau dimodifikasi harus ditolak.');
 
