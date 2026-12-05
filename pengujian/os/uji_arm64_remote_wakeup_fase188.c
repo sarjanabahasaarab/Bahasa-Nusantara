@@ -201,10 +201,12 @@ int main(void)
         NUSANTARA_ARM64_REMOTE_WAKEUP_EMPTY)
         return fail("stale-discard handler left queued request");
 
-    /* Exercise simultaneous producers against the single target-CPU consumer. */
+    /* A live queue must never be reset: doing so could erase pending wakeups. */
     if (nusantara_arm64_remote_wakeup_init(&queue) !=
-        NUSANTARA_ARM64_REMOTE_WAKEUP_OK)
-        return fail("queue reinitialization for MPSC stress");
+        NUSANTARA_ARM64_REMOTE_WAKEUP_INVALID_STATE)
+        return fail("live queue reinitialization was not rejected");
+
+    /* Exercise simultaneous producers against the single target-CPU consumer. */
     for (i = 0u; i < 4u; ++i) {
         args[i].queue = &queue;
         args[i].first_id = (uint64_t)i * 1000u + 1u;

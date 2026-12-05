@@ -10,17 +10,27 @@ static int queue_valid(const nusantara_arm64_remote_wakeup_queue_t *queue)
 {
     return queue != 0 &&
         (((uintptr_t)queue & 63u) == 0u) &&
-        queue->magic == NUSANTARA_ARM64_REMOTE_WAKEUP_MAGIC;
+        __atomic_load_n(&queue->magic, __ATOMIC_ACQUIRE) ==
+            NUSANTARA_ARM64_REMOTE_WAKEUP_MAGIC;
 }
 
 nusantara_arm64_remote_wakeup_status_t
 nusantara_arm64_remote_wakeup_init(nusantara_arm64_remote_wakeup_queue_t *queue)
 {
     uint64_t i;
+    uint64_t expected = 0u;
     if (queue == 0 || (((uintptr_t)queue & 63u) != 0u))
         return NUSANTARA_ARM64_REMOTE_WAKEUP_INVALID_ARGUMENT;
 
-    __atomic_store_n(&queue->magic, 0u, __ATOMIC_RELAXED);
+    /*
+     * Claim zero-initialized storage before touching any queue field. The
+     * INITIALIZING marker prevents producers from observing a partially
+     * prepared queue and prevents a second init from resetting a live queue.
+     */
+    if (!__atomic_compare_exchange_n(&queue->magic, &expected, UINT64_MAX,
+            0, __ATOMIC_ACQ_REL, __ATOMIC_ACQUIRE))
+        return NUSANTARA_ARM64_REMOTE_WAKEUP_INVALID_STATE;
+
     __atomic_store_n(&queue->enqueue_position, 0u, __ATOMIC_RELAXED);
     __atomic_store_n(&queue->dequeue_position, 0u, __ATOMIC_RELAXED);
     for (i = 0u; i < NUSANTARA_ARM64_REMOTE_WAKEUP_CAPACITY; ++i) {
