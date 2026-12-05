@@ -40,24 +40,25 @@ function dapatkanNodeCrypto(): any {
  * Menghasilkan byte acak kriptografis (CSPRNG).
  */
 export function acakBytes(panjang: number): Uint8Array {
-  const node = dapatkanNodeCrypto();
-  if (node && typeof node.randomBytes === 'function') {
-    return node.randomBytes(panjang);
+  if (!Number.isSafeInteger(panjang) || panjang < 0 || panjang > 0x7fffffff) {
+    throw new RangeError('Panjang byte acak harus berupa bilangan bulat aman antara 0 dan 2^31-1.');
   }
 
-  const gCrypto = typeof globalThis !== 'undefined' ? (globalThis.crypto as any) : null;
+  const node = dapatkanNodeCrypto();
+  if (node && typeof node.randomBytes === 'function') {
+    return new Uint8Array(node.randomBytes(panjang));
+  }
+
+  const gCrypto = typeof globalThis !== 'undefined' ? globalThis.crypto : undefined;
   if (gCrypto && typeof gCrypto.getRandomValues === 'function') {
     const arr = new Uint8Array(panjang);
-    gCrypto.getRandomValues(arr);
+    for (let offset = 0; offset < arr.length; offset += 65_536) {
+      gCrypto.getRandomValues(arr.subarray(offset, Math.min(offset + 65_536, arr.length)));
+    }
     return arr;
   }
 
-  // Fallback darurat jika crypto tidak tersedia
-  const arr = new Uint8Array(panjang);
-  for (let i = 0; i < panjang; i++) {
-    arr[i] = Math.floor(Math.random() * 256);
-  }
-  return arr;
+  throw new Error('CSPRNG tidak tersedia; operasi kriptografi dibatalkan.');
 }
 
 /**
@@ -206,8 +207,9 @@ export function sha256Hex(data: string | Uint8Array): string {
 
 /**
  * Menghitung hash password berbasis Scrypt KDF.
- * Di Node.js menggunakan native crypto.scryptSync.
- * Di lingkungan peramban menggunakan komputasi teriterasi untuk portabilitas.
+ * Menggunakan native crypto.scryptSync. Jika Scrypt native tidak tersedia,
+ * operasi ditolak; hashing SHA-256 berulang bukan pengganti Scrypt.
+ * Dukungan browser memerlukan backend Scrypt native/WASM yang diaudit.
  */
 export function scryptHash(
   password: string,
@@ -227,12 +229,7 @@ export function scryptHash(
     return hashBuf.toString('hex');
   }
 
-  // Fallback peramban: hashing HMAC/SHA256 berulang
-  let hasil = sha256Hex(`${saltHex}:${password}`);
-  for (let i = 0; i < 1000; i++) {
-    hasil = sha256Hex(`${hasil}:${saltHex}:${i}`);
-  }
-  // gandakan agar mencapai 64 byte (128 char hex)
-  const hasil2 = sha256Hex(`${hasil}:part2`);
-  return (hasil + hasil2).slice(0, keyLength * 2);
+  // Fail closed: iterasi SHA-256 bukan pengganti algoritma Scrypt.
+  // Browser harus memakai backend native/WASM Scrypt yang diaudit sebelum diaktifkan.
+  throw new Error('Scrypt native tidak tersedia pada platform ini; hashing password dibatalkan.');
 }
