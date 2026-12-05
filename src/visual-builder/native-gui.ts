@@ -5,8 +5,11 @@
  * Penghubung model Perancang Visual ke GUI Framework native NUSANTARA.
  * Modul ini membangun pohon widget yang dapat diserialisasi oleh backend GUI.
  */
-import { AplikasiGUI, DataPeristiwaGUI, GayaWidget, GambarWidget, InputTeksWidget, LabelWidget, TombolWidget, WadahWidget } from '../gui';
+import { AplikasiGUI, GambarWidget, InputTeksWidget, LabelWidget, TombolWidget, WadahWidget } from '../gui';
+import type { DataPeristiwaGUI, GayaWidget } from '../gui';
 import type { ProyekVisual, KomponenVisual } from './model';
+
+type WidgetVisual = WadahWidget | LabelWidget | TombolWidget | InputTeksWidget | GambarWidget;
 
 export type AksiKomponenVisual = (
   idKomponen: string,
@@ -17,7 +20,7 @@ export interface HasilBangunGUIVisual {
   aplikasi: AplikasiGUI;
   jendela: ReturnType<AplikasiGUI['buatJendela']>;
   akar: WadahWidget;
-  widgetPerKomponen: Map<string, WadahWidget | LabelWidget | TombolWidget | InputTeksWidget | GambarWidget>;
+  widgetPerKomponen: Map<string, WidgetVisual>;
 }
 
 /** Menghasilkan gaya dasar yang konsisten dari properti lebar komponen. */
@@ -44,7 +47,7 @@ export function buatAplikasiDariProyekVisual(
   aksi?: AksiKomponenVisual
 ): HasilBangunGUIVisual {
   const akar = new WadahWidget([], { lebar: '100%', padding: 16, gap: 8 }, 'visual_akar');
-  const widgetPerKomponen = new Map<string, HasilBangunGUIVisual['widgetPerKomponen'] extends Map<string, infer W> ? W : never>();
+  const widgetPerKomponen = new Map<string, WidgetVisual>();
 
   proyek.komponen.forEach((komponen, indeks) => {
     const id = idWidget(komponen.id, indeks);
