@@ -10,10 +10,18 @@ import java.nio.ByteBuffer;
 public final class NativeCompositorJavascriptBridge {
     private static final int MAX_WIDTH = 4096, MAX_HEIGHT = 4096;
     private static final long MAX_PIXEL_BYTES = 16L * 1024L * 1024L;
+    // Bound the extra int[] and Bitmap allocations, not only the direct pixel buffer.
+    private static final long MAX_BITMAP_PIXELS = 4L * 1024L * 1024L;
     private static final int MAX_WIRE_BYTES = NativeDesktopCompositor.MAX_COMMANDS * 24;
     private final MainActivity activity;
 
     NativeCompositorJavascriptBridge(MainActivity activity) { this.activity = activity; }
+
+    static boolean isBitmapPixelCountWithinLimit(int width, int height) {
+        if (width <= 0 || height <= 0) return false;
+        long pixels = (long) width * (long) height;
+        return pixels <= MAX_BITMAP_PIXELS;
+    }
 
     @JavascriptInterface
     public boolean isAvailable() { return NativeDesktopCompositor.isAvailable(); }
@@ -29,6 +37,8 @@ public final class NativeCompositorJavascriptBridge {
                 throw new IllegalArgumentException("Dimensi layar di luar batas.");
             if (strideBytes < width * 4L || strideBytes > width * 4L + 4096L)
                 throw new IllegalArgumentException("Stride tidak valid.");
+            if (!isBitmapPixelCountWithinLimit(width, height))
+                throw new IllegalArgumentException("Jumlah piksel melebihi batas aman 4 megapiksel.");
             long pixelBytes = (long) strideBytes * height;
             if (pixelBytes <= 0 || pixelBytes > MAX_PIXEL_BYTES)
                 throw new IllegalArgumentException("Buffer piksel melebihi batas 16 MiB.");
