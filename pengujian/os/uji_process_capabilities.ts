@@ -91,3 +91,23 @@ assert.equal(scheduler.schedule()?.pid, 0, 'scheduler beralih dari thread yang d
 assert.equal(manager.get_current_process_id(), 0);
 
 console.log('[LULUS] Uji kapabilitas proses dan konteks scheduler aktif selesai.');
+
+/* Regresi lifecycle scheduler: TCB yang diterminasi tidak boleh kembali RUNNING. */
+const lifecycleManager = new ProcessManager();
+const firstLifecycleProcess = lifecycleManager.process_create('scheduler-first');
+const secondLifecycleProcess = lifecycleManager.process_create('scheduler-second');
+assert.equal(lifecycleManager.process_start(firstLifecycleProcess.pid), true);
+assert.equal(lifecycleManager.process_start(secondLifecycleProcess.pid), true);
+const lifecycleScheduler = new KernelScheduler();
+const firstLifecycleThread = firstLifecycleProcess.getAllThreads()[0];
+const secondLifecycleThread = secondLifecycleProcess.getAllThreads()[0];
+lifecycleScheduler.addThread(firstLifecycleThread);
+lifecycleScheduler.addThread(secondLifecycleThread);
+assert.equal(lifecycleScheduler.schedule(), firstLifecycleThread);
+assert.equal(lifecycleManager.process_terminate(secondLifecycleProcess.pid), true);
+assert.equal(lifecycleScheduler.schedule(), firstLifecycleThread);
+assert.equal(secondLifecycleThread.state, ThreadState.TERMINATED, 'thread di ready queue tidak boleh dihidupkan kembali');
+assert.equal(lifecycleManager.process_terminate(firstLifecycleProcess.pid), true);
+assert.equal(lifecycleScheduler.schedule(), null, 'scheduler harus menghapus currentThread yang telah diterminasi');
+assert.equal(lifecycleScheduler.getCurrentThread(), null);
+assert.equal(lifecycleScheduler.getThreadCount(), 0);
