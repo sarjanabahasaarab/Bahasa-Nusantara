@@ -54,6 +54,7 @@ export interface HasilNAS {
 
 const BATAS_BERKAS_DEFAULT = 5000;
 const BATAS_TOTAL_DEFAULT = 256 * 1024 * 1024;
+const TARGET_VALID = new Set<TargetNAS>(['pc-x86_64','pc-arm64','mobile-arm64','lintas-platform','sumber-nusantara']);
 const IZIN_VALID = new Set<IzinNAS>(['berkas-baca','berkas-tulis','jaringan','kamera','mikrofon','lokasi','notifikasi']);
 
 function jalurRelatifAman(jalur: string): boolean {
@@ -68,7 +69,7 @@ function hash(bytes: Uint8Array): string {
 
 function validasiIdentitas(nama: string, id: string, versi: string): void {
   if (!nama.trim() || nama.length > 120) throw new Error('Nama aplikasi NAS harus berisi 1–120 karakter.');
-  if (!/^[a-z0-9][a-z0-9._-]{1,119}$/i.test(id)) throw new Error('ID aplikasi NAS tidak valid.');
+  if (!/^[a-z0-9][a-z0-9._-]{0,119}$/i.test(id)) throw new Error('ID aplikasi NAS tidak valid.');
   if (!/^(0|[1-9]\\d*)\\.(0|[1-9]\\d*)\\.(0|[1-9]\\d*)(?:-[0-9A-Za-z.-]+)?(?:\\+[0-9A-Za-z.-]+)?$/.test(versi)) {
     throw new Error('Versi aplikasi NAS harus mengikuti Semantic Versioning, contoh 1.0.0.');
   }
@@ -128,6 +129,7 @@ export function buatPaketNAS(opsi: OpsiBuatNAS): HasilNAS {
       izin: [...new Set(opsi.izin || [])],
       berkas: files.map(f => ({ jalur: f.jalur, ukuran: f.bytes.length, sha256: hash(f.bytes) })),
     };
+    if (!TARGET_VALID.has(manifest.target)) throw new Error('Target aplikasi pada manifest tidak dikenal.');
     if (manifest.izin.some(i => !IZIN_VALID.has(i))) throw new Error('Manifest memuat izin aplikasi yang tidak dikenal.');
     const entries = [
       { name: 'manifest.nas.json', content: JSON.stringify(manifest, null, 2) + '\n', mode: 0o644 },
