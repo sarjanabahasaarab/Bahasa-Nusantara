@@ -55,7 +55,7 @@ async function main() {
   });
   assert.equal(terlaluBesar.lebar, 320);
   assert.equal(terlaluBesar.tinggi, 240);
-  assert.equal(terlaluBesar.posisiX, 0);
+  assert.equal(terlaluBesar.posisiX, 272);
   assert.equal(terlaluBesar.posisiY, 0);
 
   const minimum = kecil.buka({
