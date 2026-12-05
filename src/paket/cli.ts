@@ -314,6 +314,8 @@ export class NusantaraCLI {
             'kernel',
             'sistem-operasi',
             'desktop',
+            'aplikasi',
+            'pengembangan',
           ].includes(perintah) &&
             this.pembaca.apakahAda(perintah)))
       ) {
@@ -634,6 +636,43 @@ export class NusantaraCLI {
             warna: opsiWarna,
             tanpaUji: true,
           });
+        }
+
+        case 'aplikasi':
+        case 'pengembangan': {
+          const sub = argumenTambahan[0]?.toLowerCase();
+          const opsiGenerator = { json: opsiJSON, warna: opsiWarna, debug: opsiDebug };
+
+          if (!sub || sub === 'bantuan' || sub === '--help' || sub === '-h') {
+            this.log(`Pengembangan Aplikasi NUSANTARA (Bahasa Indonesia):
+  nusantara aplikasi baru <nama> [--template <id>]
+      Membuat proyek aplikasi baru dengan kerangka kode Bahasa NUSANTARA.
+  nusantara aplikasi templat
+      Menampilkan pilihan kerangka aplikasi.
+  nusantara aplikasi info <id>
+      Menampilkan rincian kerangka aplikasi.
+
+Contoh:
+  nusantara aplikasi baru halo-indonesia
+  nusantara aplikasi baru portal --template web
+  nusantara aplikasi baru toko --template database`);
+            return 0;
+          }
+
+          if (sub === 'baru' || sub === 'buat' || sub === 'inisialisasi') {
+            return this.eksekusiNew(argumenTambahan.slice(1), args.slice(1), opsiGenerator);
+          }
+
+          if (sub === 'templat' || sub === 'template' || sub === 'templates' || sub === 'daftar') {
+            return this.eksekusiTemplates(undefined, undefined, opsiGenerator);
+          }
+
+          if (sub === 'info') {
+            return this.eksekusiTemplates('info', argumenTambahan[1], opsiGenerator);
+          }
+
+          this.error(`Subperintah aplikasi '${sub}' tidak dikenal. Ketik 'nusantara aplikasi bantuan'.`);
+          return 2;
         }
 
         case 'new':
@@ -3934,6 +3973,12 @@ Perintah Nusantara Mobile Application Framework (Phase 37):
   mobile build <target>  Membangun paket aplikasi mobile (APK/AAB/IPA)
   mobile jalankan        Menjalankan aplikasi di emulator atau simulator desktop
   mobile info            Informasi lengkap framework Nusantara Mobile
+
+Perintah Pengembangan Aplikasi (Bahasa Indonesia):
+  aplikasi baru <nama> [--template <id>]
+                         Membuat proyek aplikasi baru dengan sintaks Bahasa Indonesia
+  aplikasi templat       Menampilkan kerangka aplikasi desktop, mobile, web, API, dan lainnya
+  aplikasi info <id>     Menampilkan rincian kerangka aplikasi
 
 Perintah Pembuat Proyek & Generator Aplikasi (Phase 33):
   new <nama> [--template <id>] [--force] [--no-interactive]
