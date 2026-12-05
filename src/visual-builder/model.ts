@@ -49,7 +49,7 @@ export function buatKodeNusantara(proyek: ProyekVisual): string {
     'mulai',
     `    aplikasi : peta = ui.buatAplikasi({ id: ${aman(`id.nusantara.${namaProgram.toLowerCase()}`)}, nama: ${aman(proyek.nama || 'Aplikasi NUSANTARA')}, temaAwal: "sistem" })`,
     `    jendela : peta = aplikasi.buatJendela({ judul: ${aman(proyek.nama || 'Aplikasi NUSANTARA')}, lebar: 900, tinggi: 650 })`,
-    '    wadah : peta = ui.buatWadah()',
+    '    wadah : peta = ui.buatKolom([], { jarak: 10 })',
   );
 
   proyek.komponen.forEach((komponen, indeks) => {
@@ -66,11 +66,11 @@ export function buatKodeNusantara(proyek: ProyekVisual): string {
       baris.push(`    komponen${nomor} : peta = ui.buatInputTeks(${aman(komponen.isi)}${gaya})`);
       baris.push(`    wadah.tambahAnak(komponen${nomor})`);
     } else if (komponen.jenis === 'gambar') {
-      baris.push(`    komponen${nomor} : peta = ui.buatGambar(${aman(komponen.isi)}${gaya})`);
+      baris.push(`    komponen${nomor} : peta = ui.buatGambar(${aman(komponen.isi)}, { teksAlt: ${aman(komponen.judul)} })`);
       baris.push(`    wadah.tambahAnak(komponen${nomor})`);
     } else {
       baris.push(
-        `    kartu${nomor} : peta = ui.buatWadah({ id: ${id} })`,
+        `    kartu${nomor} : peta = ui.buatKolom([], { id: ${id} })`,
         `    judulKartu${nomor} : peta = ui.buatLabel(${aman(komponen.judul)})`,
         `    isiKartu${nomor} : peta = ui.buatLabel(${aman(komponen.isi)})`,
         `    kartu${nomor}.tambahAnak(judulKartu${nomor})`,
