@@ -59,7 +59,14 @@ dependencies {
  */
 tasks.register('bundleNusantaraInterpreter', Exec) {
     workingDir rootProject.projectDir.parentFile.parentFile
-    commandLine 'npm', 'run', 'build:android-runtime'
+    // Gradle's ProcessBuilder does not resolve npm.cmd like an interactive
+    // Windows shell. Invoke it through cmd.exe on Windows CI; keep direct npm
+    // execution on POSIX runners.
+    if (System.getProperty('os.name').toLowerCase(Locale.ROOT).contains('windows')) {
+        commandLine 'cmd', '/c', 'npm.cmd', 'run', 'build:android-runtime'
+    } else {
+        commandLine 'npm', 'run', 'build:android-runtime'
+    }
 }
 
 tasks.named('preBuild').configure {
