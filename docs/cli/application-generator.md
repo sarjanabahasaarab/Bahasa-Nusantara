@@ -31,6 +31,32 @@ nusantara baru <nama-proyek> [opsi...]
 
 ---
 
+### Jalur Perintah Utama Berbahasa Indonesia
+
+Untuk pengguna NUSANTARA OS, jalur yang disarankan adalah perintah `aplikasi`:
+
+```bash
+# Petunjuk penggunaan
+nusantara aplikasi bantuan
+
+# Lihat kerangka aplikasi yang tersedia
+nusantara aplikasi templat
+
+# Buat aplikasi dasar
+nusantara aplikasi baru halo-indonesia
+
+# Buat aplikasi web
+nusantara aplikasi baru portal-warga --template web
+
+# Buat aplikasi basis data
+nusantara aplikasi baru inventaris --template database
+
+# Lihat rincian kerangka
+nusantara aplikasi info desktop
+```
+
+Perintah `aplikasi baru` menggunakan generator proyek yang sama dengan `nusantara new`. Dengan demikian validasi nama, perlindungan jalur, pembuatan manifest, pemeriksaan sintaks, dan mekanisme pembersihan kegagalan tetap konsisten. Perintah lama `new` dan `baru` dipertahankan sebagai alias kompatibilitas.
+
 ## 3. Perintah Pendukung
 
 ### A. Melihat Daftar Template yang Tersedia
