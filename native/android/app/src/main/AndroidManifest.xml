@@ -2,8 +2,8 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <application
         android:allowBackup="false"
-        android:icon="@mipmap/nusantara_os_icon"
-        android:roundIcon="@mipmap/nusantara_os_icon"
+        android:icon="@drawable/nusantara_os_icon_foreground"
+        android:roundIcon="@drawable/nusantara_os_icon_foreground"
         android:label="NUSANTARA OS"
         android:theme="@style/Theme.NusantaraMobile.Starting">
         <activity
