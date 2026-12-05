@@ -17,6 +17,12 @@ public final class NativeCompositorJavascriptBridge {
 
     NativeCompositorJavascriptBridge(MainActivity activity) { this.activity = activity; }
 
+    static boolean isBitmapPixelCountWithinLimit(int width, int height) {
+        if (width <= 0 || height <= 0) return false;
+        long pixels = (long) width * (long) height;
+        return pixels <= MAX_BITMAP_PIXELS;
+    }
+
     @JavascriptInterface
     public boolean isAvailable() { return NativeDesktopCompositor.isAvailable(); }
 
@@ -31,8 +37,7 @@ public final class NativeCompositorJavascriptBridge {
                 throw new IllegalArgumentException("Dimensi layar di luar batas.");
             if (strideBytes < width * 4L || strideBytes > width * 4L + 4096L)
                 throw new IllegalArgumentException("Stride tidak valid.");
-            long bitmapPixels = (long) width * (long) height;
-            if (bitmapPixels <= 0 || bitmapPixels > MAX_BITMAP_PIXELS)
+            if (!isBitmapPixelCountWithinLimit(width, height))
                 throw new IllegalArgumentException("Jumlah piksel melebihi batas aman 4 megapiksel.");
             long pixelBytes = (long) strideBytes * height;
             if (pixelBytes <= 0 || pixelBytes > MAX_PIXEL_BYTES)
