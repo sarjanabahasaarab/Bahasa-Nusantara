@@ -485,6 +485,64 @@ uji('7.8 Perintah Bahasa Indonesia nusantara aplikasi templat menampilkan piliha
   pastikan(out.includes('web'), 'Harus menampilkan templat web');
 });
 
+uji('7.9 Perintah Bahasa Indonesia aplikasi periksa memvalidasi proyek', () => {
+  const fs = new PembacaBerkasMemori({}, '/workspace');
+  const generator = new ProjectGenerator(fs);
+  generator.buatProyek({
+    namaProyek: 'proyek-periksa',
+    templateId: 'basic',
+    direktoriBasis: '/workspace',
+  });
+  const logList: string[] = [];
+  const cli = new NusantaraCLI({
+    pembaca: fs,
+    log: (m) => logList.push(m),
+    error: (m) => logList.push(m),
+  });
+
+  const exitCode = cli.jalankan(['aplikasi', 'periksa', '/workspace/proyek-periksa']);
+  samaDengan(exitCode, 0, 'Pemeriksaan aplikasi harus berhasil');
+  pastikan(logList.join('\\n').includes('Proyek valid'), 'Harus memakai pemeriksa proyek yang sama');
+});
+
+uji('7.10 Perintah Bahasa Indonesia aplikasi jalankan mengeksekusi entry point', () => {
+  const fs = new PembacaBerkasMemori({}, '/workspace');
+  const generator = new ProjectGenerator(fs);
+  generator.buatProyek({
+    namaProyek: 'proyek-jalankan',
+    templateId: 'basic',
+    direktoriBasis: '/workspace',
+  });
+  const cli = new NusantaraCLI({
+    pembaca: fs,
+    log: () => {},
+    error: () => {},
+  });
+
+  const exitCode = cli.jalankan(['aplikasi', 'jalankan', '/workspace/proyek-jalankan']);
+  samaDengan(exitCode, 0, 'Entry point aplikasi harus dapat dijalankan');
+});
+
+uji('7.11 Perintah Bahasa Indonesia aplikasi uji memakai pelari pengujian proyek', () => {
+  const fs = new PembacaBerkasMemori({}, '/workspace');
+  const generator = new ProjectGenerator(fs);
+  generator.buatProyek({
+    namaProyek: 'proyek-uji',
+    templateId: 'basic',
+    direktoriBasis: '/workspace',
+  });
+  const logList: string[] = [];
+  const cli = new NusantaraCLI({
+    pembaca: fs,
+    log: (m) => logList.push(m),
+    error: (m) => logList.push(m),
+  });
+
+  const exitCode = cli.jalankan(['aplikasi', 'uji', '/workspace/proyek-uji']);
+  samaDengan(exitCode, 0, 'Perintah uji tanpa berkas uji harus aman');
+  pastikan(logList.join('\\n').includes('Tidak ada berkas pengujian'), 'Harus memberi informasi jika proyek belum memiliki uji');
+});
+
 uji('7.6 Perintah CLI nusantara check pada proyek yang baru di-generate', () => {
   const fs = new PembacaBerkasMemori({}, '/workspace');
   const logList: string[] = [];
