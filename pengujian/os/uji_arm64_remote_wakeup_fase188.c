@@ -238,6 +238,37 @@ int main(void)
             __atomic_load_n(&mailbox.request_seq, __ATOMIC_ACQUIRE))
         return fail("mailbox-to-IPI-to-remote-wakeup dispatch chain");
 
+    /* A coalesced/spurious RESCHEDULE with an empty queue must still be ACKed. */
+    if (nusantara_arm64_remote_wakeup_notify(&mailbox, 1u, &transport,
+            publish_mailbox, &probe) != NUSANTARA_ARM64_REMOTE_WAKEUP_OK ||
+        nusantara_arm64_ipi_handle_sgi(&ipi_dispatch, 1u) != 1 ||
+        __atomic_load_n(&mailbox.ack_seq, __ATOMIC_ACQUIRE) !=
+            __atomic_load_n(&mailbox.request_seq, __ATOMIC_ACQUIRE))
+        return fail("empty RESCHEDULE did not complete and acknowledge");
+
+    /* RETRY must preserve both the queue head and the mailbox pending bit. */
+    if (nusantara_arm64_remote_wakeup_enqueue(&queue, 89u) !=
+            NUSANTARA_ARM64_REMOTE_WAKEUP_OK)
+        return fail("enqueue IPI retry probe");
+    probe.callback_accept = 0;
+    if (nusantara_arm64_remote_wakeup_notify(&mailbox, 1u, &transport,
+            publish_mailbox, &probe) != NUSANTARA_ARM64_REMOTE_WAKEUP_OK ||
+        nusantara_arm64_ipi_handle_sgi(&ipi_dispatch, 1u) != 0 ||
+        (__atomic_load_n(&mailbox.pending, __ATOMIC_ACQUIRE) &
+            (UINT64_C(1) << NUSANTARA_ARM64_IPI_RESCHEDULE)) == 0u ||
+        __atomic_load_n(&mailbox.ack_seq, __ATOMIC_ACQUIRE) ==
+            __atomic_load_n(&mailbox.request_seq, __ATOMIC_ACQUIRE) ||
+        nusantara_arm64_remote_wakeup_peek(&queue, &id) !=
+            NUSANTARA_ARM64_REMOTE_WAKEUP_OK || id != 89u)
+        return fail("RETRY did not preserve pending IPI and queue head");
+
+    probe.callback_accept = 1;
+    if (nusantara_arm64_ipi_handle_sgi(&ipi_dispatch, 1u) != 1 ||
+        probe.received_count != 4u || probe.received[3] != 89u ||
+        __atomic_load_n(&mailbox.ack_seq, __ATOMIC_ACQUIRE) !=
+            __atomic_load_n(&mailbox.request_seq, __ATOMIC_ACQUIRE))
+        return fail("retried RESCHEDULE did not drain and acknowledge");
+
     /* A live queue must never be reset: doing so could erase pending wakeups. */
     if (nusantara_arm64_remote_wakeup_init(&queue) !=
         NUSANTARA_ARM64_REMOTE_WAKEUP_INVALID_STATE)
