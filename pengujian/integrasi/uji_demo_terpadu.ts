@@ -782,7 +782,7 @@ async function jalankanDemoTerpadu(): Promise<void> {
             generatedAt: new Date().toISOString(),
             totalArtefak: entriManifest.length,
             peringatanKeterbatasan:
-              'Artefak Android (.apk/.aab) adalah kontainer PKZIP struktural tanpa classes.dex/AAPT2, dan .xcarchive hanya berisi Info.plist tanpa biner Mach-O maupun .ipa. Build native memerlukan Android SDK & macOS/Xcode.',
+              'APK adalah build Gradle debug native dengan debug keystore; AAB adalah build Gradle release native dan status signing-nya dicatat per artefak (bukan otomatis siap Google Play). .xcarchive hanya metadata Info.plist tanpa .app/Mach-O atau .ipa; rilis iOS memerlukan macOS/Xcode dan provisioning/codesign.',
             artefak: entriManifest,
           },
           null,
@@ -810,8 +810,8 @@ async function jalankanDemoTerpadu(): Promise<void> {
         hasilValidasiKetat.valid,
         `Validasi ketat integritas artefak gagal: ${hasilValidasiKetat.temuan.map((t) => `${t.kode}:${t.pesan}`).join(' | ')}`
       );
-      pastikan(hasilValidasiKetat.jumlahNativeBinary === 0, 'Demo kontainer tidak boleh mengklaim nativeBinary=true');
-      pastikan(hasilValidasiKetat.jumlahStruktural >= 4, 'Minimal 4 artefak mobile harus bertanda kategoriBuild=structural');
+      pastikan(hasilValidasiKetat.jumlahNativeBinary === 2, 'APK debug dan AAB Gradle harus dikenali sebagai dua paket native yang mengandung DEX');
+      pastikan(hasilValidasiKetat.jumlahStruktural >= 2, 'Info.plist dan ExportOptions harus tetap ditandai sebagai metadata iOS struktural');
     });
   } finally {
     fs.rmSync(tmpRoot, { recursive: true, force: true });
