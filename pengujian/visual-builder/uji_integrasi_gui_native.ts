@@ -52,7 +52,18 @@ async function utama(): Promise<void> {
   pastikan(masukan.getNilai() === 'Sibro', 'Widget masukan menyimpan nilai yang diubah');
 
   hasil.aplikasi.hancurkan();
-  console.log('\nTotal pengujian integrasi GUI visual: 11 — seluruhnya lulus.');
+
+  const tanpaAksi = buatAplikasiDariProyekVisual({
+    versi: 1,
+    nama: 'Tombol Tanpa Aksi',
+    komponen: [{ id: 'mandiri', jenis: 'tombol', judul: 'Mandiri', isi: 'Tekan', lebar: 'penuh' }],
+  });
+  const tombolMandiri = tanpaAksi.widgetPerKomponen.get('mandiri');
+  if (!(tombolMandiri instanceof TombolWidget)) throw new Error('Tombol tanpa callback tidak dibuat');
+  pastikan(tombolMandiri.id === 'visual_0_mandiri', 'ID tombol tetap stabil tanpa callback');
+  pastikan(tombolMandiri.gaya.lebar === '100%', 'Gaya tombol tetap diterapkan tanpa callback');
+  tanpaAksi.aplikasi.hancurkan();
+  console.log('\nTotal pengujian integrasi GUI visual: 13 — seluruhnya lulus.');
 }
 
 utama().catch((galat) => {
