@@ -61,10 +61,10 @@ export class PengelolaKonfigurasiDistribusi {
         perangkatDidukung: ['iphone', 'ipad'],
       },
       aset: {
-        direktoriIkon: 'aset/ikon',
-        direktoriSplash: 'aset/splash',
-        ikonUtama: 'aset/ikon/app-icon.png',
-        splashUtama: 'aset/splash/splash.png',
+        direktoriIkon: 'assets/branding',
+        direktoriSplash: 'assets/branding',
+        ikonUtama: 'assets/branding/nusantara-os-icon.jpg',
+        splashUtama: 'assets/branding/nusantara-os-logo.svg',
       },
       metadataPublikasi: {
         kebijakanPrivasiUrl: 'https://nusantara.dev/privasi',
