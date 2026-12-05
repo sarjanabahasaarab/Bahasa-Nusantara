@@ -230,12 +230,7 @@ export function scryptHash(
     return hashBuf.toString('hex');
   }
 
-  // Fallback peramban: hashing HMAC/SHA256 berulang
-  let hasil = sha256Hex(`${saltHex}:${password}`);
-  for (let i = 0; i < 1000; i++) {
-    hasil = sha256Hex(`${hasil}:${saltHex}:${i}`);
-  }
-  // gandakan agar mencapai 64 byte (128 char hex)
-  const hasil2 = sha256Hex(`${hasil}:part2`);
-  return (hasil + hasil2).slice(0, keyLength * 2);
+  // Fail closed: iterasi SHA-256 bukan pengganti algoritma Scrypt.
+  // Browser harus memakai backend native/WASM Scrypt yang diaudit sebelum diaktifkan.
+  throw new Error('Scrypt native tidak tersedia pada platform ini; hashing password dibatalkan.');
 }
