@@ -220,8 +220,12 @@ export function periksaPaketNAS(berkasNAS: string, opsi: { wajibDitandatangani?:
   }
 }
 
-export function pasangPaketNAS(berkasNAS: string, direktoriTujuan: string): HasilNAS {
-  const valid = periksaPaketNAS(berkasNAS);
+export function pasangPaketNAS(
+  berkasNAS: string,
+  direktoriTujuan: string,
+  opsi: { wajibDitandatangani?: boolean; kunciPublikTepercayaPEM?: string } = {},
+): HasilNAS {
+  const valid = periksaPaketNAS(berkasNAS, opsi);
   if (!valid.sukses || !valid.manifest) return valid;
   const tujuan = safePath.resolve(direktoriTujuan);
   if (safeFS.existsSync(tujuan)) return { sukses: false, pesan: `Lokasi pemasangan sudah ada: ${tujuan}` };
