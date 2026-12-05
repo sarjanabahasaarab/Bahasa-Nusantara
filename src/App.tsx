@@ -108,9 +108,10 @@ import StudioPembaruanMobile from './komponen/StudioPembaruanMobile';
 import { StudioCicdWorkflow } from './komponen/StudioCicdWorkflow';
 import { StudioDebugger } from './komponen/StudioDebugger';
 import StudioIDE from './komponen/ide/StudioIDE';
+import StudioPerancangVisual from './komponen/StudioPerancangVisual';
 
 export default function App() {
-  const [activeTab, setActiveTab] = useState<'ide' | 'pembaruan-mobile' | 'publikasi-mobile' | 'distribusi-mobile' | 'debugger' | 'cicd' | 'distribusi' | 'ekosistem' | 'testing' | 'lsp' | 'toolchain' | 'diagnostik' | 'stdlib' | 'paket' | 'struktur-data' | 'fungsi' | 'perulangan' | 'percabangan' | 'operator' | 'tipe' | 'ast' | 'token' | 'panduan' | 'berkas' | 'roadmap' | 'git'>('ide');
+  const [activeTab, setActiveTab] = useState<'perancang-visual' | 'ide' | 'pembaruan-mobile' | 'publikasi-mobile' | 'distribusi-mobile' | 'debugger' | 'cicd' | 'distribusi' | 'ekosistem' | 'testing' | 'lsp' | 'toolchain' | 'diagnostik' | 'stdlib' | 'paket' | 'struktur-data' | 'fungsi' | 'perulangan' | 'percabangan' | 'operator' | 'tipe' | 'ast' | 'token' | 'panduan' | 'berkas' | 'roadmap' | 'git'>('ide');
   const [selectedFile, setSelectedFile] = useState<BerkasRepo>(BERKAS_REPOSITORI[0]);
   const [copiedText, setCopiedText] = useState<string | null>(null);
   const [playgroundCode, setPlaygroundCode] = useState<string>(
@@ -1249,6 +1250,15 @@ pastikan_sama(aktual, target, "Nilai aktual tidak memenuhi target ekspektasi")`,
         {/* Navigation Sub-Tabs */}
         <div className="flex items-center gap-2 border-b border-slate-800 pb-4 mb-6 overflow-x-auto text-sm">
           <button
+            onClick={() => setActiveTab('perancang-visual')}
+            className={`px-4 py-2 rounded-lg font-medium transition-colors whitespace-nowrap cursor-pointer flex items-center gap-2 ${
+              activeTab === 'perancang-visual' ? 'bg-emerald-950 text-emerald-200 border border-emerald-700/60 font-semibold' : 'text-slate-400 hover:text-white hover:bg-slate-900'
+            }`}
+          >
+            <Layers className="w-4 h-4 text-emerald-400" />
+            <span>Perancang Aplikasi Visual</span>
+          </button>
+          <button
             onClick={() => setActiveTab('ide')}
             className={`px-4 py-2 rounded-lg font-medium transition-colors whitespace-nowrap cursor-pointer flex items-center gap-2 ${
               activeTab === 'ide' ? 'bg-emerald-950 text-emerald-200 border border-emerald-700/60 font-semibold' : 'text-slate-400 hover:text-white hover:bg-slate-900'
@@ -1474,6 +1484,9 @@ pastikan_sama(aktual, target, "Nilai aktual tidak memenuhi target ekspektasi")`,
             <span>Peta Jalan 36 Fase</span>
           </button>
         </div>
+
+        {/* STUDIO PERANCANG APLIKASI VISUAL */}
+        {activeTab === 'perancang-visual' && <StudioPerancangVisual />}
 
         {/* TAB 0000000: NUSANTARA IDE & DEVTOOLS (PHASE 26) */}
         {activeTab === 'ide' && <StudioIDE />}
