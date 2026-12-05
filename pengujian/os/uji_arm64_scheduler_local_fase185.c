@@ -89,7 +89,11 @@ int main(void)
         nusantara_arm64_scheduler_local_remote_wakeup(&local0, wake_task) !=
             NUSANTARA_ARM64_REMOTE_WAKEUP_ACCEPT ||
         nusantara_arm64_scheduler_local_remote_wakeup(&local0, UINT64_MAX) !=
-            NUSANTARA_ARM64_REMOTE_WAKEUP_DISCARD)
+            NUSANTARA_ARM64_REMOTE_WAKEUP_DISCARD ||
+        nusantara_arm64_scheduler_local_terminate(&local0, wake_task) !=
+            NUSANTARA_ARM64_SCHEDULER_LOCAL_OK ||
+        nusantara_arm64_scheduler_local_release_terminated(&local0, wake_task) !=
+            NUSANTARA_ARM64_SCHEDULER_LOCAL_OK)
         return fail("owner-CPU remote wakeup adapter lifecycle failed");
 
     if (nusantara_arm64_scheduler_local_block(&local0, task0) !=
