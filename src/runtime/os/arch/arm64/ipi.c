@@ -44,10 +44,12 @@ uint64_t nusantara_arm64_ipi_take_pending(nusantara_arm64_ipi_mailbox_t *m) {
 int nusantara_arm64_ipi_handle_sgi(void *ctx,uint32_t intid) {
  nusantara_arm64_ipi_dispatch_t *d=ctx; if(!d||!d->mailbox||!d->handle_message||intid!=d->sgi_intid||intid>NUSANTARA_GICV3_IRQ_SGI_LAST||!mailbox_valid(d->mailbox))return 0;
  uint64_t pending=nusantara_arm64_ipi_take_pending(d->mailbox); if(!pending)return 0;
- uint64_t seq=__atomic_load_n(&d->mailbox->request_seq,__ATOMIC_ACQUIRE),retry=0u; int handled=0;
+ uint64_t seq=__atomic_load_n(&d->mailbox->request_seq,__ATOMIC_ACQUIRE),retry=0u; int recognized=0;
  for(uint32_t bit=0;bit<NUSANTARA_ARM64_IPI_MAX_MESSAGE_BITS;++bit){uint64_t mask=UINT64_C(1)<<bit;if(!(pending&mask))continue;
- if(bit>NUSANTARA_ARM64_IPI_CPU_STOP||!d->handle_message(d->message_context,bit))retry|=mask;else handled=1;}
+ if(bit>NUSANTARA_ARM64_IPI_CPU_STOP)retry|=mask;else {recognized=1;if(!d->handle_message(d->message_context,bit))retry|=mask;}}
  if(retry)__atomic_fetch_or(&d->mailbox->pending,retry,__ATOMIC_RELEASE);
- else if(handled)__atomic_store_n(&d->mailbox->ack_seq,seq,__ATOMIC_RELEASE);
- return handled;
+ else if(recognized)__atomic_store_n(&d->mailbox->ack_seq,seq,__ATOMIC_RELEASE);
+ /* A recognized message that requested retry was handled by this SGI;
+  * its pending bit is republished above, but the sequence is not ACKed. */
+ return recognized;
 }
