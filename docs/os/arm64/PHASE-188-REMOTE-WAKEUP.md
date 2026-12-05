@@ -9,6 +9,7 @@ This still does **not** claim a complete cross-CPU scheduler wakeup or context s
 ## Contract
 
 - Each online target CPU owns one cache-line-aligned queue.
+- Queue storage is zero-initialized and initialized exactly once. Initialization first atomically claims the zero magic field with an INITIALIZING marker; producers reject the queue until all slots are prepared and the final magic is release-published. Reinitialization is rejected so a live queue cannot silently lose pending wakeups. Teardown must quiesce every producer and consumer before storage is reclaimed.
 - Multiple producer CPUs may enqueue nonzero task IDs concurrently.
 - Exactly one consumer drains the queue: the target CPU.
 - Queue storage is fixed-size (32 requests), bounded, allocation-free, and requires cache-coherent shared memory.
