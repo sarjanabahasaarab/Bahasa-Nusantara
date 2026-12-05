@@ -9,6 +9,9 @@
 export * from './types';
 
 // Core
+export * from './core/desktop-compositor';
+export * from './core/desktop-shell';
+export * from './core/desktop-compositor-bridge';
 export * from './core/lifecycle';
 export * from './core/event_loop';
 export * from './core/window';
@@ -53,6 +56,8 @@ export * from './layout/layout_engine';
 
 // Render Engine
 export * from './render/framebuffer';
+export * from './render/desktop-framebuffer-backend';
+export * from './render/desktop-compositor-renderer';
 export * from './render/renderer';
 
 // Dialogs & Menus
@@ -69,5 +74,15 @@ export * from './platform/bridge';
 export * from './platform/detector';
 export * from './platform/webview_server';
 export * from './platform/native_desktop';
+export * from './platform/arm64-native-framebuffer-adapter';
 export * from './packaging/desktop_packager';
 export * from './accessibility/a11y';
+
+// ARM64 native desktop compositor wire ABI
+export * from './platform/arm64-desktop-bridge-wire-abi';
+
+// ARM64 native wire FFI transport
+export * from './platform/arm64-native-wire-transport';
+
+// Android WebView to native compositor bridge (Phase 237)
+export * from './platform/android-native-compositor-bridge';

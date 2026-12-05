@@ -175,12 +175,66 @@ async function jalankanSemuaPengujian() {
     samaDengan(baseAddr! % 4096n, 0n, 'Base address harus 4K aligned');
   });
 
-  uji('2.3 Reservasi region memori perangkat keras (VGA/BIOS)', () => {
+  uji('2.3 Reservasi region kernel yang berada dalam rentang managed RAM', () => {
     const pmm = new PhysicalMemoryManager(16 * 1024 * 1024);
-    // Reservasi VGA buffer 0xA0000 s/d 0xC0000 (128 KB)
-    pmm.reserveRegion(0x000A_0000n, 128 * 1024);
+    // Reservasi region 128 KiB yang berada dalam managed RAM (base default 1 MiB)
+    pmm.reserveRegion(0x0010_0000n, 128 * 1024);
     const freeCountBefore = pmm.getFreeFrameCount();
     pastikan(freeCountBefore < pmm.getTotalFrameCount(), 'Free frame count harus berkurang setelah reservasi');
+  });
+
+  uji('2.4 freeFrame menolak alamat fisik yang tidak page-aligned', () => {
+    const pmm = new PhysicalMemoryManager(3 * 4096);
+    const frame = pmm.allocateFrame()!;
+    samaDengan(pmm.freeFrame(frame + 1n), false, 'Alamat dengan offset byte tidak boleh membebaskan frame');
+    samaDengan(pmm.getFreeFrameCount(), 2, 'Jumlah free frame tidak boleh berubah');
+    samaDengan(pmm.freeFrame(frame), true, 'Alamat frame tepat tetap dapat dibebaskan');
+  });
+
+  uji('2.5 alokasi contiguous menolak jumlah pecahan, NaN, dan tak aman', () => {
+    const pmm = new PhysicalMemoryManager(4 * 4096);
+    samaDengan(pmm.allocateContiguousFrames(1.5), null, 'Jumlah pecahan harus ditolak');
+    samaDengan(pmm.allocateContiguousFrames(Number.NaN), null, 'NaN harus ditolak');
+    samaDengan(pmm.allocateContiguousFrames(Number.MAX_SAFE_INTEGER + 1), null, 'Integer tidak aman harus ditolak');
+    samaDengan(pmm.getFreeFrameCount(), 4, 'Tidak ada frame yang boleh teralokasi');
+  });
+
+  uji('2.6 reservasi region di luar managed RAM tidak boleh merusak bitmap', () => {
+    const pmm = new PhysicalMemoryManager(4 * 4096, 0x100000n);
+    pmm.reserveRegion(0x0000_0000n, 0x80000);
+    samaDengan(pmm.getFreeFrameCount(), 4, 'Region di bawah base tidak boleh mereservasi frame pertama');
+    pmm.reserveRegion(0x200000n, 0x1000);
+    samaDengan(pmm.getFreeFrameCount(), 4, 'Region di atas batas tidak boleh mengubah bitmap');
+  });
+
+  uji('2.7 reservasi region parsial membulatkan ke frame yang beririsan dan tidak double-reserve', () => {
+    const pmm = new PhysicalMemoryManager(4 * 4096, 0x100000n);
+    pmm.reserveRegion(0x100001n, 1);
+    samaDengan(pmm.getFreeFrameCount(), 3, 'Satu byte yang beririsan harus mereservasi satu frame');
+    pmm.reserveRegion(0x100001n, 1);
+    samaDengan(pmm.getFreeFrameCount(), 3, 'Reservasi ulang tidak boleh mengurangi free count');
+    pmm.reserveRegion(0x103FFFn, 2);
+    samaDengan(pmm.getFreeFrameCount(), 2, 'Rentang lintas batas harus mereservasi frame kedua yang beririsan');
+  });
+
+  uji('2.8 PMM menolak konfigurasi bitmap melebihi batas aman sebelum alokasi', () => {
+    let rejected = false;
+    try {
+      new PhysicalMemoryManager(2 * 1024 * 1024 * 1024 * 1024 + 4096);
+    } catch (error) {
+      rejected = error instanceof RangeError;
+    }
+    samaDengan(rejected, true, 'RAM 2 TiB lebih satu halaman harus ditolak secara terkontrol');
+  });
+
+  uji('2.9 PMM menolak base fisik dengan tipe runtime yang tidak valid', () => {
+    let rejected = false;
+    try {
+      new PhysicalMemoryManager(4096, 0x100000 as unknown as bigint);
+    } catch (error) {
+      rejected = error instanceof RangeError;
+    }
+    samaDengan(rejected, true, 'Base non-bigint harus ditolak sebagai RangeError');
   });
 
   // ---------------------------------------------------------------------------
@@ -493,6 +547,42 @@ async function jalankanSemuaPengujian() {
 
     pastikan(readBack !== null, 'Data harus terbaca via VFS fd');
     samaDengan(new TextDecoder().decode(readBack!), 'Test VFS', 'String VFS harus cocok');
+  });
+
+  uji('9.3 Isolasi file descriptor per proses dan pembersihan saat proses berakhir', () => {
+    const vfs = new VirtualFileSystem();
+    const ramfs = new RamFS();
+    vfs.mount('/', ramfs);
+
+    const pidA = 101;
+    const pidB = 202;
+    const fdA = vfs.openForProcess(pidA, '/milik-a.txt', 'w');
+    pastikan(fdA >= 3, 'Proses A harus memperoleh descriptor lokal');
+    samaDengan(vfs.writeForProcess(pidA, fdA, new TextEncoder().encode('rahasia-A')), 9,
+      'Proses A dapat menulis melalui descriptor miliknya');
+
+    samaDengan(vfs.readForProcess(pidB, fdA, 32), null,
+      'Proses B tidak boleh membaca descriptor milik A');
+    samaDengan(vfs.closeForProcess(pidB, fdA), false,
+      'Proses B tidak boleh menutup descriptor milik A');
+    samaDengan(vfs.writeForProcess(pidB, fdA, new TextEncoder().encode('bocor')), -1,
+      'Proses B tidak boleh menulis melalui descriptor milik A');
+
+    const fdB = vfs.openForProcess(pidB, '/milik-b.txt', 'w');
+    samaDengan(fdB, fdA, 'Nomor descriptor boleh sama pada tabel proses berbeda');
+    samaDengan(vfs.writeForProcess(pidB, fdB, new TextEncoder().encode('data-B')), 6,
+      'Descriptor B harus mengarah ke berkas milik B');
+    samaDengan(vfs.getOpenHandlesCount(pidA), 1, 'Tabel A harus tetap terisolasi');
+    samaDengan(vfs.getOpenHandlesCount(pidB), 1, 'Tabel B harus tetap terisolasi');
+
+    samaDengan(vfs.closeAllForProcess(pidA), 1,
+      'Terminasi A harus menutup seluruh descriptor miliknya');
+    samaDengan(vfs.readForProcess(pidA, fdA, 32), null,
+      'Descriptor A tidak boleh hidup setelah pembersihan proses');
+    samaDengan(vfs.readForProcess(pidB, fdB, 32)?.byteLength, 0,
+      'Pembersihan A tidak boleh memengaruhi descriptor B');
+    samaDengan(vfs.openForProcess(-1, '/invalid.txt', 'w'), -1,
+      'Identitas proses negatif harus ditolak');
   });
 
   // ---------------------------------------------------------------------------

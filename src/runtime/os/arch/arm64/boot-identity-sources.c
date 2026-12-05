@@ -1,0 +1,105 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+#include "boot-identity-sources.h"
+#include "boot-page-table-identity.h"
+#include <string.h>
+static int range_end(uint64_t base,uint64_t length,uint64_t *end)
+{
+ if(length==0u||base>UINT64_MAX-length)return 0;
+ *end=base+length;return 1;
+}
+static int overlaps(uint64_t a,uint64_t alen,uint64_t b,uint64_t blen)
+{
+ uint64_t ae,be;
+ if(!range_end(a,alen,&ae)||!range_end(b,blen,&be))return 1;
+ return a<be&&b<ae;
+}
+nusantara_arm64_boot_identity_sources_status_t
+nusantara_arm64_boot_identity_sources_build(
+ const nusantara_arm64_boot_identity_sources_t *sources,
+ nusantara_arm64_boot_identity_sources_result_t *result)
+{
+ nusantara_arm64_boot_identity_range_t ranges[3];
+ uint64_t image_end,stack_end,dtb_end,dtb_page_end,dtb_page_base;
+ uint32_t required;size_t count=0u;
+ if(result!=0)memset(result,0,sizeof(*result));
+ if(sources==0||result==0)return NUSANTARA_ARM64_BOOT_IDENTITY_SOURCES_INVALID_ARGUMENT;
+ if((sources->image_base&UINT64_C(4095))!=0u||
+    (sources->image_length&UINT64_C(4095))!=0u||
+    !range_end(sources->image_base,sources->image_length,&image_end)||
+    image_end>NUSANTARA_ARM64_BOOT_IDENTITY_PA_LIMIT)
+  return NUSANTARA_ARM64_BOOT_IDENTITY_SOURCES_INVALID_IMAGE;
+ if((sources->stack_base&UINT64_C(15))!=0u||
+    (sources->stack_length&UINT64_C(15))!=0u||
+    !range_end(sources->stack_base,sources->stack_length,&stack_end)||
+    sources->stack_base<sources->image_base||stack_end>image_end)
+  return NUSANTARA_ARM64_BOOT_IDENTITY_SOURCES_INVALID_STACK;
+ if(!range_end(sources->dtb_base,sources->dtb_length,&dtb_end)||
+    dtb_end>NUSANTARA_ARM64_BOOT_IDENTITY_PA_LIMIT||
+    dtb_end>UINT64_MAX-UINT64_C(4095))
+  return NUSANTARA_ARM64_BOOT_IDENTITY_SOURCES_INVALID_DTB;
+ dtb_page_base=sources->dtb_base&~UINT64_C(4095);
+ dtb_page_end=(dtb_end+UINT64_C(4095))&~UINT64_C(4095);
+ if(dtb_page_end<=dtb_page_base||dtb_page_end>NUSANTARA_ARM64_BOOT_IDENTITY_PA_LIMIT)
+  return NUSANTARA_ARM64_BOOT_IDENTITY_SOURCES_INVALID_DTB;
+ if(overlaps(dtb_page_base,dtb_page_end-dtb_page_base,sources->image_base,sources->image_length)||
+    overlaps(dtb_page_base,dtb_page_end-dtb_page_base,NUSANTARA_ARM64_BOOT_UART_BASE,NUSANTARA_ARM64_BOOT_UART_LENGTH)||
+    overlaps(sources->image_base,sources->image_length,NUSANTARA_ARM64_BOOT_UART_BASE,NUSANTARA_ARM64_BOOT_UART_LENGTH))
+  return NUSANTARA_ARM64_BOOT_IDENTITY_SOURCES_OVERLAP;
+ ranges[count++]=(nusantara_arm64_boot_identity_range_t){
+  NUSANTARA_ARM64_BOOT_IDENTITY_KERNEL_IMAGE,sources->image_base,sources->image_base,sources->image_length,0u};
+ ranges[count++]=(nusantara_arm64_boot_identity_range_t){
+  NUSANTARA_ARM64_BOOT_IDENTITY_DTB,dtb_page_base,dtb_page_base,dtb_page_end-dtb_page_base,0u};
+ ranges[count++]=(nusantara_arm64_boot_identity_range_t){
+  NUSANTARA_ARM64_BOOT_IDENTITY_UART,NUSANTARA_ARM64_BOOT_UART_BASE,
+  NUSANTARA_ARM64_BOOT_UART_BASE,NUSANTARA_ARM64_BOOT_UART_LENGTH,1u};
+ required=NUSANTARA_ARM64_BOOT_IDENTITY_ROLE_BIT(NUSANTARA_ARM64_BOOT_IDENTITY_KERNEL_IMAGE)|
+          NUSANTARA_ARM64_BOOT_IDENTITY_ROLE_BIT(NUSANTARA_ARM64_BOOT_IDENTITY_DTB)|
+          NUSANTARA_ARM64_BOOT_IDENTITY_ROLE_BIT(NUSANTARA_ARM64_BOOT_IDENTITY_UART);
+ if(nusantara_arm64_boot_identity_plan_build(ranges,count,required,&result->identity_plan)!=
+    NUSANTARA_ARM64_BOOT_IDENTITY_OK)
+  return NUSANTARA_ARM64_BOOT_IDENTITY_SOURCES_PLAN_ERROR;
+ result->covered_roles_mask=required|
+  NUSANTARA_ARM64_BOOT_IDENTITY_ROLE_BIT(NUSANTARA_ARM64_BOOT_IDENTITY_STACK)|
+  NUSANTARA_ARM64_BOOT_IDENTITY_ROLE_BIT(NUSANTARA_ARM64_BOOT_IDENTITY_PMM_METADATA)|
+  NUSANTARA_ARM64_BOOT_IDENTITY_ROLE_BIT(NUSANTARA_ARM64_BOOT_IDENTITY_FDT_WORKSPACE);
+ result->missing_roles_mask=NUSANTARA_ARM64_BOOT_IDENTITY_ROLE_BIT(
+  NUSANTARA_ARM64_BOOT_IDENTITY_PAGE_TABLES);
+ return NUSANTARA_ARM64_BOOT_IDENTITY_SOURCES_OK;
+}
+nusantara_arm64_boot_identity_sources_status_t
+nusantara_arm64_boot_identity_sources_build_complete(
+ const nusantara_arm64_boot_identity_sources_t *sources,
+ uint64_t pool_base,uint64_t pool_pages,
+ nusantara_arm64_boot_identity_sources_result_t *result)
+{
+ nusantara_arm64_boot_identity_sources_status_t status;
+ nusantara_arm64_boot_identity_plan_t complete;
+ uint32_t required;
+ if(result!=0)memset(result,0,sizeof(*result));
+ if(sources==0||result==0)return NUSANTARA_ARM64_BOOT_IDENTITY_SOURCES_INVALID_ARGUMENT;
+ status=nusantara_arm64_boot_identity_sources_build(sources,result);
+ if(status!=NUSANTARA_ARM64_BOOT_IDENTITY_SOURCES_OK)return status;
+ if(pool_pages==0u||(pool_base&UINT64_C(4095))!=0u||
+    pool_base>=NUSANTARA_ARM64_BOOT_IDENTITY_PA_LIMIT||
+    pool_pages>UINT64_MAX/UINT64_C(4096)||
+    pool_pages*UINT64_C(4096)>NUSANTARA_ARM64_BOOT_IDENTITY_PA_LIMIT-pool_base)
+  return NUSANTARA_ARM64_BOOT_IDENTITY_SOURCES_INVALID_PAGE_TABLE_POOL;
+ required=result->identity_plan.present_mask|
+  NUSANTARA_ARM64_BOOT_IDENTITY_ROLE_BIT(NUSANTARA_ARM64_BOOT_IDENTITY_PAGE_TABLES);
+ if(nusantara_arm64_boot_page_table_identity_plan_build(
+    result->identity_plan.ranges,result->identity_plan.count,
+    pool_base,pool_pages,required,&complete)!=
+    NUSANTARA_ARM64_BOOT_PAGE_TABLE_IDENTITY_OK)
+  return NUSANTARA_ARM64_BOOT_IDENTITY_SOURCES_INVALID_PAGE_TABLE_POOL;
+ if((complete.present_mask&required)!=required||
+    complete.count!=result->identity_plan.count+1u)
+  return NUSANTARA_ARM64_BOOT_IDENTITY_SOURCES_INCOMPLETE_PLAN;
+ result->identity_plan=complete;
+ result->covered_roles_mask|=NUSANTARA_ARM64_BOOT_IDENTITY_ROLE_BIT(
+  NUSANTARA_ARM64_BOOT_IDENTITY_PAGE_TABLES);
+ result->missing_roles_mask&=~NUSANTARA_ARM64_BOOT_IDENTITY_ROLE_BIT(
+  NUSANTARA_ARM64_BOOT_IDENTITY_PAGE_TABLES);
+ if(result->missing_roles_mask!=0u)
+  return NUSANTARA_ARM64_BOOT_IDENTITY_SOURCES_INCOMPLETE_PLAN;
+ return NUSANTARA_ARM64_BOOT_IDENTITY_SOURCES_OK;
+}

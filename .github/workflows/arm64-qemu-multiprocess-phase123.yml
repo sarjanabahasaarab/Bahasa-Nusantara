@@ -1,0 +1,63 @@
+name: ARM64 QEMU two-process EL0 scheduling — Phase 123
+on:
+  pull_request:
+    paths:
+      - 'src/runtime/os/arch/arm64/phase123-*'
+      - 'src/runtime/os/arch/arm64/process-scheduler.*'
+      - 'src/runtime/os/arch/arm64/percpu.*'
+      - 'src/runtime/os/arch/arm64/process-syscall-adapter.*'
+      - 'src/runtime/os/arch/arm64/user-syscall.*'
+      - 'src/runtime/os/arch/arm64/process-bootstrap.*'
+      - 'src/runtime/os/arch/arm64/address-space.*'
+      - 'src/runtime/os/scheduler/scheduler.*'
+      - 'scripts/build-arm64-phase123-qemu.sh'
+      - '.github/workflows/arm64-qemu-multiprocess-phase123.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  qemu-two-processes:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install AArch64 toolchain and QEMU
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends clang lld llvm qemu-system-arm
+      - name: Build two-process kernel image
+        run: bash scripts/build-arm64-phase123-qemu.sh /tmp/nusantara-phase123/Image
+      - name: Build reverse-order image (process B starts first)
+        run: bash scripts/build-arm64-phase123-qemu.sh /tmp/nusantara-phase123-reverse/Image 1
+      - name: Run both task-exit orderings under QEMU
+        shell: bash
+        run: |
+          run_case() {
+            image="$1"
+            log="$2"
+            expected_final="$3"
+            set +e
+            timeout 15s qemu-system-aarch64 \
+              -machine virt,gic-version=3 -cpu cortex-a57 -smp 1 -m 256M \
+              -nographic -serial stdio -monitor none -nic none \
+              -kernel "$image" -no-reboot -no-shutdown > "$log" 2>&1
+            rc=$?
+            set -e
+            cat "$log"
+            if [ "$rc" -ne 124 ] && [ "$rc" -ne 0 ]; then
+              echo "Unexpected QEMU exit code: $rc" >&2
+              exit 1
+            fi
+            grep -Fq 'NUSANTARA_PHASE123_BOOT' "$log"
+            grep -Fq 'NUSANTARA_PHASE123_ERET_TO_EL0' "$log"
+            grep -Fq 'PROCESS-A' "$log"
+            grep -Fq 'PROCESS-B' "$log"
+            grep -Fq 'NUSANTARA_PHASE123_A_YIELD_TO_B_OK' "$log"
+            grep -Fq 'NUSANTARA_PHASE123_B_YIELD_TO_A_OK' "$log"
+            grep -Fq 'NUSANTARA_PHASE123_EXIT_AND_REAP_OK' "$log"
+            grep -Fq "$expected_final" "$log"
+            grep -Fq 'NUSANTARA_PHASE123_PASS' "$log"
+            if grep -Fq 'NUSANTARA_PHASE123_FAIL' "$log"; then exit 1; fi
+          }
+          run_case /tmp/nusantara-phase123/Image /tmp/nusantara-phase123-forward.log NUSANTARA_PHASE123_FINAL_TASK_B
+          run_case /tmp/nusantara-phase123-reverse/Image /tmp/nusantara-phase123-reverse.log NUSANTARA_PHASE123_FINAL_TASK_A

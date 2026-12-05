@@ -29,6 +29,12 @@
 
 ---
 
+## Identitas Visual NUSANTARA OS
+
+![Ikon resmi NUSANTARA OS](assets/branding/nusantara-os-icon.jpg)
+
+Lambang, logo, dan rancangan layar awal resmi tersedia di [panduan identitas visual](docs/os/BRANDING-NUSANTARA-OS.md).
+
 ## 1. Tentang NUSANTARA OS
 
 **NUSANTARA OS** adalah proyek sistem operasi mandiri yang menargetkan kernel, layanan inti, driver, sistem berkas, jaringan, antarmuka grafis, aplikasi bawaan, dan ekosistem pengembang yang dibangun untuk berjalan langsung pada perangkat keras yang didukung. Kernel NUSANTARA tidak menggunakan Linux, Windows, atau macOS sebagai kernel induk.
@@ -59,7 +65,28 @@ Kompatibilitas aplikasi Windows, Linux, Android, dan macOS merupakan sasaran ber
   - **Phase 36–42 — GUI & Mobile CI:** Job GUI desktop lintas OS lulus; workflow Mobile Native Validation (`45269752652`) lulus untuk build Android APK/AAB + Android Emulator serta iOS SwiftUI build + Simulator. Bukti simulator tidak disamakan dengan pengujian sensor atau penggunaan pada perangkat fisik.
   - **Build ISO & Eksekusi QEMU:** Build ISO dan boot kernel/user-mode telah lulus pada workflow OS CI dengan 18 sentinel; pengujian perangkat keras fisik tetap belum dilakukan.
 - **Audit Terakhir:** 24 November 2026.
-- **Dokumen arah produk:** [Visi dan Arsitektur Induk](docs/os/00-visi-dan-arsitektur-induk.md), [Roadmap Phase 51–100](docs/os/ROADMAP-PHASE-51-100.md), [Rencana Audit Ulang Phase 1–50](docs/os/RENCANA-AUDIT-ULANG-PHASE-1-50.md), dan [Matriks Kompatibilitas](docs/os/MATRIKS-KOMPATIBILITAS.md).
+- **Dokumen arah produk:** [Visi dan Arsitektur Induk](docs/os/00-visi-dan-arsitektur-induk.md), [Roadmap Phase 51–100](docs/os/ROADMAP-PHASE-51-100.md), [Strategi Percepatan Paralel — Phase 154](docs/os/STRATEGI-PERCEPATAN-PARALEL.md), [Rencana Audit Ulang Phase 1–50](docs/os/RENCANA-AUDIT-ULANG-PHASE-1-50.md), dan [Matriks Kompatibilitas](docs/os/MATRIKS-KOMPATIBILITAS.md).
+- **ARM64 Phase 173:** [Konteks layanan syscall independen](docs/os/arm64/PHASE-173-SYSCALL-SERVICE-CONTEXT.md).
+- **ARM64 Phase 174:** [Arsitektur state per-CPU](docs/os/arm64/PHASE-174-PERCPU-STATE-ARCHITECTURE.md) — rancangan sebelum implementasi SMP.
+- **ARM64 Phase 179:** [GICv3 SGI/IPI transport](docs/os/arm64/PHASE-179-GICV3-SGI-IPI.md) — encoding SGI1R untuk mengirim interrupt ke satu CPU berdasarkan MPIDR affinity.
+- **ARM64 Phase 180:** [Penemuan GIC Redistributor berdasarkan MPIDR](docs/os/arm64/PHASE-180-GICV3-REDISTRIBUTOR-DISCOVERY.md) — pencarian frame GICR dengan validasi batas, stride VLPIS, dan affinity CPU.
+- **ARM64 Phase 181:** [Orkestrasi PSCI CPU_ON untuk CPU sekunder](docs/os/arm64/PHASE-181-PSCI-SECONDARY-CPU-START.md) — publikasi descriptor handoff dan permintaan CPU_ON dengan alamat fisik eksplisit serta kontrak cache/barrier platform.
+- **ARM64 Phase 182:** [Mailbox IPI per-CPU dan pengiriman SGI](docs/os/arm64/PHASE-182-IPI-MAILBOX-SGI.md) — antrean pesan atomik per CPU, publikasi cache-aware, dan notifikasi SGI GICv3.
+- **ARM64 Phase 183:** [Integrasi SGI dengan IRQ runtime dan mailbox CPU](docs/os/arm64/PHASE-183-SGI-IRQ-MAILBOX-INTEGRATION.md) — dispatch SGI ke mailbox CPU penerima, pemrosesan pesan, retensi pesan gagal, dan EOI.
+- **ARM64 Phase 185:** [API scheduler per-CPU](docs/os/arm64/PHASE-185-PERCPU-SCHEDULER-API.md) — klaim kepemilikan scheduler oleh logical CPU, validasi CPU pemanggil, dan pengujian isolasi dua scheduler.
+- **ARM64 Phase 186:** [Integrasi IRQ timer dengan scheduler per-CPU](docs/os/arm64/PHASE-186-IRQ-SCHEDULER-LOCAL.md) — binding timer IRQ ke scheduler CPU aktif dan fail-closed untuk scheduler yang sudah diklaim.
+- **ARM64 Phase 187:** [Isolasi konteks syscall per-CPU](docs/os/arm64/PHASE-187-PERCPU-SYSCALL-DISPATCH.md) — validasi identitas konteks router IRQ/syscall terhadap state CPU-local.
+- **ARM64 Phase 188:** [Remote wakeup queue dan IPI RESCHEDULE](docs/os/arm64/PHASE-188-REMOTE-WAKEUP.md) — queue MPSC berbatas, notifikasi SGI, dan callback owner-CPU dengan retry-safe acknowledgement.
+- **ARM64 Phase 189:** [Hook pemilihan frame pada exception return](docs/os/arm64/PHASE-189-EXCEPTION-RETURN-RESCHEDULE.md) — titik kebijakan CPU-local setelah handler IRQ/SVC dan sebelum assembly restore/ERET; integrasi scheduler penuh dan bukti QEMU SMP masih diperlukan.
+- **ARM64 Phase 184:** [Audit dan rancangan integrasi scheduler SMP](docs/os/arm64/PHASE-184-SMP-SCHEDULER-INTEGRATION-AUDIT.md) — audit batas single-core scheduler, kepemilikan antrean per-CPU, protokol remote wakeup, penguncian, dan urutan fase menuju validasi SMP.
+- **ARM64 Phase 178:** [Bootstrap CPU sekunder](docs/os/arm64/PHASE-178-SECONDARY-CPU-BOOTSTRAP.md) — handoff context, stack privat, pemasangan state per-CPU, dan publikasi status ONLINE.
+- **ARM64 Phase 177:** [PSCI CPU_ON](docs/os/arm64/PHASE-177-PSCI-CPU-ON.md) — kontrak pemanggilan firmware HVC/SMC untuk meminta CPU sekunder aktif; belum menyatakan CPU sudah online.
+- **ARM64 Phase 176:** [Dispatcher exception per-CPU](docs/os/arm64/PHASE-176-PERCPU-EXCEPTION-DISPATCH.md) — satu trampoline arsitektural memilih router berdasarkan state CPU aktif; mode legacy single-core tetap tersedia.
+- **ARM64 Phase 175:** [API state per-CPU](docs/os/arm64/PHASE-175-PERCPU-STATE-API.md) — lifecycle dan accessor CPU lokal.
+- **ARM64 Phase 172:** [Integrasi router IRQ scheduler dan syscall](docs/os/arm64/PHASE-172-UNIFIED-ROUTER-INTEGRATION.md).
+- **ARM64 Phase 171:** [API persiapan subsistem dispatcher exception](docs/os/arm64/PHASE-171-DISPATCHER-PREPARE-API.md).
+- **Audit ARM64 dispatcher:** [Phase 170 — Audit integrasi exception, IRQ scheduler, dan syscall](docs/os/arm64/PHASE-170-DISPATCHER-INTEGRATION-AUDIT.md).
+- **Uji komunitas ISO:** [Panduan mengunduh, memeriksa checksum, dan mencoba ISO Phase 50 dengan aman](docs/os/PANDUAN-UJI-KOMUNITAS-ISO-PHASE-50.md) serta [Issue pelaporan hasil uji #228](https://github.com/sarjanabahasaarab/Bahasa-Nusantara/issues/228).
 - **Roadmap historis:** [ROADMAP.md](ROADMAP.md) memuat catatan fase terdahulu; status lama tetap harus dibaca bersama bukti CI dan laporan audit terkini.
 ---
 

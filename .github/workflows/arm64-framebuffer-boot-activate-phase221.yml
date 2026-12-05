@@ -1,0 +1,29 @@
+name: ARM64 framebuffer boot activation — Phase 221
+on:
+  pull_request:
+    paths:
+      - 'src/runtime/os/arch/arm64/framebuffer-boot-activate.*'
+      - 'src/runtime/os/arch/arm64/framebuffer-boot-splash.*'
+      - 'src/runtime/os/arch/arm64/framebuffer-window-map.*'
+      - 'src/runtime/os/arch/arm64/framebuffer-window.*'
+      - 'pengujian/os/uji_arm64_framebuffer_boot_activate_fase221.c'
+      - '.github/workflows/arm64-framebuffer-boot-activate-phase221.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  boot-activate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compile strict C11 activation contract
+        run: |
+          cc -std=c11 -O2 -Wall -Wextra -Werror -pedantic \
+            -Isrc/runtime/os/arch/arm64 \
+            src/runtime/os/arch/arm64/framebuffer-window.c \
+            src/runtime/os/arch/arm64/framebuffer-window-map.c \
+            src/runtime/os/arch/arm64/framebuffer-boot-splash.c \
+            src/runtime/os/arch/arm64/framebuffer-boot-activate.c \
+            pengujian/os/uji_arm64_framebuffer_boot_activate_fase221.c \
+            -o /tmp/nusantara-arm64-framebuffer-activate-phase221
+          /tmp/nusantara-arm64-framebuffer-activate-phase221

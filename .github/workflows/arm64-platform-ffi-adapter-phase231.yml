@@ -1,0 +1,32 @@
+name: ARM64 Platform FFI Framebuffer Adapter — Phase 231
+on:
+  pull_request:
+    paths:
+      - 'src/gui/platform/arm64-native-framebuffer-adapter.ts'
+      - 'pengujian/gui/uji_adapter_framebuffer_native_arm64_fase231.ts'
+      - 'docs/os/PHASE-231-ARM64-PLATFORM-FFI-FRAMEBUFFER-LIFECYCLE.md'
+      - '.github/workflows/arm64-platform-ffi-adapter-phase231.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'src/gui/platform/arm64-native-framebuffer-adapter.ts'
+      - 'pengujian/gui/uji_adapter_framebuffer_native_arm64_fase231.ts'
+      - 'docs/os/PHASE-231-ARM64-PLATFORM-FFI-FRAMEBUFFER-LIFECYCLE.md'
+      - '.github/workflows/arm64-platform-ffi-adapter-phase231.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  adapter:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Run Phase 231 adapter contract tests
+        run: npx tsx pengujian/gui/uji_adapter_framebuffer_native_arm64_fase231.ts
+      - name: Type-check Phase 231 adapter
+        run: npx tsc --noEmit

@@ -1,0 +1,34 @@
+name: ARM64 Native Wire FFI Transport — Phase 233
+on:
+  pull_request:
+    paths:
+      - 'src/gui/platform/arm64-native-wire-transport.ts'
+      - 'src/gui/platform/arm64-native-framebuffer-adapter.ts'
+      - 'src/gui/platform/arm64-desktop-bridge-wire-abi.ts'
+      - 'pengujian/gui/uji_transport_wire_native_arm64_fase233.ts'
+      - '.github/workflows/arm64-native-wire-ffi-transport-phase233.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'src/gui/platform/arm64-native-wire-transport.ts'
+      - 'src/gui/platform/arm64-native-framebuffer-adapter.ts'
+      - 'src/gui/platform/arm64-desktop-bridge-wire-abi.ts'
+      - 'pengujian/gui/uji_transport_wire_native_arm64_fase233.ts'
+      - '.github/workflows/arm64-native-wire-ffi-transport-phase233.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  transport:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Test native wire transport contract
+        run: npx tsx pengujian/gui/uji_transport_wire_native_arm64_fase233.ts
+      - name: Type-check repository
+        run: npx tsc --noEmit

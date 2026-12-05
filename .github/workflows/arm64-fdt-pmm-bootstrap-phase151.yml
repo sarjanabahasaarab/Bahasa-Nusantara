@@ -1,0 +1,34 @@
+name: ARM64 FDT to PMM bootstrap — Phase 151
+on:
+  pull_request:
+    paths:
+      - 'src/runtime/os/arch/arm64/fdt-pmm-bootstrap.*'
+      - 'src/runtime/os/arch/arm64/fdt-header.*'
+      - 'src/runtime/os/arch/arm64/fdt-memory.*'
+      - 'src/runtime/os/arch/arm64/memory-map.*'
+      - 'src/runtime/os/arch/arm64/boot-memory.*'
+      - 'src/runtime/os/memory/physical-frame-allocator.*'
+      - 'pengujian/os/uji_arm64_fdt_pmm_bootstrap_fase151.c'
+      - '.github/workflows/arm64-fdt-pmm-bootstrap-phase151.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  fdt-pmm-bootstrap:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compile strict C11 test
+        run: |
+          cc -std=c11 -O2 -Wall -Wextra -Werror -pedantic \
+            -Isrc/runtime/os/arch/arm64 -Isrc/runtime/os/memory \
+            src/runtime/os/memory/physical-frame-allocator.c \
+            src/runtime/os/arch/arm64/fdt-header.c \
+            src/runtime/os/arch/arm64/fdt-memory.c \
+            src/runtime/os/arch/arm64/memory-map.c \
+            src/runtime/os/arch/arm64/boot-memory.c \
+            src/runtime/os/arch/arm64/fdt-pmm-bootstrap.c \
+            pengujian/os/uji_arm64_fdt_pmm_bootstrap_fase151.c \
+            -o /tmp/nusantara-phase151-fdt-pmm
+      - name: Run FDT to PMM bootstrap test
+        run: /tmp/nusantara-phase151-fdt-pmm

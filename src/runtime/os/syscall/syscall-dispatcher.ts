@@ -10,6 +10,7 @@ import { SyscallNumber, SYSCALL_NAMES } from './syscall-numbers';
 import { SyscallTable } from './syscall-table';
 import { SyscallContext, SyscallError, SyscallTraceEvent } from './types';
 import { KernelABI } from '../abi/kernel-abi';
+import { UserlandABI } from '../abi/userland-abi';
 import { RegisterContext } from '../abi/types';
 import { UserPointerSecurity } from '../security/user-pointer';
 
@@ -17,16 +18,16 @@ export class SyscallDispatcher {
   private readonly table: SyscallTable;
   private readonly traces: SyscallTraceEvent[] = [];
   private tracingEnabled: boolean = true;
-  private memoryReader?: (addr: bigint, len: number) => Uint8Array | null;
-  private memoryWriter?: (addr: bigint, data: Uint8Array) => boolean;
+  private memoryReader?: (addressSpace: NonNullable<SyscallContext['addressSpace']>, addr: bigint, len: number) => Uint8Array | null;
+  private memoryWriter?: (addressSpace: NonNullable<SyscallContext['addressSpace']>, addr: bigint, data: Uint8Array) => boolean;
 
   constructor(table?: SyscallTable) {
     this.table = table ?? SyscallTable.getInstance();
   }
 
   public setMemoryAccessors(
-    reader: (addr: bigint, len: number) => Uint8Array | null,
-    writer: (addr: bigint, data: Uint8Array) => boolean
+    reader: (addressSpace: NonNullable<SyscallContext['addressSpace']>, addr: bigint, len: number) => Uint8Array | null,
+    writer: (addressSpace: NonNullable<SyscallContext['addressSpace']>, addr: bigint, data: Uint8Array) => boolean
   ): void {
     this.memoryReader = reader;
     this.memoryWriter = writer;
@@ -51,18 +52,20 @@ export class SyscallDispatcher {
    * Hasil dikembalikan pada RAX (jika galat, nilai negatif -E).
    */
   public async dispatchFromRegisters(regs: RegisterContext, ctx: SyscallContext): Promise<bigint> {
-    const syscallNum = Number(regs.rax);
-    const args: bigint[] = [
-      regs.rdi,
-      regs.rsi,
-      regs.rdx,
-      regs.r10,
-      regs.r8,
-      regs.r9,
-    ];
-
-    const result = await this.dispatch(syscallNum, args, ctx);
-    regs.rax = result;
+    let result: bigint;
+    try {
+      // Jangan mengonversi RAX ke Number sebelum rentangnya divalidasi:
+      // nilai bigint di luar integer aman dapat membulat ke nomor syscall lain.
+      const frame = UserlandABI.decodeSyscallFrame(regs);
+      result = await this.dispatch(frame.number, [...frame.args], ctx);
+      // ABI menjanjikan hasil signed 64-bit. Tolak hasil handler yang melampaui
+      // rentang register agar nilai arbitrer tidak bocor ke ruang pengguna.
+      UserlandABI.writeSyscallResult(regs, result);
+    } catch {
+      // Frame tidak sah atau hasil handler di luar signed 64-bit ditolak.
+      result = BigInt(SyscallError.K_EINVAL);
+      UserlandABI.writeSyscallResult(regs, result);
+    }
     return result;
   }
 
@@ -133,14 +136,16 @@ export class SyscallDispatcher {
           if (!check.valid || !this.memoryReader) return null;
           const kernelBuffer = new Uint8Array(length);
           const copied = UserPointerSecurity.copyFromUser(
-            kernelBuffer, address, length, ctx.addressSpace, this.memoryReader
+            kernelBuffer, address, length, ctx.addressSpace,
+            (addr, len) => this.memoryReader!(ctx.addressSpace!, addr, len)
           );
           return copied ? kernelBuffer : null;
         },
         copyToUser: (address, data, length = data.length) => {
           if (!ctx.addressSpace || !this.memoryWriter) return false;
           return UserPointerSecurity.copyToUser(
-            address, data, length, ctx.addressSpace, this.memoryWriter
+            address, data, length, ctx.addressSpace,
+            (addr, bytes) => this.memoryWriter!(ctx.addressSpace!, addr, bytes)
           );
         },
       },

@@ -1,0 +1,23 @@
+name: ARM64 FDT framebuffer descriptor — Phase 153
+on:
+  pull_request:
+    paths:
+      - 'src/runtime/os/arch/arm64/fdt-framebuffer.*'
+      - 'src/runtime/os/arch/arm64/framebuffer-reservation.*'
+      - 'pengujian/os/uji_arm64_fdt_framebuffer_fase153.c'
+      - '.github/workflows/arm64-fdt-framebuffer-phase153.yml'
+  workflow_dispatch:
+jobs:
+  descriptor-contract:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Strict C11 descriptor validation
+        run: |
+          cc -std=c11 -O2 -Wall -Wextra -Werror -pedantic \
+            -Isrc/runtime/os/arch/arm64 \
+            src/runtime/os/arch/arm64/framebuffer-reservation.c \
+            src/runtime/os/arch/arm64/fdt-framebuffer.c \
+            pengujian/os/uji_arm64_fdt_framebuffer_fase153.c \
+            -o /tmp/nusantara-fdt-framebuffer
+          /tmp/nusantara-fdt-framebuffer

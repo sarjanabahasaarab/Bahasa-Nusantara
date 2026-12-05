@@ -1,0 +1,25 @@
+name: ARM64 FDT memory extraction — Phase 148
+on:
+  pull_request:
+    paths:
+      - 'src/runtime/os/arch/arm64/fdt-*'
+      - 'pengujian/os/uji_arm64_fdt_memory_fase148.c'
+      - '.github/workflows/arm64-fdt-memory-phase148.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  fdt-memory:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compile FDT parser with strict C11
+        run: |
+          cc -std=c11 -O2 -Wall -Wextra -Werror -pedantic \
+            -Isrc/runtime/os/arch/arm64 -Isrc/runtime/os/memory \
+            src/runtime/os/arch/arm64/fdt-header.c \
+            src/runtime/os/arch/arm64/fdt-memory.c \
+            pengujian/os/uji_arm64_fdt_memory_fase148.c \
+            -o /tmp/nusantara-phase148-fdt
+      - name: Test RAM and reserved-memory extraction
+        run: /tmp/nusantara-phase148-fdt

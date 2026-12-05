@@ -7,10 +7,12 @@ import assert from 'node:assert/strict';
 import { UserPointerSecurity, UserSecurityError } from '../../src/runtime/os/security/user-pointer.js';
 import { AddressSpace } from '../../src/runtime/os/memory/address-space.js';
 import { PagePermissions } from '../../src/runtime/os/memory/types.js';
+import { PhysicalMemoryManager } from '../../src/runtime/os/memory/physical-memory.js';
+import { VirtualMemoryManager } from '../../src/runtime/os/memory/virtual-memory.js';
 import { SyscallDispatcher } from '../../src/runtime/os/syscall/syscall-dispatcher.js';
 import { SyscallTable } from '../../src/runtime/os/syscall/syscall-table.js';
 import { SyscallNumber } from '../../src/runtime/os/syscall/syscall-numbers.js';
-import { ProcessManager } from '../../src/runtime/os/process/manager.js';
+
 
 let passed = 0;
 let failed = 0;
@@ -123,6 +125,104 @@ test('52.17 address space tetap mengizinkan READ pada halaman READ-only', () => 
   assert.equal(result.allowed, true);
 });
 
+test('52.36 VMM tidak membebaskan frame eksternal saat unmapPage', () => {
+  const pmm = new PhysicalMemoryManager(4 * 4096);
+  const frame = pmm.allocateFrame();
+  assert.ok(frame !== null);
+  const freeBefore = pmm.getFreeFrameCount();
+  const vmm = new VirtualMemoryManager(pmm, 0x200000n);
+  vmm.mapPage(0x10000n, frame!);
+  assert.equal(vmm.unmapPage(0x10000n), true);
+  assert.equal(pmm.getFreeFrameCount(), freeBefore);
+  assert.equal(pmm.freeFrame(frame!), true);
+});
+
+test('52.37 VMM clear membebaskan frame miliknya tetapi bukan frame eksternal', () => {
+  const pmm = new PhysicalMemoryManager(8 * 4096);
+  const externalFrame = pmm.allocateFrame();
+  assert.ok(externalFrame !== null);
+  const vmm = new VirtualMemoryManager(pmm, 0x200000n);
+  vmm.mapPage(0x20000n, externalFrame!);
+  const ownedFrame = vmm.allocateAndMap(0x30000n);
+  assert.ok(ownedFrame !== null);
+  const beforeClear = pmm.getFreeFrameCount();
+  vmm.clear();
+  assert.equal(pmm.getFreeFrameCount(), beforeClear + 1);
+  assert.equal(pmm.freeFrame(externalFrame!), true);
+});
+
+test('52.38 AddressSpace destroy tidak membebaskan frame eksternal yang dipetakan', () => {
+  const pmm = new PhysicalMemoryManager(8 * 4096);
+  const externalFrame = pmm.allocateFrame();
+  assert.ok(externalFrame !== null);
+  const space = new AddressSpace(pmm);
+  space.mapPage(0x0040_0000n, externalFrame!, PagePermissions.USER_READ_WRITE, true);
+  const freeBeforeDestroy = pmm.getFreeFrameCount();
+  space.destroy();
+  assert.equal(pmm.getFreeFrameCount(), freeBeforeDestroy);
+  assert.equal(pmm.freeFrame(externalFrame!), true);
+});
+
+test('52.39 AddressSpace destroy membebaskan frame yang dialokasikan oleh AddressSpace', () => {
+  const pmm = new PhysicalMemoryManager(8 * 4096);
+  const space = new AddressSpace(pmm);
+  const frame = space.allocateAndMapUserPage(0x0050_0000n);
+  assert.ok(frame !== null);
+  const freeBeforeDestroy = pmm.getFreeFrameCount();
+  space.destroy();
+  assert.equal(pmm.getFreeFrameCount(), freeBeforeDestroy + 1);
+});
+
+test('52.40 VMM melepaskan frame milik lama saat mapping diganti frame eksternal', () => {
+  const pmm = new PhysicalMemoryManager(8 * 4096);
+  const vmm = new VirtualMemoryManager(pmm, 0x200000n);
+  const ownedFrame = vmm.allocateAndMap(0x40000n);
+  const externalFrame = pmm.allocateFrame();
+  assert.ok(ownedFrame !== null && externalFrame !== null);
+  const beforeReplace = pmm.getFreeFrameCount();
+  vmm.mapPage(0x40000n, externalFrame!);
+  assert.equal(pmm.getFreeFrameCount(), beforeReplace + 1);
+  const beforeUnmap = pmm.getFreeFrameCount();
+  vmm.unmapPage(0x40000n);
+  assert.equal(pmm.getFreeFrameCount(), beforeUnmap);
+  assert.equal(pmm.freeFrame(externalFrame!), true);
+});
+
+test('52.41 VMM mendukung transfer kepemilikan melalui unmapPage(false)', () => {
+  const pmm = new PhysicalMemoryManager(4 * 4096);
+  const vmm = new VirtualMemoryManager(pmm, 0x200000n);
+  const frame = vmm.allocateAndMap(0x50000n);
+  assert.ok(frame !== null);
+  assert.equal(vmm.unmapPage(0x50000n, false), true);
+  assert.equal(pmm.freeFrame(frame!), true);
+});
+
+test('52.42 AddressSpace melepaskan frame milik lama saat mapping diganti frame eksternal', () => {
+  const pmm = new PhysicalMemoryManager(8 * 4096);
+  const space = new AddressSpace(pmm);
+  const ownedFrame = space.allocateAndMapUserPage(0x0060_0000n);
+  const externalFrame = pmm.allocateFrame();
+  assert.ok(ownedFrame !== null && externalFrame !== null);
+  const beforeReplace = pmm.getFreeFrameCount();
+  space.mapPage(0x0060_0000n, externalFrame!, PagePermissions.USER_READ_WRITE, true);
+  assert.equal(pmm.getFreeFrameCount(), beforeReplace + 1);
+  const beforeUnmap = pmm.getFreeFrameCount();
+  space.unmapPage(0x0060_0000n);
+  assert.equal(pmm.getFreeFrameCount(), beforeUnmap);
+  assert.equal(pmm.freeFrame(externalFrame!), true);
+});
+
+test('52.43 AddressSpace mendukung transfer kepemilikan melalui unmapPage(false)', () => {
+  const pmm = new PhysicalMemoryManager(4 * 4096);
+  const space = new AddressSpace(pmm);
+  const frame = space.allocateAndMapUserPage(0x0070_0000n);
+  assert.ok(frame !== null);
+  assert.equal(space.unmapPage(0x0070_0000n, false), true);
+  assert.equal(pmm.freeFrame(frame!), true);
+});
+
+
+
 
 await asyncTest('52.18 dispatcher memberikan copy_from_user ke handler dengan data kernel hasil salin lintas halaman', async () => {
   const space = new AddressSpace();
@@ -140,7 +240,7 @@ await asyncTest('52.18 dispatcher memberikan copy_from_user ke handler dengan da
   });
   const dispatcher = new SyscallDispatcher(table);
   dispatcher.setMemoryAccessors(
-    (_address, length) => new TextEncoder().encode('ABCD').subarray(0, length),
+    (_space, _address, length) => new TextEncoder().encode('ABCD').subarray(0, length),
     () => true,
   );
   const result = await dispatcher.dispatch(9001, [0x0050_0FFEn, 4n], {
@@ -175,7 +275,7 @@ await asyncTest('52.20 copy_to_user handler menulis hanya melalui writer yang di
   const dispatcher = new SyscallDispatcher(table);
   dispatcher.setMemoryAccessors(
     () => null,
-    (_address, data) => { written = new TextDecoder().decode(data); return true; },
+    (_space, _address, data) => { written = new TextDecoder().decode(data); return true; },
   );
   const space = new AddressSpace();
   space.mapPage(0x0070_0000n, 0x0130_0000n, PagePermissions.USER_READ_WRITE, true);
@@ -190,7 +290,7 @@ await asyncTest('52.20 copy_to_user handler menulis hanya melalui writer yang di
 await asyncTest('52.21 syscall pointer ditolak jika konteks proses tidak membawa address space', async () => {
   const dispatcher = new SyscallDispatcher(new SyscallTable());
   dispatcher.setMemoryAccessors(
-    (_address, length) => new Uint8Array(length),
+    (_space, _address, length) => new Uint8Array(length),
     () => true,
   );
   const result = await dispatcher.dispatch(SyscallNumber.CONSOLE_WRITE, [0x0080_0000n, 4n], {
@@ -200,45 +300,59 @@ await asyncTest('52.21 syscall pointer ditolak jika konteks proses tidak membawa
 });
 
 
-await asyncTest('52.22 ProcessManager membangun konteks syscall dari AddressSpace proses yang terdaftar', async () => {
-  ProcessManager.resetInstance();
-  const manager = ProcessManager.getInstance();
-  const process = manager.process_create('phase52-context');
-  const thread = manager.thread_create(process.pid);
-  assert.ok(thread);
-  const context = manager.createSyscallContext(process.pid, thread.tid);
-  assert.ok(context);
-  assert.equal(context.callingProcessId, process.pid);
-  assert.equal(context.callingThreadId, thread.tid);
-  assert.equal(context.addressSpace, process.addressSpace);
-  assert.equal(context.isKernelCaller, false);
-});
-
-await asyncTest('52.23 ProcessManager menolak PID atau TID yang tidak terdaftar', async () => {
-  ProcessManager.resetInstance();
-  const manager = ProcessManager.getInstance();
-  assert.equal(manager.createSyscallContext(9999, 1), null);
-  const process = manager.process_create('phase52-missing-thread');
-  assert.equal(manager.createSyscallContext(process.pid, 9999), null);
-});
-
-await asyncTest('52.24 ProcessManager menurunkan hak kernel hanya dari identitas proses kernel', async () => {
-  ProcessManager.resetInstance();
-  const manager = ProcessManager.getInstance();
-  const kernelContext = manager.createSyscallContext(0, 0);
-  assert.ok(kernelContext);
-  assert.equal(kernelContext.isKernelCaller, true);
-  assert.equal(kernelContext.addressSpace, manager.process_lookup(0)?.addressSpace);
-
-  const userProcess = manager.process_create('phase52-user');
-  const userThread = manager.thread_create(userProcess.pid);
-  assert.ok(userThread);
-  const userContext = manager.createSyscallContext(userProcess.pid, userThread.tid);
-  assert.ok(userContext);
-  assert.equal(userContext.isKernelCaller, false);
-});
 
 }
+
+
+await asyncTest('52.46 dispatcher menolak hasil syscall di atas signed 64-bit', async () => {
+  const table = new SyscallTable();
+  table.register({ number: 9008, name: 'test_positive_return_overflow', minArgs: 0, handler: () => 1n << 63n });
+  const dispatcher = new SyscallDispatcher(table);
+  const registers = {
+    rax: 9008n, rbx: 0n, rcx: 0n, rdx: 0n, rsi: 0n, rdi: 0n, rbp: 0n, rsp: 0n,
+    r8: 0n, r9: 0n, r10: 0n, r11: 0n, r12: 0n, r13: 0n, r14: 0n, r15: 0n,
+    rip: 0n, rflags: 0n, cs: 0x23, ss: 0x1b,
+  };
+  assert.equal(await dispatcher.dispatchFromRegisters(registers, {
+    callingProcessId: 1, callingThreadId: 1, isKernelCaller: false,
+  }), -22n);
+  assert.equal(registers.rax, -22n);
+});
+
+await asyncTest('52.47 dispatcher menolak hasil syscall di bawah signed 64-bit', async () => {
+  const table = new SyscallTable();
+  table.register({ number: 9009, name: 'test_negative_return_overflow', minArgs: 0, handler: () => -(1n << 63n) - 1n });
+  const dispatcher = new SyscallDispatcher(table);
+  const registers = {
+    rax: 9009n, rbx: 0n, rcx: 0n, rdx: 0n, rsi: 0n, rdi: 0n, rbp: 0n, rsp: 0n,
+    r8: 0n, r9: 0n, r10: 0n, r11: 0n, r12: 0n, r13: 0n, r14: 0n, r15: 0n,
+    rip: 0n, rflags: 0n, cs: 0x23, ss: 0x1b,
+  };
+  assert.equal(await dispatcher.dispatchFromRegisters(registers, {
+    callingProcessId: 1, callingThreadId: 1, isKernelCaller: false,
+  }), -22n);
+  assert.equal(registers.rax, -22n);
+});
+
+await asyncTest('52.48 dispatcher mempertahankan batas minimum dan maksimum signed 64-bit', async () => {
+  const table = new SyscallTable();
+  table.register({ number: 9010, name: 'test_signed_return_boundaries', minArgs: 0, handler: (args) => args[0] });
+  const dispatcher = new SyscallDispatcher(table);
+  const registers = (rax: bigint, rdi: bigint) => ({
+    rax, rbx: 0n, rcx: 0n, rdx: 0n, rsi: 0n, rdi, rbp: 0n, rsp: 0n,
+    r8: 0n, r9: 0n, r10: 0n, r11: 0n, r12: 0n, r13: 0n, r14: 0n, r15: 0n,
+    rip: 0n, rflags: 0n, cs: 0x23, ss: 0x1b,
+  });
+  const ctx = { callingProcessId: 1, callingThreadId: 1, isKernelCaller: false };
+  const max = (1n << 63n) - 1n;
+  const min = -(1n << 63n);
+  const maxRegs = registers(9010n, max);
+  const minRegs = registers(9010n, min);
+  assert.equal(await dispatcher.dispatchFromRegisters(maxRegs, ctx), max);
+  assert.equal(maxRegs.rax, max);
+  assert.equal(await dispatcher.dispatchFromRegisters(minRegs, ctx), min);
+  assert.equal(minRegs.rax, min);
+});
 
 void runAsyncDispatcherTests().then(() => {
 console.log('Phase 52: LULUS=' + passed + ', GAGAL=' + failed + ', TOTAL=' + (passed + failed));

@@ -1,0 +1,30 @@
+name: ARM64 Framebuffer PMM Classification Phase 155
+on:
+  pull_request:
+    paths:
+      - 'src/runtime/os/arch/arm64/framebuffer-pmm.*'
+      - 'src/runtime/os/arch/arm64/fdt-framebuffer.*'
+      - 'src/runtime/os/arch/arm64/framebuffer-reservation.*'
+      - 'pengujian/os/uji_arm64_framebuffer_pmm_fase155.c'
+      - '.github/workflows/arm64-framebuffer-pmm-phase155.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'src/runtime/os/arch/arm64/framebuffer-pmm.*'
+      - 'pengujian/os/uji_arm64_framebuffer_pmm_fase155.c'
+jobs:
+  host-contract:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compile strict C11 contract
+        run: |
+          cc -std=c11 -Wall -Wextra -Werror -pedantic \
+            -Isrc/runtime/os/arch/arm64 \
+            pengujian/os/uji_arm64_framebuffer_pmm_fase155.c \
+            src/runtime/os/arch/arm64/framebuffer-pmm.c \
+            src/runtime/os/arch/arm64/fdt-framebuffer.c \
+            src/runtime/os/arch/arm64/framebuffer-reservation.c \
+            -o /tmp/uji-framebuffer-pmm-phase155
+      - name: Run contract tests
+        run: /tmp/uji-framebuffer-pmm-phase155

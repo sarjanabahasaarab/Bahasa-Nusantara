@@ -1,0 +1,31 @@
+name: ARM64 real frame reclamation — Phase 139
+on:
+  pull_request:
+    paths:
+      - 'src/runtime/os/arch/arm64/process-scheduler.*'
+      - 'src/runtime/os/arch/arm64/percpu.*'
+      - 'src/runtime/os/arch/arm64/address-space.*'
+      - 'src/runtime/os/scheduler/scheduler.*'
+      - 'pengujian/os/uji_arm64_frame_reclamation_fase139.c'
+      - '.github/workflows/arm64-frame-reclamation-phase139.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  frame-reclamation:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compile strict C11 process frame reclamation test
+        run: |
+          cc -std=c11 -O2 -Wall -Wextra -Werror -pedantic \
+            -Isrc/runtime/os/arch/arm64 -Isrc/runtime/os/scheduler \
+            src/runtime/os/scheduler/scheduler.c \
+            src/runtime/os/arch/arm64/mmu.c \
+            src/runtime/os/arch/arm64/address-space.c \
+            src/runtime/os/arch/arm64/percpu.c \
+            src/runtime/os/arch/arm64/process-scheduler.c \
+            pengujian/os/uji_arm64_frame_reclamation_fase139.c \
+            -o /tmp/nusantara-phase139-frame-reclamation
+      - name: Run real address-space destruction and frame accounting
+        run: /tmp/nusantara-phase139-frame-reclamation

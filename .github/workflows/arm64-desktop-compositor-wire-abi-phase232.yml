@@ -1,0 +1,46 @@
+name: ARM64 Desktop Compositor Wire ABI — Phase 232
+on:
+  pull_request:
+    paths:
+      - 'src/runtime/os/arch/arm64/desktop-compositor-*'
+      - 'src/runtime/os/arch/arm64/framebuffer-native-surface.*'
+      - 'src/gui/platform/arm64-desktop-bridge-wire-abi.ts'
+      - 'pengujian/os/uji_arm64_desktop_compositor_wire_abi_fase232.c'
+      - 'pengujian/gui/uji_wire_abi_kompositor_arm64_fase232.ts'
+      - '.github/workflows/arm64-desktop-compositor-wire-abi-phase232.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'src/runtime/os/arch/arm64/desktop-compositor-*'
+      - 'src/runtime/os/arch/arm64/framebuffer-native-surface.*'
+      - 'src/gui/platform/arm64-desktop-bridge-wire-abi.ts'
+      - 'pengujian/os/uji_arm64_desktop_compositor_wire_abi_fase232.c'
+      - 'pengujian/gui/uji_wire_abi_kompositor_arm64_fase232.ts'
+      - '.github/workflows/arm64-desktop-compositor-wire-abi-phase232.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  wire-abi:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Test TypeScript serializer
+        run: npx tsx pengujian/gui/uji_wire_abi_kompositor_arm64_fase232.ts
+      - name: Compile and test C wire decoder
+        run: |
+          cc -std=c11 -O2 -Wall -Wextra -Werror -pedantic \
+            -Isrc/runtime/os/arch/arm64 \
+            src/runtime/os/arch/arm64/framebuffer-native-surface.c \
+            src/runtime/os/arch/arm64/desktop-compositor-native-bridge.c \
+            src/runtime/os/arch/arm64/desktop-compositor-wire-abi-v1.c \
+            pengujian/os/uji_arm64_desktop_compositor_wire_abi_fase232.c \
+            -o /tmp/nusantara-arm64-desktop-compositor-wire-abi-phase232
+          /tmp/nusantara-arm64-desktop-compositor-wire-abi-phase232
+      - name: Type-check repository
+        run: npx tsc --noEmit

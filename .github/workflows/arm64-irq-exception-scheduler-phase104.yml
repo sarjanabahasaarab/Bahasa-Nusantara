@@ -1,0 +1,299 @@
+name: NUSANTARA OS — ARM64 IRQ Exception Scheduler Phase 104
+on:
+  pull_request:
+    paths:
+      - "src/runtime/os/scheduler/scheduler.*"
+      - "pengujian/os/uji_scheduler_lifecycle_fase190.c"
+      - "src/runtime/os/arch/arm64/process-scheduler.*"
+      - "src/runtime/os/arch/arm64/process-bootstrap.*"
+      - "pengujian/os/uji_arm64_process_scheduler_identity_fase195.c"
+      - "pengujian/os/uji_arm64_process_scheduler_owner_fase194.c"
+      - "pengujian/os/uji_scheduler_reap_fase137.c"
+      - "pengujian/os/uji_arm64_scheduler_local_fase185.c"
+      - "src/runtime/os/arch/arm64/scheduler-local.*"
+      - "pengujian/os/uji_arm64_scheduler_local_fase185.c"
+      - "pengujian/os/uji_arm64_ipi_irq_integration_fase183.c"
+      - "src/runtime/os/arch/arm64/irq-runtime.*"
+      - "src/runtime/os/arch/arm64/irq-scheduler.*"
+      - "src/runtime/os/arch/arm64/percpu.*"
+      - "pengujian/os/uji_arm64_percpu_fase175.c"
+      - "src/runtime/os/arch/arm64/exception-router.*"
+      - "pengujian/os/uji_arm64_percpu_exception_dispatch_fase176.c"
+      - "src/runtime/os/arch/arm64/psci.*"
+      - "src/runtime/os/arch/arm64/gicv3.*"
+      - "src/runtime/os/arch/arm64/ipi.*"
+      - "src/runtime/os/arch/arm64/remote-wakeup.*"
+      - "pengujian/os/uji_arm64_remote_wakeup_fase188.c"
+      - "pengujian/os/uji_arm64_ipi_mailbox_fase182.c"
+      - "pengujian/os/uji_arm64_gicv3_sgi_fase179.c"
+      - "pengujian/os/uji_arm64_gicv3_redistributor_fase180.c"
+      - "src/runtime/os/arch/arm64/secondary-boot.*"
+      - "src/runtime/os/arch/arm64/secondary-entry.S"
+      - "pengujian/os/uji_arm64_secondary_bootstrap_fase178.c"
+      - "pengujian/os/uji_arm64_psci_secondary_start_fase181.c"
+      - "pengujian/os/uji_arm64_psci_cpu_on_fase177.c"
+      - "src/runtime/os/arch/arm64/user-syscall.*"
+      - "pengujian/os/uji_arm64_user_syscall_fase106.c"
+      - "src/runtime/os/arch/arm64/exception.h"
+      - "src/runtime/os/arch/arm64/exception-vectors.S"
+      - "pengujian/os/uji_arm64_irq_exception_scheduler_fase104.c"
+      - ".github/workflows/arm64-percpu-scheduler-phase185.yml"
+      - ".github/workflows/arm64-irq-exception-scheduler-phase104.yml"
+  push:
+    branches: [main]
+    paths:
+      - "src/runtime/os/arch/arm64/process-scheduler.*"
+      - "src/runtime/os/arch/arm64/process-bootstrap.*"
+      - "pengujian/os/uji_arm64_process_scheduler_identity_fase195.c"
+      - "pengujian/os/uji_arm64_process_scheduler_owner_fase194.c"
+      - "src/runtime/os/arch/arm64/scheduler-local.*"
+      - "pengujian/os/uji_arm64_scheduler_local_fase185.c"
+      - "pengujian/os/uji_arm64_ipi_irq_integration_fase183.c"
+      - "src/runtime/os/arch/arm64/irq-runtime.*"
+      - "src/runtime/os/arch/arm64/ipi.*"
+      - "src/runtime/os/arch/arm64/remote-wakeup.*"
+      - "pengujian/os/uji_arm64_remote_wakeup_fase188.c"
+      - "pengujian/os/uji_arm64_ipi_mailbox_fase182.c"
+      - "src/runtime/os/arch/arm64/irq-scheduler.*"
+      - "src/runtime/os/arch/arm64/percpu.*"
+      - "pengujian/os/uji_arm64_percpu_fase175.c"
+      - "src/runtime/os/arch/arm64/exception-router.*"
+      - "pengujian/os/uji_arm64_percpu_exception_dispatch_fase176.c"
+      - "src/runtime/os/arch/arm64/psci.*"
+      - "pengujian/os/uji_arm64_psci_cpu_on_fase177.c"
+      - "src/runtime/os/arch/arm64/user-syscall.*"
+      - "pengujian/os/uji_arm64_user_syscall_fase106.c"
+      - "src/runtime/os/arch/arm64/exception.h"
+      - "src/runtime/os/arch/arm64/exception-vectors.S"
+      - "pengujian/os/uji_arm64_irq_exception_scheduler_fase104.c"
+      - "pengujian/os/uji_arm64_gicv3_redistributor_fase180.c"
+      - ".github/workflows/arm64-percpu-scheduler-phase185.yml"
+      - ".github/workflows/arm64-irq-exception-scheduler-phase104.yml"
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  irq-exception-scheduler:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install cross compiler
+        run: sudo apt-get update && sudo apt-get install -y gcc clang llvm
+      - name: Host IRQ exception scheduler integration test
+        run: |
+          gcc -std=c11 -Wall -Wextra -Werror -pedantic \
+            -Isrc/runtime/os/arch/arm64 -Isrc/runtime/os/scheduler \
+            src/runtime/os/arch/arm64/exception.c \
+            src/runtime/os/arch/arm64/percpu.c \
+            src/runtime/os/arch/arm64/generic_timer.c \
+            src/runtime/os/arch/arm64/irq-runtime.c \
+            src/runtime/os/arch/arm64/scheduler-local.c \
+            src/runtime/os/arch/arm64/gicv3.c \
+            src/runtime/os/arch/arm64/ipi.c \
+            src/runtime/os/arch/arm64/remote-wakeup.c \
+            src/runtime/os/arch/arm64/irq-scheduler.c \
+            src/runtime/os/arch/arm64/exception-router.c \
+            src/runtime/os/arch/arm64/user-syscall.c \
+            src/runtime/os/scheduler/scheduler.c \
+            pengujian/os/uji_arm64_irq_exception_scheduler_fase104.c \
+            -o /tmp/nusantara-phase104
+          /tmp/nusantara-phase104
+      - name: GICv3 Group-1 PPI configuration tests
+        run: |
+          gcc -std=c11 -Wall -Wextra -Werror -pedantic \
+            -Isrc/runtime/os/arch/arm64 \
+            src/runtime/os/arch/arm64/gicv3.c \
+            pengujian/os/uji_arm64_gicv3_fase95.c \
+            -o /tmp/nusantara-gicv3-ppi-phase104
+          /tmp/nusantara-gicv3-ppi-phase104
+      - name: Independent syscall service context tests
+        run: |
+          gcc -std=c11 -Wall -Wextra -Werror -pedantic \
+            -Isrc/runtime/os/arch/arm64 \
+            src/runtime/os/arch/arm64/exception.c \
+            src/runtime/os/arch/arm64/user-syscall.c \
+            pengujian/os/uji_arm64_user_syscall_fase106.c \
+            -o /tmp/nusantara-phase173
+          /tmp/nusantara-phase173
+      - name: Per-CPU lifecycle and host accessor tests
+        run: |
+          gcc -std=c11 -Wall -Wextra -Werror -pedantic \
+            -Isrc/runtime/os/arch/arm64 \
+            src/runtime/os/arch/arm64/percpu.c \
+            pengujian/os/uji_arm64_percpu_fase175.c \
+            -o /tmp/nusantara-phase175
+          /tmp/nusantara-phase175
+      - name: Per-CPU exception routing tests
+        run: |
+          gcc -std=c11 -Wall -Wextra -Werror -pedantic \
+            -Isrc/runtime/os/arch/arm64 \
+            src/runtime/os/arch/arm64/exception.c \
+            src/runtime/os/arch/arm64/percpu.c \
+            src/runtime/os/arch/arm64/exception-router.c \
+            src/runtime/os/arch/arm64/user-syscall.c \
+            pengujian/os/uji_arm64_percpu_exception_dispatch_fase176.c \
+            -o /tmp/nusantara-phase176
+          /tmp/nusantara-phase176
+      - name: CPU-local exception-return frame selection (Phase 189)
+        run: |
+          gcc -std=c11 -Wall -Wextra -Werror -pedantic \
+            -Isrc/runtime/os/arch/arm64 \
+            src/runtime/os/arch/arm64/exception.c \
+            src/runtime/os/arch/arm64/percpu.c \
+            src/runtime/os/arch/arm64/exception-router.c \
+            src/runtime/os/arch/arm64/user-syscall.c \
+            pengujian/os/uji_arm64_percpu_exception_dispatch_fase176.c \
+            -o /tmp/nusantara-phase189
+          /tmp/nusantara-phase189
+      - name: GICv3 SGI/IPI encoding tests
+        run: |
+          gcc -std=c11 -Wall -Wextra -Werror -pedantic \
+            -Isrc/runtime/os/arch/arm64 \
+            src/runtime/os/arch/arm64/gicv3.c \
+            pengujian/os/uji_arm64_gicv3_sgi_fase179.c \
+            -o /tmp/nusantara-phase179
+          /tmp/nusantara-phase179
+      - name: GICv3 redistributor MPIDR discovery tests
+        run: |
+          gcc -std=c11 -Wall -Wextra -Werror -pedantic \
+            -Isrc/runtime/os/arch/arm64 \
+            src/runtime/os/arch/arm64/gicv3.c \
+            pengujian/os/uji_arm64_gicv3_redistributor_fase180.c \
+            -o /tmp/nusantara-phase180
+          /tmp/nusantara-phase180
+      - name: Per-CPU IPI mailbox and SGI publication tests
+        run: |
+          gcc -std=c11 -Wall -Wextra -Werror -pedantic \
+            -Isrc/runtime/os/arch/arm64 \
+            src/runtime/os/arch/arm64/gicv3.c \
+            src/runtime/os/arch/arm64/ipi.c \
+            pengujian/os/uji_arm64_ipi_mailbox_fase182.c \
+            -o /tmp/nusantara-phase182
+          /tmp/nusantara-phase182
+      - name: SGI IRQ runtime and mailbox dispatch integration tests
+        run: |
+          gcc -std=c11 -Wall -Wextra -Werror -pedantic \
+            -Isrc/runtime/os/arch/arm64 -Isrc/runtime/os/scheduler \
+            src/runtime/os/arch/arm64/generic_timer.c \
+            src/runtime/os/arch/arm64/percpu.c \
+            src/runtime/os/arch/arm64/scheduler-local.c \
+            src/runtime/os/arch/arm64/irq-runtime.c \
+            src/runtime/os/arch/arm64/gicv3.c \
+            src/runtime/os/arch/arm64/ipi.c \
+            src/runtime/os/scheduler/scheduler.c \
+            pengujian/os/uji_arm64_ipi_irq_integration_fase183.c \
+            -o /tmp/nusantara-phase183
+          /tmp/nusantara-phase183
+      - name: PSCI CPU_ON contract tests
+        run: |
+          gcc -std=c11 -Wall -Wextra -Werror -pedantic \
+            -Isrc/runtime/os/arch/arm64 \
+            src/runtime/os/arch/arm64/psci.c \
+            pengujian/os/uji_arm64_psci_cpu_on_fase177.c \
+            -o /tmp/nusantara-phase177
+          /tmp/nusantara-phase177
+      - name: Secondary bootstrap host contract test
+        run: |
+          gcc -std=c11 -Wall -Wextra -Werror -pedantic \
+            -Isrc/runtime/os/arch/arm64 \
+            src/runtime/os/arch/arm64/percpu.c \
+            src/runtime/os/arch/arm64/psci.c \
+            src/runtime/os/arch/arm64/secondary-boot.c \
+            pengujian/os/uji_arm64_secondary_bootstrap_fase178.c \
+            -o /tmp/nusantara-phase178
+          /tmp/nusantara-phase178
+      - name: PSCI secondary CPU start orchestration tests
+        run: |
+          gcc -std=c11 -Wall -Wextra -Werror -pedantic \
+            -Isrc/runtime/os/arch/arm64 \
+            src/runtime/os/arch/arm64/percpu.c \
+            src/runtime/os/arch/arm64/psci.c \
+            src/runtime/os/arch/arm64/secondary-boot.c \
+            pengujian/os/uji_arm64_psci_secondary_start_fase181.c \
+            -o /tmp/nusantara-phase181
+          /tmp/nusantara-phase181
+
+      - name: Per-CPU scheduler ownership and two-CPU isolation tests (Phase 185)
+        run: |
+          gcc -std=c11 -Wall -Wextra -Werror -pedantic \
+            -Isrc/runtime/os/arch/arm64 -Isrc/runtime/os/scheduler \
+            src/runtime/os/arch/arm64/percpu.c \
+            src/runtime/os/arch/arm64/scheduler-local.c \
+            src/runtime/os/scheduler/scheduler.c \
+            pengujian/os/uji_arm64_scheduler_local_fase185.c \
+            -o /tmp/nusantara-phase185
+          /tmp/nusantara-phase185
+      - name: Bounded remote wakeup queue and RESCHEDULE dispatch (Phase 188)
+        run: |
+          gcc -std=c11 -Wall -Wextra -Werror -pedantic -pthread \
+            -Isrc/runtime/os/arch/arm64 \
+            src/runtime/os/arch/arm64/gicv3.c \
+            src/runtime/os/arch/arm64/ipi.c \
+            src/runtime/os/arch/arm64/percpu.c \
+            src/runtime/os/arch/arm64/remote-wakeup.c \
+            pengujian/os/uji_arm64_remote_wakeup_fase188.c \
+            -o /tmp/nusantara-phase188
+          /tmp/nusantara-phase188
+      - name: Scheduler current-task reclamation guard (Phase 190)
+        run: |
+          gcc -std=c11 -Wall -Wextra -Werror -pedantic \
+            -Isrc/runtime/os/scheduler \
+            src/runtime/os/scheduler/scheduler.c \
+            pengujian/os/uji_scheduler_lifecycle_fase190.c \
+            -o /tmp/nusantara-phase190
+          /tmp/nusantara-phase190
+      - name: Process scheduler owner-CPU enforcement (Phase 194)
+        run: |
+          gcc -std=c11 -Wall -Wextra -Werror -pedantic \
+            -Isrc/runtime/os/arch/arm64 -Isrc/runtime/os/scheduler \
+            src/runtime/os/arch/arm64/process-scheduler.c \
+            src/runtime/os/arch/arm64/percpu.c \
+            src/runtime/os/scheduler/scheduler.c \
+            pengujian/os/uji_arm64_process_scheduler_owner_fase194.c \
+            -o /tmp/nusantara-phase194
+          /tmp/nusantara-phase194
+      - name: ARM64 active process identity and PID uniqueness (Phase 195)
+        run: |
+          gcc -std=c11 -Wall -Wextra -Werror -pedantic \
+            -ffunction-sections -fdata-sections -Wl,--gc-sections \
+            -Isrc/runtime/os/arch/arm64 -Isrc/runtime/os/scheduler \
+            src/runtime/os/arch/arm64/process-scheduler.c \
+            src/runtime/os/arch/arm64/percpu.c \
+            src/runtime/os/scheduler/scheduler.c \
+            pengujian/os/uji_arm64_process_scheduler_identity_fase195.c \
+            -o /tmp/nusantara-phase195
+          /tmp/nusantara-phase195
+      - name: Cross-compile C integration
+        run: |
+          for file in src/runtime/os/arch/arm64/process-scheduler.c \
+            src/runtime/os/arch/arm64/scheduler-local.c \
+            src/runtime/os/arch/arm64/secondary-boot.c \
+            src/runtime/os/arch/arm64/psci.c \
+            src/runtime/os/arch/arm64/percpu.c \
+            src/runtime/os/arch/arm64/exception.c \
+            src/runtime/os/arch/arm64/generic_timer.c \
+            src/runtime/os/arch/arm64/irq-runtime.c \
+            src/runtime/os/arch/arm64/gicv3.c \
+            src/runtime/os/arch/arm64/ipi.c \
+            src/runtime/os/arch/arm64/remote-wakeup.c \
+            src/runtime/os/arch/arm64/irq-scheduler.c \
+            src/runtime/os/arch/arm64/exception-router.c \
+            src/runtime/os/arch/arm64/user-syscall.c \
+            src/runtime/os/scheduler/scheduler.c; do
+            clang --target=aarch64-none-elf -std=c11 -ffreestanding \
+              -Wall -Wextra -Werror -pedantic \
+              -Isrc/runtime/os/arch/arm64 -Isrc/runtime/os/scheduler \
+              -c "$file" -o "/tmp/$(basename "$file").o"
+          done
+      - name: Cross-assemble secondary entry trampoline
+        run: |
+          clang --target=aarch64-none-elf -mcpu=cortex-a57 -ffreestanding \
+            -fno-stack-protector -c src/runtime/os/arch/arm64/secondary-entry.S \
+            -o /tmp/nusantara-phase178-secondary-entry.o
+          llvm-readelf -h /tmp/nusantara-phase178-secondary-entry.o | grep -E "Machine:.*AArch64"
+      - name: Cross-assemble exception vectors
+        run: |
+          clang --target=aarch64-none-elf -mcpu=cortex-a57 -ffreestanding \
+            -fno-stack-protector -c src/runtime/os/arch/arm64/exception-vectors.S \
+            -o /tmp/nusantara-phase175-vectors.o
+          llvm-readelf -h /tmp/nusantara-phase175-vectors.o | grep -E "Machine:.*AArch64"

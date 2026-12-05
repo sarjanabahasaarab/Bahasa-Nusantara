@@ -3,6 +3,7 @@ package id.nusantara.mobile;
 import android.app.Activity;
 import android.app.AlertDialog;
 import android.graphics.Color;
+import android.graphics.Bitmap;
 import android.graphics.Typeface;
 import android.os.Bundle;
 import android.text.InputType;
@@ -13,9 +14,12 @@ import android.view.ViewParent;
 import android.widget.Button;
 import android.widget.EditText;
 import android.widget.LinearLayout;
+import android.widget.ImageView;
 import android.widget.ScrollView;
 import android.widget.TextView;
 import android.widget.Toast;
+
+import androidx.core.splashscreen.SplashScreen;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
@@ -50,11 +54,14 @@ public final class MainActivity extends Activity {
     private TextView terminalOutput;
     private EditText terminalInput;
     private WebView runtimeWebView;
+    private ImageView nativeCompositorPreview;
+    private Bitmap lastNativeCompositorFrame;
     private boolean runtimeReady;
     private String activeFile = "program.nusantara";
     private final List<String> terminalLines = new ArrayList<>();
 
     @Override public void onCreate(Bundle state) {
+        SplashScreen.installSplashScreen(this);
         super.onCreate(state);
         if (state != null) {
             activeFile = state.getString("activeFile", activeFile);
@@ -88,6 +95,9 @@ public final class MainActivity extends Activity {
         settings.setAllowFileAccessFromFileURLs(false);
         settings.setAllowUniversalAccessFromFileURLs(false);
         runtimeWebView.setWebViewClient(new WebViewClient() {
+            @Override public boolean shouldOverrideUrlLoading(WebView view, String url) {
+                return url == null || !url.startsWith("file:///android_asset/");
+            }
             @Override public void onPageFinished(WebView view, String url) {
                 runtimeWebView.evaluateJavascript(
                     "!!(window.NusantaraMobileRuntime && window.NusantaraMobileRuntime.siap)",
@@ -95,6 +105,8 @@ public final class MainActivity extends Activity {
                 );
             }
         });
+        runtimeWebView.addJavascriptInterface(
+            new NativeCompositorJavascriptBridge(this), "NusantaraNativeCompositor");
         runtimeWebView.loadUrl("file:///android_asset/runtime-host.html");
     }
 
@@ -213,13 +225,47 @@ public final class MainActivity extends Activity {
 
     private void renderHome() {
         section("Selamat datang!", "Lingkungan kerja NUSANTARA di perangkat Android.");
+        content.addView(text("Pratinjau kompositor native", 16, TEXT, true), lp(-1, -2));
+        nativeCompositorPreview = new ImageView(this);
+        nativeCompositorPreview.setBackgroundColor(PANEL);
+        nativeCompositorPreview.setScaleType(ImageView.ScaleType.FIT_CENTER);
+        nativeCompositorPreview.setContentDescription("Pratinjau hasil compositor native NUSANTARA");
+        if (lastNativeCompositorFrame != null) nativeCompositorPreview.setImageBitmap(lastNativeCompositorFrame);
+        content.addView(nativeCompositorPreview, lp(-1, 220));
+        TextView previewNote = text("Perintah gambar dari runtime WebView diproses melalui JNI dan ditampilkan di area ini.", 12, MUTED, false);
+        previewNote.setPadding(0, dp(6), 0, dp(12));
+        content.addView(previewNote, lp(-1, -2));
         TextView hero = text("Tulis. Simpan. Jelajahi.", 24, TEXT, true);
         card(hero);
         card(text("Editor kode\nTulis dan simpan berkas .nusantara di penyimpanan privat aplikasi.", 15, TEXT, false));
         card(text("Terminal\nGunakan perintah bantuan, info perangkat, dan pengelolaan sesi terminal.", 15, TEXT, false));
         card(text("Status runtime\nInterpreter resmi NUSANTARA tertanam secara lokal. Eksekusi kode berjalan di WebView tanpa akses jaringan dan dengan batas waktu serta ukuran keluaran.", 14, MUTED, false));
+        content.addView(action("Uji Kompositor Native", this::testNativeCompositor), lp(-1, -2));
         content.addView(action("Buka Editor", () -> showShell("Editor")), lp(-1, -2));
         content.addView(action("Buka Terminal", () -> showShell("Terminal")), lp(-1, -2));
+    }
+
+    private void testNativeCompositor() {
+        if (!runtimeReady || runtimeWebView == null) {
+            Toast.makeText(this, "Runtime NUSANTARA belum siap.", Toast.LENGTH_SHORT).show();
+            return;
+        }
+        String script = "(function(){const r=window.NusantaraMobileRuntime.gambarNative([" +
+            "{kind:\"fill-rect\",x:0,y:0,width:320,height:180,red:12,green:20,blue:36,alpha:255}," +
+            "{kind:\"fill-rect\",x:20,y:20,width:280,height:140,red:25,green:70,blue:120,alpha:255}," +
+            "{kind:\"fill-rect\",x:42,y:42,width:90,height:96,red:40,green:180,blue:150,alpha:255}," +
+            "{kind:\"fill-rect\",x:150,y:42,width:128,height:16,red:240,green:190,blue:70,alpha:255}" +
+            "],320,180,1280,1);return !!r.berhasil;})()";
+        runtimeWebView.evaluateJavascript(script, value ->
+            Toast.makeText(this, "Kompositor native berhasil: " + value, Toast.LENGTH_SHORT).show());
+    }
+
+    public void presentNativeCompositorFrame(Bitmap bitmap) {
+        if (bitmap == null) return;
+        runOnUiThread(() -> {
+            lastNativeCompositorFrame = bitmap;
+            if (nativeCompositorPreview != null) nativeCompositorPreview.setImageBitmap(bitmap);
+        });
     }
 
     private void renderEditor() {

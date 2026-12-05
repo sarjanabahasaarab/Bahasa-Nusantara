@@ -1,0 +1,26 @@
+name: ARM64 kernel address-space API contract — Phase 144
+on:
+  pull_request:
+    paths:
+      - 'src/runtime/os/arch/arm64/address-space.*'
+      - 'pengujian/os/uji_arm64_kernel_space_api_fase144.c'
+      - 'docs/os/arm64/PHASE-144-KERNEL-SPACE-API-CONTRACT.md'
+      - '.github/workflows/arm64-kernel-space-api-phase144.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  kernel-space-api-contract:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compile with strict C11 warnings
+        run: |
+          cc -std=c11 -O2 -Wall -Wextra -Werror -pedantic \
+            -Isrc/runtime/os/arch/arm64 \
+            src/runtime/os/arch/arm64/mmu.c \
+            src/runtime/os/arch/arm64/address-space.c \
+            pengujian/os/uji_arm64_kernel_space_api_fase144.c \
+            -o /tmp/nusantara-phase144-kernel-space-api
+      - name: Verify kernel address-space ownership contract
+        run: /tmp/nusantara-phase144-kernel-space-api

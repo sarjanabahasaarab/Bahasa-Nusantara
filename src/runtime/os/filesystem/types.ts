@@ -38,11 +38,15 @@ export interface IFileSystem {
   read(path: string, offset: number, length: number): Uint8Array | null;
   write(path: string, offset: number, data: Uint8Array): number;
   remove(path: string): boolean;
+  /** Pemindahan dalam filesystem yang sama; implementasi wajib menolak tujuan yang sudah ada. */
+  rename?(sourcePath: string, destinationPath: string): boolean;
   readdir(path: string): DirectoryEntry[] | null;
   stat(path: string): FileMetadata | null;
 }
 
 export interface OpenFileHandle {
+  /** Identitas proses tepercaya yang memiliki descriptor ini. */
+  readonly ownerProcessId: number;
   readonly fd: FileDescriptor;
   readonly path: string;
   readonly mode: FileMode;
