@@ -59,12 +59,14 @@ export function buatAplikasiDariProyekVisual(
         widget = new LabelWidget(komponen.isi, id, gaya);
         break;
       case 'tombol': {
-        const tombol = new TombolWidget(
-          komponen.isi,
-          aksi ? (peristiwa: DataPeristiwaGUI) => aksi(komponen.id, peristiwa) : undefined,
-          gaya,
-          id
-        );
+        const tombol = aksi
+          ? new TombolWidget(
+              komponen.isi,
+              (peristiwa: DataPeristiwaGUI) => aksi(komponen.id, peristiwa),
+              gaya,
+              id
+            )
+          : new TombolWidget(komponen.isi, id, gaya);
         tombol.setTooltip(komponen.judul);
         widget = tombol;
         break;
