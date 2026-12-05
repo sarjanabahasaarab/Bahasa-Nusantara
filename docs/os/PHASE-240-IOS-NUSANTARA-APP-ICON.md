@@ -4,7 +4,7 @@
 Menyamakan identitas visual aplikasi iOS dengan aset ikon NUSANTARA yang sudah dipakai aplikasi Android, serta memastikan target App Store asset catalog tidak menunjuk ke AppIcon yang belum tersedia.
 
 ## Perubahan
-- Pipeline macOS membuat `AppIcon.appiconset/AppIcon.png` berukuran 1024×1024 dari aset sumber resmi `nusantara_os_icon_foreground.jpg`.
+- Pipeline macOS membuat `AppIcon.appiconset/AppIcon.png` berukuran 1024×1024 dari aset vektor resmi `NusantaraOSMark.svg`.
 - Pipeline memvalidasi file PNG dan `Contents.json` sebelum menjalankan Xcode.
 - Konfigurasi XcodeGen menyatakan `ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon` secara eksplisit.
 - Aplikasi SwiftUI menampilkan `NusantaraOSMark` pada halaman utama.
