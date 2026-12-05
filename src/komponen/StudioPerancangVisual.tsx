@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { Code2, Copy, Download, Eye, Image as ImageIcon, Layers, Plus, Smartphone, Trash2 } from 'lucide-react';
+import { Code2, Copy, Download, Eye, Image as ImageIcon, Layers, MonitorPlay, Plus, Smartphone, Trash2 } from 'lucide-react';
 import { buatIdKomponen, buatKodeNusantara, KOMPONEN_AWAL, KomponenVisual, JenisKomponenVisual, ProyekVisual, validasiProyekVisual } from '../visual-builder/model';
 
 const labelJenis: Record<JenisKomponenVisual, string> = {
@@ -13,6 +13,7 @@ export default function StudioPerancangVisual() {
   const [tab, setTab] = useState<'kanvas' | 'kode'>('kanvas');
   const [lebarPratinjau, setLebarPratinjau] = useState<'ponsel' | 'desktop'>('ponsel');
   const [pesan, setPesan] = useState('');
+  const [memuatPratinjau, setMemuatPratinjau] = useState(false);
   const aktif = komponen.find(item => item.id === terpilih);
   const kode = useMemo(() => buatKodeNusantara({ versi: 1, nama, komponen }), [nama, komponen]);
 
@@ -38,6 +39,35 @@ export default function StudioPerancangVisual() {
     tautan.download = namaBerkas;
     tautan.click();
     URL.revokeObjectURL(url);
+  };
+
+  const bukaPratinjauNative = async () => {
+    const tabPratinjau = window.open('about:blank', '_blank');
+    if (!tabPratinjau) {
+      setPesan('Browser memblokir tab baru. Izinkan pop-up untuk membuka pratinjau.');
+      return;
+    }
+    setMemuatPratinjau(true);
+    setPesan('Menyiapkan host GUI NUSANTARA...');
+    try {
+      const respons = await fetch('/__nusantara/visual-preview', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ versi: 1, nama, komponen }),
+      });
+      const hasil = await respons.json() as { berhasil?: boolean; url?: string; pesan?: string };
+      if (!respons.ok || !hasil.berhasil || typeof hasil.url !== 'string') {
+        throw new Error(hasil.pesan || 'Host pratinjau tidak dapat dijalankan.');
+      }
+      tabPratinjau.location.href = hasil.url;
+      setPesan('Pratinjau GUI berhasil dibuka pada tab baru.');
+    } catch (galat) {
+      tabPratinjau.close();
+      const detail = galat instanceof Error ? galat.message : 'layanan pratinjau tidak merespons';
+      setPesan('Pratinjau tidak tersedia: ' + detail + '. Jalankan studio melalui npm run dev pada komputer lokal.');
+    } finally {
+      setMemuatPratinjau(false);
+    }
   };
 
   const salinKode = async () => {
@@ -81,7 +111,7 @@ export default function StudioPerancangVisual() {
           <label className="text-xs text-slate-400">Nama aplikasi<input value={nama} onChange={e => setNama(e.target.value)} className="mt-1 block w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white" /></label>
           <div className="flex items-end gap-2">
             <button onClick={() => setTab('kanvas')} className={`rounded-lg px-3 py-2 text-xs ${tab === 'kanvas' ? 'bg-emerald-600 text-white' : 'bg-slate-800 text-slate-300'}`}><Eye className="mr-1 inline h-4 w-4" />Kanvas</button>
-            <button onClick={() => setTab('kode')} className={`rounded-lg px-3 py-2 text-xs ${tab === 'kode' ? 'bg-emerald-600 text-white' : 'bg-slate-800 text-slate-300'}`}><Code2 className="mr-1 inline h-4 w-4" />Kode</button>
+            <button onClick={() => setTab('kode')} className={`rounded-lg px-3 py-2 text-xs ${tab === 'kode' ? 'bg-emerald-600 text-white' : 'bg-slate-800 text-slate-300'}`}><Code2 className="mr-1 inline h-4 w-4" />Kode</button><button onClick={bukaPratinjauNative} disabled={memuatPratinjau} className="rounded-lg bg-sky-700 px-3 py-2 text-xs text-white hover:bg-sky-600 disabled:cursor-wait disabled:opacity-60"><MonitorPlay className="mr-1 inline h-4 w-4" />{memuatPratinjau ? "Menyiapkan..." : "Buka Pratinjau Native"}</button>
           </div>
         </div>
       </section>
