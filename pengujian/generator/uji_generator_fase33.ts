@@ -443,6 +443,48 @@ uji('7.5 Perintah CLI nusantara template info menampilkan rincian template', () 
   pastikan(out.includes('nusantara db migrasi'), 'Harus menampilkan petunjuk db migrasi');
 });
 
+uji('7.7 Perintah Bahasa Indonesia nusantara aplikasi baru membuat proyek aplikasi', () => {
+  const fs = new PembacaBerkasMemori({}, '/workspace');
+  const logList: string[] = [];
+  const cli = new NusantaraCLI({
+    pembaca: fs,
+    log: (m) => logList.push(m),
+    error: (m) => logList.push(m),
+  });
+
+  const exitCode = cli.jalankan([
+    'aplikasi', 'baru', 'aplikasi-indonesia',
+    '--template', 'basic',
+    '--deskripsi', 'Aplikasi pertama berbahasa Indonesia',
+  ]);
+
+  samaDengan(exitCode, 0, 'Perintah aplikasi baru harus berhasil');
+  pastikan(
+    fs.apakahAda('/workspace/aplikasi-indonesia/src/utama.nusantara'),
+    'Entry point aplikasi harus dibuat'
+  );
+  const kode = fs.baca('/workspace/aplikasi-indonesia/src/utama.nusantara');
+  pastikan(kode.includes('program AplikasiIndonesia'), 'Kode awal harus memakai sintaks NUSANTARA');
+  pastikan(logList.join('\\n').includes('[✓ SUKSES]'), 'CLI harus menampilkan hasil sukses');
+});
+
+uji('7.8 Perintah Bahasa Indonesia nusantara aplikasi templat menampilkan pilihan', () => {
+  const fs = new PembacaBerkasMemori({}, '/workspace');
+  const logList: string[] = [];
+  const cli = new NusantaraCLI({
+    pembaca: fs,
+    log: (m) => logList.push(m),
+  });
+
+  const exitCode = cli.jalankan(['aplikasi', 'templat']);
+  samaDengan(exitCode, 0, 'Daftar templat aplikasi harus berhasil');
+  const out = logList.join('\\n');
+  pastikan(out.includes('basic'), 'Harus menampilkan templat dasar');
+  pastikan(out.includes('desktop'), 'Harus menampilkan templat desktop');
+  pastikan(out.includes('mobile'), 'Harus menampilkan templat mobile');
+  pastikan(out.includes('web'), 'Harus menampilkan templat web');
+});
+
 uji('7.6 Perintah CLI nusantara check pada proyek yang baru di-generate', () => {
   const fs = new PembacaBerkasMemori({}, '/workspace');
   const logList: string[] = [];
