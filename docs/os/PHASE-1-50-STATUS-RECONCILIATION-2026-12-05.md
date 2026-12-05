@@ -30,6 +30,8 @@ Jangan mengubah seluruh Phase 1–50 menjadi `PASS` atau `SELESAI TERSERTIFIKASI
 
 ## Matriks status sementara Phase 1–50
 
+**Pemeriksaan statis tambahan pada branch perbaikan:** seluruh **100 skrip pengujian** yang terdaftar di `package.json` mempunyai berkas target yang ditemukan di tree repositori (0 path pengujian hilang). Pemeriksaan ini memvalidasi keberadaan file, bukan hasil eksekusi test. Root dependency pada `package-lock.json` cocok dengan `package.json`.
+
 | Fase | Status pemeriksaan 5 Desember | Bukti dan tindakan berikutnya |
 |---|---|---|
 | 1–5 | **PASS historis; revalidasi menunggu CI terbaru** | Pemeriksaan fondasi dan skrip fase tersedia; jalankan ulang pada commit terkini. |
