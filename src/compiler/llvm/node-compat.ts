@@ -102,12 +102,29 @@ export const safeFS = {
     }
   },
 
-  statSync(filePath: string): { size: number; isDirectory: () => boolean; mode: number } | null {
+  statSync(filePath: string): { size: number; isDirectory: () => boolean; isFile: () => boolean; mode: number } | null {
     const fs = getRuntimeNodeModule('fs');
     if (fs && typeof fs.statSync === 'function') {
       return fs.statSync(filePath);
     }
     return null;
+  },
+
+  lstatSync(filePath: string): { size: number; isDirectory: () => boolean; isFile: () => boolean; isSymbolicLink: () => boolean; mode: number } | null {
+    const fs = getRuntimeNodeModule('fs');
+    if (fs && typeof fs.lstatSync === 'function') {
+      return fs.lstatSync(filePath);
+    }
+    return null;
+  },
+
+  renameSync(oldPath: string, newPath: string): void {
+    const fs = getRuntimeNodeModule('fs');
+    if (fs && typeof fs.renameSync === 'function') {
+      fs.renameSync(oldPath, newPath);
+      return;
+    }
+    throw new Error('Operasi rename tidak didukung pada lingkungan ini.');
   },
 
   readdirSync(dirPath: string): string[] {
