@@ -80,6 +80,6 @@ async function main() {
   assert.throws(() => kecil.buka({ id: 'min-luar-layar', judul: 'Tidak Sah', lebarMin: 400 }), RangeError);
   assert.throws(() => kecil.buka({ id: 'min-max-terbalik', judul: 'Tidak Sah', lebarMin: 200, lebarMaks: 100 }), RangeError);
   assert.equal(kecil.daftar().length, 3);
-  console.log('Phase 225 desktop window manager: 35 assertions passed');
+  console.log('Phase 225 desktop window manager: 46 assertions passed');
 }
 main().catch(error => { console.error(error); process.exitCode = 1; });
