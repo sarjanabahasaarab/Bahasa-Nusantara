@@ -33,6 +33,100 @@ Kriteria penerimaan bahasa:
 4. Pengujian otomatis memeriksa tidak ada string Inggris yang belum diterjemahkan pada antarmuka utama; pengecualian istilah teknis, merek, nama API dan konten pengguna dicatat.
 5. Uji kegunaan dilakukan dengan pengguna berbahasa Indonesia dan hasilnya disimpan sebagai bukti rilis.
 
+## Bahasa pemrograman aplikasi: Bahasa Indonesia sebagai bahasa utama
+
+**NUSANTARA menyediakan bahasa pemrograman asli berbahasa Indonesia sebagai jalur utama untuk membuat aplikasi.** Tujuannya bukan sekadar menerjemahkan dokumentasi atau mengganti label perintah, melainkan membuat warga Indonesia dapat menulis logika program, antarmuka, mengolah data, mengakses perangkat, menguji, membangun, dan menerbitkan aplikasi dengan kosakata serta struktur bahasa Indonesia.
+
+### Prinsip desain bahasa
+
+- Bahasa Indonesia menjadi sintaks bawaan dan materi pertama pada IDE, templat proyek, dokumentasi, pesan compiler, debugger, contoh kode, serta panduan belajar.
+- Kata kunci, deklarasi, tipe data, kontrol alur, fungsi, modul, penanganan galat, konkurensi, dan API tingkat pengguna memiliki padanan Indonesia yang konsisten.
+- Compiler, parser, formatter, linter, language server, debugger, dokumentasi API, dan generator proyek harus memahami serta menampilkan sintaks Indonesia secara utuh.
+- Pengembang tidak diwajibkan menulis kata kunci bahasa Inggris. Istilah teknis yang memang baku, nama produk, nama pustaka eksternal, URL, protokol, dan identifier dari API pihak ketiga boleh dipertahankan bila diperlukan.
+- Bahasa lain dapat diimpor atau dihubungkan melalui FFI, binding, generator, dan alat migrasi. Fitur ini bersifat pilihan untuk interoperabilitas, bukan prasyarat membuat aplikasi NUSANTARA.
+- Satu proyek memiliki satu representasi semantik dan format berkas yang jelas. Alias atau mode sintaks alternatif tidak boleh menghasilkan perilaku program yang berbeda.
+
+### Contoh sintaks yang ditargetkan
+
+Contoh berikut adalah rancangan pengalaman bahasa yang harus distandardisasi melalui spesifikasi grammar dan tes compiler; contoh ini bukan klaim bahwa semua fiturnya sudah tersedia pada runtime saat ini.
+
+```nusantara
+program HaloDunia
+
+fungsi utama() mulai
+    tampilkan("Halo, Indonesia!")
+selesai
+```
+
+```nusantara
+fungsi hitung_luas(panjang: Bilangan, lebar: Bilangan) -> Bilangan mulai
+    kembalikan panjang * lebar
+selesai
+
+jika hitung_luas(8, 5) > 30 maka
+    tampilkan("Luas cukup besar")
+selain
+    tampilkan("Luas kecil")
+akhir
+```
+
+```nusantara
+tipe Pengguna = rekaman {
+    nama: Teks,
+    umur: Bilangan
+}
+
+fungsi sapa(pengguna: Pengguna) mulai
+    tampilkan("Halo, " + pengguna.nama)
+selesai
+```
+
+Kata kunci dan padanan istilah harus didefinisikan dalam satu glosarium resmi, termasuk sekurangnya: `program`, `fungsi`, `mulai`, `selesai`, `kembalikan`, `jika`, `maka`, `selain`, `akhir`, `selama`, `untuk`, `dalam`, `tipe`, `rekaman`, `gunakan`, `coba`, `tangkap`, `lempar`, `benar`, `salah`, dan `kosong`. Bentuk final wajib ditetapkan di spesifikasi grammar agar tidak berubah-ubah antarversi.
+
+### Jenis aplikasi yang harus dapat dibuat
+
+1. Aplikasi desktop: jendela, menu, formulir, tabel, notifikasi, aksesibilitas dan penyimpanan.
+2. Aplikasi mobile: layar sentuh, navigasi, kamera, berkas, sensor, notifikasi dan lifecycle sesuai izin perangkat.
+3. Aplikasi web: antarmuka, layanan server, API HTTP, autentikasi dan basis data.
+4. Aplikasi sistem: layanan latar, utilitas terminal, pengelola berkas, alat administrasi dan otomasi.
+5. Aplikasi pendidikan, bisnis, produktivitas, multimedia, permainan dan perangkat IoT melalui pustaka/SDK yang diuji.
+
+### Alur pengembangan yang harus tersedia
+
+- IDE berbahasa Indonesia dengan editor, pelengkapan kode, penjelasan galat, navigasi simbol, refactor, debugger dan terminal.
+- Pembuat proyek terpandu: pengguna memilih jenis aplikasi, nama, target perangkat dan templat; IDE menghasilkan struktur proyek yang dapat dipahami dan diedit.
+- Pustaka standar dan SDK UI yang konsisten lintas desktop, mobile dan web, dengan dokumentasi contoh dalam Bahasa Indonesia.
+- Perintah pembangunan proyek dalam Bahasa Indonesia, misalnya `buat-proyek`, `jalankan`, `uji`, `bangun`, `kemas`, dan `terbitkan`; opsi Inggris hanya alias kompatibilitas.
+- Simulator/emulator untuk pengujian awal, lalu pengujian nyata pada perangkat yang didukung. Hasil simulator tidak boleh dianggap sebagai sertifikasi perangkat fisik.
+- Sistem paket, penandatanganan, izin, sandbox, distribusi dan pembaruan terhubung ke Package Manager/App Store NUSANTARA.
+
+### Kompatibilitas dan interoperabilitas
+
+Compiler bahasa Indonesia menggunakan AST/IR dan backend yang sama dengan toolchain NUSANTARA, sehingga kode Indonesia tidak menjadi cabang compiler yang terpisah. Interoperabilitas dengan C, C++, Rust, JavaScript, Python, Java, API Android, web dan ABI sistem dilakukan melalui binding/FFI, generator, atau runtime yang diuji. Ketergantungan eksternal harus dicatat, versi dan lisensinya diperiksa, serta galat lintas bahasa dijelaskan dalam Bahasa Indonesia. Jangan menjanjikan konversi otomatis sempurna untuk semua bahasa atau pustaka.
+
+### Kriteria penerimaan bahasa pemrograman
+
+1. Pemula dapat membuat, menjalankan, menguji dan membangun aplikasi contoh tanpa menulis kata kunci bahasa Inggris.
+2. Tes grammar mencakup kata kunci, Unicode, identifier, komentar, string, tipe, fungsi, modul, kontrol alur dan diagnostik.
+3. Compiler menghasilkan IR/backend yang sama untuk program ekuivalen dan lulus uji kesetaraan hasil.
+4. IDE, formatter, linter, language server dan debugger menampilkan sintaks serta pesan utama dalam Bahasa Indonesia.
+5. SDK menyediakan contoh aplikasi desktop, mobile, web dan layanan sistem yang dapat dibangun pada target yang benar-benar didukung.
+6. Tutorial berjenjang, glosarium istilah, referensi API dan pesan galat ditinjau oleh penutur/pengajar Indonesia.
+7. Paket aplikasi yang dihasilkan melewati pemeriksaan izin, sandbox, tanda tangan dan uji regresi sebelum distribusi.
+
+### Hubungan fase
+
+- Phase 1–20: spesifikasi sintaks Indonesia, lexer/parser, AST, tipe, runtime, pustaka, compiler, formatter, linter dan LSP.
+- Phase 21–35: kerangka tes, paket, debugger, IDE, database, web dan layanan aplikasi.
+- Phase 36–42: binding GUI/mobile dan API perangkat.
+- Phase 43–50: IR, backend native, linker, executable dan batas keamanan proses.
+- Phase 76–90: toolkit UI, runtime aplikasi, shell, package manager dan aplikasi inti.
+- Phase 101–120: aplikasi bawaan, paket, sandbox, repositori dan App Store.
+- Phase 121–130: FFI, runtime dan lapisan kompatibilitas.
+- Phase 131–150: SDK mobile serta komunikasi PC–Mobile.
+- Phase 181–190: SDK publik, IDE, dokumentasi, simulator, sertifikasi paket dan beta pengembang.
+- Phase 191–200: audit kompatibilitas, keamanan, regresi dan kelayakan rilis.
+
 ## Peta dependensi antarkelompok
 
 1. **Phase 1–20 — Bahasa dan toolchain:** sintaks, compiler, runtime, pustaka dan perkakas.
