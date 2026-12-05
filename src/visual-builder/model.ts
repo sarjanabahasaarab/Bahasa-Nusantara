@@ -43,7 +43,7 @@ export function buatKodeNusantara(proyek: ProyekVisual): string {
     } else if (komponen.jenis === 'gambar') {
       baris.push(`    // Gambar: ${komponen.judul} — sumber: ${komentar(komponen.isi)}`);
     } else {
-      baris.push(`    // Kartu: ${komponen.judul} — isi: ${komponen.isi}`);
+      baris.push(`    // Kartu: ${komponen.judul} — isi: ${komentar(komponen.isi)}`);
     }
   }
   baris.push('selesai', '');
