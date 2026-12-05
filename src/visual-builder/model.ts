@@ -26,6 +26,7 @@ export function buatIdKomponen(jenis: JenisKomponenVisual, urutan: number): stri
 
 export function buatKodeNusantara(proyek: ProyekVisual): string {
   const aman = (teks: string) => JSON.stringify(teks);
+  const komentar = (teks: string) => teks.replace(/[\\r\\n\\u0000-\\u001f]+/g, ' ');
   const baris = [
     `program ${proyek.nama.replace(/[^A-Za-z0-9_]/g, '') || 'AplikasiBaru'}`,
     '',
@@ -34,9 +35,9 @@ export function buatKodeNusantara(proyek: ProyekVisual): string {
   ];
   for (const komponen of proyek.komponen) {
     if (komponen.jenis === 'teks') {
-      baris.push(`    tampilkan(${aman(komponen.isi)}) // ${komponen.judul}`);
+      baris.push(`    tampilkan(${aman(komponen.isi)}) // ${komentar(komponen.judul)}`);
     } else if (komponen.jenis === 'tombol') {
-      baris.push(`    // Tombol: ${komponen.judul} — aksi: ${komponen.isi}`);
+      baris.push(`    // Tombol: ${komponen.judul} — aksi: ${komentar(komponen.isi)}`);
     } else if (komponen.jenis === 'masukan') {
       baris.push(`    // Masukan: ${komponen.judul} — petunjuk: ${komponen.isi}`);
     } else if (komponen.jenis === 'gambar') {
