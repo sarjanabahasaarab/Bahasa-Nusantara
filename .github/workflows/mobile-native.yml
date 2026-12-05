@@ -206,7 +206,10 @@ jobs:
           printf '%s\n' "$PROCESS_STATE" | grep -E 'id.nusantara.aplikasi|id.nusantara.mobile' || true
           if ! printf '%s\n' "$PROCESS_STATE" | grep -q 'id.nusantara.aplikasi'; then
             echo "[ERROR] Proses aplikasi NUSANTARA tidak aktif setelah ActivityManager mengembalikan Status: ok."
-            adb logcat -d -t 2000 | grep -E 'AndroidRuntime|FATAL EXCEPTION|ActivityTaskManager|id.nusantara' | tail -n 160 || true
+            echo "[Android process exit information]"
+            adb shell dumpsys activity exit-info id.nusantara.aplikasi || true
+            echo "[Android crash/system log]"
+            adb logcat -d -t 3000 | grep -Ei 'fatal|crash|signal|abort|exception|error|id.nusantara|WebView|AndroidRuntime|ActivityTaskManager' | tail -n 240 || true
             exit 1
           fi
           echo "ANDROID_EMULATOR_LAUNCHED=true" >> "$GITHUB_ENV"
