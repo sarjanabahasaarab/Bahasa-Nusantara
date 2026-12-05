@@ -41,6 +41,8 @@ try {
   pastikan(diperiksa.manifest?.versi === '1.2.3', 'Manifest harus mempertahankan versi aplikasi.');
   pastikan(diperiksa.manifest?.izin[0] === 'berkas-baca', 'Manifest harus mempertahankan daftar izin.');
 
+  const paketTanpaTandaTangan = path.join(sementara, 'Halo-tanpa-tanda-tangan.nas');
+  fs.copyFileSync(paket, paketTanpaTandaTangan);
   const kunci = buatKunciPenerbitNAS();
   pastikan(kunci.kunciPrivatPEM.includes('PRIVATE KEY') && kunci.kunciPublikPEM.includes('PUBLIC KEY'), 'Generator harus menghasilkan pasangan kunci Ed25519 PEM.');
   const tandaTangan = tandatanganiPaketNAS(paket, kunci, 'NUSANTARA Publisher Test');
@@ -51,8 +53,10 @@ try {
   pastikan(!periksaPaketNAS(paket, { kunciPublikTepercayaPEM: kunciLain.kunciPublikPEM }).sukses, 'Kunci publik yang tidak tepercaya harus ditolak.');
 
   const tujuan = path.join(sementara, 'terpasang', 'halo');
-  const ditolakTanpaTandaTangan = pasangPaketNAS(paket, path.join(sementara, 'terpasang', 'ditolak'), { wajibDitandatangani: true });
+  const ditolakTanpaTandaTangan = pasangPaketNAS(paketTanpaTandaTangan, path.join(sementara, 'terpasang', 'ditolak'), { wajibDitandatangani: true });
   pastikan(!ditolakTanpaTandaTangan.sukses, 'Pemasangan harus menolak paket tanpa tanda tangan saat kebijakan mewajibkannya.');
+  const ditolakPenerbit = pasangPaketNAS(paket, path.join(sementara, 'terpasang', 'penerbit-tidak-tepercaya'), { wajibDitandatangani: true, kunciPublikTepercayaPEM: kunciLain.kunciPublikPEM });
+  pastikan(!ditolakPenerbit.sukses, 'Pemasangan harus menolak paket bertanda tangan dari kunci yang tidak tepercaya.');
   const dipasang = pasangPaketNAS(paket, tujuan, { wajibDitandatangani: true, kunciPublikTepercayaPEM: kunci.kunciPublikPEM });
   pastikan(dipasang.sukses, `Instalasi NAS harus berhasil: ${dipasang.pesan}`);
   pastikan(fs.existsSync(path.join(tujuan, 'src', 'utama.nusantara')), 'Instalasi harus mengekstrak titik masuk aplikasi.');
@@ -82,7 +86,7 @@ try {
     titikMasuk: 'src/tidak-ada.nusantara',
   });
   pastikan(!tanpaTitikMasuk.sukses, 'Paket harus menolak titik masuk yang tidak ada.');
-  console.log(`[NAS] ${lulus}/20 pemeriksaan lulus.`);
+  console.log(`[NAS] ${lulus}/21 pemeriksaan lulus.`);
 } finally {
   fs.rmSync(sementara, { recursive: true, force: true });
 }
