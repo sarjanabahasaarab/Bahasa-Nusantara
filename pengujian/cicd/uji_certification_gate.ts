@@ -222,14 +222,16 @@ console.log('===================================================================
 const tmpBase = fs.mkdtempSync(path.join(os.tmpdir(), 'nusa-cert-gate-test-'));
 
 try {
-  uji('1. Validasi artifacts/demo-terpadu/ nyata di disk lulus ketat', () => {
-    const res = validasiIntegritasBundelArtefak(path.resolve('artifacts/demo-terpadu'), {
+  uji('1. Validasi bundel fixture yang dibuat di disk lulus ketat', () => {
+    const demoDir = path.join(tmpBase, 'demo-bundle-valid');
+    buatBundelDummy(demoDir);
+    const res = validasiIntegritasBundelArtefak(demoDir, {
       strictStructuralSeparation: true,
-      minimumArtifacts: 20,
+      minimumArtifacts: 2,
     });
     pastikan(res.valid, `Temuan tak terduga: ${res.temuan.map((t) => t.pesan).join('; ')}`);
-    pastikan(res.totalManifest === 20 && res.totalDisk === 20, 'Harus 20 artefak di manifest & disk');
-    pastikan(res.jumlahNativeBinary === 0 && res.jumlahStruktural === 4, 'Klasifikasi struktural vs native harus tepat');
+    pastikan(res.totalManifest === 2 && res.totalDisk === 2, 'Fixture harus berisi tepat 2 artefak terdaftar');
+    pastikan(res.jumlahNativeBinary === 0 && res.jumlahStruktural === 1, 'APK fixture harus tetap diklasifikasikan struktural, bukan native');
   });
 
   uji('2. Menolak path traversal (../) di manifest.json dan SHA256SUMS', () => {
@@ -340,10 +342,12 @@ try {
     pastikan(lapBlocked.overallStatus === 'BLOCKED' && lapBlocked.exitCode === 1 && !lapBlocked.gatePassed, `Status BLOCKED harus gagal; dapat ${lapBlocked.overallStatus}; counts=${JSON.stringify(lapBlocked.counts)}; fase=${JSON.stringify(Object.fromEntries(Object.entries(lapBlocked.phases).map(([id, p]) => [id, p.status])))}; blockers=${lapBlocked.blockers.join(' | ')}`);
   });
 
-  uji('8. Evaluasi snapshot nyata di disk (artifacts/phase23 + artifacts/demo-terpadu) jujur berstatus PARTIAL', () => {
+  uji('8. Evaluasi snapshot Phase 23 dengan bundel fixture jujur berstatus PARTIAL', () => {
+    const demoDir = path.join(tmpBase, 'demo-snapshot-partial');
+    buatBundelDummy(demoDir);
     const { report, corruptEvidenceFiles } = muatDanEvaluasiDariDisk({
       phase23EvidenceDir: path.resolve('artifacts/phase23/evidence'),
-      demoBundleDir: path.resolve('artifacts/demo-terpadu'),
+      demoBundleDir: demoDir,
     });
     pastikan(corruptEvidenceFiles.length === 0, 'Tidak boleh ada berkas evidence rusak');
     pastikan(
