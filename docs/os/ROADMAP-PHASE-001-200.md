@@ -14,6 +14,25 @@ Membangun NUSANTARA OS sebagai sistem operasi dengan kernel dan userland NUSANTA
 
 **Aturan:** deskripsi Phase 1–50 mengikuti katalog fase di `ROADMAP.md`; Phase 51–100 mengikuti roadmap teknis yang sudah ada. Dokumen ini tidak mengganti bukti status fase. Jika ada perubahan arsitektur, perbarui dokumen teknis sumber dan roadmap induk dalam perubahan yang sama.
 
+## Kebijakan bahasa dasar: Bahasa Indonesia
+
+**Bahasa Indonesia adalah bahasa utama antarmuka dan pengalaman pengguna NUSANTARA OS.** Pengguna harus dapat memasang, mengatur, mengoperasikan, mencari bantuan, dan menjalankan perintah sistem dalam Bahasa Indonesia tanpa diwajibkan memahami bahasa Inggris.
+
+Cakupan wajib:
+- Antarmuka desktop/mobile, menu, dialog, pengaturan, notifikasi, pesan kesalahan, installer, pemulihan, dokumentasi pengguna dan bantuan bawaan tersedia dalam Bahasa Indonesia sebagai pilihan utama/default.
+- NUSANTARA Shell/terminal memakai perintah, nama bantuan, pesan keluaran dan panduan skrip berbahasa Indonesia. Contoh perintah native: `bantuan`, `daftar`, `masuk-direktori`, `salin`, `pindah`, `hapus`, `buat-folder`, `lihat-isi`, `cari`, `jalankan`, `matikan`, dan `mulai-ulang`.
+- Sediakan profil perintah bergaya CMD dan PowerShell yang menerima padanan/perintah Bahasa Indonesia, bantuan dan pesan kesalahan Indonesia, serta pemetaan parameter yang konsisten. Ini adalah kompatibilitas perilaku perintah yang dipilih, bukan klaim bahwa seluruh CMD/PowerShell Windows sudah kompatibel atau bahwa executable Windows dapat berjalan langsung.
+- Perintah Inggris yang lazim dapat disediakan sebagai alias opsional untuk kompatibilitas, tetapi bukan bahasa utama, bukan prasyarat penggunaan, dan tidak boleh mengganti padanan Indonesia.
+- Sintaks internal kernel, ABI, protokol jaringan, format berkas, toolchain dan API pihak ketiga boleh mengikuti standar teknisnya. Nama internal tersebut tidak boleh memaksa pengguna memakai bahasa Inggris pada antarmuka atau perintah sehari-hari.
+- Arsitektur lokalisasi memakai katalog terjemahan, fallback Bahasa Indonesia, format lokal Indonesia, Unicode, font dan metode masukan yang sesuai. Bahasa lain dapat ditambahkan sebagai pilihan, tetapi instalasi baru memakai Bahasa Indonesia.
+
+Kriteria penerimaan bahasa:
+1. Pengguna dapat menyelesaikan alur instalasi, masuk, pengaturan jaringan, pengelolaan berkas, pemasangan aplikasi, pembaruan dan pemulihan sepenuhnya dalam Bahasa Indonesia.
+2. Sesi terminal default memakai bantuan, pesan dan perintah native Bahasa Indonesia.
+3. Profil kompatibilitas CMD/PowerShell menerima himpunan perintah Indonesia yang didokumentasikan dan lulus tes kesetaraan hasil.
+4. Pengujian otomatis memeriksa tidak ada string Inggris yang belum diterjemahkan pada antarmuka utama; pengecualian istilah teknis, merek, nama API dan konten pengguna dicatat.
+5. Uji kegunaan dilakukan dengan pengguna berbahasa Indonesia dan hasilnya disimpan sebagai bukti rilis.
+
 ## Peta dependensi antarkelompok
 
 1. **Phase 1–20 — Bahasa dan toolchain:** sintaks, compiler, runtime, pustaka dan perkakas.
@@ -132,13 +151,13 @@ Membangun NUSANTARA OS sebagai sistem operasi dengan kernel dan userland NUSANTA
 | 74 | Window manager: jendela, fokus, pemindahan, pengubahan ukuran, workspace. |
 | 75 | Desktop shell: panel, menu aplikasi, notifikasi, task switcher dan sesi pengguna. |
 | 76 | Toolkit GUI asli: tombol, teks, daftar, formulir, tata letak, aksesibilitas dan tema. |
-| 77 | Font, teks dan lokalisasi: Unicode, font fallback, IME, format tanggal/angka Indonesia. |
+| 77 | Font, teks dan lokalisasi: Bahasa Indonesia sebagai locale utama, Unicode, font fallback, IME, format tanggal/angka Indonesia dan katalog terjemahan. |
 | 78 | Audio framework: perangkat audio target, mixer, layanan audio dan uji latensi dasar. |
 | 79 | Pengelola daya: shutdown/reboot, idle, baterai dan suspend/resume sesuai dukungan firmware. |
 | 80 | Gerbang Desktop Alpha: boot ke desktop grafis, login/sesi sederhana, input, audio dasar dan pemulihan. |
 | 81 | Sistem akun, identitas pengguna, grup, izin dan pengelolaan sesi. |
 | 82 | Sistem layanan/init manager, konfigurasi layanan, dependensi dan pencatatan log. |
-| 83 | NUSANTARA Shell dan terminal: perintah Bahasa Indonesia, pipeline, pekerjaan, skrip dan hak akses. |
+| 83 | NUSANTARA Shell dan terminal berbahasa Indonesia sebagai default: perintah native Indonesia, bantuan/pesan Indonesia, skrip, pipeline, pekerjaan dan hak akses; alias Inggris hanya opsional. |
 | 84 | Pengelola berkas: direktori, salin/pindah, pencarian, metadata dan operasi aman. |
 | 85 | Pengaturan sistem: tampilan, input, jaringan, suara, daya, akun dan bahasa. |
 | 86 | Pengelola paket: format paket bertanda tangan, dependensi, repositori dan rollback. |
@@ -181,7 +200,7 @@ Membangun NUSANTARA OS sebagai sistem operasi dengan kernel dan userland NUSANTA
 | 118 | Pembaruan aplikasi atomik dan rollback |
 | 119 | NUSANTARA App Store: katalog, pencarian dan kanal rilis |
 | 120 | Gerbang distribusi aplikasi: tanda tangan, instalasi dan pembaruan |
-| 121 | Compatibility framework dan matriks ABI/API |
+| 121 | Compatibility framework dan matriks ABI/API, termasuk rancangan profil perintah CMD/PowerShell dengan padanan Bahasa Indonesia |
 | 122 | Lapisan kompatibilitas POSIX terbatas untuk aplikasi yang dipilih |
 | 123 | Runtime aplikasi web terisolasi |
 | 124 | Runtime JavaScript dan integrasi API sistem |
