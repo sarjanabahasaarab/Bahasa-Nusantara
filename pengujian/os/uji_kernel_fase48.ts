@@ -568,7 +568,7 @@ async function jalankanSemuaPengujian() {
     samaDengan(vfs.writeForProcess(pidB, fdA, new TextEncoder().encode('bocor')), -1,
       'Proses B tidak boleh menulis melalui descriptor milik A');
 
-    const fdB = vfs.openForProcess(pidB, '/milik-b.txt', 'w');
+    const fdB = vfs.openForProcess(pidB, '/milik-b.txt', 'rw');
     samaDengan(fdB, fdA, 'Nomor descriptor boleh sama pada tabel proses berbeda');
     samaDengan(vfs.writeForProcess(pidB, fdB, new TextEncoder().encode('data-B')), 6,
       'Descriptor B harus mengarah ke berkas milik B');
