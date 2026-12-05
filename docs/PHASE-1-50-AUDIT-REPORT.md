@@ -1,3 +1,7 @@
+> **PEMBERITAHUAN STATUS:** Dokumen ini adalah snapshot audit historis bertanggal 23 November 2026 dan tidak menggambarkan kondisi terbaru `main`. Beberapa temuan seperti modul `src/build/*` hilang sudah tidak berlaku. Gunakan [Rekonsiliasi Status Phase 1–50 (5 Desember 2026)](os/PHASE-1-50-STATUS-RECONCILIATION-2026-12-05.md) untuk status terbaru dan bukti workflow. Jangan menganggap label FAIL/PARTIAL di bawah sebagai hasil pengujian commit terkini.
+
+---
+
 # LAPORAN AUDIT & GATE PHASE 1–50 — NUSANTARA
 
 - **Proyek:** NUSANTARA Programming Language & NusantaraOS (`https://github.com/sarjanabahasaarab/Bahasa-Nusantara`)
