@@ -32,6 +32,33 @@ function getRuntimeNodeModule<T = any>(moduleName: string): T | null {
   return null;
 }
 
+export const safeCrypto = {
+  generateEd25519KeyPair(): { privateKey: string; publicKey: string } {
+    const crypto = getRuntimeNodeModule('crypto');
+    if (!crypto || typeof crypto.generateKeyPairSync !== 'function') {
+      throw new Error('Kriptografi Ed25519 hanya tersedia pada runtime Node.js yang mendukung modul crypto.');
+    }
+    const pair = crypto.generateKeyPairSync('ed25519', {
+      privateKeyEncoding: { type: 'pkcs8', format: 'pem' },
+      publicKeyEncoding: { type: 'spki', format: 'pem' },
+    });
+    return { privateKey: pair.privateKey, publicKey: pair.publicKey };
+  },
+
+  signEd25519(data: Uint8Array, privateKeyPem: string): string {
+    const crypto = getRuntimeNodeModule('crypto');
+    if (!crypto || typeof crypto.sign !== 'function') throw new Error('Fungsi tanda tangan Ed25519 tidak tersedia.');
+    return crypto.sign(null, data, privateKeyPem).toString('base64');
+  },
+
+  verifyEd25519(data: Uint8Array, signatureBase64: string, publicKeyPem: string): boolean {
+    const crypto = getRuntimeNodeModule('crypto');
+    if (!crypto || typeof crypto.verify !== 'function') throw new Error('Fungsi verifikasi Ed25519 tidak tersedia.');
+    const signature = Uint8Array.from(atob(signatureBase64), (character) => character.charCodeAt(0));
+    return crypto.verify(null, data, publicKeyPem, signature);
+  },
+};
+
 export const safeCP = {
   spawnSync(
     command: string,
