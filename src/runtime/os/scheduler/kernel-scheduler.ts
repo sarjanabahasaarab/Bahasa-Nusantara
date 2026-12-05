@@ -55,11 +55,8 @@ export class KernelScheduler {
       this.readyQueue.enqueue(oldThread);
     }
     const nextThread = this.readyQueue.dequeue();
-    if (nextThread) {
-      nextThread.state = ThreadState.RUNNING;
-      this.currentThread = nextThread;
-      this.totalSwitches++;
-    }
+    this.currentThread = nextThread;
+    if (nextThread) this.totalSwitches++;
     return this.currentThread;
   }
 
@@ -94,6 +91,13 @@ export class KernelScheduler {
         this.currentThread = next;
         this.totalSwitches++;
       }
+      return;
+    }
+
+    // Thread yang dihentikan tidak boleh terus menerima kuota CPU.
+    if (this.currentThread.state !== ThreadState.RUNNING) {
+      this.currentThread = null;
+      this.tick();
       return;
     }
 
