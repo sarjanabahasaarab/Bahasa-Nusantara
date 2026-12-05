@@ -46,6 +46,32 @@ export class ReadyQueue {
     return null;
   }
 
+
+  /** Jumlah thread runnable; entri stale yang sudah tidak READY tidak dihitung. */
+  public getRunnableThreadCount(): number {
+    let total = 0;
+    for (const queue of this.queues.values()) {
+      for (const thread of queue) {
+        if (thread.state === ThreadState.READY) total++;
+      }
+    }
+    return total;
+  }
+
+  /** Jumlah proses unik yang memiliki thread runnable di antrean atau sedang berjalan. */
+  public getRunnableProcessCount(currentThread: Thread | null = null): number {
+    const processIds = new Set<number>();
+    if (currentThread?.state === ThreadState.RUNNING) {
+      processIds.add(currentThread.pid);
+    }
+    for (const queue of this.queues.values()) {
+      for (const thread of queue) {
+        if (thread.state === ThreadState.READY) processIds.add(thread.pid);
+      }
+    }
+    return processIds.size;
+  }
+
   public size(): number {
     return this.count;
   }
