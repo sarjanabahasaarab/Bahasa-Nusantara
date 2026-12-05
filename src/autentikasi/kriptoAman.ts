@@ -40,24 +40,27 @@ function dapatkanNodeCrypto(): any {
  * Menghasilkan byte acak kriptografis (CSPRNG).
  */
 export function acakBytes(panjang: number): Uint8Array {
-  const node = dapatkanNodeCrypto();
-  if (node && typeof node.randomBytes === 'function') {
-    return node.randomBytes(panjang);
+  if (!Number.isSafeInteger(panjang) || panjang < 0 || panjang > 0x7fffffff) {
+    throw new RangeError('Panjang byte acak harus berupa bilangan bulat aman antara 0 dan 2^31-1.');
   }
 
-  const gCrypto = typeof globalThis !== 'undefined' ? (globalThis.crypto as any) : null;
+  const node = dapatkanNodeCrypto();
+  if (node && typeof node.randomBytes === 'function') {
+    return new Uint8Array(node.randomBytes(panjang));
+  }
+
+  const gCrypto = typeof globalThis !== 'undefined' ? globalThis.crypto : undefined;
   if (gCrypto && typeof gCrypto.getRandomValues === 'function') {
     const arr = new Uint8Array(panjang);
-    gCrypto.getRandomValues(arr);
+    // Web Crypto membatasi satu pemanggilan getRandomValues hingga 65.536 byte.
+    for (let offset = 0; offset < arr.length; offset += 65_536) {
+      gCrypto.getRandomValues(arr.subarray(offset, Math.min(offset + 65_536, arr.length)));
+    }
     return arr;
   }
 
-  // Fallback darurat jika crypto tidak tersedia
-  const arr = new Uint8Array(panjang);
-  for (let i = 0; i < panjang; i++) {
-    arr[i] = Math.floor(Math.random() * 256);
-  }
-  return arr;
+  // Fail closed: tidak pernah mengganti CSPRNG dengan Math.random().
+  throw new Error('CSPRNG tidak tersedia; operasi kriptografi dibatalkan.');
 }
 
 /**
