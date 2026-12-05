@@ -24,7 +24,7 @@ function bytesToBase64Url(bytes: Uint8Array): string {
   if (typeof btoa === 'function') {
     let binary = '';
     for (const byte of bytes) binary += String.fromCharCode(byte);
-    return btoa(binary).replace(/\\+/g, '-').replace(/\\//g, '_').replace(/=+$/, '');
+    return btoa(binary).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
   }
   throw new Error('Encoder Base64URL tidak tersedia pada platform ini.');
 }
