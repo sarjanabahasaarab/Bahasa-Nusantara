@@ -151,6 +151,10 @@ jobs:
           "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose "$APK_RELEASE"
           echo "APK_DEBUG=$APK_DEBUG" >> "$GITHUB_ENV"
           echo "EPHEMERAL_SIGNING_VERIFIED=true" >> "$GITHUB_ENV"
+      - name: Run cross-platform demo with native Android packages
+        id: android_demo_e2e
+        if: steps.android_build.outcome == 'success'
+        run: npm run test:demo-terpadu
       - name: Boot emulator, install and launch native APK
         id: android_emulator
         shell: bash
@@ -285,6 +289,7 @@ jobs:
             native/android/app/build/outputs/apk/**/*.apk
             native/android/app/build/outputs/bundle/**/*.aab
             artifacts/mobile-evidence/
+            artifacts/demo-terpadu/
             ${{ runner.temp }}/emulator.log
           retention-days: 30
           if-no-files-found: warn
