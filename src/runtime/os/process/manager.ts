@@ -41,7 +41,8 @@ export class ProcessManager {
     // PID 0: Kernel Idle / System Process
     const kernelProc = new Process(0, 'kernel_system', undefined, true, 0);
     kernelProc.state = ProcessState.RUNNING;
-    kernelProc.createThread(0n, 5, false);
+    // Idle kernel thread memakai prioritas terendah agar tidak men-starve proses siap.
+    kernelProc.createThread(0n, 1, false);
     this.processes.set(0, kernelProc);
   }
 
