@@ -47,7 +47,7 @@ export function buatKodeNusantara(proyek: ProyekVisual): string {
     }
   }
   baris.push('selesai', '');
-  return baris.join('\\n');
+  return baris.join('\n');
 }
 
 export function validasiProyekVisual(nilai: unknown): nilai is ProyekVisual {
