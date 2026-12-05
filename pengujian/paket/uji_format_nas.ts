@@ -51,7 +51,9 @@ try {
   pastikan(!periksaPaketNAS(paket, { kunciPublikTepercayaPEM: kunciLain.kunciPublikPEM }).sukses, 'Kunci publik yang tidak tepercaya harus ditolak.');
 
   const tujuan = path.join(sementara, 'terpasang', 'halo');
-  const dipasang = pasangPaketNAS(paket, tujuan);
+  const ditolakTanpaTandaTangan = pasangPaketNAS(paket, path.join(sementara, 'terpasang', 'ditolak'), { wajibDitandatangani: true });
+  pastikan(!ditolakTanpaTandaTangan.sukses, 'Pemasangan harus menolak paket tanpa tanda tangan saat kebijakan mewajibkannya.');
+  const dipasang = pasangPaketNAS(paket, tujuan, { wajibDitandatangani: true, kunciPublikTepercayaPEM: kunci.kunciPublikPEM });
   pastikan(dipasang.sukses, `Instalasi NAS harus berhasil: ${dipasang.pesan}`);
   pastikan(fs.existsSync(path.join(tujuan, 'src', 'utama.nusantara')), 'Instalasi harus mengekstrak titik masuk aplikasi.');
   const duplikat = pasangPaketNAS(paket, tujuan);
@@ -80,7 +82,7 @@ try {
     titikMasuk: 'src/tidak-ada.nusantara',
   });
   pastikan(!tanpaTitikMasuk.sukses, 'Paket harus menolak titik masuk yang tidak ada.');
-  console.log(`[NAS] ${lulus}/19 pemeriksaan lulus.`);
+  console.log(`[NAS] ${lulus}/20 pemeriksaan lulus.`);
 } finally {
   fs.rmSync(sementara, { recursive: true, force: true });
 }
