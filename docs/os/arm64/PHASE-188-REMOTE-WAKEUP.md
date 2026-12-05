@@ -4,7 +4,9 @@
 
 Bounded MPSC queue and RESCHEDULE notification adapter are implemented. The consumer contract is retry-safe: the target CPU peeks at the head, invokes its owner-CPU wakeup callback, and only releases the queue slot when the callback returns nonzero. A rejected/temporarily unavailable task remains queued for a later RESCHEDULE retry.
 
-This still does **not** claim a complete cross-CPU scheduler wakeup or context switch. The callback must validate task ownership and lifecycle and perform the owner-local scheduler transition. QEMU `-smp 2` proof remains required.
+The owner-CPU scheduler adapter is now implemented in `scheduler-local.c`: it validates the active per-CPU scheduler binding, transitions BLOCKED tasks to READY, accepts already READY/RUNNING tasks idempotently, and discards unknown or TERMINATED task IDs. A wrong-CPU or invalid binding returns RETRY without mutating the run queue.
+
+This still does **not** claim a complete cross-CPU scheduler wakeup or context switch. The QEMU `-smp 2` proof remains required.
 
 ## Contract
 
@@ -24,13 +26,14 @@ The MPSC sequence-slot algorithm reserves a slot with relaxed CAS, publishes its
 
 ## Integration boundary
 
-Install `nusantara_arm64_remote_wakeup_handle_ipi` as the IPI message callback with a `nusantara_arm64_remote_wakeup_dispatch_t` context containing the queue, owner-CPU callback, and immutable `owner_logical_id`. The handler validates the active per-CPU identity before it touches the queue. The callback runs on the queue owner and must validate task ownership/lifecycle before changing scheduler state. It must not mutate another CPU's run queue. If the task is temporarily not wakeable, return RETRY. Return DISCARD only after the owner CPU proves the ID is stale or terminal. Task IDs are monotonic and must not be reused within the lifetime of the scheduler/queue; scheduler reinitialization must quiesce producers and reset the queue together.
+Install `nusantara_arm64_remote_wakeup_handle_ipi` as the IPI message callback with a `nusantara_arm64_remote_wakeup_dispatch_t` context containing the queue, owner-CPU callback, and immutable `owner_logical_id`. Set `wake_task` to `nusantara_arm64_scheduler_local_remote_wakeup` and `callback_context` to the target CPU's `nusantara_arm64_scheduler_local_t`. The handler and adapter both validate owner-CPU identity before scheduler mutation. The adapter must be bound to the same scheduler instance that owns the queue's task IDs.
+
+Task IDs are monotonic and must not be reused within the lifetime of the scheduler/queue; scheduler reinitialization must quiesce producers and reset the queue together. Do not route a task ID to a different CPU's scheduler: per-CPU task IDs are scoped to their owning scheduler instance.
 
 ## Validation
 
-Host tests cover queue capacity, FIFO order, zero-ID rejection, empty status, RESCHEDULE-only dispatch, retry-safe notification semantics, non-owner CPU rejection without queue mutation, callback rejection/retry without losing a task ID, stale-head discard allowing a valid request behind it to progress, and a concurrent four-producer/one-consumer stress run (4,000 unique task IDs). QEMU `-smp 2` proof remains required before claiming SMP remote wakeup support.
-
+Host tests cover queue capacity, FIFO order, zero-ID rejection, empty status, RESCHEDULE-only dispatch, retry-safe notification semantics, non-owner CPU rejection without queue mutation, callback rejection/retry without losing a task ID, stale-head discard allowing a valid request behind it to progress, and a concurrent four-producer/one-consumer stress run (4,000 unique task IDs). The per-CPU scheduler contract test additionally verifies BLOCKED-to-READY transition, idempotent READY acceptance, stale/terminal discard, and wrong-CPU retry without mutation. QEMU `-smp 2` proof remains required before claiming SMP remote wakeup support.
 
 ## Phase 192 — Stale request handling
 
-The callback result is now tri-state. A transient refusal retains the queue head; a definitive stale/terminal ID can be discarded by the owner CPU. This avoids permanent FIFO head-of-line blocking without treating transient scheduler states as stale. The callback must use the target scheduler as the authority: unknown IDs may be discarded only while task IDs are guaranteed not to be reused. The scheduler's monotonic task IDs satisfy this within one scheduler lifetime; teardown/reinitialization must quiesce producers and reset the queue as one lifecycle operation.
+The callback result is tri-state. A transient refusal retains the queue head; a definitive stale/terminal ID can be discarded by the owner CPU. This avoids permanent FIFO head-of-line blocking without treating transient scheduler states as stale. The callback must use the target scheduler as the authority: unknown IDs may be discarded only while task IDs are guaranteed not to be reused. The scheduler's monotonic task IDs satisfy this within one scheduler lifetime; teardown/reinitialization must quiesce producers and reset the queue as one lifecycle operation.
