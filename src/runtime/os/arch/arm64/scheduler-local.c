@@ -130,6 +130,38 @@ LOCAL_TASK_OPERATION(nusantara_arm64_scheduler_local_unblock,
                      nusantara_os_scheduler_unblock)
 LOCAL_TASK_OPERATION(nusantara_arm64_scheduler_local_terminate,
                      nusantara_os_scheduler_terminate)
+
+nusantara_arm64_remote_wakeup_result_t
+nusantara_arm64_scheduler_local_remote_wakeup(
+    void *context, uint64_t task_id)
+{
+    nusantara_arm64_scheduler_local_t *local =
+        (nusantara_arm64_scheduler_local_t *)context;
+    const nusantara_os_task_t *task;
+
+    if (task_id == 0u)
+        return NUSANTARA_ARM64_REMOTE_WAKEUP_DISCARD;
+    if (check_current(local) != NUSANTARA_ARM64_SCHEDULER_LOCAL_OK)
+        return NUSANTARA_ARM64_REMOTE_WAKEUP_RETRY;
+
+    task = nusantara_os_scheduler_find(local->scheduler, task_id);
+    if (task == 0 || task->state == NUSANTARA_OS_TASK_TERMINATED)
+        return NUSANTARA_ARM64_REMOTE_WAKEUP_DISCARD;
+
+    if (task->state == NUSANTARA_OS_TASK_READY ||
+        task->state == NUSANTARA_OS_TASK_RUNNING)
+        return NUSANTARA_ARM64_REMOTE_WAKEUP_ACCEPT;
+
+    if (task->state == NUSANTARA_OS_TASK_BLOCKED) {
+        return nusantara_arm64_scheduler_local_unblock(local, task_id) ==
+            NUSANTARA_ARM64_SCHEDULER_LOCAL_OK ?
+            NUSANTARA_ARM64_REMOTE_WAKEUP_ACCEPT :
+            NUSANTARA_ARM64_REMOTE_WAKEUP_RETRY;
+    }
+
+    return NUSANTARA_ARM64_REMOTE_WAKEUP_RETRY;
+}
+
 nusantara_arm64_scheduler_local_status_t
 nusantara_arm64_scheduler_local_acknowledge_switch(
     nusantara_arm64_scheduler_local_t *local, uint64_t task_id)

@@ -10,7 +10,7 @@ import { Process } from './process';
 import { Thread } from './thread';
 import { ProcessID, ProcessState, ThreadID, ThreadState } from './types';
 import { AddressSpace } from '../memory/address-space';
-import { ProcessCapabilityRegistry, type ProcessCapability } from '../security/process-capabilities';
+
 import type { SyscallContext } from '../syscall/types';
 
 export class ProcessManager {

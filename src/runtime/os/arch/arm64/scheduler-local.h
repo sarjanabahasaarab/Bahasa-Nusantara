@@ -3,6 +3,7 @@
 #define NUSANTARA_ARM64_SCHEDULER_LOCAL_H
 
 #include "percpu.h"
+#include "remote-wakeup.h"
 #include "../../scheduler/scheduler.h"
 
 #define NUSANTARA_ARM64_SCHEDULER_LOCAL_MAGIC UINT64_C(0x4e555341534c4f43)
@@ -61,6 +62,16 @@ nusantara_arm64_scheduler_local_unblock(
 nusantara_arm64_scheduler_local_status_t
 nusantara_arm64_scheduler_local_terminate(
     nusantara_arm64_scheduler_local_t *local, uint64_t task_id);
+
+/*
+ * Owner-CPU callback for remote-wakeup dispatch. READY/RUNNING requests are
+ * idempotently accepted; BLOCKED tasks are made READY; stale/terminal IDs are
+ * discarded. A non-owner or unbound invocation is retryable and never mutates
+ * a scheduler from the wrong CPU.
+ */
+nusantara_arm64_remote_wakeup_result_t
+nusantara_arm64_scheduler_local_remote_wakeup(
+    void *context, uint64_t task_id);
 
 /* Invoke only from the replacement task context after the architectural switch. */
 nusantara_arm64_scheduler_local_status_t

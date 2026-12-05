@@ -15,12 +15,15 @@ typedef enum nusantara_arm64_remote_wakeup_status {
     NUSANTARA_ARM64_REMOTE_WAKEUP_NOT_INITIALIZED,
     NUSANTARA_ARM64_REMOTE_WAKEUP_FULL,
     NUSANTARA_ARM64_REMOTE_WAKEUP_EMPTY,
-    NUSANTARA_ARM64_REMOTE_WAKEUP_NOTIFY_FAILED
+    NUSANTARA_ARM64_REMOTE_WAKEUP_NOTIFY_FAILED,
+    NUSANTARA_ARM64_REMOTE_WAKEUP_INVALID_STATE,
+    NUSANTARA_ARM64_REMOTE_WAKEUP_WRONG_CPU
 } nusantara_arm64_remote_wakeup_status_t;
 
 /*
  * Bounded MPSC queue: any CPUs may enqueue; only the owning target CPU drains.
- * Queue storage must be cache-coherent and remain alive while producers exist.
+ * Queue storage must be zero-initialized before its one-shot init call, cache-
+ * coherent, and remain alive while producers exist. Reinitialization is rejected.
  */
 typedef struct nusantara_arm64_remote_wakeup_slot {
     uint64_t sequence;
@@ -54,6 +57,18 @@ typedef struct nusantara_arm64_remote_wakeup_dispatch {
     nusantara_arm64_remote_wakeup_fn wake_task;
     uint32_t owner_logical_id;
 } nusantara_arm64_remote_wakeup_dispatch_t;
+
+/*
+ * Bind the two-stage SGI dispatch chain:
+ * IRQ runtime -> nusantara_arm64_ipi_handle_sgi() -> remote wakeup handler.
+ * Must be called on the queue/mailbox owner CPU before enabling the SGI.
+ */
+nusantara_arm64_remote_wakeup_status_t
+nusantara_arm64_remote_wakeup_bind_ipi_dispatch(
+    nusantara_arm64_ipi_dispatch_t *ipi_dispatch,
+    nusantara_arm64_ipi_mailbox_t *mailbox,
+    uint32_t sgi_intid,
+    nusantara_arm64_remote_wakeup_dispatch_t *wake_dispatch);
 
 nusantara_arm64_remote_wakeup_status_t
 nusantara_arm64_remote_wakeup_init(nusantara_arm64_remote_wakeup_queue_t *queue);
