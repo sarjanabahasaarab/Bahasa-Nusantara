@@ -18,7 +18,7 @@ assert.match(androidStyles, /parent="Theme\.SplashScreen"/);
 assert.match(androidStyles, /windowSplashScreenBackground/);
 assert.match(androidStyles, /@drawable\/nusantara_os_icon_foreground/);
 assert.match(androidStyles, /postSplashScreenTheme/);
-assert.match(androidSplash, /@color\/nusantara_icon_background/);
+assert.doesNotMatch(androidSplash, /<bitmap|@drawable\\/nusantara_os_icon_foreground/);
 assert.match(androidSplash, /@drawable\/nusantara_os_icon_foreground/);
 assert.ok(existsSync('native/android/app/src/main/res/drawable-nodpi/nusantara_os_icon_foreground.jpg'));
 assert.match(mainActivity, /SplashScreen\.installSplashScreen\(this\);[\s\S]*super\.onCreate\(state\)/);
