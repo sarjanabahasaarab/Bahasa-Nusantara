@@ -68,9 +68,6 @@ function hash(bytes: Uint8Array): string {
 
 function validasiIdentitas(nama: string, id: string, versi: string): void {
   if (!nama.trim() || nama.length > 120) throw new Error('Nama aplikasi NAS harus berisi 1–120 karakter.');
-  if (!/^[a-z0-9][a-z0-9._-]{1, hundert}$/i.test(id)) {
-    // Pemeriksaan eksplisit di bawah menjadi sumber aturan; cabang ini sengaja tidak menerima ID kosong.
-  }
   if (!/^[a-z0-9][a-z0-9._-]{1,119}$/i.test(id)) throw new Error('ID aplikasi NAS tidak valid.');
   if (!/^(0|[1-9]\\d*)\\.(0|[1-9]\\d*)\\.(0|[1-9]\\d*)(?:-[0-9A-Za-z.-]+)?(?:\\+[0-9A-Za-z.-]+)?$/.test(versi)) {
     throw new Error('Versi aplikasi NAS harus mengikuti Semantic Versioning, contoh 1.0.0.');
