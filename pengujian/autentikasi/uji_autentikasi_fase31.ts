@@ -25,6 +25,7 @@ import {
   dapatkanSemuaModulStandar,
   buatEksporAutentikasi,
 } from '../../src/stdlib';
+import { acakBytes } from '../../src/autentikasi/kriptoAman';
 import { Interpreter } from '../../src/interpreter/interpreter';
 import { PenulisOutputBuffer } from '../../src/interpreter/outputWriter';
 import { JenisNilaiRuntime, NilaiFungsiBawaan } from '../../src/interpreter/nilai';
@@ -89,7 +90,20 @@ async function jalankanSemuaPengujian() {
   });
 
   // ----------------------------------------------------------------------------
-  // 2. PASSWORD SECURITY (SCRYPT KDF & TIMING-SAFE VERIFICATION)
+    await uji('CSPRNG autentikasi tidak memakai Math.random dan menolak panjang tidak valid', () => {
+    const randomAsli = Math.random;
+    try {
+      Math.random = () => { throw new Error('Math.random dilarang untuk material kriptografi'); };
+      pastikan(acakBytes(32).length === 32, 'CSPRNG harus menghasilkan panjang byte yang diminta');
+    } finally {
+      Math.random = randomAsli;
+    }
+    let panjangDitolak = false;
+    try { acakBytes(-1); } catch { panjangDitolak = true; }
+    pastikan(panjangDitolak, 'Panjang byte negatif harus ditolak');
+  });
+
+// 2. PASSWORD SECURITY (SCRYPT KDF & TIMING-SAFE VERIFICATION)
   // ----------------------------------------------------------------------------
   console.log('\n2. Pengujian Keamanan Password (Scrypt KDF & Kebijakan):');
 
