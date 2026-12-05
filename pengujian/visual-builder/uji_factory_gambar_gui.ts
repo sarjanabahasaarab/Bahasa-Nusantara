@@ -4,7 +4,7 @@
  * Regresi pemetaan opsi gambar pada modul standar GUI.
  */
 import { GambarWidget } from '../../src/gui';
-import { buatPeta, buatTeks } from '../../src/interpreter/nilai';
+import { buatBilangan, buatPeta, buatTeks } from '../../src/interpreter/nilai';
 import { buatEksporGUI } from '../../src/stdlib/gui';
 
 const ekspor = buatEksporGUI();
@@ -14,8 +14,8 @@ if (!pembuat || typeof pembuat.eksekusi !== 'function') {
 }
 const opsi = buatPeta(new Map([
   ['teksAlt', buatTeks('Logo NUSANTARA')],
-  ['lebar', buatTeks('240')],
-  ['tinggi', buatTeks('120')],
+  ['lebar', buatBilangan(240)],
+  ['tinggi', buatBilangan(120)],
 ]));
 const hasil = pembuat.eksekusi([buatTeks('aset/logo.svg'), opsi]);
 const widget = (hasil as any).__widget as GambarWidget;
