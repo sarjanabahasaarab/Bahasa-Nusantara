@@ -651,9 +651,18 @@ export class NusantaraCLI {
       Menampilkan pilihan kerangka aplikasi.
   nusantara aplikasi info <id>
       Menampilkan rincian kerangka aplikasi.
+  nusantara aplikasi periksa [direktori]
+      Memeriksa manifest, entry point, dan sintaks proyek.
+  nusantara aplikasi uji [direktori]
+      Menjalankan berkas pengujian proyek.
+  nusantara aplikasi jalankan [direktori|berkas.nusantara]
+      Menjalankan entry point aplikasi atau berkas yang ditentukan.
 
 Contoh:
   nusantara aplikasi baru halo-indonesia
+  nusantara aplikasi periksa ./halo-indonesia
+  nusantara aplikasi uji ./halo-indonesia
+  nusantara aplikasi jalankan ./halo-indonesia
   nusantara aplikasi baru portal --template web
   nusantara aplikasi baru toko --template database`);
             return 0;
@@ -669,6 +678,31 @@ Contoh:
 
           if (sub === 'info') {
             return this.eksekusiTemplates('info', argumenTambahan[1], opsiGenerator);
+          }
+
+          // Perintah siklus kerja aplikasi memakai pemeriksa, pelari uji,
+          // dan interpreter yang sama dengan perintah CLI tingkat utama.
+          const targetProyek = argumenTambahan[1] || '.';
+
+          if (sub === 'periksa' || sub === 'cek' || sub === 'check') {
+            return this.eksekusiCek(targetProyek, opsiGenerator);
+          }
+
+          if (sub === 'uji' || sub === 'test') {
+            return this.eksekusiUji(targetProyek, {
+              filter: opsiCari,
+              verbose: opsiVerbose,
+              json: opsiJSON,
+              timeoutMs: opsiTimeout,
+              warna: opsiWarna,
+            });
+          }
+
+          if (sub === 'jalankan' || sub === 'run') {
+            const targetBerkas = targetProyek.endsWith('.nusantara')
+              ? targetProyek
+              : safePath.join(targetProyek, 'src', 'utama.nusantara');
+            return this.jalankanBerkasProgram(targetBerkas, argumenTambahan.slice(2), opsiGenerator);
           }
 
           this.error(`Subperintah aplikasi '${sub}' tidak dikenal. Ketik 'nusantara aplikasi bantuan'.`);
