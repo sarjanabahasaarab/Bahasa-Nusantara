@@ -181,18 +181,35 @@ export function pasangPaketNAS(berkasNAS: string, direktoriTujuan: string): Hasi
   if (!valid.sukses || !valid.manifest) return valid;
   const tujuan = safePath.resolve(direktoriTujuan);
   if (safeFS.existsSync(tujuan)) return { sukses: false, pesan: `Lokasi pemasangan sudah ada: ${tujuan}` };
-  const sementara = safeFS.mkdtempSync(safePath.join(safeOS.tmpdir(), 'nusantara-nas-install-'));
+  safeFS.mkdirSync(safePath.dirname(tujuan), { recursive: true });
+  const sementara = safeFS.mkdtempSync(safePath.join(safePath.dirname(tujuan), '.nusantara-nas-install-'));
   try {
     const staging = safePath.join(sementara, 'aplikasi');
     ArchiveBuilder.extractZip(safeFS.readFileBufferSync(safePath.resolve(berkasNAS)), staging, { maxEntries: 5001, maxTotalBytes: BATAS_TOTAL_DEFAULT + 1024 * 1024 });
     const verified = periksaPaketNAS(berkasNAS);
     if (!verified.sukses) throw new Error(verified.pesan);
-    safeFS.mkdirSync(safePath.dirname(tujuan), { recursive: true });
     safeFS.renameSync(staging, tujuan);
     return { sukses: true, jalur: tujuan, manifest: valid.manifest, jumlahBerkas: valid.jumlahBerkas, pesan: `Aplikasi ${valid.manifest.nama} berhasil dipasang di ${tujuan}. Jalankan hanya setelah meninjau izin dan sumber aplikasi.` };
   } catch (error: any) {
     return { sukses: false, pesan: error?.message || String(error) };
   } finally {
     safeFS.rmSync(sementara, { recursive: true, force: true });
+  }
+}
+
+/** Menghapus hanya direktori yang memiliki manifest aplikasi NAS yang valid. */
+export function hapusPaketNAS(direktori: string, idDiharapkan?: string): HasilNAS {
+  const root = safePath.resolve(direktori);
+  const manifestPath = safePath.join(root, 'manifest.nas.json');
+  try {
+    if (!safeFS.existsSync(manifestPath)) throw new Error('Manifest NAS tidak ditemukan; direktori tidak akan dihapus.');
+    const manifest = JSON.parse(safeFS.readFileSync(manifestPath)) as ManifestNAS;
+    if (manifest.format !== 'NUSANTARA-APP' || manifest.versiFormat !== 1) throw new Error('Direktori bukan instalasi NAS yang dikenali.');
+    validasiIdentitas(manifest.nama, manifest.id, manifest.versi);
+    if (idDiharapkan && manifest.id !== idDiharapkan) throw new Error('ID aplikasi tidak cocok; penghapusan dibatalkan.');
+    safeFS.rmSync(root, { recursive: true, force: false });
+    return { sukses: true, manifest, jalur: root, pesan: `Aplikasi NAS ${manifest.nama} berhasil dihapus dari ${root}.` };
+  } catch (error: any) {
+    return { sukses: false, pesan: error?.message || String(error) };
   }
 }
