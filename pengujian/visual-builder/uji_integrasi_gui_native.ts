@@ -5,6 +5,7 @@
  */
 import { GambarWidget, InputTeksWidget, LabelWidget, TombolWidget, WadahWidget } from '../../src/gui';
 import { buatAplikasiDariProyekVisual } from '../../src/visual-builder/native-gui';
+import { buatHostPratinjauVisual } from '../../src/visual-builder/webview-host';
 import type { ProyekVisual } from '../../src/visual-builder/model';
 
 function pastikan(kondisi: boolean, pesan: string): void {
@@ -63,7 +64,29 @@ async function utama(): Promise<void> {
   pastikan(tombolMandiri.id === 'visual_0_mandiri', 'ID tombol tetap stabil tanpa callback');
   pastikan(tombolMandiri.gaya.lebar === '100%', 'Gaya tombol tetap diterapkan tanpa callback');
   tanpaAksi.aplikasi.hancurkan();
-  console.log('\nTotal pengujian integrasi GUI visual: 13 — seluruhnya lulus.');
+
+  const host = buatHostPratinjauVisual({
+    versi: 1,
+    nama: 'Pratinjau Native',
+    komponen: [
+      { id: 'host-judul', jenis: 'teks', judul: 'Judul', isi: 'Tampilan dari pohon GUI', lebar: 'penuh' },
+      { id: 'host-tombol', jenis: 'tombol', judul: 'Aksi', isi: 'Jalankan aksi', lebar: 'otomatis' },
+    ],
+  }, 0);
+  try {
+    const urlHost = await host.mulai();
+    const responsHost = await fetch(urlHost);
+    const htmlHost = await responsHost.text();
+    pastikan(responsHost.ok, 'Host WebView membuka halaman jendela melalui loopback HTTP');
+    pastikan(htmlHost.includes('Tampilan dari pohon GUI'), 'Host WebView merender teks dari pohon widget native');
+    pastikan(htmlHost.includes('Jalankan aksi'), 'Host WebView merender tombol dari pohon widget native');
+    await host.perbarui();
+    pastikan(host.adaptor.getPortAktif() > 0, 'Host WebView memilih port loopback yang tersedia');
+  } finally {
+    await host.hentikan();
+  }
+
+  console.log('\nTotal pengujian integrasi GUI visual: 17 — seluruhnya lulus.');
 }
 
 utama().catch((galat) => {

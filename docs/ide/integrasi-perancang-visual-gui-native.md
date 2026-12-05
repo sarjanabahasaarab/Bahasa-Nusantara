@@ -24,7 +24,7 @@ Modul `src/visual-builder/native-gui.ts` menyediakan `buatAplikasiDariProyekVisu
 - peta ID komponen visual ke objek widget;
 - callback aksi tombol opsional yang menerima ID komponen dan data peristiwa GUI.
 
-Pohon widget dapat diserialisasi melalui framework GUI dan diserahkan kepada adaptor platform yang sesuai.
+Pohon widget dapat diserialisasi melalui framework GUI dan diserahkan kepada adaptor platform yang sesuai. Modul `src/visual-builder/webview-host.ts` menyediakan `buatHostPratinjauVisual`, yang membuka pohon tersebut melalui `AdaptorDesktopWebviewServer` pada alamat loopback. Pemanggil memperoleh URL halaman jendela, dapat meminta pembaruan tampilan, lalu menutup host melalui `hentikan()`. Ini adalah host pratinjau berbasis renderer GUI, bukan paket aplikasi native mandiri.
 
 ## Perbaikan modul standar
 
@@ -33,7 +33,7 @@ Factory `ui.buatGambar` sekarang meneruskan teks alternatif, dimensi, gaya, dan 
 ## Pengujian
 
 - `npm run test:visual-builder`: validasi model dan sumber NUSANTARA.
-- `npm run test:visual-builder-native`: pemetaan model ke widget GUI dan uji callback klik.
+- `npm run test:visual-builder-native`: pemetaan model ke widget GUI, uji callback klik, dan HTTP render melalui host WebView loopback.
 - `npm run test:visual-builder-image`: regresi factory gambar modul standar GUI.
 
 Semua pengujian tersebut juga dimasukkan ke rangkaian `npm test`.
