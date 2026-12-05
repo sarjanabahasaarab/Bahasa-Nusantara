@@ -1,0 +1,73 @@
+/**
+ * @license
+ * SPDX-License-Identifier: Apache-2.0
+ */
+import * as fs from 'node:fs';
+import * as os from 'node:os';
+import * as path from 'node:path';
+import { buatPaketNAS, periksaPaketNAS, pasangPaketNAS, hapusPaketNAS } from '../../src/paket/nas';
+
+let lulus = 0;
+function pastikan(kondisi: unknown, pesan: string): asserts kondisi {
+  if (!kondisi) throw new Error(pesan);
+  lulus++;
+}
+const sementara = fs.mkdtempSync(path.join(os.tmpdir(), 'uji-format-nas-'));
+try {
+  const proyek = path.join(sementara, 'contoh-aplikasi');
+  fs.mkdirSync(path.join(proyek, 'src'), { recursive: true });
+  fs.writeFileSync(path.join(proyek, 'src', 'utama.nusantara'), 'program Halo\nmulai\n tampilkan("Halo NAS")\nselesai\n');
+  fs.writeFileSync(path.join(proyek, 'BACA-SAYA.txt'), 'Aplikasi contoh untuk paket NAS.');
+  const paket = path.join(sementara, 'Halo.nas');
+
+  const dibuat = buatPaketNAS({
+    direktoriSumber: proyek,
+    berkasKeluaran: paket,
+    nama: 'Halo Nusantara',
+    id: 'id.nusantara.halo',
+    versi: '1.2.3',
+    target: 'sumber-nusantara',
+    titikMasuk: 'src/utama.nusantara',
+    izin: ['berkas-baca'],
+  });
+  pastikan(dibuat.sukses, `Paket NAS harus berhasil dibuat: ${dibuat.pesan}`);
+  pastikan(fs.existsSync(paket), 'Berkas .nas harus dibuat pada lokasi keluaran.');
+  pastikan(dibuat.jumlahBerkas === 2, 'Paket harus memuat kedua berkas proyek.');
+
+  const diperiksa = periksaPaketNAS(paket);
+  pastikan(diperiksa.sukses, `Paket NAS harus lolos pemeriksaan: ${diperiksa.pesan}`);
+  pastikan(diperiksa.manifest?.id === 'id.nusantara.halo', 'Manifest harus mempertahankan ID aplikasi.');
+  pastikan(diperiksa.manifest?.versi === '1.2.3', 'Manifest harus mempertahankan versi aplikasi.');
+  pastikan(diperiksa.manifest?.izin[0] === 'berkas-baca', 'Manifest harus mempertahankan daftar izin.');
+
+  const tujuan = path.join(sementara, 'terpasang', 'halo');
+  const dipasang = pasangPaketNAS(paket, tujuan);
+  pastikan(dipasang.sukses, `Instalasi NAS harus berhasil: ${dipasang.pesan}`);
+  pastikan(fs.existsSync(path.join(tujuan, 'src', 'utama.nusantara')), 'Instalasi harus mengekstrak titik masuk aplikasi.');
+  const duplikat = pasangPaketNAS(paket, tujuan);
+  pastikan(!duplikat.sukses, 'Instalasi tidak boleh menimpa direktori tujuan yang sudah ada.');
+
+  const idSalah = hapusPaketNAS(tujuan, 'id.nusantara.salah');
+  pastikan(!idSalah.sukses, 'Penghapusan harus menolak ID aplikasi yang tidak cocok.');
+  const dihapus = hapusPaketNAS(tujuan, 'id.nusantara.halo');
+  pastikan(dihapus.sukses, `Penghapusan NAS harus berhasil: ${dihapus.pesan}`);
+  pastikan(!fs.existsSync(tujuan), 'Direktori instalasi harus dihapus setelah penghapusan berhasil.');
+
+  const rusak = path.join(sementara, 'rusak.nas');
+  const bytes = fs.readFileSync(paket);
+  bytes[bytes.length - 8] ^= 0xff;
+  fs.writeFileSync(rusak, bytes);
+  pastikan(!periksaPaketNAS(rusak).sukses, 'Paket yang korup atau dimodifikasi harus ditolak.');
+
+  const tanpaTitikMasuk = buatPaketNAS({
+    direktoriSumber: proyek,
+    berkasKeluaran: path.join(sementara, 'invalid.nas'),
+    nama: 'Invalid',
+    id: 'id.nusantara.invalid',
+    titikMasuk: 'src/tidak-ada.nusantara',
+  });
+  pastikan(!tanpaTitikMasuk.sukses, 'Paket harus menolak titik masuk yang tidak ada.');
+  console.log(`[NAS] ${lulus}/14 pemeriksaan lulus.`);
+} finally {
+  fs.rmSync(sementara, { recursive: true, force: true });
+}
