@@ -335,6 +335,35 @@ jobs:
           set -euo pipefail
           brew install xcodegen
           xcodegen generate --spec native/ios/project.yml --project native/ios
+
+          # Build the iOS AppIcon from the same checked-in NUSANTARA artwork
+          # used by the Android launcher. Keep the source image canonical and
+          # generate the required 1024x1024 PNG deterministically on macOS.
+          ICON_SOURCE="native/android/app/src/main/res/drawable-nodpi/nusantara_os_icon_foreground.jpg"
+          ICON_SET="native/ios/NusantaraMobile/Assets.xcassets/AppIcon.appiconset"
+          test -s "$ICON_SOURCE"
+          mkdir -p "$ICON_SET"
+          sips -s format png -z 1024 1024 "$ICON_SOURCE" --out "$ICON_SET/AppIcon.png" >/dev/null
+          test -s "$ICON_SET/AppIcon.png"
+          cat > "$ICON_SET/Contents.json" <<'JSON'
+          {
+            "images": [
+              {
+                "filename": "AppIcon.png",
+                "idiom": "universal",
+                "platform": "ios",
+                "size": "1024x1024"
+              }
+            ],
+            "info": {
+              "author": "xcode",
+              "version": 1
+            }
+          }
+          JSON
+          python3 -m json.tool "$ICON_SET/Contents.json" >/dev/null
+          sips -g pixelWidth -g pixelHeight "$ICON_SET/AppIcon.png"
+
           SIM_UDID=$(xcrun simctl list devices available -j | python3 -c 'import json,sys; d=json.load(sys.stdin); print(next(x["udid"] for group in d["devices"].values() for x in group if x.get("isAvailable") and x["name"].startswith("iPhone")))')
           echo "Selected iOS Simulator: $SIM_UDID"
           # Simulator services can finish booting while CoreSimulator/Xcode still
