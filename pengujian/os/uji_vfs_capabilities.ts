@@ -54,6 +54,6 @@ assert.equal(secure.write(writeFd, new TextEncoder().encode('baru')), 4);
 assert.equal(secure.read(writeFd, 4), null);
 
 assert.equal(scheduler.schedule()?.pid, 0);
-assert.equal(secure.cleanupProcess(app.pid), 1);
-assert.equal(vfs.getOpenHandlesCount(app.pid), 0);
+assert.equal(manager.process_terminate(app.pid), true);
+assert.equal(vfs.getOpenHandlesCount(app.pid), 0, 'descriptor ditutup otomatis saat proses diterminasi');
 console.log('[LULUS] Uji VFS capability-aware dan fail-closed selesai.');
