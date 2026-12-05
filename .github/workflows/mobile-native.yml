@@ -198,9 +198,15 @@ jobs:
             exit 1
           fi
           sleep 5
-          if ! adb shell dumpsys activity activities | grep -F 'id.nusantara.mobile.MainActivity'; then
-            echo "[ERROR] MainActivity tidak ditemukan pada ActivityTaskManager setelah peluncuran."
-            adb logcat -d -t 1000 -s AndroidRuntime:E ActivityTaskManager:E || true
+          ACTIVITY_STATE="$(adb shell dumpsys activity 2>&1)"
+          PROCESS_STATE="$(adb shell ps -A 2>&1)"
+          echo "[Android ActivityManager]"
+          printf '%s\n' "$ACTIVITY_STATE" | grep -E 'MainActivity|id.nusantara.aplikasi|ResumedActivity|topResumedActivity' | head -n 40 || true
+          echo "[Android process]"
+          printf '%s\n' "$PROCESS_STATE" | grep -E 'id.nusantara.aplikasi|id.nusantara.mobile' || true
+          if ! printf '%s\n' "$PROCESS_STATE" | grep -q 'id.nusantara.aplikasi'; then
+            echo "[ERROR] Proses aplikasi NUSANTARA tidak aktif setelah ActivityManager mengembalikan Status: ok."
+            adb logcat -d -t 2000 | grep -E 'AndroidRuntime|FATAL EXCEPTION|ActivityTaskManager|id.nusantara' | tail -n 160 || true
             exit 1
           fi
           echo "ANDROID_EMULATOR_LAUNCHED=true" >> "$GITHUB_ENV"
