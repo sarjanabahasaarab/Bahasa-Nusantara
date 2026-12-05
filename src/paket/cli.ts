@@ -665,8 +665,8 @@ export class NusantaraCLI {
       Mengemas proyek menjadi paket aplikasi .NAS.
   nusantara aplikasi periksa-paket <berkas.nas>
       Memeriksa struktur dan integritas SHA-256 paket .NAS.
-  nusantara aplikasi pasang <berkas.nas> --ke <direktori>
-      Memasang paket .NAS ke direktori tujuan yang dipilih.
+  nusantara aplikasi pasang <berkas.nas> --ke <direktori> [--wajib-tanda-tangan]
+      Memasang paket .NAS; dapat mewajibkan tanda tangan dan kunci penerbit tepercaya.
   nusantara aplikasi hapus <direktori> [--id <id>]
       Menghapus aplikasi NAS yang telah dipasang.
   nusantara aplikasi buat-kunci-penerbit --ke <direktori>
@@ -761,7 +761,11 @@ Contoh:
               this.error("Gunakan: nusantara aplikasi pasang <berkas.nas> --ke <direktori>");
               return 2;
             }
-            const hasil = pasangPaketNAS(berkas, argumenTambahan[idx + 1]);
+            const wajibDitandatangani = argumenTambahan.includes('--wajib-tanda-tangan');
+            const kunciIdx = argumenTambahan.indexOf('--kunci-publik-tepercaya');
+            const kunciPublikTepercayaPEM = kunciIdx >= 0 && argumenTambahan[kunciIdx + 1]
+              ? safeFS.readFileSync(argumenTambahan[kunciIdx + 1]) : undefined;
+            const hasil = pasangPaketNAS(berkas, argumenTambahan[idx + 1], { wajibDitandatangani, kunciPublikTepercayaPEM });
             this.log(opsiJSON ? JSON.stringify(hasil, null, 2) : hasil.pesan);
             return hasil.sukses ? 0 : 1;
           }
