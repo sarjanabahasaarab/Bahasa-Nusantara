@@ -30,8 +30,8 @@ Konfigurasi distribusi Nusantara Mobile dikelola secara deklaratif melalui berka
     "output": "dist/mobile/ios"
   },
   "assets": {
-    "icon": "aset/ikon/app-icon.png",
-    "splash": "aset/splash/splash.png"
+    "icon": "assets/branding/nusantara-os-icon.jpg",
+    "splash": "assets/branding/nusantara-os-logo.svg"
   }
 }
 ```
