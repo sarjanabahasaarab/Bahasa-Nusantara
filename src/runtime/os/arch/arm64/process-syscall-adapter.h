@@ -9,6 +9,7 @@
  * io_context belongs to the caller's user-memory and console callbacks.
  * idle_frame, when supplied, must be a prepared EL1h frame in the kernel
  * address space. It is selected only after the final process exits.
+ * Zero-initialize adapter storage before use; initialization is one-shot.
  */
 typedef struct nusantara_arm64_process_syscall_adapter {
     nusantara_arm64_process_scheduler_t *process_scheduler;

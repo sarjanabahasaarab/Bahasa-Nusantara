@@ -94,8 +94,12 @@ int nusantara_arm64_process_syscall_adapter_init(
     nusantara_arm64_user_syscall_ops_t *ops,
     nusantara_arm64_exception_frame_t *idle_frame)
 {
-    if (adapter == 0 || scheduler == 0 || !scheduler->initialized ||
-        ops == 0 || ops->validate_user_range == 0 || ops->write == 0)
+    if (adapter == 0 || adapter->initialized != 0u ||
+        scheduler == 0 || !scheduler->initialized ||
+        ops == 0 || ops->validate_user_range == 0 || ops->write == 0 ||
+        /* Do not wrap an already adapted callback table a second time. */
+        ops->validate_user_range == adapter_validate ||
+        ops->write == adapter_write)
         return 0;
     if (idle_frame != 0 &&
         ((((uintptr_t)idle_frame & 15u) != 0u) ||
