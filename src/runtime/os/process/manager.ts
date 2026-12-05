@@ -10,8 +10,7 @@ import { Process } from './process';
 import { Thread } from './thread';
 import { ProcessID, ProcessState, ThreadID, ThreadState } from './types';
 import { AddressSpace } from '../memory/address-space';
-import { ProcessCapabilityRegistry } from '../security/process-capabilities';
-import type { ProcessCapability } from '../security/process-capabilities';
+
 import type { SyscallContext } from '../syscall/types';
 
 export class ProcessManager {
@@ -43,7 +42,8 @@ export class ProcessManager {
     // PID 0: Kernel Idle / System Process
     const kernelProc = new Process(0, 'kernel_system', undefined, true, 0);
     kernelProc.state = ProcessState.RUNNING;
-    kernelProc.createThread(0n, 5, false);
+    // Idle kernel thread memakai prioritas terendah agar tidak men-starve proses siap.
+    kernelProc.createThread(0n, 1, false);
     this.processes.set(0, kernelProc);
   }
 

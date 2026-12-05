@@ -30,10 +30,10 @@ assert.equal(manager.process_start(pid), true);
 const kernelThread = manager.process_lookup(0)!.getAllThreads()[0];
 const appThread = proses.getAllThreads()[0];
 scheduler.addThread(kernelThread);
-scheduler.addThread(appThread);
 
-// Kernel menjadi konteks aktif dan memberi kapabilitas kepada aplikasi.
+// Jalankan konteks kernel terlebih dahulu sebelum aplikasi masuk ready queue.
 assert.equal(scheduler.schedule()?.pid, 0);
+scheduler.addThread(appThread);
 assert.equal(manager.get_current_process_id(), 0);
 assert.equal(manager.grant_capability(pid, 'filesystem.read', '/dokumen'), true);
 assert.equal(manager.grant_capability(pid, 'filesystem.read', '/dokumen'), false, 'grant duplikat ditolak');
@@ -54,10 +54,16 @@ assert.equal(izinkan('salin-tujuan', '/dokumen/salinan.txt'), false);
 assert.equal(manager.grant_capability(pid, 'filesystem.delete', '/dokumen'), false, 'aplikasi tidak boleh memberi kapabilitas');
 assert.equal(manager.revoke_capability(pid, 'filesystem.read', '/dokumen'), false, 'aplikasi tidak boleh mencabut kapabilitas');
 
-// Kernel context kembali aktif untuk mencabut hak.
+// Proses aplikasi memblokir saat masuk kernel; idle kernel lalu menangani pencabutan hak.
+appThread.state = ThreadState.BLOCKED;
 assert.equal(scheduler.schedule()?.pid, 0);
 assert.equal(manager.revoke_capability(pid, 'filesystem.read', '/dokumen'), true);
 assert.equal(izinkan('baca', '/dokumen/a.txt'), false);
+
+// Aplikasi kembali runnable setelah syscall selesai.
+appThread.state = ThreadState.READY;
+scheduler.addThread(appThread);
+assert.equal(scheduler.schedule()?.pid, pid);
 
 // Integrasi end-to-end: dispatcher memakai identitas proses aktif yang dinamis.
 assert.equal(manager.grant_capability(pid, 'filesystem.read', '/dokumen'), true);

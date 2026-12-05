@@ -579,8 +579,13 @@ async function jalankanSemuaPengujian() {
       'Terminasi A harus menutup seluruh descriptor miliknya');
     samaDengan(vfs.readForProcess(pidA, fdA, 32), null,
       'Descriptor A tidak boleh hidup setelah pembersihan proses');
-    samaDengan(vfs.readForProcess(pidB, fdB, 32)?.byteLength, 0,
-      'Pembersihan A tidak boleh memengaruhi descriptor B');
+    samaDengan(vfs.getOpenHandlesCount(pidB), 1,
+      'Pembersihan A harus mempertahankan tabel descriptor B');
+    samaDengan(vfs.seekForProcess(pidB, fdB, 0, 'set'), 0,
+      'Descriptor B harus tetap dapat diposisikan setelah pembersihan A');
+    const dataB = vfs.readForProcess(pidB, fdB, 32);
+    samaDengan(new TextDecoder().decode(dataB!), 'data-B',
+      'Pembersihan A tidak boleh memengaruhi descriptor maupun data B');
     samaDengan(vfs.openForProcess(-1, '/invalid.txt', 'w'), -1,
       'Identitas proses negatif harus ditolak');
   });

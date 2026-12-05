@@ -8,6 +8,7 @@ on:
       - 'pengujian/gui/uji_penghubung_kompositor_android_native_fase237.ts'
       - 'package.json'
       - 'package-lock.json'
+      - 'package.json'
       - '.github/workflows/android-webview-native-compositor-bridge-phase237.yml'
   push:
     branches: [main]
@@ -18,6 +19,7 @@ on:
       - 'pengujian/gui/uji_penghubung_kompositor_android_native_fase237.ts'
       - 'package.json'
       - 'package-lock.json'
+      - 'package.json'
       - '.github/workflows/android-webview-native-compositor-bridge-phase237.yml'
   workflow_dispatch:
 permissions:
@@ -35,7 +37,7 @@ jobs:
         with:
           distribution: temurin
           java-version: '17'
-      - uses: android-actions/setup-android@v3
+      - uses: android-actions/setup-android@v4
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.9'
