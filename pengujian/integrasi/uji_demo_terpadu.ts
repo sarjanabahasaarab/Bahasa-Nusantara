@@ -356,8 +356,8 @@ async function jalankanDemoTerpadu(): Promise<void> {
       }
     });
 
-    // 5. Phase 40 & 41: Bangun Android AAB + iOS xcarchive & Publikasikan ke Loopback Store API dengan JWT RS256/ES256
-    await ujiLangkah('5. Phase 40 & 41: Bangun Android AAB + iOS .xcarchive, verifikasi SHA256SUMS & unggah RS256/ES256', async () => {
+    // 5. Phase 40 & 41: Bangun APK debug + AAB release native dan iOS xcarchive metadata, lalu uji Loopback Store API.
+    await ujiLangkah('5. Phase 40 & 41: Bangun APK/AAB native Gradle + iOS .xcarchive metadata, verifikasi SHA256SUMS & unggah RS256/ES256', async () => {
       const distOut = path.join(tmpRoot, 'mobile-dist');
       const tmpKeystore = path.join(tmpRoot, 'demo-release.jks');
       fs.writeFileSync(tmpKeystore, 'NUSANTARA_TEST_KEYSTORE_PLACEHOLDER');
@@ -399,9 +399,9 @@ async function jalankanDemoTerpadu(): Promise<void> {
         },
       };
 
-      // Demo CI memakai APK debug native (debug keystore otomatis) dan AAB release
-      // native tanpa signing toko. Build release APK bertanda tangan tetap memerlukan
-      // kredensial nyata dan diuji terpisah; jangan membuat kunci/artefak sintetis.
+      // Demo E2E membangun APK debug native dan AAB release native. Signing AAB
+      // mengikuti konfigurasi environment: dapat unsigned atau memakai keystore
+      // sementara CI; tidak pernah mengklaim signing produksi/App Store.
       const apk = APKBuilder.bangunAPK(konfigDist, 'debug');
       const aab = AABBuilder.bangunAAB(konfigDist, true);
       const iosArc = ArchiveManager.siapkanArchive(konfigDist);
@@ -435,11 +435,15 @@ async function jalankanDemoTerpadu(): Promise<void> {
           nama: path.basename(aab.artefak!.jalurLokal),
           sumberAbsolut: aab.artefak!.jalurLokal,
           jalurRelatifTujuan: `mobile/android/${path.basename(aab.artefak!.jalurLokal)}`,
-          jenisArtefak: 'android-gradle-release-aab-unsigned',
+          jenisArtefak: aab.artefak!.apakahDitandatangani
+            ? 'android-gradle-release-aab-signed-ci'
+            : 'android-gradle-release-aab-unsigned',
           kategoriBuild: 'archive-bundle',
-          statusValidasi: 'VERIFIED_GRADLE_BUNDLE_DEX_UNSIGNED',
+          statusValidasi: 'VERIFIED_GRADLE_BUNDLE_DEX',
           nativeBinary: true,
-          catatan: 'AAB native hasil Gradle release dengan BundleConfig.pb dan DEX; belum ditandatangani untuk distribusi Google Play.',
+          catatan: aab.artefak!.apakahDitandatangani
+            ? 'AAB native hasil Gradle release dengan BundleConfig.pb, DEX, dan signing sementara CI; bukan bukti signing kunci produksi.'
+            : 'AAB native hasil Gradle release dengan BundleConfig.pb dan DEX; belum ditandatangani untuk distribusi Google Play.',
         },
         {
           nama: 'android-SHA256SUMS',
