@@ -65,10 +65,16 @@ appThread.state = ThreadState.READY;
 scheduler.addThread(appThread);
 assert.equal(scheduler.schedule()?.pid, pid);
 
-// Integrasi end-to-end: dispatcher memakai identitas proses aktif yang dinamis.
+// Integrasi end-to-end: pemberian hak hanya dilakukan saat konteks kernel aktif.
+appThread.state = ThreadState.BLOCKED;
+assert.equal(scheduler.schedule()?.pid, 0, 'kernel harus aktif sebelum memberi kapabilitas');
 assert.equal(manager.grant_capability(pid, 'filesystem.read', '/dokumen'), true);
 assert.equal(manager.grant_capability(pid, 'filesystem.traverse', '/dokumen'), true);
 assert.equal(manager.grant_capability(pid, 'filesystem.create', '/dokumen'), true);
+
+// Aplikasi kembali berjalan setelah kernel selesai menyiapkan hak akses.
+appThread.state = ThreadState.READY;
+scheduler.addThread(appThread);
 assert.equal(scheduler.schedule()?.pid, pid);
 const vfs = new VirtualFileSystem();
 const ramfs = new RamFS();
