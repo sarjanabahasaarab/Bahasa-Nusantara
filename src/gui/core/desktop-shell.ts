@@ -52,11 +52,53 @@ export class PengelolaDesktop {
   }
 
   public buka(konfigurasi: KonfigurasiJendelaGUI): JendelaGUI {
-    const j = new JendelaGUI(konfigurasi);
-    if (this.jendela.has(j.id)) throw new Error(`ID jendela sudah digunakan: ${j.id}`);
-    if (konfigurasi.tengahLayar) {
-      j.setPosisi(Math.max(0, Math.round((this.batas.lebar - j.lebar) / 2)), Math.max(0, Math.round((this.batas.tinggi - j.tinggi) / 2)));
+    if (!konfigurasi || typeof konfigurasi !== 'object') {
+      throw new TypeError('Konfigurasi jendela wajib berupa objek.');
     }
+
+    const lebarDiminta = konfigurasi.lebar ?? 800;
+    const tinggiDiminta = konfigurasi.tinggi ?? 600;
+    const lebarMin = konfigurasi.lebarMin ?? 1;
+    const tinggiMin = konfigurasi.tinggiMin ?? 1;
+    const lebarMaks = konfigurasi.lebarMaks ?? this.batas.lebar;
+    const tinggiMaks = konfigurasi.tinggiMaks ?? this.batas.tinggi;
+    const angkaPositif = (nilai: number): boolean => Number.isFinite(nilai) && nilai > 0;
+
+    if (![lebarDiminta, tinggiDiminta, lebarMin, tinggiMin, lebarMaks, tinggiMaks].every(angkaPositif)) {
+      throw new RangeError('Dimensi dan batas ukuran jendela harus berupa angka positif yang valid.');
+    }
+    if (lebarMin > lebarMaks || tinggiMin > tinggiMaks ||
+        lebarMin > this.batas.lebar || tinggiMin > this.batas.tinggi) {
+      throw new RangeError('Batas ukuran minimum jendela melampaui area desktop atau batas maksimum.');
+    }
+    if (konfigurasi.posisiX !== undefined && !Number.isFinite(konfigurasi.posisiX) ||
+        konfigurasi.posisiY !== undefined && !Number.isFinite(konfigurasi.posisiY)) {
+      throw new RangeError('Posisi jendela harus berupa angka finite.');
+    }
+
+    const lebar = Math.max(lebarMin, Math.min(lebarDiminta, lebarMaks, this.batas.lebar));
+    const tinggi = Math.max(tinggiMin, Math.min(tinggiDiminta, tinggiMaks, this.batas.tinggi));
+    const posisiAwalX = konfigurasi.tengahLayar
+      ? (this.batas.lebar - lebar) / 2
+      : konfigurasi.posisiX ?? 0;
+    const posisiAwalY = konfigurasi.tengahLayar
+      ? (this.batas.tinggi - tinggi) / 2
+      : konfigurasi.posisiY ?? 0;
+    // Sisakan setidaknya 48x32 piksel jendela agar title bar tetap dapat
+    // dijangkau ketika konfigurasi aplikasi meminta posisi di luar layar.
+    const posisiX = Math.round(Math.max(0, Math.min(this.batas.lebar - Math.min(48, lebar), posisiAwalX)));
+    const posisiY = Math.round(Math.max(0, Math.min(this.batas.tinggi - Math.min(32, tinggi), posisiAwalY)));
+
+    const j = new JendelaGUI({
+      ...konfigurasi,
+      lebar,
+      tinggi,
+      posisiX,
+      posisiY,
+      tengahLayar: false,
+    });
+    if (this.jendela.has(j.id)) throw new Error(`ID jendela sudah digunakan: ${j.id}`);
+
     const sebelumnya = this.idAktif ? this.jendela.get(this.idAktif) : undefined;
     this.jendela.set(j.id, j);
     this.urutan.push(j.id);
