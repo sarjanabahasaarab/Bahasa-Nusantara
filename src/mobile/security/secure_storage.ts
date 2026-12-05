@@ -159,20 +159,23 @@ function constantTimeEqualHex(a: string, b: string): boolean {
 }
 
 function acakBytesIsomorfis(panjang: number): Uint8Array {
+  if (!Number.isSafeInteger(panjang) || panjang < 0 || panjang > 0x7fffffff) {
+    throw new RangeError('Panjang byte acak harus berupa bilangan bulat aman antara 0 dan 2^31-1.');
+  }
   if (apakahNode() && typeof (nodeCrypto as any)?.randomBytes === 'function') {
     return new Uint8Array((nodeCrypto as any).randomBytes(panjang));
   }
-  const gCrypto = typeof globalThis !== 'undefined' ? (globalThis.crypto as any) : null;
+  const gCrypto = typeof globalThis !== 'undefined' ? globalThis.crypto : undefined;
   if (gCrypto && typeof gCrypto.getRandomValues === 'function') {
     const arr = new Uint8Array(panjang);
-    gCrypto.getRandomValues(arr);
+    // Web Crypto membatasi satu pemanggilan getRandomValues hingga 65.536 byte.
+    for (let offset = 0; offset < arr.length; offset += 65_536) {
+      gCrypto.getRandomValues(arr.subarray(offset, Math.min(offset + 65_536, arr.length)));
+    }
     return arr;
   }
-  const arr = new Uint8Array(panjang);
-  for (let i = 0; i < panjang; i++) {
-    arr[i] = Math.floor(Math.random() * 256);
-  }
-  return arr;
+  // Penyimpanan rahasia harus gagal tertutup tanpa sumber acak kriptografis.
+  throw new Error('CSPRNG tidak tersedia; pembuatan kunci/nonce dibatalkan.');
 }
 
 export class PenyimpananAmanMobile {
