@@ -67,7 +67,7 @@ export function buatKodeNusantara(proyek: ProyekVisual): string {
       baris.push(`    komponen${nomor} : peta = ui.buatInputTeks(${aman(komponen.isi)}${gaya})`);
       baris.push(`    wadah.tambahAnak(komponen${nomor})`);
     } else if (komponen.jenis === 'gambar') {
-      baris.push(\`    komponen\${nomor} : peta = ui.buatGambar(\${aman(komponen.isi)}, { id: \${id}, teksAlt: \${aman(komponen.judul)}, gaya: { lebar: "100%" } })\`);
+      baris.push(`    komponen${nomor} : peta = ui.buatGambar(${aman(komponen.isi)}, { id: ${id}, teksAlt: ${aman(komponen.judul)}, gaya: { lebar: "100%" } })`);
       baris.push(`    wadah.tambahAnak(komponen${nomor})`);
     } else {
       baris.push(
