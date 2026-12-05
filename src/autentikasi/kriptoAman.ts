@@ -209,8 +209,9 @@ export function sha256Hex(data: string | Uint8Array): string {
 
 /**
  * Menghitung hash password berbasis Scrypt KDF.
- * Di Node.js menggunakan native crypto.scryptSync.
- * Di lingkungan peramban menggunakan komputasi teriterasi untuk portabilitas.
+ * Menggunakan native crypto.scryptSync. Jika Scrypt native tidak tersedia,
+ * operasi ditolak; hashing SHA-256 berulang tidak boleh disamakan dengan Scrypt.
+ * Dukungan browser memerlukan backend Scrypt native/WASM yang diaudit.
  */
 export function scryptHash(
   password: string,
