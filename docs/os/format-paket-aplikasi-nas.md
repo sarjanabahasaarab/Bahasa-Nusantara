@@ -20,8 +20,10 @@ Manifest versi pertama memiliki `format: "NUSANTARA-APP"` dan `versiFormat: 1`. 
 ```sh
 nusantara aplikasi kemas ./halo-indonesia
 nusantara aplikasi kemas ./halo-indonesia --keluaran ./rilis/halo.nas
-nusantara aplikasi periksa-paket ./rilis/halo.nas
-nusantara aplikasi pasang ./rilis/halo.nas --ke ./aplikasi/halo
+nusantara aplikasi buat-kunci-penerbit --ke ./kunci-penerbit
+nusantara aplikasi tandatangani ./rilis/halo.nas --kunci-privat ./kunci-penerbit/nas-penerbit-privat.pem --kunci-publik ./kunci-penerbit/nas-penerbit-publik.pem --penerbit id.nusantara
+nusantara aplikasi periksa-paket ./rilis/halo.nas --wajib-tanda-tangan --kunci-publik-tepercaya ./kunci-penerbit/nas-penerbit-publik.pem
+nusantara aplikasi pasang ./rilis/halo.nas --ke ./aplikasi/halo --wajib-tanda-tangan --kunci-publik-tepercaya ./kunci-penerbit/nas-penerbit-publik.pem
 nusantara aplikasi hapus ./aplikasi/halo --id id.halo-indonesia
 ```
 
@@ -33,7 +35,10 @@ Titik masuk default adalah `src/utama.nusantara`. Gunakan `--titik-masuk` bila s
 - Ekstraksi ZIP memiliki batas jumlah entri dan ukuran total untuk mengurangi risiko arsip berbahaya.
 - Integritas isi diverifikasi dengan SHA-256 sebelum instalasi.
 - Penghapusan hanya berjalan pada direktori yang memiliki manifest NAS yang dikenali; ID dapat diwajibkan dengan `--id`.
-- Hash SHA-256 bukan tanda tangan penerbit. Verifikasi identitas penerbit, tanda tangan Ed25519, izin saat runtime, sandbox, dan repositori aplikasi tepercaya masih menjadi pekerjaan lanjutan.
+- Tanda tangan penerbit Ed25519 tersedia sebagai `signature.nas.json`, terpisah dari manifest. Tanda tangan mencakup isi manifest yang memuat hash setiap berkas.
+- Kunci publik yang disertakan membuktikan integritas tanda tangan, tetapi belum otomatis membuktikan reputasi penerbit. Gunakan `--kunci-publik-tepercaya` untuk mencocokkan kunci dengan kunci tepercaya yang diperoleh melalui saluran terpisah.
+- Kunci privat harus dijaga rahasia. Generator CLI menyimpan berkas privat dengan mode izin `0600` pada sistem yang mendukungnya.
+- Izin saat runtime, sandbox, dan repositori aplikasi tepercaya masih menjadi pekerjaan lanjutan.
 - Paket `.nas` saat ini adalah kontainer distribusi, bukan format executable universal. Paket sumber tidak otomatis menjadi executable native. Target PC dan Android memerlukan hasil kompilasi/runtime yang cocok dan validasi perangkat masing-masing.
 
 ## Rencana pengembangan

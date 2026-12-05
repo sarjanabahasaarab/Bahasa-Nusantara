@@ -5,6 +5,7 @@
 
 import { PengelolaPaket, OpsiPengelolaPaket } from './pengelolaPaket';
 import { buatPaketNAS, periksaPaketNAS, pasangPaketNAS, hapusPaketNAS, TargetNAS } from './nas';
+import { buatKunciPenerbitNAS, tandatanganiPaketNAS } from './nas-signature';
 import { Parser } from '../parser/parser';
 import { PemeriksaTipe } from '../tipe/pemeriksaTipe';
 import { Interpreter } from '../interpreter/interpreter';
@@ -664,10 +665,14 @@ export class NusantaraCLI {
       Mengemas proyek menjadi paket aplikasi .NAS.
   nusantara aplikasi periksa-paket <berkas.nas>
       Memeriksa struktur dan integritas SHA-256 paket .NAS.
-  nusantara aplikasi pasang <berkas.nas> --ke <direktori>
-      Memasang paket .NAS ke direktori tujuan yang dipilih.
+  nusantara aplikasi pasang <berkas.nas> --ke <direktori> [--wajib-tanda-tangan]
+      Memasang paket .NAS; dapat mewajibkan tanda tangan dan kunci penerbit tepercaya.
   nusantara aplikasi hapus <direktori> [--id <id>]
       Menghapus aplikasi NAS yang telah dipasang.
+  nusantara aplikasi buat-kunci-penerbit --ke <direktori>
+      Membuat pasangan kunci Ed25519 penerbit (jaga kunci privat).
+  nusantara aplikasi tandatangani <berkas.nas> --kunci-privat <pem> --kunci-publik <pem> --penerbit <id>
+      Menandatangani paket NAS dengan kunci penerbit Ed25519.
 
 Contoh:
   nusantara aplikasi baru halo-indonesia
@@ -700,10 +705,51 @@ Contoh:
             return hasil.sukses ? 0 : 1;
           }
 
+          if (sub === 'buat-kunci-penerbit') {
+            const idx = argumenTambahan.indexOf('--ke');
+            if (idx < 0 || !argumenTambahan[idx + 1]) {
+              this.error("Gunakan: nusantara aplikasi buat-kunci-penerbit --ke <direktori>");
+              return 2;
+            }
+            const direktori = safePath.resolve(argumenTambahan[idx + 1]);
+            safeFS.mkdirSync(direktori, { recursive: true });
+            const kunci = buatKunciPenerbitNAS();
+            const privat = safePath.join(direktori, 'nas-penerbit-privat.pem');
+            const publik = safePath.join(direktori, 'nas-penerbit-publik.pem');
+            safeFS.writeFileSync(privat, kunci.kunciPrivatPEM);
+            safeFS.chmodSync(privat, 0o600);
+            safeFS.writeFileSync(publik, kunci.kunciPublikPEM);
+            this.log(opsiJSON ? JSON.stringify({ sukses: true, kunciPrivat: privat, kunciPublik: publik, pesan: 'Simpan kunci privat secara rahasia dan buat cadangan aman.' }, null, 2) : `Kunci penerbit dibuat. Privat: ${privat}; publik: ${publik}. JANGAN membagikan kunci privat.`);
+            return 0;
+          }
+
+          if (sub === 'tandatangani') {
+            const berkas = argumenTambahan[1];
+            const privatIdx = argumenTambahan.indexOf('--kunci-privat');
+            const publikIdx = argumenTambahan.indexOf('--kunci-publik');
+            const penerbitIdx = argumenTambahan.indexOf('--penerbit');
+            if (!berkas || privatIdx < 0 || publikIdx < 0 || penerbitIdx < 0 ||
+                !argumenTambahan[privatIdx + 1] || !argumenTambahan[publikIdx + 1] || !argumenTambahan[penerbitIdx + 1]) {
+              this.error("Gunakan: nusantara aplikasi tandatangani <berkas.nas> --kunci-privat <pem> --kunci-publik <pem> --penerbit <id>");
+              return 2;
+            }
+            const hasil = tandatanganiPaketNAS(
+              berkas,
+              { kunciPrivatPEM: safeFS.readFileSync(argumenTambahan[privatIdx + 1]), kunciPublikPEM: safeFS.readFileSync(argumenTambahan[publikIdx + 1]) },
+              argumenTambahan[penerbitIdx + 1],
+            );
+            this.log(opsiJSON ? JSON.stringify(hasil, null, 2) : hasil.pesan);
+            return hasil.sukses ? 0 : 1;
+          }
+
           if (sub === 'periksa-paket' || sub === 'verifikasi-paket') {
             const berkas = argumenTambahan[1];
-            if (!berkas) { this.error("Gunakan: nusantara aplikasi periksa-paket <berkas.nas>"); return 2; }
-            const hasil = periksaPaketNAS(berkas);
+            if (!berkas) { this.error("Gunakan: nusantara aplikasi periksa-paket <berkas.nas> [--wajib-tanda-tangan] [--kunci-publik-tepercaya <pem>]"); return 2; }
+            const wajibDitandatangani = argumenTambahan.includes('--wajib-tanda-tangan');
+            const kunciIdx = argumenTambahan.indexOf('--kunci-publik-tepercaya');
+            const kunciPublikTepercayaPEM = kunciIdx >= 0 && argumenTambahan[kunciIdx + 1]
+              ? safeFS.readFileSync(argumenTambahan[kunciIdx + 1]) : undefined;
+            const hasil = periksaPaketNAS(berkas, { wajibDitandatangani, kunciPublikTepercayaPEM });
             this.log(opsiJSON ? JSON.stringify(hasil, null, 2) : hasil.pesan);
             return hasil.sukses ? 0 : 1;
           }
@@ -715,7 +761,11 @@ Contoh:
               this.error("Gunakan: nusantara aplikasi pasang <berkas.nas> --ke <direktori>");
               return 2;
             }
-            const hasil = pasangPaketNAS(berkas, argumenTambahan[idx + 1]);
+            const wajibDitandatangani = argumenTambahan.includes('--wajib-tanda-tangan');
+            const kunciIdx = argumenTambahan.indexOf('--kunci-publik-tepercaya');
+            const kunciPublikTepercayaPEM = kunciIdx >= 0 && argumenTambahan[kunciIdx + 1]
+              ? safeFS.readFileSync(argumenTambahan[kunciIdx + 1]) : undefined;
+            const hasil = pasangPaketNAS(berkas, argumenTambahan[idx + 1], { wajibDitandatangani, kunciPublikTepercayaPEM });
             this.log(opsiJSON ? JSON.stringify(hasil, null, 2) : hasil.pesan);
             return hasil.sukses ? 0 : 1;
           }

@@ -6,6 +6,7 @@ import * as fs from 'node:fs';
 import * as os from 'node:os';
 import * as path from 'node:path';
 import { buatPaketNAS, periksaPaketNAS, pasangPaketNAS, hapusPaketNAS } from '../../src/paket/nas';
+import { buatKunciPenerbitNAS, tandatanganiPaketNAS } from '../../src/paket/nas-signature';
 
 let lulus = 0;
 function pastikan(kondisi: unknown, pesan: string): asserts kondisi {
@@ -40,8 +41,19 @@ try {
   pastikan(diperiksa.manifest?.versi === '1.2.3', 'Manifest harus mempertahankan versi aplikasi.');
   pastikan(diperiksa.manifest?.izin[0] === 'berkas-baca', 'Manifest harus mempertahankan daftar izin.');
 
+  const kunci = buatKunciPenerbitNAS();
+  pastikan(kunci.kunciPrivatPEM.includes('PRIVATE KEY') && kunci.kunciPublikPEM.includes('PUBLIC KEY'), 'Generator harus menghasilkan pasangan kunci Ed25519 PEM.');
+  const tandaTangan = tandatanganiPaketNAS(paket, kunci, 'NUSANTARA Publisher Test');
+  pastikan(tandaTangan.sukses, `Paket harus dapat ditandatangani: ${tandaTangan.pesan}`);
+  const verifikasiTandaTangan = periksaPaketNAS(paket, { wajibDitandatangani: true, kunciPublikTepercayaPEM: kunci.kunciPublikPEM });
+  pastikan(verifikasiTandaTangan.sukses && verifikasiTandaTangan.ditandatangani && verifikasiTandaTangan.tepercaya, 'Paket harus lolos verifikasi tanda tangan dan kunci tepercaya.');
+  const kunciLain = buatKunciPenerbitNAS();
+  pastikan(!periksaPaketNAS(paket, { kunciPublikTepercayaPEM: kunciLain.kunciPublikPEM }).sukses, 'Kunci publik yang tidak tepercaya harus ditolak.');
+
   const tujuan = path.join(sementara, 'terpasang', 'halo');
-  const dipasang = pasangPaketNAS(paket, tujuan);
+  const ditolakTanpaTandaTangan = pasangPaketNAS(paket, path.join(sementara, 'terpasang', 'ditolak'), { wajibDitandatangani: true });
+  pastikan(!ditolakTanpaTandaTangan.sukses, 'Pemasangan harus menolak paket tanpa tanda tangan saat kebijakan mewajibkannya.');
+  const dipasang = pasangPaketNAS(paket, tujuan, { wajibDitandatangani: true, kunciPublikTepercayaPEM: kunci.kunciPublikPEM });
   pastikan(dipasang.sukses, `Instalasi NAS harus berhasil: ${dipasang.pesan}`);
   pastikan(fs.existsSync(path.join(tujuan, 'src', 'utama.nusantara')), 'Instalasi harus mengekstrak titik masuk aplikasi.');
   const duplikat = pasangPaketNAS(paket, tujuan);
@@ -70,7 +82,7 @@ try {
     titikMasuk: 'src/tidak-ada.nusantara',
   });
   pastikan(!tanpaTitikMasuk.sukses, 'Paket harus menolak titik masuk yang tidak ada.');
-  console.log(`[NAS] ${lulus}/15 pemeriksaan lulus.`);
+  console.log(`[NAS] ${lulus}/20 pemeriksaan lulus.`);
 } finally {
   fs.rmSync(sementara, { recursive: true, force: true });
 }

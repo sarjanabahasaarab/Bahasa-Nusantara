@@ -7,7 +7,7 @@
  * Paket ini belum dengan sendirinya menjamin executable lintas-arsitektur.
  */
 import { ArchiveBuilder } from '../build/archive-builder';
-import { safeFS, safeOS, safePath } from '../compiler/llvm/node-compat';
+import { safeCrypto, safeFS, safeOS, safePath } from '../compiler/llvm/node-compat';
 
 export type TargetNAS = 'pc-x86_64' | 'pc-arm64' | 'mobile-arm64' | 'lintas-platform' | 'sumber-nusantara';
 export type IzinNAS = 'berkas-baca' | 'berkas-tulis' | 'jaringan' | 'kamera' | 'mikrofon' | 'lokasi' | 'notifikasi';
@@ -45,6 +45,9 @@ export interface OpsiBuatNAS {
 
 export interface HasilNAS {
   sukses: boolean;
+  ditandatangani?: boolean;
+  penerbit?: string;
+  tepercaya?: boolean;
   jalur?: string;
   manifest?: ManifestNAS;
   jumlahBerkas?: number;
@@ -147,7 +150,7 @@ export function buatPaketNAS(opsi: OpsiBuatNAS): HasilNAS {
   }
 }
 
-export function periksaPaketNAS(berkasNAS: string): HasilNAS {
+export function periksaPaketNAS(berkasNAS: string, opsi: { wajibDitandatangani?: boolean; kunciPublikTepercayaPEM?: string } = {}): HasilNAS {
   const sementara = safeFS.mkdtempSync(safePath.join(safeOS.tmpdir(), 'nusantara-nas-check-'));
   try {
     const bytes = safeFS.readFileBufferSync(safePath.resolve(berkasNAS));
@@ -155,7 +158,8 @@ export function periksaPaketNAS(berkasNAS: string): HasilNAS {
     const extracted = ArchiveBuilder.extractZip(bytes, sementara, { maxEntries: 5001, maxTotalBytes: BATAS_TOTAL_DEFAULT + 1024 * 1024 });
     const manifestPath = safePath.join(sementara, 'manifest.nas.json');
     if (!safeFS.existsSync(manifestPath)) throw new Error('Manifest manifest.nas.json tidak ditemukan.');
-    const manifest = JSON.parse(safeFS.readFileSync(manifestPath)) as ManifestNAS;
+    const manifestText = safeFS.readFileSync(manifestPath);
+    const manifest = JSON.parse(manifestText) as ManifestNAS;
     if (manifest.format !== 'NUSANTARA-APP' || manifest.versiFormat !== 1) throw new Error('Format atau versi manifest NAS tidak didukung.');
     validasiIdentitas(manifest.nama, manifest.id, manifest.versi);
     if (!Array.isArray(manifest.berkas) || !Array.isArray(manifest.izin) || manifest.berkas.length === 0) throw new Error('Struktur manifest NAS tidak valid.');
@@ -173,12 +177,42 @@ export function periksaPaketNAS(berkasNAS: string): HasilNAS {
     }
     if (!seen.has(manifest.titikMasuk)) throw new Error('Titik masuk aplikasi tidak terdaftar pada manifest.');
     const expectedEntries = new Set(['manifest.nas.json', ...seen]);
+    if (safeFS.existsSync(safePath.join(sementara, 'signature.nas.json'))) expectedEntries.add('signature.nas.json');
     const actualEntries = extracted.map(file => safePath.relative(sementara, file).replace(/\\\\/g, '/'));
     if (actualEntries.length !== expectedEntries.size || actualEntries.some(file => !expectedEntries.has(file))) {
       throw new Error('Isi arsip tidak cocok dengan daftar berkas pada manifest NAS.');
     }
+    const signaturePath = safePath.join(sementara, 'signature.nas.json');
+    let ditandatangani = false;
+    let penerbit: string | undefined;
+    let tepercaya = false;
+    if (safeFS.existsSync(signaturePath)) {
+      const metadata = JSON.parse(safeFS.readFileSync(signaturePath));
+      if (metadata.format !== 'NUSANTARA-NAS-SIGNATURE' || metadata.versi !== 1 || metadata.algoritma !== 'Ed25519') {
+        throw new Error('Format tanda tangan NAS tidak didukung.');
+      }
+      if (typeof metadata.idPenerbit !== 'string' || !metadata.idPenerbit.trim() || metadata.idPenerbit.length > 160) {
+        throw new Error('Identitas penerbit pada tanda tangan tidak valid.');
+      }
+      const fingerprint = ArchiveBuilder.computeSha256(new TextEncoder().encode(metadata.kunciPublikPEM));
+      if (fingerprint !== metadata.sidikJariKunci) throw new Error('Sidik jari kunci penerbit tidak cocok.');
+      if (opsi.kunciPublikTepercayaPEM && opsi.kunciPublikTepercayaPEM !== metadata.kunciPublikPEM) {
+        throw new Error('Kunci penerbit tidak cocok dengan kunci publik tepercaya.');
+      }
+      const validSignature = safeCrypto.verifyEd25519(new TextEncoder().encode(manifestText), metadata.tandaTangan, metadata.kunciPublikPEM);
+      if (!validSignature) throw new Error('Tanda tangan Ed25519 paket NAS tidak valid.');
+      ditandatangani = true;
+      penerbit = metadata.idPenerbit;
+      tepercaya = Boolean(opsi.kunciPublikTepercayaPEM);
+    } else if (opsi.wajibDitandatangani || opsi.kunciPublikTepercayaPEM) {
+      throw new Error('Paket NAS tidak memiliki tanda tangan penerbit.');
+    }
     if (manifest.izin.some(i => !IZIN_VALID.has(i))) throw new Error('Manifest memuat izin aplikasi yang tidak dikenal.');
-    return { sukses: true, manifest, jumlahBerkas: manifest.berkas.length, ukuranByte: total, pesan: `Paket NAS valid: ${manifest.nama} ${manifest.versi} (${manifest.berkas.length} berkas).` };
+    return {
+      sukses: true, manifest, jumlahBerkas: manifest.berkas.length, ukuranByte: total,
+      ditandatangani, penerbit, tepercaya,
+      pesan: `Paket NAS valid: ${manifest.nama} ${manifest.versi} (${manifest.berkas.length} berkas).${ditandatangani ? ` Tanda tangan Ed25519 valid dari ${penerbit}.` : ' Paket belum ditandatangani.'}`,
+    };
   } catch (error: any) {
     return { sukses: false, pesan: error?.message || String(error) };
   } finally {
@@ -186,8 +220,12 @@ export function periksaPaketNAS(berkasNAS: string): HasilNAS {
   }
 }
 
-export function pasangPaketNAS(berkasNAS: string, direktoriTujuan: string): HasilNAS {
-  const valid = periksaPaketNAS(berkasNAS);
+export function pasangPaketNAS(
+  berkasNAS: string,
+  direktoriTujuan: string,
+  opsi: { wajibDitandatangani?: boolean; kunciPublikTepercayaPEM?: string } = {},
+): HasilNAS {
+  const valid = periksaPaketNAS(berkasNAS, opsi);
   if (!valid.sukses || !valid.manifest) return valid;
   const tujuan = safePath.resolve(direktoriTujuan);
   if (safeFS.existsSync(tujuan)) return { sukses: false, pesan: `Lokasi pemasangan sudah ada: ${tujuan}` };
