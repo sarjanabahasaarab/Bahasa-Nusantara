@@ -26,27 +26,62 @@ export function buatIdKomponen(jenis: JenisKomponenVisual, urutan: number): stri
 
 export function buatKodeNusantara(proyek: ProyekVisual): string {
   const aman = (teks: string) => JSON.stringify(teks);
-  const komentar = (teks: string) => teks.replace(/[\r\n\u0000-\u001f]+/g, ' ');
-  const baris = [
-    `program ${proyek.nama.replace(/[^A-Za-z0-9_]/g, '') || 'AplikasiBaru'}`,
+  const namaDasar = proyek.nama.trim().replace(/[^A-Za-z0-9_]/g, '') || 'Baru';
+  const namaProgram = /^[A-Za-z_]/.test(namaDasar) ? namaDasar : `Aplikasi${namaDasar}`;
+  const baris: string[] = [
+    'gunakan "gui" sebagai ui',
     '',
-    '// Kode antarmuka yang dihasilkan Perancang Visual NUSANTARA',
-    'mulai',
   ];
-  for (const komponen of proyek.komponen) {
-    if (komponen.jenis === 'teks') {
-      baris.push(`    tampilkan(${aman(komponen.isi)}) // ${komentar(komponen.judul)}`);
-    } else if (komponen.jenis === 'tombol') {
-      baris.push(`    // Tombol: ${komentar(komponen.judul)} — aksi: ${komentar(komponen.isi)}`);
-    } else if (komponen.jenis === 'masukan') {
-      baris.push(`    // Masukan: ${komponen.judul} — petunjuk: ${komentar(komponen.isi)}`);
-    } else if (komponen.jenis === 'gambar') {
-      baris.push(`    // Gambar: ${komponen.judul} — sumber: ${komentar(komponen.isi)}`);
-    } else {
-      baris.push(`    // Kartu: ${komponen.judul} — isi: ${komentar(komponen.isi)}`);
+
+  proyek.komponen.forEach((komponen, indeks) => {
+    if (komponen.jenis === 'tombol') {
+      baris.push(
+        `fungsi saatKlikKomponen${indeks + 1}()`,
+        'mulai',
+        `    tampilkan(${aman(`Tombol ${komponen.judul} ditekan`)})`,
+        'selesai',
+        ''
+      );
     }
-  }
-  baris.push('selesai', '');
+  });
+
+  baris.push(
+    `program ${namaProgram}`,
+    'mulai',
+    `    aplikasi : peta = ui.buatAplikasi({ id: ${aman(`id.nusantara.${namaProgram.toLowerCase()}`)}, nama: ${aman(proyek.nama || 'Aplikasi NUSANTARA')}, temaAwal: "sistem" })`,
+    `    jendela : peta = aplikasi.buatJendela({ judul: ${aman(proyek.nama || 'Aplikasi NUSANTARA')}, lebar: 900, tinggi: 650 })`,
+    '    wadah : peta = ui.buatKolom([], { jarak: 10 })',
+  );
+
+  proyek.komponen.forEach((komponen, indeks) => {
+    const nomor = indeks + 1;
+    const id = aman(`visual_${nomor}_${komponen.id.replace(/[^A-Za-z0-9_-]/g, '_')}`);
+    const gaya = komponen.lebar === 'penuh' ? ', { id: ' + id + ', gaya: { lebar: "100%" } }' : ', { id: ' + id + ' }';
+    if (komponen.jenis === 'teks') {
+      baris.push(`    komponen${nomor} : peta = ui.buatLabel(${aman(komponen.isi)}${gaya})`);
+      baris.push(`    wadah.tambahAnak(komponen${nomor})`);
+    } else if (komponen.jenis === 'tombol') {
+      baris.push(`    komponen${nomor} : peta = ui.buatTombol(${aman(komponen.isi)}, saatKlikKomponen${nomor}${gaya})`);
+      baris.push(`    wadah.tambahAnak(komponen${nomor})`);
+    } else if (komponen.jenis === 'masukan') {
+      baris.push(`    komponen${nomor} : peta = ui.buatInputTeks(${aman(komponen.isi)}${gaya})`);
+      baris.push(`    wadah.tambahAnak(komponen${nomor})`);
+    } else if (komponen.jenis === 'gambar') {
+      baris.push(`    komponen${nomor} : peta = ui.buatGambar(${aman(komponen.isi)}, { id: ${id}, teksAlt: ${aman(komponen.judul)}, gaya: { lebar: "100%" } })`);
+      baris.push(`    wadah.tambahAnak(komponen${nomor})`);
+    } else {
+      baris.push(
+        `    kartu${nomor} : peta = ui.buatKolom([], { id: ${id} })`,
+        `    judulKartu${nomor} : peta = ui.buatLabel(${aman(komponen.judul)})`,
+        `    isiKartu${nomor} : peta = ui.buatLabel(${aman(komponen.isi)})`,
+        `    kartu${nomor}.tambahAnak(judulKartu${nomor})`,
+        `    kartu${nomor}.tambahAnak(isiKartu${nomor})`,
+        `    wadah.tambahAnak(kartu${nomor})`
+      );
+    }
+  });
+
+  baris.push('    jendela.setKonten(wadah)', '    aplikasi.jalankan()', 'selesai', '');
   return baris.join('\n');
 }
 
