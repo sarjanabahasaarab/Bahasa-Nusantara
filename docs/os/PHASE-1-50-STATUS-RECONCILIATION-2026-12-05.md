@@ -14,7 +14,7 @@ Jangan mengubah seluruh Phase 1–50 menjadi `PASS` atau `SELESAI TERSERTIFIKASI
 
 ## Temuan yang sudah dikonfirmasi
 
-**Perbaikan CI awal — SUDAH TERVERIFIKASI:** pemeriksaan menemukan koma ilegal pada akhir properti `test:os-shell-dispatcher` di `package.json`. Ini membuat JSON tidak valid dan konsisten dengan kegagalan langkah `npm ci` pada run ARM64 Phase 92. Koma tersebut dihapus pada branch audit; `package.json` dan `package-lock.json` valid serta seluruh versi dependency root cocok. Workflow ARM64 Phase 92 pada commit perbaikan (`9bb40f0`) kemudian lulus penuh pada run **`47451415655`**: `npm ci`, typecheck + kontrak Phase 92, build image AArch64, dan boot QEMU virt + sentinel semuanya `success`.
+**Manifest CI:** pada snapshot awal `main` (commit `069db12`) ditemukan koma ilegal di `package.json`, yang menyebabkan `npm ci` gagal pada run `47450655728`. Pada `main` yang lebih baru, `package.json` dan `package-lock.json` sudah valid serta versi dependency root cocok. Workflow ARM64 Phase 92 pada run **`47452443554`** berhasil melewati `npm ci`, typecheck, build image AArch64, dan boot QEMU virt + sentinel.
 
 1. Temuan laporan 23 November 2026 bahwa sembilan modul `src/build/*` dan `pengujian/build/uji_build_distribusi_fase23.ts` hilang **sudah tidak berlaku pada commit yang diperiksa**. Kesepuluh path tersebut ada di tree `main`.
 2. `package.json` masih mendaftarkan suite Phase 1–50, termasuk fase 23, 43–50. Keberadaan skrip belum membuktikan eksekusinya lulus.
@@ -27,6 +27,15 @@ Jangan mengubah seluruh Phase 1–50 menjadi `PASS` atau `SELESAI TERSERTIFIKASI
    - ARM64 Port Foundation: run `47450655507`
 6. Workflow ARM64 QEMU Phase 92 run `47450655728` gagal pada langkah **Install dependencies**. Tahap typecheck, build image, dan boot QEMU dilewati. Ini bukan kegagalan Phase 1–50, tetapi menunjukkan masalah dependensi CI di branch utama yang perlu ditangani terpisah.
 7. Beberapa artefak `artifacts/phase50/*` di tree masih berisi snapshot lama yang menyatakan ISO belum dibangun dan QEMU belum dijalankan. Pernyataan itu bertentangan dengan bukti CI run `45089555103`; artefak dan laporan harus dibuat ulang/diunggah dari run yang benar, bukan dianggap sebagai bukti terbaru.
+
+## Perbaikan kode tambahan pada branch sinkronisasi
+
+- CSPRNG autentikasi dan mobile secure storage tidak lagi memakai `Math.random()`; jika CSPRNG tidak tersedia, operasi gagal tertutup.
+- Fallback pseudo-Scrypt yang bukan algoritma Scrypt dihapus. Hash password kini menolak platform tanpa Scrypt native; dukungan browser memerlukan backend Scrypt WASM/native yang diaudit.
+- PKCE menggunakan byte acak kriptografis dan `code_challenge = BASE64URL(SHA-256(code_verifier))`, bukan nilai acak pengganti hash.
+- Fixture Phase 48 diperbaiki agar descriptor proses B dibuka dengan mode `rw` sebelum diuji untuk membaca data setelah cleanup proses A.
+- Prioritas thread idle kernel diturunkan, agar proses siap tidak mengalami starvation. Pengujian capability menempatkan konteks kernel aktif sebelum memasukkan proses pengguna ke ready queue.
+- `ProcessManager` pada `main` terbaru memiliki metode syscall/capability tambahan tetapi kehilangan import tipe. Branch sinkronisasi memulihkan import `ProcessCapabilityRegistry`, `ProcessCapability`, dan `SyscallContext`.
 
 ## Matriks status sementara Phase 1–50
 
