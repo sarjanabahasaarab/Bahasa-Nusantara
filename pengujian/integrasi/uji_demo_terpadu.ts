@@ -399,7 +399,10 @@ async function jalankanDemoTerpadu(): Promise<void> {
         },
       };
 
-      const apk = APKBuilder.bangunAPK(konfigDist, 'release');
+      // Demo CI memakai APK debug native (debug keystore otomatis) dan AAB release
+      // native tanpa signing toko. Build release APK bertanda tangan tetap memerlukan
+      // kredensial nyata dan diuji terpisah; jangan membuat kunci/artefak sintetis.
+      const apk = APKBuilder.bangunAPK(konfigDist, 'debug');
       const aab = AABBuilder.bangunAAB(konfigDist, true);
       const iosArc = ArchiveManager.siapkanArchive(konfigDist);
       pastikan(
@@ -422,28 +425,28 @@ async function jalankanDemoTerpadu(): Promise<void> {
           nama: path.basename(apk.artefak!.jalurLokal),
           sumberAbsolut: apk.artefak!.jalurLokal,
           jalurRelatifTujuan: `mobile/android/${path.basename(apk.artefak!.jalurLokal)}`,
-          jenisArtefak: 'structural-pkzip-apk-container',
-          kategoriBuild: 'structural',
-          statusValidasi: 'VERIFIED_STRUCTURAL_PKZIP_CRC32',
-          nativeBinary: false,
-          catatan: 'Kontainer PKZIP APK struktural (AndroidManifest.xml, NUSANTARA.json, CERT.SF) TANPA classes.dex/AAPT2; bukan APK terkompilasi Android SDK.',
+          jenisArtefak: 'android-gradle-debug-apk',
+          kategoriBuild: 'archive-bundle',
+          statusValidasi: 'VERIFIED_GRADLE_DEX',
+          nativeBinary: true,
+          catatan: 'APK native hasil Gradle debug dengan classes.dex dan debug keystore; bukan release APK bertanda tangan toko.',
         },
         {
           nama: path.basename(aab.artefak!.jalurLokal),
           sumberAbsolut: aab.artefak!.jalurLokal,
           jalurRelatifTujuan: `mobile/android/${path.basename(aab.artefak!.jalurLokal)}`,
-          jenisArtefak: 'structural-pkzip-aab-container',
-          kategoriBuild: 'structural',
-          statusValidasi: 'VERIFIED_STRUCTURAL_PKZIP_CRC32',
-          nativeBinary: false,
-          catatan: 'Kontainer PKZIP AAB struktural TANPA protobuf bundletool/classes.dex; bukan AAB terkompilasi Android SDK.',
+          jenisArtefak: 'android-gradle-release-aab-unsigned',
+          kategoriBuild: 'archive-bundle',
+          statusValidasi: 'VERIFIED_GRADLE_BUNDLE_DEX_UNSIGNED',
+          nativeBinary: true,
+          catatan: 'AAB native hasil Gradle release dengan BundleConfig.pb dan DEX; belum ditandatangani untuk distribusi Google Play.',
         },
         {
           nama: 'android-SHA256SUMS',
           sumberAbsolut: androidSumsPath,
           jalurRelatifTujuan: 'mobile/android/SHA256SUMS',
           jenisArtefak: 'mobile-android-checksums',
-          kategoriBuild: 'structural',
+          kategoriBuild: 'runtime-output',
           statusValidasi: 'VERIFIED_SHA256',
           nativeBinary: false,
           catatan: 'Checksum SHA-256 artefak kontainer Android demo.',
