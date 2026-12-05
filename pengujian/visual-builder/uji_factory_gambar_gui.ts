@@ -1,0 +1,25 @@
+/**
+ * @license
+ * SPDX-License-Identifier: Apache-2.0
+ * Regresi pemetaan opsi gambar pada modul standar GUI.
+ */
+import { GambarWidget } from '../../src/gui';
+import { buatPeta, buatTeks } from '../../src/interpreter/nilai';
+import { buatEksporGUI } from '../../src/stdlib/gui';
+
+const ekspor = buatEksporGUI();
+const pembuat = ekspor.get('buatGambar') as any;
+if (!pembuat || typeof pembuat.eksekusi !== 'function') {
+  throw new Error('Ekspor ui.buatGambar tidak tersedia');
+}
+const opsi = buatPeta(new Map([
+  ['teksAlt', buatTeks('Logo NUSANTARA')],
+  ['lebar', buatTeks('240')],
+  ['tinggi', buatTeks('120')],
+]));
+const hasil = pembuat.eksekusi([buatTeks('aset/logo.svg'), opsi]);
+const widget = (hasil as any).__widget as GambarWidget;
+if (!(widget instanceof GambarWidget)) throw new Error('Factory tidak menghasilkan GambarWidget');
+if (widget.sumber !== 'aset/logo.svg') throw new Error('Sumber gambar tidak dipetakan');
+if (widget.teksAlternatif !== 'Logo NUSANTARA') throw new Error('Teks alternatif tidak dipetakan');
+console.log('[LULUS] Factory GUI memetakan sumber dan teks alternatif gambar dengan benar.');
