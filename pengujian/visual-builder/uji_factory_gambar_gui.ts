@@ -5,6 +5,7 @@
  */
 import { GambarWidget } from '../../src/gui';
 import { buatBilangan, buatPeta, buatTeks } from '../../src/interpreter/nilai';
+import type { NilaiRuntime } from '../../src/interpreter/nilai';
 import { buatEksporGUI } from '../../src/stdlib/gui';
 
 const ekspor = buatEksporGUI();
@@ -12,7 +13,7 @@ const pembuat = ekspor.get('buatGambar') as any;
 if (!pembuat || typeof pembuat.eksekusi !== 'function') {
   throw new Error('Ekspor ui.buatGambar tidak tersedia');
 }
-const opsi = buatPeta(new Map([
+const opsi = buatPeta(new Map<string, NilaiRuntime>([
   ['teksAlt', buatTeks('Logo NUSANTARA')],
   ['lebar', buatBilangan(240)],
   ['tinggi', buatBilangan(120)],
