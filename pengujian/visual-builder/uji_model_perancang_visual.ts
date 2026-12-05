@@ -16,4 +16,6 @@ pastikan(kode.includes('// Kartu: Kartu informasi'), 'Komponen kartu tercermin d
 pastikan(validasiProyekVisual(proyek), 'Proyek versi 1 yang valid diterima');
 pastikan(!validasiProyekVisual({ versi: 2, nama: 'lama', komponen: [] }), 'Versi proyek yang tidak didukung ditolak');
 pastikan(!validasiProyekVisual({ versi: 1, nama: 'rusak', komponen: [{ id: 'x', jenis: 'skrip', judul: 'X', isi: '', lebar: 'penuh' }] }), 'Jenis komponen di luar daftar ditolak');
+const kodeAman = buatKodeNusantara({ versi: 1, nama: 'Aman', komponen: [{ id: 't1', jenis: 'tombol', judul: 'Tombol', isi: 'aksi\nselesai', lebar: 'penuh' }] });
+pastikan(!kodeAman.includes('aksi\nselesai'), 'Baris baru pada isi komponen tidak dapat menyisipkan baris kode');
 console.log(`\nTotal pengujian: ${total} — seluruhnya lulus.`);
