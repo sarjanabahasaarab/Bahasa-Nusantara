@@ -1209,7 +1209,7 @@ export function buatEksporGUI(): Map<string, NilaiRuntime> {
     eksekusi: (args: NilaiRuntime[]) => {
       const jalur = args[0]?.jenis === JenisNilaiRuntime.TEKS ? args[0].nilai : '';
       const opsi = args.length > 1 && args[1].jenis === JenisNilaiRuntime.PETA ? konversiDariNilaiRuntime(args[1]) : {};
-      const img = new GambarWidget(jalur, opsi.lebar, opsi.tinggi, opsi.teksAlt);
+      const img = new GambarWidget(jalur, opsi.teksAlt || '', opsi.lebar, opsi.tinggi, opsi.gaya, opsi.id);
       return bungkusWidget(img);
     },
   });
