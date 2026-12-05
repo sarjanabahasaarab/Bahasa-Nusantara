@@ -35,6 +35,14 @@ async function main(): Promise<void> {
   await assert.rejects(()=>partial.kirim(batch),
     (e:unknown)=>e instanceof KesalahanAdapterFramebufferARM64 && e.kode==='EKSEKUSI_NATIVE_GAGAL');
 
+  const invalidSurface = new TransportWireNativeARM64({
+    versiABI:()=>1,
+    executeWire:()=>({status:0,commandsProcessed:1,pixelsWritten:1,surfaceStatus:2}),
+  },12,{masihAktif:()=>true});
+  await assert.rejects(()=>invalidSurface.kirim(batch),
+    (e:unknown)=>e instanceof KesalahanAdapterFramebufferARM64 &&
+      e.kode==='EKSEKUSI_NATIVE_GAGAL' && /Surface framebuffer/.test(e.message));
+
   active=false;
   await assert.rejects(()=>transport.kirim(batch),
     (e:unknown)=>e instanceof KesalahanAdapterFramebufferARM64 && e.kode==='LEASE_TIDAK_AKTIF');
@@ -48,6 +56,6 @@ async function main(): Promise<void> {
     (e:unknown)=>e instanceof KesalahanAdapterFramebufferARM64 && e.kode==='ABI_TIDAK_COCOK');
   assert.throws(()=>new TransportWireNativeARM64(binding,1,{masihAktif:()=>false}),
     (e:unknown)=>e instanceof KesalahanAdapterFramebufferARM64 && e.kode==='LEASE_TIDAK_AKTIF');
-  console.log('Phase 233 ARM64 wire FFI transport: 13 assertions passed');
+  console.log('Phase 233 ARM64 wire FFI transport: 14 assertions passed');
 }
 void main();
