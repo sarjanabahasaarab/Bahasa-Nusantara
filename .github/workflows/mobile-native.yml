@@ -186,9 +186,19 @@ jobs:
             exit 1
           fi
           adb install -r "$APK_DEBUG"
-          adb shell am start -n id.nusantara.aplikasi/id.nusantara.mobile.MainActivity
+          START_OUTPUT="$(adb shell am start -W -n id.nusantara.aplikasi/id.nusantara.mobile.MainActivity 2>&1)"
+          printf '%s\n' "$START_OUTPUT"
+          if ! printf '%s\n' "$START_OUTPUT" | grep -q 'Status: ok'; then
+            echo "[ERROR] ActivityManager tidak mengonfirmasi peluncuran MainActivity."
+            adb logcat -d -t 1000 -s AndroidRuntime:E ActivityTaskManager:E || true
+            exit 1
+          fi
           sleep 5
-          adb shell pidof id.nusantara.aplikasi
+          if ! adb shell dumpsys activity activities | grep -F 'id.nusantara.mobile.MainActivity'; then
+            echo "[ERROR] MainActivity tidak ditemukan pada ActivityTaskManager setelah peluncuran."
+            adb logcat -d -t 1000 -s AndroidRuntime:E ActivityTaskManager:E || true
+            exit 1
+          fi
           echo "ANDROID_EMULATOR_LAUNCHED=true" >> "$GITHUB_ENV"
       - name: Run mobile regression suites Phase 37–42
         id: android_mobile_tests
