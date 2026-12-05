@@ -23,7 +23,7 @@ nusantara aplikasi kemas ./halo-indonesia --keluaran ./rilis/halo.nas
 nusantara aplikasi buat-kunci-penerbit --ke ./kunci-penerbit
 nusantara aplikasi tandatangani ./rilis/halo.nas --kunci-privat ./kunci-penerbit/nas-penerbit-privat.pem --kunci-publik ./kunci-penerbit/nas-penerbit-publik.pem --penerbit id.nusantara
 nusantara aplikasi periksa-paket ./rilis/halo.nas --wajib-tanda-tangan --kunci-publik-tepercaya ./kunci-penerbit/nas-penerbit-publik.pem
-nusantara aplikasi pasang ./rilis/halo.nas --ke ./aplikasi/halo
+nusantara aplikasi pasang ./rilis/halo.nas --ke ./aplikasi/halo --wajib-tanda-tangan --kunci-publik-tepercaya ./kunci-penerbit/nas-penerbit-publik.pem
 nusantara aplikasi hapus ./aplikasi/halo --id id.halo-indonesia
 ```
 
