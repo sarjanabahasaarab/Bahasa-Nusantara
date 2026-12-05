@@ -124,6 +124,10 @@ jobs:
           set -euo pipefail
           gradle --no-daemon -p native/android :app:testDebugUnitTest
 
+      - name: Run cross-platform demo with native Android packages
+        id: android_demo_e2e
+        if: steps.android_sdk_components.outcome == 'success' && steps.android_unit_tests.outcome == 'success'
+        run: npm run test:demo-terpadu
       - name: Build real APK and AAB with ephemeral release key
         id: android_build
         shell: bash
@@ -151,10 +155,6 @@ jobs:
           "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose "$APK_RELEASE"
           echo "APK_DEBUG=$APK_DEBUG" >> "$GITHUB_ENV"
           echo "EPHEMERAL_SIGNING_VERIFIED=true" >> "$GITHUB_ENV"
-      - name: Run cross-platform demo with native Android packages
-        id: android_demo_e2e
-        if: steps.android_build.outcome == 'success'
-        run: npm run test:demo-terpadu
       - name: Boot emulator, install and launch native APK
         id: android_emulator
         shell: bash
