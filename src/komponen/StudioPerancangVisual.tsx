@@ -41,7 +41,7 @@ export default function StudioPerancangVisual() {
     URL.revokeObjectURL(url);
   };
 
-  const bukaPratinjauNative = async () => {
+  const bukaPratinjauGUI = async () => {
     const tabPratinjau = window.open('about:blank', '_blank');
     if (!tabPratinjau) {
       setPesan('Browser memblokir tab baru. Izinkan pop-up untuk membuka pratinjau.');
@@ -111,7 +111,7 @@ export default function StudioPerancangVisual() {
           <label className="text-xs text-slate-400">Nama aplikasi<input value={nama} onChange={e => setNama(e.target.value)} className="mt-1 block w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white" /></label>
           <div className="flex items-end gap-2">
             <button onClick={() => setTab('kanvas')} className={`rounded-lg px-3 py-2 text-xs ${tab === 'kanvas' ? 'bg-emerald-600 text-white' : 'bg-slate-800 text-slate-300'}`}><Eye className="mr-1 inline h-4 w-4" />Kanvas</button>
-            <button onClick={() => setTab('kode')} className={`rounded-lg px-3 py-2 text-xs ${tab === 'kode' ? 'bg-emerald-600 text-white' : 'bg-slate-800 text-slate-300'}`}><Code2 className="mr-1 inline h-4 w-4" />Kode</button><button onClick={bukaPratinjauNative} disabled={memuatPratinjau} className="rounded-lg bg-sky-700 px-3 py-2 text-xs text-white hover:bg-sky-600 disabled:cursor-wait disabled:opacity-60"><MonitorPlay className="mr-1 inline h-4 w-4" />{memuatPratinjau ? "Menyiapkan..." : "Buka Pratinjau Native"}</button>
+            <button onClick={() => setTab('kode')} className={`rounded-lg px-3 py-2 text-xs ${tab === 'kode' ? 'bg-emerald-600 text-white' : 'bg-slate-800 text-slate-300'}`}><Code2 className="mr-1 inline h-4 w-4" />Kode</button><button onClick={bukaPratinjauGUI} disabled={memuatPratinjau} className="rounded-lg bg-sky-700 px-3 py-2 text-xs text-white hover:bg-sky-600 disabled:cursor-wait disabled:opacity-60"><MonitorPlay className="mr-1 inline h-4 w-4" />{memuatPratinjau ? "Menyiapkan..." : "Buka Pratinjau GUI"}</button>
           </div>
         </div>
       </section>
