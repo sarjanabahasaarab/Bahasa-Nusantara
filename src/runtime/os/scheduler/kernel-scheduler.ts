@@ -55,11 +55,8 @@ export class KernelScheduler {
       this.readyQueue.enqueue(oldThread);
     }
     const nextThread = this.readyQueue.dequeue();
-    if (nextThread) {
-      nextThread.state = ThreadState.RUNNING;
-      this.currentThread = nextThread;
-      this.totalSwitches++;
-    }
+    this.currentThread = nextThread;
+    if (nextThread) this.totalSwitches++;
     return this.currentThread;
   }
 
@@ -88,7 +85,7 @@ export class KernelScheduler {
   public tick(): void {
     if (!this.currentThread) {
       this.idleTicks++;
-      // Coba jadwalkan thread berikutnya
+      // Coba jadwalkan thread berikutnya.
       const next = this.readyQueue.dequeue();
       if (next) {
         this.currentThread = next;
@@ -97,13 +94,20 @@ export class KernelScheduler {
       return;
     }
 
+    // Thread yang dihentikan tidak boleh terus menerima kuota CPU.
+    if (this.currentThread.state !== ThreadState.RUNNING) {
+      this.currentThread = null;
+      this.tick();
+      return;
+    }
+
     this.currentThread.totalCpuTicks++;
 
     if (this.policy === SchedulingPolicy.COOPERATIVE) {
-      return; // Tidak ada preemption otomatis pada mode kooperatif
+      return; // Tidak ada preemption otomatis pada mode kooperatif.
     }
 
-    // Preemption berdasarkan kuota time slice
+    // Preemption berdasarkan kuota time slice.
     this.currentThread.quantumRemaining--;
     if (this.currentThread.quantumRemaining <= 0) {
       this.currentThread.quantumRemaining = this.currentThread.priority * 10;
