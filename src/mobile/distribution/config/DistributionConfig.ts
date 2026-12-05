@@ -57,7 +57,11 @@ export class PengelolaKonfigurasiDistribusi {
         bundleId: defaultId,
         signing: IOSDistributionConfig.buatDefaultSigning(defaultId),
         outputDir: 'dist/mobile/ios',
-        deskripsiIzin: {},
+        deskripsiIzin: {
+          NSCameraUsageDescription: 'Kamera digunakan saat pengguna memilih untuk mengambil foto atau memindai dokumen.',
+          NSPhotoLibraryUsageDescription: 'Galeri foto digunakan saat pengguna memilih gambar untuk diunggah atau dibagikan.',
+          NSLocationWhenInUseUsageDescription: 'Lokasi digunakan hanya ketika pengguna mengaktifkan fitur berbasis lokasi.',
+        },
         perangkatDidukung: ['iphone', 'ipad'],
       },
       aset: {
