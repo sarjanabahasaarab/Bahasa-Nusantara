@@ -70,7 +70,7 @@ function hash(bytes: Uint8Array): string {
 function validasiIdentitas(nama: string, id: string, versi: string): void {
   if (!nama.trim() || nama.length > 120) throw new Error('Nama aplikasi NAS harus berisi 1–120 karakter.');
   if (!/^[a-z0-9][a-z0-9._-]{0,119}$/i.test(id)) throw new Error('ID aplikasi NAS tidak valid.');
-  if (!/^(0|[1-9]\\d*)\\.(0|[1-9]\\d*)\\.(0|[1-9]\\d*)(?:-[0-9A-Za-z.-]+)?(?:\\+[0-9A-Za-z.-]+)?$/.test(versi)) {
+  if (!/^(0|[1-9]\d*)\\.(0|[1-9]\d*)\\.(0|[1-9]\d*)(?:-[0-9A-Za-z.-]+)?(?:\\+[0-9A-Za-z.-]+)?$/.test(versi)) {
     throw new Error('Versi aplikasi NAS harus mengikuti Semantic Versioning, contoh 1.0.0.');
   }
 }
@@ -112,6 +112,8 @@ export function buatPaketNAS(opsi: OpsiBuatNAS): HasilNAS {
     const id = opsi.id || opsi.nama.toLowerCase().replace(/[^a-z0-9._-]+/g, '-');
     const versi = opsi.versi || '1.0.0';
     validasiIdentitas(opsi.nama, id, versi);
+    const target = opsi.target || 'lintas-platform';
+    if (!TARGET_VALID.has(target)) throw new Error('Target aplikasi NAS tidak dikenal.');
     const files = kumpulkanBerkas(root, opsi.batasBerkas ?? BATAS_BERKAS_DEFAULT, opsi.batasTotalByte ?? BATAS_TOTAL_DEFAULT);
     if (files.length === 0) throw new Error('Direktori sumber tidak berisi berkas aplikasi.');
     const entry = opsi.titikMasuk || 'utama.nusantara';
@@ -124,7 +126,7 @@ export function buatPaketNAS(opsi: OpsiBuatNAS): HasilNAS {
       id,
       nama: opsi.nama,
       versi,
-      target: opsi.target || 'lintas-platform',
+      target,
       titikMasuk: entry,
       izin: [...new Set(opsi.izin || [])],
       berkas: files.map(f => ({ jalur: f.jalur, ukuran: f.bytes.length, sha256: hash(f.bytes) })),
@@ -150,13 +152,14 @@ export function periksaPaketNAS(berkasNAS: string): HasilNAS {
   try {
     const bytes = safeFS.readFileBufferSync(safePath.resolve(berkasNAS));
     if (bytes.length < 4 || bytes[0] !== 0x50 || bytes[1] !== 0x4b) throw new Error('Berkas bukan arsip paket NAS/ZIP yang valid.');
-    ArchiveBuilder.extractZip(bytes, sementara, { maxEntries: 5001, maxTotalBytes: BATAS_TOTAL_DEFAULT + 1024 * 1024 });
+    const extracted = ArchiveBuilder.extractZip(bytes, sementara, { maxEntries: 5001, maxTotalBytes: BATAS_TOTAL_DEFAULT + 1024 * 1024 });
     const manifestPath = safePath.join(sementara, 'manifest.nas.json');
     if (!safeFS.existsSync(manifestPath)) throw new Error('Manifest manifest.nas.json tidak ditemukan.');
     const manifest = JSON.parse(safeFS.readFileSync(manifestPath)) as ManifestNAS;
     if (manifest.format !== 'NUSANTARA-APP' || manifest.versiFormat !== 1) throw new Error('Format atau versi manifest NAS tidak didukung.');
     validasiIdentitas(manifest.nama, manifest.id, manifest.versi);
     if (!Array.isArray(manifest.berkas) || !Array.isArray(manifest.izin) || manifest.berkas.length === 0) throw new Error('Struktur manifest NAS tidak valid.');
+    if (!TARGET_VALID.has(manifest.target)) throw new Error('Target aplikasi pada manifest tidak dikenal.');
     const seen = new Set<string>();
     let total = 0;
     for (const item of manifest.berkas) {
@@ -169,6 +172,11 @@ export function periksaPaketNAS(berkasNAS: string): HasilNAS {
       if (content.length !== item.ukuran || hash(content) !== item.sha256) throw new Error(`Integritas SHA-256 gagal: ${item.jalur}`);
     }
     if (!seen.has(manifest.titikMasuk)) throw new Error('Titik masuk aplikasi tidak terdaftar pada manifest.');
+    const expectedEntries = new Set(['manifest.nas.json', ...seen]);
+    const actualEntries = extracted.map(file => safePath.relative(sementara, file).replace(/\\\\/g, '/'));
+    if (actualEntries.length !== expectedEntries.size || actualEntries.some(file => !expectedEntries.has(file))) {
+      throw new Error('Isi arsip tidak cocok dengan daftar berkas pada manifest NAS.');
+    }
     if (manifest.izin.some(i => !IZIN_VALID.has(i))) throw new Error('Manifest memuat izin aplikasi yang tidak dikenal.');
     return { sukses: true, manifest, jumlahBerkas: manifest.berkas.length, ukuranByte: total, pesan: `Paket NAS valid: ${manifest.nama} ${manifest.versi} (${manifest.berkas.length} berkas).` };
   } catch (error: any) {
