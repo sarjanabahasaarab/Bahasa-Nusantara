@@ -62,12 +62,19 @@ export function tandatanganiPaketNAS(
       ditandatanganiPada: new Date().toISOString(),
     };
     safeFS.writeFileSync(safePath.join(temp, 'signature.nas.json'), JSON.stringify(metadata, null, 2));
-    const entries = safeFS.readdirSync(temp).flatMap((name: string) => {
-      const full = safePath.join(temp, name);
-      const st = safeFS.statSync(full);
-      if (st?.isDirectory()) return [];
-      return [{ name, content: safeFS.readFileBufferSync(full), mode: 0o644 }];
-    });
+    const entries: Array<{ name: string; content: Uint8Array; mode: number }> = [];
+    const collect = (directory: string, prefix = '') => {
+      for (const name of safeFS.readdirSync(directory).sort()) {
+        const full = safePath.join(directory, name);
+        const relative = prefix ? `${prefix}/${name}` : name;
+        const stat = safeFS.lstatSync(full);
+        if (!stat || stat.isSymbolicLink()) throw new Error(`Jalur paket tidak aman: ${relative}`);
+        if (stat.isDirectory()) collect(full, relative);
+        else if (stat.isFile()) entries.push({ name: relative, content: safeFS.readFileBufferSync(full), mode: stat.mode & 0o777 });
+        else throw new Error(`Jenis berkas tidak didukung: ${relative}`);
+      }
+    };
+    collect(temp);
     safeFS.writeFileSync(safePath.resolve(berkasNAS), ArchiveBuilder.createZip(entries));
     return { sukses: true, sidikJariKunci: fingerprint, pesan: `Paket NAS berhasil ditandatangani oleh penerbit ${idPenerbit} (Ed25519).` };
   } catch (error: any) {
