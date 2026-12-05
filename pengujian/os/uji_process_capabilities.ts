@@ -70,7 +70,7 @@ appThread.state = ThreadState.BLOCKED;
 assert.equal(scheduler.schedule()?.pid, 0, 'kernel harus aktif sebelum memberi kapabilitas');
 assert.equal(manager.grant_capability(pid, 'filesystem.read', '/dokumen'), true);
 assert.equal(manager.grant_capability(pid, 'filesystem.traverse', '/dokumen'), true);
-assert.equal(manager.grant_capability(pid, 'filesystem.create', '/dokumen'), true);
+assert.equal(manager.has_capability(pid, 'filesystem.create', '/dokumen'), true, 'kapabilitas create yang telah diberikan tetap aktif');
 
 // Aplikasi kembali berjalan setelah kernel selesai menyiapkan hak akses.
 appThread.state = ThreadState.READY;
