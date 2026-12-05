@@ -98,10 +98,7 @@ jobs:
           run_step LINT npm run lint
           run_step BUILD npm run build
           run_step TEST npm test
-          # Bangun ulang bundel demo dari sumber sebelum mengaudit manifest/checksum.
-          # Langkah ini hanya menghasilkan artefak struktural dan tidak mengklaim
-          # sertifikasi APK/AAB native, signing toko, atau perangkat fisik.
-          run_step DEMO npm run test:demo-terpadu
+          # Demo Android native memerlukan SDK/Gradle; jalankan pada mobile-native.yml.
           run_step CERT_GATE npm run test:cert-gate
           # Build Android/iOS native dan emulator dijalankan pada workflow khusus.
           run_step CICD npm run test:cicd
@@ -126,11 +123,11 @@ jobs:
               "npm_run_build": $EXIT_BUILD,
               "npm_test": $EXIT_TEST,
               "npm_run_test_cert_gate": $EXIT_CERT_GATE,
-              "npm_run_test_demo_terpadu": $EXIT_DEMO,
+              "npm_run_test_demo_terpadu": null,
               "npm_run_test_cicd": $EXIT_CICD,
               "npm_run_quality_gate": $EXIT_QUALITY_GATE
             },
-            "skippedCommands": [],
+            "skippedCommands": ["npm run test:demo-terpadu (dijalankan pada workflow mobile-native.yml dengan Android SDK/Gradle)"],
             "artifactReferences": [
               {
                 "name": "clean-install-evidence",
@@ -238,7 +235,6 @@ jobs:
       - name: Jalankan Rangkaian Uji Lengkap (Phase 1–50) & Regresi Gerbang Sertifikasi
         run: |
           npm test
-          npm run test:demo-terpadu
           npm run test:cert-gate
 
       # Demo distribusi native dijalankan pada workflow mobile-native.yml yang menyediakan SDK,
@@ -269,7 +265,6 @@ jobs:
         run: |
           npm run quality-gate
           npm run test:cicd
-          npm run test:demo-terpadu
           npm run test:cert-gate
 
   # ============================================================================
