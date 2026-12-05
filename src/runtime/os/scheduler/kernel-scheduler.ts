@@ -41,11 +41,12 @@ export class KernelScheduler {
   }
 
   public getProcessCount(): number {
-    return this.readyQueue.size() > 0 ? 1 : (this.currentThread ? 1 : 0);
+    return this.readyQueue.getRunnableProcessCount(this.currentThread);
   }
 
   public getThreadCount(): number {
-    return (this.currentThread ? 1 : 0) + this.readyQueue.size();
+    return (this.currentThread?.state === ThreadState.RUNNING ? 1 : 0)
+      + this.readyQueue.getRunnableThreadCount();
   }
 
   public schedule(): Thread | null {
