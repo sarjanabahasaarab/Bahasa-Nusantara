@@ -14,7 +14,7 @@ Jangan mengubah seluruh Phase 1–50 menjadi `PASS` atau `SELESAI TERSERTIFIKASI
 
 ## Temuan yang sudah dikonfirmasi
 
-**Perbaikan CI awal:** pemeriksaan menemukan koma ilegal pada akhir properti `test:os-shell-dispatcher` di `package.json`. Ini membuat JSON tidak valid dan konsisten dengan kegagalan langkah `npm ci` pada run ARM64 Phase 92. Koma tersebut sudah dihapus pada branch audit. `package.json` kini berhasil diparse, `package-lock.json` juga valid, dan seluruh versi pada root `dependencies`, `devDependencies`, serta `optionalDependencies` cocok dengan lockfile. Perbaikan ini tetap menunggu verifikasi workflow.
+**Perbaikan CI awal — SUDAH TERVERIFIKASI:** pemeriksaan menemukan koma ilegal pada akhir properti `test:os-shell-dispatcher` di `package.json`. Ini membuat JSON tidak valid dan konsisten dengan kegagalan langkah `npm ci` pada run ARM64 Phase 92. Koma tersebut dihapus pada branch audit; `package.json` dan `package-lock.json` valid serta seluruh versi dependency root cocok. Workflow ARM64 Phase 92 pada commit perbaikan (`9bb40f0`) kemudian lulus penuh pada run **`47451415655`**: `npm ci`, typecheck + kontrak Phase 92, build image AArch64, dan boot QEMU virt + sentinel semuanya `success`.
 
 1. Temuan laporan 23 November 2026 bahwa sembilan modul `src/build/*` dan `pengujian/build/uji_build_distribusi_fase23.ts` hilang **sudah tidak berlaku pada commit yang diperiksa**. Kesepuluh path tersebut ada di tree `main`.
 2. `package.json` masih mendaftarkan suite Phase 1–50, termasuk fase 23, 43–50. Keberadaan skrip belum membuktikan eksekusinya lulus.
@@ -55,7 +55,7 @@ Jangan mengubah seluruh Phase 1–50 menjadi `PASS` atau `SELESAI TERSERTIFIKASI
 ### P0 — Regresi seluruh toolchain
 
 - Perbaikan awal sudah diterapkan pada branch audit: koma ilegal pada `package.json` dihapus; JSON dan konsistensi root lockfile telah diverifikasi secara statis.
-- Verifikasi ulang `npm ci` pada workflow PR setelah perubahan ini; jangan menganggap perbaikan selesai sebelum CI hijau.
+- Perbaikan `npm ci` sudah diverifikasi lulus pada run `47451415655` (Phase 92 ARM64 QEMU).
 - Tunggu hasil run CI terkini `47450655518`.
 - Pastikan `npm ci`, `npm run lint`, `npm run build`, dan seluruh `npm test` berjalan pada commit yang sama.
 - Jika gagal, perbaiki akar masalah di source/package/workflow, bukan menghapus atau melewati suite.
