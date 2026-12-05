@@ -70,7 +70,7 @@ export default function StudioPerancangVisual() {
           <div>
             <div className="mb-2 flex items-center gap-2 text-emerald-300"><Layers className="h-5 w-5" /><span className="text-xs font-bold uppercase tracking-wider">Studio Perancang Visual · Tahap awal</span></div>
             <h2 className="text-2xl font-bold">Buat aplikasi tanpa mulai dari kode kosong</h2>
-            <p className="mt-1 max-w-3xl text-sm text-slate-400">Susun komponen, atur propertinya, lihat pratinjau, lalu hasilkan kerangka kode NUSANTARA yang bisa kamu lanjutkan di IDE.</p>
+            <p className="mt-1 max-w-3xl text-sm text-slate-400">Susun komponen, atur propertinya, lihat pratinjau, lalu hasilkan kode aplikasi NUSANTARA yang memakai GUI Framework resmi.</p>
           </div>
           <div className="flex flex-wrap gap-2">
             <button onClick={() => unduh(`${nama || 'proyek'}.nusantara.json`, JSON.stringify({ versi: 1, nama, komponen }, null, 2), 'application/json')} className="rounded-lg border border-slate-700 bg-slate-800 px-3 py-2 text-xs hover:bg-slate-700"><Download className="mr-1 inline h-4 w-4" />Simpan Proyek</button>
@@ -122,9 +122,9 @@ export default function StudioPerancangVisual() {
           </div> : <p className="text-xs text-slate-500">Pilih komponen pada kanvas atau susunan layar.</p>}
         </aside>
       </div> : <section className="rounded-2xl border border-slate-800 bg-slate-900 p-4">
-        <div className="mb-3 flex flex-wrap items-center justify-between gap-2"><h3 className="text-sm font-bold">Kode NUSANTARA yang dihasilkan</h3><div className="flex gap-2"><button onClick={salinKode} className="rounded-lg bg-slate-800 px-3 py-2 text-xs hover:bg-slate-700"><Copy className="mr-1 inline h-4 w-4" />Salin</button><button onClick={() => unduh(`${nama || 'aplikasi'}.nusantara`, kode, 'text/plain')} className="rounded-lg bg-emerald-600 px-3 py-2 text-xs hover:bg-emerald-500"><Download className="mr-1 inline h-4 w-4" />Unduh Kode</button></div></div>
+        <div className="mb-3 flex flex-wrap items-center justify-between gap-2"><h3 className="text-sm font-bold">Kode aplikasi GUI NUSANTARA</h3><div className="flex gap-2"><button onClick={salinKode} className="rounded-lg bg-slate-800 px-3 py-2 text-xs hover:bg-slate-700"><Copy className="mr-1 inline h-4 w-4" />Salin</button><button onClick={() => unduh(`${nama || 'aplikasi'}.nusantara`, kode, 'text/plain')} className="rounded-lg bg-emerald-600 px-3 py-2 text-xs hover:bg-emerald-500"><Download className="mr-1 inline h-4 w-4" />Unduh Kode</button></div></div>
         <pre className="max-h-[620px] overflow-auto rounded-xl border border-slate-800 bg-slate-950 p-4 text-xs leading-relaxed text-emerald-200"><code>{kode}</code></pre>
-        <p className="mt-3 text-xs text-amber-300">Catatan: hasil ini adalah kerangka kode awal. Komponen visual belum menjadi widget GUI native sampai backend GUI dan pengikat peristiwa aplikasi diintegrasikan.</p>
+        <p className="mt-3 text-xs text-amber-300">Kode yang dihasilkan membangun jendela dan pohon widget melalui modul standar GUI. Untuk menjalankannya, gunakan compiler NUSANTARA beserta adaptor host desktop atau mobile yang sesuai. Pratinjau di studio tetap hanya representasi desain.</p>
       </section>}
       {pesan && <p role="status" className="rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-xs text-sky-300">{pesan}</p>}
     </div>
