@@ -138,6 +138,18 @@ int main(void)
 
     assert(nusantara_arm64_process_syscall_adapter_init(
         &adapter, &process_scheduler, &syscall_ops, &idle));
+
+    /* Adapter initialization is one-shot: retries must not wrap callbacks
+     * around the adapter itself and create recursive user-memory dispatch. */
+    {
+        nusantara_arm64_process_syscall_adapter_t second_adapter = {0};
+        assert(!nusantara_arm64_process_syscall_adapter_init(
+            &adapter, &process_scheduler, &syscall_ops, &idle));
+        assert(!nusantara_arm64_process_syscall_adapter_init(
+            &second_adapter, &process_scheduler, &syscall_ops, &idle));
+        assert(second_adapter.initialized == 0u);
+    }
+
     assert(nusantara_arm64_user_syscall_service_prepare(
         &syscall_service, &syscall_ops));
 
