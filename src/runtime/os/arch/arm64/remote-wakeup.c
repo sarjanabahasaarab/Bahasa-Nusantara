@@ -15,6 +15,40 @@ static int queue_valid(const nusantara_arm64_remote_wakeup_queue_t *queue)
 }
 
 nusantara_arm64_remote_wakeup_status_t
+nusantara_arm64_remote_wakeup_bind_ipi_dispatch(
+    nusantara_arm64_ipi_dispatch_t *ipi_dispatch,
+    nusantara_arm64_ipi_mailbox_t *mailbox,
+    uint32_t sgi_intid,
+    nusantara_arm64_remote_wakeup_dispatch_t *wake_dispatch)
+{
+    nusantara_arm64_percpu_t *current_cpu;
+
+    if (ipi_dispatch == 0 || mailbox == 0 || wake_dispatch == 0 ||
+        wake_dispatch->queue == 0 || wake_dispatch->callback_context == 0 ||
+        wake_dispatch->wake_task == 0 ||
+        sgi_intid > NUSANTARA_GICV3_IRQ_SGI_LAST)
+        return NUSANTARA_ARM64_REMOTE_WAKEUP_INVALID_ARGUMENT;
+
+    if (!queue_valid(wake_dispatch->queue) ||
+        mailbox->magic != NUSANTARA_ARM64_IPI_MAILBOX_MAGIC ||
+        __atomic_load_n(&mailbox->ready, __ATOMIC_ACQUIRE) != 1u ||
+        mailbox->logical_id != wake_dispatch->owner_logical_id)
+        return NUSANTARA_ARM64_REMOTE_WAKEUP_NOT_INITIALIZED;
+
+    current_cpu = nusantara_arm64_percpu_current();
+    if (current_cpu == 0 ||
+        current_cpu->logical_id != wake_dispatch->owner_logical_id)
+        return NUSANTARA_ARM64_REMOTE_WAKEUP_WRONG_CPU;
+
+    /* Publish a complete, validated chain only after every precondition passes. */
+    ipi_dispatch->mailbox = mailbox;
+    ipi_dispatch->sgi_intid = sgi_intid;
+    ipi_dispatch->message_context = wake_dispatch;
+    ipi_dispatch->handle_message = nusantara_arm64_remote_wakeup_handle_ipi;
+    return NUSANTARA_ARM64_REMOTE_WAKEUP_OK;
+}
+
+nusantara_arm64_remote_wakeup_status_t
 nusantara_arm64_remote_wakeup_init(nusantara_arm64_remote_wakeup_queue_t *queue)
 {
     uint64_t i;
