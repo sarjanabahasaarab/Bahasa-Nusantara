@@ -25,6 +25,7 @@ import {
   dapatkanSemuaModulStandar,
   buatEksporAutentikasi,
 } from '../../src/stdlib';
+import { acakBytes } from '../../src/autentikasi/kriptoAman';
 import { Interpreter } from '../../src/interpreter/interpreter';
 import { PenulisOutputBuffer } from '../../src/interpreter/outputWriter';
 import { JenisNilaiRuntime, NilaiFungsiBawaan } from '../../src/interpreter/nilai';
@@ -86,6 +87,19 @@ async function jalankanSemuaPengujian() {
     const semua = dapatkanSemuaModulStandar();
     pastikan(semua.includes('autentikasi'), 'Daftar harus memuat autentikasi');
     pastikan(semua.includes('auth'), 'Daftar harus memuat auth');
+  });
+
+  await uji('CSPRNG autentikasi menghasilkan byte acak dan tidak memakai Math.random', () => {
+    const randomAsli = Math.random;
+    try {
+      Math.random = () => { throw new Error('Math.random dilarang untuk material kriptografi'); };
+      pastikan(acakBytes(32).length === 32, 'CSPRNG harus menghasilkan panjang byte yang diminta');
+    } finally {
+      Math.random = randomAsli;
+    }
+    let panjangDitolak = false;
+    try { acakBytes(-1); } catch { panjangDitolak = true; }
+    pastikan(panjangDitolak, 'Panjang byte negatif harus ditolak');
   });
 
   // ----------------------------------------------------------------------------
