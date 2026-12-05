@@ -14,6 +14,8 @@ Jangan mengubah seluruh Phase 1–50 menjadi `PASS` atau `SELESAI TERSERTIFIKASI
 
 ## Temuan yang sudah dikonfirmasi
 
+**Perbaikan CI awal:** pemeriksaan menemukan koma ilegal pada akhir properti `test:os-shell-dispatcher` di `package.json`. Ini membuat JSON tidak valid dan konsisten dengan kegagalan langkah `npm ci` pada run ARM64 Phase 92. Koma tersebut sudah dihapus pada branch audit. `package.json` kini berhasil diparse, `package-lock.json` juga valid, dan seluruh versi pada root `dependencies`, `devDependencies`, serta `optionalDependencies` cocok dengan lockfile. Perbaikan ini tetap menunggu verifikasi workflow.
+
 1. Temuan laporan 23 November 2026 bahwa sembilan modul `src/build/*` dan `pengujian/build/uji_build_distribusi_fase23.ts` hilang **sudah tidak berlaku pada commit yang diperiksa**. Kesepuluh path tersebut ada di tree `main`.
 2. `package.json` masih mendaftarkan suite Phase 1–50, termasuk fase 23, 43–50. Keberadaan skrip belum membuktikan eksekusinya lulus.
 3. Run GitHub Actions `45089555103` pada commit `048834e2a4ca9f0df6753061cea776996afff807` berstatus **success**. Job Phase 48, Phase 49, Phase 50, build ELF/ISO, dan QEMU headless + validasi 18 sentinel semuanya sukses pada run tersebut.
@@ -50,6 +52,8 @@ Jangan mengubah seluruh Phase 1–50 menjadi `PASS` atau `SELESAI TERSERTIFIKASI
 
 ### P0 — Regresi seluruh toolchain
 
+- Perbaikan awal sudah diterapkan pada branch audit: koma ilegal pada `package.json` dihapus; JSON dan konsistensi root lockfile telah diverifikasi secara statis.
+- Verifikasi ulang `npm ci` pada workflow PR setelah perubahan ini; jangan menganggap perbaikan selesai sebelum CI hijau.
 - Tunggu hasil run CI terkini `47450655518`.
 - Pastikan `npm ci`, `npm run lint`, `npm run build`, dan seluruh `npm test` berjalan pada commit yang sama.
 - Jika gagal, perbaiki akar masalah di source/package/workflow, bukan menghapus atau melewati suite.
