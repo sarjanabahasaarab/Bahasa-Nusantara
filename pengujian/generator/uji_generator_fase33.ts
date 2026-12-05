@@ -523,6 +523,26 @@ uji('7.10 Perintah Bahasa Indonesia aplikasi jalankan mengeksekusi entry point',
   samaDengan(exitCode, 0, 'Entry point aplikasi harus dapat dijalankan');
 });
 
+uji('7.12 Perintah Bahasa Indonesia aplikasi bangun memilih pipeline native', () => {
+  const fs = new PembacaBerkasMemori({}, '/workspace');
+  const logList: string[] = [];
+  const cli = new NusantaraCLI({
+    pembaca: fs,
+    log: (m) => logList.push(m),
+    error: (m) => logList.push(m),
+  });
+
+  // Sumber yang belum ada harus ditolak oleh validasi build native,
+  // bukan dialihkan ke build launcher distribusi OS.
+  const exitCode = cli.jalankan([
+    'aplikasi', 'bangun', '/workspace/proyek-belum-ada', '--json',
+  ]);
+  samaDengan(exitCode, 1, 'Build native harus gagal jika entry point belum tersedia');
+  const hasil = logList.join('\\n');
+  pastikan(hasil.includes('GALAT_KOMPILASI'), 'Harus melaporkan galat kompilasi native');
+  pastikan(!hasil.includes('script-launcher'), 'Tidak boleh jatuh kembali ke build launcher');
+});
+
 uji('7.11 Perintah Bahasa Indonesia aplikasi uji memakai pelari pengujian proyek', () => {
   const fs = new PembacaBerkasMemori({}, '/workspace');
   const generator = new ProjectGenerator(fs);

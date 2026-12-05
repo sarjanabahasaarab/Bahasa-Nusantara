@@ -148,3 +148,24 @@ nusantara aplikasi jalankan ./halo-indonesia/src/utama.nusantara
 ```
 
 Ketiga perintah tersebut meneruskan pekerjaan ke pemeriksa proyek, pelari pengujian, dan interpreter NUSANTARA yang sudah ada. Artinya, belum ada mesin pemeriksaan, pengujian, atau eksekusi kedua yang terpisah. Perintah `aplikasi uji` melaporkan secara informatif bila proyek belum memiliki berkas pengujian; keadaan itu tidak dianggap sebagai bukti bahwa aplikasi sudah memiliki cakupan pengujian.
+
+
+## 7. Membangun Aplikasi Native
+
+Perintah berikut mengompilasi entry point aplikasi dengan pipeline native NUSANTARA (AOT, LLVM/toolchain, linker, dan pengemasan distribusi):
+
+```bash
+# Build native dengan target host bawaan
+nusantara aplikasi bangun ./halo-indonesia
+
+# Memilih target dan mode build
+nusantara aplikasi bangun ./halo-indonesia --target linux-x64 --mode debug
+
+# Memilih beberapa target yang didukung toolchain
+nusantara aplikasi bangun ./halo-indonesia --target linux-x64,windows-x64 --mode release
+
+# Build dari berkas sumber tertentu
+nusantara aplikasi bangun ./halo-indonesia/src/utama.nusantara
+```
+
+Artefak diletakkan pada direktori `dist` di dalam proyek. Build native memerlukan toolchain dan linker yang cocok untuk target yang dipilih. Jika toolchain tidak tersedia atau kompilasi gagal, perintah mengembalikan status gagal beserta diagnostik; perintah ini tidak menggantinya diam-diam dengan launcher skrip.

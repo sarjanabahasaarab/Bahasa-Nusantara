@@ -657,12 +657,16 @@ export class NusantaraCLI {
       Menjalankan berkas pengujian proyek.
   nusantara aplikasi jalankan [direktori|berkas.nusantara]
       Menjalankan entry point aplikasi atau berkas yang ditentukan.
+  nusantara aplikasi bangun [direktori] [--target <target>] [--mode debug|release]
+      Mengompilasi aplikasi melalui pipeline native dan membuat artefak distribusi.
 
 Contoh:
   nusantara aplikasi baru halo-indonesia
   nusantara aplikasi periksa ./halo-indonesia
   nusantara aplikasi uji ./halo-indonesia
   nusantara aplikasi jalankan ./halo-indonesia
+  nusantara aplikasi bangun ./halo-indonesia
+  nusantara aplikasi bangun ./halo-indonesia --target linux-x64 --mode debug
   nusantara aplikasi baru portal --template web
   nusantara aplikasi baru toko --template database`);
             return 0;
@@ -703,6 +707,55 @@ Contoh:
               ? targetProyek
               : safePath.join(targetProyek, 'src', 'utama.nusantara');
             return this.jalankanBerkasProgram(targetBerkas, argumenTambahan.slice(2), opsiGenerator);
+          }
+
+          if (sub === 'bangun' || sub === 'build' || sub === 'kompilasi') {
+            const sumberAplikasi = targetProyek.endsWith('.nusantara')
+              ? targetProyek
+              : safePath.join(targetProyek, 'src', 'utama.nusantara');
+            const direktoriKeluaran = targetProyek.endsWith('.nusantara')
+              ? (safePath.basename(safePath.dirname(targetProyek)) === 'src'
+                ? safePath.dirname(safePath.dirname(targetProyek))
+                : safePath.dirname(targetProyek))
+              : targetProyek;
+            const namaAplikasi = safePath.basename(direktoriKeluaran) || 'aplikasi-nusantara';
+            const argumenBuild = [
+              '--source', sumberAplikasi,
+              '--nama', namaAplikasi,
+              '--native',
+              '--keluaran', safePath.join(direktoriKeluaran, 'dist'),
+            ];
+            // Meneruskan hanya opsi build yang didukung; nama proyek dan
+            // subperintah tidak boleh salah dibaca sebagai target build.
+            const opsiYangDidukung = new Set([
+              '--target', '-t', '--mode', '-m', '--debug', '-d',
+              '--release', '-r', '--static', '--dynamic',
+              '--verifikasi', '--verify', '--no-reproducible', '--json',
+            ]);
+            for (let i = 2; i < args.length; i++) {
+              const nilai = args[i];
+              if (opsiYangDidukung.has(nilai)) {
+                argumenBuild.push(nilai);
+                if ((nilai === '--target' || nilai === '-t' || nilai === '--mode' || nilai === '-m') && args[i + 1]) {
+                  argumenBuild.push(args[++i]);
+                }
+              } else if (nilai.startsWith('--target=')) {
+                argumenBuild.push('--target', nilai.slice('--target='.length));
+              } else if (nilai.startsWith('--mode=')) {
+                argumenBuild.push('--mode', nilai.slice('--mode='.length));
+              }
+            }
+            if (opsiJSON && !argumenBuild.includes('--json')) argumenBuild.push('--json');
+            return this.eksekusiBangunDistribusi(
+              argumenBuild,
+              [sumberAplikasi],
+              {
+                debug: opsiDebug,
+                json: opsiJSON,
+                warna: opsiWarna,
+                tanpaUji: false,
+              }
+            );
           }
 
           this.error(`Subperintah aplikasi '${sub}' tidak dikenal. Ketik 'nusantara aplikasi bantuan'.`);
@@ -3214,7 +3267,11 @@ Penggunaan Perintah 'nusantara paket':
         return 1;
       }
 
-      const appName = safePath.basename(sourceFile, safePath.extname(sourceFile)) || 'nusantara-app';
+      const namaIdx = rawArgs.findIndex((a) => a === '--nama');
+      const appName =
+        (namaIdx !== -1 && rawArgs[namaIdx + 1] && !rawArgs[namaIdx + 1].startsWith('-')
+          ? rawArgs[namaIdx + 1]
+          : safePath.basename(sourceFile, safePath.extname(sourceFile))) || 'nusantara-app';
       const targetList =
         targetIdx !== -1 || rawArgs.includes('--all-targets')
           ? targets
