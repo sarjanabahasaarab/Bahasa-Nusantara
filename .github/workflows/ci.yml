@@ -98,9 +98,9 @@ jobs:
           run_step LINT npm run lint
           run_step BUILD npm run build
           run_step TEST npm test
+          # Demo Android native memerlukan SDK/Gradle; jalankan pada mobile-native.yml.
           run_step CERT_GATE npm run test:cert-gate
-          # Demo distribusi native memerlukan Android SDK/Xcode dan kredensial signing;
-          # validasi native dijalankan oleh mobile-native.yml pada runner khusus.
+          # Build Android/iOS native dan emulator dijalankan pada workflow khusus.
           run_step CICD npm run test:cicd
           run_step QUALITY_GATE npm run quality-gate
 
@@ -127,7 +127,7 @@ jobs:
               "npm_run_test_cicd": $EXIT_CICD,
               "npm_run_quality_gate": $EXIT_QUALITY_GATE
             },
-            "skippedCommands": ["npm run test:demo-terpadu (dijalankan pada workflow native khusus)"],
+            "skippedCommands": ["npm run test:demo-terpadu (dijalankan pada workflow mobile-native.yml dengan Android SDK/Gradle)"],
             "artifactReferences": [
               {
                 "name": "clean-install-evidence",
