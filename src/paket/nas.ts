@@ -1,0 +1,225 @@
+/**
+ * @license
+ * SPDX-License-Identifier: Apache-2.0
+ *
+ * Format paket aplikasi native NUSANTARA (.NAS), versi kontainer 1.
+ * Paket NAS adalah arsip ZIP dengan manifest berintegritas SHA-256.
+ * Paket ini belum dengan sendirinya menjamin executable lintas-arsitektur.
+ */
+import { ArchiveBuilder } from '../build/archive-builder';
+import { safeFS, safeOS, safePath } from '../compiler/llvm/node-compat';
+
+export type TargetNAS = 'pc-x86_64' | 'pc-arm64' | 'mobile-arm64' | 'lintas-platform' | 'sumber-nusantara';
+export type IzinNAS = 'berkas-baca' | 'berkas-tulis' | 'jaringan' | 'kamera' | 'mikrofon' | 'lokasi' | 'notifikasi';
+
+export interface EntriBerkasNAS {
+  jalur: string;
+  ukuran: number;
+  sha256: string;
+}
+
+export interface ManifestNAS {
+  format: 'NUSANTARA-APP';
+  versiFormat: 1;
+  id: string;
+  nama: string;
+  versi: string;
+  target: TargetNAS;
+  titikMasuk: string;
+  izin: IzinNAS[];
+  berkas: EntriBerkasNAS[];
+}
+
+export interface OpsiBuatNAS {
+  direktoriSumber: string;
+  berkasKeluaran?: string;
+  nama: string;
+  id?: string;
+  versi?: string;
+  target?: TargetNAS;
+  titikMasuk?: string;
+  izin?: IzinNAS[];
+  batasBerkas?: number;
+  batasTotalByte?: number;
+}
+
+export interface HasilNAS {
+  sukses: boolean;
+  jalur?: string;
+  manifest?: ManifestNAS;
+  jumlahBerkas?: number;
+  ukuranByte?: number;
+  pesan: string;
+}
+
+const BATAS_BERKAS_DEFAULT = 5000;
+const BATAS_TOTAL_DEFAULT = 256 * 1024 * 1024;
+const TARGET_VALID = new Set<TargetNAS>(['pc-x86_64','pc-arm64','mobile-arm64','lintas-platform','sumber-nusantara']);
+const IZIN_VALID = new Set<IzinNAS>(['berkas-baca','berkas-tulis','jaringan','kamera','mikrofon','lokasi','notifikasi']);
+
+function jalurRelatifAman(jalur: string): boolean {
+  if (!jalur || jalur.includes('\\') || jalur.startsWith('/') || /^[A-Za-z]:/.test(jalur)) return false;
+  const bagian = jalur.split('/');
+  return bagian.every(p => p.length > 0 && p !== '.' && p !== '..');
+}
+
+function hash(bytes: Uint8Array): string {
+  return ArchiveBuilder.computeSha256(bytes);
+}
+
+function validasiIdentitas(nama: string, id: string, versi: string): void {
+  if (!nama.trim() || nama.length > 120) throw new Error('Nama aplikasi NAS harus berisi 1–120 karakter.');
+  if (!/^[a-z0-9][a-z0-9._-]{0,119}$/i.test(id)) throw new Error('ID aplikasi NAS tidak valid.');
+  if (!/^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(?:-[0-9A-Za-z.-]+)?(?:\+[0-9A-Za-z.-]+)?$/.test(versi)) {
+    throw new Error('Versi aplikasi NAS harus mengikuti Semantic Versioning, contoh 1.0.0.');
+  }
+}
+
+function kumpulkanBerkas(root: string, maxEntries: number, maxBytes: number): Array<{ jalur: string; bytes: Uint8Array; mode: number }> {
+  const hasil: Array<{ jalur: string; bytes: Uint8Array; mode: number }> = [];
+  let total = 0;
+  const kunjungi = (direktori: string, awalan: string) => {
+    for (const nama of safeFS.readdirSync(direktori).sort()) {
+      if (nama === '.git' || nama === 'node_modules' || nama === '.nusantara') continue;
+      const absolut = safePath.join(direktori, nama);
+      const rel = awalan ? `${awalan}/${nama}` : nama;
+      if (!jalurRelatifAman(rel)) throw new Error(`Jalur berkas tidak aman: ${rel}`);
+      const st = safeFS.lstatSync(absolut);
+      if (!st) throw new Error(`Tidak dapat memeriksa berkas: ${rel}`);
+      if (st.isSymbolicLink()) throw new Error(`Tautan simbolik tidak diizinkan dalam paket NAS: ${rel}`);
+      if (st.isDirectory()) {
+        kunjungi(absolut, rel);
+        continue;
+      }
+      if (!st.isFile()) throw new Error(`Jenis berkas tidak didukung dalam paket NAS: ${rel}`);
+      const bytes = safeFS.readFileBufferSync(absolut);
+      total += bytes.length;
+      if (hasil.length + 1 > maxEntries) throw new Error(`Jumlah berkas melebihi batas ${maxEntries}.`);
+      if (total > maxBytes) throw new Error(`Ukuran total paket melebihi batas ${maxBytes} byte.`);
+      hasil.push({ jalur: rel, bytes, mode: st.mode & 0o777 });
+    }
+  };
+  kunjungi(root, '');
+  return hasil;
+}
+
+export function buatPaketNAS(opsi: OpsiBuatNAS): HasilNAS {
+  try {
+    const root = safePath.resolve(opsi.direktoriSumber);
+    if (!safeFS.existsSync(root) || !safeFS.statSync(root)?.isDirectory()) {
+      throw new Error(`Direktori sumber tidak ditemukan: ${root}`);
+    }
+    const id = opsi.id || opsi.nama.toLowerCase().replace(/[^a-z0-9._-]+/g, '-');
+    const versi = opsi.versi || '1.0.0';
+    validasiIdentitas(opsi.nama, id, versi);
+    const target = opsi.target || 'lintas-platform';
+    if (!TARGET_VALID.has(target)) throw new Error('Target aplikasi NAS tidak dikenal.');
+    const files = kumpulkanBerkas(root, opsi.batasBerkas ?? BATAS_BERKAS_DEFAULT, opsi.batasTotalByte ?? BATAS_TOTAL_DEFAULT);
+    if (files.length === 0) throw new Error('Direktori sumber tidak berisi berkas aplikasi.');
+    const entry = opsi.titikMasuk || 'utama.nusantara';
+    if (!jalurRelatifAman(entry) || !files.some(f => f.jalur === entry)) {
+      throw new Error(`Titik masuk '${entry}' tidak ditemukan di dalam paket.`);
+    }
+    const manifest: ManifestNAS = {
+      format: 'NUSANTARA-APP',
+      versiFormat: 1,
+      id,
+      nama: opsi.nama,
+      versi,
+      target,
+      titikMasuk: entry,
+      izin: [...new Set(opsi.izin || [])],
+      berkas: files.map(f => ({ jalur: f.jalur, ukuran: f.bytes.length, sha256: hash(f.bytes) })),
+    };
+    if (!TARGET_VALID.has(manifest.target)) throw new Error('Target aplikasi pada manifest tidak dikenal.');
+    if (manifest.izin.some(i => !IZIN_VALID.has(i))) throw new Error('Manifest memuat izin aplikasi yang tidak dikenal.');
+    const entries = [
+      { name: 'manifest.nas.json', content: JSON.stringify(manifest, null, 2) + '\n', mode: 0o644 },
+      ...files.map(f => ({ name: f.jalur, content: f.bytes, mode: f.mode || 0o644 })),
+    ];
+    const output = safePath.resolve(opsi.berkasKeluaran || safePath.join(root, '..', `${id}-${versi}.nas`));
+    safeFS.mkdirSync(safePath.dirname(output), { recursive: true });
+    safeFS.writeFileSync(output, ArchiveBuilder.createZip(entries));
+    const size = safeFS.statSync(output)?.size || 0;
+    return { sukses: true, jalur: output, manifest, jumlahBerkas: files.length, ukuranByte: size, pesan: `Paket NAS berhasil dibuat: ${output}` };
+  } catch (error: any) {
+    return { sukses: false, pesan: error?.message || String(error) };
+  }
+}
+
+export function periksaPaketNAS(berkasNAS: string): HasilNAS {
+  const sementara = safeFS.mkdtempSync(safePath.join(safeOS.tmpdir(), 'nusantara-nas-check-'));
+  try {
+    const bytes = safeFS.readFileBufferSync(safePath.resolve(berkasNAS));
+    if (bytes.length < 4 || bytes[0] !== 0x50 || bytes[1] !== 0x4b) throw new Error('Berkas bukan arsip paket NAS/ZIP yang valid.');
+    const extracted = ArchiveBuilder.extractZip(bytes, sementara, { maxEntries: 5001, maxTotalBytes: BATAS_TOTAL_DEFAULT + 1024 * 1024 });
+    const manifestPath = safePath.join(sementara, 'manifest.nas.json');
+    if (!safeFS.existsSync(manifestPath)) throw new Error('Manifest manifest.nas.json tidak ditemukan.');
+    const manifest = JSON.parse(safeFS.readFileSync(manifestPath)) as ManifestNAS;
+    if (manifest.format !== 'NUSANTARA-APP' || manifest.versiFormat !== 1) throw new Error('Format atau versi manifest NAS tidak didukung.');
+    validasiIdentitas(manifest.nama, manifest.id, manifest.versi);
+    if (!Array.isArray(manifest.berkas) || !Array.isArray(manifest.izin) || manifest.berkas.length === 0) throw new Error('Struktur manifest NAS tidak valid.');
+    if (!TARGET_VALID.has(manifest.target)) throw new Error('Target aplikasi pada manifest tidak dikenal.');
+    const seen = new Set<string>();
+    let total = 0;
+    for (const item of manifest.berkas) {
+      if (!jalurRelatifAman(item.jalur) || seen.has(item.jalur)) throw new Error(`Jalur manifest tidak aman atau duplikat: ${item.jalur}`);
+      seen.add(item.jalur);
+      const file = safePath.join(sementara, item.jalur);
+      if (!safeFS.existsSync(file)) throw new Error(`Berkas paket hilang: ${item.jalur}`);
+      const content = safeFS.readFileBufferSync(file);
+      total += content.length;
+      if (content.length !== item.ukuran || hash(content) !== item.sha256) throw new Error(`Integritas SHA-256 gagal: ${item.jalur}`);
+    }
+    if (!seen.has(manifest.titikMasuk)) throw new Error('Titik masuk aplikasi tidak terdaftar pada manifest.');
+    const expectedEntries = new Set(['manifest.nas.json', ...seen]);
+    const actualEntries = extracted.map(file => safePath.relative(sementara, file).replace(/\\\\/g, '/'));
+    if (actualEntries.length !== expectedEntries.size || actualEntries.some(file => !expectedEntries.has(file))) {
+      throw new Error('Isi arsip tidak cocok dengan daftar berkas pada manifest NAS.');
+    }
+    if (manifest.izin.some(i => !IZIN_VALID.has(i))) throw new Error('Manifest memuat izin aplikasi yang tidak dikenal.');
+    return { sukses: true, manifest, jumlahBerkas: manifest.berkas.length, ukuranByte: total, pesan: `Paket NAS valid: ${manifest.nama} ${manifest.versi} (${manifest.berkas.length} berkas).` };
+  } catch (error: any) {
+    return { sukses: false, pesan: error?.message || String(error) };
+  } finally {
+    safeFS.rmSync(sementara, { recursive: true, force: true });
+  }
+}
+
+export function pasangPaketNAS(berkasNAS: string, direktoriTujuan: string): HasilNAS {
+  const valid = periksaPaketNAS(berkasNAS);
+  if (!valid.sukses || !valid.manifest) return valid;
+  const tujuan = safePath.resolve(direktoriTujuan);
+  if (safeFS.existsSync(tujuan)) return { sukses: false, pesan: `Lokasi pemasangan sudah ada: ${tujuan}` };
+  safeFS.mkdirSync(safePath.dirname(tujuan), { recursive: true });
+  const sementara = safeFS.mkdtempSync(safePath.join(safePath.dirname(tujuan), '.nusantara-nas-install-'));
+  try {
+    const staging = safePath.join(sementara, 'aplikasi');
+    ArchiveBuilder.extractZip(safeFS.readFileBufferSync(safePath.resolve(berkasNAS)), staging, { maxEntries: 5001, maxTotalBytes: BATAS_TOTAL_DEFAULT + 1024 * 1024 });
+    const verified = periksaPaketNAS(berkasNAS);
+    if (!verified.sukses) throw new Error(verified.pesan);
+    safeFS.renameSync(staging, tujuan);
+    return { sukses: true, jalur: tujuan, manifest: valid.manifest, jumlahBerkas: valid.jumlahBerkas, pesan: `Aplikasi ${valid.manifest.nama} berhasil dipasang di ${tujuan}. Jalankan hanya setelah meninjau izin dan sumber aplikasi.` };
+  } catch (error: any) {
+    return { sukses: false, pesan: error?.message || String(error) };
+  } finally {
+    safeFS.rmSync(sementara, { recursive: true, force: true });
+  }
+}
+
+/** Menghapus hanya direktori yang memiliki manifest aplikasi NAS yang valid. */
+export function hapusPaketNAS(direktori: string, idDiharapkan?: string): HasilNAS {
+  const root = safePath.resolve(direktori);
+  const manifestPath = safePath.join(root, 'manifest.nas.json');
+  try {
+    if (!safeFS.existsSync(manifestPath)) throw new Error('Manifest NAS tidak ditemukan; direktori tidak akan dihapus.');
+    const manifest = JSON.parse(safeFS.readFileSync(manifestPath)) as ManifestNAS;
+    if (manifest.format !== 'NUSANTARA-APP' || manifest.versiFormat !== 1) throw new Error('Direktori bukan instalasi NAS yang dikenali.');
+    validasiIdentitas(manifest.nama, manifest.id, manifest.versi);
+    if (idDiharapkan && manifest.id !== idDiharapkan) throw new Error('ID aplikasi tidak cocok; penghapusan dibatalkan.');
+    safeFS.rmSync(root, { recursive: true, force: false });
+    return { sukses: true, manifest, jalur: root, pesan: `Aplikasi NAS ${manifest.nama} berhasil dihapus dari ${root}.` };
+  } catch (error: any) {
+    return { sukses: false, pesan: error?.message || String(error) };
+  }
+}

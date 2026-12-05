@@ -4,6 +4,7 @@
  */
 
 import { PengelolaPaket, OpsiPengelolaPaket } from './pengelolaPaket';
+import { buatPaketNAS, periksaPaketNAS, pasangPaketNAS, hapusPaketNAS, TargetNAS } from './nas';
 import { Parser } from '../parser/parser';
 import { PemeriksaTipe } from '../tipe/pemeriksaTipe';
 import { Interpreter } from '../interpreter/interpreter';
@@ -659,6 +660,14 @@ export class NusantaraCLI {
       Menjalankan entry point aplikasi atau berkas yang ditentukan.
   nusantara aplikasi bangun [direktori] [--target <target>] [--mode debug|release]
       Mengompilasi aplikasi melalui pipeline native dan membuat artefak distribusi.
+  nusantara aplikasi kemas <direktori> [--keluaran <berkas.nas>] [--titik-masuk <jalur>]
+      Mengemas proyek menjadi paket aplikasi .NAS.
+  nusantara aplikasi periksa-paket <berkas.nas>
+      Memeriksa struktur dan integritas SHA-256 paket .NAS.
+  nusantara aplikasi pasang <berkas.nas> --ke <direktori>
+      Memasang paket .NAS ke direktori tujuan yang dipilih.
+  nusantara aplikasi hapus <direktori> [--id <id>]
+      Menghapus aplikasi NAS yang telah dipasang.
 
 Contoh:
   nusantara aplikasi baru halo-indonesia
@@ -670,6 +679,55 @@ Contoh:
   nusantara aplikasi baru portal --template web
   nusantara aplikasi baru toko --template database`);
             return 0;
+          }
+
+          if (sub === 'kemas' || sub === 'paket') {
+            const sumber = argumenTambahan[1] || '.';
+            let keluaran: string | undefined;
+            let titikMasuk = 'src/utama.nusantara';
+            let target: TargetNAS = 'sumber-nusantara';
+            let versi = '1.0.0';
+            for (let i = 2; i < argumenTambahan.length; i++) {
+              const a = argumenTambahan[i];
+              if (a === '--keluaran' && argumenTambahan[i + 1]) keluaran = argumenTambahan[++i];
+              else if (a === '--titik-masuk' && argumenTambahan[i + 1]) titikMasuk = argumenTambahan[++i];
+              else if (a === '--target' && argumenTambahan[i + 1]) target = argumenTambahan[++i] as TargetNAS;
+              else if (a === '--versi' && argumenTambahan[i + 1]) versi = argumenTambahan[++i];
+            }
+            const nama = safePath.basename(safePath.resolve(sumber)) || 'aplikasi-nusantara';
+            const hasil = buatPaketNAS({ direktoriSumber: sumber, berkasKeluaran: keluaran, nama, versi, target, titikMasuk });
+            this.log(opsiJSON ? JSON.stringify(hasil, null, 2) : hasil.pesan);
+            return hasil.sukses ? 0 : 1;
+          }
+
+          if (sub === 'periksa-paket' || sub === 'verifikasi-paket') {
+            const berkas = argumenTambahan[1];
+            if (!berkas) { this.error("Gunakan: nusantara aplikasi periksa-paket <berkas.nas>"); return 2; }
+            const hasil = periksaPaketNAS(berkas);
+            this.log(opsiJSON ? JSON.stringify(hasil, null, 2) : hasil.pesan);
+            return hasil.sukses ? 0 : 1;
+          }
+
+          if (sub === 'pasang') {
+            const berkas = argumenTambahan[1];
+            const idx = argumenTambahan.indexOf('--ke');
+            if (!berkas || idx < 0 || !argumenTambahan[idx + 1]) {
+              this.error("Gunakan: nusantara aplikasi pasang <berkas.nas> --ke <direktori>");
+              return 2;
+            }
+            const hasil = pasangPaketNAS(berkas, argumenTambahan[idx + 1]);
+            this.log(opsiJSON ? JSON.stringify(hasil, null, 2) : hasil.pesan);
+            return hasil.sukses ? 0 : 1;
+          }
+
+          if (sub === 'hapus') {
+            const direktori = argumenTambahan[1];
+            const idx = argumenTambahan.indexOf('--id');
+            const id = idx >= 0 ? argumenTambahan[idx + 1] : undefined;
+            if (!direktori) { this.error("Gunakan: nusantara aplikasi hapus <direktori> [--id <id>]"); return 2; }
+            const hasil = hapusPaketNAS(direktori, id);
+            this.log(opsiJSON ? JSON.stringify(hasil, null, 2) : hasil.pesan);
+            return hasil.sukses ? 0 : 1;
           }
 
           if (sub === 'baru' || sub === 'buat' || sub === 'inisialisasi') {
