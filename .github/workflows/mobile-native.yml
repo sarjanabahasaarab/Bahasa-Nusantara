@@ -339,7 +339,7 @@ jobs:
           # Build the iOS AppIcon from the same checked-in NUSANTARA artwork
           # used by the Android launcher. Keep the source image canonical and
           # generate the required 1024x1024 PNG deterministically on macOS.
-          ICON_SOURCE="native/android/app/src/main/res/drawable-nodpi/nusantara_os_icon_foreground.jpg"
+          ICON_SOURCE="native/ios/NusantaraMobile/Assets.xcassets/NusantaraOSMark.imageset/NusantaraOSMark.svg"
           ICON_SET="native/ios/NusantaraMobile/Assets.xcassets/AppIcon.appiconset"
           test -s "$ICON_SOURCE"
           mkdir -p "$ICON_SET"
