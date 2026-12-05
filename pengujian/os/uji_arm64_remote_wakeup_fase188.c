@@ -80,6 +80,7 @@ int main(void)
     nusantara_arm64_remote_wakeup_dispatch_t dispatch = {
         &queue, &probe, record_wakeup, 1u
     };
+    nusantara_arm64_ipi_dispatch_t ipi_dispatch = {0};
     const nusantara_gicv3_sgi_transport_t transport = {
         &probe, write_sgi, isb
     };
@@ -113,6 +114,28 @@ int main(void)
     if (nusantara_arm64_ipi_mailbox_init(&mailbox, 1u, 0u) !=
         NUSANTARA_ARM64_IPI_OK)
         return fail("target mailbox init");
+    if (nusantara_arm64_remote_wakeup_bind_ipi_dispatch(&ipi_dispatch,
+            &mailbox, 1u, &dispatch) != NUSANTARA_ARM64_REMOTE_WAKEUP_OK ||
+        ipi_dispatch.mailbox != &mailbox || ipi_dispatch.sgi_intid != 1u ||
+        ipi_dispatch.message_context != &dispatch ||
+        ipi_dispatch.handle_message != nusantara_arm64_remote_wakeup_handle_ipi)
+        return fail("validated IPI dispatch chain binding");
+
+    if (nusantara_arm64_percpu_set_current(&wrong_cpu) !=
+            NUSANTARA_ARM64_PERCPU_OK)
+        return fail("switch to wrong CPU before binding check");
+    {
+        nusantara_arm64_ipi_dispatch_t rejected_dispatch = {0};
+        if (nusantara_arm64_remote_wakeup_bind_ipi_dispatch(
+                &rejected_dispatch, &mailbox, 1u, &dispatch) !=
+                NUSANTARA_ARM64_REMOTE_WAKEUP_WRONG_CPU ||
+            rejected_dispatch.mailbox != 0 ||
+            rejected_dispatch.handle_message != 0)
+            return fail("wrong CPU modified IPI dispatch binding");
+    }
+    if (nusantara_arm64_percpu_set_current(&owner_cpu) !=
+            NUSANTARA_ARM64_PERCPU_OK)
+        return fail("restore owner CPU after binding check");
 
     for (i = 1u; i <= NUSANTARA_ARM64_REMOTE_WAKEUP_CAPACITY; ++i) {
         if (nusantara_arm64_remote_wakeup_enqueue(&queue, i) !=
@@ -200,6 +223,20 @@ int main(void)
     if (nusantara_arm64_remote_wakeup_dequeue(&queue, &id) !=
         NUSANTARA_ARM64_REMOTE_WAKEUP_EMPTY)
         return fail("stale-discard handler left queued request");
+
+    /*
+     * Exercise the complete software dispatch chain used by the IRQ runtime:
+     * mailbox pending bit -> IPI SGI dispatcher -> remote-wakeup consumer.
+     */
+    if (nusantara_arm64_remote_wakeup_enqueue(&queue, 88u) !=
+            NUSANTARA_ARM64_REMOTE_WAKEUP_OK ||
+        nusantara_arm64_remote_wakeup_notify(&mailbox, 1u, &transport,
+            publish_mailbox, &probe) != NUSANTARA_ARM64_REMOTE_WAKEUP_OK ||
+        nusantara_arm64_ipi_handle_sgi(&ipi_dispatch, 1u) != 1 ||
+        probe.received_count != 3u || probe.received[2] != 88u ||
+        __atomic_load_n(&mailbox.ack_seq, __ATOMIC_ACQUIRE) !=
+            __atomic_load_n(&mailbox.request_seq, __ATOMIC_ACQUIRE))
+        return fail("mailbox-to-IPI-to-remote-wakeup dispatch chain");
 
     /* A live queue must never be reset: doing so could erase pending wakeups. */
     if (nusantara_arm64_remote_wakeup_init(&queue) !=
