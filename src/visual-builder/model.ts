@@ -30,7 +30,6 @@ export function buatKodeNusantara(proyek: ProyekVisual): string {
     `program ${proyek.nama.replace(/[^A-Za-z0-9_]/g, '') || 'AplikasiBaru'}`,
     '',
     '// Kode antarmuka yang dihasilkan Perancang Visual NUSANTARA',
-    'program utama',
     'mulai',
   ];
   for (const komponen of proyek.komponen) {
