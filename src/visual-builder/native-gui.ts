@@ -55,15 +55,17 @@ export function buatAplikasiDariProyekVisual(
       case 'teks':
         widget = new LabelWidget(komponen.isi, id, gaya);
         break;
-      case 'tombol':
-        widget = new TombolWidget(
+      case 'tombol': {
+        const tombol = new TombolWidget(
           komponen.isi,
           aksi ? (peristiwa: DataPeristiwaGUI) => aksi(komponen.id, peristiwa) : undefined,
           gaya,
           id
         );
-        widget.setTooltip(komponen.judul);
+        tombol.setTooltip(komponen.judul);
+        widget = tombol;
         break;
+      }
       case 'masukan':
         widget = new InputTeksWidget(komponen.isi, '', id, gaya);
         break;
