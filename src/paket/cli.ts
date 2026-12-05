@@ -728,7 +728,7 @@ Contoh:
             // Meneruskan hanya opsi build yang didukung; nama proyek dan
             // subperintah tidak boleh salah dibaca sebagai target build.
             const opsiYangDidukung = new Set([
-              '--target', '-t', '--mode', '-m', '--nama', '--debug', '-d',
+              '--target', '-t', '--mode', '-m', '--debug', '-d',
               '--release', '-r', '--static', '--dynamic',
               '--verifikasi', '--verify', '--no-reproducible', '--json',
             ]);
@@ -736,11 +736,13 @@ Contoh:
               const nilai = args[i];
               if (opsiYangDidukung.has(nilai)) {
                 argumenBuild.push(nilai);
-                if ((nilai === '--target' || nilai === '-t' || nilai === '--mode' || nilai === '-m' || nilai === '--nama') && args[i + 1]) {
+                if ((nilai === '--target' || nilai === '-t' || nilai === '--mode' || nilai === '-m') && args[i + 1]) {
                   argumenBuild.push(args[++i]);
                 }
-              } else if (nilai.startsWith('--target=') || nilai.startsWith('--mode=')) {
-                argumenBuild.push(nilai);
+              } else if (nilai.startsWith('--target=')) {
+                argumenBuild.push('--target', nilai.slice('--target='.length));
+              } else if (nilai.startsWith('--mode=')) {
+                argumenBuild.push('--mode', nilai.slice('--mode='.length));
               }
             }
             if (opsiJSON && !argumenBuild.includes('--json')) argumenBuild.push('--json');
