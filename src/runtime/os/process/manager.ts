@@ -12,6 +12,7 @@ import { ProcessID, ProcessState, ThreadID, ThreadState } from './types';
 import { AddressSpace } from '../memory/address-space';
 
 import type { SyscallContext } from '../syscall/types';
+import { ProcessCapabilityRegistry, type ProcessCapability } from '../security/process-capabilities';
 
 export class ProcessManager {
   private static instance?: ProcessManager;
