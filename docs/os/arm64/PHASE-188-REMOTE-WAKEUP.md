@@ -18,7 +18,7 @@ This still does **not** claim a complete cross-CPU scheduler wakeup or context s
 - A full queue returns an explicit status; callers must apply backpressure/retry rather than silently dropping a wakeup.
 - Enqueue is separate from notification. Producers enqueue first, then send IPI RESCHEDULE. If SGI publication/transport fails, the request remains in the queue and notification can be retried without enqueueing the same request again.
 - The IPI handler first checks `percpu_current()->logical_id` against the dispatch binding `owner_logical_id`; a missing or mismatched CPU fails closed without peeking, calling the task callback, or dequeuing. It then peeks at each request. A callback has three outcomes: RETRY leaves the request at the head; ACCEPT acknowledges a successful owner-CPU wakeup; DISCARD removes a definitively stale/terminal request so it cannot permanently block later valid requests.
-- The IPI handler drains at most 32 accepted entries per invocation, keeping interrupt work bounded.
+- The IPI handler drains at most 32 accepted entries per invocation, keeping interrupt work bounded. An empty queue is a successfully handled no-op so a coalesced/spurious RESCHEDULE can be acknowledged; a callback RETRY or a still-nonempty queue returns unhandled so the mailbox pending bit is restored for another attempt.
 
 ## Memory ordering
 
