@@ -346,7 +346,10 @@ try {
       demoBundleDir: path.resolve('artifacts/demo-terpadu'),
     });
     pastikan(corruptEvidenceFiles.length === 0, 'Tidak boleh ada berkas evidence rusak');
-    pastikan(report.overallStatus === 'PARTIAL' && report.exitCode === 1, 'Kondisi lokal tanpa SDK/emulator harus jujur PARTIAL (exitCode=1)');
+    pastikan(
+      report.overallStatus === 'PARTIAL' && report.exitCode === 1,
+      `Kondisi snapshot lokal tanpa sertifikasi native harus jujur PARTIAL (exitCode=1); dapat ${report.overallStatus}/${report.exitCode}; fase23=${report.phases['23'].status}; blocker=${report.blockers.join(' | ')}`
+    );
     pastikan(report.artifactReferences[0]?.verified === true, 'Referensi artefak demo terpadu harus terverifikasi valid');
     pastikan(Boolean(report.toolchainVersions.node), 'Versi node harus terdeteksi di toolchainVersions');
   });
