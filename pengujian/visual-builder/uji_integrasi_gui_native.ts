@@ -5,6 +5,7 @@
  */
 import { GambarWidget, InputTeksWidget, LabelWidget, TombolWidget, WadahWidget } from '../../src/gui';
 import { buatAplikasiDariProyekVisual } from '../../src/visual-builder/native-gui';
+import { buatHostPratinjauVisual } from '../../src/visual-builder/webview-host';
 import type { ProyekVisual } from '../../src/visual-builder/model';
 
 function pastikan(kondisi: boolean, pesan: string): void {
