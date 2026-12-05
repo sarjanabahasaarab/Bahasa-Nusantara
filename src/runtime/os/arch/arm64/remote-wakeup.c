@@ -191,6 +191,8 @@ int nusantara_arm64_remote_wakeup_handle_ipi(void *context, uint32_t message)
     uint64_t task_id;
     uint32_t processed = 0u;
     nusantara_arm64_percpu_t *current_cpu;
+    nusantara_arm64_remote_wakeup_status_t queue_status;
+
     if (message != NUSANTARA_ARM64_IPI_RESCHEDULE || dispatch == 0 ||
         dispatch->wake_task == 0 || !queue_valid(dispatch->queue))
         return 0;
@@ -203,25 +205,36 @@ int nusantara_arm64_remote_wakeup_handle_ipi(void *context, uint32_t message)
 
     while (processed < NUSANTARA_ARM64_REMOTE_WAKEUP_CAPACITY) {
         /*
+         * Empty is a successfully handled no-op: acknowledge the RESCHEDULE
+         * bit instead of leaving it pending forever. Other failures retry.
+         */
+        queue_status = nusantara_arm64_remote_wakeup_peek(
+            dispatch->queue, &task_id);
+        if (queue_status == NUSANTARA_ARM64_REMOTE_WAKEUP_EMPTY)
+            return 1;
+        if (queue_status != NUSANTARA_ARM64_REMOTE_WAKEUP_OK)
+            return 0;
+
+        /*
          * Peek first: a rejected wakeup stays at the queue head. Only the
          * owner-CPU consumer advances the dequeue position after acceptance.
          */
-        if (nusantara_arm64_remote_wakeup_peek(dispatch->queue, &task_id) !=
-            NUSANTARA_ARM64_REMOTE_WAKEUP_OK)
-            break;
         {
             const nusantara_arm64_remote_wakeup_result_t result =
                 dispatch->wake_task(dispatch->callback_context, task_id);
             if (result == NUSANTARA_ARM64_REMOTE_WAKEUP_RETRY)
-                break;
+                return 0;
             if (result != NUSANTARA_ARM64_REMOTE_WAKEUP_ACCEPT &&
                 result != NUSANTARA_ARM64_REMOTE_WAKEUP_DISCARD)
-                break; /* Unknown callback result: fail closed and retain head. */
+                return 0; /* Unknown callback result: fail closed and retain head. */
         }
         if (nusantara_arm64_remote_wakeup_dequeue(dispatch->queue, &task_id) !=
             NUSANTARA_ARM64_REMOTE_WAKEUP_OK)
-            break;
+            return 0;
         ++processed;
     }
-    return processed != 0u;
+
+    /* Keep the IPI pending if producers filled the queue while we drained it. */
+    queue_status = nusantara_arm64_remote_wakeup_peek(dispatch->queue, &task_id);
+    return queue_status == NUSANTARA_ARM64_REMOTE_WAKEUP_EMPTY;
 }
