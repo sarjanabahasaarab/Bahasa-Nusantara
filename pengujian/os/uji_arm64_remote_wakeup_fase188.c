@@ -253,14 +253,14 @@ int main(void)
     probe.callback_accept = 0;
     if (nusantara_arm64_remote_wakeup_notify(&mailbox, 1u, &transport,
             publish_mailbox, &probe) != NUSANTARA_ARM64_REMOTE_WAKEUP_OK ||
-        nusantara_arm64_ipi_handle_sgi(&ipi_dispatch, 1u) != 0 ||
+        nusantara_arm64_ipi_handle_sgi(&ipi_dispatch, 1u) != 1 ||
         (__atomic_load_n(&mailbox.pending, __ATOMIC_ACQUIRE) &
             (UINT64_C(1) << NUSANTARA_ARM64_IPI_RESCHEDULE)) == 0u ||
         __atomic_load_n(&mailbox.ack_seq, __ATOMIC_ACQUIRE) ==
             __atomic_load_n(&mailbox.request_seq, __ATOMIC_ACQUIRE) ||
         nusantara_arm64_remote_wakeup_peek(&queue, &id) !=
             NUSANTARA_ARM64_REMOTE_WAKEUP_OK || id != 89u)
-        return fail("RETRY did not preserve pending IPI and queue head");
+        return fail("RETRY was not acknowledged as handled while preserving pending IPI and queue head");
 
     probe.callback_accept = 1;
     if (nusantara_arm64_ipi_handle_sgi(&ipi_dispatch, 1u) != 1 ||
