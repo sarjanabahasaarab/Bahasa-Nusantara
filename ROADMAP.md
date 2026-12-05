@@ -4,6 +4,8 @@
 > **Tanggal Audit Terakhir:** 24 November 2026
 > **Versi Rilis Saat Ini:** `v0.50.0` (Program penyelesaian & sertifikasi Phase 23 serta Phase 36–42; lihat [docs/PHASE-23-36-42-COMPLETION-REPORT.md](docs/PHASE-23-36-42-COMPLETION-REPORT.md))
 
+Dokumen indeks lengkap terbaru: [Roadmap Induk Phase 1–200](docs/os/ROADMAP-PHASE-001-200.md), yang menghubungkan fase historis, roadmap teknis 51–100, dan target fase 101–200.
+
 Repositori ini kini berorientasi pada produk **NUSANTARA OS**, yaitu sistem operasi mandiri dengan kernel sendiri. Bahasa pemrograman NUSANTARA tetap menjadi toolchain resmi. Tabel Phase 1–50 di bawah merupakan catatan historis status implementasi dan wajib dibaca bersama bukti terbaru; dokumen arah resmi untuk pekerjaan selanjutnya adalah [Visi dan Arsitektur Induk](docs/os/00-visi-dan-arsitektur-induk.md), [Roadmap Phase 51–100](docs/os/ROADMAP-PHASE-51-100.md), [Rencana Audit Ulang Phase 1–50](docs/os/RENCANA-AUDIT-ULANG-PHASE-1-50.md), dan [Matriks Kompatibilitas](docs/os/MATRIKS-KOMPATIBILITAS.md). Status fase tidak otomatis lulus karena dokumentasi atau simulator tersedia.
 
 ---
