@@ -207,9 +207,19 @@ jobs:
           if ! printf '%s\n' "$PROCESS_STATE" | grep -q 'id.nusantara.aplikasi'; then
             echo "[ERROR] Proses aplikasi NUSANTARA tidak aktif setelah ActivityManager mengembalikan Status: ok."
             echo "[Android process exit information]"
-            adb shell dumpsys activity exit-info id.nusantara.aplikasi || true
-            echo "[Android crash/system log]"
-            adb logcat -d -t 3000 | grep -Ei 'fatal|crash|signal|abort|exception|error|id.nusantara|WebView|AndroidRuntime|ActivityTaskManager' | tail -n 240 || true
+            EXIT_INFO="$(adb shell dumpsys activity exit-info id.nusantara.aplikasi 2>&1 || true)"
+            printf '%s\n' "$EXIT_INFO"
+            CRASH_PID="$(printf '%s\n' "$EXIT_INFO" | sed -n 's/.*pid=\([0-9][0-9]*\).*/\1/p' | head -n 1)"
+            if [ -n "$CRASH_PID" ]; then
+              echo "[Android application process log: PID $CRASH_PID]"
+              adb logcat -d --pid="$CRASH_PID" -v threadtime > "$RUNNER_TEMP/app-logcat.txt" 2>&1 || true
+              cat "$RUNNER_TEMP/app-logcat.txt" || true
+            fi
+            echo "[Android crash buffer]"
+            adb logcat -b crash -d -v threadtime > "$RUNNER_TEMP/crash-logcat.txt" 2>&1 || true
+            cat "$RUNNER_TEMP/crash-logcat.txt" || true
+            echo "[Android runtime/system diagnostics]"
+            adb logcat -b main -b system -d -t 3000 -v threadtime | grep -Ei 'fatal|crash|signal|abort|exception|error|id.nusantara|WebView|AndroidRuntime|ActivityTaskManager|NusantaraMobile|libc|DEBUG' | tail -n 300 || true
             exit 1
           fi
           echo "ANDROID_EMULATOR_LAUNCHED=true" >> "$GITHUB_ENV"
@@ -303,6 +313,8 @@ jobs:
             artifacts/mobile-evidence/
             artifacts/demo-terpadu/
             ${{ runner.temp }}/emulator.log
+            ${{ runner.temp }}/app-logcat.txt
+            ${{ runner.temp }}/crash-logcat.txt
           retention-days: 30
           if-no-files-found: warn
 
