@@ -111,3 +111,27 @@ assert.equal(lifecycleManager.process_terminate(firstLifecycleProcess.pid), true
 assert.equal(lifecycleScheduler.schedule(), null, 'scheduler harus menghapus currentThread yang telah diterminasi');
 assert.equal(lifecycleScheduler.getCurrentThread(), null);
 assert.equal(lifecycleScheduler.getThreadCount(), 0);
+
+/* Metrik scheduler menghitung proses unik dan thread runnable, bukan sekadar boolean antrean. */
+const metricsScheduler = new KernelScheduler();
+const metricsProcessA = new ProcessManager().process_create('metrics-a');
+const metricsProcessB = new ProcessManager().process_create('metrics-b');
+const metricsThreadA1 = metricsProcessA.createThread(5);
+const metricsThreadA2 = metricsProcessA.createThread(3);
+const metricsThreadB1 = metricsProcessB.createThread(4);
+metricsScheduler.addThread(metricsThreadA1);
+metricsScheduler.addThread(metricsThreadA2);
+metricsScheduler.addThread(metricsThreadB1);
+assert.equal(metricsScheduler.getThreadCount(), 3);
+assert.equal(metricsScheduler.getProcessCount(), 2, 'dua proses dengan tiga thread harus dihitung sebagai dua proses');
+assert.equal(metricsScheduler.schedule(), metricsThreadA1);
+assert.equal(metricsScheduler.getThreadCount(), 3, 'thread aktif dan antrean runnable dihitung bersama');
+metricsThreadA2.state = ThreadState.TERMINATED;
+assert.equal(metricsScheduler.getThreadCount(), 2, 'entri antrean stale tidak dihitung sebagai thread runnable');
+assert.equal(metricsScheduler.getProcessCount(), 2, 'proses A tetap runnable karena thread A1 sedang aktif');
+metricsThreadB1.state = ThreadState.TERMINATED;
+assert.equal(metricsScheduler.getThreadCount(), 1);
+assert.equal(metricsScheduler.getProcessCount(), 1);
+metricsThreadA1.state = ThreadState.TERMINATED;
+assert.equal(metricsScheduler.getThreadCount(), 0);
+assert.equal(metricsScheduler.getProcessCount(), 0);
