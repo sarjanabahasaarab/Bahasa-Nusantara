@@ -29,7 +29,23 @@ function parentPath(path: string): string {
 /** PID selalu dibaca dari provider scheduler; tidak ada argumen PID pengguna. */
 export class CapabilityAwareVfs {
   private readonly descriptors = new Map<number, Map<FileDescriptor, DescriptorRecord>>();
-  constructor(private readonly vfs: VirtualFileSystem, private readonly processes: ProcessManager) {}
+  private readonly unregisterExitHook: () => void;
+  constructor(private readonly vfs: VirtualFileSystem, private readonly processes: ProcessManager) {
+    this.unregisterExitHook = this.processes.register_process_exit_hook((pid) => {
+      this.releaseProcess(pid);
+    });
+  }
+
+  private releaseProcess(processId: number): number {
+    const closed = this.vfs.closeAllForProcess(processId);
+    this.descriptors.delete(processId);
+    return closed;
+  }
+
+  /** Lepaskan hook saat adapter tidak lagi digunakan. */
+  dispose(): void {
+    this.unregisterExitHook();
+  }
 
   private context(): number | null {
     const pid = this.processes.get_current_process_id();
@@ -132,8 +148,6 @@ export class CapabilityAwareVfs {
   /** Hanya konteks kernel PID 0 yang dapat membersihkan descriptor proses lain. */
   cleanupProcess(processId: number): number {
     if (this.context() !== 0 || !Number.isSafeInteger(processId) || processId < 0) return 0;
-    const closed = this.vfs.closeAllForProcess(processId);
-    this.descriptors.delete(processId);
-    return closed;
+    return this.releaseProcess(processId);
   }
 }

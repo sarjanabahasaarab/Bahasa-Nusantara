@@ -18,6 +18,7 @@ export class ProcessManager {
   private readonly processes: Map<ProcessID, Process> = new Map();
   private readonly waitingParents: Map<ProcessID, ((code: number) => void)[]> = new Map();
   private readonly capabilityRegistry = new ProcessCapabilityRegistry();
+  private readonly processExitHooks = new Set<(pid: ProcessID) => void>();
 
   constructor(private readonly currentProcessId: () => ProcessID | null = () => null) {
     this.initKernelProcess();
@@ -43,6 +44,18 @@ export class ProcessManager {
     kernelProc.state = ProcessState.RUNNING;
     kernelProc.createThread(0n, 5, false);
     this.processes.set(0, kernelProc);
+  }
+
+  /** Daftarkan pembersih resource kernel yang dipanggil saat proses berakhir. */
+  public register_process_exit_hook(hook: (pid: ProcessID) => void): () => void {
+    this.processExitHooks.add(hook);
+    return () => this.processExitHooks.delete(hook);
+  }
+
+  private notifyProcessExit(pid: ProcessID): void {
+    for (const hook of this.processExitHooks) {
+      try { hook(pid); } catch { /* Hook tidak boleh menggagalkan terminasi proses. */ }
+    }
   }
 
   /**
@@ -98,6 +111,7 @@ export class ProcessManager {
     const proc = this.processes.get(pid);
     if (!proc) return;
 
+    this.notifyProcessExit(pid);
     this.capabilityRegistry.revokeAll(pid);
     proc.terminate(exitCode);
     proc.state = ProcessState.ZOMBIE;
@@ -148,6 +162,7 @@ export class ProcessManager {
     const proc = this.processes.get(pid);
     if (!proc) return false;
 
+    this.notifyProcessExit(pid);
     this.capabilityRegistry.revokeAll(pid);
     proc.terminate(-9);
     proc.state = ProcessState.TERMINATED;
