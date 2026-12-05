@@ -80,6 +80,7 @@ int main(void)
     nusantara_arm64_remote_wakeup_dispatch_t dispatch = {
         &queue, &probe, record_wakeup, 1u
     };
+    nusantara_arm64_ipi_dispatch_t ipi_dispatch = {0};
     const nusantara_gicv3_sgi_transport_t transport = {
         &probe, write_sgi, isb
     };
@@ -113,6 +114,28 @@ int main(void)
     if (nusantara_arm64_ipi_mailbox_init(&mailbox, 1u, 0u) !=
         NUSANTARA_ARM64_IPI_OK)
         return fail("target mailbox init");
+    if (nusantara_arm64_remote_wakeup_bind_ipi_dispatch(&ipi_dispatch,
+            &mailbox, 1u, &dispatch) != NUSANTARA_ARM64_REMOTE_WAKEUP_OK ||
+        ipi_dispatch.mailbox != &mailbox || ipi_dispatch.sgi_intid != 1u ||
+        ipi_dispatch.message_context != &dispatch ||
+        ipi_dispatch.handle_message != nusantara_arm64_remote_wakeup_handle_ipi)
+        return fail("validated IPI dispatch chain binding");
+
+    if (nusantara_arm64_percpu_set_current(&wrong_cpu) !=
+            NUSANTARA_ARM64_PERCPU_OK)
+        return fail("switch to wrong CPU before binding check");
+    {
+        nusantara_arm64_ipi_dispatch_t rejected_dispatch = {0};
+        if (nusantara_arm64_remote_wakeup_bind_ipi_dispatch(
+                &rejected_dispatch, &mailbox, 1u, &dispatch) !=
+                NUSANTARA_ARM64_REMOTE_WAKEUP_WRONG_CPU ||
+            rejected_dispatch.mailbox != 0 ||
+            rejected_dispatch.handle_message != 0)
+            return fail("wrong CPU modified IPI dispatch binding");
+    }
+    if (nusantara_arm64_percpu_set_current(&owner_cpu) !=
+            NUSANTARA_ARM64_PERCPU_OK)
+        return fail("restore owner CPU after binding check");
 
     for (i = 1u; i <= NUSANTARA_ARM64_REMOTE_WAKEUP_CAPACITY; ++i) {
         if (nusantara_arm64_remote_wakeup_enqueue(&queue, i) !=
@@ -200,6 +223,51 @@ int main(void)
     if (nusantara_arm64_remote_wakeup_dequeue(&queue, &id) !=
         NUSANTARA_ARM64_REMOTE_WAKEUP_EMPTY)
         return fail("stale-discard handler left queued request");
+
+    /*
+     * Exercise the complete software dispatch chain used by the IRQ runtime:
+     * mailbox pending bit -> IPI SGI dispatcher -> remote-wakeup consumer.
+     */
+    if (nusantara_arm64_remote_wakeup_enqueue(&queue, 88u) !=
+            NUSANTARA_ARM64_REMOTE_WAKEUP_OK ||
+        nusantara_arm64_remote_wakeup_notify(&mailbox, 1u, &transport,
+            publish_mailbox, &probe) != NUSANTARA_ARM64_REMOTE_WAKEUP_OK ||
+        nusantara_arm64_ipi_handle_sgi(&ipi_dispatch, 1u) != 1 ||
+        probe.received_count != 3u || probe.received[2] != 88u ||
+        __atomic_load_n(&mailbox.ack_seq, __ATOMIC_ACQUIRE) !=
+            __atomic_load_n(&mailbox.request_seq, __ATOMIC_ACQUIRE))
+        return fail("mailbox-to-IPI-to-remote-wakeup dispatch chain");
+
+    /* A coalesced/spurious RESCHEDULE with an empty queue must still be ACKed. */
+    if (nusantara_arm64_remote_wakeup_notify(&mailbox, 1u, &transport,
+            publish_mailbox, &probe) != NUSANTARA_ARM64_REMOTE_WAKEUP_OK ||
+        nusantara_arm64_ipi_handle_sgi(&ipi_dispatch, 1u) != 1 ||
+        __atomic_load_n(&mailbox.ack_seq, __ATOMIC_ACQUIRE) !=
+            __atomic_load_n(&mailbox.request_seq, __ATOMIC_ACQUIRE))
+        return fail("empty RESCHEDULE did not complete and acknowledge");
+
+    /* RETRY must preserve both the queue head and the mailbox pending bit. */
+    if (nusantara_arm64_remote_wakeup_enqueue(&queue, 89u) !=
+            NUSANTARA_ARM64_REMOTE_WAKEUP_OK)
+        return fail("enqueue IPI retry probe");
+    probe.callback_accept = 0;
+    if (nusantara_arm64_remote_wakeup_notify(&mailbox, 1u, &transport,
+            publish_mailbox, &probe) != NUSANTARA_ARM64_REMOTE_WAKEUP_OK ||
+        nusantara_arm64_ipi_handle_sgi(&ipi_dispatch, 1u) != 0 ||
+        (__atomic_load_n(&mailbox.pending, __ATOMIC_ACQUIRE) &
+            (UINT64_C(1) << NUSANTARA_ARM64_IPI_RESCHEDULE)) == 0u ||
+        __atomic_load_n(&mailbox.ack_seq, __ATOMIC_ACQUIRE) ==
+            __atomic_load_n(&mailbox.request_seq, __ATOMIC_ACQUIRE) ||
+        nusantara_arm64_remote_wakeup_peek(&queue, &id) !=
+            NUSANTARA_ARM64_REMOTE_WAKEUP_OK || id != 89u)
+        return fail("RETRY did not preserve pending IPI and queue head");
+
+    probe.callback_accept = 1;
+    if (nusantara_arm64_ipi_handle_sgi(&ipi_dispatch, 1u) != 1 ||
+        probe.received_count != 4u || probe.received[3] != 89u ||
+        __atomic_load_n(&mailbox.ack_seq, __ATOMIC_ACQUIRE) !=
+            __atomic_load_n(&mailbox.request_seq, __ATOMIC_ACQUIRE))
+        return fail("retried RESCHEDULE did not drain and acknowledge");
 
     /* A live queue must never be reset: doing so could erase pending wakeups. */
     if (nusantara_arm64_remote_wakeup_init(&queue) !=

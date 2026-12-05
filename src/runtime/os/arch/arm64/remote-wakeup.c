@@ -15,6 +15,40 @@ static int queue_valid(const nusantara_arm64_remote_wakeup_queue_t *queue)
 }
 
 nusantara_arm64_remote_wakeup_status_t
+nusantara_arm64_remote_wakeup_bind_ipi_dispatch(
+    nusantara_arm64_ipi_dispatch_t *ipi_dispatch,
+    nusantara_arm64_ipi_mailbox_t *mailbox,
+    uint32_t sgi_intid,
+    nusantara_arm64_remote_wakeup_dispatch_t *wake_dispatch)
+{
+    nusantara_arm64_percpu_t *current_cpu;
+
+    if (ipi_dispatch == 0 || mailbox == 0 || wake_dispatch == 0 ||
+        wake_dispatch->queue == 0 || wake_dispatch->callback_context == 0 ||
+        wake_dispatch->wake_task == 0 ||
+        sgi_intid > NUSANTARA_GICV3_IRQ_SGI_LAST)
+        return NUSANTARA_ARM64_REMOTE_WAKEUP_INVALID_ARGUMENT;
+
+    if (!queue_valid(wake_dispatch->queue) ||
+        mailbox->magic != NUSANTARA_ARM64_IPI_MAILBOX_MAGIC ||
+        __atomic_load_n(&mailbox->ready, __ATOMIC_ACQUIRE) != 1u ||
+        mailbox->logical_id != wake_dispatch->owner_logical_id)
+        return NUSANTARA_ARM64_REMOTE_WAKEUP_NOT_INITIALIZED;
+
+    current_cpu = nusantara_arm64_percpu_current();
+    if (current_cpu == 0 ||
+        current_cpu->logical_id != wake_dispatch->owner_logical_id)
+        return NUSANTARA_ARM64_REMOTE_WAKEUP_WRONG_CPU;
+
+    /* Publish a complete, validated chain only after every precondition passes. */
+    ipi_dispatch->mailbox = mailbox;
+    ipi_dispatch->sgi_intid = sgi_intid;
+    ipi_dispatch->message_context = wake_dispatch;
+    ipi_dispatch->handle_message = nusantara_arm64_remote_wakeup_handle_ipi;
+    return NUSANTARA_ARM64_REMOTE_WAKEUP_OK;
+}
+
+nusantara_arm64_remote_wakeup_status_t
 nusantara_arm64_remote_wakeup_init(nusantara_arm64_remote_wakeup_queue_t *queue)
 {
     uint64_t i;
@@ -157,6 +191,8 @@ int nusantara_arm64_remote_wakeup_handle_ipi(void *context, uint32_t message)
     uint64_t task_id;
     uint32_t processed = 0u;
     nusantara_arm64_percpu_t *current_cpu;
+    nusantara_arm64_remote_wakeup_status_t queue_status;
+
     if (message != NUSANTARA_ARM64_IPI_RESCHEDULE || dispatch == 0 ||
         dispatch->wake_task == 0 || !queue_valid(dispatch->queue))
         return 0;
@@ -169,25 +205,36 @@ int nusantara_arm64_remote_wakeup_handle_ipi(void *context, uint32_t message)
 
     while (processed < NUSANTARA_ARM64_REMOTE_WAKEUP_CAPACITY) {
         /*
+         * Empty is a successfully handled no-op: acknowledge the RESCHEDULE
+         * bit instead of leaving it pending forever. Other failures retry.
+         */
+        queue_status = nusantara_arm64_remote_wakeup_peek(
+            dispatch->queue, &task_id);
+        if (queue_status == NUSANTARA_ARM64_REMOTE_WAKEUP_EMPTY)
+            return 1;
+        if (queue_status != NUSANTARA_ARM64_REMOTE_WAKEUP_OK)
+            return 0;
+
+        /*
          * Peek first: a rejected wakeup stays at the queue head. Only the
          * owner-CPU consumer advances the dequeue position after acceptance.
          */
-        if (nusantara_arm64_remote_wakeup_peek(dispatch->queue, &task_id) !=
-            NUSANTARA_ARM64_REMOTE_WAKEUP_OK)
-            break;
         {
             const nusantara_arm64_remote_wakeup_result_t result =
                 dispatch->wake_task(dispatch->callback_context, task_id);
             if (result == NUSANTARA_ARM64_REMOTE_WAKEUP_RETRY)
-                break;
+                return 0;
             if (result != NUSANTARA_ARM64_REMOTE_WAKEUP_ACCEPT &&
                 result != NUSANTARA_ARM64_REMOTE_WAKEUP_DISCARD)
-                break; /* Unknown callback result: fail closed and retain head. */
+                return 0; /* Unknown callback result: fail closed and retain head. */
         }
         if (nusantara_arm64_remote_wakeup_dequeue(dispatch->queue, &task_id) !=
             NUSANTARA_ARM64_REMOTE_WAKEUP_OK)
-            break;
+            return 0;
         ++processed;
     }
-    return processed != 0u;
+
+    /* Keep the IPI pending if producers filled the queue while we drained it. */
+    queue_status = nusantara_arm64_remote_wakeup_peek(dispatch->queue, &task_id);
+    return queue_status == NUSANTARA_ARM64_REMOTE_WAKEUP_EMPTY;
 }
