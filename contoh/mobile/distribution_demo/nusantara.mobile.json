@@ -22,7 +22,7 @@
     "output": "dist/mobile/ios"
   },
   "assets": {
-    "icon": "assets/icon/app-icon.png",
-    "splash": "assets/splash/splash.png"
+    "icon": "assets/branding/nusantara-os-icon.jpg",
+    "splash": "assets/branding/nusantara-os-logo.svg"
   }
 }
