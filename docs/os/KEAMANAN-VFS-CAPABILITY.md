@@ -13,7 +13,7 @@ Adapter CapabilityAwareVfs mengikat operasi VFS ke ProcessManager.get_current_pr
 - Kegagalan identitas, path, atau izin selalu menolak operasi.
 
 ## Batasan keamanan
-Ini enforcement runtime TypeScript, bukan batas keamanan native. Pemanggil yang dapat mengakses VirtualFileSystem langsung atau memberi PID arbitrer ke API VFS tingkat rendah dapat melewati adapter. Integrasi syscall/kernel native harus membuat PID dan tabel descriptor hanya dapat ditentukan kernel, lalu menerapkan pemeriksaan capability pada setiap syscall file. Integrator kernel wajib memanggil cleanupProcess(pid) saat teardown; hanya konteks PID 0 yang dapat melakukannya melalui adapter.
+Ini enforcement runtime TypeScript, bukan batas keamanan native. Pemanggil yang dapat mengakses VirtualFileSystem langsung atau memberi PID arbitrer ke API VFS tingkat rendah dapat melewati adapter. Integrasi syscall/kernel native harus membuat PID dan tabel descriptor hanya dapat ditentukan kernel, lalu menerapkan pemeriksaan capability pada setiap syscall file. Adapter mendaftarkan hook pada ProcessManager sehingga descriptor ditutup otomatis pada process_exit maupun process_terminate. cleanupProcess(pid) tetap tersedia untuk pemulihan eksplisit dari konteks kernel PID 0.
 
 ## Pengujian
-Jalankan npm run test:vfs-capabilities. Tes mencakup deny-by-default, traversal, pencabutan izin, dan cleanup proses.
+Jalankan npm run test:vfs-capabilities. Tes mencakup deny-by-default, traversal, pencabutan izin, dan pembersihan descriptor otomatis saat terminasi proses.
