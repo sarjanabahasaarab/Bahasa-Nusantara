@@ -15,3 +15,10 @@ Workflow menjalankan instalasi dependensi, TypeScript lint, uji kontrak desktop-
 
 ## Batasan
 Ini pengelola jendela di level framework TypeScript. Belum merupakan compositor native, scheduler proses, input driver, atau bukti tampilan desktop kernel di perangkat fisik. Integrasi ke compositor native adalah tahap berikutnya.
+
+
+## Hardening geometri awal jendela
+
+Pembukaan jendela kini memvalidasi dimensi, batas minimum/maksimum, dan posisi awal. Ukuran yang melebihi layar dibatasi ke area desktop; jendela tetap memenuhi batas minimum yang diminta atau ditolak bila batas minimum tidak mungkin ditampung. Posisi di luar layar dijepit sehingga setidaknya area title bar 48×32 piksel tetap dapat dijangkau. Mode tengah layar dihitung setelah ukuran final ditetapkan.
+
+Suite Phase 225 juga menguji jendela terlalu besar, ukuran minimum, posisi di luar layar, posisi NaN, batas minimum yang melampaui layar, dan rentang minimum/maksimum yang tidak konsisten.
