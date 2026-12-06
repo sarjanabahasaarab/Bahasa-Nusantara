@@ -86,6 +86,76 @@ function pastikanDirektoriRiwayatAman(root: string, id: string, buat: boolean): 
   return folder;
 }
 
+
+/** Memastikan pohon hasil ekstraksi sama persis dengan manifest sebelum aktivasi. */
+function verifikasiDirektoriPemulihan(root: string, harapan: ManifestNAS): void {
+  const rootStat = safeFS.lstatSync(root);
+  if (!rootStat || !rootStat.isDirectory() || rootStat.isSymbolicLink()) {
+    throw new Error('Direktori staging hasil pemulihan tidak aman.');
+  }
+  const manifestPath = safePath.join(root, 'manifest.nas.json');
+  const manifestStat = safeFS.lstatSync(manifestPath);
+  if (!manifestStat || !manifestStat.isFile() || manifestStat.isSymbolicLink() || manifestStat.size > 1024 * 1024) {
+    throw new Error('Manifest staging hasil pemulihan hilang atau tidak aman.');
+  }
+  const manifest = JSON.parse(safeFS.readFileSync(manifestPath)) as ManifestNAS;
+  if (manifest.format !== 'NUSANTARA-APP' || manifest.versiFormat !== 1 ||
+      manifest.id !== harapan.id || manifest.versi !== harapan.versi ||
+      manifest.target !== harapan.target || (manifest.abi || '') !== (harapan.abi || '') ||
+      !Array.isArray(manifest.berkas)) {
+    throw new Error('Identitas manifest staging tidak cocok dengan snapshot yang diverifikasi.');
+  }
+
+  const diizinkan = new Set<string>(['manifest.nas.json']);
+  const direktoriDiizinkan = new Set<string>();
+  for (const item of manifest.berkas) {
+    if (!item || !jalurAman(item.jalur) || diizinkan.has(item.jalur) ||
+        !Number.isSafeInteger(item.ukuran) || item.ukuran < 0 ||
+        typeof item.sha256 !== 'string' || !/^[a-f0-9]{64}$/i.test(item.sha256)) {
+      throw new Error('Manifest staging memuat entri berkas yang tidak valid.');
+    }
+    diizinkan.add(item.jalur);
+    const bagian = item.jalur.split('/');
+    for (let i = 1; i < bagian.length; i++) direktoriDiizinkan.add(bagian.slice(0, i).join('/'));
+    let absolut = root;
+    for (let i = 0; i < bagian.length; i++) {
+      absolut = safePath.join(absolut, bagian[i]);
+      const stat = safeFS.lstatSync(absolut);
+      if (!stat || stat.isSymbolicLink() ||
+          (i < bagian.length - 1 ? !stat.isDirectory() : !stat.isFile())) {
+        throw new Error('Jalur berkas hasil pemulihan tidak aman: ' + item.jalur);
+      }
+    }
+    const bytes = safeFS.readFileBufferSync(absolut);
+    if (bytes.length !== item.ukuran || ArchiveBuilder.computeSha256(bytes) !== item.sha256.toLowerCase()) {
+      throw new Error('Integritas berkas hasil pemulihan tidak cocok: ' + item.jalur);
+    }
+  }
+
+  const signature = safeFS.lstatSync(safePath.join(root, 'signature.nas.json'));
+  if (signature) {
+    if (!signature.isFile() || signature.isSymbolicLink() || signature.size > 64 * 1024) {
+      throw new Error('Berkas tanda tangan staging tidak aman.');
+    }
+    diizinkan.add('signature.nas.json');
+  }
+  const scan = (dir: string, prefix: string): void => {
+    for (const nama of safeFS.readdirSync(dir)) {
+      const relatif = prefix ? prefix + '/' + nama : nama;
+      const absolut = safePath.join(dir, nama);
+      const stat = safeFS.lstatSync(absolut);
+      if (!stat || stat.isSymbolicLink()) throw new Error('Tautan simbolik atau entri tidak aman pada staging: ' + relatif);
+      if (stat.isDirectory()) {
+        if (!direktoriDiizinkan.has(relatif)) throw new Error('Direktori asing pada staging: ' + relatif);
+        scan(absolut, relatif);
+      } else if (!stat.isFile() || !diizinkan.has(relatif)) {
+        throw new Error('Berkas asing atau tipe entri tidak didukung pada staging: ' + relatif);
+      }
+    }
+  };
+  scan(root, '');
+}
+
 /** Membuat snapshot arsip dari instalasi aktif tanpa mengubah direktori aplikasi. */
 export function simpanRiwayatVersiNAS(
   direktoriTerpasang: string,
@@ -207,6 +277,8 @@ export function pulihkanVersiRiwayatNAS(
     const staging = safePath.join(stagingRoot, 'aplikasi');
     const bytes = safeFS.readFileBufferSync(arsip);
     ArchiveBuilder.extractZip(bytes, staging, { maxEntries: 5001, maxTotalBytes: 256 * 1024 * 1024 + 1024 * 1024 });
+    // Jangan sentuh instalasi aktif sampai pohon hasil ekstraksi lolos verifikasi penuh.
+    verifikasiDirektoriPemulihan(staging, valid.manifest);
     cadangan = safePath.join(stagingRoot, 'versi-aktif');
     safeFS.renameSync(root, cadangan);
     try {
