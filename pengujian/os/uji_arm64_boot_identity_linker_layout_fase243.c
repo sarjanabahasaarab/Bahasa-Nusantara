@@ -1,9 +1,9 @@
 /* SPDX-License-Identifier: Apache-2.0 */
 #include <assert.h>
 #include <stdint.h>
-#include <string.h>
 #include "boot-identity-linker-layout.h"
 #include "boot-identity-apply.h"
+#include "mmu-activation-preflight.h"
 #include "page-table-pool.h"
 #define PAGE UINT64_C(4096)
 #define POOL_PAGES 64u
@@ -18,9 +18,12 @@ int main(void)
         UINT64_C(0x40088000),2u*PAGE
     };
     nusantara_arm64_boot_identity_plan_t plan;
+    nusantara_arm64_boot_identity_range_t ranges[6];
     nusantara_arm64_page_table_pool_t pool;
     nusantara_arm64_mmu_t mmu;
     uint64_t text,rodata,data,stack,bss;
+    uint32_t required;
+    size_t i;
     assert(nusantara_arm64_boot_identity_linker_plan_build(&layout,&plan)==
            NUSANTARA_ARM64_BOOT_IDENTITY_LINKER_OK);
     assert(plan.count==5u);
@@ -33,6 +36,16 @@ int main(void)
         UINT64_C(0x800000),POOL_PAGES)==NUSANTARA_ARM64_PAGE_TABLE_POOL_OK);
     assert(nusantara_arm64_page_table_pool_init_mmu(&pool,&mmu)==
         NUSANTARA_ARM64_PAGE_TABLE_POOL_OK);
+    for(i=0u;i<plan.count;++i)ranges[i]=plan.ranges[i];
+    ranges[5].role=NUSANTARA_ARM64_BOOT_IDENTITY_PAGE_TABLES;
+    ranges[5].virtual_base=pool.physical_base;
+    ranges[5].physical_base=pool.physical_base;
+    ranges[5].length=(uint64_t)POOL_PAGES*PAGE;
+    ranges[5].attribute_index=0u;
+    required=plan.present_mask|
+        NUSANTARA_ARM64_BOOT_IDENTITY_ROLE_BIT(NUSANTARA_ARM64_BOOT_IDENTITY_PAGE_TABLES);
+    assert(nusantara_arm64_boot_identity_plan_build(ranges,6u,required,&plan)==
+        NUSANTARA_ARM64_BOOT_IDENTITY_OK);
     assert(nusantara_arm64_boot_identity_plan_apply(&mmu,&plan)==
         NUSANTARA_ARM64_BOOT_IDENTITY_APPLY_OK);
     text=nusantara_arm64_mmu_lookup_page(&mmu,layout.text_base);
@@ -56,6 +69,8 @@ int main(void)
     assert((bss&(NUSANTARA_ARM64_DESC_PXN|NUSANTARA_ARM64_DESC_UXN))==
         (NUSANTARA_ARM64_DESC_PXN|NUSANTARA_ARM64_DESC_UXN));
     assert((bss&(UINT64_C(3)<<6))==0u);
+    assert(nusantara_arm64_mmu_activation_preflight(&mmu,&plan,
+        mmu.root.physical_address,required)==NUSANTARA_ARM64_MMU_ACTIVATION_READY);
     layout.rodata_base=layout.text_base+PAGE; /* overlap */
     assert(nusantara_arm64_boot_identity_linker_plan_build(&layout,&plan)==
         NUSANTARA_ARM64_BOOT_IDENTITY_LINKER_INVALID_ORDER);
