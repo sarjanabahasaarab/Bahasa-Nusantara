@@ -42,6 +42,13 @@ try {
   pastikan(pulih.sukses, 'Snapshot harus dapat dipulihkan: ' + pulih.pesan);
   pastikan(fs.readFileSync(path.join(root, 'src/utama.nusantara'), 'utf8') === sumberLama, 'Konten lama harus kembali utuh.');
 
+  // Versi tidak valid harus ditolak sebelum membentuk jalur arsip.
+  const traversal = pulihkanVersiRiwayatNAS(root, '../../arsip-luar');
+  pastikan(!traversal.sukses, 'Versi dengan komponen jalur harus ditolak sebelum akses arsip.');
+  pastikan(fs.readFileSync(path.join(root, 'src/utama.nusantara'), 'utf8') === sumberLama, 'Input versi berbahaya tidak boleh mengubah instalasi aktif.');
+
+  // Arsip berukuran berlebihan ditolak sebelum dibaca ke memori.
+  const arsipTerlaluBesar = path.join(path.dirname(arsipRiwayatPlaceholder(root)), '2.0.0.nas');
   const duplikat = simpanRiwayatVersiNAS(root);
   pastikan(!duplikat.sukses, 'Snapshot versi sama tidak boleh menimpa arsip sebelumnya.');
   const manifestTidakValid = { ...manifest, versi: '01.0.0' };
@@ -53,6 +60,12 @@ try {
 
   // Snapshot korup tidak boleh ditimpa atau dipakai untuk memulihkan aplikasi.
   const arsipRiwayat = path.join(path.dirname(root), '.nusantara-nas-history', 'id.nusantara.halo', '1.0.0.nas');
+  const arsipBesar = path.join(path.dirname(arsipRiwayat), '2.0.0.nas');
+  fs.writeFileSync(arsipBesar, Buffer.alloc(0));
+  fs.truncateSync(arsipBesar, 257 * 1024 * 1024 + 1);
+  const pulihBesar = pulihkanVersiRiwayatNAS(root, '2.0.0');
+  pastikan(!pulihBesar.sukses && pulihBesar.pesan.includes('257 MiB'), 'Arsip snapshot yang terlalu besar harus ditolak sebelum dibaca.');
+  fs.rmSync(arsipBesar, { force: true });
   const arsipAsli = fs.readFileSync(arsipRiwayat);
   fs.writeFileSync(arsipRiwayat, Buffer.from('arsip riwayat rusak'));
   const pakaiKorup = simpanRiwayatVersiNAS(root, { gunakanJikaSudahAda: true });
