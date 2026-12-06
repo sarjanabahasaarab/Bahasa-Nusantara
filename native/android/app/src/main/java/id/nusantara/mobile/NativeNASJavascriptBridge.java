@@ -571,7 +571,7 @@ public final class NativeNASJavascriptBridge {
 
 
     private File safeTransactionChild(String name) throws Exception {
-        if (name == null || !name.matches("(?:[a-zA-Z0-9][a-zA-Z0-9._-]{0,119}|\\\\.(?:staging|previous)-[0-9a-fA-F-]{36})")) {
+        if (name == null || !name.matches("(?:[a-zA-Z0-9][a-zA-Z0-9._-]{0,119}|\\.(?:staging|previous)-[0-9a-fA-F-]{36})")) {
             throw new IllegalArgumentException("Nama jalur transaksi NAS tidak valid.");
         }
         File child = new File(apps, name);
@@ -584,6 +584,7 @@ public final class NativeNASJavascriptBridge {
 
     private void writeTransactionJournal(File journal, JSONObject record) throws Exception {
         File temporary = new File(transactions, journal.getName() + ".tmp");
+        if (isSymbolicLink(temporary) || isSymbolicLink(journal)) throw new IllegalArgumentException("Jalur jurnal transaksi NAS tidak aman.");
         byte[] bytes = record.toString().getBytes(java.nio.charset.StandardCharsets.UTF_8);
         try (FileOutputStream output = new FileOutputStream(temporary)) {
             output.write(bytes);
@@ -603,7 +604,7 @@ public final class NativeNASJavascriptBridge {
         try (InputStream input = new FileInputStream(file)) { bytes = readBounded(input, 1024 * 1024); }
         JSONObject manifest = new JSONObject(new String(bytes, java.nio.charset.StandardCharsets.UTF_8));
         JSONObject audit = auditDirectory(directory, manifest);
-        if (!audit.optBoolean("valid") || !directory.getName().equals(manifest.optString("id"))) {
+        if (!audit.optBoolean("valid")) {
             throw new IllegalArgumentException("Audit instalasi transaksi gagal.");
         }
         return manifest;
@@ -619,6 +620,7 @@ public final class NativeNASJavascriptBridge {
                 byte[] bytes;
                 try (InputStream input = new FileInputStream(journal)) { bytes = readBounded(input, 16 * 1024); }
                 JSONObject record = new JSONObject(new String(bytes, java.nio.charset.StandardCharsets.UTF_8));
+                if (record.optInt("versiKontrak", -1) != 1 || !isValidVersion(record.optString("versiBaru"))) continue;
                 String appId = record.getString("id");
                 if (!appId.matches("[a-zA-Z0-9][a-zA-Z0-9._-]{0,119}")) continue;
                 File destination = safeTransactionChild(appId);
@@ -629,7 +631,10 @@ public final class NativeNASJavascriptBridge {
 
                 boolean destinationValid = false;
                 if (destination.exists()) {
-                    try { readInstallManifest(destination); destinationValid = true; }
+                    try {
+                        JSONObject active = readInstallManifest(destination);
+                        destinationValid = appId.equals(active.optString("id"));
+                    }
                     catch (Exception ignored) { destinationValid = false; }
                 }
                 boolean previousValid = false;
