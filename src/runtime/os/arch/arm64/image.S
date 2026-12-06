@@ -61,9 +61,15 @@ arm64_enter_el1:
 arm64_el1_entry:
  msr daifset, #0xf
  mov x19, x0
+ adrp x0, arm64_el1_message
+ add x0, x0, :lo12:arm64_el1_message
+ bl arm64_uart_puts_early
  adrp x1, arm64_stack_top
  add x1, x1, :lo12:arm64_stack_top
  mov sp, x1
+ adrp x0, arm64_stack_message
+ add x0, x0, :lo12:arm64_stack_message
+ bl arm64_uart_puts_early
  adrp x1, _bss_start
  add x1, x1, :lo12:_bss_start
  adrp x2, _bss_end
@@ -73,7 +79,24 @@ arm64_clear_bss:
  b.hs arm64_bss_cleared
  str xzr, [x1], #8
  b arm64_clear_bss
+/* Early serial helper: leaf routine, no stack or global data required. */
+arm64_uart_puts_early:
+ movz x2, #0x0900, lsl #16
+arm64_uart_early_next:
+ ldrb w1, [x0], #1
+ cbz w1, arm64_uart_early_done
+arm64_uart_early_wait_tx:
+ ldr w3, [x2, #0x18]
+ tbnz w3, #5, arm64_uart_early_wait_tx
+ str w1, [x2]
+ b arm64_uart_early_next
+arm64_uart_early_done:
+ ret
+
 arm64_bss_cleared:
+ adrp x0, arm64_bss_message
+ add x0, x0, :lo12:arm64_bss_message
+ bl arm64_uart_puts_early
  movz x2, #0x0900, lsl #16
  mov w3, wzr
  str w3, [x2, #0x30]
@@ -114,6 +137,9 @@ arm64_halt:
 .size _start, . - _start
 .section .rodata, "a"
 .balign 4
+arm64_el1_message: .asciz "NUSANTARA_ARM64_EL1_REACHED\r\n"
+arm64_stack_message: .asciz "NUSANTARA_ARM64_STACK_READY\r\n"
+arm64_bss_message: .asciz "NUSANTARA_ARM64_BSS_CLEAR_DONE\r\n"
 arm64_entry_message: .asciz "NUSANTARA_ARM64_ENTRY_REACHED\r\n"
 arm64_boot_ok_message: .asciz "NUSANTARA_ARM64_BOOT_OK\r\n"
 arm64_boot_fail_message: .asciz "NUSANTARA_ARM64_BOOT_FAIL\r\n"
