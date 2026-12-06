@@ -7,6 +7,7 @@ import { PengelolaPaket, OpsiPengelolaPaket } from './pengelolaPaket';
 import { buatPaketNAS, periksaPaketNAS, pasangPaketNAS, perbaruiPaketNAS, pulihkanPembaruanNAS, hapusPaketNAS, TargetNAS } from './nas';
 import { buatKunciPenerbitNAS, tandatanganiPaketNAS } from './nas-signature';
 import { daftarAplikasiNAS } from './nas-manager';
+import { simpanRiwayatVersiNAS, daftarRiwayatVersiNAS, pulihkanVersiRiwayatNAS } from './nas-history';
 import { Parser } from '../parser/parser';
 import { PemeriksaTipe } from '../tipe/pemeriksaTipe';
 import { Interpreter } from '../interpreter/interpreter';
@@ -798,6 +799,39 @@ Contoh:
               return 2;
             }
             const hasil = pulihkanPembaruanNAS(direktori);
+            this.log(opsiJSON ? JSON.stringify(hasil, null, 2) : hasil.pesan);
+            return hasil.sukses ? 0 : 1;
+          }
+
+          if (sub === 'simpan-versi' || sub === 'snapshot-versi') {
+            const direktori = argumenTambahan[1];
+            if (!direktori) { this.error('Gunakan: nusantara aplikasi simpan-versi <direktori-terpasang>'); return 2; }
+            const hasil = simpanRiwayatVersiNAS(direktori);
+            this.log(opsiJSON ? JSON.stringify(hasil, null, 2) : hasil.pesan);
+            return hasil.sukses ? 0 : 1;
+          }
+
+          if (sub === 'riwayat-versi' || sub === 'riwayat') {
+            const direktori = argumenTambahan[1];
+            if (!direktori) { this.error('Gunakan: nusantara aplikasi riwayat-versi <direktori-terpasang>'); return 2; }
+            const hasil = daftarRiwayatVersiNAS(direktori);
+            if (opsiJSON) this.log(JSON.stringify(hasil, null, 2));
+            else {
+              this.log(hasil.pesan);
+              for (const versi of hasil.riwayat) this.log(`  v${versi.versi} — ${versi.ukuranByte} byte — ${versi.arsip}`);
+            }
+            return hasil.sukses ? 0 : 1;
+          }
+
+          if (sub === 'pulihkan-versi' || sub === 'restore-version') {
+            const direktori = argumenTambahan[1];
+            const versi = argumenTambahan[2];
+            if (!direktori || !versi) { this.error('Gunakan: nusantara aplikasi pulihkan-versi <direktori-terpasang> <versi>'); return 2; }
+            const wajibDitandatangani = argumenTambahan.includes('--wajib-tanda-tangan');
+            const kunciIdx = argumenTambahan.indexOf('--kunci-publik-tepercaya');
+            const kunciPublikTepercayaPEM = kunciIdx >= 0 && argumenTambahan[kunciIdx + 1]
+              ? safeFS.readFileSync(argumenTambahan[kunciIdx + 1]) : undefined;
+            const hasil = pulihkanVersiRiwayatNAS(direktori, versi, { wajibDitandatangani, kunciPublikTepercayaPEM });
             this.log(opsiJSON ? JSON.stringify(hasil, null, 2) : hasil.pesan);
             return hasil.sukses ? 0 : 1;
           }
