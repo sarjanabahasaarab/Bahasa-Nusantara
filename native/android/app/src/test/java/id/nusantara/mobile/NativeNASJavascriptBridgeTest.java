@@ -57,9 +57,6 @@ public final class NativeNASJavascriptBridgeTest {
         assertTrue(NativeNASJavascriptBridge.class
             .getMethod("cabutPenerbitTepercaya", String.class, String.class)
             .getAnnotation(JavascriptInterface.class) == null);
-        assertTrue(NativeNASJavascriptBridge.class
-            .getMethod("cabutPenerbitTepercaya", String.class, String.class)
-            .getAnnotation(JavascriptInterface.class) == null);
     }
 
     @Test public void acceptsOnlyGeneratedTransactionDirectoryNames() {
