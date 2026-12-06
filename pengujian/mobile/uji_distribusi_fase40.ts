@@ -183,10 +183,14 @@ async function jalankanSemuaUji(): Promise<void> {
   // ---------------------------------------------------------------------------
   console.log('\n[4] Android Build (APK & AAB Builders)');
   const androidNativeBuildAvailable = (() => {
-    try {
-      execFileSync('gradle', ['--version'], { stdio: 'ignore', timeout: 5000 });
-      return Boolean(process.env.ANDROID_HOME || process.env.ANDROID_SDK_ROOT);
-    } catch { return false; }
+    const env = AndroidDistributionManager.periksaLingkungan();
+    return Boolean(
+      env.siapBuildNative &&
+      env.adaAapt2 &&
+      env.adaD8 &&
+      env.adaApksigner &&
+      env.adaZipalign
+    );
   })();
 
   uji('4.1 Build APK: native Gradle nyata atau penolakan fail-closed', () => {
@@ -411,6 +415,11 @@ async function jalankanSemuaUji(): Promise<void> {
     const cfg = mgr.dapatkanKonfigurasi();
     const resApk = AndroidDistributionManager.bangunDebugAPK(cfg);
     const resAab = AndroidDistributionManager.bangunReleaseAAB(cfg);
+    if (!androidNativeBuildAvailable) {
+      pastikan(!resApk.sukses && !resApk.artefak, 'Tanpa toolchain Android lengkap, build APK wajib ditolak tanpa artefak sintetis');
+      pastikan(!resAab.sukses && !resAab.artefak, 'Tanpa toolchain Android lengkap, build AAB wajib ditolak tanpa artefak sintetis');
+      return;
+    }
     pastikan(resApk.sukses && Boolean(resApk.artefak?.jalurLokal), 'Build APK harus sukses');
     pastikan(resAab.sukses && Boolean(resAab.artefak?.jalurLokal), 'Build AAB harus sukses');
 
@@ -488,6 +497,10 @@ print('ZIP_OK')`,
         android: { ...konfig.android, outputDir: tmpDir },
       };
       const built = APKBuilder.bangunAPK(cfgTmp, 'debug');
+      if (!androidNativeBuildAvailable) {
+        pastikan(!built.sukses && !built.artefak, 'Tanpa toolchain Android lengkap, build APK sementara wajib ditolak tanpa artefak sintetis');
+        return;
+      }
       pastikan(built.sukses && Boolean(built.artefak), 'APK sementara harus terbuat');
       const artefak = built.artefak!;
 

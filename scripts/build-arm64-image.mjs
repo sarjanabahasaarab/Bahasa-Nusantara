@@ -13,6 +13,18 @@ const sources=[
  'src/runtime/os/arch/arm64/boot-identity-map.c',
  'src/runtime/os/arch/arm64/boot-page-table-identity.c',
  'src/runtime/os/arch/arm64/boot-identity-sources.c',
+ 'src/runtime/os/arch/arm64/boot-identity-linker-layout.c',
+ 'src/runtime/os/arch/arm64/boot-identity-apply.c',
+ 'src/runtime/os/arch/arm64/boot-identity-framebuffer.c',
+ 'src/runtime/os/arch/arm64/mmu.c',
+ 'src/runtime/os/arch/arm64/mmu-activation-preflight.c',
+ 'src/runtime/os/arch/arm64/page-table-pool.c',
+ 'src/runtime/os/arch/arm64/page-table-pool-pmm.c',
+ 'src/runtime/os/arch/arm64/exception-vectors.S',
+ 'src/runtime/os/arch/arm64/exception-mapping-preflight.c',
+ 'src/runtime/os/arch/arm64/mmu-transition-preflight.c',
+ 'src/runtime/os/arch/arm64/boot-transition-handoff.c',
+ 'src/runtime/os/arch/arm64/mmu-control.c',
  'src/runtime/os/arch/arm64/secondary-boot.c',
  'src/runtime/os/arch/arm64/percpu.c',
  'src/runtime/os/arch/arm64/psci.c',
@@ -58,7 +70,10 @@ run('ld.lld',['-m','aarch64elf','-nostdlib','--no-undefined',
 const symbols=spawnSync('llvm-nm',['-g',elf],{cwd:root,encoding:'utf8'});
 if(symbols.error)throw symbols.error;
 if(symbols.status!==0)throw new Error('Gagal memeriksa simbol kernel ARM64');
-for(const symbol of ['_start','nusantara_arm64_secondary_entry','nusantara_arm64_secondary_bootstrap','nusantara_arm64_psci_cpu_on','nusantara_arm64_desktop_session_open_v1','nusantara_arm64_desktop_session_submit_v1','nusantara_arm64_framebuffer_boot_splash_draw_frame']) {
+for(const symbol of ['_start','nusantara_arm64_secondary_entry','nusantara_arm64_secondary_bootstrap','nusantara_arm64_psci_cpu_on','nusantara_arm64_desktop_session_open_v1','nusantara_arm64_desktop_session_submit_v1','nusantara_arm64_framebuffer_boot_splash_draw_frame',
+ 'arm64_exception_vectors','nusantara_arm64_install_exception_vectors',
+ 'nusantara_arm64_mmu_enable_el1','nusantara_arm64_mmu_is_enabled',
+ 'nusantara_arm64_boot_identity_plan_append_framebuffer','nusantara_arm64_boot_transition_handoff_prepare']) {
  if(!symbols.stdout.split(/\r?\n/).some(line=>line.trim().endsWith(' '+symbol)))
   throw new Error('Simbol wajib tidak tertaut ke Image: '+symbol);
 }
@@ -70,7 +85,8 @@ for(const line of symbols.stdout.split(/\r?\n/)){
 }
 for(const symbol of ['_image_start','_image_end','_text_start','_text_end',
  '_rodata_start','_rodata_end','_data_start','_data_end',
- '_bss_start','_bss_end','arm64_stack_bottom','arm64_stack_top',
+ '_stack_start','_stack_end','_bss_start','_bss_end',
+ 'arm64_stack_bottom','arm64_stack_top',
  'nusantara_arm64_boot_main']){
  if(!symbolTable.has(symbol))throw new Error('Simbol boot/linker wajib tidak ditemukan: '+symbol);
 }
@@ -82,6 +98,8 @@ const rodataStart=symbolTable.get('_rodata_start');
 const rodataEnd=symbolTable.get('_rodata_end');
 const dataStart=symbolTable.get('_data_start');
 const dataEnd=symbolTable.get('_data_end');
+const stackRegionStart=symbolTable.get('_stack_start');
+const stackRegionEnd=symbolTable.get('_stack_end');
 const bssStart=symbolTable.get('_bss_start');
 const bssEnd=symbolTable.get('_bss_end');
 const stackBottom=symbolTable.get('arm64_stack_bottom');
@@ -93,6 +111,7 @@ const regions=[
  ['text',textStart,textEnd],
  ['rodata',rodataStart,rodataEnd],
  ['data',dataStart,dataEnd],
+ ['stack',stackRegionStart,stackRegionEnd],
  ['BSS',bssStart,bssEnd]
 ];
 let previousEnd=imageStart;
@@ -104,10 +123,11 @@ for(const [name,start,end] of regions){
 if(textStart!==imageStart || previousEnd>imageEnd)
  throw new Error('Urutan rentang linker ARM64 tidak konsisten');
 if((stackBottom&15n)!==0n || (stackTop&15n)!==0n ||
-   stackBottom<imageStart || stackTop>imageEnd || stackTop-stackBottom!==16384n)
+   stackBottom<stackRegionStart || stackTop>stackRegionEnd ||
+   stackTop-stackBottom!==16384n || stackRegionEnd-stackRegionStart!==16384n)
  throw new Error('Stack aktif ARM64 tidak valid: harus 16 KiB, sejajar 16 byte, dan berada di dalam image');
 console.log('Validasi linker: text, rodata, data, dan BSS memiliki batas halaman 4 KiB terpisah tanpa tumpang tindih.');
-console.log('Validasi linker: image dan stack aktif 16 KiB berada dalam rentang image yang terukur.');
+console.log('Validasi linker: stack aktif 16 KiB memiliki wilayah halaman tersendiri, terpisah dari BSS.');
 console.log('Simbol boot utama, secondary trampoline, bootstrap, PSCI, native desktop session, dan renderer animasi boot tertaut.');
 run('llvm-objcopy',['-O','binary',elf,output]);
 run('llvm-readelf',['-h',elf]);

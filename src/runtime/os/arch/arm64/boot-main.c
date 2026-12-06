@@ -7,15 +7,34 @@
 #include "framebuffer-pmm.h"
 #include "framebuffer-boot-handoff.h"
 #include "boot-identity-sources.h"
+#include "boot-identity-linker-layout.h"
+#include "boot-identity-apply.h"
+#include "boot-identity-framebuffer.h"
+#include "boot-identity-framebuffer.h"
+#include "mmu-activation-preflight.h"
+#include "page-table-pool-pmm.h"
+#include "boot-transition-handoff.h"
+#include "exception.h"
+#include "mmu-control.h"
 #define FDT_MAX_BYTES (2u * 1024u * 1024u)
 #define MAX_RAM 32u
 #define MAX_RESERVED 128u
 #define BITMAP_BYTES (64u * 1024u)
 #define UART0 UINT64_C(0x09000000)
 #define PAGE_SIZE UINT64_C(4096)
+#define BOOT_PAGE_TABLE_POOL_PAGES UINT64_C(128)
 extern uint8_t _image_start[], _image_end[];
+extern uint8_t _text_start[], _text_end[];
+extern uint8_t _rodata_start[], _rodata_end[];
+extern uint8_t _data_start[], _data_end[];
+extern uint8_t _stack_start[], _stack_end[];
+extern uint8_t _bss_start[], _bss_end[];
 extern uint8_t arm64_stack_bottom[], arm64_stack_top[];
+extern uint8_t arm64_exception_vectors[];
 static nusantara_os_physical_frame_allocator_t allocator;
+static nusantara_arm64_page_table_pool_t boot_page_table_pool;
+static nusantara_arm64_mmu_t boot_mmu;
+static nusantara_arm64_boot_transition_handoff_t boot_transition_handoff;
 static uint8_t state_map[BITMAP_BYTES];
 static nusantara_os_memory_extent_t ram_in[MAX_RAM], reserved_in[MAX_RESERVED];
 static nusantara_os_memory_extent_t ram_out[MAX_RAM], reserved_out[MAX_RESERVED];
@@ -26,6 +45,21 @@ static void puts_uart(const char *s) {
  volatile uint32_t *data=(volatile uint32_t *)(uintptr_t)UART0;
  while(*s) { while((*flags&(1u<<5))!=0u){} *data=(uint32_t)(uint8_t)*s++; }
 }
+
+/* Before MMU activation, QEMU virt and the current ARM64 boot contract expose
+ * managed RAM through its identity physical address. This callback supplies
+ * that writable boot-time alias only for a PMM-allocated, page-aligned range. */
+static void *resolve_boot_identity_page_table_storage(
+ void *context,uint64_t physical_base,size_t byte_length)
+{
+ (void)context;
+ if(byte_length==0u||physical_base>UINTPTR_MAX||
+    byte_length>UINTPTR_MAX-(uintptr_t)physical_base||
+    (physical_base&UINT64_C(4095))!=0u)
+  return 0;
+ return (void *)(uintptr_t)physical_base;
+}
+
 static uint32_t be32(const uint8_t *p) {
  return ((uint32_t)p[0]<<24)|((uint32_t)p[1]<<16)|((uint32_t)p[2]<<8)|p[3];
 }
@@ -48,6 +82,8 @@ int nusantara_arm64_boot_main(uint64_t dtb_phys) {
  nusantara_arm64_fdt_fb_result_t framebuffer_result;
  nusantara_arm64_boot_identity_sources_t identity_sources;
  nusantara_arm64_boot_identity_sources_result_t identity_result;
+ nusantara_arm64_boot_identity_linker_layout_t linker_layout;
+ nusantara_arm64_boot_identity_plan_t linker_plan;
  uint64_t probe;
  puts_uart("NUSANTARA_ARM64_BOOT_MAIN_ENTERED\r\n");
  if(!dtb_phys||(dtb_phys&7u)){puts_uart("NUSANTARA_ARM64_PMM_FAIL: DTB address\r\n");return 1;}
@@ -55,17 +91,33 @@ int nusantara_arm64_boot_main(uint64_t dtb_phys) {
  if(dtb_size<40u||dtb_size>FDT_MAX_BYTES){puts_uart("NUSANTARA_ARM64_PMM_FAIL: DTB size\r\n");return 2;}
  puts_uart("NUSANTARA_ARM64_DTB_HEADER_VALID\r\n");
  puts_uart("NUSANTARA_ARM64_IDENTITY_MANIFEST_BEGIN\r\n");
+ linker_layout.text_base=(uint64_t)(uintptr_t)_text_start;
+ linker_layout.text_length=(uint64_t)(uintptr_t)_text_end-linker_layout.text_base;
+ linker_layout.rodata_base=(uint64_t)(uintptr_t)_rodata_start;
+ linker_layout.rodata_length=(uint64_t)(uintptr_t)_rodata_end-linker_layout.rodata_base;
+ linker_layout.data_base=(uint64_t)(uintptr_t)_data_start;
+ linker_layout.data_length=(uint64_t)(uintptr_t)_data_end-linker_layout.data_base;
+ linker_layout.stack_base=(uint64_t)(uintptr_t)_stack_start;
+ linker_layout.stack_length=(uint64_t)(uintptr_t)_stack_end-linker_layout.stack_base;
+ linker_layout.bss_base=(uint64_t)(uintptr_t)_bss_start;
+ linker_layout.bss_length=(uint64_t)(uintptr_t)_bss_end-linker_layout.bss_base;
+ if(nusantara_arm64_boot_identity_linker_plan_build(&linker_layout,&linker_plan)!=
+    NUSANTARA_ARM64_BOOT_IDENTITY_LINKER_OK){
+  puts_uart("NUSANTARA_ARM64_LINKER_WX_MANIFEST_FAIL\r\n");return 9;
+ }
+ puts_uart("NUSANTARA_ARM64_LINKER_WX_MANIFEST_VALID\r\n");
  identity_sources.image_base=(uint64_t)(uintptr_t)_image_start;
  identity_sources.image_length=(uint64_t)(uintptr_t)_image_end-identity_sources.image_base;
  identity_sources.stack_base=(uint64_t)(uintptr_t)arm64_stack_bottom;
  identity_sources.stack_length=(uint64_t)(uintptr_t)arm64_stack_top-identity_sources.stack_base;
  identity_sources.dtb_base=dtb_phys;
  identity_sources.dtb_length=(uint64_t)dtb_size;
- if(nusantara_arm64_boot_identity_sources_build(&identity_sources,&identity_result)!=
+ if(nusantara_arm64_boot_identity_sources_build_linker(&identity_sources,&linker_layout,&identity_result)!=
     NUSANTARA_ARM64_BOOT_IDENTITY_SOURCES_OK){
   puts_uart("NUSANTARA_ARM64_IDENTITY_MANIFEST_FAIL\r\n");return 9;
  }
  puts_uart("NUSANTARA_ARM64_IDENTITY_SOURCES_VALID\r\n");
+ puts_uart("NUSANTARA_ARM64_IDENTITY_WX_SOURCES_VALID\r\n");
  puts_uart("NUSANTARA_ARM64_REQUIRED_MAPPINGS_PENDING\r\n");
  if(dtb_phys>UINT64_MAX-(uint64_t)dtb_size||
     !make_extent((uint64_t)(uintptr_t)_image_start,(uint64_t)(uintptr_t)_image_end,&extra[0])||
@@ -121,6 +173,84 @@ int nusantara_arm64_boot_main(uint64_t dtb_phys) {
  if(nusantara_os_pmm_allocate(&allocator,&probe)!=NUSANTARA_OS_PMM_OK||
     nusantara_os_pmm_free(&allocator,probe)!=NUSANTARA_OS_PMM_OK){
   puts_uart("NUSANTARA_ARM64_PMM_FAIL: allocator smoke test\r\n");return 8;
+ }
+
+ puts_uart("NUSANTARA_ARM64_PAGE_TABLE_POOL_BEGIN\r\n");
+ {
+  uint64_t pool_base=0u;
+  nusantara_arm64_page_table_pool_pmm_status_t pool_status=
+   nusantara_arm64_page_table_pool_pmm_init(&boot_page_table_pool,&boot_mmu,
+    &allocator,BOOT_PAGE_TABLE_POOL_PAGES,
+    resolve_boot_identity_page_table_storage,0,&pool_base);
+  if(pool_status!=NUSANTARA_ARM64_PAGE_TABLE_POOL_PMM_OK){
+   puts_uart("NUSANTARA_ARM64_PAGE_TABLE_POOL_FAIL\r\n");return 10;
+  }
+  puts_uart("NUSANTARA_ARM64_PAGE_TABLE_POOL_ALLOCATED\r\n");
+  if(nusantara_arm64_boot_identity_sources_build_linker_complete(
+      &identity_sources,&linker_layout,pool_base,BOOT_PAGE_TABLE_POOL_PAGES,
+      &identity_result)!=NUSANTARA_ARM64_BOOT_IDENTITY_SOURCES_OK){
+   puts_uart("NUSANTARA_ARM64_COMPLETE_IDENTITY_MANIFEST_FAIL\r\n");return 11;
+  }
+  puts_uart("NUSANTARA_ARM64_COMPLETE_IDENTITY_MANIFEST_VALID\r\n");
+  {
+   const nusantara_arm64_framebuffer_boot_handoff_t *fb_handoff=
+       nusantara_arm64_framebuffer_handoff_get();
+   if(fb_handoff!=0&&fb_handoff->state==NUSANTARA_ARM64_FRAMEBUFFER_HANDOFF_VALID){
+    if(nusantara_arm64_boot_identity_plan_append_framebuffer(
+        &identity_result.identity_plan,&fb_handoff->framebuffer,
+        fb_handoff->memory_kind)!=NUSANTARA_ARM64_BOOT_IDENTITY_FRAMEBUFFER_OK){
+     puts_uart("NUSANTARA_ARM64_FRAMEBUFFER_IDENTITY_MAP_FAIL\r\n");return 16;
+    }
+    identity_result.covered_roles_mask|=
+      NUSANTARA_ARM64_BOOT_IDENTITY_ROLE_BIT(NUSANTARA_ARM64_BOOT_IDENTITY_FRAMEBUFFER);
+    puts_uart("NUSANTARA_ARM64_FRAMEBUFFER_IDENTITY_MAP_VALID\r\n");
+   } else {
+    puts_uart("NUSANTARA_ARM64_FRAMEBUFFER_IDENTITY_MAP_ABSENT\r\n");
+   }
+  }
+  if(nusantara_arm64_boot_identity_plan_apply(&boot_mmu,
+      &identity_result.identity_plan)!=NUSANTARA_ARM64_BOOT_IDENTITY_APPLY_OK){
+   puts_uart("NUSANTARA_ARM64_IDENTITY_PTE_APPLY_FAIL\r\n");return 12;
+  }
+  puts_uart("NUSANTARA_ARM64_IDENTITY_PTES_APPLIED\r\n");
+  if(nusantara_arm64_mmu_activation_preflight(&boot_mmu,
+      &identity_result.identity_plan,boot_mmu.root.physical_address,
+      identity_result.identity_plan.present_mask)!=
+      NUSANTARA_ARM64_MMU_ACTIVATION_READY){
+   puts_uart("NUSANTARA_ARM64_IDENTITY_MAPPING_PREFLIGHT_FAIL\r\n");return 13;
+  }
+  puts_uart("NUSANTARA_ARM64_IDENTITY_MAPPING_PREFLIGHT_OK\r\n");
+  {
+   uint64_t vector_base=(uint64_t)(uintptr_t)arm64_exception_vectors;
+   uint64_t vector_length=NUSANTARA_ARM64_EXCEPTION_VECTOR_BYTES;
+   uint64_t exception_stack_base=(uint64_t)(uintptr_t)arm64_stack_bottom;
+   uint64_t exception_stack_length=(uint64_t)(uintptr_t)arm64_stack_top-
+       exception_stack_base;
+   uint64_t transition_entry=(uint64_t)(uintptr_t)&nusantara_arm64_mmu_enable_el1;
+   uint64_t transition_base=transition_entry&~UINT64_C(4095);
+   uint64_t transition_length=PAGE_SIZE;
+   if(nusantara_arm64_boot_transition_handoff_prepare(&boot_mmu,
+       &identity_result.identity_plan,boot_mmu.root.physical_address,
+       identity_result.identity_plan.present_mask,vector_base,vector_length,
+       exception_stack_base,exception_stack_length,transition_base,
+       transition_length,&boot_transition_handoff)!=
+       NUSANTARA_ARM64_BOOT_HANDOFF_READY||
+      !nusantara_arm64_boot_transition_handoff_valid(&boot_transition_handoff)){
+    puts_uart("NUSANTARA_ARM64_EXCEPTION_TRANSITION_HANDOFF_FAIL\r\n");return 14;
+   }
+   puts_uart("NUSANTARA_ARM64_EXCEPTION_TRANSITION_HANDOFF_READY\r\n");
+   if(!nusantara_arm64_install_exception_vectors()){
+    puts_uart("NUSANTARA_ARM64_EXCEPTION_VBAR_INSTALL_FAIL\r\n");return 15;
+   }
+   puts_uart("NUSANTARA_ARM64_EXCEPTION_VECTORS_INSTALLED\r\n");
+  }
+  /* All live boot RAM, UART, optional framebuffer, page tables, exception
+   * vectors, and the active stack now have verified identity mappings. */
+  if(!nusantara_arm64_mmu_enable_el1(boot_mmu.root.physical_address)||
+     !nusantara_arm64_mmu_is_enabled()){
+   puts_uart("NUSANTARA_ARM64_MMU_ENABLE_FAIL\r\n");return 17;
+  }
+  puts_uart("NUSANTARA_ARM64_MMU_ENABLED\r\n");
  }
  puts_uart("NUSANTARA_ARM64_PMM_READY\r\n");
  /* Report the validated boot handoff separately from display activation.
