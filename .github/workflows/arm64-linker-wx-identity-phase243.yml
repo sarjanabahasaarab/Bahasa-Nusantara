@@ -6,6 +6,7 @@ on:
       - 'src/runtime/os/arch/arm64/boot-identity-apply.*'
       - 'src/runtime/os/arch/arm64/boot-identity-linker-layout.*'
       - 'src/runtime/os/arch/arm64/mmu-activation-preflight.*'
+      - 'src/runtime/os/arch/arm64/page-table-pool.*'
       - 'src/runtime/os/arch/arm64/image.ld'
       - 'scripts/build-arm64-image.mjs'
       - 'pengujian/os/uji_arm64_boot_identity_linker_layout_fase243.c'
@@ -25,6 +26,7 @@ jobs:
             src/runtime/os/arch/arm64/boot-identity-map.c \
             src/runtime/os/arch/arm64/boot-identity-linker-layout.c \
             src/runtime/os/arch/arm64/boot-identity-apply.c \
+            src/runtime/os/arch/arm64/mmu-activation-preflight.c \
             src/runtime/os/arch/arm64/mmu.c \
             src/runtime/os/arch/arm64/page-table-pool.c \
             pengujian/os/uji_arm64_boot_identity_linker_layout_fase243.c \
