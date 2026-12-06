@@ -4,6 +4,7 @@
  * Uji enforcement capability pada operasi VFS berbasis PID scheduler aktif.
  */
 import assert from 'node:assert/strict';
+import { berikanKapabilitasProsesNAS } from '../../src/paket/nas-process-capabilities.js';
 import {
   CapabilityAwareVfs, ProcessManager, KernelScheduler, RamFS, VirtualFileSystem,
   buatPenyediaPidAktifDariScheduler,
@@ -32,10 +33,22 @@ assert.equal(secure.mkdir('/ruang/sub'), false);
 assert.equal(secure.open('/ruang/../rahasia.txt', 'r'), -1);
 
 assert.equal(scheduler.schedule()?.pid, 0);
-assert.equal(manager.grant_capability(app.pid, 'filesystem.traverse', '/ruang'), true);
-assert.equal(manager.grant_capability(app.pid, 'filesystem.read', '/ruang'), true);
-assert.equal(manager.grant_capability(app.pid, 'filesystem.write', '/ruang'), true);
-assert.equal(manager.grant_capability(app.pid, 'filesystem.create', '/ruang'), true);
+const izinNASDitolak = berikanKapabilitasProsesNAS(
+  manager, app.pid, ['berkas-baca', 'jaringan'], '/ruang',
+);
+assert.equal(izinNASDitolak.sukses, false, 'izin jaringan yang belum didukung harus ditolak');
+assert.equal(manager.has_capability(app.pid, 'filesystem.read', '/ruang/rahasia.txt'), false,
+  'permintaan campuran tidak boleh memberi hak parsial');
+
+const izinNAS = berikanKapabilitasProsesNAS(
+  manager, app.pid, ['berkas-baca', 'berkas-tulis'], '/ruang',
+);
+assert.equal(izinNAS.sukses, true, 'izin manifest NAS harus dipetakan ke kapabilitas VFS');
+assert.deepEqual([...izinNAS.kapabilitasDiberikan].sort(),
+  ['filesystem.create', 'filesystem.read', 'filesystem.traverse', 'filesystem.write'].sort());
+assert.equal(manager.has_capability(app.pid, 'filesystem.read', '/ruang/rahasia.txt'), true);
+assert.equal(manager.has_capability(app.pid, 'filesystem.read', '/ruang-lain/rahasia.txt'), false,
+  'cakupan manifest NAS tidak boleh meluas ke direktori lain');
 assert.equal(scheduler.schedule()?.pid, app.pid);
 
 const fd = secure.open('/ruang/rahasia.txt', 'r');
