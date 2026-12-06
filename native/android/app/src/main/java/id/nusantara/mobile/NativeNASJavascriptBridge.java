@@ -268,7 +268,7 @@ public final class NativeNASJavascriptBridge {
             store.put("penerbit", current);
             File temporary = new File(root, "trusted-publishers.json.tmp");
             File backup = new File(root, "trusted-publishers.json.bak");
-            if (isSymbolicLink(temporary) || isSymbolicLink(backup)) throw new IllegalStateException("Jalur daftar penerbit tepercaya tidak aman.");
+            if (isSymbolicLink(temporary) || isSymbolicLink(backup) || isSymbolicLink(trustedPublishersFile)) throw new IllegalStateException("Jalur daftar penerbit tepercaya tidak aman.");
             try (FileOutputStream output = new FileOutputStream(temporary)) {
                 output.write(store.toString(2).getBytes(java.nio.charset.StandardCharsets.UTF_8));
                 output.getFD().sync();
