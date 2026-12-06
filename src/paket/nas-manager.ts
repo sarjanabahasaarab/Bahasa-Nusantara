@@ -46,7 +46,7 @@ function manifestTerbaca(value: unknown): value is ManifestNAS {
     && m.nama.trim().length > 0
     && m.nama.length <= 120
     && typeof m.versi === 'string'
-    && /^(0|[1-9]\\d*)\\.(0|[1-9]\\d*)\\.(0|[1-9]\\d*)(?:-[0-9A-Za-z.-]+)?(?:\\+[0-9A-Za-z.-]+)?$/.test(m.versi)
+    && /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(?:-[0-9A-Za-z.-]+)?(?:\+[0-9A-Za-z.-]+)?$/.test(m.versi)
     && typeof m.target === 'string'
     && TARGET_DITERIMA.has(m.target as TargetNAS)
     && typeof m.titikMasuk === 'string'
