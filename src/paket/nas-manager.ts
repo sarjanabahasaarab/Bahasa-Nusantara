@@ -6,6 +6,7 @@
  * Pemindaian dibatasi pada satu tingkat direktori dan hanya membaca manifest.
  */
 import { safeFS, safePath } from '../compiler/llvm/node-compat';
+import { ArchiveBuilder } from '../build/archive-builder';
 import type { ManifestNAS, TargetNAS } from './nas';
 
 export interface AplikasiNASTerpasang {
@@ -122,6 +123,102 @@ export function daftarAplikasiNAS(direktoriAplikasi: string): HasilDaftarAplikas
       direktori: root,
       aplikasi: [],
       temuan,
+      pesan: error?.message || String(error),
+    };
+  }
+}
+
+
+export interface HasilAuditInstalasiNAS {
+  sukses: boolean;
+  valid: boolean;
+  direktori: string;
+  id?: string;
+  versi?: string;
+  jumlahBerkasDiperiksa: number;
+  temuan: string[];
+  pesan: string;
+}
+
+function jalurManifestAman(jalur: string): boolean {
+  return Boolean(jalur) && !jalur.startsWith('/') && !jalur.includes('\\\\') &&
+    !/^[A-Za-z]:/.test(jalur) &&
+    jalur.split('/').every(bagian => bagian.length > 0 && bagian !== '.' && bagian !== '..');
+}
+
+/** Memeriksa integritas isi instalasi terhadap ukuran dan SHA-256 di manifest. */
+export function periksaIntegritasInstalasiNAS(direktoriTerpasang: string): HasilAuditInstalasiNAS {
+  const root = safePath.resolve(direktoriTerpasang);
+  const temuan: string[] = [];
+  let jumlahBerkasDiperiksa = 0;
+  try {
+    const rootStat = safeFS.lstatSync(root);
+    if (!rootStat || !rootStat.isDirectory() || rootStat.isSymbolicLink()) {
+      throw new Error('Direktori instalasi harus berupa direktori nyata, bukan tautan simbolik.');
+    }
+    const manifestPath = safePath.join(root, 'manifest.nas.json');
+    const manifestStat = safeFS.lstatSync(manifestPath);
+    if (!manifestStat || !manifestStat.isFile() || manifestStat.isSymbolicLink() || manifestStat.size > 1024 * 1024) {
+      throw new Error('Manifest instalasi NAS hilang atau tidak aman.');
+    }
+    const manifest = JSON.parse(safeFS.readFileSync(manifestPath)) as unknown;
+    if (!manifestTerbaca(manifest)) throw new Error('Manifest NAS tidak valid.');
+    const namaDilihat = new Set<string>();
+    for (const entri of manifest.berkas) {
+      if (!entri || typeof entri !== 'object' ||
+          typeof entri.jalur !== 'string' || !jalurManifestAman(entri.jalur) ||
+          !Number.isSafeInteger(entri.ukuran) || entri.ukuran < 0 ||
+          typeof entri.sha256 !== 'string' || !/^[a-f0-9]{64}$/i.test(entri.sha256)) {
+        temuan.push('Entri manifest memiliki jalur, ukuran, atau hash yang tidak valid.');
+        continue;
+      }
+      if (namaDilihat.has(entri.jalur) || entri.jalur === 'manifest.nas.json') {
+        temuan.push('Jalur berkas duplikat atau bertabrakan dengan manifest: ' + entri.jalur);
+        continue;
+      }
+      namaDilihat.add(entri.jalur);
+      const bagian = entri.jalur.split('/');
+      let absolut = root;
+      let aman = true;
+      for (let i = 0; i < bagian.length; i++) {
+        absolut = safePath.join(absolut, bagian[i]);
+        let stat: ReturnType<typeof safeFS.lstatSync>;
+        try { stat = safeFS.lstatSync(absolut); }
+        catch (error: any) {
+          temuan.push('Berkas instalasi hilang: ' + entri.jalur);
+          aman = false;
+          break;
+        }
+        if (!stat || stat.isSymbolicLink() || (i < bagian.length - 1 ? !stat.isDirectory() : !stat.isFile())) {
+          temuan.push('Jalur instalasi berisi tautan simbolik atau tipe berkas tidak aman: ' + entri.jalur);
+          aman = false;
+          break;
+        }
+      }
+      if (!aman) continue;
+      const stat = safeFS.lstatSync(absolut);
+      if (!stat || stat.size !== entri.ukuran) {
+        temuan.push('Ukuran berkas tidak cocok: ' + entri.jalur);
+        continue;
+      }
+      const bytes = safeFS.readFileBufferSync(absolut);
+      if (ArchiveBuilder.computeSha256(bytes) !== entri.sha256.toLowerCase()) {
+        temuan.push('Hash SHA-256 tidak cocok: ' + entri.jalur);
+        continue;
+      }
+      jumlahBerkasDiperiksa++;
+    }
+    const valid = temuan.length === 0 && jumlahBerkasDiperiksa === manifest.berkas.length;
+    return {
+      sukses: true, valid, direktori: root, id: manifest.id, versi: manifest.versi,
+      jumlahBerkasDiperiksa, temuan,
+      pesan: valid
+        ? 'Integritas instalasi NAS valid: ' + jumlahBerkasDiperiksa + ' berkas telah diverifikasi.'
+        : 'Integritas instalasi NAS bermasalah: ' + temuan.length + ' temuan.',
+    };
+  } catch (error: any) {
+    return {
+      sukses: false, valid: false, direktori: root, jumlahBerkasDiperiksa, temuan,
       pesan: error?.message || String(error),
     };
   }
