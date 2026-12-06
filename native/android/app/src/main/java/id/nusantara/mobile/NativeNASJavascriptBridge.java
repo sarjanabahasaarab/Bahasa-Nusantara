@@ -244,7 +244,7 @@ public final class NativeNASJavascriptBridge {
             result.put("temuan", findings);
             result.put("pesan", "Katalog Android: " + packages.length() + " paket lolos validasi struktur dan SHA-256.");
         } catch (Exception error) {
-            return errorResult(error.getMessage());
+            return errorResult(error.getMessage()).toString();
         }
         return result.toString();
     }
@@ -400,7 +400,7 @@ public final class NativeNASJavascriptBridge {
             File[] archives = folder.listFiles();
             if (archives != null) {
                 for (File archive : archives) {
-                    if (!archive.isFile() || !archive.getName().toLowerCase(Locale.ROOT).endsWith(".nas")) continue;
+                    if (!archive.isFile() || isSymbolicLink(archive) || !archive.getName().toLowerCase(Locale.ROOT).endsWith(".nas")) continue;
                     try {
                         JSONObject manifest = validatePackage(archive);
                         if (!appId.equals(manifest.optString("id"))) continue;
