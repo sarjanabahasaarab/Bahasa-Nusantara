@@ -45,6 +45,22 @@ export class Thread {
     }
   }
   private static nextKernelStackBase = 0xFFFF_8000_2000_0000n;
+  private static readonly reservedKernelStackRanges: Array<{
+    base: bigint;
+    endExclusive: bigint;
+  }> = [];
+
+  private static reserveKernelStackRange(stackBase: bigint, stackSize: number): void {
+    this.validateKernelStackRange(stackBase, stackSize);
+    const endExclusive = stackBase + BigInt(stackSize);
+    const overlaps = this.reservedKernelStackRanges.some(range =>
+      stackBase < range.endExclusive && range.base < endExclusive
+    );
+    if (overlaps) {
+      throw new RangeError('Rentang stack kernel bertumpuk dengan reservasi thread lain.');
+    }
+    this.reservedKernelStackRanges.push({ base: stackBase, endExclusive });
+  }
 
   public static allocateKernelStackBase(stackSize = KernelABI.KERNEL_STACK_SIZE_BYTES): bigint {
     if (!Number.isSafeInteger(stackSize) || stackSize < 4096 || stackSize % 4096 !== 0) {
@@ -67,6 +83,7 @@ export class Thread {
       throw new RangeError('Ruang alamat virtual stack kernel habis atau tidak kanonikal.');
     }
 
+    this.reserveKernelStackRange(base, stackSize);
     this.nextKernelStackBase = next;
     return base;
   }
@@ -103,7 +120,9 @@ export class Thread {
     isUserMode: boolean = false
   ) {
     const resolvedStackBase = stackBase ?? Thread.allocateKernelStackBase(stackSize);
-    Thread.validateKernelStackRange(resolvedStackBase, stackSize);
+    if (stackBase !== undefined) {
+      Thread.reserveKernelStackRange(resolvedStackBase, stackSize);
+    }
     this.stackBase = resolvedStackBase;
     this.stackSize = stackSize;
     this.kernelStackTop = this.stackBase + BigInt(stackSize) - 16n;
