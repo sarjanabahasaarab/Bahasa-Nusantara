@@ -42,4 +42,4 @@ const valid = periksaAdapterHostNAS({
 });
 assert.equal(valid.tersedia, true);
 assert.equal(valid.alasan, 'Adapter host NAS tersedia.');
-console.log('NAS host bridge: 4 pemeriksaan lulus.');
+console.log('NAS host bridge: 5 pemeriksaan lulus.');
