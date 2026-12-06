@@ -45,7 +45,7 @@ Ikon resmi untuk aplikasi dan sistem:
   <img src="assets/branding/nusantara-os-icon.jpg" alt="Ikon resmi NUSANTARA OS" width="180" />
 </p>
 
-Lambang, logo, palet warna, dan rancangan layar awal tersedia di [panduan identitas visual](docs/os/BRANDING-NUSANTARA-OS.md).
+Pratinjau [wallpaper desktop](assets/branding/nusantara-os-desktop.svg) · [layar masuk](assets/branding/nusantara-os-login.svg) · [layar boot](assets/branding/nusantara-os-boot.svg).\n\nPanduan lengkap: [identitas visual](docs/os/BRANDING-NUSANTARA-OS.md) · [integrasi desktop dan boot](docs/os/DESKTOP-BRANDING-NUSANTARA-OS.md).
 
 ## 1. Tentang NUSANTARA OS
 
