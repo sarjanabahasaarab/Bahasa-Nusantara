@@ -40,6 +40,7 @@ Titik masuk default adalah `src/utama.nusantara`. Gunakan `--titik-masuk` bila s
 - Kunci privat harus dijaga rahasia. Generator CLI menyimpan berkas privat dengan mode izin `0600` pada sistem yang mendukungnya.
 - Izin saat runtime, sandbox, dan repositori aplikasi tepercaya masih menjadi pekerjaan lanjutan.
 - Host wajib memvalidasi daftar izin yang disetujui dengan daftar izin resmi yang sama seperti manifest; izin tidak dikenal atau duplikat ditolak sebelum adaptor runtime dipanggil.
+- Pemuat modul interpreter memakai pembaca berkas terbatas: pencarian keberadaan, metadata direktori, pembacaan teks/biner modul, dan akses modul impor semuanya mensyaratkan izin `berkas-baca`. Sumber titik masuk hanya dibaca host setelah verifikasi integritas paket; hal ini tidak memberikan hak baca umum kepada kode aplikasi.
 - Persetujuan izin dari pengguna tidak sama dengan penerapan isolasi kernel. Adaptor tetap wajib menegakkan setiap kapabilitas pada titik aksesnya; izin jaringan, kamera, mikrofon, lokasi, dan notifikasi belum boleh dianggap aktif hanya karena tercantum pada manifest.
 - Paket `.nas` saat ini adalah kontainer distribusi, bukan format executable universal. Paket sumber tidak otomatis menjadi executable native. Target PC dan Android memerlukan hasil kompilasi/runtime yang cocok dan validasi perangkat masing-masing.
 

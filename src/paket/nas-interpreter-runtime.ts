@@ -8,7 +8,7 @@
 import { ArchiveBuilder } from '../build/archive-builder';
 import { Interpreter } from '../interpreter/interpreter';
 import { PenulisOutputBuffer } from '../interpreter/outputWriter';
-import { PembacaBerkasMemori, PembacaBerkasNode } from '../modul/pembacaBerkas';
+import { PembacaBerkas, PembacaBerkasMemori, PembacaBerkasNode } from '../modul/pembacaBerkas';
 import { SandboxBerkas } from '../stdlib/berkas';
 import { KonteksRuntimeNAS, RuntimeHostNAS } from './nas-runtime';
 
@@ -53,6 +53,42 @@ function buatPembacaSnapshotNAS(konteks: KonteksRuntimeNAS): PembacaBerkasMemori
   }
 
   return new PembacaBerkasMemori(berkasTeks, konteks.direktoriAplikasi);
+}
+
+
+/**
+ * Pembaca khusus pemuat modul. Metadata, pencarian, dan isi modul tidak boleh
+ * melewati persetujuan berkas-baca hanya karena sumber utama sudah dimuat host.
+ */
+class PembacaBerkasTerbatasNAS implements PembacaBerkas {
+  constructor(
+    private readonly dasar: PembacaBerkasMemori,
+    private readonly izin: ReadonlySet<string>,
+  ) {}
+
+  private wajibBaca(): void {
+    if (!this.izin.has('berkas-baca')) {
+      throw new Error("Pemuat modul NAS ditolak: aplikasi tidak memiliki izin 'berkas-baca'.");
+    }
+  }
+  private wajibTulis(): void {
+    if (!this.izin.has('berkas-tulis')) {
+      throw new Error("Pemuat modul NAS ditolak: aplikasi tidak memiliki izin 'berkas-tulis'.");
+    }
+  }
+
+  apakahAda(jalur: string): boolean { this.wajibBaca(); return this.dasar.apakahAda(jalur); }
+  baca(jalur: string): string { this.wajibBaca(); return this.dasar.baca(jalur); }
+  bacaBiner(jalur: string): Uint8Array { this.wajibBaca(); return this.dasar.bacaBiner(jalur); }
+  daftarDirektori(jalur: string): string[] { this.wajibBaca(); return this.dasar.daftarDirektori(jalur); }
+  apakahDirektori(jalur: string): boolean { this.wajibBaca(); return this.dasar.apakahDirektori(jalur); }
+  tulis(jalur: string, konten: string): void { this.wajibTulis(); this.dasar.tulis(jalur, konten); }
+  tulisBerkas(jalur: string, konten: string): void { this.wajibTulis(); this.dasar.tulisBerkas(jalur, konten); }
+  buatDirektori(jalur: string): void { this.wajibTulis(); this.dasar.buatDirektori(jalur); }
+  jalurAbsolut(jalur: string): string { return this.dasar.jalurAbsolut(jalur); }
+  direktoriDari(jalur: string): string { return this.dasar.direktoriDari(jalur); }
+  gabungJalur(...bagian: string[]): string { return this.dasar.gabungJalur(...bagian); }
+  normalisasiJalur(jalur: string): string { return this.dasar.normalisasiJalur(jalur); }
 }
 
 class SandboxBerkasInterpreterNAS extends SandboxBerkas {
@@ -140,6 +176,7 @@ export function buatRuntimeInterpreterNAS(
       const pembaca = buatPembacaSnapshotNAS(konteks);
       const sumber = pembaca.baca(konteks.titikMasuk);
       const keluaran = new PenulisOutputBuffer();
+      const pembacaModul = new PembacaBerkasTerbatasNAS(pembaca, new Set(konteks.izinDisetujui));
       const sandbox = new SandboxBerkasInterpreterNAS(
         pembaca,
         konteks.direktoriAplikasi,
@@ -147,7 +184,7 @@ export function buatRuntimeInterpreterNAS(
       );
       const interpreter = new Interpreter(keluaran, {
         direktoriBasis: konteks.direktoriAplikasi,
-        pembacaBerkas: pembaca,
+        pembacaBerkas: pembacaModul,
         sandboxBerkas: sandbox,
         batasWaktuEksekusiMs: batasWaktu,
         maksimalIterasiPerulangan: maksimalIterasi,
