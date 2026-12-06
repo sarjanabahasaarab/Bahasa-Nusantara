@@ -24,7 +24,7 @@ export interface HasilRiwayatNAS {
 }
 
 function jalurAman(jalur: string): boolean {
-  return Boolean(jalur) && !jalur.startsWith('/') && !jalur.includes('\\\\') &&
+  return Boolean(jalur) && !jalur.startsWith('/') && !jalur.includes('\\') &&
     !/^[A-Za-z]:/.test(jalur) &&
     jalur.split('/').every(bagian => bagian.length > 0 && bagian !== '.' && bagian !== '..');
 }
