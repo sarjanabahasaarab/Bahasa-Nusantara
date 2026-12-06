@@ -57,4 +57,11 @@ public final class NativeNASJavascriptBridgeTest {
         assertFalse(NativeNASJavascriptBridge.isValidTransactionChildName(null));
     }
 
+    @Test public void restoresPreviousOnlyWhenActiveInstallIsNotValid() {
+        assertTrue(NativeNASJavascriptBridge.shouldRestorePrevious(true, false, true));
+        assertFalse(NativeNASJavascriptBridge.shouldRestorePrevious(true, true, true));
+        assertFalse(NativeNASJavascriptBridge.shouldRestorePrevious(true, false, false));
+        assertFalse(NativeNASJavascriptBridge.shouldRestorePrevious(false, false, true));
+    }
+
 }
