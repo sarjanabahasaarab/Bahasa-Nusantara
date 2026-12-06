@@ -42,7 +42,9 @@
 Ikon resmi untuk aplikasi dan sistem:
 
 <p align="center">
-  <img src="assets/branding/nusantara-os-icon.jpg" alt="Ikon resmi NUSANTARA OS" width="180" />
+  <img src="https://raw.githubusercontent.com/sarjanabahasaarab/Bahasa-Nusantara/main/assets/branding/nusantara-os-icon.jpg" alt="Ikon resmi NUSANTARA OS" width="180" />
+  <br />
+  <img src="https://raw.githubusercontent.com/sarjanabahasaarab/Bahasa-Nusantara/main/public/nusantara-os-mark.svg" alt="Ikon aplikasi NUSANTARA OS" width="180" />
 </p>
 
 Pratinjau [wallpaper desktop](assets/branding/nusantara-os-desktop.svg) · [layar masuk](assets/branding/nusantara-os-login.svg) · [layar boot](assets/branding/nusantara-os-boot.svg).\n\nPanduan lengkap: [identitas visual](docs/os/BRANDING-NUSANTARA-OS.md) · [integrasi desktop dan boot](docs/os/DESKTOP-BRANDING-NUSANTARA-OS.md).
