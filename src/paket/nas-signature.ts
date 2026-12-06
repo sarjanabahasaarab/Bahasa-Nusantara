@@ -60,7 +60,7 @@ function muatanRotasiKunciNAS(
     sidikJariKunciLama.toLowerCase(),
     sidikJariKunciBaru.toLowerCase(),
     kunciPublikBaruPEM,
-  ].join('\\n'));
+  ].join('\n'));
 }
 
 /** Membuat bukti rotasi yang wajib ditandatangani oleh kunci lama yang masih dipercaya. */
