@@ -56,10 +56,16 @@ jobs:
             -machine virt,gic-version=3 -cpu cortex-a57 -m 256M \
             -nographic -serial stdio -monitor none -nic none \
             -kernel /tmp/nusantara-arm64/Image -no-reboot -no-shutdown \
+            -d guest_errors,cpu_reset -D /tmp/nusantara-arm64-qemu-debug.log \
             > /tmp/nusantara-arm64-qemu.log 2>&1
           qemu_status=$?
           set -e
           cat /tmp/nusantara-arm64-qemu.log
+          if ! grep -Fq 'NUSANTARA_ARM64_ENTRY_REACHED' /tmp/nusantara-arm64-qemu.log; then
+            echo "Earliest ARM64 entry serial marker missing; QEMU diagnostic follows:" >&2
+            cat /tmp/nusantara-arm64-qemu-debug.log >&2 || true
+            exit 1
+          fi
           grep -Fq 'NUSANTARA_ARM64_BOOT_OK' /tmp/nusantara-arm64-qemu.log
           grep -Fq 'NUSANTARA_ARM64_IDENTITY_SOURCES_VALID' /tmp/nusantara-arm64-qemu.log
           grep -Fq 'NUSANTARA_ARM64_REQUIRED_MAPPINGS_PENDING' /tmp/nusantara-arm64-qemu.log
