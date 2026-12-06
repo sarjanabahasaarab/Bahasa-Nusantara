@@ -31,9 +31,21 @@
 
 ## Identitas Visual NUSANTARA OS
 
-![Ikon resmi NUSANTARA OS](assets/branding/nusantara-os-icon.jpg)
+<p align="center">
+  <img src="assets/branding/nusantara-os-logo.svg" alt="Logo resmi NUSANTARA OS" width="720" />
+</p>
 
-Lambang, logo, dan rancangan layar awal resmi tersedia di [panduan identitas visual](docs/os/BRANDING-NUSANTARA-OS.md).
+<p align="center">
+  <strong>BERSATU • MANDIRI • BERDAULAT</strong>
+</p>
+
+Ikon resmi untuk aplikasi dan sistem:
+
+<p align="center">
+  <img src="assets/branding/nusantara-os-icon.jpg" alt="Ikon resmi NUSANTARA OS" width="180" />
+</p>
+
+Lambang, logo, palet warna, dan rancangan layar awal tersedia di [panduan identitas visual](docs/os/BRANDING-NUSANTARA-OS.md).
 
 ## 1. Tentang NUSANTARA OS
 
