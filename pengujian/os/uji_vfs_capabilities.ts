@@ -16,6 +16,8 @@ const kernel = manager.process_lookup(0)!;
 const app = manager.process_create('vfs-terbatas');
 assert.equal(manager.process_start(app.pid), true);
 scheduler.addThread(kernel.getAllThreads()[0]);
+// Pastikan konteks kernel aktif sebelum thread aplikasi masuk antrean.
+assert.equal(scheduler.schedule()?.pid, 0);
 scheduler.addThread(app.getAllThreads()[0]);
 
 const vfs = new VirtualFileSystem(), ramfs = new RamFS();
@@ -26,7 +28,6 @@ assert.equal(vfs.write(3, new TextEncoder().encode('isi-rahasia')), 11);
 assert.equal(vfs.close(3), true);
 const secure = new CapabilityAwareVfs(vfs, manager);
 
-assert.equal(scheduler.schedule()?.pid, 0);
 assert.equal(scheduler.schedule()?.pid, app.pid);
 assert.equal(secure.open('/ruang/rahasia.txt', 'r'), -1);
 assert.equal(secure.mkdir('/ruang/sub'), false);
