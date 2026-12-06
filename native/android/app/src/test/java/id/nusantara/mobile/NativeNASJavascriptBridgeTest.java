@@ -45,6 +45,9 @@ public final class NativeNASJavascriptBridgeTest {
         assertTrue(NativeNASJavascriptBridge.class
             .getMethod("pasangPaket", String.class, String.class, boolean.class)
             .getAnnotation(JavascriptInterface.class) == null);
+        assertTrue(NativeNASJavascriptBridge.class
+            .getMethod("pulihkanTransaksi")
+            .getAnnotation(JavascriptInterface.class) == null);
     }
 
     @Test public void acceptsOnlyGeneratedTransactionDirectoryNames() {
