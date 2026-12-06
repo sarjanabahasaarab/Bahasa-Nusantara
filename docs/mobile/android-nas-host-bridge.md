@@ -31,7 +31,7 @@ Operasi pemasangan berikutnya wajib memakai kontrak tulis terpisah dengan konfir
 
 ## Pemasangan NAS native (tahap awal)
 
-Pusat Aplikasi Android menyediakan pemasangan paket tanpa tanda tangan setelah pengguna menekan konfirmasi khusus. Paket yang memiliki metadata tanda tangan saat ini ditolak karena verifikasi Ed25519 dan trust store penerbit belum diimplementasikan pada host native Android.
+Pusat Aplikasi Android menyediakan pemasangan paket tanpa tanda tangan setelah pengguna menekan konfirmasi khusus pada UI native. Metode pemasangan tidak diberi anotasi `@JavascriptInterface`, sehingga kode JavaScript/WebView tidak dapat memanggil operasi tulis tersebut secara langsung. Paket yang memiliki metadata tanda tangan saat ini ditolak karena verifikasi Ed25519 dan trust store penerbit belum diimplementasikan pada host native Android.
 
 Alur pemasangan:
 1. Cari paket berdasarkan ID dan versi dari katalog privat (JavaScript tidak mengirim jalur berkas).
