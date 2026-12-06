@@ -31,4 +31,13 @@ public final class NativeNASJavascriptBridgeTest {
         assertFalse(NativeNASJavascriptBridge.isValidVersion("../1.0.0"));
         assertFalse(NativeNASJavascriptBridge.isValidVersion(null));
     }
+    @Test public void comparesSemanticVersionsForInstallAndUpdate() {
+        assertTrue(NativeNASJavascriptBridge.compareVersions("1.0.1", "1.0.0") > 0);
+        assertTrue(NativeNASJavascriptBridge.compareVersions("2.0.0", "1.99.99") > 0);
+        assertTrue(NativeNASJavascriptBridge.compareVersions("1.0.0", "1.0.0-rc.1") > 0);
+        assertTrue(NativeNASJavascriptBridge.compareVersions("1.0.0-beta.2", "1.0.0-beta.1") > 0);
+        assertTrue(NativeNASJavascriptBridge.compareVersions("1.0.0", "1.0.0") == 0);
+        assertTrue(NativeNASJavascriptBridge.compareVersions("1.0.0-alpha", "1.0.0") < 0);
+    }
+
 }
