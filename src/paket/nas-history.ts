@@ -190,9 +190,13 @@ export function pulihkanVersiRiwayatNAS(
     const saatIni = bacaManifest(root);
     const folder = pastikanDirektoriRiwayatAman(root, saatIni.id, false);
     if (!folder) throw new Error('Direktori riwayat NAS tidak ditemukan atau tidak aman.');
+    if (typeof versi !== 'string' || !/^(0|[1-9]\\d*)\\.(0|[1-9]\\d*)\\.(0|[1-9]\\d*)(?:-[0-9A-Za-z.-]+)?(?:\\+[0-9A-Za-z.-]+)?$/.test(versi)) {
+      throw new Error('Versi snapshot harus menggunakan format SemVer yang valid.');
+    }
     const arsip = safePath.join(folder, versi + '.nas');
     const statArsip = safeFS.lstatSync(arsip);
     if (!statArsip || !statArsip.isFile() || statArsip.isSymbolicLink()) throw new Error('Snapshot versi yang diminta tidak ditemukan.');
+    if (statArsip.size > 257 * 1024 * 1024) throw new Error('Ukuran snapshot melebihi batas 257 MiB.');
     const valid = periksaPaketNAS(arsip, opsi);
     if (!valid.sukses || !valid.manifest) throw new Error('Snapshot tidak valid atau tidak tepercaya: ' + valid.pesan);
     if (valid.manifest.id !== saatIni.id || valid.manifest.target !== saatIni.target ||
