@@ -5,7 +5,7 @@
 import * as fs from 'node:fs';
 import * as os from 'node:os';
 import * as path from 'node:path';
-import { daftarAplikasiNAS, periksaIntegritasInstalasiNAS } from '../../src/paket/nas-manager';
+import { daftarAplikasiNAS, periksaIntegritasInstalasiNAS, periksaKesehatanAplikasiNAS } from '../../src/paket/nas-manager';
 import { ArchiveBuilder } from '../../src/build/archive-builder';
 
 let lulus = 0;
@@ -103,6 +103,18 @@ try {
   pastikan(auditSymlinkAsing.sukses && !auditSymlinkAsing.valid &&
     auditSymlinkAsing.temuan.some(x => x.includes('Tautan simbolik')),
     'Tautan simbolik yang tidak tercantum dalam manifest harus terdeteksi.');
+
+  const rootKesehatan = path.join(sementara, 'root-kesehatan');
+  const folderKesehatan = path.join(rootKesehatan, 'audit');
+  fs.mkdirSync(path.join(folderKesehatan, 'src'), { recursive: true });
+  fs.writeFileSync(path.join(folderKesehatan, 'src', 'utama.nusantara'), isiAudit);
+  fs.writeFileSync(path.join(folderKesehatan, 'manifest.nas.json'), JSON.stringify(manifestAudit));
+  const kesehatanSehat = periksaKesehatanAplikasiNAS(rootKesehatan);
+  pastikan(kesehatanSehat.sukses, 'Pemeriksaan kesehatan gabungan harus dapat membaca direktori aplikasi.');
+  pastikan(kesehatanSehat.aplikasi.some(x => x.id === 'id.nusantara.audit' && x.sehat),
+    'Aplikasi dengan manifest dan payload valid harus dilaporkan sehat.');
+  pastikan(kesehatanSehat.aplikasi.some(x => x.id === 'id.nusantara.audit' && x.tindakanDisarankan === 'tidak-ada'),
+    'Aplikasi sehat tidak boleh disarankan untuk dipulihkan.');
 
   const kosong = daftarAplikasiNAS(path.join(sementara, 'kosong'));
   pastikan(!kosong.sukses, 'Direktori yang tidak ada harus menghasilkan status gagal yang jelas.');

@@ -8,6 +8,7 @@
 import { safeFS, safePath } from '../compiler/llvm/node-compat';
 import { ArchiveBuilder } from '../build/archive-builder';
 import type { ManifestNAS, TargetNAS } from './nas';
+import { daftarRiwayatVersiNAS } from './nas-history';
 
 export interface AplikasiNASTerpasang {
   id: string;
@@ -247,4 +248,66 @@ export function periksaIntegritasInstalasiNAS(direktoriTerpasang: string): Hasil
       pesan: error?.message || String(error),
     };
   }
+}
+
+
+export interface StatusKesehatanAplikasiNAS {
+  id: string;
+  nama: string;
+  versi: string;
+  direktori: string;
+  sehat: boolean;
+  jumlahBerkasDiperiksa: number;
+  temuan: string[];
+  versiCadangan: string[];
+  tindakanDisarankan: 'tidak-ada' | 'periksa-snapshot' | 'pulihkan-versi';
+}
+
+export interface HasilStatusKesehatanNAS {
+  sukses: boolean;
+  direktori: string;
+  aplikasi: StatusKesehatanAplikasiNAS[];
+  temuan: string[];
+  pesan: string;
+}
+
+/**
+ * Menggabungkan inventaris, audit isi instalasi, dan daftar snapshot.
+ * Fungsi ini hanya membaca data; tidak mengubah atau memulihkan aplikasi otomatis.
+ */
+export function periksaKesehatanAplikasiNAS(direktoriAplikasi: string): HasilStatusKesehatanNAS {
+  const inventaris = daftarAplikasiNAS(direktoriAplikasi);
+  if (!inventaris.sukses) {
+    return { sukses: false, direktori: inventaris.direktori, aplikasi: [], temuan: inventaris.temuan, pesan: inventaris.pesan };
+  }
+  const aplikasi: StatusKesehatanAplikasiNAS[] = [];
+  const temuan = [...inventaris.temuan];
+  for (const item of inventaris.aplikasi) {
+    const audit = periksaIntegritasInstalasiNAS(item.direktori);
+    const riwayat = daftarRiwayatVersiNAS(item.direktori);
+    const versiCadangan = riwayat.sukses
+      ? riwayat.riwayat.filter(x => x.versi !== item.versi).map(x => x.versi)
+      : [];
+    const temuanAplikasi = [...audit.temuan];
+    if (!audit.sukses || !audit.valid) {
+      if (!audit.pesan) temuanAplikasi.push('Audit integritas tidak dapat diselesaikan.');
+    }
+    if (!riwayat.sukses) temuanAplikasi.push('Riwayat snapshot tidak dapat dibaca: ' + riwayat.pesan);
+    const sehat = audit.sukses && audit.valid;
+    aplikasi.push({
+      id: item.id, nama: item.nama, versi: item.versi, direktori: item.direktori,
+      sehat, jumlahBerkasDiperiksa: audit.jumlahBerkasDiperiksa,
+      temuan: temuanAplikasi, versiCadangan,
+      tindakanDisarankan: sehat ? 'tidak-ada' : versiCadangan.length ? 'pulihkan-versi' : 'periksa-snapshot',
+    });
+  }
+  const tidakSehat = aplikasi.filter(x => !x.sehat).length;
+  return {
+    sukses: true, direktori: inventaris.direktori, aplikasi, temuan,
+    pesan: aplikasi.length
+      ? tidakSehat
+        ? `Pemeriksaan selesai: ${tidakSehat} dari ${aplikasi.length} aplikasi memerlukan perhatian.`
+        : `Semua ${aplikasi.length} aplikasi lolos audit integritas.`
+      : 'Belum ada aplikasi NAS terpasang.',
+  };
 }

@@ -6,7 +6,7 @@
 import { PengelolaPaket, OpsiPengelolaPaket } from './pengelolaPaket';
 import { buatPaketNAS, periksaPaketNAS, pasangPaketNAS, perbaruiPaketNAS, pulihkanPembaruanNAS, hapusPaketNAS, TargetNAS } from './nas';
 import { buatKunciPenerbitNAS, tandatanganiPaketNAS } from './nas-signature';
-import { daftarAplikasiNAS, periksaIntegritasInstalasiNAS } from './nas-manager';
+import { daftarAplikasiNAS, periksaIntegritasInstalasiNAS, periksaKesehatanAplikasiNAS } from './nas-manager';
 import { simpanRiwayatVersiNAS, daftarRiwayatVersiNAS, pulihkanVersiRiwayatNAS } from './nas-history';
 import { Parser } from '../parser/parser';
 import { PemeriksaTipe } from '../tipe/pemeriksaTipe';
@@ -834,6 +834,27 @@ Contoh:
             const hasil = pulihkanVersiRiwayatNAS(direktori, versi, { wajibDitandatangani, kunciPublikTepercayaPEM });
             this.log(opsiJSON ? JSON.stringify(hasil, null, 2) : hasil.pesan);
             return hasil.sukses ? 0 : 1;
+          }
+
+          if (sub === 'kesehatan' || sub === 'status-kesehatan' || sub === 'health') {
+            const direktori = argumenTambahan[1];
+            if (!direktori) {
+              this.error('Gunakan: nusantara aplikasi kesehatan <direktori-aplikasi>');
+              return 2;
+            }
+            const hasil = periksaKesehatanAplikasiNAS(direktori);
+            if (opsiJSON) this.log(JSON.stringify(hasil, null, 2));
+            else {
+              this.log(hasil.pesan);
+              for (const aplikasi of hasil.aplikasi) {
+                this.log(`  ${aplikasi.sehat ? '[SEHAT]' : '[PERLU PERHATIAN]'} ${aplikasi.nama} v${aplikasi.versi}`);
+                this.log(`    Berkas diperiksa: ${aplikasi.jumlahBerkasDiperiksa}`);
+                this.log(`    Cadangan: ${aplikasi.versiCadangan.length ? aplikasi.versiCadangan.join(', ') : 'tidak ada'}`);
+                if (aplikasi.tindakanDisarankan !== 'tidak-ada') this.log(`    Tindakan: ${aplikasi.tindakanDisarankan}`);
+                for (const temuan of aplikasi.temuan) this.error('    [NAS] ' + temuan);
+              }
+            }
+            return hasil.sukses && hasil.aplikasi.every(x => x.sehat) ? 0 : hasil.sukses ? 1 : 2;
           }
 
           if (sub === 'periksa-terpasang' || sub === 'audit-terpasang' || sub === 'verify-installed') {
