@@ -5,9 +5,10 @@
  * Adaptor runtime sumber NAS ke interpreter resmi NUSANTARA.
  * Hanya mendukung paket sumber-nusantara; bukan eksekutor biner native.
  */
+import { ArchiveBuilder } from '../build/archive-builder';
 import { Interpreter } from '../interpreter/interpreter';
 import { PenulisOutputBuffer } from '../interpreter/outputWriter';
-import { PembacaBerkasNode } from '../modul/pembacaBerkas';
+import { PembacaBerkasMemori, PembacaBerkasNode } from '../modul/pembacaBerkas';
 import { SandboxBerkas } from '../stdlib/berkas';
 import { KonteksRuntimeNAS, RuntimeHostNAS } from './nas-runtime';
 
@@ -23,10 +24,41 @@ export interface OpsiRuntimeInterpreterNAS {
   maksimalIterasiPerulangan?: number;
 }
 
+/**
+ * Snapshot payload terverifikasi ke memori sebelum interpreter dijalankan.
+ * Berkas teks tersedia untuk modul dan API berkas; aset biner tetap berada
+ * di paket, tetapi belum diekspos oleh API berkas teks interpreter.
+ */
+function buatPembacaSnapshotNAS(konteks: KonteksRuntimeNAS): PembacaBerkasMemori {
+  const pembacaNode = new PembacaBerkasNode();
+  const berkasTeks: Record<string, string> = Object.create(null);
+  const decoder = new TextDecoder('utf-8', { fatal: true });
+
+  for (const entri of konteks.manifest.berkas) {
+    const jalur = pembacaNode.gabungJalur(konteks.direktoriAplikasi, entri.jalur);
+    const bytes = pembacaNode.bacaBiner(jalur);
+    const hashAktual = ArchiveBuilder.computeSha256(bytes);
+    if (bytes.byteLength !== entri.ukuran || hashAktual !== entri.sha256) {
+      throw new Error('Integritas berkas NAS berubah saat membuat snapshot: ' + entri.jalur);
+    }
+
+    try {
+      berkasTeks[jalur] = decoder.decode(bytes);
+    } catch {
+      if (entri.jalur.toLowerCase().endsWith('.nusantara')) {
+        throw new Error('Berkas sumber NUSANTARA bukan teks UTF-8 yang valid: ' + entri.jalur);
+      }
+      // Aset biner belum diekspos oleh API berkas teks runtime sumber.
+    }
+  }
+
+  return new PembacaBerkasMemori(berkasTeks, konteks.direktoriAplikasi);
+}
+
 class SandboxBerkasInterpreterNAS extends SandboxBerkas {
   private readonly izin: ReadonlySet<string>;
 
-  constructor(pembaca: PembacaBerkasNode, direktoriAplikasi: string, izin: readonly string[]) {
+  constructor(pembaca: PembacaBerkasMemori, direktoriAplikasi: string, izin: readonly string[]) {
     super(pembaca, direktoriAplikasi);
     this.izin = new Set(izin);
   }
@@ -83,11 +115,6 @@ class SandboxBerkasInterpreterNAS extends SandboxBerkas {
   }
 }
 
-/**
- * Membuat host runtime untuk aplikasi NAS berbasis sumber NUSANTARA.
- * Validasi tanda tangan, ABI, hash payload, dan persetujuan izin tetap
- * dilakukan oleh jalankanPaketNAS sebelum adaptor ini dipanggil.
- */
 export function buatRuntimeInterpreterNAS(
   opsi: OpsiRuntimeInterpreterNAS = {},
 ): RuntimeHostNAS<HasilInterpreterNAS> {
@@ -110,7 +137,7 @@ export function buatRuntimeInterpreterNAS(
         throw new Error('Titik masuk runtime sumber NAS harus berakhiran .nusantara.');
       }
 
-      const pembaca = new PembacaBerkasNode();
+      const pembaca = buatPembacaSnapshotNAS(konteks);
       const sumber = pembaca.baca(konteks.titikMasuk);
       const keluaran = new PenulisOutputBuffer();
       const sandbox = new SandboxBerkasInterpreterNAS(
