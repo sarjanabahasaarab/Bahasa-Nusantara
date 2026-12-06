@@ -22,8 +22,8 @@ export class Thread {
   private static nextKernelStackBase = 0xFFFF_8000_2000_0000n;
 
   public static allocateKernelStackBase(stackSize = KernelABI.KERNEL_STACK_SIZE_BYTES): bigint {
-    if (!Number.isSafeInteger(stackSize) || stackSize < 4096) {
-      throw new RangeError('Ukuran stack kernel harus integer aman minimal 4096 byte.');
+    if (!Number.isSafeInteger(stackSize) || stackSize < 4096 || stackSize % 4096 !== 0) {
+      throw new RangeError('Ukuran stack kernel harus kelipatan halaman 4096 byte dan minimal satu halaman.');
     }
 
     const base = this.nextKernelStackBase;
