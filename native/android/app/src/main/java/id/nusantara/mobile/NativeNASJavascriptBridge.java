@@ -170,7 +170,7 @@ public final class NativeNASJavascriptBridge {
             }
         }
         String entry = manifest.optString("titikMasuk");
-        if (!expected.contains(entry)) throw new IllegalArgumentException("Titik masuk tidak tercantum dalam manifest.");
+        if ("manifest.nas.json".equals(entry) || !expected.contains(entry)) throw new IllegalArgumentException("Titik masuk tidak tercantum dalam manifest.");
         boolean hasSignature = entries.containsKey("signature.nas.json");
         if (hasSignature) expected.add("signature.nas.json");
         if (entries.size() != expected.size() || !expected.containsAll(entries.keySet())) {
@@ -266,7 +266,7 @@ public final class NativeNASJavascriptBridge {
             String id = manifest.optString("id");
             String version = manifest.optString("versi");
             if (!id.matches("[a-zA-Z0-9][a-zA-Z0-9._-]{0,119}") ||
-                    !version.matches("(0|[1-9]\\d*)\\.(0|[1-9]\\d*)\\.(0|[1-9]\\d*)(?:-[0-9A-Za-z.-]+)?(?:\\+[0-9A-Za-z.-]+)?")) continue;
+                    !isValidVersion(version) || !java.util.Arrays.asList("pc-x86_64", "pc-arm64", "mobile-arm64", "lintas-platform", "sumber-nusantara").contains(manifest.optString("target"))) continue;
             JSONObject item = new JSONObject();
             item.put("id", id);
             item.put("nama", manifest.optString("nama"));
@@ -309,6 +309,7 @@ public final class NativeNASJavascriptBridge {
         JSONArray declared = manifest.optJSONArray("berkas");
         JSONArray findings = new JSONArray();
         Set<String> expected = new HashSet<>();
+        Set<String> expectedDirectories = new HashSet<>();
         expected.add("manifest.nas.json");
         int checked = 0;
         if (declared == null) throw new IllegalArgumentException("Daftar berkas manifest hilang.");
@@ -317,6 +318,10 @@ public final class NativeNASJavascriptBridge {
             if (item == null) { findings.put("Entri manifest tidak valid."); continue; }
             String path = item.optString("jalur");
             if (!isSafeRelativePath(path) || !expected.add(path)) { findings.put("Jalur tidak aman atau duplikat: " + path); continue; }
+            String[] segments = path.split("/");
+            for (int segment = 1; segment < segments.length; segment++) {
+                expectedDirectories.add(String.join("/", java.util.Arrays.copyOfRange(segments, 0, segment)));
+            }
             File target = new File(directory, path);
             String canonicalRoot = directory.getCanonicalPath() + File.separator;
             if (!target.getCanonicalPath().startsWith(canonicalRoot) || isSymbolicLink(target) || !target.isFile()) {
@@ -332,7 +337,7 @@ public final class NativeNASJavascriptBridge {
         }
         File signature = new File(directory, "signature.nas.json");
         if (signature.isFile()) expected.add("signature.nas.json");
-        scanUnexpected(directory, directory, expected, findings);
+        scanUnexpected(directory, directory, expected, expectedDirectories, findings);
         JSONObject result = new JSONObject();
         result.put("valid", findings.length() == 0 && checked == declared.length());
         result.put("jumlahBerkasDiperiksa", checked);
@@ -340,13 +345,17 @@ public final class NativeNASJavascriptBridge {
         return result;
     }
 
-    private static void scanUnexpected(File root, File current, Set<String> expected, JSONArray findings) {
+    private static void scanUnexpected(File root, File current, Set<String> expected, Set<String> expectedDirectories, JSONArray findings) {
         File[] children = current.listFiles();
         if (children == null) return;
         for (File child : children) {
             String relative = root.toURI().relativize(child.toURI()).getPath();
             if (isSymbolicLink(child)) findings.put("Tautan simbolik tidak diizinkan: " + relative);
-            else if (child.isDirectory()) scanUnexpected(root, child, expected, findings);
+            else if (child.isDirectory()) {
+                String directoryName = relative.endsWith("/") ? relative.substring(0, relative.length() - 1) : relative;
+                if (!expectedDirectories.contains(directoryName)) findings.put("Direktori tambahan atau tidak tercantum: " + directoryName);
+                scanUnexpected(root, child, expected, expectedDirectories, findings);
+            }
             else if (!expected.contains(relative)) findings.put("Berkas tambahan atau tidak tercantum: " + relative);
         }
     }
@@ -397,6 +406,7 @@ public final class NativeNASJavascriptBridge {
                 throw new IllegalArgumentException("ID aplikasi tidak valid.");
             }
             File folder = new File(history, appId);
+            if (isSymbolicLink(folder) || (!folder.exists() ? false : !folder.isDirectory())) throw new IllegalArgumentException("Direktori riwayat NAS tidak aman.");
             File[] archives = folder.listFiles();
             if (archives != null) {
                 for (File archive : archives) {
