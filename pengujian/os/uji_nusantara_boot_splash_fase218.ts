@@ -5,7 +5,7 @@
  */
 import assert from 'node:assert/strict';
 import { LinearFramebufferSurface } from '../../src/runtime/os/drivers/linear-framebuffer-surface.js';
-import { drawNusantaraBootSplash } from '../../src/runtime/os/drivers/nusantara-boot-splash.js';
+import { drawNusantaraBootSplash, drawNusantaraBootSplashFrame } from '../../src/runtime/os/drivers/nusantara-boot-splash.js';
 
 let passed = 0;
 function test(name: string, run: () => void): void {
@@ -62,7 +62,23 @@ test('218.4 tidak menulis di luar rentang buffer', () => {
   }
 });
 
-test('218.5 menolak objek permukaan yang tidak valid', () => {
+test('218.5 animasi dua garis merah-putih bergerak deterministik dan membungkus', () => {
+  const width = 320, height = 200, pitch = width * 4;
+  const memory = new Uint8Array(pitch * height);
+  const surface = new LinearFramebufferSurface(
+    { width, height, pitch, bitsPerPixel: 32, channelOrder: 'RGB' }, memory,
+  );
+  assert.equal(drawNusantaraBootSplash(surface), true);
+  const first = memory.slice();
+  assert.equal(drawNusantaraBootSplashFrame(surface, 12), true);
+  const second = memory.slice();
+  assert.notDeepEqual(second, first, 'posisi garis harus berubah antarbingkai');
+  assert.equal(drawNusantaraBootSplashFrame(surface, 320), true, 'frame counter boleh berputar pada lebar trek');
+  assert.throws(() => drawNusantaraBootSplashFrame(surface, -1), /nonnegatif/);
+  assert.throws(() => drawNusantaraBootSplashFrame(surface, 1.5), /nonnegatif/);
+});
+
+test('218.6 menolak objek permukaan yang tidak valid', () => {
   assert.throws(() => drawNusantaraBootSplash(null as unknown as LinearFramebufferSurface),
     /Permukaan framebuffer/);
 });
