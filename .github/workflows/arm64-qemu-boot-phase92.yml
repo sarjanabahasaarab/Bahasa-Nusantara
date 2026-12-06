@@ -67,6 +67,20 @@ jobs:
             exit 1
           fi
           grep -Fq 'NUSANTARA_ARM64_BOOT_OK' /tmp/nusantara-arm64-qemu.log
+          grep -Fq 'NUSANTARA_ARM64_LINKER_WX_MANIFEST_VALID' /tmp/nusantara-arm64-qemu.log
+          grep -Fq 'NUSANTARA_ARM64_IDENTITY_WX_SOURCES_VALID' /tmp/nusantara-arm64-qemu.log
+          grep -Fq 'NUSANTARA_ARM64_PAGE_TABLE_POOL_ALLOCATED' /tmp/nusantara-arm64-qemu.log
+          grep -Fq 'NUSANTARA_ARM64_COMPLETE_IDENTITY_MANIFEST_VALID' /tmp/nusantara-arm64-qemu.log
+          grep -Fq 'NUSANTARA_ARM64_IDENTITY_PTES_APPLIED' /tmp/nusantara-arm64-qemu.log
+          grep -Fq 'NUSANTARA_ARM64_IDENTITY_MAPPING_PREFLIGHT_OK' /tmp/nusantara-arm64-qemu.log
+          grep -Fq 'NUSANTARA_ARM64_EXCEPTION_TRANSITION_HANDOFF_READY' /tmp/nusantara-arm64-qemu.log
+          grep -Fq 'NUSANTARA_ARM64_EXCEPTION_VECTORS_INSTALLED' /tmp/nusantara-arm64-qemu.log
+          if ! grep -Fq 'NUSANTARA_ARM64_FRAMEBUFFER_IDENTITY_MAP_VALID' /tmp/nusantara-arm64-qemu.log && \
+             ! grep -Fq 'NUSANTARA_ARM64_FRAMEBUFFER_IDENTITY_MAP_ABSENT' /tmp/nusantara-arm64-qemu.log; then
+            echo "Framebuffer mapping state was not reported" >&2
+            exit 1
+          fi
+          grep -Fq 'NUSANTARA_ARM64_MMU_ENABLED' /tmp/nusantara-arm64-qemu.log
           grep -Fq 'NUSANTARA_ARM64_IDENTITY_SOURCES_VALID' /tmp/nusantara-arm64-qemu.log
           grep -Fq 'NUSANTARA_ARM64_REQUIRED_MAPPINGS_PENDING' /tmp/nusantara-arm64-qemu.log
           if grep -Fq 'NUSANTARA_ARM64_BOOT_FAIL' /tmp/nusantara-arm64-qemu.log; then

@@ -2,6 +2,7 @@
 #ifndef NUSANTARA_ARM64_BOOT_IDENTITY_SOURCES_H
 #define NUSANTARA_ARM64_BOOT_IDENTITY_SOURCES_H
 #include "boot-identity-map.h"
+#include "boot-identity-linker-layout.h"
 #define NUSANTARA_ARM64_BOOT_UART_BASE UINT64_C(0x09000000)
 #define NUSANTARA_ARM64_BOOT_UART_LENGTH UINT64_C(0x1000)
 typedef struct nusantara_arm64_boot_identity_sources {
@@ -20,7 +21,8 @@ typedef enum nusantara_arm64_boot_identity_sources_status {
  NUSANTARA_ARM64_BOOT_IDENTITY_SOURCES_OVERLAP,
  NUSANTARA_ARM64_BOOT_IDENTITY_SOURCES_PLAN_ERROR,
  NUSANTARA_ARM64_BOOT_IDENTITY_SOURCES_INVALID_PAGE_TABLE_POOL,
- NUSANTARA_ARM64_BOOT_IDENTITY_SOURCES_INCOMPLETE_PLAN
+ NUSANTARA_ARM64_BOOT_IDENTITY_SOURCES_INCOMPLETE_PLAN,
+ NUSANTARA_ARM64_BOOT_IDENTITY_SOURCES_INVALID_LINKER_LAYOUT
 } nusantara_arm64_boot_identity_sources_status_t;
 /* Emits only source-backed mappings. Physical containment in the image does
  * not count as explicit stack/BSS coverage: those ranges need their own
@@ -38,6 +40,24 @@ nusantara_arm64_boot_identity_sources_build(
 nusantara_arm64_boot_identity_sources_status_t
 nusantara_arm64_boot_identity_sources_build_complete(
  const nusantara_arm64_boot_identity_sources_t *sources,
+ uint64_t page_table_pool_physical_base,
+ uint64_t page_table_pool_page_count,
+ nusantara_arm64_boot_identity_sources_result_t *result);
+/* Builds a source-backed W^X manifest from page-aligned linker sections,
+ * then appends the live DTB and UART. Static PMM/FDT workspaces are covered
+ * by the BSS range; the page-table pool remains missing until reserved.
+ * This routine never writes PTEs or enables the MMU. */
+nusantara_arm64_boot_identity_sources_status_t
+nusantara_arm64_boot_identity_sources_build_linker(
+ const nusantara_arm64_boot_identity_sources_t *sources,
+ const nusantara_arm64_boot_identity_linker_layout_t *layout,
+ nusantara_arm64_boot_identity_sources_result_t *result);
+/* Adds a caller-supplied, reserved contiguous page-table pool. The caller
+ * must obtain this range from PMM and keep it alive for the root/tables. */
+nusantara_arm64_boot_identity_sources_status_t
+nusantara_arm64_boot_identity_sources_build_linker_complete(
+ const nusantara_arm64_boot_identity_sources_t *sources,
+ const nusantara_arm64_boot_identity_linker_layout_t *layout,
  uint64_t page_table_pool_physical_base,
  uint64_t page_table_pool_page_count,
  nusantara_arm64_boot_identity_sources_result_t *result);

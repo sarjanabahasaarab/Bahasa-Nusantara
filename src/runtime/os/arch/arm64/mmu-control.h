@@ -35,6 +35,8 @@ uint64_t nusantara_arm64_mmu_mair_value(void);
  * Do not call from an EL0 context or with live DMA/device addresses unmapped.
  */
 int nusantara_arm64_mmu_enable_el1(uint64_t root_physical);
+/* Read SCTLR_EL1.M on AArch64; false on non-AArch64 hosts. */
+int nusantara_arm64_mmu_is_enabled(void);
 int nusantara_arm64_mmu_decode_fault(uint64_t esr,
     nusantara_arm64_mmu_fault_t *fault);
 #endif

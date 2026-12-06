@@ -11,9 +11,14 @@ typedef enum nusantara_arm64_boot_identity_role {
     NUSANTARA_ARM64_BOOT_IDENTITY_STACK,
     NUSANTARA_ARM64_BOOT_IDENTITY_DTB,
     NUSANTARA_ARM64_BOOT_IDENTITY_UART,
+    NUSANTARA_ARM64_BOOT_IDENTITY_FRAMEBUFFER,
     NUSANTARA_ARM64_BOOT_IDENTITY_PAGE_TABLES,
     NUSANTARA_ARM64_BOOT_IDENTITY_PMM_METADATA,
     NUSANTARA_ARM64_BOOT_IDENTITY_FDT_WORKSPACE,
+    NUSANTARA_ARM64_BOOT_IDENTITY_KERNEL_TEXT,
+    NUSANTARA_ARM64_BOOT_IDENTITY_KERNEL_RODATA,
+    NUSANTARA_ARM64_BOOT_IDENTITY_KERNEL_DATA,
+    NUSANTARA_ARM64_BOOT_IDENTITY_KERNEL_BSS,
     NUSANTARA_ARM64_BOOT_IDENTITY_ROLE_COUNT
 } nusantara_arm64_boot_identity_role_t;
 #define NUSANTARA_ARM64_BOOT_IDENTITY_ROLE_BIT(role) (UINT32_C(1) << (role))
@@ -41,13 +46,8 @@ typedef enum nusantara_arm64_boot_identity_status {
     NUSANTARA_ARM64_BOOT_IDENTITY_INVALID_ATTRIBUTE,
     NUSANTARA_ARM64_BOOT_IDENTITY_OVERLAP
 } nusantara_arm64_boot_identity_status_t;
-/*
- * Build a validated identity-map manifest. Every supplied region must be
- * page-aligned, wholly inside the 40-bit physical range selected by TCR,
- * below the 48-bit TTBR0 VA limit, and non-overlapping. UART uses MAIR
- * AttrIdx 1 (Device-nGnRE); normal RAM uses AttrIdx 0 (Normal-WBWA).
- * This routine does not allocate page tables, write PTEs, or enable MMU.
- */
+/* AttrIdx 0 is Normal-WBWA; UART uses AttrIdx 1 Device-nGnRE;
+ * framebuffer uses AttrIdx 1 for device memory or AttrIdx 2 Normal-NC. */
 nusantara_arm64_boot_identity_status_t
 nusantara_arm64_boot_identity_plan_build(
     const nusantara_arm64_boot_identity_range_t *ranges,
