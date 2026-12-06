@@ -484,6 +484,7 @@ public final class MainActivity extends Activity {
         content.addView(action("Tambahkan penerbit tepercaya", this::dialogTambahPenerbitTepercaya), lp(-1, -2));
         content.addView(action("Lihat penerbit tepercaya", this::lihatPenerbitTepercaya), lp(-1, -2));
         content.addView(action("Cabut kepercayaan penerbit", this::dialogCabutPenerbitTepercaya), lp(-1, -2));
+        content.addView(action("Rotasi kunci penerbit (bukti Ed25519)", this::dialogRotasiPenerbitTepercaya), lp(-1, -2));
         content.addView(action("Pulihkan transaksi NAS tertunda", () -> {
             new Thread(() -> {
                 String raw = nativeNASBridge.pulihkanTransaksi();
@@ -637,6 +638,37 @@ public final class MainActivity extends Activity {
                         .show();
                 } catch (Exception error) {
                     Toast.makeText(this, "Respons pencabutan tidak valid: " + error.getMessage(), Toast.LENGTH_LONG).show();
+                }
+            }).show();
+    }
+
+    private void dialogRotasiPenerbitTepercaya() {
+        EditText input = new EditText(this);
+        input.setMinLines(7);
+        input.setGravity(android.view.Gravity.TOP | android.view.Gravity.START);
+        input.setHint("Tempel JSON pernyataan rotasi yang ditandatangani kunci lama");
+        new AlertDialog.Builder(this)
+            .setTitle("Rotasi kunci penerbit")
+            .setMessage("Pernyataan harus memuat ID penerbit, sidik jari kunci lama, PEM kunci baru, sidik jari kunci baru, dan tanda tangan Ed25519 kunci lama. Jangan menerima berkas rotasi dari sumber yang tidak tepercaya.")
+            .setView(input)
+            .setNegativeButton("Batal", null)
+            .setPositiveButton("Verifikasi dan rotasi", (dialog, which) -> {
+                String statement = input.getText().toString().trim();
+                String raw = nativeNASBridge.rotasiPenerbitTepercaya(statement);
+                try {
+                    JSONObject result = new JSONObject(raw);
+                    String detail = result.optString("pesan");
+                    if (result.optBoolean("sukses")) {
+                        detail += "\\nSidik jari lama: " + result.optString("sidikJariKunciLama") +
+                            "\\nSidik jari baru: " + result.optString("sidikJariKunciBaru");
+                    }
+                    new AlertDialog.Builder(this)
+                        .setTitle(result.optBoolean("sukses") ? "Rotasi kunci berhasil" : "Rotasi kunci ditolak")
+                        .setMessage(detail)
+                        .setPositiveButton("Tutup", (d, w) -> showShell("Aplikasi"))
+                        .show();
+                } catch (Exception error) {
+                    Toast.makeText(this, "Pernyataan rotasi tidak valid: " + error.getMessage(), Toast.LENGTH_LONG).show();
                 }
             }).show();
     }
