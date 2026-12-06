@@ -114,7 +114,7 @@ arm64_halt:
 .size _start, . - _start
 .section .rodata, "a"
 .balign 4
-arm64_entry_message: .asciz "NUSANTARA_ARM64_ENTRY_REACHED\\r\\n"
+arm64_entry_message: .asciz "NUSANTARA_ARM64_ENTRY_REACHED\r\n"
 arm64_boot_ok_message: .asciz "NUSANTARA_ARM64_BOOT_OK\r\n"
 arm64_boot_fail_message: .asciz "NUSANTARA_ARM64_BOOT_FAIL\r\n"
 .section .bss.stack, "aw", %nobits
