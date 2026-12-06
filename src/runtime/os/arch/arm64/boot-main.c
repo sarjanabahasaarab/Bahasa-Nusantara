@@ -75,9 +75,9 @@ int nusantara_arm64_boot_main(uint64_t dtb_phys) {
  linker_layout.bss_length=(uint64_t)(uintptr_t)_bss_end-linker_layout.bss_base;
  if(nusantara_arm64_boot_identity_linker_plan_build(&linker_layout,&linker_plan)!=
     NUSANTARA_ARM64_BOOT_IDENTITY_LINKER_OK){
-  puts_uart("NUSANTARA_ARM64_LINKER_WX_MANIFEST_FAIL\\r\\n");return 9;
+  puts_uart("NUSANTARA_ARM64_LINKER_WX_MANIFEST_FAIL\r\n");return 9;
  }
- puts_uart("NUSANTARA_ARM64_LINKER_WX_MANIFEST_VALID\\r\\n");
+ puts_uart("NUSANTARA_ARM64_LINKER_WX_MANIFEST_VALID\r\n");
  identity_sources.image_base=(uint64_t)(uintptr_t)_image_start;
  identity_sources.image_length=(uint64_t)(uintptr_t)_image_end-identity_sources.image_base;
  identity_sources.stack_base=(uint64_t)(uintptr_t)arm64_stack_bottom;
