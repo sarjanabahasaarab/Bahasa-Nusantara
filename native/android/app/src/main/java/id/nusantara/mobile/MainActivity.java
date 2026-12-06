@@ -483,6 +483,7 @@ public final class MainActivity extends Activity {
         content.addView(action("Segarkan katalog", () -> showShell("Aplikasi")), lp(-1, -2));
         content.addView(action("Tambahkan penerbit tepercaya", this::dialogTambahPenerbitTepercaya), lp(-1, -2));
         content.addView(action("Lihat penerbit tepercaya", this::lihatPenerbitTepercaya), lp(-1, -2));
+        content.addView(action("Cabut kepercayaan penerbit", this::dialogCabutPenerbitTepercaya), lp(-1, -2));
         content.addView(action("Pulihkan transaksi NAS tertunda", () -> {
             new Thread(() -> {
                 String raw = nativeNASBridge.pulihkanTransaksi();
@@ -608,6 +609,36 @@ public final class MainActivity extends Activity {
         } catch (Exception error) {
             Toast.makeText(this, "Trust store gagal dibaca: " + error.getMessage(), Toast.LENGTH_LONG).show();
         }
+    }
+
+    private void dialogCabutPenerbitTepercaya() {
+        EditText input = new EditText(this);
+        input.setMinLines(3);
+        input.setGravity(android.view.Gravity.TOP | android.view.Gravity.START);
+        input.setHint("ID penerbit\\nSidik jari SHA-256 (64 karakter)");
+        new AlertDialog.Builder(this)
+            .setTitle("Cabut penerbit tepercaya")
+            .setMessage("Salin ID penerbit dan sidik jari SHA-256 dari daftar penerbit tepercaya. Pencabutan hanya berlaku pada perangkat ini dan akan menolak paket bertanda tangan dari kunci tersebut untuk pemasangan baru.")
+            .setView(input)
+            .setNegativeButton("Batal", null)
+            .setPositiveButton("Cabut kepercayaan", (dialog, which) -> {
+                String[] values = input.getText().toString().trim().split("\\r?\\n", 2);
+                if (values.length != 2) {
+                    Toast.makeText(this, "Masukkan ID penerbit dan sidik jari pada dua baris.", Toast.LENGTH_LONG).show();
+                    return;
+                }
+                String raw = nativeNASBridge.cabutPenerbitTepercaya(values[0].trim(), values[1].trim());
+                try {
+                    JSONObject result = new JSONObject(raw);
+                    new AlertDialog.Builder(this)
+                        .setTitle(result.optBoolean("sukses") ? "Kepercayaan dicabut" : "Pencabutan gagal")
+                        .setMessage(result.optString("pesan"))
+                        .setPositiveButton("Tutup", (d, w) -> showShell("Aplikasi"))
+                        .show();
+                } catch (Exception error) {
+                    Toast.makeText(this, "Respons pencabutan tidak valid: " + error.getMessage(), Toast.LENGTH_LONG).show();
+                }
+            }).show();
     }
 
     private void konfirmasiPasangNAS(String appId, String version) {
