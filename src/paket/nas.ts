@@ -428,7 +428,7 @@ export function perbaruiPaketNAS(
       maxTotalBytes: BATAS_TOTAL_DEFAULT + 1024 * 1024,
     });
     // Snapshot dibuat setelah validasi dan staging, tepat sebelum direktori lama dipindahkan.
-    const snapshotVersiLama = simpanRiwayatVersiNAS(tujuan);
+    const snapshotVersiLama = simpanRiwayatVersiNAS(tujuan, { gunakanJikaSudahAda: true });
     if (!snapshotVersiLama.sukses || !snapshotVersiLama.jalur) {
       throw new Error('Pembaruan dibatalkan karena snapshot versi lama gagal dibuat: ' + snapshotVersiLama.pesan);
     }
