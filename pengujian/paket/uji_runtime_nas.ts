@@ -8,6 +8,7 @@ import * as path from 'node:path';
 import { buatPaketNAS, pasangPaketNAS } from '../../src/paket/nas';
 import { buatKunciPenerbitNAS, tandatanganiPaketNAS } from '../../src/paket/nas-signature';
 import { jalankanPaketNAS, validasiDaftarIzinNAS } from '../../src/paket/nas-runtime';
+import { buatRuntimeInterpreterNAS } from '../../src/paket/nas-interpreter-runtime';
 
 let lulus = 0;
 function pastikan(kondisi: unknown, pesan: string): asserts kondisi {
@@ -61,6 +62,16 @@ try {
   });
   pastikan(berhasil.sukses && berhasil.hasil === 'HASIL-UJI' && Number(panggilan) === 1, 'Adaptor runtime hanya dipanggil setelah semua pemeriksaan lulus.');
   pastikan(izinDiteruskan.length === 1 && izinDiteruskan[0] === 'berkas-baca', 'Runtime hanya menerima izin yang diminta manifest, bukan izin tambahan.');
+  const runtimeSumber = buatRuntimeInterpreterNAS({ batasWaktuEksekusiMs: 5000 });
+  const hasilInterpreter = await jalankanPaketNAS(terpasang, runtimeSumber, {
+    kunciPublikTepercayaPEM: kunci.kunciPublikPEM, izinDisetujui: ['berkas-baca'],
+  });
+  pastikan(
+    hasilInterpreter.sukses &&
+    hasilInterpreter.hasil?.keluaranGabung === 'Halo runtime' &&
+    hasilInterpreter.hasil.abi === 'nusantara-source-v1',
+    'Paket NAS sumber harus benar-benar dijalankan oleh interpreter resmi NUSANTARA.'
+  );
   fs.writeFileSync(path.join(terpasang, 'utama.nusantara'), 'berkas telah diubah');
   const rusak = await jalankanPaketNAS(terpasang, runtime, {
     kunciPublikTepercayaPEM: kunci.kunciPublikPEM, izinDisetujui: ['berkas-baca'],
