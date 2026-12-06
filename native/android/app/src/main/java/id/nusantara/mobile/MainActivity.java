@@ -577,13 +577,13 @@ public final class MainActivity extends Activity {
                     return;
                 }
                 String publisher = value.substring(0, newline).trim();
-                String pem = value.substring(newline + 1).trim() + "\\n";
+                String pem = value.substring(newline + 1).trim() + "\n";
                 String raw = nativeNASBridge.trustPublisher(publisher, pem);
                 try {
                     JSONObject result = new JSONObject(raw);
                     new AlertDialog.Builder(this)
                         .setTitle(result.optBoolean("sukses") ? "Penerbit tepercaya ditambahkan" : "Kunci ditolak")
-                        .setMessage(result.optString("pesan") + (result.has("sidikJariKunci") ? "\\nSidik jari SHA-256: " + result.optString("sidikJariKunci") : ""))
+                        .setMessage(result.optString("pesan") + (result.has("sidikJariKunci") ? "\nSidik jari SHA-256: " + result.optString("sidikJariKunci") : ""))
                         .setPositiveButton("Tutup", (d, w) -> showShell("Aplikasi"))
                         .show();
                 } catch (Exception error) {
@@ -599,10 +599,10 @@ public final class MainActivity extends Activity {
             StringBuilder text = new StringBuilder("Daftar penerbit yang dipercaya pada perangkat ini:");
             if (publishers != null) for (int i = 0; i < publishers.length(); i++) {
                 JSONObject item = publishers.getJSONObject(i);
-                text.append("\\n\\n").append(item.optString("idPenerbit"))
-                    .append("\\nSHA-256: ").append(item.optString("sidikJariKunci"));
+                text.append("\n\n").append(item.optString("idPenerbit"))
+                    .append("\nSHA-256: ").append(item.optString("sidikJariKunci"));
             }
-            if (publishers == null || publishers.length() == 0) text.append("\\n\\nBelum ada penerbit tepercaya.");
+            if (publishers == null || publishers.length() == 0) text.append("\n\nBelum ada penerbit tepercaya.");
             new AlertDialog.Builder(this).setTitle("Penerbit tepercaya")
                 .setMessage(text.toString()).setPositiveButton("Tutup", null).show();
         } catch (Exception error) {
