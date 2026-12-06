@@ -623,7 +623,7 @@ public final class MainActivity extends Activity {
             .setView(input)
             .setNegativeButton("Batal", null)
             .setPositiveButton("Cabut kepercayaan", (dialog, which) -> {
-                String[] values = input.getText().toString().trim().split("\\r?\\n", 2);
+                String[] values = input.getText().toString().trim().split("\\r?\n", 2);
                 if (values.length != 2) {
                     Toast.makeText(this, "Masukkan ID penerbit dan sidik jari pada dua baris.", Toast.LENGTH_LONG).show();
                     return;
@@ -659,8 +659,8 @@ public final class MainActivity extends Activity {
                     JSONObject result = new JSONObject(raw);
                     String detail = result.optString("pesan");
                     if (result.optBoolean("sukses")) {
-                        detail += "\\nSidik jari lama: " + result.optString("sidikJariKunciLama") +
-                            "\\nSidik jari baru: " + result.optString("sidikJariKunciBaru");
+                        detail += "\nSidik jari lama: " + result.optString("sidikJariKunciLama") +
+                            "\nSidik jari baru: " + result.optString("sidikJariKunciBaru");
                     }
                     new AlertDialog.Builder(this)
                         .setTitle(result.optBoolean("sukses") ? "Rotasi kunci berhasil" : "Rotasi kunci ditolak")
