@@ -54,12 +54,17 @@ public final class NativeNASJavascriptBridge {
         catch (Exception ignored) { return true; }
     }
 \n    private static void ensurePrivateDirectory(File directory) {
-        if (!directory.exists() && !directory.mkdirs()) {
-            throw new IllegalStateException("Tidak dapat membuat direktori NAS privat.");
-        }
-        if (!directory.isDirectory() || isSymbolicLink(directory) || !directory.getCanonicalPath().startsWith(
-                directory.getParentFile().getCanonicalPath() + File.separator)) {
-            throw new IllegalStateException("Direktori NAS privat tidak aman.");
+        try {
+            if (!directory.exists() && !directory.mkdirs()) {
+                throw new IllegalStateException("Tidak dapat membuat direktori NAS privat.");
+            }
+            if (!directory.isDirectory() || isSymbolicLink(directory) || !directory.getCanonicalPath().startsWith(
+                    directory.getParentFile().getCanonicalPath() + File.separator)) {
+                throw new IllegalStateException("Direktori NAS privat tidak aman.");
+            }
+        } catch (Exception error) {
+            if (error instanceof IllegalStateException) throw (IllegalStateException) error;
+            throw new IllegalStateException("Tidak dapat memverifikasi direktori NAS privat.", error);
         }
     }
 
