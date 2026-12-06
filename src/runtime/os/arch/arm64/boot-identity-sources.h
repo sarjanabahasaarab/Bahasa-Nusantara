@@ -22,19 +22,19 @@ typedef enum nusantara_arm64_boot_identity_sources_status {
  NUSANTARA_ARM64_BOOT_IDENTITY_SOURCES_INVALID_PAGE_TABLE_POOL,
  NUSANTARA_ARM64_BOOT_IDENTITY_SOURCES_INCOMPLETE_PLAN
 } nusantara_arm64_boot_identity_sources_status_t;
-/* Emits only source-backed mappings. Stack and BSS workspaces are covered
- * by the kernel-image range, so they are reported as covered roles rather
- * than emitted as overlapping duplicate mappings. Page-table storage stays
- * explicitly missing until its real physical allocation is supplied. */
+/* Emits only source-backed mappings. Physical containment in the image does
+ * not count as explicit stack/BSS coverage: those ranges need their own
+ * permission-safe mappings. Page tables, PMM metadata, and FDT workspace
+ * remain missing until separately mapped and validated. */
+/* This routine validates source ranges only; it does not allocate memory,
+ * write PTEs, or enable the MMU. */
 nusantara_arm64_boot_identity_sources_status_t
 nusantara_arm64_boot_identity_sources_build(
  const nusantara_arm64_boot_identity_sources_t *sources,
  nusantara_arm64_boot_identity_sources_result_t *result);
-/* Completes the source-backed manifest with a real contiguous page-table
- * pool returned by the PMM allocator. The pool is identity mapped as Normal
- * WBWA and must not overlap image, DTB, or UART ranges. This function only
- * builds/validates the manifest; it does not allocate memory, write PTEs,
- * or enable the MMU. */
+/* Adds a real contiguous page-table pool to the source manifest. Other
+ * missing roles (stack, PMM metadata, FDT workspace) remain missing, so this
+ * function correctly returns INCOMPLETE_PLAN until those mappings exist. */
 nusantara_arm64_boot_identity_sources_status_t
 nusantara_arm64_boot_identity_sources_build_complete(
  const nusantara_arm64_boot_identity_sources_t *sources,
