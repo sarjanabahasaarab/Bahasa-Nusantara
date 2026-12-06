@@ -84,7 +84,7 @@ int nusantara_arm64_boot_main(uint64_t dtb_phys) {
  identity_sources.stack_length=(uint64_t)(uintptr_t)arm64_stack_top-identity_sources.stack_base;
  identity_sources.dtb_base=dtb_phys;
  identity_sources.dtb_length=(uint64_t)dtb_size;
- if(nusantara_arm64_boot_identity_sources_build(&identity_sources,&identity_result)!=
+ if(nusantara_arm64_boot_identity_sources_build_linker(&identity_sources,&linker_layout,&identity_result)!=
     NUSANTARA_ARM64_BOOT_IDENTITY_SOURCES_OK){
   puts_uart("NUSANTARA_ARM64_IDENTITY_MANIFEST_FAIL\r\n");return 9;
  }
