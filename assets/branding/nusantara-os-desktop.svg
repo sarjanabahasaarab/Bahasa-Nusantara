@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1920 1080" role="img" aria-labelledby="title desc">
+<title id="title">Latar desktop NUSANTARA OS</title><desc id="desc">Latar biru malam dengan lambang gerbang emas NUSANTARA OS di tengah.</desc>
+<defs><radialGradient id="bg" cx="50%" cy="42%" r="75%"><stop stop-color="#263958"/><stop offset=".62" stop-color="#10182D"/><stop offset="1" stop-color="#080D18"/></radialGradient><linearGradient id="line" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#D6A84F" stop-opacity=".02"/><stop offset=".5" stop-color="#D6A84F" stop-opacity=".22"/><stop offset="1" stop-color="#D6A84F" stop-opacity=".02"/></linearGradient></defs>
+<rect width="1920" height="1080" fill="url(#bg)"/>
+<g fill="none" stroke="url(#line)"><circle cx="960" cy="470" r="300" stroke-width="2"/><circle cx="960" cy="470" r="370"/><circle cx="960" cy="470" r="440"/><path d="M0 790Q480 650 960 790T1920 790M0 850Q480 710 960 850T1920 850" stroke-width="3"/></g>
+<g opacity=".16" fill="#D6A84F"><circle cx="240" cy="210" r="3"/><circle cx="1660" cy="260" r="3"/><circle cx="350" cy="760" r="2"/><circle cx="1510" cy="720" r="2"/></g>
+<image href="nusantara-os-mark.svg" x="760" y="240" width="400" height="400"/>
+<text x="960" y="720" fill="#F8FAFC" font-family="sans-serif" font-size="58" font-weight="700" text-anchor="middle" letter-spacing="9">NUSANTARA OS</text>
+<text x="960" y="780" fill="#D6A84F" font-family="sans-serif" font-size="24" text-anchor="middle" letter-spacing="5">BERSATU • MANDIRI • BERDAULAT</text>
+</svg>
