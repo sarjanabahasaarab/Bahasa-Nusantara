@@ -45,6 +45,57 @@ final class NativeNASPublisherSignature {
         return raw;
     }
 
+    static byte[] rotationPayload(String publisher, String oldFingerprint, String newPem, String newFingerprint) {
+        String payload = "NUSANTARA-NAS-KEY-ROTATION\n1\n" + publisher + "\n" +
+            oldFingerprint.toLowerCase(Locale.ROOT) + "\n" + newFingerprint.toLowerCase(Locale.ROOT) +
+            "\n" + newPem;
+        return payload.getBytes(StandardCharsets.UTF_8);
+    }
+
+    static JSONObject verifyRotation(byte[] rotationJson, String oldPublicKeyPem) throws Exception {
+        if (rotationJson == null || rotationJson.length == 0 || rotationJson.length > 32 * 1024) {
+            throw new IllegalArgumentException("Pernyataan rotasi kosong atau terlalu besar.");
+        }
+        JSONObject metadata = new JSONObject(new String(rotationJson, StandardCharsets.UTF_8));
+        if (!"NUSANTARA-NAS-KEY-ROTATION".equals(metadata.optString("format")) ||
+                metadata.optInt("versi", -1) != 1 || !"Ed25519".equals(metadata.optString("algoritma"))) {
+            throw new IllegalArgumentException("Format pernyataan rotasi kunci tidak didukung.");
+        }
+        String publisher = metadata.optString("idPenerbit");
+        String oldFingerprint = metadata.optString("sidikJariKunciLama");
+        String newPem = metadata.optString("kunciPublikBaruPEM");
+        String newFingerprint = metadata.optString("sidikJariKunciBaru");
+        String signatureText = metadata.optString("tandaTangan");
+        if (publisher.trim().isEmpty() || publisher.length() > 160 ||
+                newPem.trim().isEmpty() || signatureText.trim().isEmpty()) {
+            throw new IllegalArgumentException("Identitas atau materi rotasi kunci tidak lengkap.");
+        }
+        String actualOldFingerprint = fingerprint(oldPublicKeyPem);
+        if (!actualOldFingerprint.equalsIgnoreCase(oldFingerprint)) {
+            throw new IllegalArgumentException("Sidik jari kunci lama tidak cocok dengan trust store.");
+        }
+        decodePublicKey(newPem);
+        if (!fingerprint(newPem).equalsIgnoreCase(newFingerprint)) {
+            throw new IllegalArgumentException("Sidik jari kunci baru tidak cocok.");
+        }
+        byte[] signature = Base64.decode(signatureText);
+        if (signature.length != 64) throw new IllegalArgumentException("Panjang tanda tangan rotasi Ed25519 tidak valid.");
+        Ed25519Signer verifier = new Ed25519Signer();
+        verifier.init(false, new Ed25519PublicKeyParameters(decodePublicKey(oldPublicKeyPem), 0));
+        byte[] payload = rotationPayload(publisher, oldFingerprint, newPem, newFingerprint);
+        verifier.update(payload, 0, payload.length);
+        if (!verifier.verifySignature(signature)) {
+            throw new IllegalArgumentException("Rotasi tidak disahkan oleh kunci penerbit lama.");
+        }
+        JSONObject result = new JSONObject();
+        result.put("idPenerbit", publisher);
+        result.put("sidikJariKunciLama", actualOldFingerprint);
+        result.put("kunciPublikBaruPEM", newPem);
+        result.put("sidikJariKunciBaru", newFingerprint.toLowerCase(Locale.ROOT));
+        result.put("valid", true);
+        return result;
+    }
+
     static JSONObject verify(byte[] signatureJson, byte[] manifestBytes) throws Exception {
         if (signatureJson == null || signatureJson.length == 0 || signatureJson.length > 32 * 1024) {
             throw new IllegalArgumentException("Metadata tanda tangan NAS kosong atau terlalu besar.");
