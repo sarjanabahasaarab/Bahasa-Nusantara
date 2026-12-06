@@ -55,9 +55,10 @@ try {
   });
   pastikan(!abiSalah.sukses && Number(panggilan) === 0, 'Runtime harus menolak ABI yang tidak cocok.');
   const berhasil = await jalankanPaketNAS(terpasang, runtime, {
-    kunciPublikTepercayaPEM: kunci.kunciPublikPEM, izinDisetujui: ['berkas-baca'],
+    kunciPublikTepercayaPEM: kunci.kunciPublikPEM, izinDisetujui: ['berkas-baca', 'jaringan'],
   });
-  pastikan(berhasil.sukses && berhasil.hasil === 'HASIL-UJI' && Number(panggilan) === 1, 'Adaptor runtime hanya dipanggil setelah semua pemeriksaan lulus.');\n  pastikan(izinDiteruskan.length === 1 && izinDiteruskan[0] === 'berkas-baca', 'Runtime hanya menerima izin yang diminta manifest, bukan izin tambahan.');
+  pastikan(berhasil.sukses && berhasil.hasil === 'HASIL-UJI' && Number(panggilan) === 1, 'Adaptor runtime hanya dipanggil setelah semua pemeriksaan lulus.');
+  pastikan(izinDiteruskan.length === 1 && izinDiteruskan[0] === 'berkas-baca', 'Runtime hanya menerima izin yang diminta manifest, bukan izin tambahan.');
   fs.writeFileSync(path.join(terpasang, 'utama.nusantara'), 'berkas telah diubah');
   const rusak = await jalankanPaketNAS(terpasang, runtime, {
     kunciPublikTepercayaPEM: kunci.kunciPublikPEM, izinDisetujui: ['berkas-baca'],
