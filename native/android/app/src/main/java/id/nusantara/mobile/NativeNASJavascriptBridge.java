@@ -20,6 +20,7 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
+import java.nio.file.Files;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipInputStream;
 
@@ -53,7 +54,7 @@ public final class NativeNASJavascriptBridge {
         if (!directory.exists() && !directory.mkdirs()) {
             throw new IllegalStateException("Tidak dapat membuat direktori NAS privat.");
         }
-        if (!directory.isDirectory() || !directory.getCanonicalPath().startsWith(
+        if (!directory.isDirectory() || Files.isSymbolicLink(directory.toPath()) || !directory.getCanonicalPath().startsWith(
                 directory.getParentFile().getCanonicalPath() + File.separator)) {
             throw new IllegalStateException("Direktori NAS privat tidak aman.");
         }
@@ -125,7 +126,7 @@ public final class NativeNASJavascriptBridge {
         if (!id.matches("[a-zA-Z0-9][a-zA-Z0-9._-]{0,119}") ||
                 name.trim().isEmpty() || name.length() > 120 ||
                 !version.matches("(0|[1-9]\\d*)\\.(0|[1-9]\\d*)\\.(0|[1-9]\\d*)(?:-[0-9A-Za-z.-]+)?(?:\\+[0-9A-Za-z.-]+)?") ||
-                !Set.of("pc-x86_64", "pc-arm64", "mobile-arm64", "lintas-platform", "sumber-nusantara").contains(target)) {
+                !java.util.Arrays.asList("pc-x86_64", "pc-arm64", "mobile-arm64", "lintas-platform", "sumber-nusantara").contains(target)) {
             throw new IllegalArgumentException("Identitas, versi, atau target manifest NAS tidak valid.");
         }
         JSONArray files = manifest.optJSONArray("berkas");
@@ -234,7 +235,7 @@ public final class NativeNASJavascriptBridge {
         File[] dirs = apps.listFiles();
         if (dirs == null) return applications;
         List<File> sorted = new ArrayList<>();
-        for (File dir : dirs) if (dir.isDirectory() && !dir.isSymbolicLink()) sorted.add(dir);
+        for (File dir : dirs) if (dir.isDirectory() && !Files.isSymbolicLink(dir.toPath())) sorted.add(dir);
         Collections.sort(sorted, (a, b) -> a.getName().compareTo(b.getName()));
         for (File dir : sorted) {
             File manifestFile = new File(dir, "manifest.nas.json");
@@ -325,7 +326,8 @@ public final class NativeNASJavascriptBridge {
         if (children == null) return;
         for (File child : children) {
             String relative = root.toURI().relativize(child.toURI()).getPath();
-            if (child.isDirectory()) scanUnexpected(root, child, expected, findings);
+            if (Files.isSymbolicLink(child.toPath())) findings.put("Tautan simbolik tidak diizinkan: " + relative);
+            else if (child.isDirectory()) scanUnexpected(root, child, expected, findings);
             else if (!expected.contains(relative)) findings.put("Berkas tambahan atau tidak tercantum: " + relative);
         }
     }
@@ -342,7 +344,9 @@ public final class NativeNASJavascriptBridge {
                 String folderName = new File(app.getString("direktori")).getName();
                 File directory = new File(apps, folderName);
                 File manifestFile = new File(directory, "manifest.nas.json");
-                JSONObject manifest = new JSONObject(new String(readBounded(new FileInputStream(manifestFile), 1024 * 1024), java.nio.charset.StandardCharsets.UTF_8));
+                byte[] manifestBytes;
+                try (InputStream input = new FileInputStream(manifestFile)) { manifestBytes = readBounded(input, 1024 * 1024); }
+                JSONObject manifest = new JSONObject(new String(manifestBytes, java.nio.charset.StandardCharsets.UTF_8));
                 JSONObject audit = auditDirectory(directory, manifest);
                 JSONObject row = new JSONObject();
                 row.put("id", app.getString("id"));
