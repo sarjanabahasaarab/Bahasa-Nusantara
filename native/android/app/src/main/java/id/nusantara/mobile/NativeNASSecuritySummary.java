@@ -33,9 +33,19 @@ final class NativeNASSecuritySummary {
         }
         int healthy = 0;
         int unhealthy = 0;
+        int installedTrusted = 0;
+        int installedUntrusted = 0;
+        int installedUnsigned = 0;
+        int installedInvalid = 0;
         if (healthRows != null) for (int i = 0; i < healthRows.length(); i++) {
-            if (healthRows.getJSONObject(i).optBoolean("sehat")) healthy++;
+            JSONObject row = healthRows.getJSONObject(i);
+            if (row.optBoolean("sehat")) healthy++;
             else unhealthy++;
+            String signatureState = row.optString("statusTandaTangan", "tidak-diketahui");
+            if ("valid-tepercaya".equals(signatureState)) installedTrusted++;
+            else if ("valid-tidak-tepercaya".equals(signatureState)) installedUntrusted++;
+            else if ("tanpa-tanda-tangan".equals(signatureState)) installedUnsigned++;
+            else if ("tanda-tangan-tidak-valid".equals(signatureState)) installedInvalid++;
         }
         result.put("sukses", true);
         result.put("jumlahPaket", packages == null ? 0 : packages.length());
@@ -47,6 +57,10 @@ final class NativeNASSecuritySummary {
         result.put("jumlahTerpasang", apps == null ? 0 : apps.length());
         result.put("instalasiSehat", healthy);
         result.put("instalasiBermasalah", unhealthy);
+        result.put("instalasiDitandatanganiTepercaya", installedTrusted);
+        result.put("instalasiDitandatanganiBelumTepercaya", installedUntrusted);
+        result.put("instalasiTanpaTandaTangan", installedUnsigned);
+        result.put("instalasiTandaTanganTidakValid", installedInvalid);
         return result;
     }
 }
