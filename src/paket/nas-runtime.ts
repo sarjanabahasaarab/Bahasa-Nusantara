@@ -112,7 +112,11 @@ export async function jalankanPaketNAS<T = unknown>(
     if (!daftar.has(manifest.titikMasuk)) throw new Error('Titik masuk tidak tercantum pada manifest.');
     const galatIzin = validasiDaftarIzinNAS(manifest.izin);
     if (galatIzin) throw new Error(galatIzin);
-    const disetujui = new Set(opsi.izinDisetujui || []);
+    // Daftar persetujuan berasal dari kebijakan host/UI, bukan dari manifest aplikasi.
+    // Tolak input rusak agar kontrak capability tetap eksplisit dan deterministik.
+    const galatPersetujuan = validasiDaftarIzinNAS(opsi.izinDisetujui ?? []);
+    if (galatPersetujuan) throw new Error('Daftar izin yang disetujui tidak valid: ' + galatPersetujuan);
+    const disetujui = new Set(opsi.izinDisetujui ?? []);
     const belumDisetujui = manifest.izin.filter(izin => !disetujui.has(izin));
     if (belumDisetujui.length) throw new Error('Izin aplikasi belum disetujui: ' + belumDisetujui.join(', ') + '.');
     const hasil = await runtime.jalankan({
