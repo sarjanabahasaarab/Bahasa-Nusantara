@@ -190,7 +190,7 @@ export function pulihkanVersiRiwayatNAS(
     const saatIni = bacaManifest(root);
     const folder = pastikanDirektoriRiwayatAman(root, saatIni.id, false);
     if (!folder) throw new Error('Direktori riwayat NAS tidak ditemukan atau tidak aman.');
-    if (typeof versi !== 'string' || !/^(0|[1-9]\\d*)\\.(0|[1-9]\\d*)\\.(0|[1-9]\\d*)(?:-[0-9A-Za-z.-]+)?(?:\\+[0-9A-Za-z.-]+)?$/.test(versi)) {
+    if (typeof versi !== 'string' || !/^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(?:-[0-9A-Za-z.-]+)?(?:\+[0-9A-Za-z.-]+)?$/.test(versi)) {
       throw new Error('Versi snapshot harus menggunakan format SemVer yang valid.');
     }
     const arsip = safePath.join(folder, versi + '.nas');

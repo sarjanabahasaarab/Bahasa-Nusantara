@@ -48,7 +48,6 @@ try {
   pastikan(fs.readFileSync(path.join(root, 'src/utama.nusantara'), 'utf8') === sumberLama, 'Input versi berbahaya tidak boleh mengubah instalasi aktif.');
 
   // Arsip berukuran berlebihan ditolak sebelum dibaca ke memori.
-  const arsipTerlaluBesar = path.join(path.dirname(arsipRiwayatPlaceholder(root)), '2.0.0.nas');
   const duplikat = simpanRiwayatVersiNAS(root);
   pastikan(!duplikat.sukses, 'Snapshot versi sama tidak boleh menimpa arsip sebelumnya.');
   const manifestTidakValid = { ...manifest, versi: '01.0.0' };
