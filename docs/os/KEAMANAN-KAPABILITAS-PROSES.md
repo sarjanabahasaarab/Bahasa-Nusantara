@@ -29,3 +29,12 @@ Adapter `buatPenyediaPidAktifDariScheduler` membaca PID dari thread yang sedang 
 API pembuatan proses biasa menolak permintaan `isKernelProcess=true`; proses kernel hanya dibuat oleh bootstrap internal. Terminasi proses juga menandai seluruh thread dengan `ThreadState.TERMINATED`.
 
 **Batas penting:** `KernelScheduler` ini adalah scheduler runtime TypeScript, bukan pembuktian bahwa PID telah terikat pada register CPU atau context switch native. Kernel produksi harus mengganti provider dengan accessor CPU-local yang hanya dapat dipanggil pada jalur kernel tepercaya. Jangan menganggap adapter TypeScript ini sebagai isolasi keamanan native.
+
+
+## Jembatan manifest NAS ke kapabilitas proses
+
+Modul `berikanKapabilitasProsesNAS` memetakan izin `berkas-baca` dan `berkas-tulis` ke `filesystem.read`, `filesystem.write`, `filesystem.create`, dan `filesystem.traverse` dengan cakupan akar direktori aplikasi. Pemberian hak tetap melalui `ProcessManager.grant_capability`, sehingga hanya konteks kernel aktif dari provider tepercaya yang dapat melakukannya.
+
+Izin `jaringan`, `kamera`, `mikrofon`, `lokasi`, dan `notifikasi` ditolak secara fail-closed oleh jembatan ini sampai adapter dan syscall masing-masing benar-benar tersedia. Jika satu grant gagal, grant yang baru dibuat oleh pemanggilan tersebut dibatalkan. Terminasi proses menghapus seluruh grant melalui lifecycle ProcessManager.
+
+**Batas:** jembatan ini mengintegrasikan kebijakan NAS dengan registry VFS runtime TypeScript. Ini belum menjadi sandbox kernel native, tidak menghubungkan interpreter NAS ke syscall VFS secara otomatis, dan tidak mengaktifkan akses jaringan/perangkat.
