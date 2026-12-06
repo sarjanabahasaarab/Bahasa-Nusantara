@@ -85,3 +85,18 @@ Ini adalah kontrak integrasi runtime, bukan klaim bahwa semua adaptor native PC/
 ### Inventaris aplikasi terpasang
 
 Perintah `nusantara aplikasi terpasang <direktori-aplikasi>` menampilkan nama, ID, versi, target, ABI, izin, dan lokasi setiap instalasi NAS yang memiliki `manifest.nas.json` valid pada direktori anak langsung. Pemindaian tidak mengeksekusi aplikasi dan tidak menganggap deklarasi target/ABI sebagai bukti bahwa runtime target tersedia. Folder biasa diabaikan; manifest rusak atau tidak aman dilaporkan sebagai temuan tanpa menghentikan pemindaian aplikasi lain.
+
+
+### Riwayat versi dan pemulihan versi terpilih
+
+Riwayat lokal disimpan di direktori saudara `.nusantara-nas-history/<id-aplikasi>/`, di luar direktori instalasi. Perintah:
+
+```sh
+nusantara aplikasi simpan-versi ./aplikasi/halo
+nusantara aplikasi riwayat-versi ./aplikasi/halo
+nusantara aplikasi pulihkan-versi ./aplikasi/halo 1.0.0
+```
+
+Snapshot dibangun dari manifest dan berkas instalasi yang hash-nya cocok, lalu diperiksa sebagai paket NAS sebelum disimpan. Snapshot versi yang sama tidak menimpa arsip sebelumnya. Pemulihan memvalidasi paket, ID, target, ABI, dan versi, mengekstrak ke staging pada filesystem induk yang sama, lalu mengganti direktori instalasi dengan cadangan sementara untuk pemulihan jika penggantian gagal.
+
+Riwayat ini merupakan arsip lokal yang dibuat ketika perintah `simpan-versi` dijalankan; pembaruan otomatis belum membuat snapshot secara otomatis. Simpan snapshot sebelum memperbarui jika ingin memiliki titik pemulihan. Snapshot bertanda tangan dapat diverifikasi dengan `--wajib-tanda-tangan` dan `--kunci-publik-tepercaya` saat pemulihan. Daya-tahan terhadap kehilangan daya dan kerusakan media tetap bergantung pada filesystem; ini bukan transaksi lintas platform yang dijamin tahan segala kegagalan.
