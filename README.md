@@ -31,11 +31,13 @@
 
 ## Identitas Visual NUSANTARA OS
 
+Logo resmi NUSANTARA OS beserta semboyan **BERSATU • MANDIRI • BERDAULAT**:
+
 <p align="center">
-  <strong>BERSATU • MANDIRI • BERDAULAT</strong>
+  <img src="https://raw.githubusercontent.com/sarjanabahasaarab/Bahasa-Nusantara/main/assets/branding/nusantara-os-logo.svg" alt="Logo resmi NUSANTARA OS — Bersatu, Mandiri, Berdaulat" width="620" />
 </p>
 
-Ikon resmi untuk aplikasi dan sistem:
+Ikon resmi aplikasi dan sistem:
 
 <p align="center">
   <img src="https://raw.githubusercontent.com/sarjanabahasaarab/Bahasa-Nusantara/main/public/nusantara-os-mark.svg" alt="Ikon aplikasi NUSANTARA OS" width="180" />
