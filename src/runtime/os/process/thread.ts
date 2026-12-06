@@ -19,6 +19,31 @@ export class Thread {
    * dilakukan oleh subsistem memori sebelum thread dijalankan pada CPU.
    */
   public static readonly KERNEL_STACK_GUARD_BYTES = 4096;
+
+  /**
+   * Validasi rentang stack kernel, termasuk alamat eksplisit dari pemanggil.
+   * Validasi ini tidak memetakan halaman dan tidak membuktikan bahwa rentang
+   * tersebut sudah dicadangkan pada page table perangkat keras.
+   */
+  public static validateKernelStackRange(stackBase: bigint, stackSize: number): void {
+    if (!Number.isSafeInteger(stackSize) || stackSize < 4096 || stackSize % 4096 !== 0) {
+      throw new RangeError('Ukuran stack kernel harus kelipatan halaman 4096 byte dan minimal satu halaman.');
+    }
+    if (typeof stackBase !== 'bigint' ||
+        stackBase < KernelABI.MEMORY_LAYOUT.kernelSpaceStart ||
+        stackBase > KernelABI.MEMORY_LAYOUT.kernelSpaceEnd ||
+        stackBase % 4096n !== 0n) {
+      throw new RangeError('Basis stack kernel harus alamat higher-half kanonikal dan selaras halaman.');
+    }
+    const endExclusive = stackBase + BigInt(stackSize);
+    if (endExclusive <= stackBase ||
+        endExclusive > KernelABI.MEMORY_LAYOUT.kernelSpaceEnd + 1n) {
+      throw new RangeError('Rentang stack kernel melampaui ruang alamat higher-half.');
+    }
+    if ((endExclusive - 16n) % 16n !== 0n) {
+      throw new RangeError('Puncak stack kernel harus selaras 16 byte.');
+    }
+  }
   private static nextKernelStackBase = 0xFFFF_8000_2000_0000n;
 
   public static allocateKernelStackBase(stackSize = KernelABI.KERNEL_STACK_SIZE_BYTES): bigint {
@@ -77,7 +102,9 @@ export class Thread {
     priority: number = 3,
     isUserMode: boolean = false
   ) {
-    this.stackBase = stackBase ?? Thread.allocateKernelStackBase(stackSize);
+    const resolvedStackBase = stackBase ?? Thread.allocateKernelStackBase(stackSize);
+    Thread.validateKernelStackRange(resolvedStackBase, stackSize);
+    this.stackBase = resolvedStackBase;
     this.stackSize = stackSize;
     this.kernelStackTop = this.stackBase + BigInt(stackSize) - 16n;
     this.isUserMode = isUserMode;
