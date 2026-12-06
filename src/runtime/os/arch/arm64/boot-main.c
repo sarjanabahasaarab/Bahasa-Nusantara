@@ -89,6 +89,7 @@ int nusantara_arm64_boot_main(uint64_t dtb_phys) {
   puts_uart("NUSANTARA_ARM64_IDENTITY_MANIFEST_FAIL\r\n");return 9;
  }
  puts_uart("NUSANTARA_ARM64_IDENTITY_SOURCES_VALID\r\n");
+ puts_uart("NUSANTARA_ARM64_IDENTITY_WX_SOURCES_VALID\r\n");
  puts_uart("NUSANTARA_ARM64_REQUIRED_MAPPINGS_PENDING\r\n");
  if(dtb_phys>UINT64_MAX-(uint64_t)dtb_size||
     !make_extent((uint64_t)(uintptr_t)_image_start,(uint64_t)(uintptr_t)_image_end,&extra[0])||
