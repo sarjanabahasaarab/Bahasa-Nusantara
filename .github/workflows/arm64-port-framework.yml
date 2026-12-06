@@ -120,6 +120,19 @@ jobs:
             exit "$qemu_status"
           fi
 
+      - name: Upload ARM64 boot diagnostics
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: nusantara-arm64-phase92-diagnostics
+          if-no-files-found: warn
+          path: |
+            /tmp/nusantara-arm64/Image
+            /tmp/nusantara-arm64-build/nusantara-arm64.elf
+            /tmp/nusantara-arm64-qemu.log
+            /tmp/nusantara-arm64-qemu-debug.log
+          retention-days: 14
+
   arm64-mmu-phase93:
     name: "Phase 93 — ARM64 MMU descriptors and table plan"
     runs-on: ubuntu-latest
