@@ -13,6 +13,7 @@ const sources=[
  'src/runtime/os/arch/arm64/boot-identity-map.c',
  'src/runtime/os/arch/arm64/boot-page-table-identity.c',
  'src/runtime/os/arch/arm64/boot-identity-sources.c',
+ 'src/runtime/os/arch/arm64/boot-identity-linker-layout.c',
  'src/runtime/os/arch/arm64/secondary-boot.c',
  'src/runtime/os/arch/arm64/percpu.c',
  'src/runtime/os/arch/arm64/psci.c',
