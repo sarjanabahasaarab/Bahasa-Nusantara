@@ -149,3 +149,81 @@ nusantara_arm64_boot_identity_sources_build_complete(
   return NUSANTARA_ARM64_BOOT_IDENTITY_SOURCES_INCOMPLETE_PLAN;
  return NUSANTARA_ARM64_BOOT_IDENTITY_SOURCES_OK;
 }
+
+nusantara_arm64_boot_identity_sources_status_t
+nusantara_arm64_boot_identity_sources_build_linker(
+ const nusantara_arm64_boot_identity_sources_t *sources,
+ const nusantara_arm64_boot_identity_linker_layout_t *layout,
+ nusantara_arm64_boot_identity_sources_result_t *result)
+{
+ nusantara_arm64_boot_identity_plan_t linker_plan;
+ nusantara_arm64_boot_identity_range_t ranges[NUSANTARA_ARM64_BOOT_IDENTITY_MAX_RANGES];
+ uint64_t image_end,stack_end,dtb_end,dtb_page_end,dtb_page_base;
+ size_t i,count;
+ uint32_t required;
+ if(result!=0)zero_bytes(result,sizeof(*result));
+ if(sources==0||layout==0||result==0)
+  return NUSANTARA_ARM64_BOOT_IDENTITY_SOURCES_INVALID_ARGUMENT;
+ if((sources->image_base&UINT64_C(4095))!=0u||
+    (sources->image_length&UINT64_C(4095))!=0u||
+    !range_end(sources->image_base,sources->image_length,&image_end)||
+    image_end>NUSANTARA_ARM64_BOOT_IDENTITY_PA_LIMIT)
+  return NUSANTARA_ARM64_BOOT_IDENTITY_SOURCES_INVALID_IMAGE;
+ if((sources->stack_base&UINT64_C(4095))!=0u||
+    (sources->stack_length&UINT64_C(4095))!=0u||
+    !range_end(sources->stack_base,sources->stack_length,&stack_end)||
+    sources->stack_base< sources->image_base||stack_end>image_end||
+    sources->stack_base!=layout->stack_base||
+    sources->stack_length!=layout->stack_length)
+  return NUSANTARA_ARM64_BOOT_IDENTITY_SOURCES_INVALID_STACK;
+ if(!range_end(sources->dtb_base,sources->dtb_length,&dtb_end)||
+    dtb_end>NUSANTARA_ARM64_BOOT_IDENTITY_PA_LIMIT||
+    dtb_end>UINT64_MAX-UINT64_C(4095))
+  return NUSANTARA_ARM64_BOOT_IDENTITY_SOURCES_INVALID_DTB;
+ dtb_page_base=sources->dtb_base&~UINT64_C(4095);
+ dtb_page_end=(dtb_end+UINT64_C(4095))&~UINT64_C(4095);
+ if(dtb_page_end<=dtb_page_base||
+    dtb_page_end>NUSANTARA_ARM64_BOOT_IDENTITY_PA_LIMIT)
+  return NUSANTARA_ARM64_BOOT_IDENTITY_SOURCES_INVALID_DTB;
+ if(nusantara_arm64_boot_identity_linker_plan_build(layout,&linker_plan)!=
+    NUSANTARA_ARM64_BOOT_IDENTITY_LINKER_OK)
+  return NUSANTARA_ARM64_BOOT_IDENTITY_SOURCES_INVALID_LINKER_LAYOUT;
+ if(linker_plan.count==0u||
+    linker_plan.ranges[0].role!=NUSANTARA_ARM64_BOOT_IDENTITY_KERNEL_TEXT||
+    linker_plan.ranges[0].virtual_base!=sources->image_base)
+  return NUSANTARA_ARM64_BOOT_IDENTITY_SOURCES_INVALID_LINKER_LAYOUT;
+ for(i=0u;i<linker_plan.count;++i){
+  const nusantara_arm64_boot_identity_range_t *r=&linker_plan.ranges[i];
+  if(r->physical_base<sources->image_base||
+     r->length>image_end-r->physical_base)
+   return NUSANTARA_ARM64_BOOT_IDENTITY_SOURCES_INVALID_LINKER_LAYOUT;
+  ranges[i]=*r;
+ }
+ count=linker_plan.count;
+ if(count+2u>NUSANTARA_ARM64_BOOT_IDENTITY_MAX_RANGES)
+  return NUSANTARA_ARM64_BOOT_IDENTITY_SOURCES_PLAN_ERROR;
+ ranges[count].role=NUSANTARA_ARM64_BOOT_IDENTITY_DTB;
+ ranges[count].virtual_base=dtb_page_base;
+ ranges[count].physical_base=dtb_page_base;
+ ranges[count].length=dtb_page_end-dtb_page_base;
+ ranges[count].attribute_index=0u;
+ ++count;
+ ranges[count].role=NUSANTARA_ARM64_BOOT_IDENTITY_UART;
+ ranges[count].virtual_base=NUSANTARA_ARM64_BOOT_UART_BASE;
+ ranges[count].physical_base=NUSANTARA_ARM64_BOOT_UART_BASE;
+ ranges[count].length=NUSANTARA_ARM64_BOOT_UART_LENGTH;
+ ranges[count].attribute_index=1u;
+ ++count;
+ required=linker_plan.present_mask|
+  NUSANTARA_ARM64_BOOT_IDENTITY_ROLE_BIT(NUSANTARA_ARM64_BOOT_IDENTITY_DTB)|
+  NUSANTARA_ARM64_BOOT_IDENTITY_ROLE_BIT(NUSANTARA_ARM64_BOOT_IDENTITY_UART);
+ if(nusantara_arm64_boot_identity_plan_build(ranges,count,required,
+      &result->identity_plan)!=NUSANTARA_ARM64_BOOT_IDENTITY_OK)
+  return NUSANTARA_ARM64_BOOT_IDENTITY_SOURCES_PLAN_ERROR;
+ result->covered_roles_mask=result->identity_plan.present_mask;
+ result->missing_roles_mask=
+  NUSANTARA_ARM64_BOOT_IDENTITY_ROLE_BIT(NUSANTARA_ARM64_BOOT_IDENTITY_PAGE_TABLES)|
+  NUSANTARA_ARM64_BOOT_IDENTITY_ROLE_BIT(NUSANTARA_ARM64_BOOT_IDENTITY_PMM_METADATA)|
+  NUSANTARA_ARM64_BOOT_IDENTITY_ROLE_BIT(NUSANTARA_ARM64_BOOT_IDENTITY_FDT_WORKSPACE);
+ return NUSANTARA_ARM64_BOOT_IDENTITY_SOURCES_OK;
+}
