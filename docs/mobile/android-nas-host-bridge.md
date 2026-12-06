@@ -77,3 +77,10 @@ Halaman **Keamanan NAS** pada aplikasi Android menggabungkan hasil baca dari emp
 Ringkasan dihitung oleh `NativeNASSecuritySummary` dan gagal-tertutup jika salah satu sumber data tidak berhasil dibaca. Daftar izin yang tampil berasal dari deklarasi izin di manifest NAS; ini bukan bukti bahwa izin Android telah diberikan atau sedang digunakan.
 
 Pusat Keamanan bersifat baca-saja. Tindakan pemasangan, pemulihan, rotasi, dan pencabutan tetap berada di alur UI native terpisah. Pemeriksaan ini bukan pemindai malware, bukan pemantauan proses/izin Android secara langsung, dan bukan sandbox kernel. Audit integritas berkas tidak membuktikan bahwa aplikasi aman dijalankan. Rotasi atau pencabutan kunci tidak otomatis menonaktifkan aplikasi yang telah terpasang.
+
+
+### Pemeriksaan ulang kepercayaan aplikasi terpasang
+
+Setiap kali `periksaKesehatan()` dijalankan, host memverifikasi ulang `signature.nas.json` aplikasi terpasang terhadap byte `manifest.nas.json`, lalu mencocokkan ID penerbit, fingerprint, dan PEM dengan trust store yang berlaku saat itu. Hasil disertakan per aplikasi melalui field `statusTandaTangan`. Status yang mungkin adalah `valid-tepercaya`, `valid-tidak-tepercaya`, `tanpa-tanda-tangan`, `tanda-tangan-tidak-valid`, atau `trust-store-tidak-tersedia`. Kegagalan membaca trust store dibedakan dari tanda tangan yang rusak; identitas penerbit dan fingerprint turut disertakan jika tersedia.
+
+Dengan demikian, setelah kunci penerbit dicabut atau dirotasi pada perangkat, Pusat Keamanan dapat menandai aplikasi lama yang tanda tangannya masih valid secara kriptografis tetapi tidak lagi dipercaya oleh trust store aktif. Status integritas berkas dan status kepercayaan tanda tangan dilaporkan terpisah: pencabutan/rotasi tidak otomatis menghapus, menghentikan, atau menonaktifkan aplikasi yang sudah terpasang. Pemeriksaan ulang ini terjadi saat audit kesehatan diminta, bukan pemantauan latar belakang.

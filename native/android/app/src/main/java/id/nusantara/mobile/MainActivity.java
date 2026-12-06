@@ -497,7 +497,12 @@ public final class MainActivity extends Activity {
                 + "\nPenerbit tepercaya lokal: " + summary.optInt("jumlahPenerbit")
                 + "\nAplikasi terpasang: " + summary.optInt("jumlahTerpasang")
                 + "\nIntegritas instalasi sehat: " + summary.optInt("instalasiSehat")
-                + "\nInstalasi perlu perhatian: " + summary.optInt("instalasiBermasalah"), 13, TEXT, false));
+                + "\nInstalasi perlu perhatian: " + summary.optInt("instalasiBermasalah")
+                + "\nAplikasi terpasang: tanda tangan valid & tepercaya: " + summary.optInt("instalasiDitandatanganiTepercaya")
+                + "\nAplikasi terpasang: penerbit tidak lagi tepercaya: " + summary.optInt("instalasiDitandatanganiBelumTepercaya")
+                + "\nAplikasi terpasang: tanpa tanda tangan: " + summary.optInt("instalasiTanpaTandaTangan")
+                + "\nAplikasi terpasang: tanda tangan tidak valid: " + summary.optInt("instalasiTandaTanganTidakValid")
+                + "\nAplikasi terpasang: trust store tidak tersedia: " + summary.optInt("instalasiTrustStoreTidakTersedia"), 13, TEXT, false));
             card(text("Status penerbit tepercaya", 15, TEXT, true));
             JSONArray publishers = trusted.optJSONArray("penerbit");
             if (publishers != null && publishers.length() > 0) {
@@ -545,12 +550,25 @@ public final class MainActivity extends Activity {
             if (rows != null && rows.length() > 0) for (int i = 0; i < rows.length(); i++) {
                 JSONObject row = rows.getJSONObject(i);
                 boolean healthy = row.optBoolean("sehat");
+                String signatureState = row.optString("statusTandaTangan", "tidak-diketahui");
+                String signatureLabel;
+                if ("valid-tepercaya".equals(signatureState)) signatureLabel = "TANDA TANGAN VALID • PENERBIT TEPERCAYA";
+                else if ("valid-tidak-tepercaya".equals(signatureState)) signatureLabel = "TANDA TANGAN VALID • PENERBIT TIDAK LAGI DIPERCAYA";
+                else if ("tanpa-tanda-tangan".equals(signatureState)) signatureLabel = "TANPA TANDA TANGAN";
+                else if ("tanda-tangan-tidak-valid".equals(signatureState)) signatureLabel = "TANDA TANGAN TIDAK VALID";
+                else if ("trust-store-tidak-tersedia".equals(signatureState)) signatureLabel = "TRUST STORE TIDAK DAPAT DIPERIKSA";
+                else signatureLabel = "STATUS TANDA TANGAN TIDAK DIKETAHUI";
                 String detail = row.optString("nama") + " • " + row.optString("versi")
                     + "\n" + (healthy ? "INTEGRITAS BERKAS SEHAT" : "PERLU PERHATIAN")
-                    + "\nBerkas diperiksa: " + row.optInt("jumlahBerkasDiperiksa");
+                    + "\nBerkas diperiksa: " + row.optInt("jumlahBerkasDiperiksa")
+                    + "\n" + signatureLabel;
+                if (row.has("penerbit")) detail += "\nPenerbit: " + row.optString("penerbit");
+                if (row.has("sidikJariKunci")) detail += "\nSHA-256: " + row.optString("sidikJariKunci");
+                if (row.has("temuanKepercayaan")) detail += "\nTemuan kepercayaan: " + row.optString("temuanKepercayaan");
                 JSONArray issues = row.optJSONArray("temuan");
                 if (issues != null) for (int j = 0; j < issues.length(); j++) detail += "\n- " + issues.optString(j);
-                card(text(detail, 12, healthy ? TEXT : Color.rgb(245, 150, 150), false));
+                boolean trustProblem = !"valid-tepercaya".equals(signatureState);
+                card(text(detail, 12, healthy && !trustProblem ? TEXT : Color.rgb(245, 150, 150), false));
             } else {
                 card(text("Belum ada aplikasi terpasang untuk diaudit.", 12, MUTED, false));
             }
@@ -564,7 +582,7 @@ public final class MainActivity extends Activity {
     private void renderNASApps() {
         section("Pusat Aplikasi NAS", "Katalog paket .NAS dan inventaris aplikasi pada penyimpanan privat Android.");
         content.addView(action("Impor paket .NAS", this::pilihPaketNAS), lp(-1, -2));
-        content.addView(action("Buka Pusat Keamanan NAS", () -> showShell("Keamanan NAS")), lp(-1, -2));
+        content.addView(action("Buka Pusat Keamanan NAS", () -> showShell("Keamanan")), lp(-1, -2));
         content.addView(action("Segarkan katalog", () -> showShell("Aplikasi")), lp(-1, -2));
         content.addView(action("Tambahkan penerbit tepercaya", this::dialogTambahPenerbitTepercaya), lp(-1, -2));
         content.addView(action("Lihat penerbit tepercaya", this::lihatPenerbitTepercaya), lp(-1, -2));

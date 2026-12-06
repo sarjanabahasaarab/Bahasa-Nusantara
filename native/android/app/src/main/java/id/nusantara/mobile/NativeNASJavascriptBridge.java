@@ -663,6 +663,52 @@ public final class NativeNASJavascriptBridge {
         }
     }
 
+    private JSONObject auditInstalledSignature(File directory, byte[] manifestBytes) throws Exception {
+        JSONObject result = new JSONObject();
+        File signatureFile = new File(directory, "signature.nas.json");
+        if (!signatureFile.exists()) {
+            result.put("statusTandaTangan", "tanpa-tanda-tangan");
+            result.put("penerbitTepercaya", false);
+            result.put("temuanKepercayaan", "Aplikasi terpasang tidak memiliki tanda tangan penerbit NAS.");
+            return result;
+        }
+        if (!signatureFile.isFile() || isSymbolicLink(signatureFile) || signatureFile.length() > 32 * 1024) {
+            result.put("statusTandaTangan", "tanda-tangan-tidak-valid");
+            result.put("penerbitTepercaya", false);
+            result.put("temuanKepercayaan", "Berkas tanda tangan aplikasi tidak aman atau melebihi batas ukuran.");
+            return result;
+        }
+        try {
+            byte[] signatureBytes;
+            try (InputStream input = new FileInputStream(signatureFile)) {
+                signatureBytes = readBounded(input, 32 * 1024);
+            }
+            JSONObject signature = NativeNASPublisherSignature.verify(signatureBytes, manifestBytes);
+            String publisher = signature.optString("idPenerbit");
+            String fingerprint = signature.optString("sidikJariKunci");
+            result.put("penerbit", publisher);
+            result.put("sidikJariKunci", fingerprint);
+            boolean trusted;
+            try {
+                trusted = isTrustedPublisher(publisher, fingerprint, signature.optString("kunciPublikPEM"));
+            } catch (Exception trustStoreError) {
+                result.put("statusTandaTangan", "trust-store-tidak-tersedia");
+                result.put("penerbitTepercaya", false);
+                result.put("temuanKepercayaan", "Tanda tangan valid, tetapi trust store tidak dapat diperiksa: " + trustStoreError.getMessage());
+                return result;
+            }
+            result.put("statusTandaTangan", trusted ? "valid-tepercaya" : "valid-tidak-tepercaya");
+            result.put("penerbitTepercaya", trusted);
+            result.put("temuanKepercayaan", trusted ? JSONObject.NULL
+                : "Tanda tangan valid, tetapi penerbit/kunci tidak lagi dipercaya pada perangkat ini.");
+        } catch (Exception invalid) {
+            result.put("statusTandaTangan", "tanda-tangan-tidak-valid");
+            result.put("penerbitTepercaya", false);
+            result.put("temuanKepercayaan", "Verifikasi tanda tangan aplikasi gagal: " + invalid.getMessage());
+        }
+        return result;
+    }
+
     @JavascriptInterface
     public String periksaKesehatan() {
         JSONObject result = new JSONObject();
@@ -679,6 +725,7 @@ public final class NativeNASJavascriptBridge {
                 try (InputStream input = new FileInputStream(manifestFile)) { manifestBytes = readBounded(input, 1024 * 1024); }
                 JSONObject manifest = new JSONObject(new String(manifestBytes, java.nio.charset.StandardCharsets.UTF_8));
                 JSONObject audit = auditDirectory(directory, manifest);
+                JSONObject signatureAudit = auditInstalledSignature(directory, manifestBytes);
                 JSONObject row = new JSONObject();
                 row.put("id", app.getString("id"));
                 row.put("nama", app.getString("nama"));
@@ -687,6 +734,11 @@ public final class NativeNASJavascriptBridge {
                 row.put("sehat", audit.getBoolean("valid"));
                 row.put("jumlahBerkasDiperiksa", audit.getInt("jumlahBerkasDiperiksa"));
                 row.put("temuan", audit.getJSONArray("temuan"));
+                row.put("statusTandaTangan", signatureAudit.optString("statusTandaTangan"));
+                row.put("penerbitTepercaya", signatureAudit.optBoolean("penerbitTepercaya"));
+                if (signatureAudit.has("penerbit")) row.put("penerbit", signatureAudit.optString("penerbit"));
+                if (signatureAudit.has("sidikJariKunci")) row.put("sidikJariKunci", signatureAudit.optString("sidikJariKunci"));
+                if (!signatureAudit.isNull("temuanKepercayaan")) row.put("temuanKepercayaan", signatureAudit.optString("temuanKepercayaan"));
                 row.put("versiCadangan", new JSONArray());
                 row.put("tindakanDisarankan", audit.getBoolean("valid") ? "tidak-ada" : "periksa-snapshot");
                 rows.put(row);

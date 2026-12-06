@@ -21,8 +21,11 @@ public final class NativeNASSecuritySummaryTest {
             .put("aplikasi", new JSONArray().put(new JSONObject().put("id", "contoh")));
         JSONObject health = new JSONObject().put("sukses", true)
             .put("aplikasi", new JSONArray()
-                .put(new JSONObject().put("sehat", true))
-                .put(new JSONObject().put("sehat", false)));
+                .put(new JSONObject().put("sehat", true).put("statusTandaTangan", "valid-tepercaya"))
+                .put(new JSONObject().put("sehat", false).put("statusTandaTangan", "valid-tidak-tepercaya"))
+                .put(new JSONObject().put("sehat", true).put("statusTandaTangan", "tanpa-tanda-tangan"))
+                .put(new JSONObject().put("sehat", true).put("statusTandaTangan", "tanda-tangan-tidak-valid"))
+                .put(new JSONObject().put("sehat", true).put("statusTandaTangan", "trust-store-tidak-tersedia")));
         JSONObject trusted = new JSONObject().put("sukses", true)
             .put("penerbit", new JSONArray().put(new JSONObject().put("idPenerbit", "penerbit-a")));
 
@@ -35,8 +38,13 @@ public final class NativeNASSecuritySummaryTest {
         assertEquals(1, summary.getInt("temuanKatalog"));
         assertEquals(1, summary.getInt("jumlahPenerbit"));
         assertEquals(1, summary.getInt("jumlahTerpasang"));
-        assertEquals(1, summary.getInt("instalasiSehat"));
+        assertEquals(3, summary.getInt("instalasiSehat"));
         assertEquals(1, summary.getInt("instalasiBermasalah"));
+        assertEquals(1, summary.getInt("instalasiDitandatanganiTepercaya"));
+        assertEquals(1, summary.getInt("instalasiDitandatanganiBelumTepercaya"));
+        assertEquals(1, summary.getInt("instalasiTanpaTandaTangan"));
+        assertEquals(1, summary.getInt("instalasiTandaTanganTidakValid"));
+        assertEquals(1, summary.getInt("instalasiTrustStoreTidakTersedia"));
     }
 
     @Test public void failsClosedWhenAnySecuritySourceIsUnavailable() throws Exception {
