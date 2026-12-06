@@ -9,21 +9,25 @@ int main(void)
   UINT64_C(0x40170000),UINT64_C(0x00004000),
   UINT64_C(0x40300008),UINT64_C(0x00001800)};
  nusantara_arm64_boot_identity_sources_result_t r;
- uint32_t all_roles=
+ uint32_t explicit_roles=
   NUSANTARA_ARM64_BOOT_IDENTITY_ROLE_BIT(NUSANTARA_ARM64_BOOT_IDENTITY_KERNEL_IMAGE)|
-  NUSANTARA_ARM64_BOOT_IDENTITY_ROLE_BIT(NUSANTARA_ARM64_BOOT_IDENTITY_STACK)|
   NUSANTARA_ARM64_BOOT_IDENTITY_ROLE_BIT(NUSANTARA_ARM64_BOOT_IDENTITY_DTB)|
-  NUSANTARA_ARM64_BOOT_IDENTITY_ROLE_BIT(NUSANTARA_ARM64_BOOT_IDENTITY_UART)|
-  NUSANTARA_ARM64_BOOT_IDENTITY_ROLE_BIT(NUSANTARA_ARM64_BOOT_IDENTITY_PAGE_TABLES);
+  NUSANTARA_ARM64_BOOT_IDENTITY_ROLE_BIT(NUSANTARA_ARM64_BOOT_IDENTITY_UART);
+ uint32_t still_missing=
+  NUSANTARA_ARM64_BOOT_IDENTITY_ROLE_BIT(NUSANTARA_ARM64_BOOT_IDENTITY_STACK)|
+  NUSANTARA_ARM64_BOOT_IDENTITY_ROLE_BIT(NUSANTARA_ARM64_BOOT_IDENTITY_PMM_METADATA)|
+  NUSANTARA_ARM64_BOOT_IDENTITY_ROLE_BIT(NUSANTARA_ARM64_BOOT_IDENTITY_FDT_WORKSPACE);
  assert(nusantara_arm64_boot_identity_sources_build(&s,&r)==NUSANTARA_ARM64_BOOT_IDENTITY_SOURCES_OK);
  assert(r.identity_plan.count==3u);
- assert(r.missing_roles_mask==NUSANTARA_ARM64_BOOT_IDENTITY_ROLE_BIT(NUSANTARA_ARM64_BOOT_IDENTITY_PAGE_TABLES));
+ assert(r.covered_roles_mask==explicit_roles);
+ assert(r.missing_roles_mask==(still_missing|NUSANTARA_ARM64_BOOT_IDENTITY_ROLE_BIT(NUSANTARA_ARM64_BOOT_IDENTITY_PAGE_TABLES)));
  assert(nusantara_arm64_boot_identity_sources_build_complete(
-  &s,UINT64_C(0x40500000),32u,&r)==NUSANTARA_ARM64_BOOT_IDENTITY_SOURCES_OK);
+  &s,UINT64_C(0x40500000),32u,&r)==NUSANTARA_ARM64_BOOT_IDENTITY_SOURCES_INCOMPLETE_PLAN);
  assert(r.identity_plan.count==4u);
- assert((r.identity_plan.present_mask&all_roles)==all_roles);
- assert((r.covered_roles_mask&all_roles)==all_roles);
- assert(r.missing_roles_mask==0u);
+ assert((r.identity_plan.present_mask&NUSANTARA_ARM64_BOOT_IDENTITY_ROLE_BIT(NUSANTARA_ARM64_BOOT_IDENTITY_PAGE_TABLES))!=0u);
+ assert((r.covered_roles_mask&explicit_roles)==explicit_roles);
+ assert((r.covered_roles_mask&NUSANTARA_ARM64_BOOT_IDENTITY_ROLE_BIT(NUSANTARA_ARM64_BOOT_IDENTITY_PAGE_TABLES))!=0u);
+ assert(r.missing_roles_mask==still_missing);
  assert(r.identity_plan.ranges[3].role==NUSANTARA_ARM64_BOOT_IDENTITY_PAGE_TABLES);
  assert(r.identity_plan.ranges[3].virtual_base==UINT64_C(0x40500000));
  assert(r.identity_plan.ranges[3].physical_base==UINT64_C(0x40500000));
