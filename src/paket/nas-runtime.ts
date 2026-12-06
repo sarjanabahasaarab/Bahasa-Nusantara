@@ -1,0 +1,92 @@
+/**
+ * @license
+ * SPDX-License-Identifier: Apache-2.0
+ * Kontrak runtime NAS: verifikasi dulu, baru delegasikan ke host tepercaya.
+ */
+import { ArchiveBuilder } from '../build/archive-builder';
+import { safeFS, safePath } from '../compiler/llvm/node-compat';
+import { IzinNAS, ManifestNAS, TargetNAS } from './nas';
+import { MetadataTandaTanganNAS, verifikasiTandaTanganNAS } from './nas-signature';
+
+export interface KonteksRuntimeNAS {
+  direktoriAplikasi: string;
+  titikMasuk: string;
+  manifest: ManifestNAS;
+  izinDisetujui: readonly IzinNAS[];
+}
+export interface RuntimeHostNAS<T = unknown> {
+  target: TargetNAS;
+  abi: string;
+  jalankan(konteks: KonteksRuntimeNAS): T | Promise<T>;
+}
+export interface OpsiJalankanNAS {
+  kunciPublikTepercayaPEM: string;
+  izinDisetujui?: readonly IzinNAS[];
+}
+export interface HasilJalankanNAS<T = unknown> {
+  sukses: boolean;
+  hasil?: T;
+  manifest?: ManifestNAS;
+  pesan: string;
+}
+function jalurAman(jalur: string): boolean {
+  return Boolean(jalur) && !jalur.startsWith('/') && !jalur.includes('\\') &&
+    !/^[A-Za-z]:/.test(jalur) && jalur.split('/').every(b => b && b !== '.' && b !== '..');
+}
+function hash(bytes: Uint8Array): string {
+  return ArchiveBuilder.computeSha256(bytes);
+}
+
+/** Tidak menjalankan shell/biner secara langsung; delegasi hanya ke adaptor runtime terdaftar. */
+export async function jalankanPaketNAS<T = unknown>(
+  direktoriAplikasi: string,
+  runtime: RuntimeHostNAS<T>,
+  opsi: OpsiJalankanNAS,
+): Promise<HasilJalankanNAS<T>> {
+  try {
+    if (!opsi?.kunciPublikTepercayaPEM?.trim()) throw new Error('Runtime NAS wajib menerima kunci publik penerbit tepercaya.');
+    if (!runtime || typeof runtime.jalankan !== 'function' || !runtime.abi) throw new Error('Runtime host NAS tidak lengkap.');
+    const root = safePath.resolve(direktoriAplikasi);
+    const manifestPath = safePath.join(root, 'manifest.nas.json');
+    const signaturePath = safePath.join(root, 'signature.nas.json');
+    if (!safeFS.existsSync(manifestPath) || !safeFS.existsSync(signaturePath)) throw new Error('Manifest atau tanda tangan paket NAS tidak ditemukan.');
+    const manifestText = safeFS.readFileSync(manifestPath);
+    const manifest = JSON.parse(manifestText) as ManifestNAS;
+    const metadata = JSON.parse(safeFS.readFileSync(signaturePath)) as MetadataTandaTanganNAS;
+    const verifikasi = verifikasiTandaTanganNAS(metadata, manifestText, opsi.kunciPublikTepercayaPEM);
+    if (!verifikasi.valid || !verifikasi.tepercaya) throw new Error('Paket NAS tidak dipercaya: ' + verifikasi.pesan);
+    if (manifest.format !== 'NUSANTARA-APP' || manifest.versiFormat !== 1) throw new Error('Versi manifest NAS tidak didukung.');
+    if (manifest.target !== runtime.target && manifest.target !== 'lintas-platform') {
+      throw new Error('Target paket ' + manifest.target + ' tidak cocok dengan runtime ' + runtime.target + '.');
+    }
+    if (!manifest.abi || manifest.abi !== runtime.abi) {
+      throw new Error('ABI paket ' + (manifest.abi || '(tidak ditentukan)') + ' tidak cocok dengan runtime ' + runtime.abi + '.');
+    }
+    if (!Array.isArray(manifest.berkas) || !Array.isArray(manifest.izin) || !jalurAman(manifest.titikMasuk) || !manifest.berkas.length) {
+      throw new Error('Struktur manifest atau titik masuk NAS tidak valid.');
+    }
+    const daftar = new Set<string>();
+    for (const item of manifest.berkas) {
+      if (!item || !jalurAman(item.jalur) || daftar.has(item.jalur)) throw new Error('Jalur berkas manifest tidak aman atau duplikat.');
+      daftar.add(item.jalur);
+      const file = safePath.join(root, item.jalur);
+      const stat = safeFS.lstatSync(file);
+      if (!stat || !stat.isFile() || stat.isSymbolicLink()) throw new Error('Berkas aplikasi hilang atau bukan berkas biasa: ' + item.jalur);
+      const bytes = safeFS.readFileBufferSync(file);
+      if (bytes.length !== item.ukuran || hash(bytes) !== item.sha256) throw new Error('Integritas berkas runtime gagal: ' + item.jalur);
+    }
+    if (!daftar.has(manifest.titikMasuk)) throw new Error('Titik masuk tidak tercantum pada manifest.');
+    const disetujui = new Set(opsi.izinDisetujui || []);
+    const belumDisetujui = manifest.izin.filter(izin => !disetujui.has(izin));
+    if (belumDisetujui.length) throw new Error('Izin aplikasi belum disetujui: ' + belumDisetujui.join(', ') + '.');
+    const hasil = await runtime.jalankan({
+      direktoriAplikasi: root,
+      titikMasuk: safePath.join(root, manifest.titikMasuk),
+      manifest,
+      izinDisetujui: [...disetujui],
+    });
+    return { sukses: true, hasil, manifest, pesan: 'Runtime ' + runtime.abi + ' berhasil menjalankan ' + manifest.nama + '.' };
+  } catch (error: any) {
+    return { sukses: false, pesan: error?.message || String(error) };
+  }
+}
