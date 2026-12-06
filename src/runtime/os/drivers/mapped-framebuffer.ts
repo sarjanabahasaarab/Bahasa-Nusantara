@@ -11,7 +11,7 @@ import {
   LinearFramebufferSurface,
   type LinearFramebufferConfig,
 } from './linear-framebuffer-surface.js';
-import { drawNusantaraBootSplash } from './nusantara-boot-splash.js';
+import { drawNusantaraBootSplash, drawNusantaraBootSplashFrame } from './nusantara-boot-splash.js';
 import type { ValidatedFramebufferMode } from '../boot/multiboot2-framebuffer-mode.js';
 
 export type FramebufferCachePolicy = 'write-combining' | 'uncached';
@@ -111,9 +111,10 @@ export class MappedFramebuffer {
    * PHASE 219 — Draw only through a live, successfully mapped HAL surface.
    * A parsed/validated boot descriptor alone cannot call this method.
    */
-  public tampilkanSplashNusantara(): boolean {
+  public tampilkanSplashNusantara(frame = 0): boolean {
     if (!this.active) return false;
-    return drawNusantaraBootSplash(this.surface);
+    if (frame === 0) return drawNusantaraBootSplash(this.surface);
+    return drawNusantaraBootSplashFrame(this.surface, frame);
   }
 
   /** Unmaps exactly the page-aligned range originally requested. */
