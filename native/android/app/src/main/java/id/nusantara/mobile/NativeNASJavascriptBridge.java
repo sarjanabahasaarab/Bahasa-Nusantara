@@ -20,7 +20,6 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
-import java.nio.file.Files;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipInputStream;
 
@@ -50,11 +49,11 @@ public final class NativeNASJavascriptBridge {
         ensurePrivateDirectory(history);
     }
 
-    private static void ensurePrivateDirectory(File directory) {
+    private static boolean isSymbolicLink(File file) {\n        try { return !file.getCanonicalPath().equals(file.getAbsolutePath()); }\n        catch (Exception ignored) { return true; }\n    }\n\n    private static void ensurePrivateDirectory(File directory) {
         if (!directory.exists() && !directory.mkdirs()) {
             throw new IllegalStateException("Tidak dapat membuat direktori NAS privat.");
         }
-        if (!directory.isDirectory() || Files.isSymbolicLink(directory.toPath()) || !directory.getCanonicalPath().startsWith(
+        if (!directory.isDirectory() || isSymbolicLink(directory) || !directory.getCanonicalPath().startsWith(
                 directory.getParentFile().getCanonicalPath() + File.separator)) {
             throw new IllegalStateException("Direktori NAS privat tidak aman.");
         }
@@ -235,7 +234,7 @@ public final class NativeNASJavascriptBridge {
         File[] dirs = apps.listFiles();
         if (dirs == null) return applications;
         List<File> sorted = new ArrayList<>();
-        for (File dir : dirs) if (dir.isDirectory() && !Files.isSymbolicLink(dir.toPath())) sorted.add(dir);
+        for (File dir : dirs) if (dir.isDirectory() && !isSymbolicLink(dir)) sorted.add(dir);
         Collections.sort(sorted, (a, b) -> a.getName().compareTo(b.getName()));
         for (File dir : sorted) {
             File manifestFile = new File(dir, "manifest.nas.json");
@@ -300,7 +299,7 @@ public final class NativeNASJavascriptBridge {
             if (!isSafeRelativePath(path) || !expected.add(path)) { findings.put("Jalur tidak aman atau duplikat: " + path); continue; }
             File target = new File(directory, path);
             String canonicalRoot = directory.getCanonicalPath() + File.separator;
-            if (!target.getCanonicalPath().startsWith(canonicalRoot) || !target.isFile()) {
+            if (!target.getCanonicalPath().startsWith(canonicalRoot) || isSymbolicLink(target) || !target.isFile()) {
                 findings.put("Berkas hilang atau jalur tidak aman: " + path); continue;
             }
             byte[] content;
@@ -326,7 +325,7 @@ public final class NativeNASJavascriptBridge {
         if (children == null) return;
         for (File child : children) {
             String relative = root.toURI().relativize(child.toURI()).getPath();
-            if (Files.isSymbolicLink(child.toPath())) findings.put("Tautan simbolik tidak diizinkan: " + relative);
+            if (isSymbolicLink(child)) findings.put("Tautan simbolik tidak diizinkan: " + relative);
             else if (child.isDirectory()) scanUnexpected(root, child, expected, findings);
             else if (!expected.contains(relative)) findings.put("Berkas tambahan atau tidak tercantum: " + relative);
         }
