@@ -75,7 +75,7 @@ jobs:
           grep -Fq 'NUSANTARA_ARM64_IDENTITY_MAPPING_PREFLIGHT_OK' /tmp/nusantara-arm64-qemu.log
           grep -Fq 'NUSANTARA_ARM64_EXCEPTION_TRANSITION_HANDOFF_READY' /tmp/nusantara-arm64-qemu.log
           grep -Fq 'NUSANTARA_ARM64_EXCEPTION_VECTORS_INSTALLED' /tmp/nusantara-arm64-qemu.log
-          grep -Fq 'NUSANTARA_ARM64_MMU_ENABLE_PENDING_FRAMEBUFFER_HANDOFF' /tmp/nusantara-arm64-qemu.log
+          grep -Fq 'NUSANTARA_ARM64_MMU_ENABLED' /tmp/nusantara-arm64-qemu.log
           grep -Fq 'NUSANTARA_ARM64_IDENTITY_SOURCES_VALID' /tmp/nusantara-arm64-qemu.log
           grep -Fq 'NUSANTARA_ARM64_REQUIRED_MAPPINGS_PENDING' /tmp/nusantara-arm64-qemu.log
           if grep -Fq 'NUSANTARA_ARM64_BOOT_FAIL' /tmp/nusantara-arm64-qemu.log; then
