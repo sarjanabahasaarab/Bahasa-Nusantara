@@ -1,7 +1,11 @@
 /* SPDX-License-Identifier: Apache-2.0 */
 #include "boot-identity-sources.h"
 #include "boot-page-table-identity.h"
-#include <string.h>
+static void zero_bytes(void *ptr, size_t size)
+{
+ unsigned char *p=(unsigned char *)ptr;size_t i;
+ for(i=0u;i<size;++i)p[i]=0u;
+}
 static int range_end(uint64_t base,uint64_t length,uint64_t *end)
 {
  if(length==0u||base>UINT64_MAX-length)return 0;
@@ -21,7 +25,7 @@ nusantara_arm64_boot_identity_sources_build(
  nusantara_arm64_boot_identity_range_t ranges[3];
  uint64_t image_end,stack_end,dtb_end,dtb_page_end,dtb_page_base;
  uint32_t required;size_t count=0u;
- if(result!=0)memset(result,0,sizeof(*result));
+ if(result!=0)zero_bytes(result,0,sizeof(*result));
  if(sources==0||result==0)return NUSANTARA_ARM64_BOOT_IDENTITY_SOURCES_INVALID_ARGUMENT;
  if((sources->image_base&UINT64_C(4095))!=0u||
     (sources->image_length&UINT64_C(4095))!=0u||
@@ -78,7 +82,7 @@ nusantara_arm64_boot_identity_sources_build_complete(
  nusantara_arm64_boot_identity_sources_status_t status;
  nusantara_arm64_boot_identity_plan_t complete;
  uint32_t required;
- if(result!=0)memset(result,0,sizeof(*result));
+ if(result!=0)zero_bytes(result,0,sizeof(*result));
  if(sources==0||result==0)return NUSANTARA_ARM64_BOOT_IDENTITY_SOURCES_INVALID_ARGUMENT;
  status=nusantara_arm64_boot_identity_sources_build(sources,result);
  if(status!=NUSANTARA_ARM64_BOOT_IDENTITY_SOURCES_OK)return status;
