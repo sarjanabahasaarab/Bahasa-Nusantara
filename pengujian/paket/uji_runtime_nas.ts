@@ -27,8 +27,8 @@ const sementara = fs.mkdtempSync(path.join(os.tmpdir(), 'uji-runtime-nas-'));
 try {
   const sumber = path.join(sementara, 'sumber');
   fs.mkdirSync(sumber, { recursive: true });
-  fs.writeFileSync(path.join(sumber, 'utama.nusantara'), 'program Halo\\ngunakan salam\\nmulai\\n tampilkan(salam.ucapan())\\nselesai\\n');
-  fs.writeFileSync(path.join(sumber, 'salam.nusantara'), 'modul salam\\nekspor fungsi ucapan() : teks\\nmulai\\n kembalikan "Halo runtime"\\nselesai\\n');
+  fs.writeFileSync(path.join(sumber, 'utama.nusantara'), 'program Halo\ngunakan salam\nmulai\n tampilkan(salam.ucapan())\nselesai\n');
+  fs.writeFileSync(path.join(sumber, 'salam.nusantara'), 'modul salam\nekspor fungsi ucapan() : teks\nmulai\n kembalikan "Halo runtime"\nselesai\n');
   // Paket sumber boleh membawa aset biner; runtime teks tidak boleh gagal saat snapshot.
   fs.writeFileSync(path.join(sumber, 'ikon.bin'), Buffer.from([0, 255, 10, 128]));
   const paket = path.join(sementara, 'halo.nas');
@@ -91,9 +91,9 @@ try {
   const sumberTanpaIzin = path.join(sementara, 'sumber-tanpa-izin');
   fs.mkdirSync(sumberTanpaIzin, { recursive: true });
   fs.writeFileSync(path.join(sumberTanpaIzin, 'utama.nusantara'),
-    'program UjiIzin\\ngunakan rahasia\\nmulai\\n tampilkan(rahasia.nilai())\\nselesai\\n');
+    'program UjiIzin\ngunakan rahasia\nmulai\n tampilkan(rahasia.nilai())\nselesai\n');
   fs.writeFileSync(path.join(sumberTanpaIzin, 'rahasia.nusantara'),
-    'modul rahasia\\nekspor fungsi nilai() : teks\\nmulai\\n kembalikan "tidak boleh terbaca"\\nselesai\\n');
+    'modul rahasia\nekspor fungsi nilai() : teks\nmulai\n kembalikan "tidak boleh terbaca"\nselesai\n');
   const paketTanpaIzin = path.join(sementara, 'tanpa-izin.nas');
   const buatTanpaIzin = buatPaketNAS({
     direktoriSumber: sumberTanpaIzin, berkasKeluaran: paketTanpaIzin,
