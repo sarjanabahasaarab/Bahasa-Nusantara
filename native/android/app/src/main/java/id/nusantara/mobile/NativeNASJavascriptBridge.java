@@ -676,7 +676,7 @@ public final class NativeNASJavascriptBridge {
         }
     }
 
-    @JavascriptInterface
+    // Intentionally not exposed through @JavascriptInterface: installation is invoked only by native UI after user confirmation.
     public String pasangPaket(String appId, String version, boolean izinkanTanpaTandaTangan) {
         try {
             return installPackage(appId, version, izinkanTanpaTandaTangan).toString();
