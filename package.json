@@ -120,7 +120,7 @@
     "test:visual-builder-native": "tsx pengujian/visual-builder/uji_integrasi_gui_native.ts",
     "test:visual-builder-image": "tsx pengujian/visual-builder/uji_factory_gambar_gui.ts",
     "test:visual-builder-preview": "tsx pengujian/visual-builder/uji_plugin_pratinjau_visual.ts",
-    "test:nas": "tsx pengujian/paket/uji_format_nas.ts"
+    "test:nas": "tsx pengujian/paket/uji_format_nas.ts && tsx pengujian/paket/uji_runtime_nas.ts"
   },
   "dependencies": {
     "@google/genai": "^2.4.0",

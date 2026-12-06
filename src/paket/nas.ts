@@ -25,6 +25,7 @@ export interface ManifestNAS {
   nama: string;
   versi: string;
   target: TargetNAS;
+  abi?: string;
   titikMasuk: string;
   izin: IzinNAS[];
   berkas: EntriBerkasNAS[];
@@ -37,6 +38,7 @@ export interface OpsiBuatNAS {
   id?: string;
   versi?: string;
   target?: TargetNAS;
+  abi?: string;
   titikMasuk?: string;
   izin?: IzinNAS[];
   batasBerkas?: number;
@@ -130,6 +132,7 @@ export function buatPaketNAS(opsi: OpsiBuatNAS): HasilNAS {
       nama: opsi.nama,
       versi,
       target,
+      abi: opsi.abi || (target === 'pc-x86_64' ? 'nusantara-elf64-v1' : target === 'pc-arm64' ? 'nusantara-aarch64-v1' : target === 'mobile-arm64' ? 'android-arm64-v1' : 'nusantara-source-v1'),
       titikMasuk: entry,
       izin: [...new Set(opsi.izin || [])],
       berkas: files.map(f => ({ jalur: f.jalur, ukuran: f.bytes.length, sha256: hash(f.bytes) })),
