@@ -50,6 +50,44 @@ function outlineRect(
  * Draws a resolution-independent boot identity on a caller-provided surface.
  * Returns false for surfaces too small to present the mark legibly.
  */
+/**
+ * Draw one deterministic loading-animation frame. The boot loop supplies the
+ * frame counter; this routine owns no timer, scheduler, or hardware mapping.
+ * The two red/white dashes move in opposite directions and wrap continuously.
+ */
+export function drawNusantaraBootSplashFrame(
+  surface: LinearFramebufferSurface,
+  frame: number,
+): boolean {
+  if (!(surface instanceof LinearFramebufferSurface)) {
+    throw new TypeError('Permukaan framebuffer NUSANTARA harus valid.');
+  }
+  if (!Number.isSafeInteger(frame) || frame < 0) {
+    throw new RangeError('Nomor bingkai pemuatan harus bilangan bulat nonnegatif.');
+  }
+  const { width, height } = surface.config;
+  if (width < 64 || height < 48) return false;
+  const thickness = Math.max(1, Math.floor(Math.min(width, height) / 240));
+  const trackWidth = Math.max(24, Math.min(width - 8, Math.floor(width * 0.28)));
+  const segmentWidth = Math.max(6, Math.floor(trackWidth / 4));
+  const left = Math.floor((width - trackWidth) / 2);
+  const top = height - (thickness * 2 + 2) - Math.max(2, Math.floor(height * 0.04));
+  surface.fillRect(left, top, trackWidth, thickness * 2 + 2, NAVY);
+
+  const drawWrapped = (y: number, start: number, color: RgbColor): void => {
+    const first = Math.min(segmentWidth, trackWidth - start);
+    surface.fillRect(left + start, y, first, thickness, color);
+    const rest = segmentWidth - first;
+    if (rest > 0) surface.fillRect(left, y, rest, thickness, color);
+  };
+  const position = frame % trackWidth;
+  const reverse = (trackWidth - position) % trackWidth;
+  drawWrapped(top, position, RED);
+  drawWrapped(top + thickness + 2, reverse, WHITE);
+  return true;
+}
+
+/** Draws the static identity and the initial frame of its loading indicator. */
 export function drawNusantaraBootSplash(surface: LinearFramebufferSurface): boolean {
   if (!(surface instanceof LinearFramebufferSurface)) {
     throw new TypeError('Permukaan framebuffer NUSANTARA harus valid.');
@@ -109,5 +147,5 @@ export function drawNusantaraBootSplash(surface: LinearFramebufferSurface): bool
   // Red-white national ribbon beneath the emblem.
   surface.fillRect(left + 3 * unit, top + 18 * unit, 14 * unit, Math.max(1, unit), RED);
   surface.fillRect(left + 3 * unit, top + 19 * unit, 14 * unit, Math.max(1, unit), WHITE);
-  return true;
+  return drawNusantaraBootSplashFrame(surface, 0);
 }
