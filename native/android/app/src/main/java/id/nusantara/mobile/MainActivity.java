@@ -489,8 +489,8 @@ public final class MainActivity extends Activity {
                         JSONObject result = new JSONObject(raw);
                         new AlertDialog.Builder(this)
                             .setTitle(result.optBoolean("sukses") ? "Pemeriksaan transaksi selesai" : "Pemulihan perlu perhatian")
-                            .setMessage(result.optString("pesan") + "\\nTransaksi dipulihkan: " + result.optInt("transaksiDipulihkan")
-                                + "\\nJurnal yang masih tertunda: " + result.optInt("jurnalTertunda"))
+                            .setMessage(result.optString("pesan") + "\nTransaksi dipulihkan: " + result.optInt("transaksiDipulihkan")
+                                + "\nJurnal yang masih tertunda: " + result.optInt("jurnalTertunda"))
                             .setPositiveButton("Tutup", (d, w) -> showShell("Aplikasi"))
                             .show();
                     } catch (Exception error) {
