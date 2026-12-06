@@ -87,6 +87,10 @@ try {
   const manifestBaru = JSON.parse(fs.readFileSync(path.join(tujuan, 'manifest.nas.json'), 'utf8'));
   pastikan(manifestBaru.versi === '1.2.4', 'Manifest terpasang harus menunjukkan versi baru.');
   pastikan(fs.readFileSync(path.join(tujuan, 'BACA-SAYA.txt'), 'utf8') === 'Versi baru.', 'Payload versi lama harus diganti oleh payload versi baru.');
+  const snapshotVersiLama = path.join(path.dirname(tujuan), '.nusantara-nas-history', 'id.nusantara.halo', '1.2.3.nas');
+  pastikan(fs.existsSync(snapshotVersiLama), 'API perbaruiPaketNAS harus otomatis menyimpan snapshot versi lama.');
+  const arsipSnapshot = periksaPaketNAS(snapshotVersiLama);
+  pastikan(arsipSnapshot.sukses && arsipSnapshot.manifest?.versi === '1.2.3', 'Snapshot otomatis harus berupa paket lama yang valid.');
 
   const paketDowngrade = path.join(sementara, 'Halo-downgrade.nas');
   const dibuatDowngrade = buatPaketNAS({
