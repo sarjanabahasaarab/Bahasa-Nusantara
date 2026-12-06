@@ -35,6 +35,13 @@ const sources=[
  'src/runtime/os/arch/arm64/framebuffer-reservation.c',
  'src/runtime/os/arch/arm64/framebuffer-pmm.c',
  'src/runtime/os/arch/arm64/framebuffer-boot-handoff.c',
+ 'src/runtime/os/arch/arm64/kernel-va-layout.c',
+ 'src/runtime/os/arch/arm64/framebuffer-window.c',
+ 'src/runtime/os/arch/arm64/framebuffer-window-layout-bind.c',
+ 'src/runtime/os/arch/arm64/framebuffer-map.c',
+ 'src/runtime/os/arch/arm64/framebuffer-window-map.c',
+ 'src/runtime/os/arch/arm64/framebuffer-boot-plan.c',
+ 'src/runtime/os/arch/arm64/framebuffer-boot-activate.c',
  'src/runtime/os/arch/arm64/framebuffer-boot-splash.c',
  'src/runtime/os/arch/arm64/framebuffer-native-surface.c',
  'src/runtime/os/arch/arm64/desktop-compositor-native-bridge.c',
@@ -73,7 +80,9 @@ if(symbols.status!==0)throw new Error('Gagal memeriksa simbol kernel ARM64');
 for(const symbol of ['_start','nusantara_arm64_secondary_entry','nusantara_arm64_secondary_bootstrap','nusantara_arm64_psci_cpu_on','nusantara_arm64_desktop_session_open_v1','nusantara_arm64_desktop_session_submit_v1','nusantara_arm64_framebuffer_boot_splash_draw_frame',
  'arm64_exception_vectors','nusantara_arm64_install_exception_vectors',
  'nusantara_arm64_mmu_enable_el1','nusantara_arm64_mmu_is_enabled',
- 'nusantara_arm64_boot_identity_plan_append_framebuffer','nusantara_arm64_boot_transition_handoff_prepare']) {
+ 'nusantara_arm64_boot_identity_plan_append_framebuffer','nusantara_arm64_boot_transition_handoff_prepare',
+ 'nusantara_arm64_kernel_va_layout_init','nusantara_arm64_framebuffer_boot_plan_prepare',
+ 'nusantara_arm64_framebuffer_boot_splash_activate']) {
  if(!symbols.stdout.split(/\r?\n/).some(line=>line.trim().endsWith(' '+symbol)))
   throw new Error('Simbol wajib tidak tertaut ke Image: '+symbol);
 }
