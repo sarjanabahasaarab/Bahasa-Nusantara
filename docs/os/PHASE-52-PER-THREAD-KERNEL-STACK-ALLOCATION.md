@@ -7,7 +7,7 @@
 - Setiap rentang diberi jarak virtual minimal 4 KiB sebagai slot guard.
 - Alokasi menolak ukuran yang bukan integer aman, lebih kecil dari satu halaman, atau tidak selaras 4 KiB.
 - Konstruktor juga memvalidasi basis stack eksplisit: harus berada di higher-half kernel, page-aligned, dan seluruh rentangnya tidak boleh melewati batas alamat kernel.
-- Registry reservasi menolak rentang stack yang sama maupun yang beririsan, termasuk benturan antara alokasi otomatis dan basis eksplisit.
+- Registry reservasi menolak rentang stack yang sama maupun yang beririsan, termasuk benturan antara alokasi otomatis dan basis eksplisit. Reservasi juga mencakup guard gap 4 KiB sehingga stack eksplisit tidak dapat ditempatkan di area yang seharusnya dibiarkan kosong.
 - Alokasi otomatis dan reservasi eksplisit dicatat sebagai rentang aktif secara monotonik; pelepasan/reuse belum tersedia karena siklus hidup thread belum terhubung ke allocator stack.
 - Pengujian Phase 54 memeriksa keunikan basis/puncak stack, jarak guard, penolakan ukuran tidak valid, dan penolakan rentang yang bertumpuk.
 
