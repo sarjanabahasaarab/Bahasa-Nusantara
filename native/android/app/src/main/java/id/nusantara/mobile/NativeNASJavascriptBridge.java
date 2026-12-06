@@ -194,6 +194,16 @@ public final class NativeNASJavascriptBridge {
     }
 
     @JavascriptInterface
+    public String platform() {
+        String[] abis = android.os.Build.SUPPORTED_ABIS;
+        if (abis != null && abis.length > 0) {
+            if ("arm64-v8a".equals(abis[0])) return "mobile-arm64";
+            if ("x86_64".equals(abis[0])) return "mobile-x86_64";
+        }
+        return "pengembangan";
+    }
+
+    @JavascriptInterface
     public String bacaKatalog() {
         JSONObject result = new JSONObject();
         JSONArray packages = new JSONArray();
