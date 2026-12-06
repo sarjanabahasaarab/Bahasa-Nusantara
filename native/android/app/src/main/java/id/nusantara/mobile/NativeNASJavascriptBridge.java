@@ -1,6 +1,9 @@
 package id.nusantara.mobile;
 
 import android.content.Context;
+import android.system.ErrnoException;
+import android.system.Os;
+import android.system.OsConstants;
 import android.webkit.JavascriptInterface;
 
 import org.json.JSONArray;
@@ -59,8 +62,17 @@ public final class NativeNASJavascriptBridge {
     }
 
     private static boolean isSymbolicLink(File file) {
-        try { return !file.getCanonicalPath().equals(file.getAbsolutePath()); }
-        catch (Exception ignored) { return true; }
+        try {
+            // canonicalPath != absolutePath is not a symlink test on Android:
+            // /data/user/0 and /data/data may be aliases for the same app-private
+            // directory. Inspect the final path component with lstat instead,
+            // so legitimate platform aliases remain valid while actual symlinks
+            // are still rejected.
+            return OsConstants.S_ISLNK(Os.lstat(file.getAbsolutePath()).st_mode);
+        } catch (ErrnoException | SecurityException ignored) {
+            // Fail closed when the filesystem entry cannot be inspected.
+            return true;
+        }
     }
 
     private static void ensurePrivateDirectory(File directory) {
