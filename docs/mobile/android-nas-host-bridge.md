@@ -16,7 +16,7 @@ Operasi yang tersedia:
 - `periksaKesehatan()`: mencocokkan berkas instalasi dengan manifest dan mencari berkas tambahan.
 - `bacaRiwayatVersi(id)`: membaca snapshot NAS yang valid untuk satu ID aplikasi.
 
-Runtime membungkus hasil JSON native menjadi `window.nusantaraOS.nas` sesuai kontrak `src/paket/nas-host-bridge.ts`.
+Runtime membungkus hasil JSON native menjadi `window.nusantaraOS.nas` sesuai kontrak `src/paket/nas-host-bridge.ts`. ABI host dideteksi dari `Build.SUPPORTED_ABIS`, sehingga emulator x86_64 tidak dilaporkan keliru sebagai perangkat ARM64.
 
 ## Batasan dan keamanan
 
