@@ -47,9 +47,16 @@ export async function jalankanPaketNAS<T = unknown>(
     if (!opsi?.kunciPublikTepercayaPEM?.trim()) throw new Error('Runtime NAS wajib menerima kunci publik penerbit tepercaya.');
     if (!runtime || typeof runtime.jalankan !== 'function' || !runtime.abi) throw new Error('Runtime host NAS tidak lengkap.');
     const root = safePath.resolve(direktoriAplikasi);
+    const rootStat = safeFS.lstatSync(root);
+    if (!rootStat || !rootStat.isDirectory() || rootStat.isSymbolicLink()) throw new Error('Direktori aplikasi NAS tidak valid.');
     const manifestPath = safePath.join(root, 'manifest.nas.json');
     const signaturePath = safePath.join(root, 'signature.nas.json');
-    if (!safeFS.existsSync(manifestPath) || !safeFS.existsSync(signaturePath)) throw new Error('Manifest atau tanda tangan paket NAS tidak ditemukan.');
+    const manifestStat = safeFS.lstatSync(manifestPath);
+    const signatureStat = safeFS.lstatSync(signaturePath);
+    if (!manifestStat || !manifestStat.isFile() || manifestStat.isSymbolicLink() ||
+        !signatureStat || !signatureStat.isFile() || signatureStat.isSymbolicLink()) {
+      throw new Error('Manifest atau tanda tangan paket NAS hilang atau bukan berkas biasa.');
+    }
     const manifestText = safeFS.readFileSync(manifestPath);
     const manifest = JSON.parse(manifestText) as ManifestNAS;
     const metadata = JSON.parse(safeFS.readFileSync(signaturePath)) as MetadataTandaTanganNAS;
@@ -69,6 +76,15 @@ export async function jalankanPaketNAS<T = unknown>(
     for (const item of manifest.berkas) {
       if (!item || !jalurAman(item.jalur) || daftar.has(item.jalur)) throw new Error('Jalur berkas manifest tidak aman atau duplikat.');
       daftar.add(item.jalur);
+      const bagian = item.jalur.split('/');
+      let induk = root;
+      for (const nama of bagian.slice(0, -1)) {
+        induk = safePath.join(induk, nama);
+        const statInduk = safeFS.lstatSync(induk);
+        if (!statInduk || !statInduk.isDirectory() || statInduk.isSymbolicLink()) {
+          throw new Error('Direktori induk payload tidak aman: ' + item.jalur);
+        }
+      }
       const file = safePath.join(root, item.jalur);
       const stat = safeFS.lstatSync(file);
       if (!stat || !stat.isFile() || stat.isSymbolicLink()) throw new Error('Berkas aplikasi hilang atau bukan berkas biasa: ' + item.jalur);
