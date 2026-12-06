@@ -686,11 +686,19 @@ public final class NativeNASJavascriptBridge {
             JSONObject signature = NativeNASPublisherSignature.verify(signatureBytes, manifestBytes);
             String publisher = signature.optString("idPenerbit");
             String fingerprint = signature.optString("sidikJariKunci");
-            boolean trusted = isTrustedPublisher(publisher, fingerprint, signature.optString("kunciPublikPEM"));
-            result.put("statusTandaTangan", trusted ? "valid-tepercaya" : "valid-tidak-tepercaya");
-            result.put("penerbitTepercaya", trusted);
             result.put("penerbit", publisher);
             result.put("sidikJariKunci", fingerprint);
+            boolean trusted;
+            try {
+                trusted = isTrustedPublisher(publisher, fingerprint, signature.optString("kunciPublikPEM"));
+            } catch (Exception trustStoreError) {
+                result.put("statusTandaTangan", "trust-store-tidak-tersedia");
+                result.put("penerbitTepercaya", false);
+                result.put("temuanKepercayaan", "Tanda tangan valid, tetapi trust store tidak dapat diperiksa: " + trustStoreError.getMessage());
+                return result;
+            }
+            result.put("statusTandaTangan", trusted ? "valid-tepercaya" : "valid-tidak-tepercaya");
+            result.put("penerbitTepercaya", trusted);
             result.put("temuanKepercayaan", trusted ? JSONObject.NULL
                 : "Tanda tangan valid, tetapi penerbit/kunci tidak lagi dipercaya pada perangkat ini.");
         } catch (Exception invalid) {
