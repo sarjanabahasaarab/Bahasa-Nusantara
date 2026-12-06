@@ -44,7 +44,7 @@ function bacaManifest(direktori: string): ManifestNAS {
   if (manifest.format !== 'NUSANTARA-APP' || manifest.versiFormat !== 1 ||
       typeof manifest.id !== 'string' || !/^[a-z0-9][a-z0-9._-]{0,119}$/i.test(manifest.id) ||
       typeof manifest.nama !== 'string' || typeof manifest.versi !== 'string' ||
-      !/^(0|[1-9]\\d*)\\.(0|[1-9]\\d*)\\.(0|[1-9]\\d*)(?:-[0-9A-Za-z.-]+)?(?:\\+[0-9A-Za-z.-]+)?$/.test(manifest.versi) ||
+      !/^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(?:-[0-9A-Za-z.-]+)?(?:\+[0-9A-Za-z.-]+)?$/.test(manifest.versi) ||
       !Array.isArray(manifest.berkas) || !manifest.berkas.length) {
     throw new Error('Identitas atau daftar berkas manifest NAS tidak valid.');
   }
