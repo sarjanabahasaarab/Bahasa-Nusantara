@@ -81,6 +81,29 @@ try {
   pastikan(auditSymlink.sukses && !auditSymlink.valid && auditSymlink.temuan.some(x => x.includes('tautan simbolik')),
     'Audit harus menolak komponen direktori instalasi yang berupa symlink.');
 
+  // Berkas tambahan di luar manifest tidak boleh lolos sebagai instalasi bersih.
+  const folderAuditTambahan = path.join(sementara, 'audit-tambahan');
+  fs.mkdirSync(path.join(folderAuditTambahan, 'src'), { recursive: true });
+  fs.writeFileSync(path.join(folderAuditTambahan, 'src', 'utama.nusantara'), isiAudit);
+  fs.writeFileSync(path.join(folderAuditTambahan, 'manifest.nas.json'), JSON.stringify(manifestAudit));
+  fs.writeFileSync(path.join(folderAuditTambahan, 'payload-tak-terdaftar.bin'), 'data asing');
+  const auditTambahan = periksaIntegritasInstalasiNAS(folderAuditTambahan);
+  pastikan(auditTambahan.sukses && !auditTambahan.valid &&
+    auditTambahan.temuan.some(x => x.includes('Berkas tambahan')),
+    'Berkas yang tidak tercantum dalam manifest harus terdeteksi.');
+
+  // Tautan simbolik pada lokasi yang tidak tercantum juga harus terdeteksi.
+  const folderAuditSymlinkAsing = path.join(sementara, 'audit-symlink-asing');
+  fs.mkdirSync(folderAuditSymlinkAsing);
+  fs.writeFileSync(path.join(folderAuditSymlinkAsing, 'manifest.nas.json'), JSON.stringify(manifestAudit));
+  fs.mkdirSync(path.join(folderAuditSymlinkAsing, 'src'));
+  fs.writeFileSync(path.join(folderAuditSymlinkAsing, 'src', 'utama.nusantara'), isiAudit);
+  fs.symlinkSync(targetLuar, path.join(folderAuditSymlinkAsing, 'tautan-asing'), process.platform === 'win32' ? 'junction' : 'dir');
+  const auditSymlinkAsing = periksaIntegritasInstalasiNAS(folderAuditSymlinkAsing);
+  pastikan(auditSymlinkAsing.sukses && !auditSymlinkAsing.valid &&
+    auditSymlinkAsing.temuan.some(x => x.includes('Tautan simbolik')),
+    'Tautan simbolik yang tidak tercantum dalam manifest harus terdeteksi.');
+
   const kosong = daftarAplikasiNAS(path.join(sementara, 'kosong'));
   pastikan(!kosong.sukses, 'Direktori yang tidak ada harus menghasilkan status gagal yang jelas.');
 

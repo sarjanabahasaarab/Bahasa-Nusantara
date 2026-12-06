@@ -208,6 +208,31 @@ export function periksaIntegritasInstalasiNAS(direktoriTerpasang: string): Hasil
       }
       jumlahBerkasDiperiksa++;
     }
+    // Pastikan direktori tidak memuat payload asing atau tautan simbolik tersembunyi.
+    const berkasDiizinkan = new Set<string>([
+      'manifest.nas.json',
+      ...manifest.berkas.filter(entri => entri && typeof entri.jalur === 'string').map(entri => entri.jalur),
+      'signature.nas.json',
+    ]);
+    const periksaPohon = (direktori: string, awalan: string): void => {
+      for (const nama of safeFS.readdirSync(direktori)) {
+        const relatif = awalan ? awalan + '/' + nama : nama;
+        const absolut = safePath.join(direktori, nama);
+        const stat = safeFS.lstatSync(absolut);
+        if (!stat || stat.isSymbolicLink()) {
+          temuan.push('Tautan simbolik atau entri tidak aman ditemukan: ' + relatif);
+          continue;
+        }
+        if (stat.isDirectory()) {
+          periksaPohon(absolut, relatif);
+        } else if (!stat.isFile()) {
+          temuan.push('Tipe entri tidak didukung dalam instalasi: ' + relatif);
+        } else if (!berkasDiizinkan.has(relatif)) {
+          temuan.push('Berkas tambahan tidak tercantum dalam manifest: ' + relatif);
+        }
+      }
+    };
+    periksaPohon(root, '');
     const valid = temuan.length === 0 && jumlahBerkasDiperiksa === manifest.berkas.length;
     return {
       sukses: true, valid, direktori: root, id: manifest.id, versi: manifest.versi,
