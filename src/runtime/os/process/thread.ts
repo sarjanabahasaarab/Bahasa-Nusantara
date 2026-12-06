@@ -52,14 +52,19 @@ export class Thread {
 
   private static reserveKernelStackRange(stackBase: bigint, stackSize: number): void {
     this.validateKernelStackRange(stackBase, stackSize);
-    const endExclusive = stackBase + BigInt(stackSize);
+    const stackEndExclusive = stackBase + BigInt(stackSize);
+    const reservationEndExclusive = stackEndExclusive + BigInt(this.KERNEL_STACK_GUARD_BYTES);
+    if (reservationEndExclusive <= stackEndExclusive ||
+        reservationEndExclusive > KernelABI.MEMORY_LAYOUT.kernelSpaceEnd + 1n) {
+      throw new RangeError('Rentang guard stack kernel melampaui ruang alamat higher-half.');
+    }
     const overlaps = this.reservedKernelStackRanges.some(range =>
-      stackBase < range.endExclusive && range.base < endExclusive
+      stackBase < range.endExclusive && range.base < reservationEndExclusive
     );
     if (overlaps) {
-      throw new RangeError('Rentang stack kernel bertumpuk dengan reservasi thread lain.');
+      throw new RangeError('Rentang stack atau guard gap bertumpuk dengan reservasi thread lain.');
     }
-    this.reservedKernelStackRanges.push({ base: stackBase, endExclusive });
+    this.reservedKernelStackRanges.push({ base: stackBase, endExclusive: reservationEndExclusive });
   }
 
   public static allocateKernelStackBase(stackSize = KernelABI.KERNEL_STACK_SIZE_BYTES): bigint {
