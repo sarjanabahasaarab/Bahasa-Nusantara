@@ -68,24 +68,46 @@ for(const line of symbols.stdout.split(/\r?\n/)){
  if(parts.length>=3 && /^[0-9a-fA-F]+$/.test(parts[0]))
   symbolTable.set(parts[parts.length-1],BigInt('0x'+parts[0]));
 }
-for(const symbol of ['_image_start','_image_end','_bss_start','_bss_end',
- 'arm64_stack_bottom','arm64_stack_top','nusantara_arm64_boot_main']){
+for(const symbol of ['_image_start','_image_end','_text_start','_text_end',
+ '_rodata_start','_rodata_end','_data_start','_data_end',
+ '_bss_start','_bss_end','arm64_stack_bottom','arm64_stack_top',
+ 'nusantara_arm64_boot_main']){
  if(!symbolTable.has(symbol))throw new Error('Simbol boot/linker wajib tidak ditemukan: '+symbol);
 }
 const imageStart=symbolTable.get('_image_start');
 const imageEnd=symbolTable.get('_image_end');
+const textStart=symbolTable.get('_text_start');
+const textEnd=symbolTable.get('_text_end');
+const rodataStart=symbolTable.get('_rodata_start');
+const rodataEnd=symbolTable.get('_rodata_end');
+const dataStart=symbolTable.get('_data_start');
+const dataEnd=symbolTable.get('_data_end');
 const bssStart=symbolTable.get('_bss_start');
 const bssEnd=symbolTable.get('_bss_end');
 const stackBottom=symbolTable.get('arm64_stack_bottom');
 const stackTop=symbolTable.get('arm64_stack_top');
 if((imageStart&4095n)!==0n || (imageEnd&4095n)!==0n || imageEnd<=imageStart)
  throw new Error('Rentang image ARM64 tidak valid atau tidak sejajar halaman 4 KiB');
-if(bssStart<imageStart || bssEnd<bssStart || bssEnd>imageEnd)
- throw new Error('Rentang BSS tidak seluruhnya tercakup oleh image');
+const pageAligned=value=>(value&4095n)===0n;
+const regions=[
+ ['text',textStart,textEnd],
+ ['rodata',rodataStart,rodataEnd],
+ ['data',dataStart,dataEnd],
+ ['BSS',bssStart,bssEnd]
+];
+let previousEnd=imageStart;
+for(const [name,start,end] of regions){
+ if(!pageAligned(start)||!pageAligned(end)||start<previousEnd||end<start||end>imageEnd)
+  throw new Error(`Rentang ${name} tidak sejajar halaman, tumpang tindih, atau di luar image`);
+ previousEnd=end;
+}
+if(textStart!==imageStart || previousEnd>imageEnd)
+ throw new Error('Urutan rentang linker ARM64 tidak konsisten');
 if((stackBottom&15n)!==0n || (stackTop&15n)!==0n ||
    stackBottom<imageStart || stackTop>imageEnd || stackTop-stackBottom!==16384n)
  throw new Error('Stack aktif ARM64 tidak valid: harus 16 KiB, sejajar 16 byte, dan berada di dalam image');
-console.log('Validasi linker: image, BSS, dan stack aktif 16 KiB berada dalam rentang image yang terukur.');
+console.log('Validasi linker: text, rodata, data, dan BSS memiliki batas halaman 4 KiB terpisah tanpa tumpang tindih.');
+console.log('Validasi linker: image dan stack aktif 16 KiB berada dalam rentang image yang terukur.');
 console.log('Simbol boot utama, secondary trampoline, bootstrap, PSCI, native desktop session, dan renderer animasi boot tertaut.');
 run('llvm-objcopy',['-O','binary',elf,output]);
 run('llvm-readelf',['-h',elf]);
