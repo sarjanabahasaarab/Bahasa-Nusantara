@@ -8,6 +8,7 @@
  */
 import assert from 'node:assert/strict';
 import { X86BootstrapEncoder } from '../../src/compiler/targets/kernel/x86-bootstrap-encoder.js';
+import { Thread } from '../../src/runtime/os/process/thread.js';
 
 const code = X86BootstrapEncoder.generateBootstrapBinary().codeBytes;
 
@@ -92,4 +93,28 @@ test('54.7 common SYSRETQ path rejects user RIP/RSP below the unmapped null guar
     'both upper and lower canonical bounds must be checked for RIP and RSP');
 });
 
-console.log(`HASIL PHASE 54.1–54.7: ${passed} LULUS, 0 GAGAL`);
+test('54.8 setiap thread memperoleh rentang stack kernel virtual yang berbeda', () => {
+  const a = new Thread(91001, 910, 0x1000n);
+  const b = new Thread(91002, 910, 0x1000n);
+  assert.notEqual(a.stackBase, b.stackBase, 'dua thread tidak boleh berbagi stack kernel');
+  assert.notEqual(a.kernelStackTop, b.kernelStackTop, 'puncak stack kernel harus unik');
+  assert.ok(a.stackBase >= 0xffff_8000_0000_0000n);
+  assert.ok(b.stackBase >= 0xffff_8000_0000_0000n);
+});
+
+test('54.9 allocator mempertahankan guard gap minimal 4 KiB antarrentang stack', () => {
+  const a = new Thread(92001, 920, 0x1000n);
+  const b = new Thread(92002, 920, 0x1000n);
+  const lower = a.stackBase < b.stackBase ? a : b;
+  const upper = a.stackBase < b.stackBase ? b : a;
+  const end = lower.stackBase + BigInt(lower.stackSize);
+  assert.ok(upper.stackBase - end >= BigInt(Thread.KERNEL_STACK_GUARD_BYTES),
+    'harus ada jarak virtual minimal satu halaman di antara stack');
+});
+
+test('54.10 allocator menolak ukuran stack tidak valid tanpa menghabiskan ruang alamat', () => {
+  assert.throws(() => Thread.allocateKernelStackBase(0), RangeError);
+  assert.throws(() => Thread.allocateKernelStackBase(Number.NaN), RangeError);
+});
+
+console.log(`HASIL PHASE 54.1–54.10: ${passed} LULUS, 0 GAGAL`);
