@@ -31,7 +31,7 @@ Operasi tulis untuk instalasi, pemulihan transaksi, dan perubahan trust store di
 - Menu **Cabut kepercayaan penerbit** menerima ID dan sidik jari SHA-256 secara bersamaan; pasangan yang tepat harus cocok agar entri dihapus. Operasi ini hanya mencabut kepercayaan lokal pada perangkat tersebut.
 - Setelah dicabut, paket bertanda tangan dari kunci itu tidak lagi memenuhi syarat pemasangan baru. Aplikasi yang sudah terpasang tidak otomatis dihapus atau dinonaktifkan.
 - Rotasi kunci kini memakai pernyataan `NUSANTARA-NAS-KEY-ROTATION` versi 1. Perangkat memeriksa tanda tangan Ed25519 atas payload UTF-8 kanonis sebelum mengganti entri trust store.
-- Payload yang ditandatangani terdiri dari baris `NUSANTARA-NAS-KEY-ROTATION`, `1`, ID penerbit, fingerprint lama lowercase, fingerprint baru lowercase, lalu PEM kunci baru, dipisahkan LF (`\\n`) tanpa LF tambahan di akhir.
+- Payload yang ditandatangani terdiri dari baris `NUSANTARA-NAS-KEY-ROTATION`, `1`, ID penerbit, fingerprint lama lowercase, fingerprint baru lowercase, lalu PEM kunci baru, dipisahkan LF (`\n`) tanpa LF tambahan di akhir.
 - Pembuat pernyataan tersedia melalui `buatPernyataanRotasiKunciNAS(idPenerbit, kunciLama, kunciPublikBaruPEM)` di `src/paket/nas-signature.ts`. Simpan pernyataan JSON yang dihasilkan dan masukkan melalui menu **Rotasi kunci penerbit** pada Android.
 - Kunci lama harus masih tepercaya pada perangkat. Pernyataan yang diubah, fingerprint yang tidak cocok, atau tanda tangan yang tidak valid ditolak. Rotasi hanya mengganti trust store lokal; aplikasi terpasang tidak otomatis diperiksa ulang atau dinonaktifkan.
 
