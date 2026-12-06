@@ -45,6 +45,26 @@ public final class NativeNASJavascriptBridgeTest {
         assertTrue(NativeNASJavascriptBridge.class
             .getMethod("pasangPaket", String.class, String.class, boolean.class)
             .getAnnotation(JavascriptInterface.class) == null);
+        assertTrue(NativeNASJavascriptBridge.class
+            .getMethod("pulihkanTransaksi")
+            .getAnnotation(JavascriptInterface.class) == null);
+    }
+
+    @Test public void acceptsOnlyGeneratedTransactionDirectoryNames() {
+        assertTrue(NativeNASJavascriptBridge.isValidTransactionChildName("com.nusantara.editor"));
+        assertTrue(NativeNASJavascriptBridge.isValidTransactionChildName(".staging-123e4567-e89b-12d3-a456-426614174000"));
+        assertTrue(NativeNASJavascriptBridge.isValidTransactionChildName(".previous-123e4567-e89b-12d3-a456-426614174000"));
+        assertFalse(NativeNASJavascriptBridge.isValidTransactionChildName("../outside"));
+        assertFalse(NativeNASJavascriptBridge.isValidTransactionChildName("/data/local"));
+        assertFalse(NativeNASJavascriptBridge.isValidTransactionChildName(".package-123e4567-e89b-12d3-a456-426614174000.nas"));
+        assertFalse(NativeNASJavascriptBridge.isValidTransactionChildName(null));
+    }
+
+    @Test public void restoresPreviousOnlyWhenActiveInstallIsNotValid() {
+        assertTrue(NativeNASJavascriptBridge.shouldRestorePrevious(true, false, true));
+        assertFalse(NativeNASJavascriptBridge.shouldRestorePrevious(true, true, true));
+        assertFalse(NativeNASJavascriptBridge.shouldRestorePrevious(true, false, false));
+        assertFalse(NativeNASJavascriptBridge.shouldRestorePrevious(false, false, true));
     }
 
 }

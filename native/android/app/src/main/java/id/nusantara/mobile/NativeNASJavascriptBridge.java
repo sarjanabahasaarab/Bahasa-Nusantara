@@ -40,16 +40,20 @@ public final class NativeNASJavascriptBridge {
     private final File catalog;
     private final File apps;
     private final File history;
+    private final File transactions;
 
     public NativeNASJavascriptBridge(Context context) {
         root = new File(context.getApplicationContext().getFilesDir(), "nusantara-nas");
         catalog = new File(root, "catalog");
         apps = new File(root, "apps");
         history = new File(root, ".nusantara-nas-history");
+        transactions = new File(root, ".nas-transactions");
         ensurePrivateDirectory(root);
         ensurePrivateDirectory(catalog);
         ensurePrivateDirectory(apps);
         ensurePrivateDirectory(history);
+        ensurePrivateDirectory(transactions);
+        pulihkanTransaksiTertunda();
     }
 
     private static boolean isSymbolicLink(File file) {
@@ -565,6 +569,142 @@ public final class NativeNASJavascriptBridge {
         }
     }
 
+
+    static boolean isValidTransactionChildName(String name) {
+        return name != null && name.matches("(?:[a-zA-Z0-9][a-zA-Z0-9._-]{0,119}|\\.(?:staging|previous)-[0-9a-fA-F-]{36})");
+    }
+
+    private File safeTransactionChild(String name) throws Exception {
+        if (!isValidTransactionChildName(name)) {
+            throw new IllegalArgumentException("Nama jalur transaksi NAS tidak valid.");
+        }
+        File child = new File(apps, name);
+        String parent = apps.getCanonicalPath() + File.separator;
+        if (!child.getCanonicalPath().startsWith(parent) || isSymbolicLink(child)) {
+            throw new IllegalArgumentException("Jalur transaksi NAS keluar dari penyimpanan privat.");
+        }
+        return child;
+    }
+
+    private void writeTransactionJournal(File journal, JSONObject record) throws Exception {
+        File temporary = new File(transactions, journal.getName() + ".tmp");
+        if (isSymbolicLink(temporary) || isSymbolicLink(journal)) throw new IllegalArgumentException("Jalur jurnal transaksi NAS tidak aman.");
+        byte[] bytes = record.toString().getBytes(java.nio.charset.StandardCharsets.UTF_8);
+        try (FileOutputStream output = new FileOutputStream(temporary)) {
+            output.write(bytes);
+            output.getFD().sync();
+        }
+        if (journal.exists()) throw new IllegalStateException("Jurnal transaksi NAS sudah ada.");
+        if (!temporary.renameTo(journal)) throw new IllegalStateException("Tidak dapat menyimpan jurnal transaksi NAS.");
+    }
+
+    private JSONObject readInstallManifest(File directory) throws Exception {
+        if (!directory.isDirectory() || isSymbolicLink(directory)) throw new IllegalArgumentException("Direktori instalasi transaksi tidak aman.");
+        File file = new File(directory, "manifest.nas.json");
+        if (!file.isFile() || isSymbolicLink(file) || file.length() > 1024 * 1024) {
+            throw new IllegalArgumentException("Manifest transaksi tidak tersedia atau tidak aman.");
+        }
+        byte[] bytes;
+        try (InputStream input = new FileInputStream(file)) { bytes = readBounded(input, 1024 * 1024); }
+        JSONObject manifest = new JSONObject(new String(bytes, java.nio.charset.StandardCharsets.UTF_8));
+        JSONObject audit = auditDirectory(directory, manifest);
+        if (!audit.optBoolean("valid")) {
+            throw new IllegalArgumentException("Audit instalasi transaksi gagal.");
+        }
+        return manifest;
+    }
+
+    static boolean shouldRestorePrevious(boolean updating, boolean destinationValid, boolean previousValid) {
+        return updating && !destinationValid && previousValid;
+    }
+
+    private int pulihkanTransaksiTertunda() {
+        File[] journals = transactions.listFiles((dir, name) -> name.endsWith(".json"));
+        if (journals == null) return 0;
+        int recovered = 0;
+        for (File journal : journals) {
+            try {
+                if (!journal.isFile() || isSymbolicLink(journal) || journal.length() > 16 * 1024) continue;
+                byte[] bytes;
+                try (InputStream input = new FileInputStream(journal)) { bytes = readBounded(input, 16 * 1024); }
+                JSONObject record = new JSONObject(new String(bytes, java.nio.charset.StandardCharsets.UTF_8));
+                if (record.optInt("versiKontrak", -1) != 1 || !isValidVersion(record.optString("versiBaru"))) continue;
+                String appId = record.getString("id");
+                if (!appId.matches("[a-zA-Z0-9][a-zA-Z0-9._-]{0,119}")) continue;
+                File destination = safeTransactionChild(appId);
+                File staging = safeTransactionChild(record.getString("staging"));
+                File previous = safeTransactionChild(record.getString("previous"));
+                boolean updating = record.getBoolean("memperbarui");
+                if (staging.equals(destination) || previous.equals(destination) || staging.equals(previous)) continue;
+
+                boolean destinationValid = false;
+                if (destination.exists()) {
+                    try {
+                        JSONObject active = readInstallManifest(destination);
+                        destinationValid = appId.equals(active.optString("id"));
+                    }
+                    catch (Exception ignored) { destinationValid = false; }
+                }
+                boolean previousValid = false;
+                if (previous.exists()) {
+                    try {
+                        JSONObject old = readInstallManifest(previous);
+                        previousValid = appId.equals(old.optString("id"));
+                    } catch (Exception ignored) { previousValid = false; }
+                }
+
+                if (destinationValid) {
+                    if (previous.exists()) deleteTree(previous);
+                    if (staging.exists()) deleteTree(staging);
+                    if (!journal.delete()) continue;
+                    recovered++;
+                    continue;
+                }
+
+                if (shouldRestorePrevious(updating, destinationValid, previousValid)) {
+                    File quarantine = safeTransactionChild(".previous-" + UUID.randomUUID());
+                    if (destination.exists() && !destination.renameTo(quarantine)) continue;
+                    if (!previous.renameTo(destination)) {
+                        if (quarantine.exists() && !destination.exists()) quarantine.renameTo(destination);
+                        continue;
+                    }
+                    if (quarantine.exists()) deleteTree(quarantine);
+                    if (staging.exists()) deleteTree(staging);
+                    if (!journal.delete()) continue;
+                    recovered++;
+                    continue;
+                }
+
+                if (!updating && !destination.exists()) {
+                    if (staging.exists()) deleteTree(staging);
+                    if (!journal.delete()) continue;
+                    recovered++;
+                }
+                // For an invalid destination without a verified previous copy,
+                // preserve every artifact and journal for manual diagnosis.
+            } catch (Exception ignored) {
+                // A malformed or incomplete journal is retained; never guess
+                // which application tree is safe to delete.
+            }
+        }
+        return recovered;
+    }
+
+    public synchronized String pulihkanTransaksi() {
+        JSONObject result = new JSONObject();
+        try {
+            int recovered = pulihkanTransaksiTertunda();
+            result.put("sukses", true);
+            result.put("transaksiDipulihkan", recovered);
+            result.put("jurnalTertunda", transactions.listFiles((dir, name) -> name.endsWith(".json")) == null
+                ? 0 : transactions.listFiles((dir, name) -> name.endsWith(".json")).length);
+            result.put("pesan", "Pemeriksaan jurnal transaksi NAS selesai.");
+            return result.toString();
+        } catch (Exception error) {
+            return errorResult(error.getMessage()).toString();
+        }
+    }
+
     private JSONObject installPackage(String appId, String version, boolean allowUnsigned) throws Exception {
         if (appId == null || !appId.matches("[a-zA-Z0-9][a-zA-Z0-9._-]{0,119}") || !isValidVersion(version)) {
             throw new IllegalArgumentException("Identitas aplikasi atau versi NAS tidak valid.");
@@ -664,6 +804,16 @@ public final class NativeNASJavascriptBridge {
             JSONObject stagedAudit = auditDirectory(staging, stagedManifest);
             if (!stagedAudit.optBoolean("valid")) throw new IllegalArgumentException("Audit staging gagal: " + stagedAudit.optJSONArray("temuan"));
             if (updating) createVerifiedSnapshot(destination, previousManifest);
+            File journal = new File(transactions, UUID.randomUUID().toString() + ".json");
+            JSONObject journalRecord = new JSONObject();
+            journalRecord.put("versiKontrak", 1);
+            journalRecord.put("id", appId);
+            journalRecord.put("staging", staging.getName());
+            journalRecord.put("previous", previous.getName());
+            journalRecord.put("memperbarui", updating);
+            journalRecord.put("versiBaru", version);
+            journalRecord.put("dibuatPada", System.currentTimeMillis());
+            writeTransactionJournal(journal, journalRecord);
             if (updating) {
                 if (!destination.renameTo(previous)) throw new IllegalStateException("Tidak dapat memindahkan versi lama ke lokasi pemulihan sementara.");
                 previousMoved = true;
@@ -677,6 +827,7 @@ public final class NativeNASJavascriptBridge {
                 deleteTree(previous);
                 previousMoved = false;
             }
+            if (!journal.delete()) throw new IllegalStateException("Aplikasi aktif, tetapi jurnal transaksi belum dapat dibersihkan; pemeriksaan pemulihan akan dijalankan saat aplikasi dibuka kembali.");
             JSONObject result = new JSONObject();
             result.put("sukses", true);
             result.put("id", appId);
@@ -691,7 +842,9 @@ public final class NativeNASJavascriptBridge {
             throw error;
         } finally {
             deleteTree(staging);
-            if (previous.exists() && destination.exists()) deleteTree(previous);
+            if (previous.exists() && destination.exists()) {
+                try { readInstallManifest(destination); deleteTree(previous); } catch (Exception ignored) { }
+            }
         }
     }
 

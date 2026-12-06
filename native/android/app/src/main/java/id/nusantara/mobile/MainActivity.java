@@ -481,6 +481,24 @@ public final class MainActivity extends Activity {
         section("Pusat Aplikasi NAS", "Katalog paket .NAS dan inventaris aplikasi pada penyimpanan privat Android.");
         content.addView(action("Impor paket .NAS", this::pilihPaketNAS), lp(-1, -2));
         content.addView(action("Segarkan katalog", () -> showShell("Aplikasi")), lp(-1, -2));
+        content.addView(action("Pulihkan transaksi NAS tertunda", () -> {
+            new Thread(() -> {
+                String raw = nativeNASBridge.pulihkanTransaksi();
+                runOnUiThread(() -> {
+                    try {
+                        JSONObject result = new JSONObject(raw);
+                        new AlertDialog.Builder(this)
+                            .setTitle(result.optBoolean("sukses") ? "Pemeriksaan transaksi selesai" : "Pemulihan perlu perhatian")
+                            .setMessage(result.optString("pesan") + "\nTransaksi dipulihkan: " + result.optInt("transaksiDipulihkan")
+                                + "\nJurnal yang masih tertunda: " + result.optInt("jurnalTertunda"))
+                            .setPositiveButton("Tutup", (d, w) -> showShell("Aplikasi"))
+                            .show();
+                    } catch (Exception error) {
+                        Toast.makeText(this, "Pemulihan NAS gagal: " + error.getMessage(), Toast.LENGTH_LONG).show();
+                    }
+                });
+            }, "nusantara-nas-recovery").start();
+        }), lp(-1, -2));
         try {
             JSONObject catalogResult = new JSONObject(nativeNASBridge.bacaKatalog());
             JSONArray packages = catalogResult.optJSONArray("paket");
