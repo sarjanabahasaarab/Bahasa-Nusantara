@@ -24,3 +24,5 @@ export * from './nas-signature';
 export * from './nas-runtime';
 
 export * from './nas-interpreter-runtime';
+
+export * from './nas-process-capabilities';
