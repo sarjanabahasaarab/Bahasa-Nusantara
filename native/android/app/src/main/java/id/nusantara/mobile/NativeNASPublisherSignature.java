@@ -1,6 +1,6 @@
 package id.nusantara.mobile;
 
-import android.util.Base64;
+import org.bouncycastle.util.encoders.Base64;
 
 import org.bouncycastle.asn1.ASN1Primitive;
 import org.bouncycastle.asn1.x509.SubjectPublicKeyInfo;
