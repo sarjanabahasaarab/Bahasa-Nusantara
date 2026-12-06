@@ -55,6 +55,41 @@ function direktoriRiwayat(root: string, id: string): string {
   return safePath.join(safePath.dirname(root), '.nusantara-nas-history', id);
 }
 
+/** Menolak direktori riwayat yang diarahkan melalui tautan simbolik. */
+function lstatOpsionalRiwayat(jalur: string): ReturnType<typeof safeFS.lstatSync> | undefined {
+  try {
+    return safeFS.lstatSync(jalur);
+  } catch (error: any) {
+    if (error?.code === 'ENOENT') return undefined;
+    throw error;
+  }
+}
+
+function pastikanDirektoriRiwayatAman(root: string, id: string, buat: boolean): string | undefined {
+  const dasar = safePath.join(safePath.dirname(root), '.nusantara-nas-history');
+  let statDasar = lstatOpsionalRiwayat(dasar);
+  if (!statDasar) {
+    if (!buat) return undefined;
+    safeFS.mkdirSync(dasar);
+    statDasar = lstatOpsionalRiwayat(dasar);
+  }
+  if (!statDasar || !statDasar.isDirectory() || statDasar.isSymbolicLink()) {
+    throw new Error('Direktori induk riwayat NAS tidak aman.');
+  }
+
+  const folder = safePath.join(dasar, id);
+  let statFolder = lstatOpsionalRiwayat(folder);
+  if (!statFolder) {
+    if (!buat) return undefined;
+    safeFS.mkdirSync(folder);
+    statFolder = lstatOpsionalRiwayat(folder);
+  }
+  if (!statFolder || !statFolder.isDirectory() || statFolder.isSymbolicLink()) {
+    throw new Error('Direktori riwayat NAS tidak aman.');
+  }
+  return folder;
+}
+
 /** Membuat snapshot arsip dari instalasi aktif tanpa mengubah direktori aplikasi. */
 export function simpanRiwayatVersiNAS(
   direktoriTerpasang: string,
@@ -93,8 +128,7 @@ export function simpanRiwayatVersiNAS(
       if (error?.code !== 'ENOENT') throw error;
     }
     const arsip = ArchiveBuilder.createZip(entri);
-    const folder = direktoriRiwayat(root, manifest.id);
-    safeFS.mkdirSync(folder, { recursive: true });
+    const folder = pastikanDirektoriRiwayatAman(root, manifest.id, true)!;
     const tujuan = safePath.join(folder, manifest.versi + '.nas');
     if (safeFS.existsSync(tujuan)) {
       if (!opsi.gunakanJikaSudahAda) throw new Error('Snapshot versi ini sudah tersedia; snapshot lama tidak ditimpa.');
@@ -127,12 +161,8 @@ export function daftarRiwayatVersiNAS(direktoriTerpasang: string): HasilRiwayatN
   try {
     const root = safePath.resolve(direktoriTerpasang);
     const manifest = bacaManifest(root);
-    const folder = direktoriRiwayat(root, manifest.id);
-    if (!safeFS.existsSync(folder)) return { sukses: true, riwayat: [], pesan: 'Belum ada riwayat versi NAS.' };
-    const statFolder = safeFS.lstatSync(folder);
-    if (!statFolder || !statFolder.isDirectory() || statFolder.isSymbolicLink()) {
-      throw new Error('Direktori riwayat NAS tidak aman.');
-    }
+    const folder = pastikanDirektoriRiwayatAman(root, manifest.id, false);
+    if (!folder) return { sukses: true, riwayat: [], pesan: 'Belum ada riwayat versi NAS.' };
     const riwayat: VersiRiwayatNAS[] = [];
     for (const nama of safeFS.readdirSync(folder).sort()) {
       if (!nama.endsWith('.nas')) continue;
@@ -162,7 +192,8 @@ export function pulihkanVersiRiwayatNAS(
   let cadangan: string | undefined;
   try {
     const saatIni = bacaManifest(root);
-    const folder = direktoriRiwayat(root, saatIni.id);
+    const folder = pastikanDirektoriRiwayatAman(root, saatIni.id, false);
+    if (!folder) throw new Error('Direktori riwayat NAS tidak ditemukan atau tidak aman.');
     const arsip = safePath.join(folder, versi + '.nas');
     const statArsip = safeFS.lstatSync(arsip);
     if (!statArsip || !statArsip.isFile() || statArsip.isSymbolicLink()) throw new Error('Snapshot versi yang diminta tidak ditemukan.');
