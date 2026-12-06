@@ -571,7 +571,7 @@ public final class MainActivity extends Activity {
             .setNegativeButton("Batal", null)
             .setPositiveButton("Percayai kunci ini", (dialog, which) -> {
                 String value = input.getText().toString().trim();
-                int newline = value.indexOf('\\n');
+                int newline = value.indexOf('\n');
                 if (newline <= 0) {
                     Toast.makeText(this, "Format harus berisi ID penerbit pada baris pertama dan PEM setelahnya.", Toast.LENGTH_LONG).show();
                     return;
