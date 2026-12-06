@@ -59,6 +59,30 @@ for(const symbol of ['_start','nusantara_arm64_secondary_entry','nusantara_arm64
  if(!symbols.stdout.split(/\r?\n/).some(line=>line.trim().endsWith(' '+symbol)))
   throw new Error('Simbol wajib tidak tertaut ke Image: '+symbol);
 }
+const symbolTable=new Map();
+for(const line of symbols.stdout.split(/\\r?\\n/)){
+ const parts=line.trim().split(/\\s+/);
+ if(parts.length>=3 && /^[0-9a-fA-F]+$/.test(parts[0]))
+  symbolTable.set(parts[parts.length-1],BigInt('0x'+parts[0]));
+}
+for(const symbol of ['_image_start','_image_end','_bss_start','_bss_end',
+ 'arm64_stack_bottom','arm64_stack_top','nusantara_arm64_boot_main']){
+ if(!symbolTable.has(symbol))throw new Error('Simbol boot/linker wajib tidak ditemukan: '+symbol);
+}
+const imageStart=symbolTable.get('_image_start');
+const imageEnd=symbolTable.get('_image_end');
+const bssStart=symbolTable.get('_bss_start');
+const bssEnd=symbolTable.get('_bss_end');
+const stackBottom=symbolTable.get('arm64_stack_bottom');
+const stackTop=symbolTable.get('arm64_stack_top');
+if((imageStart&4095n)!==0n || (imageEnd&4095n)!==0n || imageEnd<=imageStart)
+ throw new Error('Rentang image ARM64 tidak valid atau tidak sejajar halaman 4 KiB');
+if(bssStart<imageStart || bssEnd<bssStart || bssEnd>imageEnd)
+ throw new Error('Rentang BSS tidak seluruhnya tercakup oleh image');
+if((stackBottom&15n)!==0n || (stackTop&15n)!==0n ||
+   stackBottom<imageStart || stackTop>imageEnd || stackTop-stackBottom!==16384n)
+ throw new Error('Stack aktif ARM64 tidak valid: harus 16 KiB, sejajar 16 byte, dan berada di dalam image');
+console.log('Validasi linker: image, BSS, dan stack aktif 16 KiB berada dalam rentang image yang terukur.');
 console.log('Simbol boot utama, secondary trampoline, bootstrap, PSCI, native desktop session, dan renderer animasi boot tertaut.');
 run('llvm-objcopy',['-O','binary',elf,output]);
 run('llvm-readelf',['-h',elf]);
