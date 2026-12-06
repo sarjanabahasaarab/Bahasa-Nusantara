@@ -52,6 +52,8 @@ dependencies {
     // Ed25519 tersedia konsisten pada minSdk 24 melalui implementasi lightweight BC.
     implementation 'org.bouncycastle:bcprov-jdk18on:1.80'
     testImplementation 'junit:junit:4.13.2'
+    // JVM unit tests need a real org.json implementation; android.jar exposes throwing stubs.
+    testImplementation 'org.json:json:20240303'
 }
 
 /*
