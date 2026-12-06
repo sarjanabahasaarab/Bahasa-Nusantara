@@ -19,6 +19,29 @@ _image_start:
 .global _start
 .type _start, %function
 _start:
+ /* Initialize PL011 before the exception-level transition so a missing
+  * later boot sentinel can be localized to the earliest entry path. */
+ movz x9, #0x0900, lsl #16
+ str wzr, [x9, #0x30]
+ mov w10, #13
+ str w10, [x9, #0x24]
+ mov w10, #1
+ str w10, [x9, #0x28]
+ mov w10, #0x70
+ str w10, [x9, #0x2c]
+ mov w10, #0x101
+ str w10, [x9, #0x30]
+ adrp x10, arm64_entry_message
+ add x10, x10, :lo12:arm64_entry_message
+arm64_entry_message_next:
+ ldrb w11, [x10], #1
+ cbz w11, arm64_entry_message_done
+arm64_entry_wait_tx:
+ ldr w12, [x9, #0x18]
+ tbnz w12, #5, arm64_entry_wait_tx
+ str w11, [x9]
+ b arm64_entry_message_next
+arm64_entry_message_done:
  msr daifset, #0xf
  mrs x20, CurrentEL
  cmp x20, #0x8
@@ -91,6 +114,7 @@ arm64_halt:
 .size _start, . - _start
 .section .rodata, "a"
 .balign 4
+arm64_entry_message: .asciz "NUSANTARA_ARM64_ENTRY_REACHED\\r\\n"
 arm64_boot_ok_message: .asciz "NUSANTARA_ARM64_BOOT_OK\r\n"
 arm64_boot_fail_message: .asciz "NUSANTARA_ARM64_BOOT_FAIL\r\n"
 .section .bss.stack, "aw", %nobits
