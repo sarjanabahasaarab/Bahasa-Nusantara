@@ -44,12 +44,21 @@ nusantara_arm64_boot_identity_sources_build_complete(
  uint64_t page_table_pool_page_count,
  nusantara_arm64_boot_identity_sources_result_t *result);
 /* Builds a source-backed W^X manifest from page-aligned linker sections,
- * then appends the live DTB and UART. Page tables, PMM metadata, and FDT
- * workspace remain explicitly missing until their own ranges are reserved
- * and represented. This routine never writes PTEs or enables the MMU. */
+ * then appends the live DTB and UART. Static PMM/FDT workspaces are covered
+ * by the BSS range; the page-table pool remains missing until reserved.
+ * This routine never writes PTEs or enables the MMU. */
 nusantara_arm64_boot_identity_sources_status_t
 nusantara_arm64_boot_identity_sources_build_linker(
  const nusantara_arm64_boot_identity_sources_t *sources,
  const nusantara_arm64_boot_identity_linker_layout_t *layout,
+ nusantara_arm64_boot_identity_sources_result_t *result);
+/* Adds a caller-supplied, reserved contiguous page-table pool. The caller
+ * must obtain this range from PMM and keep it alive for the root/tables. */
+nusantara_arm64_boot_identity_sources_status_t
+nusantara_arm64_boot_identity_sources_build_linker_complete(
+ const nusantara_arm64_boot_identity_sources_t *sources,
+ const nusantara_arm64_boot_identity_linker_layout_t *layout,
+ uint64_t page_table_pool_physical_base,
+ uint64_t page_table_pool_page_count,
  nusantara_arm64_boot_identity_sources_result_t *result);
 #endif
