@@ -9,6 +9,7 @@
 #include "boot-identity-sources.h"
 #include "boot-identity-linker-layout.h"
 #include "boot-identity-apply.h"
+#include "boot-identity-framebuffer.h"
 #include "mmu-activation-preflight.h"
 #include "page-table-pool-pmm.h"
 #include "boot-transition-handoff.h"
@@ -190,6 +191,22 @@ int nusantara_arm64_boot_main(uint64_t dtb_phys) {
    puts_uart("NUSANTARA_ARM64_COMPLETE_IDENTITY_MANIFEST_FAIL\r\n");return 11;
   }
   puts_uart("NUSANTARA_ARM64_COMPLETE_IDENTITY_MANIFEST_VALID\r\n");
+  {
+   const nusantara_arm64_framebuffer_boot_handoff_t *fb_handoff=
+       nusantara_arm64_framebuffer_handoff_get();
+   if(fb_handoff!=0&&fb_handoff->state==NUSANTARA_ARM64_FRAMEBUFFER_HANDOFF_VALID){
+    if(nusantara_arm64_boot_identity_plan_append_framebuffer(
+        &identity_result.identity_plan,&fb_handoff->framebuffer,
+        fb_handoff->memory_kind)!=NUSANTARA_ARM64_BOOT_IDENTITY_FRAMEBUFFER_OK){
+     puts_uart("NUSANTARA_ARM64_FRAMEBUFFER_IDENTITY_MAP_FAIL\r\n");return 16;
+    }
+    identity_result.covered_roles_mask|=
+      NUSANTARA_ARM64_BOOT_IDENTITY_ROLE_BIT(NUSANTARA_ARM64_BOOT_IDENTITY_FRAMEBUFFER);
+    puts_uart("NUSANTARA_ARM64_FRAMEBUFFER_IDENTITY_MAP_VALID\r\n");
+   } else {
+    puts_uart("NUSANTARA_ARM64_FRAMEBUFFER_IDENTITY_MAP_ABSENT\r\n");
+   }
+  }
   if(nusantara_arm64_boot_identity_plan_apply(&boot_mmu,
       &identity_result.identity_plan)!=NUSANTARA_ARM64_BOOT_IDENTITY_APPLY_OK){
    puts_uart("NUSANTARA_ARM64_IDENTITY_PTE_APPLY_FAIL\r\n");return 12;
@@ -226,9 +243,12 @@ int nusantara_arm64_boot_main(uint64_t dtb_phys) {
    }
    puts_uart("NUSANTARA_ARM64_EXCEPTION_VECTORS_INSTALLED\r\n");
   }
-  /* Framebuffer and all post-enable device accesses still need their own
-   * mapping/lifecycle contract. Keep translation disabled until then. */
-  puts_uart("NUSANTARA_ARM64_MMU_ENABLE_PENDING_FRAMEBUFFER_HANDOFF\r\n");
+  /* All live boot RAM, UART, optional framebuffer, page tables, exception
+   * vectors, and the active stack now have verified identity mappings. */
+  if(!nusantara_arm64_mmu_enable_el1(boot_mmu.root.physical_address)){
+   puts_uart("NUSANTARA_ARM64_MMU_ENABLE_FAIL\r\n");return 17;
+  }
+  puts_uart("NUSANTARA_ARM64_MMU_ENABLED\r\n");
  }
  puts_uart("NUSANTARA_ARM64_PMM_READY\r\n");
  /* Report the validated boot handoff separately from display activation.
