@@ -5,7 +5,8 @@
 import * as fs from 'node:fs';
 import * as os from 'node:os';
 import * as path from 'node:path';
-import { daftarAplikasiNAS } from '../../src/paket/nas-manager';
+import { daftarAplikasiNAS, periksaIntegritasInstalasiNAS } from '../../src/paket/nas-manager';
+import { ArchiveBuilder } from '../../src/build/archive-builder';
 
 let lulus = 0;
 function pastikan(kondisi: unknown, pesan: string): asserts kondisi {
@@ -43,6 +44,27 @@ try {
   pastikan(hasil.aplikasi[0].versi === '1.2.3', 'Versi aplikasi harus dibaca dari manifest.');
   pastikan(hasil.aplikasi[0].abi === 'nusantara-source-v1', 'ABI harus dipertahankan pada metadata.');
   pastikan(hasil.temuan.length === 1, 'Manifest rusak harus dilaporkan tanpa menghentikan pemindaian.');
+
+  // Audit integritas membandingkan ukuran dan SHA-256 semua berkas terhadap manifest.
+  const folderAudit = path.join(sementara, 'audit-valid');
+  fs.mkdirSync(path.join(folderAudit, 'src'), { recursive: true });
+  const isiAudit = 'program Halo\\nmulai\\n tampilkan("Aman")\\nselesai\\n';
+  const manifestAudit = {
+    format: 'NUSANTARA-APP', versiFormat: 1, id: 'id.nusantara.audit',
+    nama: 'Audit NAS', versi: '1.0.0', target: 'sumber-nusantara',
+    titikMasuk: 'src/utama.nusantara', izin: [],
+    berkas: [{ jalur: 'src/utama.nusantara', ukuran: Buffer.byteLength(isiAudit), sha256: ArchiveBuilder.computeSha256(new TextEncoder().encode(isiAudit)) }],
+  };
+  fs.writeFileSync(path.join(folderAudit, 'src', 'utama.nusantara'), isiAudit);
+  fs.writeFileSync(path.join(folderAudit, 'manifest.nas.json'), JSON.stringify(manifestAudit));
+  const auditValid = periksaIntegritasInstalasiNAS(folderAudit);
+  pastikan(auditValid.sukses && auditValid.valid && auditValid.jumlahBerkasDiperiksa === 1,
+    'Instalasi utuh harus lolos audit SHA-256.');
+
+  fs.writeFileSync(path.join(folderAudit, 'src', 'utama.nusantara'), 'konten telah diubah');
+  const auditRusak = periksaIntegritasInstalasiNAS(folderAudit);
+  pastikan(auditRusak.sukses && !auditRusak.valid && auditRusak.temuan.some(x => x.includes('Ukuran') || x.includes('Hash')),
+    'Perubahan isi aplikasi harus terdeteksi oleh audit integritas.');
 
   const kosong = daftarAplikasiNAS(path.join(sementara, 'kosong'));
   pastikan(!kosong.sukses, 'Direktori yang tidak ada harus menghasilkan status gagal yang jelas.');
