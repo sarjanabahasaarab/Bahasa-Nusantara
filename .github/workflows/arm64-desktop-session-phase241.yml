@@ -1,0 +1,44 @@
+name: ARM64 native desktop session — Phase 241
+on:
+  pull_request:
+    paths:
+      - 'src/runtime/os/arch/arm64/desktop-session-v1.*'
+      - 'src/runtime/os/arch/arm64/desktop-compositor-native-bridge.*'
+      - 'src/runtime/os/arch/arm64/desktop-compositor-wire-abi-v1.*'
+      - 'src/runtime/os/arch/arm64/framebuffer-native-surface.*'
+      - 'src/runtime/os/arch/arm64/fdt-framebuffer.*'
+      - 'src/runtime/os/arch/arm64/framebuffer-reservation.*'
+      - 'pengujian/os/uji_arm64_desktop_session_fase241.c'
+      - '.github/workflows/arm64-desktop-session-phase241.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'src/runtime/os/arch/arm64/desktop-session-v1.*'
+      - 'src/runtime/os/arch/arm64/desktop-compositor-native-bridge.*'
+      - 'src/runtime/os/arch/arm64/desktop-compositor-wire-abi-v1.*'
+      - 'src/runtime/os/arch/arm64/framebuffer-native-surface.*'
+      - 'src/runtime/os/arch/arm64/fdt-framebuffer.*'
+      - 'src/runtime/os/arch/arm64/framebuffer-reservation.*'
+      - 'pengujian/os/uji_arm64_desktop_session_fase241.c'
+      - '.github/workflows/arm64-desktop-session-phase241.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  native-desktop-session:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compile strict C11 native desktop session
+        run: |
+          cc -std=c11 -O2 -Wall -Wextra -Werror -pedantic \
+            -Isrc/runtime/os/arch/arm64 \
+            src/runtime/os/arch/arm64/framebuffer-reservation.c \
+            src/runtime/os/arch/arm64/fdt-framebuffer.c \
+            src/runtime/os/arch/arm64/framebuffer-native-surface.c \
+            src/runtime/os/arch/arm64/desktop-compositor-native-bridge.c \
+            src/runtime/os/arch/arm64/desktop-compositor-wire-abi-v1.c \
+            src/runtime/os/arch/arm64/desktop-session-v1.c \
+            pengujian/os/uji_arm64_desktop_session_fase241.c \
+            -o /tmp/nusantara-arm64-desktop-session-phase241
+          /tmp/nusantara-arm64-desktop-session-phase241
