@@ -49,6 +49,8 @@ try {
   const tolakVersi = simpanRiwayatVersiNAS(root);
   pastikan(!tolakVersi.sukses, 'Versi dengan angka mayor berawalan nol harus ditolak.');
 
+  fs.writeFileSync(path.join(root, 'manifest.nas.json'), JSON.stringify(manifest, null, 2));
+
   // Snapshot korup tidak boleh ditimpa atau dipakai untuk memulihkan aplikasi.
   const arsipRiwayat = path.join(path.dirname(root), '.nusantara-nas-history', 'id.nusantara.halo', '1.0.0.nas');
   const arsipAsli = fs.readFileSync(arsipRiwayat);
