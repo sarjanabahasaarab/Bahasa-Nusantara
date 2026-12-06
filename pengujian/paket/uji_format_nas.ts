@@ -137,6 +137,30 @@ try {
   pastikan(!korup.sukses, 'Pembaruan harus menolak arsip paket yang korup.');
   pastikan(JSON.parse(fs.readFileSync(path.join(tujuan, 'manifest.nas.json'), 'utf8')).versi === '1.2.4', 'Paket korup tidak boleh mengubah instalasi lama.');
 
+  // Kegagalan membuat snapshot karena direktori riwayat tidak aman harus membatalkan update.
+  const tujuanRiwayatTidakAman = path.join(sementara, 'uji-riwayat-tidak-aman', 'halo');
+  const dipasangUjiRiwayat = pasangPaketNAS(paket, tujuanRiwayatTidakAman);
+  pastikan(dipasangUjiRiwayat.sukses, 'Instalasi uji untuk kegagalan snapshot harus berhasil.');
+  const proyekVersi125 = path.join(sementara, 'proyek-versi-125');
+  fs.mkdirSync(path.join(proyekVersi125, 'src'), { recursive: true });
+  fs.writeFileSync(path.join(proyekVersi125, 'src', 'utama.nusantara'), 'program Halo\nmulai\n tampilkan("Versi 1.2.5")\nselesai\n');
+  const paketVersi125 = path.join(sementara, 'Halo-1.2.5.nas');
+  const dibuat125 = buatPaketNAS({
+    direktoriSumber: proyekVersi125, berkasKeluaran: paketVersi125, nama: 'Halo Nusantara',
+    id: 'id.nusantara.halo', versi: '1.2.5', target: 'sumber-nusantara',
+    titikMasuk: 'src/utama.nusantara',
+  });
+  pastikan(dibuat125.sukses, 'Paket versi 1.2.5 untuk uji kegagalan snapshot harus berhasil dibuat.');
+  const luarRiwayatUpdate = path.join(sementara, 'luar-riwayat-update');
+  fs.mkdirSync(luarRiwayatUpdate, { recursive: true });
+  const dasarRiwayatUpdate = path.join(path.dirname(tujuanRiwayatTidakAman), '.nusantara-nas-history');
+  fs.symlinkSync(luarRiwayatUpdate, dasarRiwayatUpdate, process.platform === 'win32' ? 'junction' : 'dir');
+  const updateRiwayatTidakAman = perbaruiPaketNAS(paketVersi125, tujuanRiwayatTidakAman);
+  pastikan(!updateRiwayatTidakAman.sukses, 'Update harus dibatalkan jika direktori riwayat berupa symlink.');
+  pastikan(JSON.parse(fs.readFileSync(path.join(tujuanRiwayatTidakAman, 'manifest.nas.json'), 'utf8')).versi === '1.2.3',
+    'Kegagalan snapshot harus mempertahankan instalasi versi lama tanpa perubahan.');
+  pastikan(fs.readdirSync(luarRiwayatUpdate).length === 0, 'Update yang dibatalkan tidak boleh menulis snapshot ke lokasi symlink di luar.');
+
   // Simulasikan proses mati setelah instalasi lama dipindah ke direktori cadangan.
   const direktoriPulih = path.join(sementara, 'uji-pemulihan', 'aplikasi');
   const indukPulih = path.dirname(direktoriPulih);
