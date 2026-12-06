@@ -74,6 +74,7 @@ final class NativeNASPublisherSignature {
         if (!actualOldFingerprint.equalsIgnoreCase(oldFingerprint)) {
             throw new IllegalArgumentException("Sidik jari kunci lama tidak cocok dengan trust store.");
         }
+        decodePublicKey(newPem);
         if (!fingerprint(newPem).equalsIgnoreCase(newFingerprint)) {
             throw new IllegalArgumentException("Sidik jari kunci baru tidak cocok.");
         }
