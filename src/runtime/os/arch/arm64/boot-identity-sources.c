@@ -3,9 +3,20 @@
 #include "boot-page-table-identity.h"
 static void identity_uart_puts(const char *s)
 {
+#if defined(__aarch64__)
  volatile uint32_t *flags=(volatile uint32_t *)(uintptr_t)UINT64_C(0x09000018);
  volatile uint32_t *data=(volatile uint32_t *)(uintptr_t)UINT64_C(0x09000000);
- while(*s){while((*flags&(1u<<5))!=0u){} *data=(uint32_t)(uint8_t)*s++;}
+ while(*s){
+  uint32_t spin;
+  for(spin=0u;spin<100000u;++spin){
+   if((*flags&(1u<<5))==0u)break;
+  }
+  if(spin<100000u)*data=(uint32_t)(uint8_t)*s;
+  ++s;
+ }
+#else
+ (void)s;
+#endif
 }
 static void zero_bytes(void *ptr, size_t size)
 {
