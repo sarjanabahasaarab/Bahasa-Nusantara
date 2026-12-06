@@ -6,6 +6,7 @@
 #include "fdt-simple-framebuffer.h"
 #include "framebuffer-pmm.h"
 #include "framebuffer-boot-handoff.h"
+#include "boot-identity-sources.h"
 #define FDT_MAX_BYTES (2u * 1024u * 1024u)
 #define MAX_RAM 32u
 #define MAX_RESERVED 128u
@@ -13,6 +14,7 @@
 #define UART0 UINT64_C(0x09000000)
 #define PAGE_SIZE UINT64_C(4096)
 extern uint8_t _image_start[], _image_end[];
+extern uint8_t arm64_stack_bottom[], arm64_stack_top[];
 static nusantara_os_physical_frame_allocator_t allocator;
 static uint8_t state_map[BITMAP_BYTES];
 static nusantara_os_memory_extent_t ram_in[MAX_RAM], reserved_in[MAX_RESERVED];
@@ -44,10 +46,24 @@ int nusantara_arm64_boot_main(uint64_t dtb_phys) {
  nusantara_os_memory_extent_t framebuffer_reservation;
  nusantara_arm64_framebuffer_memory_kind_t framebuffer_kind;
  nusantara_arm64_fdt_fb_result_t framebuffer_result;
+ nusantara_arm64_boot_identity_sources_t identity_sources;
+ nusantara_arm64_boot_identity_sources_result_t identity_result;
  uint64_t probe;
  if(!dtb_phys||(dtb_phys&7u)){puts_uart("NUSANTARA_ARM64_PMM_FAIL: DTB address\r\n");return 1;}
  dtb_size=be32(dtb+4u);
  if(dtb_size<40u||dtb_size>FDT_MAX_BYTES){puts_uart("NUSANTARA_ARM64_PMM_FAIL: DTB size\r\n");return 2;}
+ identity_sources.image_base=(uint64_t)(uintptr_t)_image_start;
+ identity_sources.image_length=(uint64_t)(uintptr_t)_image_end-identity_sources.image_base;
+ identity_sources.stack_base=(uint64_t)(uintptr_t)arm64_stack_bottom;
+ identity_sources.stack_length=(uint64_t)(uintptr_t)arm64_stack_top-identity_sources.stack_base;
+ identity_sources.dtb_base=dtb_phys;
+ identity_sources.dtb_length=(uint64_t)dtb_size;
+ if(nusantara_arm64_boot_identity_sources_build(&identity_sources,&identity_result)!=
+    NUSANTARA_ARM64_BOOT_IDENTITY_SOURCES_OK){
+  puts_uart("NUSANTARA_ARM64_IDENTITY_MANIFEST_FAIL\\r\\n");return 9;
+ }
+ puts_uart("NUSANTARA_ARM64_IDENTITY_MANIFEST_READY\\r\\n");
+ puts_uart("NUSANTARA_ARM64_PAGE_TABLE_POOL_PENDING\\r\\n");
  if(dtb_phys>UINT64_MAX-(uint64_t)dtb_size||
     !make_extent((uint64_t)(uintptr_t)_image_start,(uint64_t)(uintptr_t)_image_end,&extra[0])||
     !make_extent(dtb_phys,dtb_phys+(uint64_t)dtb_size,&extra[1])){
