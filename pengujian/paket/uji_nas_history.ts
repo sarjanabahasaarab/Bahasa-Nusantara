@@ -42,6 +42,31 @@ try {
   pastikan(pulih.sukses, 'Snapshot harus dapat dipulihkan: ' + pulih.pesan);
   pastikan(fs.readFileSync(path.join(root, 'src/utama.nusantara'), 'utf8') === sumberLama, 'Konten lama harus kembali utuh.');
 
+
+  // Pemulihan tetap harus menolak staging yang berubah setelah arsip lolos validasi.
+  const extractAsli = ArchiveBuilder.extractZip;
+  (ArchiveBuilder as any).extractZip = (...args: any[]) => {
+    const hasil = (extractAsli as any)(...args);
+    const tujuanEkstraksi = args[1] as string;
+    if (tujuanEkstraksi.endsWith(path.join('.nusantara-nas-restore-', 'aplikasi'))) {
+      fs.writeFileSync(path.join(tujuanEkstraksi, 'berkas-asing.txt'), 'tidak terdaftar');
+    }
+    return hasil;
+  };
+  const rootUjiStaging = path.join(sementara, 'aplikasi', 'uji-staging');
+  fs.mkdirSync(path.join(rootUjiStaging, 'src'), { recursive: true });
+  fs.writeFileSync(path.join(rootUjiStaging, 'manifest.nas.json'), JSON.stringify(manifest, null, 2));
+  fs.writeFileSync(path.join(rootUjiStaging, 'src/utama.nusantara'), sumberLama);
+  const arsipUjiStaging = path.join(sementara, 'uji-staging.nas');
+  fs.writeFileSync(arsipUjiStaging, ArchiveBuilder.createZip([
+    { name: 'manifest.nas.json', content: JSON.stringify(manifest, null, 2) },
+    { name: 'src/utama.nusantara', content: sumberLama },
+  ]));
+  const pulihStagingAsing = pulihkanVersiRiwayatNAS(rootUjiStaging, '1.0.0');
+  (ArchiveBuilder as any).extractZip = extractAsli;
+  pastikan(!pulihStagingAsing.sukses, 'Pemulihan harus menolak staging dengan berkas asing setelah ekstraksi.');
+  pastikan(!fs.existsSync(path.join(rootUjiStaging, 'berkas-asing.txt')), 'Staging yang gagal diverifikasi tidak boleh menggantikan instalasi aktif.');
+
   // Versi tidak valid harus ditolak sebelum membentuk jalur arsip.
   const traversal = pulihkanVersiRiwayatNAS(root, '../../arsip-luar');
   pastikan(!traversal.sukses, 'Versi dengan komponen jalur harus ditolak sebelum akses arsip.');
