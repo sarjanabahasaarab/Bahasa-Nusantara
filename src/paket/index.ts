@@ -20,3 +20,5 @@ export * from './cli';
 export * from './nas';
 
 export * from './nas-signature';
+
+export * from './nas-runtime';
