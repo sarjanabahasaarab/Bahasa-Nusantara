@@ -51,10 +51,6 @@ function bacaManifest(direktori: string): ManifestNAS {
   return manifest;
 }
 
-function direktoriRiwayat(root: string, id: string): string {
-  return safePath.join(safePath.dirname(root), '.nusantara-nas-history', id);
-}
-
 /** Menolak direktori riwayat yang diarahkan melalui tautan simbolik. */
 function lstatOpsionalRiwayat(jalur: string): ReturnType<typeof safeFS.lstatSync> | undefined {
   try {
