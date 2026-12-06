@@ -481,6 +481,8 @@ public final class MainActivity extends Activity {
         section("Pusat Aplikasi NAS", "Katalog paket .NAS dan inventaris aplikasi pada penyimpanan privat Android.");
         content.addView(action("Impor paket .NAS", this::pilihPaketNAS), lp(-1, -2));
         content.addView(action("Segarkan katalog", () -> showShell("Aplikasi")), lp(-1, -2));
+        content.addView(action("Tambahkan penerbit tepercaya", this::dialogTambahPenerbitTepercaya), lp(-1, -2));
+        content.addView(action("Lihat penerbit tepercaya", this::lihatPenerbitTepercaya), lp(-1, -2));
         content.addView(action("Pulihkan transaksi NAS tertunda", () -> {
             new Thread(() -> {
                 String raw = nativeNASBridge.pulihkanTransaksi();
@@ -546,9 +548,61 @@ public final class MainActivity extends Activity {
                     Toast.makeText(this, "Audit gagal: " + error.getMessage(), Toast.LENGTH_LONG).show();
                 }
             }), lp(-1, -2));
-            card(text("Keamanan: pemasangan memerlukan konfirmasi. Paket tanpa tanda tangan dapat dipasang setelah persetujuan, tetapi tidak dijalankan. Paket bertanda tangan ditolak sampai verifikasi Ed25519 dan trust store native tersedia.", 12, MUTED, false));
+            card(text("Keamanan: paket bertanda tangan hanya dapat dipasang jika Ed25519 valid dan kuncinya sudah dipercaya secara eksplisit pada perangkat ini. Paket tanpa tanda tangan tetap memerlukan konfirmasi risiko. Pemasangan belum menjalankan aplikasi NAS.", 12, MUTED, false));
         } catch (Exception error) {
             card(text("Layanan NAS Android belum dapat dibaca: " + error.getMessage(), 13, Color.rgb(245, 150, 150), false));
+        }
+    }
+
+
+    private void dialogTambahPenerbitTepercaya() {
+        EditText input = new EditText(this);
+        input.setMinLines(5);
+        input.setGravity(android.view.Gravity.TOP | android.view.Gravity.START);
+        input.setHint("ID penerbit, lalu baris baru, lalu kunci publik PEM dari kanal resmi");
+        new AlertDialog.Builder(this)
+            .setTitle("Tambahkan kunci penerbit tepercaya")
+            .setMessage("Masukkan ID penerbit dan kunci publik Ed25519 yang diperoleh melalui kanal terpisah dan tepercaya. Jangan mempercayai kunci hanya karena disertakan di dalam paket NAS.")
+            .setView(input)
+            .setNegativeButton("Batal", null)
+            .setPositiveButton("Percayai kunci ini", (dialog, which) -> {
+                String value = input.getText().toString().trim();
+                int newline = value.indexOf('\\n');
+                if (newline <= 0) {
+                    Toast.makeText(this, "Format harus berisi ID penerbit pada baris pertama dan PEM setelahnya.", Toast.LENGTH_LONG).show();
+                    return;
+                }
+                String publisher = value.substring(0, newline).trim();
+                String pem = value.substring(newline + 1).trim() + "\\n";
+                String raw = nativeNASBridge.trustPublisher(publisher, pem);
+                try {
+                    JSONObject result = new JSONObject(raw);
+                    new AlertDialog.Builder(this)
+                        .setTitle(result.optBoolean("sukses") ? "Penerbit tepercaya ditambahkan" : "Kunci ditolak")
+                        .setMessage(result.optString("pesan") + (result.has("sidikJariKunci") ? "\\nSidik jari SHA-256: " + result.optString("sidikJariKunci") : ""))
+                        .setPositiveButton("Tutup", (d, w) -> showShell("Aplikasi"))
+                        .show();
+                } catch (Exception error) {
+                    Toast.makeText(this, "Respons trust store tidak valid: " + error.getMessage(), Toast.LENGTH_LONG).show();
+                }
+            }).show();
+    }
+
+    private void lihatPenerbitTepercaya() {
+        try {
+            JSONObject result = new JSONObject(nativeNASBridge.daftarPenerbitTepercaya());
+            JSONArray publishers = result.optJSONArray("penerbit");
+            StringBuilder text = new StringBuilder("Daftar penerbit yang dipercaya pada perangkat ini:");
+            if (publishers != null) for (int i = 0; i < publishers.length(); i++) {
+                JSONObject item = publishers.getJSONObject(i);
+                text.append("\\n\\n").append(item.optString("idPenerbit"))
+                    .append("\\nSHA-256: ").append(item.optString("sidikJariKunci"));
+            }
+            if (publishers == null || publishers.length() == 0) text.append("\\n\\nBelum ada penerbit tepercaya.");
+            new AlertDialog.Builder(this).setTitle("Penerbit tepercaya")
+                .setMessage(text.toString()).setPositiveButton("Tutup", null).show();
+        } catch (Exception error) {
+            Toast.makeText(this, "Trust store gagal dibaca: " + error.getMessage(), Toast.LENGTH_LONG).show();
         }
     }
 
