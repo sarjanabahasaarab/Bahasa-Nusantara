@@ -47,3 +47,17 @@ Titik masuk default adalah `src/utama.nusantara`. Gunakan `--titik-masuk` bila s
 2. Tanda tangan digital penerbit, kebijakan izin, dan pembaruan atomik.
 3. Integrasi hasil kompilasi native PC dan target Android ARM64.
 4. Integrasi App Store NUSANTARA, pembaruan, rollback, dan sandbox runtime.
+
+
+## ABI dan kontrak runtime
+
+Manifest membawa identitas ABI agar paket tidak dijalankan oleh runtime yang tidak cocok. Nilai bawaan saat pengemasan:
+
+- \`pc-x86_64\`: \`nusantara-elf64-v1\`
+- \`pc-arm64\`: \`nusantara-aarch64-v1\`
+- \`mobile-arm64\`: \`android-arm64-v1\`
+- \`sumber-nusantara\` dan \`lintas-platform\`: \`nusantara-source-v1\`
+
+Host mendaftarkan \`RuntimeHostNAS\` dengan target dan ABI yang tepat. Fungsi \`jalankanPaketNAS\` memverifikasi tanda tangan terhadap kunci publik tepercaya, ABI, hash setiap berkas, titik masuk, dan persetujuan izin sebelum memanggil adaptor runtime. Fungsi ini tidak mengeksekusi shell atau menjalankan biner secara langsung.
+
+Ini adalah kontrak integrasi runtime, bukan klaim bahwa semua adaptor native PC/Android telah tersedia. Adaptor konkret harus mengisolasi proses dan menerapkan izin pada lapisan OS; sampai adaptor dan sandbox tersebut tersedia, paket tidak boleh dianggap aman untuk dijalankan.
