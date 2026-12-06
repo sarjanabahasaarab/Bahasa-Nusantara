@@ -2,6 +2,11 @@
 
 ## Delivered
 - Adds a freestanding C renderer for the NUSANTARA identity.
+- Adds `nusantara_arm64_framebuffer_boot_splash_draw_frame()` for deterministic
+  loading frames: the red and white indicator dashes move in opposite
+  directions beneath the emblem, with a repeatable wraparound period.
+- The renderer does not own a timer; the boot coordinator must supply a frame
+  counter at its chosen cadence.
 - Requires a live framebuffer-window mapping, a nonzero mapped page count,
   a matching physical descriptor, and a complete pixel span before writing.
 - Refuses to draw while the mapping is inactive or marked for page-table recovery.
