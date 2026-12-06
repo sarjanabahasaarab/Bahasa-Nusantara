@@ -17,9 +17,12 @@ Menyambungkan descriptor `simple-framebuffer` yang ditemukan dari DTB dengan kla
 - `NUSANTARA_ARM64_FRAMEBUFFER_DEVICE_MEMORY`
 - `NUSANTARA_ARM64_FRAMEBUFFER_NOT_PRESENT`
 - `NUSANTARA_ARM64_PMM_READY`
+- `NUSANTARA_ARM64_FRAMEBUFFER_HANDOFF_READY` jika descriptor framebuffer tervalidasi dan berhasil dipublikasikan.
+- `NUSANTARA_ARM64_DISPLAY_ACTIVATION_PENDING` menegaskan bahwa descriptor sudah tersedia, tetapi pemetaan virtual dan aktivasi layar belum dilakukan.
+- `NUSANTARA_ARM64_FRAMEBUFFER_HANDOFF_ABSENT` jika tidak ada descriptor framebuffer yang dipublikasikan.
 
 ## Batasan yang masih ada
 - Parser mengembalikan false untuk kondisi node tidak ditemukan maupun descriptor tidak valid; jalur boot memperlakukan keduanya sebagai framebuffer opsional yang tidak tersedia. Tahap berikutnya perlu status parser tri-state agar kerusakan descriptor dapat dibedakan dari ketiadaan node.
-- Fase ini hanya mengamankan kepemilikan memori. Belum membuat pemetaan virtual framebuffer, belum mengatur atribut MMU untuk MMIO, dan belum menulis piksel atau mengaktifkan tampilan.
+- Fase ini hanya mengamankan kepemilikan memori dan menerbitkan status handoff yang tervalidasi. Belum membuat pemetaan virtual framebuffer, belum mengatur atribut MMU untuk MMIO, dan belum menulis piksel atau mengaktifkan tampilan. Sentinel `DISPLAY_ACTIVATION_PENDING` bukan bukti tampilan aktif.
 - QEMU virt headless umumnya tidak menyediakan node simple-framebuffer; karena itu sentinel NOT_PRESENT adalah hasil yang sah untuk pengujian boot headless.
 - Pengujian QEMU tidak menggantikan pengujian perangkat ARM64 fisik.
