@@ -44,7 +44,7 @@ try {
 
 
   // Pemulihan tetap harus menolak staging yang berubah setelah arsip lolos validasi.
-  const rootUjiStaging = path.join(sementara, 'aplikasi', 'uji-staging');
+  const rootUjiStaging = path.join(sementara, 'uji-staging', 'halo');
   fs.mkdirSync(path.join(rootUjiStaging, 'src'), { recursive: true });
   fs.writeFileSync(path.join(rootUjiStaging, 'manifest.nas.json'), JSON.stringify(manifest, null, 2));
   fs.writeFileSync(path.join(rootUjiStaging, 'src/utama.nusantara'), sumberLama);
