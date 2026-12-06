@@ -73,12 +73,15 @@ int nusantara_arm64_boot_main(uint64_t dtb_phys) {
  }
  /* Decode RAM separately so framebuffer memory is classified before PMM
   * bootstrap. The PMM bootstrap performs its own authoritative extraction. */
+ puts_uart("NUSANTARA_ARM64_FDT_MEMORY_DECODE_BEGIN\r\n");
  if(!nusantara_arm64_fdt_extract_memory(dtb,dtb_size,framebuffer_ram,MAX_RAM,
       framebuffer_reserved,MAX_RESERVED,&decoded)){
   puts_uart("NUSANTARA_ARM64_PMM_FAIL: FDT memory decode\r\n");return 4;
  }
+ puts_uart("NUSANTARA_ARM64_FDT_MEMORY_DECODE_OK\r\n");
  framebuffer_result=nusantara_arm64_fdt_probe_simple_framebuffer(dtb,dtb_size,PAGE_SIZE,
       &framebuffer,&framebuffer_reservation);
+ puts_uart("NUSANTARA_ARM64_FRAMEBUFFER_PROBE_DONE\r\n");
  if(framebuffer_result==NUSANTARA_ARM64_FDT_FB_INVALID){
   puts_uart("NUSANTARA_ARM64_FRAMEBUFFER_FAIL: invalid FDT descriptor\r\n");return 5;
  }
@@ -102,15 +105,18 @@ int nusantara_arm64_boot_main(uint64_t dtb_phys) {
   nusantara_arm64_framebuffer_handoff_clear();
   puts_uart("NUSANTARA_ARM64_FRAMEBUFFER_NOT_PRESENT\r\n");
  }
+ puts_uart("NUSANTARA_ARM64_PMM_BOOTSTRAP_BEGIN\r\n");
  if(nusantara_arm64_fdt_pmm_bootstrap(dtb,dtb_size,&allocator,
    state_map,sizeof(state_map),ram_in,MAX_RAM,reserved_in,MAX_RESERVED,
    ram_out,MAX_RAM,&ram_count,reserved_out,MAX_RESERVED,&reserved_count,
    extra,extra_count)!=NUSANTARA_ARM64_FDT_PMM_OK){
   puts_uart("NUSANTARA_ARM64_PMM_FAIL: FDT/PMM bootstrap\r\n");return 6;
  }
+ puts_uart("NUSANTARA_ARM64_PMM_BOOTSTRAP_OK\r\n");
  if(ram_count==0u||reserved_count<2u||nusantara_os_pmm_total_frames(&allocator)==0u||nusantara_os_pmm_free_frames(&allocator)==0u){
   puts_uart("NUSANTARA_ARM64_PMM_FAIL: empty PMM map\r\n");return 7;
  }
+ puts_uart("NUSANTARA_ARM64_PMM_COUNTS_VALID\r\n");
  if(nusantara_os_pmm_allocate(&allocator,&probe)!=NUSANTARA_OS_PMM_OK||
     nusantara_os_pmm_free(&allocator,probe)!=NUSANTARA_OS_PMM_OK){
   puts_uart("NUSANTARA_ARM64_PMM_FAIL: allocator smoke test\r\n");return 8;
