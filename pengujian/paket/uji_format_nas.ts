@@ -5,7 +5,8 @@
 import * as fs from 'node:fs';
 import * as os from 'node:os';
 import * as path from 'node:path';
-import { buatPaketNAS, periksaPaketNAS, pasangPaketNAS, perbaruiPaketNAS, hapusPaketNAS } from '../../src/paket/nas';
+import { buatPaketNAS, periksaPaketNAS, pasangPaketNAS, perbaruiPaketNAS, pulihkanPembaruanNAS, hapusPaketNAS } from '../../src/paket/nas';
+import { ArchiveBuilder } from '../../src/build/archive-builder';
 import { buatKunciPenerbitNAS, tandatanganiPaketNAS } from '../../src/paket/nas-signature';
 
 let lulus = 0;
@@ -126,6 +127,45 @@ try {
   const korup = perbaruiPaketNAS(paketKorup, tujuan);
   pastikan(!korup.sukses, 'Pembaruan harus menolak arsip paket yang korup.');
   pastikan(JSON.parse(fs.readFileSync(path.join(tujuan, 'manifest.nas.json'), 'utf8')).versi === '1.2.4', 'Paket korup tidak boleh mengubah instalasi lama.');
+
+  // Simulasikan proses mati setelah instalasi lama dipindah ke direktori cadangan.
+  const direktoriPulih = path.join(sementara, 'uji-pemulihan', 'aplikasi');
+  const indukPulih = path.dirname(direktoriPulih);
+  fs.mkdirSync(direktoriPulih, { recursive: true });
+  fs.writeFileSync(path.join(direktoriPulih, 'versi.txt'), 'versi-lama');
+  const namaTransaksi = '.nusantara-nas-upgrade-simulasi';
+  const transaksi = path.join(indukPulih, namaTransaksi);
+  fs.mkdirSync(transaksi, { recursive: true });
+  fs.renameSync(direktoriPulih, path.join(transaksi, 'versi-sebelumnya'));
+  const sidikJalur = ArchiveBuilder.computeSha256(new TextEncoder().encode(path.resolve(direktoriPulih))).slice(0, 24);
+  const jurnal = path.join(indukPulih, `.nusantara-nas-update-${sidikJalur}.json`);
+  fs.writeFileSync(jurnal, JSON.stringify({
+    format: 'NUSANTARA-NAS-UPDATE', versi: 1, tujuan: path.basename(direktoriPulih),
+    direktoriSementara: namaTransaksi, status: 'versi-lama-dipindah',
+  }));
+  const dipulihkan = pulihkanPembaruanNAS(direktoriPulih);
+  pastikan(dipulihkan.sukses, 'Jurnal harus memulihkan versi lama setelah simulasi proses terhenti: ' + dipulihkan.pesan);
+  pastikan(fs.readFileSync(path.join(direktoriPulih, 'versi.txt'), 'utf8') === 'versi-lama', 'Pemulihan jurnal harus mengembalikan payload versi lama.');
+  pastikan(!fs.existsSync(jurnal) && !fs.existsSync(transaksi), 'Jurnal dan direktori transaksi harus dibersihkan setelah pemulihan.');
+
+  // Jika status commit sudah tercatat, versi baru dipertahankan dan cadangan dibersihkan.
+  const direktoriCommit = path.join(sementara, 'uji-commit', 'aplikasi');
+  const indukCommit = path.dirname(direktoriCommit);
+  const transaksiCommit = path.join(indukCommit, '.nusantara-nas-upgrade-commit');
+  fs.mkdirSync(direktoriCommit, { recursive: true });
+  fs.writeFileSync(path.join(direktoriCommit, 'versi.txt'), 'versi-baru');
+  fs.mkdirSync(path.join(transaksiCommit, 'versi-sebelumnya'), { recursive: true });
+  fs.writeFileSync(path.join(transaksiCommit, 'versi-sebelumnya', 'versi.txt'), 'versi-lama');
+  const sidikCommit = ArchiveBuilder.computeSha256(new TextEncoder().encode(path.resolve(direktoriCommit))).slice(0, 24);
+  const jurnalCommit = path.join(indukCommit, `.nusantara-nas-update-${sidikCommit}.json`);
+  fs.writeFileSync(jurnalCommit, JSON.stringify({
+    format: 'NUSANTARA-NAS-UPDATE', versi: 1, tujuan: path.basename(direktoriCommit),
+    direktoriSementara: path.basename(transaksiCommit), status: 'versi-baru-terpasang',
+  }));
+  const commitDipulihkan = pulihkanPembaruanNAS(direktoriCommit);
+  pastikan(commitDipulihkan.sukses, 'Jurnal berstatus terpasang harus dapat menyelesaikan pembersihan: ' + commitDipulihkan.pesan);
+  pastikan(fs.readFileSync(path.join(direktoriCommit, 'versi.txt'), 'utf8') === 'versi-baru', 'Pemulihan tidak boleh mengganti versi baru yang sudah tercatat selesai.');
+  pastikan(!fs.existsSync(jurnalCommit) && !fs.existsSync(transaksiCommit), 'Cadangan transaksi selesai harus dibersihkan.');
 
   const idSalah = hapusPaketNAS(tujuan, 'id.nusantara.salah');
   pastikan(!idSalah.sukses, 'Penghapusan harus menolak ID aplikasi yang tidak cocok.');
