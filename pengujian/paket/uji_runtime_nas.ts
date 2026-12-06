@@ -25,6 +25,8 @@ try {
   const sumber = path.join(sementara, 'sumber');
   fs.mkdirSync(sumber, { recursive: true });
   fs.writeFileSync(path.join(sumber, 'utama.nusantara'), 'program Halo\nmulai\n tampilkan("Halo runtime")\nselesai\n');
+  // Paket sumber boleh membawa aset biner; runtime teks tidak boleh gagal saat snapshot.
+  fs.writeFileSync(path.join(sumber, 'ikon.bin'), Buffer.from([0, 255, 10, 128]));
   const paket = path.join(sementara, 'halo.nas');
   const buat = buatPaketNAS({
     direktoriSumber: sumber, berkasKeluaran: paket, nama: 'Halo Runtime',
