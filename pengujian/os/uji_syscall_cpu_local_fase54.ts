@@ -29,6 +29,16 @@ function countBytes(needle: readonly number[]): number {
   return count;
 }
 
+function findBytes(needle: readonly number[]): number {
+  outer: for (let i = 0; i <= code.length - needle.length; i++) {
+    for (let j = 0; j < needle.length; j++) {
+      if (code[i + j] !== needle[j]) continue outer;
+    }
+    return i;
+  }
+  return -1;
+}
+
 let passed = 0;
 function test(name: string, run: () => void): void {
   run();
@@ -63,4 +73,23 @@ test('54.5 both Ring 3 entries and user-origin page fault switch GS correctly', 
   assert.ok(countBytes([0x0f, 0x01, 0xf8]) >= 5);
 });
 
-console.log(`HASIL PHASE 54.1–54.5: ${passed} LULUS, 0 GAGAL`);
+test('54.6 common SYSRETQ path validates saved user RIP and RSP before returning', () => {
+  const ripGuard = findBytes([0x48, 0x8b, 0x5c, 0x24, 0x10, 0x48, 0xba, 0x00, 0x00, 0x00, 0x00, 0x00, 0x80, 0x00, 0x00, 0x48, 0x39, 0xd3]);
+  const rspGuard = findBytes([0x65, 0x48, 0x8b, 0x1c, 0x25, 0x08, 0x00, 0x00, 0x00, 0x48, 0xba, 0x00, 0x00, 0x00, 0x00, 0x00, 0x80, 0x00, 0x00, 0x48, 0x39, 0xd3]);
+  const flagsMask = findBytes([0x48, 0x81, 0x64, 0x24, 0x08, 0xff, 0x8f, 0xfc, 0xff]);
+  const sysret = findBytes([0x48, 0x0f, 0x07]);
+  assert.ok(ripGuard >= 0, 'saved user RIP must be checked against the lower canonical boundary');
+  assert.ok(rspGuard >= 0, 'saved user RSP must be checked against the lower canonical boundary');
+  assert.ok(flagsMask >= 0, 'IOPL, NT, and VM must be cleared from restored user RFLAGS');
+  assert.ok(ripGuard < rspGuard && rspGuard < flagsMask && flagsMask < sysret,
+    'RIP/RSP validation and RFLAGS sanitization must occur before SYSRETQ');
+});
+
+test('54.7 common SYSRETQ path rejects user RIP/RSP below the unmapped null guard page', () => {
+  assert.ok(findBytes([0x48, 0xba, 0x00, 0x10, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x48, 0x39, 0xd3]) >= 0,
+    'lower bound 0x1000 must be compared against saved user context');
+  assert.ok(countBytes([0x48, 0x39, 0xd3]) >= 4,
+    'both upper and lower canonical bounds must be checked for RIP and RSP');
+});
+
+console.log(`HASIL PHASE 54.1–54.7: ${passed} LULUS, 0 GAGAL`);
