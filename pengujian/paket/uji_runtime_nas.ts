@@ -39,11 +39,13 @@ try {
   pastikan(pasang.sukses, 'Paket bertanda tangan harus dipasang: ' + pasang.pesan);
 
   let panggilan = 0;
+  let izinDiteruskan: readonly string[] = [];
   const runtime = {
     target: 'sumber-nusantara' as const,
     abi: 'nusantara-source-v1',
-    jalankan: (konteks: { titikMasuk: string }) => {
+    jalankan: (konteks: { titikMasuk: string; izinDisetujui: readonly string[] }) => {
       panggilan++;
+      izinDiteruskan = konteks.izinDisetujui;
       pastikan(fs.existsSync(konteks.titikMasuk), 'Runtime menerima titik masuk yang benar-benar ada.');
       return 'HASIL-UJI';
     },
