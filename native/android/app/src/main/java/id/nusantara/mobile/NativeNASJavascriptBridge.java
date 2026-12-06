@@ -69,6 +69,10 @@ public final class NativeNASJavascriptBridge {
         return true;
     }
 
+    static boolean isValidVersion(String version) {
+        return version != null && version.matches("(0|[1-9]\\d*)\\.(0|[1-9]\\d*)\\.(0|[1-9]\\d*)(?:-[0-9A-Za-z.-]+)?(?:\\+[0-9A-Za-z.-]+)?");
+    }
+
     private static String sha256(byte[] bytes) throws Exception {
         byte[] digest = MessageDigest.getInstance("SHA-256").digest(bytes);
         StringBuilder value = new StringBuilder(64);
@@ -188,6 +192,7 @@ public final class NativeNASJavascriptBridge {
                 Set<String> identities = new HashSet<>();
                 for (File file : sorted) {
                     if (!file.getName().toLowerCase(Locale.ROOT).endsWith(".nas")) continue;
+                    if (isSymbolicLink(file)) { findings.put(file.getName() + ": tautan simbolik tidak diizinkan."); continue; }
                     try {
                         JSONObject manifest = validatePackage(file);
                         String id = manifest.getString("id");
@@ -238,7 +243,7 @@ public final class NativeNASJavascriptBridge {
         Collections.sort(sorted, (a, b) -> a.getName().compareTo(b.getName()));
         for (File dir : sorted) {
             File manifestFile = new File(dir, "manifest.nas.json");
-            if (!manifestFile.isFile() || manifestFile.length() > 1024 * 1024) continue;
+            if (!manifestFile.isFile() || isSymbolicLink(manifestFile) || manifestFile.length() > 1024 * 1024) continue;
             byte[] bytes;
             try (InputStream in = new FileInputStream(manifestFile)) { bytes = readBounded(in, 1024 * 1024); }
             JSONObject manifest = new JSONObject(new String(bytes, java.nio.charset.StandardCharsets.UTF_8));
