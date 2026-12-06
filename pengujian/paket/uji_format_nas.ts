@@ -107,6 +107,18 @@ try {
   pastikan(dibuatIdLain.sukses, 'Paket dengan ID berbeda harus dapat dibuat untuk uji penolakan.');
   const idTidakCocok = perbaruiPaketNAS(paketIdLain, tujuan);
   pastikan(!idTidakCocok.sukses, 'Pembaruan harus menolak ID aplikasi yang berbeda.');
+  const proyekTargetLain = path.join(sementara, 'proyek-target-lain');
+  fs.mkdirSync(proyekTargetLain, { recursive: true });
+  fs.writeFileSync(path.join(proyekTargetLain, 'utama.nusantara'), 'program TargetLain\nmulai\nselesai\n');
+  const paketTargetLain = path.join(sementara, 'target-lain.nas');
+  const dibuatTargetLain = buatPaketNAS({
+    direktoriSumber: proyekTargetLain, berkasKeluaran: paketTargetLain,
+    nama: 'Halo Nusantara', id: 'id.nusantara.halo', versi: '2.0.0',
+    target: 'pc-x86_64', abi: 'nusantara-elf64-v1', titikMasuk: 'utama.nusantara',
+  });
+  pastikan(dibuatTargetLain.sukses, 'Paket target berbeda harus dapat dibuat untuk uji penolakan.');
+  const targetTidakCocok = perbaruiPaketNAS(paketTargetLain, tujuan);
+  pastikan(!targetTidakCocok.sukses, 'Pembaruan harus menolak target/ABI yang berbeda dari instalasi lama.');
   pastikan(JSON.parse(fs.readFileSync(path.join(tujuan, 'manifest.nas.json'), 'utf8')).versi === '1.2.4', 'Penolakan ID berbeda harus mempertahankan instalasi saat ini.');
 
   const paketKorup = path.join(sementara, 'paket-korup.nas');
