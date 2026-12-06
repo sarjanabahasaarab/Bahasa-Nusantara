@@ -1,0 +1,20 @@
+{
+  "id": "/",
+  "name": "NUSANTARA OS",
+  "short_name": "NUSANTARA",
+  "description": "Sistem operasi mandiri Indonesia dan ekosistem aplikasi NUSANTARA.",
+  "lang": "id-ID",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#10182D",
+  "theme_color": "#10182D",
+  "icons": [
+    {
+      "src": "/nusantara-os-mark.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
