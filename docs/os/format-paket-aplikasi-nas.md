@@ -26,6 +26,7 @@ nusantara aplikasi periksa-paket ./rilis/halo.nas --wajib-tanda-tangan --kunci-p
 nusantara aplikasi pasang ./rilis/halo.nas --ke ./aplikasi/halo --wajib-tanda-tangan --kunci-publik-tepercaya ./kunci-penerbit/nas-penerbit-publik.pem
 nusantara aplikasi perbarui ./rilis/halo-1.1.0.nas --ke ./aplikasi/halo --wajib-tanda-tangan --kunci-publik-tepercaya ./kunci-penerbit/nas-penerbit-publik.pem
 nusantara aplikasi hapus ./aplikasi/halo --id id.halo-indonesia
+nusantara aplikasi terpasang ./aplikasi
 ```
 
 Titik masuk default adalah `src/utama.nusantara`. Gunakan `--titik-masuk` bila struktur proyek berbeda. Perintah pemasangan meminta direktori tujuan secara eksplisit dan menolak menimpa direktori yang sudah ada.
@@ -79,3 +80,8 @@ Manifest membawa identitas ABI agar paket tidak dijalankan oleh runtime yang tid
 Host mendaftarkan \`RuntimeHostNAS\` dengan target dan ABI yang tepat. Fungsi \`jalankanPaketNAS\` memverifikasi tanda tangan terhadap kunci publik tepercaya, ABI, hash setiap berkas, titik masuk, dan persetujuan izin sebelum memanggil adaptor runtime. Fungsi ini tidak mengeksekusi shell atau menjalankan biner secara langsung.
 
 Ini adalah kontrak integrasi runtime, bukan klaim bahwa semua adaptor native PC/Android telah tersedia. Adaptor konkret harus mengisolasi proses dan menerapkan izin pada lapisan OS; sampai adaptor dan sandbox tersebut tersedia, paket tidak boleh dianggap aman untuk dijalankan.
+
+
+### Inventaris aplikasi terpasang
+
+Perintah `nusantara aplikasi terpasang <direktori-aplikasi>` menampilkan nama, ID, versi, target, ABI, izin, dan lokasi setiap instalasi NAS yang memiliki `manifest.nas.json` valid pada direktori anak langsung. Pemindaian tidak mengeksekusi aplikasi dan tidak menganggap deklarasi target/ABI sebagai bukti bahwa runtime target tersedia. Folder biasa diabaikan; manifest rusak atau tidak aman dilaporkan sebagai temuan tanpa menghentikan pemindaian aplikasi lain.

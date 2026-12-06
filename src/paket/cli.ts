@@ -6,6 +6,7 @@
 import { PengelolaPaket, OpsiPengelolaPaket } from './pengelolaPaket';
 import { buatPaketNAS, periksaPaketNAS, pasangPaketNAS, perbaruiPaketNAS, pulihkanPembaruanNAS, hapusPaketNAS, TargetNAS } from './nas';
 import { buatKunciPenerbitNAS, tandatanganiPaketNAS } from './nas-signature';
+import { daftarAplikasiNAS } from './nas-manager';
 import { Parser } from '../parser/parser';
 import { PemeriksaTipe } from '../tipe/pemeriksaTipe';
 import { Interpreter } from '../interpreter/interpreter';
@@ -798,6 +799,28 @@ Contoh:
             }
             const hasil = pulihkanPembaruanNAS(direktori);
             this.log(opsiJSON ? JSON.stringify(hasil, null, 2) : hasil.pesan);
+            return hasil.sukses ? 0 : 1;
+          }
+
+          if (sub === 'terpasang' || sub === 'daftar-terpasang' || sub === 'installed') {
+            const direktori = argumenTambahan[1];
+            if (!direktori) {
+              this.error('Gunakan: nusantara aplikasi terpasang <direktori-aplikasi>');
+              return 2;
+            }
+            const hasil = daftarAplikasiNAS(direktori);
+            if (opsiJSON) {
+              this.log(JSON.stringify(hasil, null, 2));
+            } else {
+              this.log(hasil.pesan);
+              for (const aplikasi of hasil.aplikasi) {
+                this.log(`  ${aplikasi.nama} (${aplikasi.id}) v${aplikasi.versi} — ${aplikasi.target}`);
+                this.log(`    Direktori: ${aplikasi.direktori}`);
+                if (aplikasi.abi) this.log(`    ABI: ${aplikasi.abi}`);
+                this.log(`    Izin: ${aplikasi.izin.length ? aplikasi.izin.join(', ') : 'tidak ada'}`);
+              }
+              for (const temuan of hasil.temuan) this.error(`[NAS] ${temuan}`);
+            }
             return hasil.sukses ? 0 : 1;
           }
 
