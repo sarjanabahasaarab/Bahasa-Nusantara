@@ -33,7 +33,7 @@ final class NativeNASPublisherSignature {
         }
         String base64 = pem.replace("-----BEGIN PUBLIC KEY-----", "")
             .replace("-----END PUBLIC KEY-----", "").replaceAll("\\s", "");
-        byte[] der = Base64.decode(base64, Base64.DEFAULT);
+        byte[] der = Base64.decode(base64);
         SubjectPublicKeyInfo info = SubjectPublicKeyInfo.getInstance(ASN1Primitive.fromByteArray(der));
         if (!"1.3.101.112".equals(info.getAlgorithm().getAlgorithm().getId())) {
             throw new IllegalArgumentException("Algoritma kunci publik bukan Ed25519.");
@@ -66,7 +66,7 @@ final class NativeNASPublisherSignature {
         if (!fingerprint.equals(fingerprint(pem))) {
             throw new IllegalArgumentException("Sidik jari kunci penerbit tidak cocok.");
         }
-        byte[] signature = Base64.decode(signatureText, Base64.DEFAULT);
+        byte[] signature = Base64.decode(signatureText);
         if (signature.length != 64) throw new IllegalArgumentException("Panjang tanda tangan Ed25519 tidak valid.");
         Ed25519Signer verifier = new Ed25519Signer();
         verifier.init(false, new Ed25519PublicKeyParameters(decodePublicKey(pem), 0));
