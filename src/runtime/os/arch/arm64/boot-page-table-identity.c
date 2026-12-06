@@ -19,7 +19,7 @@ nusantara_arm64_boot_page_table_identity_plan_build(
         NUSANTARA_ARM64_BOOT_IDENTITY_MAX_RANGES];
     uint64_t length;
     size_t i;
-    if (plan != 0) zero_bytes(plan, 0, sizeof(*plan));
+    if (plan != 0) zero_bytes(plan, sizeof(*plan));
     if (plan == 0 || base_ranges == 0 || base_count == 0u ||
         base_count >= NUSANTARA_ARM64_BOOT_IDENTITY_MAX_RANGES ||
         pool_page_count == 0u ||
@@ -47,7 +47,7 @@ nusantara_arm64_boot_page_table_identity_plan_build(
     if (nusantara_arm64_boot_identity_plan_build(
             ranges, base_count + 1u, required_mask, plan) !=
         NUSANTARA_ARM64_BOOT_IDENTITY_OK) {
-        zero_bytes(plan, 0, sizeof(*plan));
+        zero_bytes(plan, sizeof(*plan));
         return NUSANTARA_ARM64_BOOT_PAGE_TABLE_IDENTITY_MANIFEST_ERROR;
     }
     return NUSANTARA_ARM64_BOOT_PAGE_TABLE_IDENTITY_OK;
