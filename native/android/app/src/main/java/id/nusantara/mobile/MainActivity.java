@@ -509,9 +509,13 @@ public final class MainActivity extends Activity {
             if (packages != null) {
                 for (int i = 0; i < packages.length(); i++) {
                     JSONObject item = packages.getJSONObject(i);
+                    boolean signed = item.optBoolean("ditandatangani");
+                    boolean trusted = item.optBoolean("tepercaya");
+                    String signatureStatus = signed ? (trusted ? "Ed25519 valid • penerbit tepercaya: " + item.optString("penerbit") : "Ed25519 valid • penerbit belum dipercaya") : "Belum ditandatangani";
                     String detail = item.optString("id") + "  •  versi " + item.optString("versi")
                         + "\nTarget: " + item.optString("target") + "  •  " + item.optLong("ukuranByte") + " byte"
-                        + "\nTanda tangan penerbit: belum diverifikasi oleh trust store Android";
+                        + "\nTanda tangan: " + signatureStatus
+                        + (item.has("sidikJariKunci") && !item.isNull("sidikJariKunci") ? "\nSidik jari: " + item.optString("sidikJariKunci") : "");
                     card(text(item.optString("nama") + "\n" + detail, 13, TEXT, false));
                     final String packageId = item.optString("id");
                     final String packageVersion = item.optString("versi");
@@ -607,14 +611,27 @@ public final class MainActivity extends Activity {
     }
 
     private void konfirmasiPasangNAS(String appId, String version) {
+        JSONObject selected = null;
+        try {
+            JSONArray packages = new JSONObject(nativeNASBridge.bacaKatalog()).optJSONArray("paket");
+            if (packages != null) for (int i = 0; i < packages.length(); i++) {
+                JSONObject candidate = packages.getJSONObject(i);
+                if (appId.equals(candidate.optString("id")) && version.equals(candidate.optString("versi"))) selected = candidate;
+            }
+        } catch (Exception ignored) { }
+        final boolean trustedSigned = selected != null && selected.optBoolean("ditandatangani") && selected.optBoolean("tepercaya");
+        final boolean unsigned = selected == null || !selected.optBoolean("ditandatangani");
+        String warning = trustedSigned
+            ? "Tanda tangan Ed25519 valid dan penerbit dipercaya pada perangkat ini."
+            : "Paket ini tidak memiliki tanda tangan penerbit yang dipercaya. Instalasi akan ditolak jika tanda tangan ada tetapi tidak valid atau belum dipercaya.";
         new AlertDialog.Builder(this)
             .setTitle("Konfirmasi pemasangan NAS")
-            .setMessage("Paket " + appId + " versi " + version + " belum memiliki tanda tangan penerbit yang diverifikasi.\n\nPemasangan hanya menyalin dan memvalidasi berkas ke penyimpanan privat. Aplikasi TIDAK akan dijalankan. Lanjutkan dengan risiko paket tidak tepercaya?")
+            .setMessage("Paket " + appId + " versi " + version + "\n\n" + warning + "\n\nPemasangan hanya menyalin dan memvalidasi berkas ke penyimpanan privat. Aplikasi TIDAK akan dijalankan. Lanjutkan?")
             .setNegativeButton("Batal", null)
-            .setPositiveButton("Pasang tanpa verifikasi penerbit", (dialog, which) -> {
+            .setPositiveButton("Pasang", (dialog, which) -> {
                 Toast.makeText(this, "Memasang paket NAS…", Toast.LENGTH_SHORT).show();
                 new Thread(() -> {
-                    String raw = nativeNASBridge.pasangPaket(appId, version, true);
+                    String raw = nativeNASBridge.pasangPaket(appId, version, unsigned);
                     runOnUiThread(() -> {
                         try {
                             JSONObject result = new JSONObject(raw);
