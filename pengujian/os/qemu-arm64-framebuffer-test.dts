@@ -1,0 +1,32 @@
+/dts-v1/;
+
+/ {
+    #address-cells = <2>;
+    #size-cells = <2>;
+    compatible = "nusantara,qemu-virt-framebuffer-test";
+
+    memory@40000000 {
+        device_type = "memory";
+        reg = <0x0 0x40000000 0x0 0x10000000>;
+    };
+
+    chosen {
+        stdout-path = "/pl011@9000000";
+    };
+
+    pl011@9000000 {
+        compatible = "arm,pl011", "arm,primecell";
+        reg = <0x0 0x09000000 0x0 0x1000>;
+        status = "okay";
+    };
+
+    framebuffer {
+        compatible = "simple-framebuffer";
+        reg = <0x0 0x48000000 0x0 0x00800000>;
+        width = <1024>;
+        height = <2048>;
+        stride = <4096>;
+        format = "x8r8g8b8";
+        status = "okay";
+    };
+};
