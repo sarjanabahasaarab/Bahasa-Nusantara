@@ -75,6 +75,8 @@ try {
     titikMasuk: 'src/utama.nusantara', izin: ['berkas-baca'],
   });
   pastikan(dibuatBaru.sukses, 'Paket versi baru harus berhasil dibuat.');
+  const tandaTanganBaru = tandatanganiPaketNAS(paketBaru, kunci, 'NUSANTARA Publisher Test');
+  pastikan(tandaTanganBaru.sukses, 'Paket versi baru harus ditandatangani sebelum pembaruan tepercaya.');
   const diperbarui = perbaruiPaketNAS(paketBaru, tujuan, {
     wajibDitandatangani: true, kunciPublikTepercayaPEM: kunci.kunciPublikPEM,
   });
