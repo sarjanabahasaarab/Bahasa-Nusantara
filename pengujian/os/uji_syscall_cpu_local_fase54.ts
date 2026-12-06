@@ -152,4 +152,18 @@ test('54.17 rentang eksplisit tidak dapat mengambil rentang yang sudah dialokasi
   assert.throws(() => new Thread(93008, 930, 0n, allocatedBase, 16384), RangeError);
 });
 
-console.log(`HASIL PHASE 54.1–54.17: ${passed} LULUS, 0 GAGAL`);
+test('54.18 konstruktor menolak stack baru yang masuk ke guard gap stack sebelumnya', () => {
+  const base = 0xffff_8000_4000_0000n;
+  new Thread(94001, 940, 0n, base, 16384);
+  assert.throws(() => new Thread(94002, 940, 0n, base + 16384n, 4096), RangeError);
+});
+
+test('54.19 konstruktor menerima stack setelah guard gap penuh terlewati', () => {
+  const base = 0xffff_8000_5000_0000n;
+  const first = new Thread(95001, 950, 0n, base, 16384);
+  const second = new Thread(95002, 950, 0n, base + 20480n, 4096);
+  assert.equal(second.stackBase - (first.stackBase + BigInt(first.stackSize)),
+    BigInt(Thread.KERNEL_STACK_GUARD_BYTES));
+});
+
+console.log(`HASIL PHASE 54.1–54.19: ${passed} LULUS, 0 GAGAL`);
