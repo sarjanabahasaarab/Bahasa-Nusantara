@@ -1,0 +1,64 @@
+/**
+ * @license
+ * SPDX-License-Identifier: Apache-2.0
+ */
+import * as fs from 'node:fs';
+import * as os from 'node:os';
+import * as path from 'node:path';
+import { buatPaketNAS, pasangPaketNAS } from '../../src/paket/nas';
+import { buatKunciPenerbitNAS, tandatanganiPaketNAS } from '../../src/paket/nas-signature';
+import { jalankanPaketNAS } from '../../src/paket/nas-runtime';
+
+let lulus = 0;
+function pastikan(kondisi: unknown, pesan: string): asserts kondisi {
+  if (!kondisi) throw new Error(pesan);
+  lulus++;
+}
+const sementara = fs.mkdtempSync(path.join(os.tmpdir(), 'uji-runtime-nas-'));
+try {
+  const sumber = path.join(sementara, 'sumber');
+  fs.mkdirSync(sumber, { recursive: true });
+  fs.writeFileSync(path.join(sumber, 'utama.nusantara'), 'program Halo\nmulai\n tampilkan("Halo runtime")\nselesai\n');
+  const paket = path.join(sementara, 'halo.nas');
+  const buat = buatPaketNAS({
+    direktoriSumber: sumber, berkasKeluaran: paket, nama: 'Halo Runtime',
+    id: 'id.nusantara.halo-runtime', target: 'sumber-nusantara',
+    titikMasuk: 'utama.nusantara', izin: ['berkas-baca'],
+  });
+  pastikan(buat.sukses, 'Paket sumber harus dibuat: ' + buat.pesan);
+  const kunci = buatKunciPenerbitNAS();
+  const tanda = tandatanganiPaketNAS(paket, kunci, 'Penerbit Uji Runtime');
+  pastikan(tanda.sukses, 'Paket harus ditandatangani: ' + tanda.pesan);
+  const terpasang = path.join(sementara, 'aplikasi', 'halo');
+  const pasang = pasangPaketNAS(paket, terpasang, { wajibDitandatangani: true, kunciPublikTepercayaPEM: kunci.kunciPublikPEM });
+  pastikan(pasang.sukses, 'Paket bertanda tangan harus dipasang: ' + pasang.pesan);
+
+  let panggilan = 0;
+  const runtime = {
+    target: 'sumber-nusantara' as const,
+    abi: 'nusantara-source-v1',
+    jalankan: (konteks: { titikMasuk: string }) => {
+      panggilan++;
+      pastikan(fs.existsSync(konteks.titikMasuk), 'Runtime menerima titik masuk yang benar-benar ada.');
+      return 'HASIL-UJI';
+    },
+  };
+  const tanpaIzin = await jalankanPaketNAS(terpasang, runtime, { kunciPublikTepercayaPEM: kunci.kunciPublikPEM });
+  pastikan(!tanpaIzin.sukses && panggilan === 0, 'Runtime tidak boleh dipanggil sebelum izin disetujui.');
+  const abiSalah = await jalankanPaketNAS(terpasang, { ...runtime, abi: 'abi-tidak-cocok' }, {
+    kunciPublikTepercayaPEM: kunci.kunciPublikPEM, izinDisetujui: ['berkas-baca'],
+  });
+  pastikan(!abiSalah.sukses && panggilan === 0, 'Runtime harus menolak ABI yang tidak cocok.');
+  const berhasil = await jalankanPaketNAS(terpasang, runtime, {
+    kunciPublikTepercayaPEM: kunci.kunciPublikPEM, izinDisetujui: ['berkas-baca'],
+  });
+  pastikan(berhasil.sukses && berhasil.hasil === 'HASIL-UJI' && panggilan === 1, 'Adaptor runtime hanya dipanggil setelah semua pemeriksaan lulus.');
+  fs.writeFileSync(path.join(terpasang, 'utama.nusantara'), 'berkas telah diubah');
+  const rusak = await jalankanPaketNAS(terpasang, runtime, {
+    kunciPublikTepercayaPEM: kunci.kunciPublikPEM, izinDisetujui: ['berkas-baca'],
+  });
+  pastikan(!rusak.sukses && panggilan === 1, 'Runtime harus menolak payload yang berubah setelah pemasangan.');
+  console.log('[NAS Runtime] ' + lulus + '/8 pemeriksaan lulus.');
+} finally {
+  fs.rmSync(sementara, { recursive: true, force: true });
+}
