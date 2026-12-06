@@ -119,6 +119,7 @@ export function jalankanKodeAndroid(sumber: string): HasilRuntimeAndroid {
 declare global {
   interface Window {
     NusantaraNASBridge?: {
+      platform(): string;
       bacaKatalog(): string;
       bacaAplikasiTerpasang(): string;
       periksaKesehatan(): string;
@@ -156,7 +157,7 @@ if (typeof window !== "undefined") {
     window.nusantaraOS = {
       nas: {
         versiKontrak: 1 as const,
-        platform: "mobile-arm64" as const,
+        platform: nativeNAS.platform() as "mobile-arm64" | "mobile-x86_64" | "pengembangan",
         bacaKatalog: async () => JSON.parse(nativeNAS.bacaKatalog()),
         bacaAplikasiTerpasang: async () => JSON.parse(nativeNAS.bacaAplikasiTerpasang()),
         periksaKesehatan: async () => JSON.parse(nativeNAS.periksaKesehatan()),
