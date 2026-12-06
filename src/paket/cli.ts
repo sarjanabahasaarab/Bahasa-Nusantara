@@ -4,7 +4,7 @@
  */
 
 import { PengelolaPaket, OpsiPengelolaPaket } from './pengelolaPaket';
-import { buatPaketNAS, periksaPaketNAS, pasangPaketNAS, hapusPaketNAS, TargetNAS } from './nas';
+import { buatPaketNAS, periksaPaketNAS, pasangPaketNAS, perbaruiPaketNAS, hapusPaketNAS, TargetNAS } from './nas';
 import { buatKunciPenerbitNAS, tandatanganiPaketNAS } from './nas-signature';
 import { Parser } from '../parser/parser';
 import { PemeriksaTipe } from '../tipe/pemeriksaTipe';
@@ -667,6 +667,8 @@ export class NusantaraCLI {
       Memeriksa struktur dan integritas SHA-256 paket .NAS.
   nusantara aplikasi pasang <berkas.nas> --ke <direktori> [--wajib-tanda-tangan]
       Memasang paket .NAS; dapat mewajibkan tanda tangan dan kunci penerbit tepercaya.
+  nusantara aplikasi perbarui <berkas.nas> --ke <direktori> [--wajib-tanda-tangan]
+      Memperbarui aplikasi .NAS dengan penggantian atomik dan pemulihan versi lama bila gagal.
   nusantara aplikasi hapus <direktori> [--id <id>]
       Menghapus aplikasi NAS yang telah dipasang.
   nusantara aplikasi buat-kunci-penerbit --ke <direktori>
@@ -766,6 +768,22 @@ Contoh:
             const kunciPublikTepercayaPEM = kunciIdx >= 0 && argumenTambahan[kunciIdx + 1]
               ? safeFS.readFileSync(argumenTambahan[kunciIdx + 1]) : undefined;
             const hasil = pasangPaketNAS(berkas, argumenTambahan[idx + 1], { wajibDitandatangani, kunciPublikTepercayaPEM });
+            this.log(opsiJSON ? JSON.stringify(hasil, null, 2) : hasil.pesan);
+            return hasil.sukses ? 0 : 1;
+          }
+
+          if (sub === 'perbarui' || sub === 'update') {
+            const berkas = argumenTambahan[1];
+            const idx = argumenTambahan.indexOf('--ke');
+            if (!berkas || idx < 0 || !argumenTambahan[idx + 1]) {
+              this.error("Gunakan: nusantara aplikasi perbarui <berkas.nas> --ke <direktori>");
+              return 2;
+            }
+            const wajibDitandatangani = argumenTambahan.includes('--wajib-tanda-tangan');
+            const kunciIdx = argumenTambahan.indexOf('--kunci-publik-tepercaya');
+            const kunciPublikTepercayaPEM = kunciIdx >= 0 && argumenTambahan[kunciIdx + 1]
+              ? safeFS.readFileSync(argumenTambahan[kunciIdx + 1]) : undefined;
+            const hasil = perbaruiPaketNAS(berkas, argumenTambahan[idx + 1], { wajibDitandatangani, kunciPublikTepercayaPEM });
             this.log(opsiJSON ? JSON.stringify(hasil, null, 2) : hasil.pesan);
             return hasil.sukses ? 0 : 1;
           }
