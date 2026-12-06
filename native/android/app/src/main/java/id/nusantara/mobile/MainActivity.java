@@ -186,6 +186,7 @@ public final class MainActivity extends Activity {
         addNav(nav, "Berkas", page);
         addNav(nav, "Aplikasi", page);
         addNav(nav, "Keamanan", page);
+        addNav(nav, "Izin", page);
         addNav(nav, "Info", page);
         root.addView(nav, lp(-1, 62));
 
@@ -195,6 +196,7 @@ public final class MainActivity extends Activity {
             case "Berkas": renderFiles(); break;
             case "Aplikasi": renderNASApps(); break;
             case "Keamanan": renderNASSecurityCenter(); break;
+            case "Izin": renderNASPermissionCenter(); break;
             case "Info": renderInfo(); break;
             default: renderHome();
         }
@@ -576,6 +578,63 @@ public final class MainActivity extends Activity {
             content.addView(action("Perbarui pemeriksaan", () -> showShell("Keamanan")), lp(-1, -2));
         } catch (Exception error) {
             card(text("Pusat Keamanan gagal membaca data: " + error.getMessage(), 13, Color.rgb(245, 150, 150), false));
+        }
+    }
+
+    private void renderNASPermissionCenter() {
+        section("Pusat Izin Aplikasi NAS",
+            "Tinjau kemampuan yang diminta setiap paket sebelum penggunaan. Risiko adalah klasifikasi deklarasi manifest, bukan bukti akses aktif.");
+        try {
+            JSONObject catalog = new JSONObject(nativeNASBridge.bacaKatalog());
+            JSONObject installed = new JSONObject(nativeNASBridge.bacaAplikasiTerpasang());
+            if (!catalog.optBoolean("sukses") || !installed.optBoolean("sukses")) {
+                throw new IllegalStateException("Katalog atau inventaris aplikasi tidak dapat dibaca.");
+            }
+            JSONArray packages = catalog.optJSONArray("paket");
+            JSONArray applications = installed.optJSONArray("aplikasi");
+            JSONObject catalogSummary = NativeNASPermissionCenter.summarize(packages);
+            JSONObject installedSummary = NativeNASPermissionCenter.summarize(applications);
+            card(text("Ringkasan deklarasi izin", 16, TEXT, true));
+            card(text("Paket di katalog: " + catalogSummary.optInt("jumlahAplikasi")
+                + "\\nDeklarasi izin katalog: " + catalogSummary.optInt("jumlahIzin")
+                + "\\nIzin berisiko tinggi: " + catalogSummary.optInt("risikoTinggi")
+                + "\\nIzin berisiko sedang: " + catalogSummary.optInt("risikoSedang")
+                + "\\nIzin berisiko rendah: " + catalogSummary.optInt("risikoRendah")
+                + "\\nIzin tidak dikenal: " + catalogSummary.optInt("izinTidakDikenal")
+                + "\\n\\nAplikasi terpasang: " + installedSummary.optInt("jumlahAplikasi")
+                + "\\nDeklarasi izin terpasang: " + installedSummary.optInt("jumlahIzin"), 13, TEXT, false));
+            renderNASPermissionRows("Izin yang diminta paket katalog", catalogSummary.optJSONArray("aplikasi"));
+            renderNASPermissionRows("Izin yang dideklarasikan aplikasi terpasang", installedSummary.optJSONArray("aplikasi"));
+            card(text("Penting: tahap ini hanya membaca manifest dan menampilkan peringatan. Persetujuan yang tampil di sini belum disimpan sebagai keputusan pengguna dan belum memblokir pemanggilan kamera, mikrofon, lokasi, jaringan, atau berkas. NAS Android saat ini belum menjalankan aplikasi NAS dengan capability broker atau sandbox yang menegakkan izin.", 12, Color.rgb(245, 190, 100), false));
+            content.addView(action("Perbarui daftar izin", () -> showShell("Izin")), lp(-1, -2));
+        } catch (Exception error) {
+            card(text("Pusat Izin NAS gagal membaca data: " + error.getMessage(), 13, Color.rgb(245, 150, 150), false));
+        }
+    }
+
+    private void renderNASPermissionRows(String heading, JSONArray applications) throws Exception {
+        card(text(heading, 15, TEXT, true));
+        if (applications == null || applications.length() == 0) {
+            card(text("Tidak ada aplikasi untuk ditampilkan.", 12, MUTED, false));
+            return;
+        }
+        for (int i = 0; i < applications.length(); i++) {
+            JSONObject app = applications.getJSONObject(i);
+            StringBuilder detail = new StringBuilder(app.optString("nama"))
+                .append(" (").append(app.optString("id")).append(")");
+            JSONArray permissions = app.optJSONArray("izin");
+            if (permissions == null || permissions.length() == 0) {
+                detail.append("\\nTidak meminta izin NAS.");
+            } else {
+                for (int j = 0; j < permissions.length(); j++) {
+                    JSONObject permission = permissions.getJSONObject(j);
+                    detail.append("\\n\\n").append(permission.optString("izin"))
+                        .append(" • Risiko ").append(permission.optString("risiko").toUpperCase(java.util.Locale.ROOT))
+                        .append("\\nKelompok: ").append(permission.optString("kelompok"))
+                        .append("\\n").append(permission.optString("keterangan"));
+                }
+            }
+            card(text(detail.toString(), 12, TEXT, false));
         }
     }
 
