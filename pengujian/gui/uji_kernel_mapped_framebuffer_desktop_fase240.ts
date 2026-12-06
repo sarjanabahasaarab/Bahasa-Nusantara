@@ -48,7 +48,7 @@ async function main(): Promise<void> {
     framebufferType: 1, redPosition: 0, redMaskSize: 8,
     greenPosition: 8, greenMaskSize: 8, bluePosition: 16, blueMaskSize: 8,
   });
-  const memory24 = new Uint8Array(80 * 60 * 3);
+  const memory24 = new Uint8Array(16384);
   const mapper24: PhysicalFramebufferMapper = {
     mapPhysicalRange() { return memory24; },
     unmapPhysicalRange() {},
