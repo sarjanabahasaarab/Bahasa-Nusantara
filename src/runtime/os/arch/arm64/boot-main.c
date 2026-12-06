@@ -90,13 +90,13 @@ static int activate_framebuffer_boot_display(void)
  nusantara_arm64_framebuffer_splash_status_t splash_status;
  if (handoff == 0 ||
      handoff->state != NUSANTARA_ARM64_FRAMEBUFFER_HANDOFF_VALID) {
-  puts_uart("NUSANTARA_ARM64_FRAMEBUFFER_HANDOFF_ABSENT\\r\\n");
+  puts_uart("NUSANTARA_ARM64_FRAMEBUFFER_HANDOFF_ABSENT\r\n");
   return 0;
  }
  if ((uint64_t)(uintptr_t)_image_end <= (uint64_t)(uintptr_t)_image_start ||
      handoff->physical_span.length == 0u ||
      (handoff->physical_span.length & (PAGE_SIZE - 1u)) != 0u) {
-  puts_uart("NUSANTARA_ARM64_FRAMEBUFFER_VA_LAYOUT_INVALID\\r\\n");
+  puts_uart("NUSANTARA_ARM64_FRAMEBUFFER_VA_LAYOUT_INVALID\r\n");
   return 1;
  }
  heap_base = high_base + stack_length;
@@ -120,27 +120,27 @@ static int activate_framebuffer_boot_display(void)
  if (nusantara_arm64_kernel_va_layout_init(&boot_kernel_va_layout,
       regions, NUSANTARA_ARM64_KERNEL_VA_REGION_COUNT) !=
       NUSANTARA_ARM64_KERNEL_VA_OK) {
-  puts_uart("NUSANTARA_ARM64_FRAMEBUFFER_VA_LAYOUT_INVALID\\r\\n");
+  puts_uart("NUSANTARA_ARM64_FRAMEBUFFER_VA_LAYOUT_INVALID\r\n");
   return 1;
  }
- puts_uart("NUSANTARA_ARM64_FRAMEBUFFER_VA_LAYOUT_VALID\\r\\n");
+ puts_uart("NUSANTARA_ARM64_FRAMEBUFFER_VA_LAYOUT_VALID\r\n");
  plan_status = nusantara_arm64_framebuffer_boot_plan_prepare(
      handoff, &boot_kernel_va_layout, &boot_framebuffer_window,
      boot_framebuffer_window_entries, 4u, &boot_framebuffer_plan);
  if (plan_status != NUSANTARA_ARM64_FRAMEBUFFER_BOOT_PLAN_READY) {
-  puts_uart("NUSANTARA_ARM64_FRAMEBUFFER_BOOT_PLAN_FAIL\\r\\n");
+  puts_uart("NUSANTARA_ARM64_FRAMEBUFFER_BOOT_PLAN_FAIL\r\n");
   return 1;
  }
- puts_uart("NUSANTARA_ARM64_FRAMEBUFFER_BOOT_PLAN_READY\\r\\n");
+ puts_uart("NUSANTARA_ARM64_FRAMEBUFFER_BOOT_PLAN_READY\r\n");
  activate_status = nusantara_arm64_framebuffer_boot_splash_activate(
      &boot_framebuffer_plan, &boot_framebuffer_window, &boot_mmu,
      &boot_framebuffer_mapping, &splash_status);
  if (activate_status != NUSANTARA_ARM64_FRAMEBUFFER_BOOT_ACTIVATE_OK ||
      splash_status != NUSANTARA_ARM64_FRAMEBUFFER_SPLASH_OK) {
-  puts_uart("NUSANTARA_ARM64_FRAMEBUFFER_BOOT_SPLASH_FAIL\\r\\n");
+  puts_uart("NUSANTARA_ARM64_FRAMEBUFFER_BOOT_SPLASH_FAIL\r\n");
   return 1;
  }
- puts_uart("NUSANTARA_ARM64_FRAMEBUFFER_BOOT_SPLASH_ACTIVE\\r\\n");
+ puts_uart("NUSANTARA_ARM64_FRAMEBUFFER_BOOT_SPLASH_ACTIVE\r\n");
  return 0;
 }
 
@@ -344,13 +344,13 @@ int nusantara_arm64_boot_main(uint64_t dtb_phys) {
       nusantara_arm64_framebuffer_handoff_get();
   if (handoff != 0 &&
       handoff->state == NUSANTARA_ARM64_FRAMEBUFFER_HANDOFF_VALID) {
-   puts_uart("NUSANTARA_ARM64_FRAMEBUFFER_HANDOFF_READY\\r\\n");
+   puts_uart("NUSANTARA_ARM64_FRAMEBUFFER_HANDOFF_READY\r\n");
    if (activate_framebuffer_boot_display() != 0) {
-    puts_uart("NUSANTARA_ARM64_DISPLAY_ACTIVATION_FAILED\\r\\n");
+    puts_uart("NUSANTARA_ARM64_DISPLAY_ACTIVATION_FAILED\r\n");
     return 18;
    }
   } else {
-   puts_uart("NUSANTARA_ARM64_FRAMEBUFFER_HANDOFF_ABSENT\\r\\n");
+   puts_uart("NUSANTARA_ARM64_FRAMEBUFFER_HANDOFF_ABSENT\r\n");
   }
  }
  return 0;
