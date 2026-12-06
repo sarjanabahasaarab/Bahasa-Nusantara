@@ -122,7 +122,8 @@
     "test:visual-builder-preview": "tsx pengujian/visual-builder/uji_plugin_pratinjau_visual.ts",
     "test:nas": "tsx pengujian/paket/uji_format_nas.ts && tsx pengujian/paket/uji_runtime_nas.ts",
     "test:nas-manager": "tsx pengujian/paket/uji_nas_manager.ts",
-    "test:vfs-capabilities": "tsx pengujian/os/uji_vfs_capabilities.ts"
+    "test:vfs-capabilities": "tsx pengujian/os/uji_vfs_capabilities.ts",
+    "test:nas-cli": "tsx pengujian/paket/uji_cli_pulihkan_nas.ts"
   },
   "dependencies": {
     "@google/genai": "^2.4.0",
