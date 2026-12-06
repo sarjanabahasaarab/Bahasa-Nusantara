@@ -1,6 +1,8 @@
 package id.nusantara.mobile;
 
 import android.app.Activity;
+import android.content.Intent;
+import android.net.Uri;
 import android.app.AlertDialog;
 import android.graphics.Color;
 import android.graphics.Bitmap;
@@ -30,6 +32,8 @@ import org.json.JSONObject;
 import java.io.File;
 import java.io.FileInputStream;
 import java.io.FileOutputStream;
+import java.io.InputStream;
+import java.util.UUID;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
@@ -57,6 +61,9 @@ public final class MainActivity extends Activity {
     private ImageView nativeCompositorPreview;
     private Bitmap lastNativeCompositorFrame;
     private boolean runtimeReady;
+    private NativeNASJavascriptBridge nativeNASBridge;
+    private static final int REQUEST_IMPORT_NAS = 701;
+    private static final long MAX_NAS_IMPORT_BYTES = 257L * 1024L * 1024L;
     private String activeFile = "program.nusantara";
     private final List<String> terminalLines = new ArrayList<>();
 
@@ -107,6 +114,8 @@ public final class MainActivity extends Activity {
         });
         runtimeWebView.addJavascriptInterface(
             new NativeCompositorJavascriptBridge(this), "NusantaraNativeCompositor");
+        nativeNASBridge = new NativeNASJavascriptBridge(this);
+        runtimeWebView.addJavascriptInterface(nativeNASBridge, "NusantaraNASBridge");
         runtimeWebView.loadUrl("file:///android_asset/runtime-host.html");
     }
 
@@ -175,6 +184,7 @@ public final class MainActivity extends Activity {
         addNav(nav, "Editor", page);
         addNav(nav, "Terminal", page);
         addNav(nav, "Berkas", page);
+        addNav(nav, "Aplikasi", page);
         addNav(nav, "Info", page);
         root.addView(nav, lp(-1, 62));
 
@@ -182,6 +192,7 @@ public final class MainActivity extends Activity {
             case "Editor": renderEditor(); break;
             case "Terminal": renderTerminal(); break;
             case "Berkas": renderFiles(); break;
+            case "Aplikasi": renderNASApps(); break;
             case "Info": renderInfo(); break;
             default: renderHome();
         }
@@ -464,6 +475,96 @@ public final class MainActivity extends Activity {
             activeFile = "program-" + System.currentTimeMillis() + ".nusantara";
             showShell("Editor");
         }), lp(-1, -2));
+    }
+
+    private void renderNASApps() {
+        section("Pusat Aplikasi NAS", "Katalog paket .NAS dan inventaris aplikasi pada penyimpanan privat Android.");
+        content.addView(action("Impor paket .NAS", this::pilihPaketNAS), lp(-1, -2));
+        content.addView(action("Segarkan katalog", () -> showShell("Aplikasi")), lp(-1, -2));
+        try {
+            JSONObject catalogResult = new JSONObject(nativeNASBridge.bacaKatalog());
+            JSONArray packages = catalogResult.optJSONArray("paket");
+            int packageCount = packages == null ? 0 : packages.length();
+            card(text("Katalog: " + packageCount + " paket lolos validasi", 15, TEXT, true));
+            if (packages != null) {
+                for (int i = 0; i < packages.length(); i++) {
+                    JSONObject item = packages.getJSONObject(i);
+                    String detail = item.optString("id") + "  •  versi " + item.optString("versi")
+                        + "\nTarget: " + item.optString("target") + "  •  " + item.optLong("ukuranByte") + " byte"
+                        + "\nTanda tangan penerbit: belum diverifikasi oleh trust store Android";
+                    card(text(item.optString("nama") + "\n" + detail, 13, TEXT, false));
+                }
+            }
+            JSONArray findings = catalogResult.optJSONArray("temuan");
+            if (findings != null) for (int i = 0; i < findings.length(); i++) {
+                card(text("Temuan: " + findings.optString(i), 12, Color.rgb(245, 190, 100), false));
+            }
+            JSONObject installedResult = new JSONObject(nativeNASBridge.bacaAplikasiTerpasang());
+            JSONArray installed = installedResult.optJSONArray("aplikasi");
+            card(text("Aplikasi terpasang: " + (installed == null ? 0 : installed.length()), 15, TEXT, true));
+            if (installed != null) for (int i = 0; i < installed.length(); i++) {
+                JSONObject item = installed.getJSONObject(i);
+                card(text(item.optString("nama") + "  •  " + item.optString("versi")
+                    + "\n" + item.optString("id") + "  •  " + item.optString("target"), 13, TEXT, false));
+            }
+            content.addView(action("Periksa kesehatan aplikasi", () -> {
+                try {
+                    JSONObject health = new JSONObject(nativeNASBridge.periksaKesehatan());
+                    JSONArray rows = health.optJSONArray("aplikasi");
+                    StringBuilder report = new StringBuilder(health.optString("pesan"));
+                    if (rows != null) for (int i = 0; i < rows.length(); i++) {
+                        JSONObject row = rows.getJSONObject(i);
+                        report.append("\n\n").append(row.optString("nama")).append(": ")
+                            .append(row.optBoolean("sehat") ? "SEHAT" : "PERLU PERHATIAN");
+                        JSONArray issues = row.optJSONArray("temuan");
+                        if (issues != null) for (int j = 0; j < issues.length(); j++) report.append("\n- ").append(issues.optString(j));
+                    }
+                    new AlertDialog.Builder(this).setTitle("Hasil pemeriksaan NAS")
+                        .setMessage(report.toString()).setPositiveButton("Tutup", null).show();
+                } catch (Exception error) {
+                    Toast.makeText(this, "Audit gagal: " + error.getMessage(), Toast.LENGTH_LONG).show();
+                }
+            }), lp(-1, -2));
+            card(text("Keamanan: impor hanya menyalin arsip ke katalog privat. Paket belum dipasang atau dijalankan. Tanda tangan penerbit belum diverifikasi oleh trust store Android.", 12, MUTED, false));
+        } catch (Exception error) {
+            card(text("Layanan NAS Android belum dapat dibaca: " + error.getMessage(), 13, Color.rgb(245, 150, 150), false));
+        }
+    }
+
+    private void pilihPaketNAS() {
+        Intent intent = new Intent(Intent.ACTION_OPEN_DOCUMENT);
+        intent.addCategory(Intent.CATEGORY_OPENABLE);
+        intent.setType("*/*");
+        intent.putExtra(Intent.EXTRA_MIME_TYPES, new String[] {
+            "application/zip", "application/x-zip-compressed", "application/octet-stream"
+        });
+        startActivityForResult(intent, REQUEST_IMPORT_NAS);
+    }
+
+    @Override protected void onActivityResult(int requestCode, int resultCode, Intent data) {
+        super.onActivityResult(requestCode, resultCode, data);
+        if (requestCode != REQUEST_IMPORT_NAS || resultCode != RESULT_OK || data == null) return;
+        Uri uri = data.getData();
+        if (uri == null) return;
+        File destination = new File(nativeNASBridge.getCatalogDirectory(), "impor-" + UUID.randomUUID() + ".nas");
+        try (InputStream input = getContentResolver().openInputStream(uri);
+             FileOutputStream output = new FileOutputStream(destination)) {
+            if (input == null) throw new IllegalStateException("Berkas sumber tidak dapat dibuka.");
+            byte[] buffer = new byte[8192];
+            long total = 0;
+            int count;
+            while ((count = input.read(buffer)) != -1) {
+                total += count;
+                if (total > MAX_NAS_IMPORT_BYTES) throw new IllegalArgumentException("Paket melebihi batas 257 MiB.");
+                output.write(buffer, 0, count);
+            }
+            output.flush();
+            Toast.makeText(this, "Paket disalin ke katalog. Buka kembali halaman untuk memvalidasi.", Toast.LENGTH_LONG).show();
+            showShell("Aplikasi");
+        } catch (Exception error) {
+            destination.delete();
+            Toast.makeText(this, "Impor paket gagal: " + error.getMessage(), Toast.LENGTH_LONG).show();
+        }
     }
 
     private void renderInfo() {
