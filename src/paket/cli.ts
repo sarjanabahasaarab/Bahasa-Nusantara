@@ -6,7 +6,7 @@
 import { PengelolaPaket, OpsiPengelolaPaket } from './pengelolaPaket';
 import { buatPaketNAS, periksaPaketNAS, pasangPaketNAS, perbaruiPaketNAS, pulihkanPembaruanNAS, hapusPaketNAS, TargetNAS } from './nas';
 import { buatKunciPenerbitNAS, tandatanganiPaketNAS } from './nas-signature';
-import { daftarAplikasiNAS } from './nas-manager';
+import { daftarAplikasiNAS, periksaIntegritasInstalasiNAS } from './nas-manager';
 import { simpanRiwayatVersiNAS, daftarRiwayatVersiNAS, pulihkanVersiRiwayatNAS } from './nas-history';
 import { Parser } from '../parser/parser';
 import { PemeriksaTipe } from '../tipe/pemeriksaTipe';
@@ -834,6 +834,21 @@ Contoh:
             const hasil = pulihkanVersiRiwayatNAS(direktori, versi, { wajibDitandatangani, kunciPublikTepercayaPEM });
             this.log(opsiJSON ? JSON.stringify(hasil, null, 2) : hasil.pesan);
             return hasil.sukses ? 0 : 1;
+          }
+
+          if (sub === 'periksa-terpasang' || sub === 'audit-terpasang' || sub === 'verify-installed') {
+            const direktori = argumenTambahan[1];
+            if (!direktori) {
+              this.error('Gunakan: nusantara aplikasi periksa-terpasang <direktori-terpasang>');
+              return 2;
+            }
+            const hasil = periksaIntegritasInstalasiNAS(direktori);
+            if (opsiJSON) this.log(JSON.stringify(hasil, null, 2));
+            else {
+              this.log(hasil.pesan);
+              for (const temuan of hasil.temuan) this.error('[NAS] ' + temuan);
+            }
+            return hasil.sukses && hasil.valid ? 0 : 1;
           }
 
           if (sub === 'terpasang' || sub === 'daftar-terpasang' || sub === 'installed') {
