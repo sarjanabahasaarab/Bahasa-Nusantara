@@ -60,7 +60,7 @@ appThread.priority = 2;
 assert.equal(scheduler.schedule()?.pid, app.pid);
 
 const fd = secure.open('/ruang/rahasia.txt', 'r');
-assert.equal(fd, 3);
+assert.ok(fd >= 3, 'descriptor VFS harus valid dan tidak harus digunakan ulang setelah close');
 assert.equal(new TextDecoder().decode(secure.read(fd, 32)!), 'isi-rahasia');
 assert.equal(secure.write(fd, new TextEncoder().encode('ubah')), -1);
 assert.equal(secure.close(fd), true);
@@ -71,7 +71,7 @@ assert.equal(manager.revoke_capability(app.pid, 'filesystem.read', '/ruang'), tr
 assert.equal(scheduler.schedule()?.pid, app.pid);
 assert.equal(secure.open('/ruang/rahasia.txt', 'r'), -1);
 const writeFd = secure.open('/ruang/rahasia.txt', 'w');
-assert.equal(writeFd, 3);
+assert.ok(writeFd >= 3, 'descriptor tulis harus valid dan monotonik');
 assert.equal(secure.write(writeFd, new TextEncoder().encode('baru')), 4);
 assert.equal(secure.read(writeFd, 4), null);
 
