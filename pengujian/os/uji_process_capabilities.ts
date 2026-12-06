@@ -67,6 +67,8 @@ scheduler.addThread(appThread);
 assert.equal(scheduler.schedule()?.pid, pid);
 
 // Integrasi NAS -> ProcessManager: hanya izin VFS yang sudah memiliki enforcement yang diberikan.
+appThread.state = ThreadState.BLOCKED;
+assert.equal(scheduler.schedule()?.pid, 0, 'grant NAS hanya boleh dilakukan saat konteks kernel aktif');
 const prosesNAS = manager.process_create('nas-halo', 0);
 assert.equal(manager.process_start(prosesNAS.pid), true);
 const izinNASBelumDidukung = berikanKapabilitasProsesNAS(
