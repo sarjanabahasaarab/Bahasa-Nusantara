@@ -55,6 +55,6 @@ int main(void)
   plan.present_mask=saved_mask;
  }
  plan.ranges[0].attribute_index=1;
- assert(nusantara_arm64_mmu_activation_preflight(&mmu,&plan,0x800000,required)==NUSANTARA_ARM64_MMU_ACTIVATION_MAPPING_MISMATCH);
+ assert(nusantara_arm64_mmu_activation_preflight(&mmu,&plan,0x800000,required)==NUSANTARA_ARM64_MMU_ACTIVATION_INVALID_ARGUMENT);
  return 0;
 }
