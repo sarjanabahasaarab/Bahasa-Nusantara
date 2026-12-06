@@ -4,7 +4,7 @@
  */
 
 import { PengelolaPaket, OpsiPengelolaPaket } from './pengelolaPaket';
-import { buatPaketNAS, periksaPaketNAS, pasangPaketNAS, perbaruiPaketNAS, hapusPaketNAS, TargetNAS } from './nas';
+import { buatPaketNAS, periksaPaketNAS, pasangPaketNAS, perbaruiPaketNAS, pulihkanPembaruanNAS, hapusPaketNAS, TargetNAS } from './nas';
 import { buatKunciPenerbitNAS, tandatanganiPaketNAS } from './nas-signature';
 import { Parser } from '../parser/parser';
 import { PemeriksaTipe } from '../tipe/pemeriksaTipe';
@@ -668,7 +668,9 @@ export class NusantaraCLI {
   nusantara aplikasi pasang <berkas.nas> --ke <direktori> [--wajib-tanda-tangan]
       Memasang paket .NAS; dapat mewajibkan tanda tangan dan kunci penerbit tepercaya.
   nusantara aplikasi perbarui <berkas.nas> --ke <direktori> [--wajib-tanda-tangan]
-      Memperbarui aplikasi .NAS dengan penggantian atomik dan pemulihan versi lama bila gagal.
+      Memperbarui aplikasi .NAS dengan penggantian direktori dan jurnal pemulihan.
+  nusantara aplikasi pulihkan <direktori>
+      Memeriksa jurnal transaksi .NAS dan memulihkan atau membersihkan transaksi tertinggal.
   nusantara aplikasi hapus <direktori> [--id <id>]
       Menghapus aplikasi NAS yang telah dipasang.
   nusantara aplikasi buat-kunci-penerbit --ke <direktori>
@@ -784,6 +786,17 @@ Contoh:
             const kunciPublikTepercayaPEM = kunciIdx >= 0 && argumenTambahan[kunciIdx + 1]
               ? safeFS.readFileSync(argumenTambahan[kunciIdx + 1]) : undefined;
             const hasil = perbaruiPaketNAS(berkas, argumenTambahan[idx + 1], { wajibDitandatangani, kunciPublikTepercayaPEM });
+            this.log(opsiJSON ? JSON.stringify(hasil, null, 2) : hasil.pesan);
+            return hasil.sukses ? 0 : 1;
+          }
+
+          if (sub === 'pulihkan' || sub === 'recovery' || sub === 'restore') {
+            const direktori = argumenTambahan[1];
+            if (!direktori) {
+              this.error('Gunakan: nusantara aplikasi pulihkan <direktori>');
+              return 2;
+            }
+            const hasil = pulihkanPembaruanNAS(direktori);
             this.log(opsiJSON ? JSON.stringify(hasil, null, 2) : hasil.pesan);
             return hasil.sukses ? 0 : 1;
           }
