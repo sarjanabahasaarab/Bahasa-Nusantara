@@ -41,7 +41,7 @@ Alur pemasangan:
 5. Untuk pembaruan, audit instalasi aktif dan buat snapshot versi lama yang diuji ulang sebagai arsip NAS.
 6. Pindahkan versi lama ke direktori pemulihan sementara, aktifkan staging dengan rename, lalu bersihkan direktori sementara.
 
-Pemasangan tidak mengeksekusi titik masuk, tidak memberikan izin Android otomatis, dan tidak mengubah APK/Android Package Manager. Snapshot lokal dibuat sebelum pembaruan. Pemulihan otomatis setelah perangkat mati tepat di antara operasi rename belum dijamin; jurnal pemulihan native dan verifikasi tanda tangan tepercaya tetap menjadi pekerjaan berikutnya.
+Pemasangan tidak mengeksekusi titik masuk, tidak memberikan izin Android otomatis, dan tidak mengubah APK/Android Package Manager. Snapshot lokal dibuat sebelum pembaruan. Jurnal transaksi native menangani pemulihan best-effort saat host dibuka kembali, tetapi tidak menjamin durability terhadap semua jenis kehilangan daya atau kerusakan filesystem.
 
 ## Jurnal transaksi dan pemulihan setelah aplikasi berhenti
 
