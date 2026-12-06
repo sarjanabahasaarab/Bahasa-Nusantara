@@ -29,6 +29,24 @@ export interface HasilJalankanNAS<T = unknown> {
   manifest?: ManifestNAS;
   pesan: string;
 }
+const IZIN_NAS_VALID = new Set<IzinNAS>([
+  'berkas-baca', 'berkas-tulis', 'jaringan', 'kamera', 'mikrofon', 'lokasi', 'notifikasi',
+]);
+
+/** Memastikan manifest hanya meminta izin resmi dan tidak menggandakan permintaan. */
+export function validasiDaftarIzinNAS(izin: unknown): string | null {
+  if (!Array.isArray(izin)) return 'Daftar izin NAS harus berupa larik.';
+  const terlihat = new Set<string>();
+  for (const nilai of izin) {
+    if (typeof nilai !== 'string' || !IZIN_NAS_VALID.has(nilai as IzinNAS)) {
+      return 'Manifest NAS memuat izin yang tidak dikenal: ' + String(nilai) + '.';
+    }
+    if (terlihat.has(nilai)) return 'Manifest NAS memuat izin duplikat: ' + nilai + '.';
+    terlihat.add(nilai);
+  }
+  return null;
+}
+
 function jalurAman(jalur: string): boolean {
   return Boolean(jalur) && !jalur.startsWith('/') && !jalur.includes('\\') &&
     !/^[A-Za-z]:/.test(jalur) && jalur.split('/').every(b => b && b !== '.' && b !== '..');
