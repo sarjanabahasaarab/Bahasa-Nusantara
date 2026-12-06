@@ -28,7 +28,9 @@ Operasi tulis untuk instalasi, pemulihan transaksi, dan perubahan trust store di
 - Kunci publik yang disertakan di paket tidak otomatis dipercaya. Pengguna harus memasukkan ID penerbit dan PEM yang diperoleh dari kanal resmi/terpisah melalui menu **Tambahkan penerbit tepercaya**.
 - Trust store privat mencocokkan ID penerbit, sidik jari SHA-256 atas teks PEM, dan isi PEM secara persis.
 - Menu **Lihat penerbit tepercaya** menampilkan ID dan sidik jari. Kunci privat penerbit tidak pernah disimpan pada perangkat penerima.
-- ID penerbit yang sama tidak dapat diam-diam diikat ke kunci berbeda. Rotasi kunci dan pencabutan penerbit belum tersedia.
+- Menu **Cabut kepercayaan penerbit** menerima ID dan sidik jari SHA-256 secara bersamaan; pasangan yang tepat harus cocok agar entri dihapus. Operasi ini hanya mencabut kepercayaan lokal pada perangkat tersebut.
+- Setelah dicabut, paket bertanda tangan dari kunci itu tidak lagi memenuhi syarat pemasangan baru. Aplikasi yang sudah terpasang tidak otomatis dihapus atau dinonaktifkan.
+- ID penerbit yang sama tidak dapat diam-diam diikat ke kunci berbeda. Rotasi masih memerlukan pencabutan kunci lama dan penambahan kunci baru melalui kanal resmi/terpisah; belum ada bukti transisi kunci yang ditandatangani oleh kunci lama.
 
 ## Kebijakan pemasangan
 
@@ -53,7 +55,7 @@ Pemasangan hanya menyalin dan memvalidasi berkas ke penyimpanan privat. Ini belu
 ## Batasan yang masih ada
 
 - Belum ada eksekusi aplikasi NAS atau sandbox runtime penuh.
-- Belum ada rotasi/pencabutan kunci penerbit dari UI.
+- Rotasi kunci belum memiliki protokol transisi bertanda tangan; lakukan pencabutan eksplisit lalu daftarkan kunci baru dari kanal resmi/terpisah.
 - Instalasi aplikasi NAS bukan pemasangan APK Android.
 - Build Android, pengujian JVM/Gradle, APK/AAB, dan uji emulator harus lulus CI sebelum fitur dinyatakan terverifikasi pada perangkat.
 
