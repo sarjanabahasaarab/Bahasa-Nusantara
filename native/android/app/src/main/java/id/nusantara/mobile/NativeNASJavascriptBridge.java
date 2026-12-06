@@ -570,8 +570,12 @@ public final class NativeNASJavascriptBridge {
     }
 
 
+    static boolean isValidTransactionChildName(String name) {
+        return name != null && name.matches("(?:[a-zA-Z0-9][a-zA-Z0-9._-]{0,119}|\\.(?:staging|previous)-[0-9a-fA-F-]{36})");
+    }
+
     private File safeTransactionChild(String name) throws Exception {
-        if (name == null || !name.matches("(?:[a-zA-Z0-9][a-zA-Z0-9._-]{0,119}|\\.(?:staging|previous)-[0-9a-fA-F-]{36})")) {
+        if (!isValidTransactionChildName(name)) {
             throw new IllegalArgumentException("Nama jalur transaksi NAS tidak valid.");
         }
         File child = new File(apps, name);
@@ -590,7 +594,7 @@ public final class NativeNASJavascriptBridge {
             output.write(bytes);
             output.getFD().sync();
         }
-        if (journal.exists() && !journal.delete()) throw new IllegalStateException("Tidak dapat mengganti jurnal transaksi NAS.");
+        if (journal.exists()) throw new IllegalStateException("Jurnal transaksi NAS sudah ada.");
         if (!temporary.renameTo(journal)) throw new IllegalStateException("Tidak dapat menyimpan jurnal transaksi NAS.");
     }
 
@@ -682,8 +686,7 @@ public final class NativeNASJavascriptBridge {
         return recovered;
     }
 
-    @JavascriptInterface
-    public String pulihkanTransaksi() {
+    public synchronized String pulihkanTransaksi() {
         JSONObject result = new JSONObject();
         try {
             int recovered = pulihkanTransaksiTertunda();
