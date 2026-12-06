@@ -240,7 +240,7 @@ public final class NativeNASJavascriptBridge {
             if (publisher == null || publisher.trim().isEmpty() || publisher.length() > 160) {
                 throw new IllegalArgumentException("ID penerbit harus berisi 1–160 karakter.");
             }
-            byte[] rawKey = NativeNASPublisherSignature.decodePublicKey(pem);
+            NativeNASPublisherSignature.decodePublicKey(pem);
             String fingerprint = NativeNASPublisherSignature.fingerprint(pem);
             JSONArray current = readTrustedPublishers();
             for (int i = 0; i < current.length(); i++) {
