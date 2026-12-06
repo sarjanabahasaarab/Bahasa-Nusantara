@@ -19,6 +19,9 @@ pastikan(validasiDaftarIzinNAS(['berkas-baca', 'jaringan']) === null, 'Izin resm
 pastikan(validasiDaftarIzinNAS(['izin-tidak-dikenal']) !== null, 'Izin yang tidak dikenal harus ditolak.');
 pastikan(validasiDaftarIzinNAS(['berkas-baca', 'berkas-baca']) !== null, 'Izin duplikat harus ditolak.');
 pastikan(validasiDaftarIzinNAS('berkas-baca') !== null, 'Daftar izin harus berupa larik.');
+pastikan(validasiDaftarIzinNAS(['berkas-baca', 'jaringan']) === null, 'Daftar persetujuan resmi yang unik harus diterima.');
+pastikan(validasiDaftarIzinNAS(['izin-palsu']) !== null, 'Persetujuan izin tidak dikenal harus ditolak.');
+pastikan(validasiDaftarIzinNAS(['jaringan', 'jaringan']) !== null, 'Persetujuan izin duplikat harus ditolak.');
 
 const sementara = fs.mkdtempSync(path.join(os.tmpdir(), 'uji-runtime-nas-'));
 try {
@@ -55,6 +58,14 @@ try {
   };
   const tanpaIzin = await jalankanPaketNAS(terpasang, runtime, { kunciPublikTepercayaPEM: kunci.kunciPublikPEM });
   pastikan(!tanpaIzin.sukses && Number(panggilan) === 0, 'Runtime tidak boleh dipanggil sebelum izin disetujui.');
+  const izinPalsu = await jalankanPaketNAS(terpasang, runtime, {
+    kunciPublikTepercayaPEM: kunci.kunciPublikPEM, izinDisetujui: ['izin-palsu' as any],
+  });
+  pastikan(!izinPalsu.sukses && Number(panggilan) === 0, 'Runtime harus menolak persetujuan izin yang tidak dikenal.');
+  const izinDuplikat = await jalankanPaketNAS(terpasang, runtime, {
+    kunciPublikTepercayaPEM: kunci.kunciPublikPEM, izinDisetujui: ['berkas-baca', 'berkas-baca'],
+  });
+  pastikan(!izinDuplikat.sukses && Number(panggilan) === 0, 'Runtime harus menolak persetujuan izin duplikat.');
   const abiSalah = await jalankanPaketNAS(terpasang, { ...runtime, abi: 'abi-tidak-cocok' }, {
     kunciPublikTepercayaPEM: kunci.kunciPublikPEM, izinDisetujui: ['berkas-baca'],
   });
