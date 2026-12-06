@@ -1,6 +1,12 @@
 /* SPDX-License-Identifier: Apache-2.0 */
 #include "boot-identity-sources.h"
 #include "boot-page-table-identity.h"
+static void identity_uart_puts(const char *s)
+{
+ volatile uint32_t *flags=(volatile uint32_t *)(uintptr_t)UINT64_C(0x09000018);
+ volatile uint32_t *data=(volatile uint32_t *)(uintptr_t)UINT64_C(0x09000000);
+ while(*s){while((*flags&(1u<<5))!=0u){} *data=(uint32_t)(uint8_t)*s++;}
+}
 static void zero_bytes(void *ptr, size_t size)
 {
  unsigned char *p=(unsigned char *)ptr;size_t i;
@@ -25,7 +31,9 @@ nusantara_arm64_boot_identity_sources_build(
  nusantara_arm64_boot_identity_range_t ranges[3];
  uint64_t image_end,stack_end,dtb_end,dtb_page_end,dtb_page_base;
  uint32_t required;size_t count=0u;
+ identity_uart_puts("NUSANTARA_ARM64_IDENTITY_BUILDER_ENTER\r\n");
  if(result!=0)zero_bytes(result, sizeof(*result));
+ identity_uart_puts("NUSANTARA_ARM64_IDENTITY_RESULT_CLEARED\r\n");
  if(sources==0||result==0)return NUSANTARA_ARM64_BOOT_IDENTITY_SOURCES_INVALID_ARGUMENT;
  if((sources->image_base&UINT64_C(4095))!=0u||
     (sources->image_length&UINT64_C(4095))!=0u||
@@ -49,6 +57,7 @@ nusantara_arm64_boot_identity_sources_build(
     overlaps(dtb_page_base,dtb_page_end-dtb_page_base,NUSANTARA_ARM64_BOOT_UART_BASE,NUSANTARA_ARM64_BOOT_UART_LENGTH)||
     overlaps(sources->image_base,sources->image_length,NUSANTARA_ARM64_BOOT_UART_BASE,NUSANTARA_ARM64_BOOT_UART_LENGTH))
   return NUSANTARA_ARM64_BOOT_IDENTITY_SOURCES_OVERLAP;
+ identity_uart_puts("NUSANTARA_ARM64_IDENTITY_RANGES_VALID\r\n");
  ranges[count++]=(nusantara_arm64_boot_identity_range_t){
   NUSANTARA_ARM64_BOOT_IDENTITY_KERNEL_IMAGE,sources->image_base,sources->image_base,sources->image_length,0u};
  ranges[count++]=(nusantara_arm64_boot_identity_range_t){
@@ -59,9 +68,11 @@ nusantara_arm64_boot_identity_sources_build(
  required=NUSANTARA_ARM64_BOOT_IDENTITY_ROLE_BIT(NUSANTARA_ARM64_BOOT_IDENTITY_KERNEL_IMAGE)|
           NUSANTARA_ARM64_BOOT_IDENTITY_ROLE_BIT(NUSANTARA_ARM64_BOOT_IDENTITY_DTB)|
           NUSANTARA_ARM64_BOOT_IDENTITY_ROLE_BIT(NUSANTARA_ARM64_BOOT_IDENTITY_UART);
+ identity_uart_puts("NUSANTARA_ARM64_IDENTITY_PLAN_BEGIN\r\n");
  if(nusantara_arm64_boot_identity_plan_build(ranges,count,required,&result->identity_plan)!=
     NUSANTARA_ARM64_BOOT_IDENTITY_OK)
   return NUSANTARA_ARM64_BOOT_IDENTITY_SOURCES_PLAN_ERROR;
+ identity_uart_puts("NUSANTARA_ARM64_IDENTITY_PLAN_DONE\r\n");
  /* Only roles with distinct, validated mapping ranges count as covered.
   * Being physically inside the image is not enough: stack, BSS workspaces,
   * and page tables need explicit permissions and mappings before MMU entry. */
