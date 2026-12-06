@@ -36,6 +36,6 @@ public final class NativeNASPermissionCenterTest {
     @Test public void treatsUnknownPermissionAsUntrustedMetadata() throws Exception {
         JSONObject item = NativeNASPermissionCenter.classify("akses-rahasia");
         assertEquals("tidak-dikenal", item.getString("risiko"));
-        assertTrue(item.getString("keterangan").contains("Tidak termasuk"));
+        assertTrue(item.getString("keterangan").contains("tidak termasuk"));
     }
 }
