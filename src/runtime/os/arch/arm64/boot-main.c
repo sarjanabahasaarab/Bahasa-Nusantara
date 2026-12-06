@@ -62,7 +62,7 @@ int nusantara_arm64_boot_main(uint64_t dtb_phys) {
  framebuffer_result=nusantara_arm64_fdt_probe_simple_framebuffer(dtb,dtb_size,PAGE_SIZE,
       &framebuffer,&framebuffer_reservation);
  if(framebuffer_result==NUSANTARA_ARM64_FDT_FB_INVALID){
-  puts_uart("NUSANTARA_ARM64_FRAMEBUFFER_FAIL: invalid FDT descriptor\\r\\n");return 5;
+  puts_uart("NUSANTARA_ARM64_FRAMEBUFFER_FAIL: invalid FDT descriptor\r\n");return 5;
  }
  if(framebuffer_result==NUSANTARA_ARM64_FDT_FB_VALID){
   if(nusantara_arm64_framebuffer_pmm_prepare(&framebuffer,PAGE_SIZE,
