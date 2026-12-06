@@ -15,6 +15,7 @@ const sources=[
  'src/runtime/os/arch/arm64/boot-identity-sources.c',
  'src/runtime/os/arch/arm64/boot-identity-linker-layout.c',
  'src/runtime/os/arch/arm64/boot-identity-apply.c',
+ 'src/runtime/os/arch/arm64/boot-identity-framebuffer.c',
  'src/runtime/os/arch/arm64/mmu.c',
  'src/runtime/os/arch/arm64/mmu-activation-preflight.c',
  'src/runtime/os/arch/arm64/page-table-pool.c',
