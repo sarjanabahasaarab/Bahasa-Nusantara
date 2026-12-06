@@ -63,3 +63,17 @@ Pemasangan hanya menyalin dan memvalidasi berkas ke penyimpanan privat. Ini belu
 - Build Android, pengujian JVM/Gradle, APK/AAB, dan uji emulator harus lulus CI sebelum fitur dinyatakan terverifikasi pada perangkat.
 
 Uji kriptografi native mencakup vektor Ed25519 RFC 8032 dan penolakan manifest yang dimodifikasi.
+
+
+## Pusat Keamanan NAS
+
+Halaman **Keamanan NAS** pada aplikasi Android menggabungkan hasil baca dari empat sumber lokal:
+
+- katalog paket: jumlah paket, status tanda tangan Ed25519, kecocokan penerbit dengan trust store, dan temuan validasi katalog;
+- trust store: ID penerbit serta fingerprint SHA-256 kunci publik yang dipercaya pada perangkat;
+- inventaris aplikasi terpasang: jumlah aplikasi yang tercatat;
+- audit integritas instalasi: jumlah instalasi sehat/bermasalah dan temuan berkas per aplikasi.
+
+Ringkasan dihitung oleh `NativeNASSecuritySummary` dan gagal-tertutup jika salah satu sumber data tidak berhasil dibaca. Daftar izin yang tampil berasal dari deklarasi izin di manifest NAS; ini bukan bukti bahwa izin Android telah diberikan atau sedang digunakan.
+
+Pusat Keamanan bersifat baca-saja. Tindakan pemasangan, pemulihan, rotasi, dan pencabutan tetap berada di alur UI native terpisah. Pemeriksaan ini bukan pemindai malware, bukan pemantauan proses/izin Android secara langsung, dan bukan sandbox kernel. Audit integritas berkas tidak membuktikan bahwa aplikasi aman dijalankan. Rotasi atau pencabutan kunci tidak otomatis menonaktifkan aplikasi yang telah terpasang.
