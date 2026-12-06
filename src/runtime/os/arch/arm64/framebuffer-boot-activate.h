@@ -22,4 +22,12 @@ nusantara_arm64_framebuffer_boot_splash_activate(
     nusantara_arm64_mmu_t *mmu,
     nusantara_arm64_framebuffer_window_mapping_t *result,
     nusantara_arm64_framebuffer_splash_status_t *splash_status);
+
+/* Render subsequent boot-progress frames through the mapping retained by
+ * activate(). The caller controls pacing and keeps the mapping lease alive. */
+nusantara_arm64_framebuffer_splash_status_t
+nusantara_arm64_framebuffer_boot_splash_render_frame(
+    const nusantara_arm64_framebuffer_boot_plan_t *plan,
+    const nusantara_arm64_framebuffer_window_mapping_t *mapping,
+    uint32_t frame);
 #endif
