@@ -12,6 +12,39 @@ import { KernelABI } from '../abi/kernel-abi';
 import { SegmentSelector } from '../hal/gdt-tss';
 
 export class Thread {
+  /**
+   * Alamat awal arena stack kernel virtual untuk thread yang dibuat melalui
+   * konstruktor default. Setiap arena dipisahkan guard gap 4 KiB. Ini hanya
+   * reservasi alamat virtual; pemetaan halaman fisik dan guard PTE harus
+   * dilakukan oleh subsistem memori sebelum thread dijalankan pada CPU.
+   */
+  public static readonly KERNEL_STACK_GUARD_BYTES = 4096;
+  private static nextKernelStackBase = 0xFFFF_8000_2000_0000n;
+
+  public static allocateKernelStackBase(stackSize = KernelABI.KERNEL_STACK_SIZE_BYTES): bigint {
+    if (!Number.isSafeInteger(stackSize) || stackSize < 4096 || stackSize % 4096 !== 0) {
+      throw new RangeError('Ukuran stack kernel harus kelipatan halaman 4096 byte dan minimal satu halaman.');
+    }
+
+    const base = this.nextKernelStackBase;
+    const endExclusive = base + BigInt(stackSize);
+    const next = KernelABI.alignUp(
+      endExclusive + BigInt(this.KERNEL_STACK_GUARD_BYTES),
+      4096
+    );
+
+    if (
+      base < KernelABI.MEMORY_LAYOUT.kernelSpaceStart ||
+      endExclusive <= base ||
+      endExclusive > KernelABI.MEMORY_LAYOUT.kernelSpaceEnd ||
+      next <= endExclusive
+    ) {
+      throw new RangeError('Ruang alamat virtual stack kernel habis atau tidak kanonikal.');
+    }
+
+    this.nextKernelStackBase = next;
+    return base;
+  }
   public state: ThreadState = ThreadState.CREATED;
   public registers: RegisterContext;
   public readonly stackBase: bigint;
@@ -39,14 +72,14 @@ export class Thread {
     public readonly tid: ThreadID,
     public readonly pid: ProcessID,
     entryPointOrPriority: bigint | number = 0n,
-    stackBase: bigint = 0xFFFF_8000_1000_0000n,
+    stackBase: bigint | undefined = undefined,
     stackSize: number = KernelABI.KERNEL_STACK_SIZE_BYTES,
     priority: number = 3,
     isUserMode: boolean = false
   ) {
-    this.stackBase = stackBase;
+    this.stackBase = stackBase ?? Thread.allocateKernelStackBase(stackSize);
     this.stackSize = stackSize;
-    this.kernelStackTop = stackBase + BigInt(stackSize) - 16n;
+    this.kernelStackTop = this.stackBase + BigInt(stackSize) - 16n;
     this.isUserMode = isUserMode;
 
     let entry = 0n;
