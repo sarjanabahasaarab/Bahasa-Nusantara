@@ -116,6 +116,25 @@ try {
   pastikan(kesehatanSehat.aplikasi.some(x => x.id === 'id.nusantara.audit' && x.tindakanDisarankan === 'tidak-ada'),
     'Aplikasi sehat tidak boleh disarankan untuk dipulihkan.');
 
+  // Manifest rusak yang dilewati inventaris tetap harus muncul sebagai temuan kesehatan.
+  const rootManifestRusak = path.join(sementara, 'root-manifest-rusak');
+  const folderManifestRusak = path.join(rootManifestRusak, 'aplikasi-rusak');
+  fs.mkdirSync(folderManifestRusak, { recursive: true });
+  fs.writeFileSync(path.join(folderManifestRusak, 'manifest.nas.json'), '{ bukan json');
+  const kesehatanManifestRusak = periksaKesehatanAplikasiNAS(rootManifestRusak);
+  pastikan(kesehatanManifestRusak.sukses && kesehatanManifestRusak.temuan.length > 0,
+    'Pemeriksaan kesehatan harus melaporkan manifest rusak yang dilewati inventaris.');
+
+  // Payload yang berubah harus ditandai tidak sehat dan menghasilkan rekomendasi.
+  const rootPayloadRusak = path.join(sementara, 'root-payload-rusak');
+  const folderPayloadRusak = path.join(rootPayloadRusak, 'audit');
+  fs.mkdirSync(path.join(folderPayloadRusak, 'src'), { recursive: true });
+  fs.writeFileSync(path.join(folderPayloadRusak, 'src', 'utama.nusantara'), isiAudit + ' berubah');
+  fs.writeFileSync(path.join(folderPayloadRusak, 'manifest.nas.json'), JSON.stringify(manifestAudit));
+  const kesehatanPayloadRusak = periksaKesehatanAplikasiNAS(rootPayloadRusak);
+  pastikan(kesehatanPayloadRusak.sukses && kesehatanPayloadRusak.aplikasi.some(x => !x.sehat),
+    'Payload yang berubah harus dilaporkan tidak sehat oleh pusat kesehatan.');
+
   const kosong = daftarAplikasiNAS(path.join(sementara, 'kosong'));
   pastikan(!kosong.sukses, 'Direktori yang tidak ada harus menghasilkan status gagal yang jelas.');
 
