@@ -348,6 +348,101 @@ public final class NativeNASJavascriptBridge {
         }
     }
 
+    public synchronized String rotasiPenerbitTepercaya(String rotationStatementJson) {
+        try {
+            if (rotationStatementJson == null || rotationStatementJson.trim().isEmpty() ||
+                    rotationStatementJson.length() > 32 * 1024) {
+                throw new IllegalArgumentException("Pernyataan rotasi wajib diisi dan maksimal 32 KiB.");
+            }
+            JSONObject statement = new JSONObject(rotationStatementJson);
+            String publisher = statement.optString("idPenerbit");
+            String oldFingerprint = statement.optString("sidikJariKunciLama");
+            JSONArray current = readTrustedPublishers();
+            int oldIndex = -1;
+            JSONObject oldEntry = null;
+            for (int i = 0; i < current.length(); i++) {
+                JSONObject item = current.getJSONObject(i);
+                if (publisher.equals(item.optString("idPenerbit")) &&
+                        oldFingerprint.equalsIgnoreCase(item.optString("sidikJariKunci"))) {
+                    if (oldIndex >= 0) throw new IllegalStateException("Trust store memiliki entri penerbit ganda; rotasi dibatalkan.");
+                    oldIndex = i;
+                    oldEntry = item;
+                }
+            }
+            if (oldEntry == null) throw new IllegalArgumentException("Kunci lama tidak ditemukan dalam daftar penerbit tepercaya.");
+            JSONObject verified = NativeNASPublisherSignature.verifyRotation(
+                rotationStatementJson.getBytes(java.nio.charset.StandardCharsets.UTF_8),
+                oldEntry.optString("kunciPublikPEM"));
+            String newPem = verified.optString("kunciPublikBaruPEM");
+            String newFingerprint = verified.optString("sidikJariKunciBaru");
+            if (newFingerprint.equalsIgnoreCase(oldFingerprint)) {
+                throw new IllegalArgumentException("Kunci baru sama dengan kunci lama; rotasi tidak diperlukan.");
+            }
+            for (int i = 0; i < current.length(); i++) {
+                if (i == oldIndex) continue;
+                JSONObject item = current.getJSONObject(i);
+                if (publisher.equals(item.optString("idPenerbit"))) {
+                    throw new IllegalStateException("Ada kunci lain untuk ID penerbit ini; selesaikan konflik trust store secara manual.");
+                }
+                if (newFingerprint.equalsIgnoreCase(item.optString("sidikJariKunci"))) {
+                    throw new IllegalStateException("Kunci baru sudah terdaftar pada entri penerbit lain.");
+                }
+            }
+            JSONArray updated = new JSONArray();
+            for (int i = 0; i < current.length(); i++) {
+                if (i != oldIndex) updated.put(current.getJSONObject(i));
+                else {
+                    JSONObject replacement = new JSONObject();
+                    replacement.put("idPenerbit", publisher);
+                    replacement.put("sidikJariKunci", newFingerprint);
+                    replacement.put("kunciPublikPEM", newPem);
+                    replacement.put("ditambahkanPada", System.currentTimeMillis());
+                    replacement.put("rotasiDari", oldFingerprint);
+                    replacement.put("rotasiDisahkanOlehKunciLama", true);
+                    updated.put(replacement);
+                }
+            }
+            JSONObject store = new JSONObject();
+            store.put("format", "NUSANTARA-NAS-TRUST");
+            store.put("versi", 1);
+            store.put("penerbit", updated);
+            File temporary = new File(root, "trusted-publishers.json.tmp");
+            File backup = new File(root, "trusted-publishers.json.bak");
+            if (isSymbolicLink(temporary) || isSymbolicLink(backup) || isSymbolicLink(trustedPublishersFile)) {
+                throw new IllegalStateException("Jalur daftar penerbit tepercaya tidak aman.");
+            }
+            if (temporary.exists() || backup.exists()) {
+                throw new IllegalStateException("Ada berkas pemulihan trust store yang tertinggal; periksa perangkat sebelum rotasi.");
+            }
+            try (FileOutputStream output = new FileOutputStream(temporary)) {
+                output.write(store.toString(2).getBytes(java.nio.charset.StandardCharsets.UTF_8));
+                output.getFD().sync();
+            }
+            if (!trustedPublishersFile.renameTo(backup)) {
+                temporary.delete();
+                throw new IllegalStateException("Tidak dapat mencadangkan daftar penerbit tepercaya.");
+            }
+            if (!temporary.renameTo(trustedPublishersFile)) {
+                if (!backup.renameTo(trustedPublishersFile)) {
+                    throw new IllegalStateException("Aktivasi hasil rotasi gagal dan cadangan perlu dipulihkan secara manual.");
+                }
+                throw new IllegalStateException("Tidak dapat mengaktifkan kunci penerbit baru.");
+            }
+            if (backup.exists() && !backup.delete()) {
+                throw new IllegalStateException("Kunci baru aktif, tetapi berkas cadangan belum dapat dihapus.");
+            }
+            JSONObject result = new JSONObject();
+            result.put("sukses", true);
+            result.put("idPenerbit", publisher);
+            result.put("sidikJariKunciLama", oldFingerprint);
+            result.put("sidikJariKunciBaru", newFingerprint);
+            result.put("pesan", "Rotasi berhasil. Kunci baru disahkan oleh kunci lama dan kini dipercaya pada perangkat ini.");
+            return result.toString();
+        } catch (Exception error) {
+            return errorResult(error.getMessage()).toString();
+        }
+    }
+
     public synchronized String daftarPenerbitTepercaya() {
         JSONObject result = new JSONObject();
         JSONArray publishers = new JSONArray();
