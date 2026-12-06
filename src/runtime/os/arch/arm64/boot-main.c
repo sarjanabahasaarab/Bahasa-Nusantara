@@ -202,8 +202,6 @@ int nusantara_arm64_boot_main(uint64_t dtb_phys) {
    puts_uart("NUSANTARA_ARM64_IDENTITY_MAPPING_PREFLIGHT_FAIL\r\n");return 13;
   }
   puts_uart("NUSANTARA_ARM64_IDENTITY_MAPPING_PREFLIGHT_OK\r\n");
-  /* Exception vectors/stack and the architecture transition handoff are not
-   * yet installed in the live entry, so deliberately do not enable MMU here. */
   {
    uint64_t vector_base=(uint64_t)(uintptr_t)arm64_exception_vectors;
    uint64_t vector_length=NUSANTARA_ARM64_EXCEPTION_VECTOR_BYTES;
@@ -220,18 +218,17 @@ int nusantara_arm64_boot_main(uint64_t dtb_phys) {
        transition_length,&boot_transition_handoff)!=
        NUSANTARA_ARM64_BOOT_HANDOFF_READY||
       !nusantara_arm64_boot_transition_handoff_valid(&boot_transition_handoff)){
-    puts_uart("NUSANTARA_ARM64_EXCEPTION_TRANSITION_HANDOFF_FAIL\\r\\n");return 14;
+    puts_uart("NUSANTARA_ARM64_EXCEPTION_TRANSITION_HANDOFF_FAIL\r\n");return 14;
    }
-   puts_uart("NUSANTARA_ARM64_EXCEPTION_TRANSITION_HANDOFF_READY\\r\\n");
+   puts_uart("NUSANTARA_ARM64_EXCEPTION_TRANSITION_HANDOFF_READY\r\n");
    if(!nusantara_arm64_install_exception_vectors()){
-    puts_uart("NUSANTARA_ARM64_EXCEPTION_VBAR_INSTALL_FAIL\\r\\n");return 15;
+    puts_uart("NUSANTARA_ARM64_EXCEPTION_VBAR_INSTALL_FAIL\r\n");return 15;
    }
-   puts_uart("NUSANTARA_ARM64_EXCEPTION_VECTORS_INSTALLED\\r\\n");
+   puts_uart("NUSANTARA_ARM64_EXCEPTION_VECTORS_INSTALLED\r\n");
   }
   /* Framebuffer and all post-enable device accesses still need their own
    * mapping/lifecycle contract. Keep translation disabled until then. */
-  puts_uart("NUSANTARA_ARM64_MMU_ENABLE_PENDING_FRAMEBUFFER_HANDOFF\\r\\n");
-\r\n");
+  puts_uart("NUSANTARA_ARM64_MMU_ENABLE_PENDING_FRAMEBUFFER_HANDOFF\r\n");
  }
  puts_uart("NUSANTARA_ARM64_PMM_READY\r\n");
  /* Report the validated boot handoff separately from display activation.
