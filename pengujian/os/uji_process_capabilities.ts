@@ -4,6 +4,7 @@
  * Uji kapabilitas proses, konteks scheduler aktif, dan adapter otorisasi shell.
  */
 import assert from 'node:assert/strict';
+import { berikanKapabilitasProsesNAS } from '../../src/paket/nas-process-capabilities.js';
 import {
   ProcessManager,
   ThreadState,
@@ -64,6 +65,32 @@ assert.equal(izinkan('baca', '/dokumen/a.txt'), false);
 appThread.state = ThreadState.READY;
 scheduler.addThread(appThread);
 assert.equal(scheduler.schedule()?.pid, pid);
+
+// Integrasi NAS -> ProcessManager: hanya izin VFS yang sudah memiliki enforcement yang diberikan.
+appThread.state = ThreadState.BLOCKED;
+assert.equal(scheduler.schedule()?.pid, 0, 'grant NAS hanya boleh dilakukan saat konteks kernel aktif');
+const prosesNAS = manager.process_create('nas-halo', 0);
+assert.equal(manager.process_start(prosesNAS.pid), true);
+const izinNASBelumDidukung = berikanKapabilitasProsesNAS(
+  manager, prosesNAS.pid, ['berkas-baca', 'jaringan'], '/aplikasi/halo',
+);
+assert.equal(izinNASBelumDidukung.sukses, false, 'izin jaringan harus ditolak sampai adapter jaringan tersedia');
+assert.equal(manager.has_capability(prosesNAS.pid, 'filesystem.read', '/aplikasi/halo/utama.nusantara'), false,
+  'penolakan izin campuran tidak boleh memberi sebagian hak');
+const izinNAS = berikanKapabilitasProsesNAS(
+  manager, prosesNAS.pid, ['berkas-baca', 'berkas-tulis'], '/aplikasi/halo',
+);
+assert.equal(izinNAS.sukses, true, 'izin berkas NAS dipetakan ke kapabilitas proses');
+assert.equal(manager.has_capability(prosesNAS.pid, 'filesystem.read', '/aplikasi/halo/utama.nusantara'), true);
+assert.equal(manager.has_capability(prosesNAS.pid, 'filesystem.write', '/aplikasi/halo/data.txt'), true);
+assert.equal(manager.has_capability(prosesNAS.pid, 'filesystem.create', '/aplikasi/halo/data.txt'), true);
+assert.equal(manager.has_capability(prosesNAS.pid, 'filesystem.read', '/aplikasi/halo-lain/rahasia'), false,
+  'cakupan izin NAS tidak boleh meluas ke direktori saudara');
+assert.deepEqual(berikanKapabilitasProsesNAS(manager, prosesNAS.pid, ['berkas-baca'], '/'),
+  { sukses: false, kapabilitasDiberikan: [], pesan: 'Akar aplikasi harus berupa jalur absolut aman dan bukan akar sistem.' });
+assert.equal(manager.process_terminate(prosesNAS.pid), true);
+assert.equal(manager.has_capability(prosesNAS.pid, 'filesystem.read', '/aplikasi/halo/utama.nusantara'), false,
+  'terminasi proses harus mencabut seluruh kapabilitas NAS');
 
 // Integrasi end-to-end: pemberian hak hanya dilakukan saat konteks kernel aktif.
 appThread.state = ThreadState.BLOCKED;
