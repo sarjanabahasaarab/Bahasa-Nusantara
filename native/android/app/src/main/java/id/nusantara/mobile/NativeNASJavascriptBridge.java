@@ -99,12 +99,17 @@ public final class NativeNASJavascriptBridge {
             ZipEntry entry;
             while ((entry = zip.getNextEntry()) != null) {
                 String name = entry.getName();
+                String checkedName = entry.isDirectory() && name.endsWith("/")
+                    ? name.substring(0, name.length() - 1) : name;
+                if (!isSafeRelativePath(checkedName)) {
+                    throw new IllegalArgumentException("Jalur ZIP tidak aman: " + name);
+                }
                 if (entry.isDirectory()) {
                     zip.closeEntry();
                     continue;
                 }
-                if (!isSafeRelativePath(name) || entries.containsKey(name)) {
-                    throw new IllegalArgumentException("Jalur ZIP tidak aman atau duplikat: " + name);
+                if (entries.containsKey(name)) {
+                    throw new IllegalArgumentException("Jalur ZIP duplikat: " + name);
                 }
                 if (entries.size() >= MAX_ENTRIES) throw new IllegalArgumentException("Jumlah entri ZIP melebihi batas.");
                 ByteArrayOutputStream out = new ByteArrayOutputStream();
