@@ -30,7 +30,10 @@ Operasi tulis untuk instalasi, pemulihan transaksi, dan perubahan trust store di
 - Menu **Lihat penerbit tepercaya** menampilkan ID dan sidik jari. Kunci privat penerbit tidak pernah disimpan pada perangkat penerima.
 - Menu **Cabut kepercayaan penerbit** menerima ID dan sidik jari SHA-256 secara bersamaan; pasangan yang tepat harus cocok agar entri dihapus. Operasi ini hanya mencabut kepercayaan lokal pada perangkat tersebut.
 - Setelah dicabut, paket bertanda tangan dari kunci itu tidak lagi memenuhi syarat pemasangan baru. Aplikasi yang sudah terpasang tidak otomatis dihapus atau dinonaktifkan.
-- ID penerbit yang sama tidak dapat diam-diam diikat ke kunci berbeda. Rotasi masih memerlukan pencabutan kunci lama dan penambahan kunci baru melalui kanal resmi/terpisah; belum ada bukti transisi kunci yang ditandatangani oleh kunci lama.
+- Rotasi kunci kini memakai pernyataan `NUSANTARA-NAS-KEY-ROTATION` versi 1. Perangkat memeriksa tanda tangan Ed25519 atas payload UTF-8 kanonis sebelum mengganti entri trust store.
+- Payload yang ditandatangani terdiri dari baris `NUSANTARA-NAS-KEY-ROTATION`, `1`, ID penerbit, fingerprint lama lowercase, fingerprint baru lowercase, lalu PEM kunci baru, dipisahkan LF (`\\n`) tanpa LF tambahan di akhir.
+- Pembuat pernyataan tersedia melalui `buatPernyataanRotasiKunciNAS(idPenerbit, kunciLama, kunciPublikBaruPEM)` di `src/paket/nas-signature.ts`. Simpan pernyataan JSON yang dihasilkan dan masukkan melalui menu **Rotasi kunci penerbit** pada Android.
+- Kunci lama harus masih tepercaya pada perangkat. Pernyataan yang diubah, fingerprint yang tidak cocok, atau tanda tangan yang tidak valid ditolak. Rotasi hanya mengganti trust store lokal; aplikasi terpasang tidak otomatis diperiksa ulang atau dinonaktifkan.
 
 ## Kebijakan pemasangan
 
@@ -55,7 +58,7 @@ Pemasangan hanya menyalin dan memvalidasi berkas ke penyimpanan privat. Ini belu
 ## Batasan yang masih ada
 
 - Belum ada eksekusi aplikasi NAS atau sandbox runtime penuh.
-- Rotasi kunci belum memiliki protokol transisi bertanda tangan; lakukan pencabutan eksplisit lalu daftarkan kunci baru dari kanal resmi/terpisah.
+- Rotasi bertanda tangan tersedia untuk trust store Android lokal. Distribusi pernyataan rotasi ke seluruh perangkat, pencabutan global, dan pemeriksaan ulang aplikasi yang sudah terpasang tetap menjadi tanggung jawab terpisah.
 - Instalasi aplikasi NAS bukan pemasangan APK Android.
 - Build Android, pengujian JVM/Gradle, APK/AAB, dan uji emulator harus lulus CI sebelum fitur dinyatakan terverifikasi pada perangkat.
 
