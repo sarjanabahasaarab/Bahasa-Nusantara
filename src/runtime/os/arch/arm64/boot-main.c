@@ -246,7 +246,8 @@ int nusantara_arm64_boot_main(uint64_t dtb_phys) {
   }
   /* All live boot RAM, UART, optional framebuffer, page tables, exception
    * vectors, and the active stack now have verified identity mappings. */
-  if(!nusantara_arm64_mmu_enable_el1(boot_mmu.root.physical_address)){
+  if(!nusantara_arm64_mmu_enable_el1(boot_mmu.root.physical_address)||
+     !nusantara_arm64_mmu_is_enabled()){
    puts_uart("NUSANTARA_ARM64_MMU_ENABLE_FAIL\r\n");return 17;
   }
   puts_uart("NUSANTARA_ARM64_MMU_ENABLED\r\n");
