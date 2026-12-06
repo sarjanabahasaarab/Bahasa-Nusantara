@@ -102,3 +102,8 @@ nusantara aplikasi pulihkan-versi ./aplikasi/halo 1.0.0
 Snapshot dibangun dari manifest dan berkas instalasi yang hash-nya cocok, lalu diperiksa sebagai paket NAS sebelum disimpan. Snapshot versi yang sama tidak menimpa arsip sebelumnya. Pemulihan memvalidasi paket, ID, target, ABI, dan versi, mengekstrak ke staging pada filesystem induk yang sama, lalu mengganti direktori instalasi dengan cadangan sementara untuk pemulihan jika penggantian gagal.
 
 Riwayat lokal dapat dibuat manual dengan `simpan-versi`, dan API `perbaruiPaketNAS` juga membuat snapshot otomatis sebelum mengganti instalasi lama. Jika snapshot otomatis gagal diverifikasi atau direktori riwayat tidak aman, pembaruan dibatalkan dan instalasi aktif dipertahankan. Snapshot bertanda tangan dapat diverifikasi dengan `--wajib-tanda-tangan` dan `--kunci-publik-tepercaya` saat pemulihan. Daya-tahan terhadap kehilangan daya dan kerusakan media tetap bergantung pada filesystem; ini bukan transaksi lintas platform yang dijamin tahan segala kegagalan.
+
+
+### Audit integritas instalasi
+
+Perintah `nusantara aplikasi periksa-terpasang <direktori-terpasang>` memeriksa setiap berkas yang tercantum dalam manifest instalasi terhadap ukuran dan SHA-256. Pemeriksaan menolak jalur traversal, duplikasi jalur, tautan simbolik pada komponen jalur, serta berkas yang hilang atau berubah. Perintah ini hanya membaca berkas dan tidak memperbaiki atau menghapus instalasi. Gunakan `--json` untuk keluaran terstruktur. Audit ini memverifikasi integritas terhadap manifest lokal; ia tidak membuktikan bahwa penerbit tepercaya atau bahwa aplikasi aman dijalankan.
