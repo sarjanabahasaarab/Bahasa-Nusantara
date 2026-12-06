@@ -15,6 +15,9 @@ int nusantara_arm64_fdt_framebuffer_validate(
 int main(void)
 {
     uint8_t pixels[64u * 48u * 4u];
+    uint8_t frame_zero[sizeof(pixels)];
+    uint8_t frame_five[sizeof(pixels)];
+    uint8_t frame_wrap[sizeof(pixels)];
     nusantara_arm64_fdt_framebuffer_t fb = {
         UINT64_C(0x900000), sizeof(pixels), 64u, 48u, 64u * 4u,
         NUSANTARA_ARM64_FDT_FB_X8R8G8B8
@@ -29,11 +32,26 @@ int main(void)
     map.mapping.mapped_pages = 3u;
     assert(nusantara_arm64_framebuffer_boot_splash_draw(&fb, &map) ==
            NUSANTARA_ARM64_FRAMEBUFFER_SPLASH_NOT_MAPPED);
+    assert(nusantara_arm64_framebuffer_boot_splash_draw_frame(&fb, &map, 2u) ==
+           NUSANTARA_ARM64_FRAMEBUFFER_SPLASH_NOT_MAPPED);
     assert(pixels[0] == 0u);
     map.active = 1;
     assert(nusantara_arm64_framebuffer_boot_splash_draw(&fb, &map) ==
            NUSANTARA_ARM64_FRAMEBUFFER_SPLASH_OK);
     assert(pixels[0] != 0u || pixels[1] != 0u || pixels[2] != 0u);
+    assert(nusantara_arm64_framebuffer_boot_splash_draw_frame(&fb, &map, 0u) ==
+           NUSANTARA_ARM64_FRAMEBUFFER_SPLASH_OK);
+    memcpy(frame_zero, pixels, sizeof(pixels));
+    assert(nusantara_arm64_framebuffer_boot_splash_draw_frame(&fb, &map, 5u) ==
+           NUSANTARA_ARM64_FRAMEBUFFER_SPLASH_OK);
+    memcpy(frame_five, pixels, sizeof(pixels));
+    assert(memcmp(frame_zero, frame_five, sizeof(pixels)) != 0);
+    assert(nusantara_arm64_framebuffer_boot_splash_draw_frame(&fb, &map, 44u) ==
+           NUSANTARA_ARM64_FRAMEBUFFER_SPLASH_OK);
+    memcpy(frame_wrap, pixels, sizeof(pixels));
+    assert(memcmp(frame_zero, frame_wrap, sizeof(pixels)) == 0);
+    assert(nusantara_arm64_framebuffer_boot_splash_draw_frame(&fb, &map, 1u) ==
+           NUSANTARA_ARM64_FRAMEBUFFER_SPLASH_OK);
     map.requires_page_table_rebuild = 1;
     memset(pixels, 0, sizeof(pixels));
     assert(nusantara_arm64_framebuffer_boot_splash_draw(&fb, &map) ==
