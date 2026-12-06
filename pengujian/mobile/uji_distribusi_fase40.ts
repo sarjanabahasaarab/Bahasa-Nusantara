@@ -182,16 +182,12 @@ async function jalankanSemuaUji(): Promise<void> {
   // [4] Android Build (APK & AAB Builders)
   // ---------------------------------------------------------------------------
   console.log('\n[4] Android Build (APK & AAB Builders)');
-  const androidNativeBuildAvailable = (() => {
-    const env = AndroidDistributionManager.periksaLingkungan();
-    return Boolean(
-      env.siapBuildNative &&
-      env.adaAapt2 &&
-      env.adaD8 &&
-      env.adaApksigner &&
-      env.adaZipalign
-    );
-  })();
+  // Builder APK/AAB menggunakan Gradle + Android SDK/JDK sebagai prasyarat
+  // build. AAPT2, D8, apksigner, dan zipalign tetap diperiksa terpisah oleh
+  // ReleaseValidator untuk sertifikasi rilis; biner tersebut tidak harus
+  // tersedia sebagai executable di PATH jika Gradle mengelolanya dari SDK.
+  const androidNativeBuildAvailable =
+    AndroidDistributionManager.periksaLingkungan().siapBuildNative;
 
   uji('4.1 Build APK: native Gradle nyata atau penolakan fail-closed', () => {
     const hasilAPK = APKBuilder.bangunAPK(konfig, 'debug');
