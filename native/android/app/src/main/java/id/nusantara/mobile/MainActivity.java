@@ -615,7 +615,7 @@ public final class MainActivity extends Activity {
         EditText input = new EditText(this);
         input.setMinLines(3);
         input.setGravity(android.view.Gravity.TOP | android.view.Gravity.START);
-        input.setHint("ID penerbit\\nSidik jari SHA-256 (64 karakter)");
+        input.setHint("ID penerbit\nSidik jari SHA-256 (64 karakter)");
         new AlertDialog.Builder(this)
             .setTitle("Cabut penerbit tepercaya")
             .setMessage("Salin ID penerbit dan sidik jari SHA-256 dari daftar penerbit tepercaya. Pencabutan hanya berlaku pada perangkat ini dan akan menolak paket bertanda tangan dari kunci tersebut untuk pemasangan baru.")
