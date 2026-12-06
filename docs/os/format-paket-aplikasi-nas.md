@@ -107,3 +107,6 @@ Riwayat lokal dapat dibuat manual dengan `simpan-versi`, dan API `perbaruiPaketN
 ### Audit integritas instalasi
 
 Perintah `nusantara aplikasi periksa-terpasang <direktori-terpasang>` memeriksa setiap berkas yang tercantum dalam manifest instalasi terhadap ukuran dan SHA-256. Pemeriksaan menolak jalur traversal, duplikasi jalur, tautan simbolik pada komponen jalur, serta berkas yang hilang atau berubah. Perintah ini hanya membaca berkas dan tidak memperbaiki atau menghapus instalasi. Gunakan `--json` untuk keluaran terstruktur. Audit ini memverifikasi integritas terhadap manifest lokal; ia tidak membuktikan bahwa penerbit tepercaya atau bahwa aplikasi aman dijalankan.
+
+
+Audit integritas juga memindai seluruh pohon direktori instalasi tanpa mengikuti tautan simbolik. Berkas biasa yang tidak tercantum pada manifest, tautan simbolik tersembunyi, dan tipe entri khusus dilaporkan sebagai temuan. `manifest.nas.json` dan `signature.nas.json` merupakan berkas metadata yang diizinkan.
