@@ -8,6 +8,7 @@ on:
       - "scripts/build-arm64-image.mjs"
       - "pengujian/os/uji_arm64_port_framework_fase91.ts"
       - "pengujian/os/uji_arm64_image_fase92.ts"
+      - "pengujian/os/uji_arm64_mmu_fase93.ts"
       - "docs/os/arm64/**"
       - "package.json"
       - ".github/workflows/arm64-port-framework.yml"
@@ -18,6 +19,7 @@ on:
       - "scripts/build-arm64-image.mjs"
       - "pengujian/os/uji_arm64_port_framework_fase91.ts"
       - "pengujian/os/uji_arm64_image_fase92.ts"
+      - "pengujian/os/uji_arm64_mmu_fase93.ts"
       - "docs/os/arm64/**"
       - "package.json"
       - ".github/workflows/arm64-port-framework.yml"
@@ -65,7 +67,6 @@ jobs:
           qemu-system-aarch64 -cpu help | grep -E 'cortex-a57'
 
   arm64-qemu-boot-phase92:
-    if: github.event_name == 'pull_request' && github.event.pull_request.number == 134
     name: "Phase 92 — AArch64 Image & QEMU serial boot"
     runs-on: ubuntu-latest
     timeout-minutes: 15
@@ -89,7 +90,7 @@ jobs:
           npm run test:arm64-image-v92
       - name: Build AArch64 Image
         run: node scripts/build-arm64-image.mjs /tmp/nusantara-arm64/Image
-      - name: Boot Image in QEMU virt and verify serial sentinel
+      - name: Boot Image in QEMU virt and verify serial sentinels
         shell: bash
         run: |
           set +e
@@ -97,11 +98,19 @@ jobs:
             -machine virt,gic-version=3 -cpu cortex-a57 -m 256M \
             -nographic -serial stdio -monitor none -nic none \
             -kernel /tmp/nusantara-arm64/Image -no-reboot -no-shutdown \
+            -d guest_errors,cpu_reset -D /tmp/nusantara-arm64-qemu-debug.log \
             > /tmp/nusantara-arm64-qemu.log 2>&1
           qemu_status=$?
           set -e
           cat /tmp/nusantara-arm64-qemu.log
+          if ! grep -Fq 'NUSANTARA_ARM64_ENTRY_REACHED' /tmp/nusantara-arm64-qemu.log; then
+            echo "Earliest ARM64 entry serial marker missing; QEMU diagnostic follows:" >&2
+            cat /tmp/nusantara-arm64-qemu-debug.log >&2 || true
+            exit 1
+          fi
           grep -Fq 'NUSANTARA_ARM64_BOOT_OK' /tmp/nusantara-arm64-qemu.log
+          grep -Fq 'NUSANTARA_ARM64_IDENTITY_SOURCES_VALID' /tmp/nusantara-arm64-qemu.log
+          grep -Fq 'NUSANTARA_ARM64_REQUIRED_MAPPINGS_PENDING' /tmp/nusantara-arm64-qemu.log
           if grep -Fq 'NUSANTARA_ARM64_BOOT_FAIL' /tmp/nusantara-arm64-qemu.log; then
             echo "ARM64 kernel reported boot failure" >&2
             exit 1
@@ -112,7 +121,6 @@ jobs:
           fi
 
   arm64-mmu-phase93:
-    if: github.event_name == 'pull_request' && github.event.pull_request.base.ref == 'phase91-arm64-port-framework'
     name: "Phase 93 — ARM64 MMU descriptors and table plan"
     runs-on: ubuntu-latest
     timeout-minutes: 15
