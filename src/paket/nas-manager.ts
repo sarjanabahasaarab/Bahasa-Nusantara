@@ -67,7 +67,7 @@ export function daftarAplikasiNAS(direktoriAplikasi: string): HasilDaftarAplikas
 
   try {
     const rootStat = safeFS.lstatSync(root);
-    if (!rootStat.isDirectory() || rootStat.isSymbolicLink()) {
+    if (!rootStat || !rootStat.isDirectory() || rootStat.isSymbolicLink()) {
       throw new Error('Lokasi aplikasi harus berupa direktori nyata, bukan tautan simbolik.');
     }
 
@@ -75,12 +75,12 @@ export function daftarAplikasiNAS(direktoriAplikasi: string): HasilDaftarAplikas
       const direktori = safePath.join(root, namaAnak);
       try {
         const statAnak = safeFS.lstatSync(direktori);
-        if (!statAnak.isDirectory() || statAnak.isSymbolicLink()) continue;
+        if (!statAnak || !statAnak.isDirectory() || statAnak.isSymbolicLink()) continue;
 
         const jalurManifest = safePath.join(direktori, 'manifest.nas.json');
         if (!safeFS.existsSync(jalurManifest)) continue;
         const statManifest = safeFS.lstatSync(jalurManifest);
-        if (!statManifest.isFile() || statManifest.isSymbolicLink() || statManifest.size > 1024 * 1024) {
+        if (!statManifest || !statManifest.isFile() || statManifest.isSymbolicLink() || statManifest.size > 1024 * 1024) {
           temuan.push(`Manifest tidak aman atau melebihi 1 MiB: ${namaAnak}`);
           continue;
         }
