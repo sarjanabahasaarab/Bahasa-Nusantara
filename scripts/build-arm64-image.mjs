@@ -72,7 +72,8 @@ if(symbols.error)throw symbols.error;
 if(symbols.status!==0)throw new Error('Gagal memeriksa simbol kernel ARM64');
 for(const symbol of ['_start','nusantara_arm64_secondary_entry','nusantara_arm64_secondary_bootstrap','nusantara_arm64_psci_cpu_on','nusantara_arm64_desktop_session_open_v1','nusantara_arm64_desktop_session_submit_v1','nusantara_arm64_framebuffer_boot_splash_draw_frame',
  'arm64_exception_vectors','nusantara_arm64_install_exception_vectors',
- 'nusantara_arm64_mmu_enable_el1','nusantara_arm64_boot_transition_handoff_prepare']) {
+ 'nusantara_arm64_mmu_enable_el1','nusantara_arm64_mmu_is_enabled',
+ 'nusantara_arm64_boot_identity_plan_append_framebuffer','nusantara_arm64_boot_transition_handoff_prepare']) {
  if(!symbols.stdout.split(/\r?\n/).some(line=>line.trim().endsWith(' '+symbol)))
   throw new Error('Simbol wajib tidak tertaut ke Image: '+symbol);
 }
