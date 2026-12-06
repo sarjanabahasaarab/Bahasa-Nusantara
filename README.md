@@ -32,18 +32,12 @@
 ## Identitas Visual NUSANTARA OS
 
 <p align="center">
-  <img src="assets/branding/nusantara-os-logo.svg" alt="Logo resmi NUSANTARA OS" width="720" />
-</p>
-
-<p align="center">
   <strong>BERSATU • MANDIRI • BERDAULAT</strong>
 </p>
 
 Ikon resmi untuk aplikasi dan sistem:
 
 <p align="center">
-  <img src="https://raw.githubusercontent.com/sarjanabahasaarab/Bahasa-Nusantara/main/assets/branding/nusantara-os-icon.jpg" alt="Ikon resmi NUSANTARA OS" width="180" />
-  <br />
   <img src="https://raw.githubusercontent.com/sarjanabahasaarab/Bahasa-Nusantara/main/public/nusantara-os-mark.svg" alt="Ikon aplikasi NUSANTARA OS" width="180" />
 </p>
 
