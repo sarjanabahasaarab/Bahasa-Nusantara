@@ -72,14 +72,14 @@ export class Thread {
     public readonly tid: ThreadID,
     public readonly pid: ProcessID,
     entryPointOrPriority: bigint | number = 0n,
-    stackBase: bigint = Thread.allocateKernelStackBase(stackSize),
+    stackBase: bigint | undefined = undefined,
     stackSize: number = KernelABI.KERNEL_STACK_SIZE_BYTES,
     priority: number = 3,
     isUserMode: boolean = false
   ) {
-    this.stackBase = stackBase;
+    this.stackBase = stackBase ?? Thread.allocateKernelStackBase(stackSize);
     this.stackSize = stackSize;
-    this.kernelStackTop = stackBase + BigInt(stackSize) - 16n;
+    this.kernelStackTop = this.stackBase + BigInt(stackSize) - 16n;
     this.isUserMode = isUserMode;
 
     let entry = 0n;
