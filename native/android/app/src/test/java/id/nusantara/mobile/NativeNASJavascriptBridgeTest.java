@@ -4,6 +4,7 @@ import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 
 import org.junit.Test;
+import android.webkit.JavascriptInterface;
 
 public final class NativeNASJavascriptBridgeTest {
     @Test public void acceptsSafeRelativePackagePaths() {
@@ -38,6 +39,12 @@ public final class NativeNASJavascriptBridgeTest {
         assertTrue(NativeNASJavascriptBridge.compareVersions("1.0.0-beta.2", "1.0.0-beta.1") > 0);
         assertTrue(NativeNASJavascriptBridge.compareVersions("1.0.0", "1.0.0") == 0);
         assertTrue(NativeNASJavascriptBridge.compareVersions("1.0.0-alpha", "1.0.0") < 0);
+    }
+
+    @Test public void installOperationIsNotExposedToWebViewJavascript() throws Exception {
+        assertTrue(NativeNASJavascriptBridge.class
+            .getMethod("pasangPaket", String.class, String.class, boolean.class)
+            .getAnnotation(JavascriptInterface.class) == null);
     }
 
 }
