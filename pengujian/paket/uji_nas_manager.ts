@@ -66,6 +66,21 @@ try {
   pastikan(auditRusak.sukses && !auditRusak.valid && auditRusak.temuan.some(x => x.includes('Ukuran') || x.includes('Hash')),
     'Perubahan isi aplikasi harus terdeteksi oleh audit integritas.');
 
+  const folderAuditSymlink = path.join(sementara, 'audit-symlink');
+  fs.mkdirSync(folderAuditSymlink);
+  const targetLuar = path.join(sementara, 'target-luar');
+  fs.mkdirSync(targetLuar);
+  fs.writeFileSync(path.join(targetLuar, 'utama.nusantara'), isiAudit);
+  const manifestSymlink = {
+    ...manifestAudit,
+    berkas: [{ ...manifestAudit.berkas[0], jalur: 'src/utama.nusantara' }],
+  };
+  fs.writeFileSync(path.join(folderAuditSymlink, 'manifest.nas.json'), JSON.stringify(manifestSymlink));
+  fs.symlinkSync(targetLuar, path.join(folderAuditSymlink, 'src'), process.platform === 'win32' ? 'junction' : 'dir');
+  const auditSymlink = periksaIntegritasInstalasiNAS(folderAuditSymlink);
+  pastikan(auditSymlink.sukses && !auditSymlink.valid && auditSymlink.temuan.some(x => x.includes('tautan simbolik')),
+    'Audit harus menolak komponen direktori instalasi yang berupa symlink.');
+
   const kosong = daftarAplikasiNAS(path.join(sementara, 'kosong'));
   pastikan(!kosong.sukses, 'Direktori yang tidak ada harus menghasilkan status gagal yang jelas.');
 
