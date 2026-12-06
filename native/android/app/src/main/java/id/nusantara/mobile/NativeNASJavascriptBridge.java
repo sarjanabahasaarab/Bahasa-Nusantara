@@ -53,7 +53,8 @@ public final class NativeNASJavascriptBridge {
         try { return !file.getCanonicalPath().equals(file.getAbsolutePath()); }
         catch (Exception ignored) { return true; }
     }
-\n    private static void ensurePrivateDirectory(File directory) {
+
+    private static void ensurePrivateDirectory(File directory) {
         try {
             if (!directory.exists() && !directory.mkdirs()) {
                 throw new IllegalStateException("Tidak dapat membuat direktori NAS privat.");
