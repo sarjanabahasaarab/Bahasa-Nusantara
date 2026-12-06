@@ -60,8 +60,8 @@ for(const symbol of ['_start','nusantara_arm64_secondary_entry','nusantara_arm64
   throw new Error('Simbol wajib tidak tertaut ke Image: '+symbol);
 }
 const symbolTable=new Map();
-for(const line of symbols.stdout.split(/\\r?\\n/)){
- const parts=line.trim().split(/\\s+/);
+for(const line of symbols.stdout.split(/\r?\n/)){
+ const parts=line.trim().split(/\s+/);
  if(parts.length>=3 && /^[0-9a-fA-F]+$/.test(parts[0]))
   symbolTable.set(parts[parts.length-1],BigInt('0x'+parts[0]));
 }
