@@ -9,6 +9,7 @@ import org.json.JSONObject;
 import java.io.ByteArrayOutputStream;
 import java.io.File;
 import java.io.FileInputStream;
+import java.io.FileOutputStream;
 import java.io.InputStream;
 import java.security.MessageDigest;
 import java.util.ArrayList;
@@ -20,8 +21,11 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
+import java.math.BigInteger;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipInputStream;
+import java.util.zip.ZipEntry;
+import java.util.zip.ZipOutputStream;
 
 /**
  * Read-only NAS host service for the trusted, bundled Android WebView.
@@ -449,6 +453,229 @@ public final class NativeNASJavascriptBridge {
             installed.put("pesan", "Ditemukan " + rows.length() + " snapshot NAS.");
             return installed.toString();
         } catch (Exception error) { return errorResult(error.getMessage()).toString(); }
+    }
+
+
+    private static void deleteTree(File file) {
+        if (file == null || !file.exists() || isSymbolicLink(file)) return;
+        File[] children = file.listFiles();
+        if (children != null) for (File child : children) deleteTree(child);
+        if (!file.delete() && file.exists()) throw new IllegalStateException("Tidak dapat membersihkan direktori sementara NAS.");
+    }
+
+    private static int compareVersions(String left, String right) {
+        if (!isValidVersion(left) || !isValidVersion(right)) throw new IllegalArgumentException("Versi NAS tidak valid.");
+        String[] a = left.split("\\+", 2)[0].split("-", 2);
+        String[] b = right.split("\\+", 2)[0].split("-", 2);
+        String[] ac = a[0].split("\\.");
+        String[] bc = b[0].split("\\.");
+        for (int i = 0; i < 3; i++) {
+            int compared = new BigInteger(ac[i]).compareTo(new BigInteger(bc[i]));
+            if (compared != 0) return compared;
+        }
+        if (a.length == 1 || b.length == 1) return a.length == b.length ? 0 : (a.length == 1 ? 1 : -1);
+        String[] ap = a[1].split("\\.");
+        String[] bp = b[1].split("\\.");
+        for (int i = 0; i < Math.max(ap.length, bp.length); i++) {
+            if (i >= ap.length || i >= bp.length) return i >= ap.length ? -1 : 1;
+            boolean an = ap[i].matches("\\d+"), bn = bp[i].matches("\\d+");
+            int compared;
+            if (an && bn) compared = new BigInteger(ap[i]).compareTo(new BigInteger(bp[i]));
+            else if (an != bn) compared = an ? -1 : 1;
+            else compared = ap[i].compareTo(bp[i]);
+            if (compared != 0) return compared;
+        }
+        return 0;
+    }
+
+    private static void zipDirectory(File root, File current, ZipOutputStream zip) throws Exception {
+        File[] children = current.listFiles();
+        if (children == null) throw new IllegalStateException("Direktori aplikasi tidak dapat dibaca untuk snapshot.");
+        List<File> sorted = new ArrayList<>();
+        Collections.addAll(sorted, children);
+        Collections.sort(sorted, (a, b) -> a.getName().compareTo(b.getName()));
+        byte[] buffer = new byte[8192];
+        for (File child : sorted) {
+            if (isSymbolicLink(child)) throw new IllegalArgumentException("Snapshot menolak tautan simbolik.");
+            if (child.isDirectory()) zipDirectory(root, child, zip);
+            else if (child.isFile()) {
+                String name = root.toURI().relativize(child.toURI()).getPath();
+                if (!isSafeRelativePath(name)) throw new IllegalArgumentException("Jalur snapshot tidak aman.");
+                zip.putNextEntry(new ZipEntry(name));
+                try (InputStream input = new FileInputStream(child)) {
+                    int count;
+                    while ((count = input.read(buffer)) != -1) zip.write(buffer, 0, count);
+                }
+                zip.closeEntry();
+            } else throw new IllegalArgumentException("Snapshot menemukan jenis entri yang tidak didukung.");
+        }
+    }
+
+    private File createVerifiedSnapshot(File installed, JSONObject manifest) throws Exception {
+        String id = manifest.getString("id");
+        String version = manifest.getString("versi");
+        File historyFolder = new File(history, id);
+        ensurePrivateDirectory(historyFolder);
+        File snapshot = new File(historyFolder, id + "-" + version + ".nas");
+        if (snapshot.exists()) {
+            JSONObject existing = validatePackage(snapshot);
+            if (!id.equals(existing.optString("id")) || !version.equals(existing.optString("versi"))) {
+                throw new IllegalStateException("Nama snapshot sudah dipakai oleh arsip yang tidak cocok.");
+            }
+            return snapshot;
+        }
+        File temporary = new File(historyFolder, ".snapshot-" + UUID.randomUUID() + ".tmp");
+        try {
+            try (ZipOutputStream zip = new ZipOutputStream(new FileOutputStream(temporary))) {
+                zipDirectory(installed, installed, zip);
+            }
+            JSONObject checked = validatePackage(temporary);
+            if (!id.equals(checked.optString("id")) || !version.equals(checked.optString("versi"))) {
+                throw new IllegalStateException("Snapshot hasil pencadangan tidak cocok dengan aplikasi aktif.");
+            }
+            if (!temporary.renameTo(snapshot)) throw new IllegalStateException("Tidak dapat mengaktifkan snapshot versi NAS.");
+            return snapshot;
+        } finally {
+            if (temporary.exists()) temporary.delete();
+        }
+    }
+
+    private void extractValidatedPackage(Map<String, byte[]> entries, File staging) throws Exception {
+        if (!staging.mkdirs()) throw new IllegalStateException("Tidak dapat membuat direktori staging NAS.");
+        for (Map.Entry<String, byte[]> entry : entries.entrySet()) {
+            String path = entry.getKey();
+            if (!isSafeRelativePath(path)) throw new IllegalArgumentException("Jalur paket tidak aman.");
+            File output = new File(staging, path);
+            String canonicalRoot = staging.getCanonicalPath() + File.separator;
+            if (!output.getCanonicalPath().startsWith(canonicalRoot)) throw new IllegalArgumentException("Jalur ekstraksi keluar dari staging.");
+            File parent = output.getParentFile();
+            if (!parent.exists() && !parent.mkdirs()) throw new IllegalStateException("Tidak dapat membuat direktori payload NAS.");
+            if (!parent.isDirectory() || isSymbolicLink(parent) || output.exists()) throw new IllegalArgumentException("Konflik jalur saat ekstraksi NAS.");
+            try (FileOutputStream stream = new FileOutputStream(output)) {
+                stream.write(entry.getValue());
+                stream.getFD().sync();
+            }
+        }
+    }
+
+    private JSONObject installPackage(String appId, String version, boolean allowUnsigned) throws Exception {
+        if (appId == null || !appId.matches("[a-zA-Z0-9][a-zA-Z0-9._-]{0,119}") || !isValidVersion(version)) {
+            throw new IllegalArgumentException("Identitas aplikasi atau versi NAS tidak valid.");
+        }
+        File selected = null;
+        JSONObject selectedManifest = null;
+        File[] candidates = catalog.listFiles();
+        if (candidates != null) for (File candidate : candidates) {
+            if (!candidate.getName().toLowerCase(Locale.ROOT).endsWith(".nas") || isSymbolicLink(candidate) || !candidate.isFile()) continue;
+            try {
+                JSONObject manifest = validatePackage(candidate);
+                if (appId.equals(manifest.optString("id")) && version.equals(manifest.optString("versi"))) {
+                    if (selected != null) throw new IllegalArgumentException("Ada lebih dari satu paket dengan ID dan versi yang sama.");
+                    selected = candidate;
+                    selectedManifest = manifest;
+                }
+            } catch (IllegalArgumentException duplicate) {
+                if (duplicate.getMessage() != null && duplicate.getMessage().contains("lebih dari satu")) throw duplicate;
+            }
+        }
+        if (selected == null || selectedManifest == null) throw new IllegalArgumentException("Paket tidak ditemukan atau tidak lolos validasi katalog.");
+        if (selectedManifest.optBoolean("_signaturePresent")) {
+            throw new IllegalArgumentException("Paket bertanda tangan belum dapat dipasang: verifikasi Ed25519 dan trust store native Android belum tersedia.");
+        }
+        if (!allowUnsigned) throw new IllegalArgumentException("Pemasangan paket tanpa tanda tangan memerlukan persetujuan pengguna.");
+        String target = selectedManifest.optString("target");
+        String hostPlatform = platform();
+        if ("pc-x86_64".equals(target) || "pc-arm64".equals(target) ||
+                ("mobile-arm64".equals(target) && !"mobile-arm64".equals(hostPlatform))) {
+            throw new IllegalArgumentException("Target paket tidak cocok dengan arsitektur perangkat Android ini.");
+        }
+        String abi = selectedManifest.optString("abi", "");
+        if (!abi.isEmpty()) {
+            boolean match = false;
+            String[] supported = android.os.Build.SUPPORTED_ABIS;
+            if (supported != null) for (String item : supported) if (abi.equals(item)) match = true;
+            if (!match) throw new IllegalArgumentException("ABI paket tidak didukung perangkat ini: " + abi);
+        }
+        JSONArray permissions = selectedManifest.optJSONArray("izin");
+        Set<String> allowedPermissions = new HashSet<>();
+        Collections.addAll(allowedPermissions, "berkas-baca", "berkas-tulis", "jaringan", "kamera", "mikrofon", "lokasi", "notifikasi");
+        if (permissions == null) throw new IllegalArgumentException("Daftar izin paket tidak valid.");
+        for (int i = 0; i < permissions.length(); i++) {
+            if (!allowedPermissions.contains(permissions.optString(i))) throw new IllegalArgumentException("Paket meminta izin yang tidak dikenal.");
+        }
+
+        File destination = new File(apps, appId);
+        if (isSymbolicLink(destination)) throw new IllegalArgumentException("Direktori tujuan aplikasi berupa tautan simbolik.");
+        boolean updating = destination.exists();
+        JSONObject previousManifest = null;
+        if (updating) {
+            if (!destination.isDirectory()) throw new IllegalArgumentException("Lokasi ID aplikasi sudah dipakai entri bukan direktori.");
+            File oldManifestFile = new File(destination, "manifest.nas.json");
+            if (!oldManifestFile.isFile() || isSymbolicLink(oldManifestFile) || oldManifestFile.length() > 1024 * 1024) {
+                throw new IllegalArgumentException("Instalasi lama tidak memiliki manifest aman.");
+            }
+            byte[] oldBytes;
+            try (InputStream input = new FileInputStream(oldManifestFile)) { oldBytes = readBounded(input, 1024 * 1024); }
+            previousManifest = new JSONObject(new String(oldBytes, java.nio.charset.StandardCharsets.UTF_8));
+            if (!appId.equals(previousManifest.optString("id"))) throw new IllegalArgumentException("ID instalasi lama tidak cocok dengan direktori.");
+            JSONObject audit = auditDirectory(destination, previousManifest);
+            if (!audit.optBoolean("valid")) throw new IllegalArgumentException("Instalasi lama tidak sehat; perbaiki atau pulihkan sebelum pembaruan.");
+            int comparison = compareVersions(version, previousManifest.optString("versi"));
+            if (comparison <= 0) throw new IllegalArgumentException(comparison == 0 ? "Versi tersebut sudah terpasang." : "Pemasangan versi lebih lama ditolak.");
+        }
+
+        Map<String, byte[]> entries = readArchive(selected);
+        JSONObject checked = validatePackage(selected);
+        if (!appId.equals(checked.optString("id")) || !version.equals(checked.optString("versi")) || checked.optBoolean("_signaturePresent")) {
+            throw new IllegalArgumentException("Paket berubah atau identitasnya tidak cocok saat pemasangan.");
+        }
+        File staging = new File(apps, ".staging-" + UUID.randomUUID());
+        File previous = new File(apps, ".previous-" + UUID.randomUUID());
+        boolean previousMoved = false;
+        try {
+            extractValidatedPackage(entries, staging);
+            JSONObject stagedManifest = new JSONObject(new String(entries.get("manifest.nas.json"), java.nio.charset.StandardCharsets.UTF_8));
+            JSONObject stagedAudit = auditDirectory(staging, stagedManifest);
+            if (!stagedAudit.optBoolean("valid")) throw new IllegalArgumentException("Audit staging gagal: " + stagedAudit.optJSONArray("temuan"));
+            if (updating) createVerifiedSnapshot(destination, previousManifest);
+            if (updating) {
+                if (!destination.renameTo(previous)) throw new IllegalStateException("Tidak dapat memindahkan versi lama ke lokasi pemulihan sementara.");
+                previousMoved = true;
+            }
+            if (!staging.renameTo(destination)) {
+                if (previousMoved) previous.renameTo(destination);
+                previousMoved = false;
+                throw new IllegalStateException("Tidak dapat mengaktifkan direktori aplikasi baru.");
+            }
+            if (previousMoved) {
+                deleteTree(previous);
+                previousMoved = false;
+            }
+            JSONObject result = new JSONObject();
+            result.put("sukses", true);
+            result.put("id", appId);
+            result.put("nama", checked.optString("nama"));
+            result.put("versi", version);
+            result.put("diperbarui", updating);
+            result.put("snapshotVersiLama", updating ? previousManifest.optString("versi") : JSONObject.NULL);
+            result.put("pesan", updating ? "Aplikasi diperbarui. Snapshot versi sebelumnya tersimpan." : "Aplikasi berhasil dipasang ke penyimpanan privat Android.");
+            return result;
+        } catch (Exception error) {
+            if (previousMoved && !destination.exists()) previous.renameTo(destination);
+            throw error;
+        } finally {
+            deleteTree(staging);
+            if (previous.exists() && destination.exists()) deleteTree(previous);
+        }
+    }
+
+    @JavascriptInterface
+    public String pasangPaket(String appId, String version, boolean izinkanTanpaTandaTangan) {
+        try {
+            return installPackage(appId, version, izinkanTanpaTandaTangan).toString();
+        } catch (Exception error) {
+            return errorResult(error.getMessage()).toString();
+        }
     }
 
     public File getCatalogDirectory() { return catalog; }
