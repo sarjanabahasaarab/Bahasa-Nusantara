@@ -42,6 +42,10 @@ try {
 
   const duplikat = simpanRiwayatVersiNAS(root);
   pastikan(!duplikat.sukses, 'Snapshot versi sama tidak boleh menimpa arsip sebelumnya.');
+  const manifestTidakValid = { ...manifest, versi: '01.0.0' };
+  fs.writeFileSync(path.join(root, 'manifest.nas.json'), JSON.stringify(manifestTidakValid, null, 2));
+  const tolakVersi = simpanRiwayatVersiNAS(root);
+  pastikan(!tolakVersi.sukses, 'Versi dengan angka mayor berawalan nol harus ditolak.');
   console.log('[NAS History] ' + lulus + ' pemeriksaan lulus.');
 } finally {
   fs.rmSync(sementara, { recursive: true, force: true });
