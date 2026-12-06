@@ -305,6 +305,15 @@ function jalurJurnalNAS(tujuan: string): string {
   return safePath.join(safePath.dirname(tujuan), `.nusantara-nas-update-${sidik}.json`);
 }
 
+function lstatOpsionalNAS(jalur: string): ReturnType<typeof safeFS.lstatSync> | undefined {
+  try {
+    return safeFS.lstatSync(jalur);
+  } catch (error: any) {
+    if (error?.code === 'ENOENT') return undefined;
+    throw error;
+  }
+}
+
 function simpanJurnalNAS(jalur: string, jurnal: JurnalPembaruanNAS): void {
   const sementara = jalur + '.tmp';
   safeFS.writeFileSync(sementara, JSON.stringify(jurnal) + '\n');
@@ -317,7 +326,7 @@ export function pulihkanPembaruanNAS(direktoriTerpasang: string): HasilNAS {
   const induk = safePath.dirname(tujuan);
   const jalurJurnal = jalurJurnalNAS(tujuan);
   try {
-    const statusJurnal = safeFS.lstatSync(jalurJurnal);
+    const statusJurnal = lstatOpsionalNAS(jalurJurnal);
     if (!statusJurnal) return { sukses: true, jalur: tujuan, pesan: 'Tidak ada jurnal pembaruan NAS yang perlu dipulihkan.' };
     if (!statusJurnal.isFile() || statusJurnal.isSymbolicLink()) throw new Error('Jurnal pembaruan NAS bukan berkas biasa; pemulihan dihentikan.');
     const jurnal = JSON.parse(safeFS.readFileSync(jalurJurnal)) as JurnalPembaruanNAS;
@@ -331,8 +340,8 @@ export function pulihkanPembaruanNAS(direktoriTerpasang: string): HasilNAS {
     }
     const sementara = safePath.join(induk, jurnal.direktoriSementara);
     const cadangan = safePath.join(sementara, 'versi-sebelumnya');
-    const statusCadangan = safeFS.lstatSync(cadangan);
-    const statusTujuan = safeFS.lstatSync(tujuan);
+    const statusCadangan = lstatOpsionalNAS(cadangan);
+    const statusTujuan = lstatOpsionalNAS(tujuan);
     if (jurnal.status === 'versi-baru-terpasang' && statusTujuan?.isDirectory() && !statusTujuan.isSymbolicLink()) {
       safeFS.rmSync(sementara, { recursive: true, force: true });
       safeFS.rmSync(jalurJurnal, { force: true });

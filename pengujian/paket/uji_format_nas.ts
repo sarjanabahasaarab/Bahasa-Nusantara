@@ -16,6 +16,8 @@ function pastikan(kondisi: unknown, pesan: string): asserts kondisi {
 }
 const sementara = fs.mkdtempSync(path.join(os.tmpdir(), 'uji-format-nas-'));
 try {
+  const tanpaJurnal = pulihkanPembaruanNAS(path.join(sementara, 'belum-ada', 'aplikasi'));
+  pastikan(tanpaJurnal.sukses, 'Tidak adanya jurnal NAS harus dianggap kondisi normal: ' + tanpaJurnal.pesan);
   const proyek = path.join(sementara, 'contoh-aplikasi');
   fs.mkdirSync(path.join(proyek, 'src'), { recursive: true });
   fs.writeFileSync(path.join(proyek, 'src', 'utama.nusantara'), 'program Halo\nmulai\n tampilkan("Halo NAS")\nselesai\n');
