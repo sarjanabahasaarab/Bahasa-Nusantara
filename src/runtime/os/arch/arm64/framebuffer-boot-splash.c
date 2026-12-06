@@ -116,6 +116,10 @@ nusantara_arm64_framebuffer_boot_splash_draw(
     x = left + 3u * unit;
     rect(base, fb, x, top + 18u*unit, 14u*unit, unit, 197u, 43u, 59u);
     rect(base, fb, x, top + 19u*unit, 14u*unit, unit, 248u, 250u, 252u);
+#if defined(__aarch64__)
+    /* Ensure the first splash image reaches the display controller. */
+    __asm__ volatile("dsb oshst" ::: "memory");
+#endif
     return NUSANTARA_ARM64_FRAMEBUFFER_SPLASH_OK;
 }
 
@@ -163,5 +167,9 @@ nusantara_arm64_framebuffer_boot_splash_draw_frame(
         rect(base, fb, white_x, top + 19u * unit, dash_width, unit,
              255u, 255u, 255u);
     }
+#if defined(__aarch64__)
+    /* Publish the animated loading dashes after their pixel stores. */
+    __asm__ volatile("dsb oshst" ::: "memory");
+#endif
     return NUSANTARA_ARM64_FRAMEBUFFER_SPLASH_OK;
 }

@@ -16,6 +16,9 @@
 #include "boot-transition-handoff.h"
 #include "exception.h"
 #include "mmu-control.h"
+#include "kernel-va-layout.h"
+#include "framebuffer-boot-plan.h"
+#include "framebuffer-boot-activate.h"
 #define FDT_MAX_BYTES (2u * 1024u * 1024u)
 #define MAX_RAM 32u
 #define MAX_RESERVED 128u
@@ -35,6 +38,11 @@ static nusantara_os_physical_frame_allocator_t allocator;
 static nusantara_arm64_page_table_pool_t boot_page_table_pool;
 static nusantara_arm64_mmu_t boot_mmu;
 static nusantara_arm64_boot_transition_handoff_t boot_transition_handoff;
+static nusantara_arm64_kernel_va_layout_t boot_kernel_va_layout;
+static nusantara_arm64_framebuffer_window_t boot_framebuffer_window;
+static nusantara_arm64_framebuffer_window_entry_t boot_framebuffer_window_entries[4];
+static nusantara_arm64_framebuffer_window_mapping_t boot_framebuffer_mapping;
+static nusantara_arm64_framebuffer_boot_plan_t boot_framebuffer_plan;
 static uint8_t state_map[BITMAP_BYTES];
 static nusantara_os_memory_extent_t ram_in[MAX_RAM], reserved_in[MAX_RESERVED];
 static nusantara_os_memory_extent_t ram_out[MAX_RAM], reserved_out[MAX_RESERVED];
@@ -58,6 +66,82 @@ static void *resolve_boot_identity_page_table_storage(
     (physical_base&UINT64_C(4095))!=0u)
   return 0;
  return (void *)(uintptr_t)physical_base;
+}
+
+
+/* Reserve a framebuffer VA window above the complete 40-bit physical
+ * address space. The identity map can therefore never collide with this
+ * alias: boot identity sources are rejected at or above 1 TiB. The stack,
+ * heap and page-table windows are reservations for the next VM milestones;
+ * the currently executing boot stack and PMM page-table pool keep their
+ * validated identity aliases until those subsystems migrate deliberately. */
+static int activate_framebuffer_boot_display(void)
+{
+ const nusantara_arm64_framebuffer_boot_handoff_t *handoff =
+     nusantara_arm64_framebuffer_handoff_get();
+ nusantara_arm64_kernel_va_region_t regions[NUSANTARA_ARM64_KERNEL_VA_REGION_COUNT];
+ const uint64_t high_base = UINT64_C(0x0000010000000000);
+ const uint64_t stack_length = UINT64_C(0x01000000);
+ const uint64_t heap_length = UINT64_C(0x04000000);
+ const uint64_t page_tables_length = UINT64_C(0x00100000);
+ uint64_t heap_base, page_tables_base, framebuffer_base;
+ nusantara_arm64_framebuffer_boot_plan_status_t plan_status;
+ nusantara_arm64_framebuffer_boot_activate_status_t activate_status;
+ nusantara_arm64_framebuffer_splash_status_t splash_status;
+ if (handoff == 0 ||
+     handoff->state != NUSANTARA_ARM64_FRAMEBUFFER_HANDOFF_VALID) {
+  puts_uart("NUSANTARA_ARM64_FRAMEBUFFER_HANDOFF_ABSENT\r\n");
+  return 0;
+ }
+ if ((uint64_t)(uintptr_t)_image_end <= (uint64_t)(uintptr_t)_image_start ||
+     handoff->physical_span.length == 0u ||
+     (handoff->physical_span.length & (PAGE_SIZE - 1u)) != 0u) {
+  puts_uart("NUSANTARA_ARM64_FRAMEBUFFER_VA_LAYOUT_INVALID\r\n");
+  return 1;
+ }
+ heap_base = high_base + stack_length;
+ page_tables_base = heap_base + heap_length;
+ framebuffer_base = page_tables_base + page_tables_length;
+ regions[0].kind = NUSANTARA_ARM64_KERNEL_VA_IMAGE;
+ regions[0].base = (uint64_t)(uintptr_t)_image_start;
+ regions[0].length = (uint64_t)(uintptr_t)_image_end - regions[0].base;
+ regions[1].kind = NUSANTARA_ARM64_KERNEL_VA_STACK;
+ regions[1].base = high_base;
+ regions[1].length = stack_length;
+ regions[2].kind = NUSANTARA_ARM64_KERNEL_VA_HEAP;
+ regions[2].base = heap_base;
+ regions[2].length = heap_length;
+ regions[3].kind = NUSANTARA_ARM64_KERNEL_VA_PAGE_TABLES;
+ regions[3].base = page_tables_base;
+ regions[3].length = page_tables_length;
+ regions[4].kind = NUSANTARA_ARM64_KERNEL_VA_FRAMEBUFFER_WINDOW;
+ regions[4].base = framebuffer_base;
+ regions[4].length = handoff->physical_span.length;
+ if (nusantara_arm64_kernel_va_layout_init(&boot_kernel_va_layout,
+      regions, NUSANTARA_ARM64_KERNEL_VA_REGION_COUNT) !=
+      NUSANTARA_ARM64_KERNEL_VA_OK) {
+  puts_uart("NUSANTARA_ARM64_FRAMEBUFFER_VA_LAYOUT_INVALID\r\n");
+  return 1;
+ }
+ puts_uart("NUSANTARA_ARM64_FRAMEBUFFER_VA_LAYOUT_VALID\r\n");
+ plan_status = nusantara_arm64_framebuffer_boot_plan_prepare(
+     handoff, &boot_kernel_va_layout, &boot_framebuffer_window,
+     boot_framebuffer_window_entries, 4u, &boot_framebuffer_plan);
+ if (plan_status != NUSANTARA_ARM64_FRAMEBUFFER_BOOT_PLAN_READY) {
+  puts_uart("NUSANTARA_ARM64_FRAMEBUFFER_BOOT_PLAN_FAIL\r\n");
+  return 1;
+ }
+ puts_uart("NUSANTARA_ARM64_FRAMEBUFFER_BOOT_PLAN_READY\r\n");
+ activate_status = nusantara_arm64_framebuffer_boot_splash_activate(
+     &boot_framebuffer_plan, &boot_framebuffer_window, &boot_mmu,
+     &boot_framebuffer_mapping, &splash_status);
+ if (activate_status != NUSANTARA_ARM64_FRAMEBUFFER_BOOT_ACTIVATE_OK ||
+     splash_status != NUSANTARA_ARM64_FRAMEBUFFER_SPLASH_OK) {
+  puts_uart("NUSANTARA_ARM64_FRAMEBUFFER_BOOT_SPLASH_FAIL\r\n");
+  return 1;
+ }
+ puts_uart("NUSANTARA_ARM64_FRAMEBUFFER_BOOT_SPLASH_ACTIVE\r\n");
+ return 0;
 }
 
 static uint32_t be32(const uint8_t *p) {
@@ -253,15 +337,18 @@ int nusantara_arm64_boot_main(uint64_t dtb_phys) {
   puts_uart("NUSANTARA_ARM64_MMU_ENABLED\r\n");
  }
  puts_uart("NUSANTARA_ARM64_PMM_READY\r\n");
- /* Report the validated boot handoff separately from display activation.
-  * A published FDT descriptor is not yet a mapped or visible framebuffer. */
+ /* Activate the display only after EL1 translation is enabled. The 1 TiB
+  * VA boundary is outside the 40-bit physical identity-map address space. */
  {
   const nusantara_arm64_framebuffer_boot_handoff_t *handoff =
       nusantara_arm64_framebuffer_handoff_get();
   if (handoff != 0 &&
       handoff->state == NUSANTARA_ARM64_FRAMEBUFFER_HANDOFF_VALID) {
    puts_uart("NUSANTARA_ARM64_FRAMEBUFFER_HANDOFF_READY\r\n");
-   puts_uart("NUSANTARA_ARM64_DISPLAY_ACTIVATION_PENDING\r\n");
+   if (activate_framebuffer_boot_display() != 0) {
+    puts_uart("NUSANTARA_ARM64_DISPLAY_ACTIVATION_FAILED\r\n");
+    return 18;
+   }
   } else {
    puts_uart("NUSANTARA_ARM64_FRAMEBUFFER_HANDOFF_ABSENT\r\n");
   }
