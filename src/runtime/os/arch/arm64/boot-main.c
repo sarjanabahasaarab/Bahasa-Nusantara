@@ -11,6 +11,9 @@
 #include "boot-identity-apply.h"
 #include "mmu-activation-preflight.h"
 #include "page-table-pool-pmm.h"
+#include "boot-transition-handoff.h"
+#include "exception.h"
+#include "mmu-control.h"
 #define FDT_MAX_BYTES (2u * 1024u * 1024u)
 #define MAX_RAM 32u
 #define MAX_RESERVED 128u
@@ -25,9 +28,11 @@ extern uint8_t _data_start[], _data_end[];
 extern uint8_t _stack_start[], _stack_end[];
 extern uint8_t _bss_start[], _bss_end[];
 extern uint8_t arm64_stack_bottom[], arm64_stack_top[];
+extern uint8_t arm64_exception_vectors[];
 static nusantara_os_physical_frame_allocator_t allocator;
 static nusantara_arm64_page_table_pool_t boot_page_table_pool;
 static nusantara_arm64_mmu_t boot_mmu;
+static nusantara_arm64_boot_transition_handoff_t boot_transition_handoff;
 static uint8_t state_map[BITMAP_BYTES];
 static nusantara_os_memory_extent_t ram_in[MAX_RAM], reserved_in[MAX_RESERVED];
 static nusantara_os_memory_extent_t ram_out[MAX_RAM], reserved_out[MAX_RESERVED];
@@ -199,7 +204,34 @@ int nusantara_arm64_boot_main(uint64_t dtb_phys) {
   puts_uart("NUSANTARA_ARM64_IDENTITY_MAPPING_PREFLIGHT_OK\r\n");
   /* Exception vectors/stack and the architecture transition handoff are not
    * yet installed in the live entry, so deliberately do not enable MMU here. */
-  puts_uart("NUSANTARA_ARM64_MMU_ENABLE_PENDING_EXCEPTION_HANDOFF\r\n");
+  {
+   uint64_t vector_base=(uint64_t)(uintptr_t)arm64_exception_vectors;
+   uint64_t vector_length=NUSANTARA_ARM64_EXCEPTION_VECTOR_BYTES;
+   uint64_t exception_stack_base=(uint64_t)(uintptr_t)arm64_stack_bottom;
+   uint64_t exception_stack_length=(uint64_t)(uintptr_t)arm64_stack_top-
+       exception_stack_base;
+   uint64_t transition_entry=(uint64_t)(uintptr_t)&nusantara_arm64_mmu_enable_el1;
+   uint64_t transition_base=transition_entry&~UINT64_C(4095);
+   uint64_t transition_length=PAGE_SIZE;
+   if(nusantara_arm64_boot_transition_handoff_prepare(&boot_mmu,
+       &identity_result.identity_plan,boot_mmu.root.physical_address,
+       identity_result.identity_plan.present_mask,vector_base,vector_length,
+       exception_stack_base,exception_stack_length,transition_base,
+       transition_length,&boot_transition_handoff)!=
+       NUSANTARA_ARM64_BOOT_HANDOFF_READY||
+      !nusantara_arm64_boot_transition_handoff_valid(&boot_transition_handoff)){
+    puts_uart("NUSANTARA_ARM64_EXCEPTION_TRANSITION_HANDOFF_FAIL\\r\\n");return 14;
+   }
+   puts_uart("NUSANTARA_ARM64_EXCEPTION_TRANSITION_HANDOFF_READY\\r\\n");
+   if(!nusantara_arm64_install_exception_vectors()){
+    puts_uart("NUSANTARA_ARM64_EXCEPTION_VBAR_INSTALL_FAIL\\r\\n");return 15;
+   }
+   puts_uart("NUSANTARA_ARM64_EXCEPTION_VECTORS_INSTALLED\\r\\n");
+  }
+  /* Framebuffer and all post-enable device accesses still need their own
+   * mapping/lifecycle contract. Keep translation disabled until then. */
+  puts_uart("NUSANTARA_ARM64_MMU_ENABLE_PENDING_FRAMEBUFFER_HANDOFF\\r\\n");
+\r\n");
  }
  puts_uart("NUSANTARA_ARM64_PMM_READY\r\n");
  /* Report the validated boot handoff separately from display activation.
