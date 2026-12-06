@@ -5,7 +5,7 @@
 import * as fs from 'node:fs';
 import * as os from 'node:os';
 import * as path from 'node:path';
-import { buatPaketNAS, periksaPaketNAS, pasangPaketNAS, hapusPaketNAS } from '../../src/paket/nas';
+import { buatPaketNAS, periksaPaketNAS, pasangPaketNAS, perbaruiPaketNAS, hapusPaketNAS } from '../../src/paket/nas';
 import { buatKunciPenerbitNAS, tandatanganiPaketNAS } from '../../src/paket/nas-signature';
 
 let lulus = 0;
@@ -63,6 +63,56 @@ try {
   const duplikat = pasangPaketNAS(paket, tujuan);
   pastikan(!duplikat.sukses, 'Instalasi tidak boleh menimpa direktori tujuan yang sudah ada.');
 
+  // Pembaruan hanya boleh mengganti versi lebih baru dengan ID aplikasi yang sama.
+  const proyekBaru = path.join(sementara, 'contoh-aplikasi-baru');
+  fs.mkdirSync(path.join(proyekBaru, 'src'), { recursive: true });
+  fs.writeFileSync(path.join(proyekBaru, 'src', 'utama.nusantara'), 'program Halo\nmulai\n tampilkan("Halo NAS versi baru")\nselesai\n');
+  fs.writeFileSync(path.join(proyekBaru, 'BACA-SAYA.txt'), 'Versi baru.');
+  const paketBaru = path.join(sementara, 'Halo-1.2.4.nas');
+  const dibuatBaru = buatPaketNAS({
+    direktoriSumber: proyekBaru, berkasKeluaran: paketBaru, nama: 'Halo Nusantara',
+    id: 'id.nusantara.halo', versi: '1.2.4', target: 'sumber-nusantara',
+    titikMasuk: 'src/utama.nusantara', izin: ['berkas-baca'],
+  });
+  pastikan(dibuatBaru.sukses, 'Paket versi baru harus berhasil dibuat.');
+  const diperbarui = perbaruiPaketNAS(paketBaru, tujuan, {
+    wajibDitandatangani: true, kunciPublikTepercayaPEM: kunci.kunciPublikPEM,
+  });
+  pastikan(diperbarui.sukses, 'Pembaruan paket bertanda tangan harus berhasil: ' + diperbarui.pesan);
+  const manifestBaru = JSON.parse(fs.readFileSync(path.join(tujuan, 'manifest.nas.json'), 'utf8'));
+  pastikan(manifestBaru.versi === '1.2.4', 'Manifest terpasang harus menunjukkan versi baru.');
+  pastikan(fs.readFileSync(path.join(tujuan, 'BACA-SAYA.txt'), 'utf8') === 'Versi baru.', 'Payload versi lama harus diganti oleh payload versi baru.');
+
+  const paketDowngrade = path.join(sementara, 'Halo-downgrade.nas');
+  const dibuatDowngrade = buatPaketNAS({
+    direktoriSumber: proyek, berkasKeluaran: paketDowngrade, nama: 'Halo Nusantara',
+    id: 'id.nusantara.halo', versi: '1.2.3', target: 'sumber-nusantara',
+    titikMasuk: 'src/utama.nusantara',
+  });
+  pastikan(dibuatDowngrade.sukses, 'Paket uji downgrade harus berhasil dibuat.');
+  const downgrade = perbaruiPaketNAS(paketDowngrade, tujuan);
+  pastikan(!downgrade.sukses, 'Pembaruan harus menolak downgrade.');
+  pastikan(JSON.parse(fs.readFileSync(path.join(tujuan, 'manifest.nas.json'), 'utf8')).versi === '1.2.4', 'Penolakan downgrade harus mempertahankan versi terpasang.');
+
+  const proyekIdLain = path.join(sementara, 'proyek-id-lain');
+  fs.mkdirSync(proyekIdLain, { recursive: true });
+  fs.writeFileSync(path.join(proyekIdLain, 'utama.nusantara'), 'program Lain\nmulai\nselesai\n');
+  const paketIdLain = path.join(sementara, 'id-lain.nas');
+  const dibuatIdLain = buatPaketNAS({
+    direktoriSumber: proyekIdLain, berkasKeluaran: paketIdLain, nama: 'Aplikasi Lain',
+    id: 'id.nusantara.aplikasi-lain', versi: '9.0.0', titikMasuk: 'utama.nusantara',
+  });
+  pastikan(dibuatIdLain.sukses, 'Paket dengan ID berbeda harus dapat dibuat untuk uji penolakan.');
+  const idTidakCocok = perbaruiPaketNAS(paketIdLain, tujuan);
+  pastikan(!idTidakCocok.sukses, 'Pembaruan harus menolak ID aplikasi yang berbeda.');
+  pastikan(JSON.parse(fs.readFileSync(path.join(tujuan, 'manifest.nas.json'), 'utf8')).versi === '1.2.4', 'Penolakan ID berbeda harus mempertahankan instalasi saat ini.');
+
+  const paketKorup = path.join(sementara, 'paket-korup.nas');
+  fs.writeFileSync(paketKorup, Buffer.from('bukan arsip NAS'));
+  const korup = perbaruiPaketNAS(paketKorup, tujuan);
+  pastikan(!korup.sukses, 'Pembaruan harus menolak arsip paket yang korup.');
+  pastikan(JSON.parse(fs.readFileSync(path.join(tujuan, 'manifest.nas.json'), 'utf8')).versi === '1.2.4', 'Paket korup tidak boleh mengubah instalasi lama.');
+
   const idSalah = hapusPaketNAS(tujuan, 'id.nusantara.salah');
   pastikan(!idSalah.sukses, 'Penghapusan harus menolak ID aplikasi yang tidak cocok.');
   const dihapus = hapusPaketNAS(tujuan, 'id.nusantara.halo');
@@ -86,7 +136,7 @@ try {
     titikMasuk: 'src/tidak-ada.nusantara',
   });
   pastikan(!tanpaTitikMasuk.sukses, 'Paket harus menolak titik masuk yang tidak ada.');
-  console.log(`[NAS] ${lulus}/21 pemeriksaan lulus.`);
+  console.log(`[NAS] ${lulus} pemeriksaan lulus.`);
 } finally {
   fs.rmSync(sementara, { recursive: true, force: true });
 }
