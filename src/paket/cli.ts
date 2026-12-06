@@ -846,6 +846,7 @@ Contoh:
             if (opsiJSON) this.log(JSON.stringify(hasil, null, 2));
             else {
               this.log(hasil.pesan);
+              for (const temuan of hasil.temuan) this.error('  [INVENTARIS] ' + temuan);
               for (const aplikasi of hasil.aplikasi) {
                 this.log(`  ${aplikasi.sehat ? '[SEHAT]' : '[PERLU PERHATIAN]'} ${aplikasi.nama} v${aplikasi.versi}`);
                 this.log(`    Berkas diperiksa: ${aplikasi.jumlahBerkasDiperiksa}`);
@@ -854,7 +855,7 @@ Contoh:
                 for (const temuan of aplikasi.temuan) this.error('    [NAS] ' + temuan);
               }
             }
-            return hasil.sukses && hasil.aplikasi.every(x => x.sehat) ? 0 : hasil.sukses ? 1 : 2;
+            return hasil.sukses && hasil.temuan.length === 0 && hasil.aplikasi.every(x => x.sehat) ? 0 : hasil.sukses ? 1 : 2;
           }
 
           if (sub === 'periksa-terpasang' || sub === 'audit-terpasang' || sub === 'verify-installed') {
