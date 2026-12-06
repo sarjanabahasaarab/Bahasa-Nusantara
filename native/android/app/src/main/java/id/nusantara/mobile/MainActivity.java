@@ -501,7 +501,8 @@ public final class MainActivity extends Activity {
                 + "\nAplikasi terpasang: tanda tangan valid & tepercaya: " + summary.optInt("instalasiDitandatanganiTepercaya")
                 + "\nAplikasi terpasang: penerbit tidak lagi tepercaya: " + summary.optInt("instalasiDitandatanganiBelumTepercaya")
                 + "\nAplikasi terpasang: tanpa tanda tangan: " + summary.optInt("instalasiTanpaTandaTangan")
-                + "\nAplikasi terpasang: tanda tangan tidak valid: " + summary.optInt("instalasiTandaTanganTidakValid"), 13, TEXT, false));
+                + "\nAplikasi terpasang: tanda tangan tidak valid: " + summary.optInt("instalasiTandaTanganTidakValid")
+                + "\nAplikasi terpasang: trust store tidak tersedia: " + summary.optInt("instalasiTrustStoreTidakTersedia"), 13, TEXT, false));
             card(text("Status penerbit tepercaya", 15, TEXT, true));
             JSONArray publishers = trusted.optJSONArray("penerbit");
             if (publishers != null && publishers.length() > 0) {
@@ -555,6 +556,7 @@ public final class MainActivity extends Activity {
                 else if ("valid-tidak-tepercaya".equals(signatureState)) signatureLabel = "TANDA TANGAN VALID • PENERBIT TIDAK LAGI DIPERCAYA";
                 else if ("tanpa-tanda-tangan".equals(signatureState)) signatureLabel = "TANPA TANDA TANGAN";
                 else if ("tanda-tangan-tidak-valid".equals(signatureState)) signatureLabel = "TANDA TANGAN TIDAK VALID";
+                else if ("trust-store-tidak-tersedia".equals(signatureState)) signatureLabel = "TRUST STORE TIDAK DAPAT DIPERIKSA";
                 else signatureLabel = "STATUS TANDA TANGAN TIDAK DIKETAHUI";
                 String detail = row.optString("nama") + " • " + row.optString("versi")
                     + "\n" + (healthy ? "INTEGRITAS BERKAS SEHAT" : "PERLU PERHATIAN")
