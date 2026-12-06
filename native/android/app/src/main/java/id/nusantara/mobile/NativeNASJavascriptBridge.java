@@ -41,6 +41,7 @@ public final class NativeNASJavascriptBridge {
     private final File apps;
     private final File history;
     private final File transactions;
+    private final File trustedPublishersFile;
 
     public NativeNASJavascriptBridge(Context context) {
         root = new File(context.getApplicationContext().getFilesDir(), "nusantara-nas");
@@ -48,6 +49,7 @@ public final class NativeNASJavascriptBridge {
         apps = new File(root, "apps");
         history = new File(root, ".nusantara-nas-history");
         transactions = new File(root, ".nas-transactions");
+        trustedPublishersFile = new File(root, "trusted-publishers.json");
         ensurePrivateDirectory(root);
         ensurePrivateDirectory(catalog);
         ensurePrivateDirectory(apps);
@@ -135,7 +137,7 @@ public final class NativeNASJavascriptBridge {
         return entries;
     }
 
-    private static JSONObject validatePackage(File file) throws Exception {
+    private JSONObject validatePackage(File file) throws Exception {
         Map<String, byte[]> entries = readArchive(file);
         byte[] manifestBytes = entries.get("manifest.nas.json");
         if (manifestBytes == null) throw new IllegalArgumentException("Manifest NAS tidak ditemukan.");
@@ -192,7 +194,121 @@ public final class NativeNASJavascriptBridge {
             throw new IllegalArgumentException("Isi arsip tidak cocok dengan manifest.");
         }
         manifest.put("_signaturePresent", hasSignature);
+        manifest.put("_signatureValid", false);
+        manifest.put("_signatureTrusted", false);
+        if (hasSignature) {
+            JSONObject signature = NativeNASPublisherSignature.verify(entries.get("signature.nas.json"), entries.get("manifest.nas.json"));
+            boolean trusted = isTrustedPublisher(signature.optString("idPenerbit"),
+                signature.optString("sidikJariKunci"), signature.optString("kunciPublikPEM"));
+            manifest.put("_signatureValid", true);
+            manifest.put("_signatureTrusted", trusted);
+            manifest.put("_publisher", signature.optString("idPenerbit"));
+            manifest.put("_fingerprint", signature.optString("sidikJariKunci"));
+        }
         return manifest;
+    }
+
+
+    private JSONArray readTrustedPublishers() throws Exception {
+        if (!trustedPublishersFile.exists()) return new JSONArray();
+        if (!trustedPublishersFile.isFile() || isSymbolicLink(trustedPublishersFile) || trustedPublishersFile.length() > 256 * 1024) {
+            throw new IllegalStateException("Daftar penerbit tepercaya tidak aman atau terlalu besar.");
+        }
+        byte[] bytes;
+        try (InputStream input = new FileInputStream(trustedPublishersFile)) { bytes = readBounded(input, 256 * 1024); }
+        JSONObject store = new JSONObject(new String(bytes, java.nio.charset.StandardCharsets.UTF_8));
+        if (!"NUSANTARA-NAS-TRUST".equals(store.optString("format")) || store.optInt("versi", -1) != 1 ||
+                store.optJSONArray("penerbit") == null) {
+            throw new IllegalStateException("Format daftar penerbit tepercaya tidak valid.");
+        }
+        return store.getJSONArray("penerbit");
+    }
+
+    private boolean isTrustedPublisher(String publisher, String fingerprint, String pem) throws Exception {
+        JSONArray trusted = readTrustedPublishers();
+        for (int i = 0; i < trusted.length(); i++) {
+            JSONObject item = trusted.optJSONObject(i);
+            if (item != null && publisher.equals(item.optString("idPenerbit")) &&
+                    fingerprint.equals(item.optString("sidikJariKunci")) &&
+                    pem.equals(item.optString("kunciPublikPEM"))) return true;
+        }
+        return false;
+    }
+
+    public synchronized String trustPublisher(String publisher, String pem) {
+        try {
+            if (publisher == null || publisher.trim().isEmpty() || publisher.length() > 160) {
+                throw new IllegalArgumentException("ID penerbit harus berisi 1–160 karakter.");
+            }
+            byte[] rawKey = NativeNASPublisherSignature.decodePublicKey(pem);
+            String fingerprint = NativeNASPublisherSignature.fingerprint(pem);
+            JSONArray current = readTrustedPublishers();
+            for (int i = 0; i < current.length(); i++) {
+                JSONObject existing = current.getJSONObject(i);
+                if (publisher.equals(existing.optString("idPenerbit"))) {
+                    if (!fingerprint.equals(existing.optString("sidikJariKunci"))) {
+                        throw new IllegalArgumentException("ID penerbit sudah terikat ke kunci lain. Rotasi kunci memerlukan proses khusus.");
+                    }
+                    JSONObject same = new JSONObject();
+                    same.put("sukses", true);
+                    same.put("sidikJariKunci", fingerprint);
+                    same.put("pesan", "Penerbit ini sudah ada dalam daftar tepercaya.");
+                    return same.toString();
+                }
+            }
+            JSONObject entry = new JSONObject();
+            entry.put("idPenerbit", publisher);
+            entry.put("sidikJariKunci", fingerprint);
+            entry.put("kunciPublikPEM", pem);
+            entry.put("ditambahkanPada", System.currentTimeMillis());
+            current.put(entry);
+            JSONObject store = new JSONObject();
+            store.put("format", "NUSANTARA-NAS-TRUST");
+            store.put("versi", 1);
+            store.put("penerbit", current);
+            File temporary = new File(root, "trusted-publishers.json.tmp");
+            File backup = new File(root, "trusted-publishers.json.bak");
+            if (isSymbolicLink(temporary) || isSymbolicLink(backup)) throw new IllegalStateException("Jalur daftar penerbit tepercaya tidak aman.");
+            try (FileOutputStream output = new FileOutputStream(temporary)) {
+                output.write(store.toString(2).getBytes(java.nio.charset.StandardCharsets.UTF_8));
+                output.getFD().sync();
+            }
+            boolean hadOld = trustedPublishersFile.exists();
+            if (hadOld && !trustedPublishersFile.renameTo(backup)) throw new IllegalStateException("Tidak dapat mencadangkan daftar penerbit tepercaya.");
+            if (!temporary.renameTo(trustedPublishersFile)) {
+                if (hadOld && backup.exists()) backup.renameTo(trustedPublishersFile);
+                throw new IllegalStateException("Tidak dapat mengaktifkan daftar penerbit tepercaya.");
+            }
+            if (backup.exists()) backup.delete();
+            JSONObject result = new JSONObject();
+            result.put("sukses", true);
+            result.put("idPenerbit", publisher);
+            result.put("sidikJariKunci", fingerprint);
+            result.put("pesan", "Kunci penerbit ditambahkan ke daftar tepercaya pada perangkat ini.");
+            return result.toString();
+        } catch (Exception error) {
+            return errorResult(error.getMessage()).toString();
+        }
+    }
+
+    public synchronized String daftarPenerbitTepercaya() {
+        JSONObject result = new JSONObject();
+        JSONArray publishers = new JSONArray();
+        try {
+            JSONArray stored = readTrustedPublishers();
+            for (int i = 0; i < stored.length(); i++) {
+                JSONObject item = stored.getJSONObject(i);
+                JSONObject display = new JSONObject();
+                display.put("idPenerbit", item.optString("idPenerbit"));
+                display.put("sidikJariKunci", item.optString("sidikJariKunci"));
+                publishers.put(display);
+            }
+            result.put("sukses", true);
+            result.put("penerbit", publishers);
+        } catch (Exception error) {
+            return errorResult(error.getMessage()).toString();
+        }
+        return result.toString();
     }
 
     private static JSONArray stringArray(JSONArray source) {
@@ -251,12 +367,13 @@ public final class NativeNASJavascriptBridge {
                         item.put("jalur", "[katalog privat]/" + file.getName());
                         item.put("ukuranByte", file.length());
                         // Signature presence is not equivalent to cryptographic trust.
-                        item.put("ditandatangani", false);
-                        item.put("penerbit", JSONObject.NULL);
-                        item.put("tepercaya", false);
+                        item.put("ditandatangani", manifest.optBoolean("_signatureValid"));
+                        item.put("penerbit", manifest.has("_publisher") ? manifest.optString("_publisher") : JSONObject.NULL);
+                        item.put("sidikJariKunci", manifest.has("_fingerprint") ? manifest.optString("_fingerprint") : JSONObject.NULL);
+                        item.put("tepercaya", manifest.optBoolean("_signatureTrusted"));
                         packages.put(item);
-                        if (manifest.optBoolean("_signaturePresent")) {
-                            findings.put(file.getName() + ": tanda tangan ditemukan tetapi belum diverifikasi oleh trust store Android.");
+                        if (manifest.optBoolean("_signaturePresent") && !manifest.optBoolean("_signatureTrusted")) {
+                            findings.put(file.getName() + ": tanda tangan Ed25519 valid, tetapi penerbit belum dipercaya pada perangkat ini.");
                         }
                     } catch (Exception invalid) {
                         findings.put(file.getName() + ": " + invalid.getMessage());
@@ -726,10 +843,11 @@ public final class NativeNASJavascriptBridge {
             }
         }
         if (selected == null || selectedManifest == null) throw new IllegalArgumentException("Paket tidak ditemukan atau tidak lolos validasi katalog.");
-        if (selectedManifest.optBoolean("_signaturePresent")) {
-            throw new IllegalArgumentException("Paket bertanda tangan belum dapat dipasang: verifikasi Ed25519 dan trust store native Android belum tersedia.");
+        boolean signedPackage = selectedManifest.optBoolean("_signaturePresent");
+        if (signedPackage && (!selectedManifest.optBoolean("_signatureValid") || !selectedManifest.optBoolean("_signatureTrusted"))) {
+            throw new IllegalArgumentException("Paket bertanda tangan ditolak: tanda tangan atau kepercayaan penerbit tidak valid.");
         }
-        if (!allowUnsigned) throw new IllegalArgumentException("Pemasangan paket tanpa tanda tangan memerlukan persetujuan pengguna.");
+        if (!signedPackage && !allowUnsigned) throw new IllegalArgumentException("Pemasangan paket tanpa tanda tangan memerlukan persetujuan pengguna.");
         String target = selectedManifest.optString("target");
         String hostPlatform = platform();
         if ("pc-x86_64".equals(target) || "pc-arm64".equals(target) ||
@@ -792,7 +910,8 @@ public final class NativeNASJavascriptBridge {
         } finally {
             if (immutablePackage.exists()) immutablePackage.delete();
         }
-        if (!appId.equals(checked.optString("id")) || !version.equals(checked.optString("versi")) || checked.optBoolean("_signaturePresent")) {
+        if (!appId.equals(checked.optString("id")) || !version.equals(checked.optString("versi")) ||
+                (checked.optBoolean("_signaturePresent") && (!checked.optBoolean("_signatureValid") || !checked.optBoolean("_signatureTrusted")))) {
             throw new IllegalArgumentException("Paket berubah atau identitasnya tidak cocok saat pemasangan.");
         }
         File staging = new File(apps, ".staging-" + UUID.randomUUID());
