@@ -251,6 +251,132 @@ export function pasangPaketNAS(
   }
 }
 
+
+/** Membandingkan versi SemVer tanpa mengubah atau mengandalkan locale host. */
+function bandingkanVersiNAS(kiri: string, kanan: string): number {
+  const parse = (versi: string) => {
+    const cocok = /^(0|[1-9]\\d*)\\.(0|[1-9]\\d*)\\.(0|[1-9]\\d*)(?:-([0-9A-Za-z.-]+))?(?:\\+[0-9A-Za-z.-]+)?$/.exec(versi);
+    if (!cocok) throw new Error('Versi aplikasi NAS tidak mengikuti Semantic Versioning.');
+    return {
+      inti: [Number(cocok[1]), Number(cocok[2]), Number(cocok[3])],
+      pra: cocok[4] ? cocok[4].split('.') : [],
+    };
+  };
+  const a = parse(kiri);
+  const b = parse(kanan);
+  for (let i = 0; i < 3; i++) {
+    if (a.inti[i] !== b.inti[i]) return a.inti[i] < b.inti[i] ? -1 : 1;
+  }
+  if (a.pra.length === 0 || b.pra.length === 0) {
+    if (a.pra.length === b.pra.length) return 0;
+    return a.pra.length === 0 ? 1 : -1;
+  }
+  const panjang = Math.max(a.pra.length, b.pra.length);
+  for (let i = 0; i < panjang; i++) {
+    if (a.pra[i] === undefined || b.pra[i] === undefined) {
+      if (a.pra[i] === b.pra[i]) return 0;
+      return a.pra[i] === undefined ? -1 : 1;
+    }
+    if (a.pra[i] === b.pra[i]) continue;
+    const an = /^\\d+$/.test(a.pra[i]);
+    const bn = /^\\d+$/.test(b.pra[i]);
+    if (an && bn) return BigInt(a.pra[i]) < BigInt(b.pra[i]) ? -1 : 1;
+    if (an !== bn) return an ? -1 : 1;
+    return a.pra[i] < b.pra[i] ? -1 : 1;
+  }
+  return 0;
+}
+
+/**
+ * Memperbarui instalasi NAS dengan staging dan penggantian direktori atomik.
+ * Jika rename versi baru gagal, direktori versi lama dipulihkan.
+ */
+export function perbaruiPaketNAS(
+  berkasNAS: string,
+  direktoriTerpasang: string,
+  opsi: { wajibDitandatangani?: boolean; kunciPublikTepercayaPEM?: string } = {},
+): HasilNAS {
+  const tujuan = safePath.resolve(direktoriTerpasang);
+  const induk = safePath.dirname(tujuan);
+  const namaTujuan = safePath.basename(tujuan);
+  let sementara: string | undefined;
+  let cadangan: string | undefined;
+  let cadanganHarusDipertahankan = false;
+  let versiLama: ManifestNAS | undefined;
+
+  try {
+    const statusTujuan = safeFS.lstatSync(tujuan);
+    if (!statusTujuan || !statusTujuan.isDirectory() || statusTujuan.isSymbolicLink()) {
+      throw new Error('Lokasi aplikasi lama tidak ditemukan atau bukan direktori instalasi biasa.');
+    }
+    const manifestLamaPath = safePath.join(tujuan, 'manifest.nas.json');
+    if (!safeFS.existsSync(manifestLamaPath)) throw new Error('Manifest instalasi lama tidak ditemukan; pembaruan dibatalkan.');
+    versiLama = JSON.parse(safeFS.readFileSync(manifestLamaPath)) as ManifestNAS;
+    if (versiLama.format !== 'NUSANTARA-APP' || versiLama.versiFormat !== 1) {
+      throw new Error('Instalasi lama bukan paket NAS yang dikenali.');
+    }
+    validasiIdentitas(versiLama.nama, versiLama.id, versiLama.versi);
+
+    // Snapshot tunggal memastikan paket yang diverifikasi sama dengan yang diekstrak.
+    sementara = safeFS.mkdtempSync(safePath.join(induk, '.nusantara-nas-upgrade-'));
+    const snapshot = safePath.join(sementara, 'paket.nas');
+    const bytes = safeFS.readFileBufferSync(safePath.resolve(berkasNAS));
+    safeFS.writeFileSync(snapshot, bytes);
+    const valid = periksaPaketNAS(snapshot, opsi);
+    if (!valid.sukses || !valid.manifest) throw new Error(valid.pesan);
+    if (valid.manifest.id !== versiLama.id) {
+      throw new Error('ID paket baru tidak cocok dengan aplikasi yang terpasang; pembaruan dibatalkan.');
+    }
+    const perbandingan = bandingkanVersiNAS(valid.manifest.versi, versiLama.versi);
+    if (perbandingan <= 0) {
+      throw new Error(perbandingan === 0
+        ? 'Versi paket sama dengan versi terpasang; tidak ada pembaruan.'
+        : 'Penurunan versi (downgrade) ditolak.');
+    }
+
+    const staging = safePath.join(sementara, 'aplikasi-baru');
+    ArchiveBuilder.extractZip(bytes, staging, {
+      maxEntries: 5001,
+      maxTotalBytes: BATAS_TOTAL_DEFAULT + 1024 * 1024,
+    });
+    cadangan = safePath.join(sementara, 'versi-sebelumnya');
+
+    // Kedua direktori berada pada filesystem yang sama; rename direktori bersifat atomik.
+    safeFS.renameSync(tujuan, cadangan);
+    try {
+      safeFS.renameSync(staging, tujuan);
+    } catch (kesalahanPemasangan) {
+      try {
+        safeFS.renameSync(cadangan, tujuan);
+        cadangan = undefined;
+      } catch (kesalahanPemulihan) {
+        cadanganHarusDipertahankan = true;
+        throw new Error(
+          'Pemasangan versi baru gagal dan pemulihan otomatis juga gagal. ' +
+          'Versi lama dipertahankan di ' + cadangan + '. ' +
+          'Kesalahan pemasangan: ' + (kesalahanPemasangan as any)?.message +
+          '; kesalahan pemulihan: ' + (kesalahanPemulihan as any)?.message,
+        );
+      }
+      throw kesalahanPemasangan;
+    }
+
+    return {
+      sukses: true,
+      jalur: tujuan,
+      manifest: valid.manifest,
+      jumlahBerkas: valid.jumlahBerkas,
+      pesan: `Aplikasi NAS ${valid.manifest.nama} berhasil diperbarui dari ${versiLama.versi} ke ${valid.manifest.versi}. Versi lama dibersihkan setelah penggantian berhasil.`,
+    };
+  } catch (error: any) {
+    return { sukses: false, jalur: cadanganHarusDipertahankan ? cadangan : tujuan, manifest: versiLama, pesan: error?.message || String(error) };
+  } finally {
+    if (sementara && !cadanganHarusDipertahankan) {
+      safeFS.rmSync(sementara, { recursive: true, force: true });
+    }
+  }
+}
+
 /** Menghapus hanya direktori yang memiliki manifest aplikasi NAS yang valid. */
 export function hapusPaketNAS(direktori: string, idDiharapkan?: string): HasilNAS {
   const root = safePath.resolve(direktori);
