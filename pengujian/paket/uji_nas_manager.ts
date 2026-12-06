@@ -48,7 +48,7 @@ try {
   // Audit integritas membandingkan ukuran dan SHA-256 semua berkas terhadap manifest.
   const folderAudit = path.join(sementara, 'audit-valid');
   fs.mkdirSync(path.join(folderAudit, 'src'), { recursive: true });
-  const isiAudit = 'program Halo\\nmulai\\n tampilkan("Aman")\\nselesai\\n';
+  const isiAudit = 'program Halo\nmulai\n tampilkan("Aman")\nselesai\n';
   const manifestAudit = {
     format: 'NUSANTARA-APP', versiFormat: 1, id: 'id.nusantara.audit',
     nama: 'Audit NAS', versi: '1.0.0', target: 'sumber-nusantara',
