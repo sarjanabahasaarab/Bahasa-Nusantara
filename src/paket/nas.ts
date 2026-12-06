@@ -8,6 +8,7 @@
  */
 import { ArchiveBuilder } from '../build/archive-builder';
 import { safeCrypto, safeFS, safeOS, safePath } from '../compiler/llvm/node-compat';
+import { simpanRiwayatVersiNAS } from './nas-history';
 
 export type TargetNAS = 'pc-x86_64' | 'pc-arm64' | 'mobile-arm64' | 'lintas-platform' | 'sumber-nusantara';
 export type IzinNAS = 'berkas-baca' | 'berkas-tulis' | 'jaringan' | 'kamera' | 'mikrofon' | 'lokasi' | 'notifikasi';
@@ -54,6 +55,7 @@ export interface HasilNAS {
   manifest?: ManifestNAS;
   jumlahBerkas?: number;
   ukuranByte?: number;
+  snapshotRiwayat?: string;
   pesan: string;
 }
 
@@ -425,6 +427,12 @@ export function perbaruiPaketNAS(
       maxEntries: 5001,
       maxTotalBytes: BATAS_TOTAL_DEFAULT + 1024 * 1024,
     });
+    // Snapshot dibuat setelah validasi dan staging, tepat sebelum direktori lama dipindahkan.
+    const snapshotVersiLama = simpanRiwayatVersiNAS(tujuan, { gunakanJikaSudahAda: true });
+    if (!snapshotVersiLama.sukses || !snapshotVersiLama.jalur) {
+      throw new Error('Pembaruan dibatalkan karena snapshot versi lama gagal dibuat: ' + snapshotVersiLama.pesan);
+    }
+
     cadangan = safePath.join(sementara, 'versi-sebelumnya');
     const jalurJurnal = jalurJurnalNAS(tujuan);
     const namaSementara = safePath.basename(sementara);
@@ -460,7 +468,8 @@ export function perbaruiPaketNAS(
       jalur: tujuan,
       manifest: valid.manifest,
       jumlahBerkas: valid.jumlahBerkas,
-      pesan: `Aplikasi NAS ${valid.manifest.nama} berhasil diperbarui dari ${versiLama.versi} ke ${valid.manifest.versi}. Versi lama dibersihkan setelah penggantian berhasil.`,
+      snapshotRiwayat: snapshotVersiLama.jalur,
+      pesan: `Aplikasi NAS ${valid.manifest.nama} berhasil diperbarui dari ${versiLama.versi} ke ${valid.manifest.versi}. Snapshot versi lama tersimpan di ${snapshotVersiLama.jalur}.`,
     };
   } catch (error: any) {
     return { sukses: false, jalur: cadanganHarusDipertahankan ? cadangan : tujuan, manifest: versiLama, pesan: error?.message || String(error) };

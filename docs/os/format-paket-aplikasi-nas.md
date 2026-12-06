@@ -38,6 +38,8 @@ Perintah `nusantara aplikasi perbarui <paket.nas> --ke <direktori-terpasang>`:
 - Memastikan ID aplikasi, target, dan ABI sama dengan instalasi yang akan diperbarui.
 - Hanya menerima versi SemVer yang lebih tinggi; versi sama dan downgrade ditolak.
 - Mengekstrak paket baru ke direktori staging pada filesystem induk yang sama, memindahkan instalasi lama ke cadangan sementara, lalu memindahkan staging ke lokasi aplikasi.
+- Tepat sebelum direktori lama dipindahkan, API `perbaruiPaketNAS` otomatis membuat dan memverifikasi snapshot riwayat versi di `.nusantara-nas-history/<id-aplikasi>/`. Jika snapshot gagal, pembaruan dibatalkan.
+- Snapshot otomatis dibuat pada lapisan API, sehingga berlaku untuk pemanggilan CLI maupun pemanggil program langsung. Hasil API mengembalikan `snapshotRiwayat`.
 - Jika pemindahan staging gagal, fungsi mencoba memulihkan direktori lama. Jika pemulihan juga gagal, cadangan lama dipertahankan dan lokasinya dilaporkan.
 - Menulis jurnal transaksi di direktori induk dengan status `siap`, `versi-lama-dipindah`, dan `versi-baru-terpasang`; jurnal diperbarui melalui berkas sementara lalu `rename`.
 - `pulihkanPembaruanNAS(<direktori>)` memeriksa jurnal tertinggal: mengembalikan cadangan ketika transaksi belum tercatat selesai, atau membersihkan cadangan setelah status versi baru tercatat selesai. Fungsi pembaruan memanggil pemulihan ini sebelum memulai transaksi berikutnya.

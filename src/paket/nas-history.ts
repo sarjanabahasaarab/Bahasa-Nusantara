@@ -56,7 +56,10 @@ function direktoriRiwayat(root: string, id: string): string {
 }
 
 /** Membuat snapshot arsip dari instalasi aktif tanpa mengubah direktori aplikasi. */
-export function simpanRiwayatVersiNAS(direktoriTerpasang: string): HasilNAS {
+export function simpanRiwayatVersiNAS(
+  direktoriTerpasang: string,
+  opsi: { gunakanJikaSudahAda?: boolean } = {},
+): HasilNAS {
   try {
     const root = safePath.resolve(direktoriTerpasang);
     const manifest = bacaManifest(root);
@@ -93,7 +96,18 @@ export function simpanRiwayatVersiNAS(direktoriTerpasang: string): HasilNAS {
     const folder = direktoriRiwayat(root, manifest.id);
     safeFS.mkdirSync(folder, { recursive: true });
     const tujuan = safePath.join(folder, manifest.versi + '.nas');
-    if (safeFS.existsSync(tujuan)) throw new Error('Snapshot versi ini sudah tersedia; snapshot lama tidak ditimpa.');
+    if (safeFS.existsSync(tujuan)) {
+      if (!opsi.gunakanJikaSudahAda) throw new Error('Snapshot versi ini sudah tersedia; snapshot lama tidak ditimpa.');
+      const statLama = safeFS.lstatSync(tujuan);
+      if (!statLama || !statLama.isFile() || statLama.isSymbolicLink() || statLama.size > 257 * 1024 * 1024) {
+        throw new Error('Snapshot versi yang sudah ada tidak aman.');
+      }
+      const validLama = periksaPaketNAS(tujuan);
+      if (!validLama.sukses || validLama.manifest?.id !== manifest.id || validLama.manifest?.versi !== manifest.versi) {
+        throw new Error('Snapshot versi yang sudah ada tidak valid; tidak akan ditimpa.');
+      }
+      return { sukses: true, jalur: tujuan, manifest, jumlahBerkas: manifest.berkas.length, ukuranByte: statLama.size, pesan: 'Snapshot versi ' + manifest.versi + ' yang sudah ada digunakan kembali.' };
+    }
     const sementara = tujuan + '.tmp';
     safeFS.writeFileSync(sementara, arsip);
     const valid = periksaPaketNAS(sementara);

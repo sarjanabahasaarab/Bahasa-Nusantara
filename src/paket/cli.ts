@@ -787,20 +787,8 @@ Contoh:
             const kunciIdx = argumenTambahan.indexOf('--kunci-publik-tepercaya');
             const kunciPublikTepercayaPEM = kunciIdx >= 0 && argumenTambahan[kunciIdx + 1]
               ? safeFS.readFileSync(argumenTambahan[kunciIdx + 1]) : undefined;
-            const direktoriTerpasang = argumenTambahan[idx + 1];
-            // Simpan versi aktif sebelum pembaruan; jika snapshot gagal, jangan lanjutkan.
-            const snapshotLama = simpanRiwayatVersiNAS(direktoriTerpasang);
-            if (!snapshotLama.sukses) {
-              this.error('Pembaruan dibatalkan karena snapshot versi lama gagal dibuat: ' + snapshotLama.pesan);
-              return 1;
-            }
-            const hasil = perbaruiPaketNAS(berkas, direktoriTerpasang, { wajibDitandatangani, kunciPublikTepercayaPEM });
-            if (opsiJSON) {
-              this.log(JSON.stringify({ ...hasil, snapshotSebelumPembaruan: snapshotLama.jalur }, null, 2));
-            } else {
-              this.log('Snapshot versi sebelumnya: ' + snapshotLama.jalur);
-              this.log(hasil.pesan);
-            }
+            const hasil = perbaruiPaketNAS(berkas, argumenTambahan[idx + 1], { wajibDitandatangani, kunciPublikTepercayaPEM });
+            this.log(opsiJSON ? JSON.stringify(hasil, null, 2) : hasil.pesan);
             return hasil.sukses ? 0 : 1;
           }
 
