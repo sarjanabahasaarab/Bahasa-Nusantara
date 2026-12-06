@@ -16,10 +16,10 @@ public final class NativeNASPublisherSignatureTest {
         "MCowBQYDK2VwAyEA11qYAYKxCrfVS/7TyWQHOg7hcvPapiMlrwIaaPcHURo=\\n" +
         "-----END PUBLIC KEY-----\\n";
     private static final String SIGNATURE =
-        "5WYzAMNArHKQhuLMgG6CqISHex645dl02HPgZSJJA UVf uIIVkKPLrGEeOXAd+fS20lvXwWV u+JGVRFDiH6EQA==";
+        "5VZDAMNgrHKQhuLMgG6CioSHfx645dl02HPgZSJJAVVfuIIVkKM7rMYeOXAc+bRr0lv18FlbviRlUUFDjnoQCw==";
 
     @Test public void verifiesRfc8032Ed25519Signature() throws Exception {
-        String signature = SIGNATURE.replace(" ", "");
+        String signature = SIGNATURE;
         JSONObject metadata = new JSONObject();
         metadata.put("format", "NUSANTARA-NAS-SIGNATURE");
         metadata.put("versi", 1);
@@ -42,7 +42,7 @@ public final class NativeNASPublisherSignatureTest {
         metadata.put("idPenerbit", "penerbit-uji-rfc8032");
         metadata.put("kunciPublikPEM", PUBLIC_KEY);
         metadata.put("sidikJariKunci", NativeNASPublisherSignature.fingerprint(PUBLIC_KEY));
-        metadata.put("tandaTangan", SIGNATURE.replace(" ", ""));
+        metadata.put("tandaTangan", SIGNATURE);
         try {
             NativeNASPublisherSignature.verify(metadata.toString().getBytes(StandardCharsets.UTF_8),
                 "manifest-diubah".getBytes(StandardCharsets.UTF_8));
