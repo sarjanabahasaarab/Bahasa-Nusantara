@@ -54,6 +54,7 @@ int nusantara_arm64_boot_main(uint64_t dtb_phys) {
  dtb_size=be32(dtb+4u);
  if(dtb_size<40u||dtb_size>FDT_MAX_BYTES){puts_uart("NUSANTARA_ARM64_PMM_FAIL: DTB size\r\n");return 2;}
  puts_uart("NUSANTARA_ARM64_DTB_HEADER_VALID\r\n");
+ puts_uart("NUSANTARA_ARM64_IDENTITY_MANIFEST_BEGIN\r\n");
  identity_sources.image_base=(uint64_t)(uintptr_t)_image_start;
  identity_sources.image_length=(uint64_t)(uintptr_t)_image_end-identity_sources.image_base;
  identity_sources.stack_base=(uint64_t)(uintptr_t)arm64_stack_bottom;
