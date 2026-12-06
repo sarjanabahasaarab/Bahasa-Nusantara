@@ -5,7 +5,9 @@
 ## Aturan pelaksanaan
 
 - Phase 1–50 adalah fondasi historis yang harus diaudit ulang; jangan menganggap seluruhnya tersertifikasi hanya karena tabel lama menyebut selesai.
-- Phase 51 (Kernel–Userland ABI) sudah digabung melalui PR #68. Phase 23 build pipeline dipulihkan melalui PR #69. Keduanya tetap harus melewati gerbang regresi repositori saat ini.
+- Phase 51 memiliki kontrak ABI dan pengujian register-frame pada lapisan TypeScript, tetapi belum boleh disebut jalur syscall x86-64 bare-metal yang selesai. Audit implementasi terbaru: belum ditemukan direktori/entry assembly x86-64 pada `src/runtime/os/arch`; implementasi syscall EL0 yang nyata saat ini berada pada jalur AArch64. Lihat `PHASE-51-ABI-IMPLEMENTATION-BOUNDARY.md`.
+- PR #468 menyelaraskan uji descriptor VFS dengan alokasi monotonik dan telah masuk ke `main`; status seluruh regresi lintas platform tetap mengikuti hasil CI pada commit terkait.
+- Phase 23 build pipeline memiliki bukti/artefak tersendiri; jangan jadikan keberhasilan pipeline sebagai bukti ABI syscall bare-metal.
 - Jangan memulai fitur lanjutan yang bergantung pada ABI/syscall sebelum jalur assembly entry/return, MSR, context preservation, dan uji QEMU aktual dibuktikan.
 - Setiap fase harus menghasilkan kode, uji otomatis, bukti CI, dan dokumentasi. Jika hanya rancangan, beri status RENCANA.
 - Satu kelompok fase harus dapat di-boot atau didemokan sebelum kelompok berikutnya diperluas.
