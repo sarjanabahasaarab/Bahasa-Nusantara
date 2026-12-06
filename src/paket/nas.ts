@@ -291,6 +291,75 @@ function bandingkanVersiNAS(kiri: string, kanan: string): number {
   return 0;
 }
 
+type StatusJurnalNAS = 'siap' | 'versi-lama-dipindah' | 'versi-baru-terpasang';
+interface JurnalPembaruanNAS {
+  format: 'NUSANTARA-NAS-UPDATE';
+  versi: 1;
+  tujuan: string;
+  direktoriSementara: string;
+  status: StatusJurnalNAS;
+}
+
+function jalurJurnalNAS(tujuan: string): string {
+  const nama = safePath.basename(tujuan);
+  const sidik = hash(new TextEncoder().encode(tujuan)).slice(0, 24);
+  return safePath.join(safePath.dirname(tujuan), `.nusantara-nas-update-${sidik}.json`);
+}
+
+function simpanJurnalNAS(jalur: string, jurnal: JurnalPembaruanNAS): void {
+  const sementara = jalur + '.tmp';
+  safeFS.writeFileSync(sementara, JSON.stringify(jurnal) + '\\n');
+  safeFS.renameSync(sementara, jalur);
+}
+
+/** Memulihkan atau membersihkan transaksi NAS yang tertinggal setelah proses/mesin terhenti. */
+export function pulihkanPembaruanNAS(direktoriTerpasang: string): HasilNAS {
+  const tujuan = safePath.resolve(direktoriTerpasang);
+  const induk = safePath.dirname(tujuan);
+  const jalurJurnal = jalurJurnalNAS(tujuan);
+  try {
+    const statusJurnal = safeFS.lstatSync(jalurJurnal);
+    if (!statusJurnal) return { sukses: true, jalur: tujuan, pesan: 'Tidak ada jurnal pembaruan NAS yang perlu dipulihkan.' };
+    if (!statusJurnal.isFile() || statusJurnal.isSymbolicLink()) throw new Error('Jurnal pembaruan NAS bukan berkas biasa; pemulihan dihentikan.');
+    const jurnal = JSON.parse(safeFS.readFileSync(jalurJurnal)) as JurnalPembaruanNAS;
+    if (jurnal.format !== 'NUSANTARA-NAS-UPDATE' || jurnal.versi !== 1 ||
+        jurnal.tujuan !== safePath.basename(tujuan) ||
+        typeof jurnal.direktoriSementara !== 'string' ||
+        safePath.basename(jurnal.direktoriSementara) !== jurnal.direktoriSementara ||
+        !jurnal.direktoriSementara.startsWith('.nusantara-nas-upgrade-') ||
+        !['siap', 'versi-lama-dipindah', 'versi-baru-terpasang'].includes(jurnal.status)) {
+      throw new Error('Isi jurnal pembaruan NAS tidak valid; data dipertahankan untuk pemeriksaan manual.');
+    }
+    const sementara = safePath.join(induk, jurnal.direktoriSementara);
+    const cadangan = safePath.join(sementara, 'versi-sebelumnya');
+    const statusCadangan = safeFS.lstatSync(cadangan);
+    const statusTujuan = safeFS.lstatSync(tujuan);
+    if (jurnal.status === 'versi-baru-terpasang' && statusTujuan?.isDirectory() && !statusTujuan.isSymbolicLink()) {
+      safeFS.rmSync(sementara, { recursive: true, force: true });
+      safeFS.rmSync(jalurJurnal, { force: true });
+      safeFS.rmSync(jalurJurnal + '.tmp', { force: true });
+      return { sukses: true, jalur: tujuan, pesan: 'Pembaruan NAS sebelumnya telah selesai; sisa jurnal dan cadangan dibersihkan.' };
+    }
+    if (statusCadangan?.isDirectory() && !statusCadangan.isSymbolicLink()) {
+      if (statusTujuan) safeFS.rmSync(tujuan, { recursive: true, force: true });
+      safeFS.renameSync(cadangan, tujuan);
+      safeFS.rmSync(sementara, { recursive: true, force: true });
+      safeFS.rmSync(jalurJurnal, { force: true });
+      safeFS.rmSync(jalurJurnal + '.tmp', { force: true });
+      return { sukses: true, jalur: tujuan, pesan: 'Instalasi NAS versi sebelumnya berhasil dipulihkan dari jurnal.' };
+    }
+    if (jurnal.status === 'siap' && statusTujuan?.isDirectory() && !statusTujuan.isSymbolicLink()) {
+      safeFS.rmSync(sementara, { recursive: true, force: true });
+      safeFS.rmSync(jalurJurnal, { force: true });
+      safeFS.rmSync(jalurJurnal + '.tmp', { force: true });
+      return { sukses: true, jalur: tujuan, pesan: 'Pembaruan NAS belum memindahkan instalasi lama; jurnal yang belum digunakan dibersihkan.' };
+    }
+    throw new Error('Jurnal NAS menunjukkan instalasi/cadangan tidak lengkap. Tidak ada berkas yang dihapus; perlu pemulihan manual.');
+  } catch (error: any) {
+    return { sukses: false, jalur: tujuan, pesan: error?.message || String(error) };
+  }
+}
+
 /**
  * Memperbarui instalasi NAS dengan staging dan penggantian direktori atomik.
  * Jika rename versi baru gagal, direktori versi lama dipulihkan.
