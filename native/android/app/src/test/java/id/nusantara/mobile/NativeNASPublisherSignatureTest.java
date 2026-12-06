@@ -51,4 +51,13 @@ public final class NativeNASPublisherSignatureTest {
             assertTrue(expected.getMessage().contains("tidak valid"));
         }
     }
+
+    @Test public void rejectsMalformedPublicKey() throws Exception {
+        try {
+            NativeNASPublisherSignature.decodePublicKey("not-a-public-key");
+            throw new AssertionError("Kunci publik yang tidak valid harus ditolak.");
+        } catch (IllegalArgumentException expected) {
+            assertTrue(expected.getMessage().contains("PEM PUBLIC KEY"));
+        }
+    }
 }
