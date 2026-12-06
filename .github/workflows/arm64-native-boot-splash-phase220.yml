@@ -5,6 +5,12 @@ on:
       - 'src/runtime/os/arch/arm64/framebuffer-boot-splash.*'
       - 'pengujian/os/uji_arm64_framebuffer_boot_splash_fase220.c'
       - '.github/workflows/arm64-native-boot-splash-phase220.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'src/runtime/os/arch/arm64/framebuffer-boot-splash.*'
+      - 'pengujian/os/uji_arm64_framebuffer_boot_splash_fase220.c'
+      - '.github/workflows/arm64-native-boot-splash-phase220.yml'
   workflow_dispatch:
 permissions:
   contents: read
