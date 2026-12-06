@@ -24,10 +24,23 @@ nusantara aplikasi buat-kunci-penerbit --ke ./kunci-penerbit
 nusantara aplikasi tandatangani ./rilis/halo.nas --kunci-privat ./kunci-penerbit/nas-penerbit-privat.pem --kunci-publik ./kunci-penerbit/nas-penerbit-publik.pem --penerbit id.nusantara
 nusantara aplikasi periksa-paket ./rilis/halo.nas --wajib-tanda-tangan --kunci-publik-tepercaya ./kunci-penerbit/nas-penerbit-publik.pem
 nusantara aplikasi pasang ./rilis/halo.nas --ke ./aplikasi/halo --wajib-tanda-tangan --kunci-publik-tepercaya ./kunci-penerbit/nas-penerbit-publik.pem
+nusantara aplikasi perbarui ./rilis/halo-1.1.0.nas --ke ./aplikasi/halo --wajib-tanda-tangan --kunci-publik-tepercaya ./kunci-penerbit/nas-penerbit-publik.pem
 nusantara aplikasi hapus ./aplikasi/halo --id id.halo-indonesia
 ```
 
 Titik masuk default adalah `src/utama.nusantara`. Gunakan `--titik-masuk` bila struktur proyek berbeda. Perintah pemasangan meminta direktori tujuan secara eksplisit dan menolak menimpa direktori yang sudah ada.
+
+### Pembaruan aplikasi NAS
+
+Perintah `nusantara aplikasi perbarui <paket.nas> --ke <direktori-terpasang>`:
+- Memverifikasi paket dari snapshot berkas yang sama, termasuk SHA-256 dan kebijakan tanda tangan bila diaktifkan.
+- Memastikan ID aplikasi, target, dan ABI sama dengan instalasi yang akan diperbarui.
+- Hanya menerima versi SemVer yang lebih tinggi; versi sama dan downgrade ditolak.
+- Mengekstrak paket baru ke direktori staging pada filesystem induk yang sama, memindahkan instalasi lama ke cadangan sementara, lalu memindahkan staging ke lokasi aplikasi.
+- Jika pemindahan staging gagal, fungsi mencoba memulihkan direktori lama. Jika pemulihan juga gagal, cadangan lama dipertahankan dan lokasinya dilaporkan.
+
+Ini adalah penggantian bertahap dengan pemulihan untuk kegagalan operasi yang tertangkap, bukan transaksi filesystem tunggal yang kebal terhadap listrik mati atau proses dihentikan paksa di antara dua operasi `rename`. Pemulihan setelah crash/power-loss, riwayat versi, dan rollback yang dapat dipilih pengguna masih memerlukan jurnal pemulihan tersendiri.
+
 
 ## Keamanan dan batasan
 
@@ -47,9 +60,9 @@ Titik masuk default adalah `src/utama.nusantara`. Gunakan `--titik-masuk` bila s
 ## Rencana pengembangan
 
 1. Format kontainer, manifest, SHA-256, pembuatan, pemeriksaan, pemasangan, dan penghapusan.
-2. Tanda tangan digital penerbit, kebijakan izin, dan pembaruan atomik.
+2. Tanda tangan digital penerbit, kebijakan izin, dan pembaruan bertahap dengan pemulihan kegagalan operasi.
 3. Integrasi hasil kompilasi native PC dan target Android ARM64.
-4. Integrasi App Store NUSANTARA, pembaruan, rollback, dan sandbox runtime.
+4. Jurnal pemulihan setelah crash, riwayat versi/rollback terpilih, App Store NUSANTARA, dan sandbox runtime.
 
 
 ## ABI dan kontrak runtime
