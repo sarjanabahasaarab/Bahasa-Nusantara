@@ -190,7 +190,9 @@ nusantara_arm64_boot_identity_sources_build_linker(
   return NUSANTARA_ARM64_BOOT_IDENTITY_SOURCES_INVALID_LINKER_LAYOUT;
  if(linker_plan.count==0u||
     linker_plan.ranges[0].role!=NUSANTARA_ARM64_BOOT_IDENTITY_KERNEL_TEXT||
-    linker_plan.ranges[0].virtual_base!=sources->image_base)
+    linker_plan.ranges[0].virtual_base!=sources->image_base||
+    (linker_plan.present_mask&
+     NUSANTARA_ARM64_BOOT_IDENTITY_ROLE_BIT(NUSANTARA_ARM64_BOOT_IDENTITY_KERNEL_BSS))==0u)
   return NUSANTARA_ARM64_BOOT_IDENTITY_SOURCES_INVALID_LINKER_LAYOUT;
  for(i=0u;i<linker_plan.count;++i){
   const nusantara_arm64_boot_identity_range_t *r=&linker_plan.ranges[i];
@@ -220,10 +222,62 @@ nusantara_arm64_boot_identity_sources_build_linker(
  if(nusantara_arm64_boot_identity_plan_build(ranges,count,required,
       &result->identity_plan)!=NUSANTARA_ARM64_BOOT_IDENTITY_OK)
   return NUSANTARA_ARM64_BOOT_IDENTITY_SOURCES_PLAN_ERROR;
- result->covered_roles_mask=result->identity_plan.present_mask;
- result->missing_roles_mask=
-  NUSANTARA_ARM64_BOOT_IDENTITY_ROLE_BIT(NUSANTARA_ARM64_BOOT_IDENTITY_PAGE_TABLES)|
+ /* The current boot allocator, bitmap, and FDT extent workspaces are static
+  * zero-initialized kernel objects. The dedicated BSS mapping covers them
+  * with RW+XN permissions, so these semantic roles are covered by BSS. */
+ result->covered_roles_mask=result->identity_plan.present_mask|
   NUSANTARA_ARM64_BOOT_IDENTITY_ROLE_BIT(NUSANTARA_ARM64_BOOT_IDENTITY_PMM_METADATA)|
   NUSANTARA_ARM64_BOOT_IDENTITY_ROLE_BIT(NUSANTARA_ARM64_BOOT_IDENTITY_FDT_WORKSPACE);
+ result->missing_roles_mask=
+  NUSANTARA_ARM64_BOOT_IDENTITY_ROLE_BIT(NUSANTARA_ARM64_BOOT_IDENTITY_PAGE_TABLES);
  return NUSANTARA_ARM64_BOOT_IDENTITY_SOURCES_OK;
+}
+nusantara_arm64_boot_identity_sources_status_t
+nusantara_arm64_boot_identity_sources_build_linker_complete(
+ const nusantara_arm64_boot_identity_sources_t *sources,
+ const nusantara_arm64_boot_identity_linker_layout_t *layout,
+ uint64_t pool_base,uint64_t pool_pages,
+ nusantara_arm64_boot_identity_sources_result_t *result)
+{
+ nusantara_arm64_boot_identity_sources_status_t status;
+ nusantara_arm64_boot_identity_range_t ranges[NUSANTARA_ARM64_BOOT_IDENTITY_MAX_RANGES];
+ nusantara_arm64_boot_identity_plan_t complete;
+ uint64_t pool_length;
+ size_t i,count;
+ uint32_t required;
+ if(result!=0)zero_bytes(result,sizeof(*result));
+ if(sources==0||layout==0||result==0)
+  return NUSANTARA_ARM64_BOOT_IDENTITY_SOURCES_INVALID_ARGUMENT;
+ status=nusantara_arm64_boot_identity_sources_build_linker(sources,layout,result);
+ if(status!=NUSANTARA_ARM64_BOOT_IDENTITY_SOURCES_OK)return status;
+ if(pool_pages==0u||pool_pages>UINT64_MAX/UINT64_C(4096)||
+    (pool_base&UINT64_C(4095))!=0u||
+    pool_base>=NUSANTARA_ARM64_BOOT_IDENTITY_PA_LIMIT)
+  return NUSANTARA_ARM64_BOOT_IDENTITY_SOURCES_INVALID_PAGE_TABLE_POOL;
+ pool_length=pool_pages*UINT64_C(4096);
+ if(pool_length>NUSANTARA_ARM64_BOOT_IDENTITY_PA_LIMIT-pool_base)
+  return NUSANTARA_ARM64_BOOT_IDENTITY_SOURCES_INVALID_PAGE_TABLE_POOL;
+ count=result->identity_plan.count;
+ if(count>=NUSANTARA_ARM64_BOOT_IDENTITY_MAX_RANGES)
+  return NUSANTARA_ARM64_BOOT_IDENTITY_SOURCES_PLAN_ERROR;
+ for(i=0u;i<count;++i)ranges[i]=result->identity_plan.ranges[i];
+ ranges[count].role=NUSANTARA_ARM64_BOOT_IDENTITY_PAGE_TABLES;
+ ranges[count].virtual_base=pool_base;
+ ranges[count].physical_base=pool_base;
+ ranges[count].length=pool_length;
+ ranges[count].attribute_index=0u;
+ ++count;
+ required=result->identity_plan.present_mask|
+  NUSANTARA_ARM64_BOOT_IDENTITY_ROLE_BIT(NUSANTARA_ARM64_BOOT_IDENTITY_PAGE_TABLES);
+ if(nusantara_arm64_boot_identity_plan_build(ranges,count,required,&complete)!=
+    NUSANTARA_ARM64_BOOT_IDENTITY_OK)
+  return NUSANTARA_ARM64_BOOT_IDENTITY_SOURCES_INVALID_PAGE_TABLE_POOL;
+ result->identity_plan=complete;
+ result->covered_roles_mask|=NUSANTARA_ARM64_BOOT_IDENTITY_ROLE_BIT(
+  NUSANTARA_ARM64_BOOT_IDENTITY_PAGE_TABLES);
+ result->missing_roles_mask&=~NUSANTARA_ARM64_BOOT_IDENTITY_ROLE_BIT(
+  NUSANTARA_ARM64_BOOT_IDENTITY_PAGE_TABLES);
+ return result->missing_roles_mask==0u
+  ? NUSANTARA_ARM64_BOOT_IDENTITY_SOURCES_OK
+  : NUSANTARA_ARM64_BOOT_IDENTITY_SOURCES_INCOMPLETE_PLAN;
 }
