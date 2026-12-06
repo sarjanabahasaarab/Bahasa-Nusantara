@@ -60,9 +60,9 @@ public final class NativeNASPublisherSignatureTest {
         byte[] oldSeed = org.bouncycastle.util.encoders.Hex.decode(
             "9d61b19deffd5a60ba844af492ec2cc44449c5697b326919703bac031cae7f60");
         Ed25519PrivateKeyParameters oldPrivate = new Ed25519PrivateKeyParameters(oldSeed, 0);
-        String newPem = "-----BEGIN PUBLIC KEY-----\\n" +
-            "MCowBQYDK2VwAyEAPUAXw+hDiVqStwqnTRt+vJyYLM8uxJaMwM1V8Sr0Zgw=\\n" +
-            "-----END PUBLIC KEY-----\\n";
+        String newPem = "-----BEGIN PUBLIC KEY-----\n" +
+            "MCowBQYDK2VwAyEAPUAXw+hDiVqStwqnTRt+vJyYLM8uxJaMwM1V8Sr0Zgw=\n" +
+            "-----END PUBLIC KEY-----\n";
         String oldFingerprint = NativeNASPublisherSignature.fingerprint(PUBLIC_KEY);
         String newFingerprint = NativeNASPublisherSignature.fingerprint(newPem);
         byte[] payload = NativeNASPublisherSignature.rotationPayload(
