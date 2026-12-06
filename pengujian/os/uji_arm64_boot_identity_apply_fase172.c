@@ -55,7 +55,9 @@ int main(void)
     d=nusantara_arm64_mmu_lookup_page(&mmu,UINT64_C(0x40000000));
     assert((d&NUSANTARA_ARM64_DESC_VALID)!=0u);
     assert(((d>>2)&7u)==0u);
-    assert((d&NUSANTARA_ARM64_DESC_UXN)==0u);
+    /* EL1 may execute the legacy kernel-image mapping; EL0 may not. */
+    assert((d&NUSANTARA_ARM64_DESC_PXN)==0u);
+    assert((d&NUSANTARA_ARM64_DESC_UXN)!=0u);
     d=nusantara_arm64_mmu_lookup_page(&mmu,UINT64_C(0x09000000));
     assert((d&NUSANTARA_ARM64_DESC_VALID)!=0u);
     assert(((d>>2)&7u)==1u);
