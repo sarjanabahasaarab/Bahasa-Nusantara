@@ -89,6 +89,7 @@ try {
   pastikan(fs.readFileSync(path.join(tujuan, 'BACA-SAYA.txt'), 'utf8') === 'Versi baru.', 'Payload versi lama harus diganti oleh payload versi baru.');
   const snapshotVersiLama = path.join(path.dirname(tujuan), '.nusantara-nas-history', 'id.nusantara.halo', '1.2.3.nas');
   pastikan(fs.existsSync(snapshotVersiLama), 'API perbaruiPaketNAS harus otomatis menyimpan snapshot versi lama.');
+  pastikan(diperbarui.snapshotRiwayat === snapshotVersiLama, 'Hasil API harus mengembalikan lokasi snapshot versi lama.');
   const arsipSnapshot = periksaPaketNAS(snapshotVersiLama);
   pastikan(arsipSnapshot.sukses && arsipSnapshot.manifest?.versi === '1.2.3', 'Snapshot otomatis harus berupa paket lama yang valid.');
 
@@ -101,6 +102,8 @@ try {
   pastikan(dibuatDowngrade.sukses, 'Paket uji downgrade harus berhasil dibuat.');
   const downgrade = perbaruiPaketNAS(paketDowngrade, tujuan);
   pastikan(!downgrade.sukses, 'Pembaruan harus menolak downgrade.');
+  const snapshotDowngradeTidakDibuat = path.join(path.dirname(tujuan), '.nusantara-nas-history', 'id.nusantara.halo', '1.2.4.nas');
+  pastikan(!fs.existsSync(snapshotDowngradeTidakDibuat), 'Validasi downgrade harus gagal sebelum membuat snapshot versi aktif.');
   pastikan(JSON.parse(fs.readFileSync(path.join(tujuan, 'manifest.nas.json'), 'utf8')).versi === '1.2.4', 'Penolakan downgrade harus mempertahankan versi terpasang.');
 
   const proyekIdLain = path.join(sementara, 'proyek-id-lain');
