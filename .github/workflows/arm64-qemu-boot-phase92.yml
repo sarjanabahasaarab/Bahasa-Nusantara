@@ -61,8 +61,8 @@ jobs:
           set -e
           cat /tmp/nusantara-arm64-qemu.log
           grep -Fq 'NUSANTARA_ARM64_BOOT_OK' /tmp/nusantara-arm64-qemu.log
-          grep -Fq 'NUSANTARA_ARM64_IDENTITY_MANIFEST_READY' /tmp/nusantara-arm64-qemu.log
-          grep -Fq 'NUSANTARA_ARM64_PAGE_TABLE_POOL_PENDING' /tmp/nusantara-arm64-qemu.log
+          grep -Fq 'NUSANTARA_ARM64_IDENTITY_SOURCES_VALID' /tmp/nusantara-arm64-qemu.log
+          grep -Fq 'NUSANTARA_ARM64_REQUIRED_MAPPINGS_PENDING' /tmp/nusantara-arm64-qemu.log
           if grep -Fq 'NUSANTARA_ARM64_BOOT_FAIL' /tmp/nusantara-arm64-qemu.log; then
             echo "ARM64 kernel reported boot failure" >&2
             exit 1
