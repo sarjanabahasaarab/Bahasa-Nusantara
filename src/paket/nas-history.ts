@@ -132,7 +132,7 @@ function verifikasiDirektoriPemulihan(root: string, harapan: ManifestNAS): void 
     }
   }
 
-  const signature = safeFS.lstatSync(safePath.join(root, 'signature.nas.json'));
+  const signature = lstatOpsionalRiwayat(safePath.join(root, 'signature.nas.json'));
   if (signature) {
     if (!signature.isFile() || signature.isSymbolicLink() || signature.size > 64 * 1024) {
       throw new Error('Berkas tanda tangan staging tidak aman.');
