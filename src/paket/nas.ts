@@ -301,7 +301,6 @@ interface JurnalPembaruanNAS {
 }
 
 function jalurJurnalNAS(tujuan: string): string {
-  const nama = safePath.basename(tujuan);
   const sidik = hash(new TextEncoder().encode(tujuan)).slice(0, 24);
   return safePath.join(safePath.dirname(tujuan), `.nusantara-nas-update-${sidik}.json`);
 }
