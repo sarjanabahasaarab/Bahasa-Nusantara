@@ -16,7 +16,7 @@ assert.equal((header.match(/^\s*\.quad\s+0$/gm) ?? []).length, 4,
 assert.match(source, /\.quad\s+0x00080000/, 'Image header must declare the 512 KiB text offset');
 assert.match(source, /\.word\s+0x644d5241/, 'Image header must contain ARM64 magic');
 assert.match(source, /\.org\s+0x800/, 'AArch64 entry code must start at Image offset 0x800');
-assert.match(source, /NUSANTARA_ARM64_ENTRY_REACHED\\\\r\\\\n/, 'Earliest entry must emit a serial diagnostic before EL transition');
+assert.match(source, /NUSANTARA_ARM64_ENTRY_REACHED\\r\\n/, 'Earliest entry must emit a serial diagnostic before EL transition');
 assert.match(source, /msr\s+spsr_el2,\s*x1[\s\S]*msr\s+elr_el2,\s*x1[\s\S]*eret/, 'EL2 entry must transition to EL1');
 assert.match(source, /arm64_stack_top[\s\S]*mov\s+sp,\s*x1/, 'Kernel must establish a private aligned stack');
 assert.match(source, /movz\s+x2,\s*#0x0900,\s*lsl\s+#16/, 'PL011 UART base must be 0x09000000');
