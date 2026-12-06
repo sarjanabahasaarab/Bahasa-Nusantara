@@ -24,14 +24,13 @@ import java.util.UUID;
 import java.math.BigInteger;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipInputStream;
-import java.util.zip.ZipEntry;
 import java.util.zip.ZipOutputStream;
 
 /**
- * Read-only NAS host service for the trusted, bundled Android WebView.
- * All paths are rooted in the app-private files directory; JavaScript cannot
- * supply arbitrary filesystem paths. Package installation is deliberately
- * not exposed by this bridge.
+ * NAS host service for the trusted, bundled Android WebView.
+ * Paths are rooted in app-private storage; JavaScript supplies only package
+ * identity, never arbitrary filesystem paths. Installation requires explicit
+ * user confirmation and never executes the installed application.
  */
 public final class NativeNASJavascriptBridge {
     private static final long MAX_PACKAGE_BYTES = 257L * 1024L * 1024L;
@@ -164,13 +163,21 @@ public final class NativeNASJavascriptBridge {
             String path = item.optString("jalur");
             long size = item.optLong("ukuran", -1);
             String hash = item.optString("sha256");
-            if (!isSafeRelativePath(path) || !expected.add(path) || size < 0 ||
+            if (!isSafeRelativePath(path) || "manifest.nas.json".equals(path) || "signature.nas.json".equals(path) || !expected.add(path) || size < 0 ||
                     !hash.matches("[a-fA-F0-9]{64}")) {
                 throw new IllegalArgumentException("Jalur, ukuran, atau hash manifest tidak valid.");
             }
             byte[] content = entries.get(path);
             if (content == null || content.length != size || !sha256(content).equalsIgnoreCase(hash)) {
                 throw new IllegalArgumentException("Integritas berkas gagal: " + path);
+            }
+        }
+        for (String path : expected) {
+            if ("manifest.nas.json".equals(path) || "signature.nas.json".equals(path)) continue;
+            String[] parts = path.split("/");
+            for (int i = 1; i < parts.length; i++) {
+                String parent = joinPathPrefix(parts, i);
+                if (expected.contains(parent)) throw new IllegalArgumentException("Konflik jalur berkas dan direktori dalam manifest: " + parent);
             }
         }
         String entry = manifest.optString("titikMasuk");
@@ -463,7 +470,7 @@ public final class NativeNASJavascriptBridge {
         if (!file.delete() && file.exists()) throw new IllegalStateException("Tidak dapat membersihkan direktori sementara NAS.");
     }
 
-    private static int compareVersions(String left, String right) {
+    static int compareVersions(String left, String right) {
         if (!isValidVersion(left) || !isValidVersion(right)) throw new IllegalArgumentException("Versi NAS tidak valid.");
         String[] a = left.split("\\+", 2)[0].split("-", 2);
         String[] b = right.split("\\+", 2)[0].split("-", 2);
