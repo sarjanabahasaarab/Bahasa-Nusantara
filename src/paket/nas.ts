@@ -255,7 +255,7 @@ export function pasangPaketNAS(
 /** Membandingkan versi SemVer tanpa mengubah atau mengandalkan locale host. */
 function bandingkanVersiNAS(kiri: string, kanan: string): number {
   const parse = (versi: string) => {
-    const cocok = /^(0|[1-9]\\d*)\\.(0|[1-9]\\d*)\\.(0|[1-9]\\d*)(?:-([0-9A-Za-z.-]+))?(?:\\+[0-9A-Za-z.-]+)?$/.exec(versi);
+    const cocok = /^(0|[1-9]\d*)\\.(0|[1-9]\d*)\\.(0|[1-9]\d*)(?:-([0-9A-Za-z.-]+))?(?:\\+[0-9A-Za-z.-]+)?$/.exec(versi);
     if (!cocok) throw new Error('Versi aplikasi NAS tidak mengikuti Semantic Versioning.');
     return {
       inti: [Number(cocok[1]), Number(cocok[2]), Number(cocok[3])],
@@ -278,8 +278,8 @@ function bandingkanVersiNAS(kiri: string, kanan: string): number {
       return a.pra[i] === undefined ? -1 : 1;
     }
     if (a.pra[i] === b.pra[i]) continue;
-    const an = /^\\d+$/.test(a.pra[i]);
-    const bn = /^\\d+$/.test(b.pra[i]);
+    const an = /^\d+$/.test(a.pra[i]);
+    const bn = /^\d+$/.test(b.pra[i]);
     if (an && bn) return BigInt(a.pra[i]) < BigInt(b.pra[i]) ? -1 : 1;
     if (an !== bn) return an ? -1 : 1;
     return a.pra[i] < b.pra[i] ? -1 : 1;
@@ -298,7 +298,6 @@ export function perbaruiPaketNAS(
 ): HasilNAS {
   const tujuan = safePath.resolve(direktoriTerpasang);
   const induk = safePath.dirname(tujuan);
-  const namaTujuan = safePath.basename(tujuan);
   let sementara: string | undefined;
   let cadangan: string | undefined;
   let cadanganHarusDipertahankan = false;
