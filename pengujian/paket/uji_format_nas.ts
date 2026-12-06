@@ -7,7 +7,7 @@ import * as os from 'node:os';
 import * as path from 'node:path';
 import { buatPaketNAS, periksaPaketNAS, pasangPaketNAS, perbaruiPaketNAS, pulihkanPembaruanNAS, hapusPaketNAS } from '../../src/paket/nas';
 import { ArchiveBuilder } from '../../src/build/archive-builder';
-import { buatKunciPenerbitNAS, tandatanganiPaketNAS } from '../../src/paket/nas-signature';
+import { buatKunciPenerbitNAS, tandatanganiPaketNAS, buatPernyataanRotasiKunciNAS, verifikasiPernyataanRotasiKunciNAS } from '../../src/paket/nas-signature';
 
 let lulus = 0;
 function pastikan(kondisi: unknown, pesan: string): asserts kondisi {
@@ -52,6 +52,15 @@ try {
   pastikan(tandaTangan.sukses, `Paket harus dapat ditandatangani: ${tandaTangan.pesan}`);
   const verifikasiTandaTangan = periksaPaketNAS(paket, { wajibDitandatangani: true, kunciPublikTepercayaPEM: kunci.kunciPublikPEM });
   pastikan(verifikasiTandaTangan.sukses && verifikasiTandaTangan.ditandatangani && verifikasiTandaTangan.tepercaya, 'Paket harus lolos verifikasi tanda tangan dan kunci tepercaya.');
+  const kunciBaruPenerbit = buatKunciPenerbitNAS();
+  const pernyataanRotasi = buatPernyataanRotasiKunciNAS(
+    'NUSANTARA Publisher Test', kunci, kunciBaruPenerbit.kunciPublikPEM,
+  );
+  pastikan(verifikasiPernyataanRotasiKunciNAS(pernyataanRotasi, kunci.kunciPublikPEM).valid,
+    'Pernyataan rotasi harus dapat diverifikasi dengan kunci penerbit lama.');
+  const rotasiDiubah = { ...pernyataanRotasi, idPenerbit: 'penerbit-palsu' };
+  pastikan(!verifikasiPernyataanRotasiKunciNAS(rotasiDiubah, kunci.kunciPublikPEM).valid,
+    'Perubahan identitas penerbit harus membatalkan bukti rotasi.');
   const kunciLain = buatKunciPenerbitNAS();
   pastikan(!periksaPaketNAS(paket, { kunciPublikTepercayaPEM: kunciLain.kunciPublikPEM }).sukses, 'Kunci publik yang tidak tepercaya harus ditolak.');
 
