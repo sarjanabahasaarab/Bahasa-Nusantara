@@ -1,55 +1,60 @@
 # Integrasi Android untuk Pusat Aplikasi NAS
 
-Aplikasi Android NUSANTARA menyediakan penyimpanan NAS privat di bawah direktori internal aplikasi:
+Aplikasi Android NUSANTARA menyediakan penyimpanan NAS privat di direktori internal aplikasi:
 
-- `nusantara-nas/catalog`: arsip `.nas` yang diimpor pengguna melalui Android Storage Access Framework.
-- `nusantara-nas/apps`: direktori aplikasi terpasang (belum ada operasi pemasangan pada tahap ini).
-- `nusantara-nas/.nusantara-nas-history`: lokasi riwayat versi lokal.
+- `nusantara-nas/catalog`: arsip `.nas` yang diimpor melalui Android Storage Access Framework.
+- `nusantara-nas/apps`: direktori aplikasi yang dipasang.
+- `nusantara-nas/.nusantara-nas-history`: snapshot versi lokal.
+- `nusantara-nas/.nas-transactions`: jurnal pemulihan transaksi pemasangan/pembaruan.
+- `nusantara-nas/trusted-publishers.json`: kunci publik penerbit Ed25519 yang dipercaya pada perangkat.
 
-## Host bridge versi 1
+## Host bridge
 
-`NativeNASJavascriptBridge` didaftarkan hanya pada WebView runtime lokal yang memuat aset dari `file:///android_asset/runtime-host.html`. Tidak ada URL web eksternal yang diizinkan oleh WebViewClient runtime tersebut.
+`NativeNASJavascriptBridge` didaftarkan hanya pada WebView runtime lokal dari aset `file:///android_asset/runtime-host.html`. WebView tidak mengizinkan navigasi URL web eksternal.
 
-Operasi yang tersedia:
-- `bacaKatalog()`: membaca arsip NAS, memeriksa jalur ZIP, ukuran ekstraksi, identitas manifest, daftar berkas, ukuran dan SHA-256.
-- `bacaAplikasiTerpasang()`: membaca manifest aplikasi dari direktori privat.
-- `periksaKesehatan()`: mencocokkan berkas instalasi dengan manifest dan mencari berkas tambahan.
-- `bacaRiwayatVersi(id)`: membaca snapshot NAS yang valid untuk satu ID aplikasi.
+Operasi baca yang tersedia untuk runtime:
+- `bacaKatalog()`: memeriksa struktur ZIP, manifest, jalur, ukuran, SHA-256 dan metadata tanda tangan.
+- `bacaAplikasiTerpasang()`: membaca inventaris instalasi.
+- `periksaKesehatan()`: memeriksa integritas seluruh pohon berkas instalasi.
+- `bacaRiwayatVersi(id)`: membaca snapshot versi lokal.
 
-Runtime membungkus hasil JSON native menjadi `window.nusantaraOS.nas` sesuai kontrak `src/paket/nas-host-bridge.ts`. ABI host dideteksi dari `Build.SUPPORTED_ABIS`, sehingga emulator x86_64 tidak dilaporkan keliru sebagai perangkat ARM64.
+Operasi tulis untuk instalasi, pemulihan transaksi, dan perubahan trust store dipanggil hanya dari UI native. Metode tersebut tidak diberi anotasi `@JavascriptInterface`, sehingga JavaScript/WebView tidak dapat memanggil operasi tulis.
 
-## Batasan dan keamanan
+## Verifikasi Ed25519 dan trust store
 
-- Impor menyalin arsip ke katalog privat; pemasangan adalah operasi native terpisah yang memerlukan konfirmasi UI.
-- Belum tersedia uninstall, eksekusi aplikasi NAS, atau pemulihan versi manual pada host Android.
-- Verifikasi tanda tangan Ed25519 dan trust store penerbit belum diimplementasikan pada host Android. Paket dengan berkas tanda tangan tetap ditandai belum tepercaya.
-- UI tidak menerima jalur filesystem dari JavaScript. Direktori dipilih dan dibatasi oleh native host.
-- Arsip dibatasi 257 MiB, ekstraksi 256 MiB, dan 5.001 entri; jalur absolut, traversal, serta entri duplikat ditolak.
-- Pengujian Android mencakup jalur relatif aman dan validasi Semantic Versioning.
+- Metadata `signature.nas.json` diverifikasi terhadap byte asli `manifest.nas.json`, sesuai format penandatanganan NAS pada runtime Node.js NUSANTARA.
+- Verifikasi memakai Ed25519 lightweight API dari Bouncy Castle agar kompatibel dengan `minSdk 24`.
+- Paket ditolak jika format tanda tangan, fingerprint SHA-256 PEM, kunci publik, atau tanda tangan Ed25519 tidak valid.
+- Kunci publik yang disertakan di paket tidak otomatis dipercaya. Pengguna harus memasukkan ID penerbit dan PEM yang diperoleh dari kanal resmi/terpisah melalui menu **Tambahkan penerbit tepercaya**.
+- Trust store privat mencocokkan ID penerbit, sidik jari SHA-256 atas teks PEM, dan isi PEM secara persis.
+- Menu **Lihat penerbit tepercaya** menampilkan ID dan sidik jari. Kunci privat penerbit tidak pernah disimpan pada perangkat penerima.
+- ID penerbit yang sama tidak dapat diam-diam diikat ke kunci berbeda. Rotasi kunci dan pencabutan penerbit belum tersedia.
 
-Operasi pemasangan memakai metode native yang tidak diberi anotasi `@JavascriptInterface`; WebView tidak dapat memanggilnya secara langsung. Verifikasi tanda tangan menggunakan kunci tepercaya masih harus dibuat.
+## Kebijakan pemasangan
 
-## Pemasangan NAS native (tahap awal)
+1. Paket dipilih berdasarkan ID dan versi dari katalog privat; JavaScript tidak mengirim jalur filesystem.
+2. Host menyalin paket ke snapshot sementara privat, lalu memvalidasi arsip, manifest, izin, target/ABI, ukuran, dan SHA-256.
+3. Paket bertanda tangan hanya boleh dipasang jika tanda tangan valid dan penerbit cocok dengan trust store perangkat.
+4. Paket tanpa tanda tangan tetap dapat dipasang setelah persetujuan risiko eksplisit dari pengguna.
+5. Paket dengan tanda tangan rusak atau penerbit belum dipercaya selalu ditolak; persetujuan risiko paket unsigned tidak dapat melewati pemeriksaan tanda tangan.
+6. Ekstraksi dilakukan ke staging privat, kemudian seluruh pohon berkas diaudit sebelum aktivasi.
+7. Pembaruan membuat snapshot versi lama dan menggunakan jurnal transaksi untuk pemulihan best-effort jika proses terhenti.
 
-Pusat Aplikasi Android menyediakan pemasangan paket tanpa tanda tangan setelah pengguna menekan konfirmasi khusus pada UI native. Metode pemasangan tidak diberi anotasi `@JavascriptInterface`, sehingga kode JavaScript/WebView tidak dapat memanggil operasi tulis tersebut secara langsung. Paket yang memiliki metadata tanda tangan saat ini ditolak karena verifikasi Ed25519 dan trust store penerbit belum diimplementasikan pada host native Android.
+Pemasangan hanya menyalin dan memvalidasi berkas ke penyimpanan privat. Ini belum menjalankan titik masuk aplikasi, belum menjadi sandbox kernel, belum memberi izin Android otomatis, dan tidak mengubah APK/Android Package Manager.
 
-Alur pemasangan:
-1. Cari paket berdasarkan ID dan versi dari katalog privat (JavaScript tidak mengirim jalur berkas).
-2. Validasi ulang ZIP, manifest, daftar izin, target/ABI, ukuran dan SHA-256.
-3. Tolak target PC, ABI yang tidak tersedia, versi sama, dan downgrade.
-4. Ekstrak ke direktori staging privat, lalu audit seluruh pohon berkas terhadap manifest.
-5. Untuk pembaruan, audit instalasi aktif dan buat snapshot versi lama yang diuji ulang sebagai arsip NAS.
-6. Pindahkan versi lama ke direktori pemulihan sementara, aktifkan staging dengan rename, lalu bersihkan direktori sementara.
+## Jurnal dan pemulihan transaksi
 
-Pemasangan tidak mengeksekusi titik masuk, tidak memberikan izin Android otomatis, dan tidak mengubah APK/Android Package Manager. Snapshot lokal dibuat sebelum pembaruan. Jurnal transaksi native menangani pemulihan best-effort saat host dibuka kembali, tetapi tidak menjamin durability terhadap semua jenis kehilangan daya atau kerusakan filesystem.
+- Jurnal versi 1 ditulis sebelum direktori aktif dipindahkan; isi jurnal hanya memakai ID aplikasi dan nama direktori staging/previous yang dibangkitkan host.
+- File jurnal sementara di-`sync` sebelum diaktifkan melalui rename.
+- Saat host dibuka, instalasi aktif yang lolos audit dipertahankan. Jika instalasi aktif tidak sehat dan salinan sebelumnya lolos audit, versi lama dipulihkan.
+- Jika bukti integritas tidak cukup, jurnal dan artefak dipertahankan untuk pemeriksaan, bukan dihapus secara spekulatif.
+- Pemulihan adalah best-effort; API Java yang digunakan tidak menjamin sinkronisasi metadata direktori untuk seluruh skenario kehilangan daya atau kerusakan filesystem.
 
-## Jurnal transaksi dan pemulihan setelah aplikasi berhenti
+## Batasan yang masih ada
 
-- Setiap pemasangan/pembaruan menulis jurnal versi 1 di direktori privat `.nas-transactions` sebelum direktori aktif dipindahkan.
-- Jurnal hanya memuat ID aplikasi dan nama direktori staging/previous yang dibangkitkan host; semua nama diverifikasi dengan pola ketat dan canonical path di bawah `apps`.
-- File jurnal ditulis ke file sementara, di-`sync`, lalu diaktifkan melalui rename.
-- Pada pembukaan host, jurnal tertunda diperiksa otomatis. Instalasi aktif yang lolos audit dipertahankan; jika instalasi aktif hilang/tidak sehat dan salinan `.previous` lolos audit, versi lama dipulihkan.
-- Jika bukti integritas tidak cukup, host mempertahankan jurnal dan direktori terkait untuk pemeriksaan manual; tidak menghapus data secara spekulatif.
-- UI Pusat Aplikasi menyediakan tindakan pemulihan ulang dan menampilkan jumlah transaksi yang dipulihkan serta jurnal tertunda.
+- Belum ada eksekusi aplikasi NAS atau sandbox runtime penuh.
+- Belum ada rotasi/pencabutan kunci penerbit dari UI.
+- Instalasi aplikasi NAS bukan pemasangan APK Android.
+- Build Android, pengujian JVM/Gradle, APK/AAB, dan uji emulator harus lulus CI sebelum fitur dinyatakan terverifikasi pada perangkat.
 
-Catatan: sinkronisasi file jurnal dan rename memberi pemulihan best-effort untuk proses yang terhenti, tetapi jaminan durability terhadap semua jenis kehilangan daya/perangkat tidak diklaim karena sinkronisasi metadata direktori lintas filesystem Android tidak dijamin oleh API Java yang digunakan. Verifikasi tanda tangan Ed25519/trust store dan pemulihan lintas kerusakan filesystem tetap belum tersedia.
+Uji kriptografi native mencakup vektor Ed25519 RFC 8032 dan penolakan manifest yang dimodifikasi.
