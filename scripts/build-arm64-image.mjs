@@ -20,6 +20,7 @@ const sources=[
  'src/runtime/os/arch/arm64/framebuffer-reservation.c',
  'src/runtime/os/arch/arm64/framebuffer-pmm.c',
  'src/runtime/os/arch/arm64/framebuffer-boot-handoff.c',
+ 'src/runtime/os/arch/arm64/framebuffer-boot-splash.c',
  'src/runtime/os/arch/arm64/framebuffer-native-surface.c',
  'src/runtime/os/arch/arm64/desktop-compositor-native-bridge.c',
  'src/runtime/os/arch/arm64/desktop-compositor-wire-abi-v1.c',
@@ -54,11 +55,11 @@ run('ld.lld',['-m','aarch64elf','-nostdlib','--no-undefined',
 const symbols=spawnSync('llvm-nm',['-g',elf],{cwd:root,encoding:'utf8'});
 if(symbols.error)throw symbols.error;
 if(symbols.status!==0)throw new Error('Gagal memeriksa simbol kernel ARM64');
-for(const symbol of ['_start','nusantara_arm64_secondary_entry','nusantara_arm64_secondary_bootstrap','nusantara_arm64_psci_cpu_on','nusantara_arm64_desktop_session_open_v1','nusantara_arm64_desktop_session_submit_v1']) {
+for(const symbol of ['_start','nusantara_arm64_secondary_entry','nusantara_arm64_secondary_bootstrap','nusantara_arm64_psci_cpu_on','nusantara_arm64_desktop_session_open_v1','nusantara_arm64_desktop_session_submit_v1','nusantara_arm64_framebuffer_boot_splash_draw_frame']) {
  if(!symbols.stdout.split(/\r?\n/).some(line=>line.trim().endsWith(' '+symbol)))
   throw new Error('Simbol wajib tidak tertaut ke Image: '+symbol);
 }
-console.log('Simbol boot utama, secondary trampoline, bootstrap, PSCI, dan native desktop session tertaut.');
+console.log('Simbol boot utama, secondary trampoline, bootstrap, PSCI, native desktop session, dan renderer animasi boot tertaut.');
 run('llvm-objcopy',['-O','binary',elf,output]);
 run('llvm-readelf',['-h',elf]);
 console.log(`ARM64 Image dengan framebuffer FDT → PMM boot integration: ${output}`);
