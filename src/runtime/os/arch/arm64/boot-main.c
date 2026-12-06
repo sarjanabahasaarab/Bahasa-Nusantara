@@ -98,5 +98,18 @@ int nusantara_arm64_boot_main(uint64_t dtb_phys) {
   puts_uart("NUSANTARA_ARM64_PMM_FAIL: allocator smoke test\r\n");return 8;
  }
  puts_uart("NUSANTARA_ARM64_PMM_READY\r\n");
+ /* Report the validated boot handoff separately from display activation.
+  * A published FDT descriptor is not yet a mapped or visible framebuffer. */
+ {
+  const nusantara_arm64_framebuffer_boot_handoff_t *handoff =
+      nusantara_arm64_framebuffer_handoff_get();
+  if (handoff != 0 &&
+      handoff->state == NUSANTARA_ARM64_FRAMEBUFFER_HANDOFF_VALID) {
+   puts_uart("NUSANTARA_ARM64_FRAMEBUFFER_HANDOFF_READY\r\n");
+   puts_uart("NUSANTARA_ARM64_DISPLAY_ACTIVATION_PENDING\r\n");
+  } else {
+   puts_uart("NUSANTARA_ARM64_FRAMEBUFFER_HANDOFF_ABSENT\r\n");
+  }
+ }
  return 0;
 }
