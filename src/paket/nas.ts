@@ -374,8 +374,11 @@ export function perbaruiPaketNAS(
   let cadangan: string | undefined;
   let cadanganHarusDipertahankan = false;
   let versiLama: ManifestNAS | undefined;
+  let jurnalDitulis = false;
 
   try {
+    const pemulihan = pulihkanPembaruanNAS(tujuan);
+    if (!pemulihan.sukses) throw new Error('Pemulihan pembaruan sebelumnya gagal: ' + pemulihan.pesan);
     const statusTujuan = safeFS.lstatSync(tujuan);
     if (!statusTujuan || !statusTujuan.isDirectory() || statusTujuan.isSymbolicLink()) {
       throw new Error('Lokasi aplikasi lama tidak ditemukan atau bukan direktori instalasi biasa.');
@@ -414,14 +417,22 @@ export function perbaruiPaketNAS(
       maxTotalBytes: BATAS_TOTAL_DEFAULT + 1024 * 1024,
     });
     cadangan = safePath.join(sementara, 'versi-sebelumnya');
+    const jalurJurnal = jalurJurnalNAS(tujuan);
+    const namaSementara = safePath.basename(sementara);
+    simpanJurnalNAS(jalurJurnal, { format: 'NUSANTARA-NAS-UPDATE', versi: 1, tujuan: safePath.basename(tujuan), direktoriSementara: namaSementara, status: 'siap' });
+    jurnalDitulis = true;
 
     // Kedua direktori berada pada filesystem yang sama; rename direktori bersifat atomik.
     safeFS.renameSync(tujuan, cadangan);
     try {
+      simpanJurnalNAS(jalurJurnal, { format: 'NUSANTARA-NAS-UPDATE', versi: 1, tujuan: safePath.basename(tujuan), direktoriSementara: namaSementara, status: 'versi-lama-dipindah' });
       safeFS.renameSync(staging, tujuan);
+      simpanJurnalNAS(jalurJurnal, { format: 'NUSANTARA-NAS-UPDATE', versi: 1, tujuan: safePath.basename(tujuan), direktoriSementara: namaSementara, status: 'versi-baru-terpasang' });
     } catch (kesalahanPemasangan) {
       try {
         safeFS.renameSync(cadangan, tujuan);
+        safeFS.rmSync(jalurJurnal, { force: true });
+        jurnalDitulis = false;
         cadangan = undefined;
       } catch (kesalahanPemulihan) {
         cadanganHarusDipertahankan = true;
@@ -447,6 +458,10 @@ export function perbaruiPaketNAS(
   } finally {
     if (sementara && !cadanganHarusDipertahankan) {
       safeFS.rmSync(sementara, { recursive: true, force: true });
+      if (jurnalDitulis) {
+        safeFS.rmSync(jalurJurnalNAS(tujuan), { force: true });
+        safeFS.rmSync(jalurJurnalNAS(tujuan) + '.tmp', { force: true });
+      }
     }
   }
 }
