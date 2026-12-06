@@ -115,6 +115,7 @@ test('54.9 allocator mempertahankan guard gap minimal 4 KiB antarrentang stack',
 test('54.10 allocator menolak ukuran stack tidak valid tanpa menghabiskan ruang alamat', () => {
   assert.throws(() => Thread.allocateKernelStackBase(0), RangeError);
   assert.throws(() => Thread.allocateKernelStackBase(Number.NaN), RangeError);
+  assert.throws(() => Thread.allocateKernelStackBase(4097), RangeError);
 });
 
 console.log(`HASIL PHASE 54.1–54.10: ${passed} LULUS, 0 GAGAL`);
