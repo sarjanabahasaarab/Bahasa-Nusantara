@@ -631,8 +631,27 @@ public final class NativeNASJavascriptBridge {
             if (comparison <= 0) throw new IllegalArgumentException(comparison == 0 ? "Versi tersebut sudah terpasang." : "Pemasangan versi lebih lama ditolak.");
         }
 
-        Map<String, byte[]> entries = readArchive(selected);
-        JSONObject checked = validatePackage(selected);
+        File immutablePackage = new File(apps, ".package-" + UUID.randomUUID() + ".nas");
+        Map<String, byte[]> entries;
+        JSONObject checked;
+        try {
+            try (InputStream input = new FileInputStream(selected);
+                 FileOutputStream output = new FileOutputStream(immutablePackage)) {
+                byte[] buffer = new byte[8192];
+                long total = 0;
+                int count;
+                while ((count = input.read(buffer)) != -1) {
+                    total += count;
+                    if (total > MAX_PACKAGE_BYTES) throw new IllegalArgumentException("Paket NAS melewati batas ukuran.");
+                    output.write(buffer, 0, count);
+                }
+                output.getFD().sync();
+            }
+            checked = validatePackage(immutablePackage);
+            entries = readArchive(immutablePackage);
+        } finally {
+            if (immutablePackage.exists()) immutablePackage.delete();
+        }
         if (!appId.equals(checked.optString("id")) || !version.equals(checked.optString("versi")) || checked.optBoolean("_signaturePresent")) {
             throw new IllegalArgumentException("Paket berubah atau identitasnya tidak cocok saat pemasangan.");
         }
@@ -677,7 +696,7 @@ public final class NativeNASJavascriptBridge {
     }
 
     // Intentionally not exposed through @JavascriptInterface: installation is invoked only by native UI after user confirmation.
-    public String pasangPaket(String appId, String version, boolean izinkanTanpaTandaTangan) {
+    public synchronized String pasangPaket(String appId, String version, boolean izinkanTanpaTandaTangan) {
         try {
             return installPackage(appId, version, izinkanTanpaTandaTangan).toString();
         } catch (Exception error) {
