@@ -305,6 +305,15 @@ public final class NativeNASJavascriptBridge {
         } catch (Exception error) { return errorResult(error.getMessage()).toString(); }
     }
 
+    private static String joinPathPrefix(String[] segments, int length) {
+        StringBuilder value = new StringBuilder();
+        for (int i = 0; i < length; i++) {
+            if (i > 0) value.append('/');
+            value.append(segments[i]);
+        }
+        return value.toString();
+    }
+
     private JSONObject auditDirectory(File directory, JSONObject manifest) throws Exception {
         JSONArray declared = manifest.optJSONArray("berkas");
         JSONArray findings = new JSONArray();
@@ -320,7 +329,7 @@ public final class NativeNASJavascriptBridge {
             if (!isSafeRelativePath(path) || !expected.add(path)) { findings.put("Jalur tidak aman atau duplikat: " + path); continue; }
             String[] segments = path.split("/");
             for (int segment = 1; segment < segments.length; segment++) {
-                expectedDirectories.add(String.join("/", java.util.Arrays.copyOfRange(segments, 0, segment)));
+                expectedDirectories.add(joinPathPrefix(segments, segment));
             }
             File target = new File(directory, path);
             String canonicalRoot = directory.getCanonicalPath() + File.separator;
