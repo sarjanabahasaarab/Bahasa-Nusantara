@@ -255,11 +255,15 @@ export function pasangPaketNAS(
 /** Membandingkan versi SemVer tanpa mengubah atau mengandalkan locale host. */
 function bandingkanVersiNAS(kiri: string, kanan: string): number {
   const parse = (versi: string) => {
-    const cocok = /^(0|[1-9]\d*)\\.(0|[1-9]\d*)\\.(0|[1-9]\d*)(?:-([0-9A-Za-z.-]+))?(?:\\+[0-9A-Za-z.-]+)?$/.exec(versi);
+    const cocok = /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(?:-([0-9A-Za-z.-]+))?(?:\+[0-9A-Za-z.-]+)?$/.exec(versi);
     if (!cocok) throw new Error('Versi aplikasi NAS tidak mengikuti Semantic Versioning.');
+    const pra = cocok[4] ? cocok[4].split('.') : [];
+    if (pra.some((bagian) => !bagian || (/^\d+$/.test(bagian) && bagian.length > 1 && bagian.startsWith('0')))) {
+      throw new Error('Identitas versi prarilis NAS tidak valid menurut Semantic Versioning.');
+    }
     return {
-      inti: [Number(cocok[1]), Number(cocok[2]), Number(cocok[3])],
-      pra: cocok[4] ? cocok[4].split('.') : [],
+      inti: [BigInt(cocok[1]), BigInt(cocok[2]), BigInt(cocok[3])],
+      pra,
     };
   };
   const a = parse(kiri);
