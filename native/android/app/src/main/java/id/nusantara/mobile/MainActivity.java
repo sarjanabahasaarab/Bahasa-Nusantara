@@ -582,7 +582,7 @@ public final class MainActivity extends Activity {
     private void renderNASApps() {
         section("Pusat Aplikasi NAS", "Katalog paket .NAS dan inventaris aplikasi pada penyimpanan privat Android.");
         content.addView(action("Impor paket .NAS", this::pilihPaketNAS), lp(-1, -2));
-        content.addView(action("Buka Pusat Keamanan NAS", () -> showShell("Keamanan NAS")), lp(-1, -2));
+        content.addView(action("Buka Pusat Keamanan NAS", () -> showShell("Keamanan")), lp(-1, -2));
         content.addView(action("Segarkan katalog", () -> showShell("Aplikasi")), lp(-1, -2));
         content.addView(action("Tambahkan penerbit tepercaya", this::dialogTambahPenerbitTepercaya), lp(-1, -2));
         content.addView(action("Lihat penerbit tepercaya", this::lihatPenerbitTepercaya), lp(-1, -2));
