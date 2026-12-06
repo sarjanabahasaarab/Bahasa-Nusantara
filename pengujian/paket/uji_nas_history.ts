@@ -31,6 +31,8 @@ try {
   const simpan = simpanRiwayatVersiNAS(root);
   pastikan(simpan.sukses, 'Snapshot versi aktif harus berhasil dibuat: ' + simpan.pesan);
   pastikan(Boolean(simpan.jalur), 'Lokasi snapshot harus dikembalikan.');
+  const simpanUlang = simpanRiwayatVersiNAS(root, { gunakanJikaSudahAda: true });
+  pastikan(simpanUlang.sukses && simpanUlang.jalur === simpan.jalur, 'Pembuatan snapshot otomatis harus idempoten saat snapshot valid sudah tersedia.');
   const daftar = daftarRiwayatVersiNAS(root);
   pastikan(daftar.sukses && daftar.riwayat.length === 1, 'Riwayat harus menampilkan satu snapshot valid.');
   pastikan(daftar.riwayat[0].versi === '1.0.0', 'Versi snapshot harus sesuai manifest.');
