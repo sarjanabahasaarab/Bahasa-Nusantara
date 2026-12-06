@@ -307,7 +307,7 @@ function jalurJurnalNAS(tujuan: string): string {
 
 function simpanJurnalNAS(jalur: string, jurnal: JurnalPembaruanNAS): void {
   const sementara = jalur + '.tmp';
-  safeFS.writeFileSync(sementara, JSON.stringify(jurnal) + '\\n');
+  safeFS.writeFileSync(sementara, JSON.stringify(jurnal) + '\n');
   safeFS.renameSync(sementara, jalur);
 }
 
