@@ -5,10 +5,10 @@
 ## Aturan pelaksanaan
 
 - Phase 1–50 adalah fondasi historis yang harus diaudit ulang; jangan menganggap seluruhnya tersertifikasi hanya karena tabel lama menyebut selesai.
-- Phase 51 memiliki kontrak ABI dan pengujian register-frame pada lapisan TypeScript, tetapi belum boleh disebut jalur syscall x86-64 bare-metal yang selesai. Audit implementasi terbaru: belum ditemukan direktori/entry assembly x86-64 pada `src/runtime/os/arch`; implementasi syscall EL0 yang nyata saat ini berada pada jalur AArch64. Lihat `PHASE-51-ABI-IMPLEMENTATION-BOUNDARY.md`.
+- Phase 51 memiliki kontrak ABI TypeScript dan jalur syscall x86-64 native pada bootstrap encoder (`src/compiler/targets/kernel/x86-bootstrap-encoder.ts`), termasuk EFER.SCE, STAR/LSTAR/FMASK, SWAPGS, entry handler, syscall dasar, dan SYSRETQ. Jalur itu belum membuktikan kelengkapan ABI kernel produksi (preservasi register penuh, stack per-thread/per-CPU terintegrasi scheduler, validasi return dan fallback IRETQ, serta copyin/copyout generik). Ketiadaan direktori `src/runtime/os/arch/x86_64` tidak berarti kode native x86-64 tidak ada. Lihat `PHASE-51-ABI-IMPLEMENTATION-BOUNDARY.md`.
 - PR #468 menyelaraskan uji descriptor VFS dengan alokasi monotonik dan telah masuk ke `main`; status seluruh regresi lintas platform tetap mengikuti hasil CI pada commit terkait.
 - Phase 23 build pipeline memiliki bukti/artefak tersendiri; jangan jadikan keberhasilan pipeline sebagai bukti ABI syscall bare-metal.
-- Jangan memulai fitur lanjutan yang bergantung pada ABI/syscall sebelum jalur assembly entry/return, MSR, context preservation, dan uji QEMU aktual dibuktikan.
+- Pertahankan jalur bootstrap syscall yang sudah ada; Phase 52 harus menggeneralisasi dan mengeraskannya, bukan membuat entry handler duplikat. Tutup celah preservasi konteks, stack thread/CPU, validasi return SYSRETQ/IRETQ, integrasi dispatcher kernel, copyin/copyout, dan uji QEMU aktual.
 - Setiap fase harus menghasilkan kode, uji otomatis, bukti CI, dan dokumentasi. Jika hanya rancangan, beri status RENCANA.
 - Satu kelompok fase harus dapat di-boot atau didemokan sebelum kelompok berikutnya diperluas.
 
