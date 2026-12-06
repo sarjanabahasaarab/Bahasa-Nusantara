@@ -49,7 +49,11 @@ public final class NativeNASJavascriptBridge {
         ensurePrivateDirectory(history);
     }
 
-    private static boolean isSymbolicLink(File file) {\n        try { return !file.getCanonicalPath().equals(file.getAbsolutePath()); }\n        catch (Exception ignored) { return true; }\n    }\n\n    private static void ensurePrivateDirectory(File directory) {
+    private static boolean isSymbolicLink(File file) {
+        try { return !file.getCanonicalPath().equals(file.getAbsolutePath()); }
+        catch (Exception ignored) { return true; }
+    }
+\n    private static void ensurePrivateDirectory(File directory) {
         if (!directory.exists() && !directory.mkdirs()) {
             throw new IllegalStateException("Tidak dapat membuat direktori NAS privat.");
         }
