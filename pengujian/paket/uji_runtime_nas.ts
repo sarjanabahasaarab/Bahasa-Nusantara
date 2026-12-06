@@ -44,20 +44,20 @@ try {
     },
   };
   const tanpaIzin = await jalankanPaketNAS(terpasang, runtime, { kunciPublikTepercayaPEM: kunci.kunciPublikPEM });
-  pastikan(!tanpaIzin.sukses && panggilan === 0, 'Runtime tidak boleh dipanggil sebelum izin disetujui.');
+  pastikan(!tanpaIzin.sukses && Number(panggilan) === 0, 'Runtime tidak boleh dipanggil sebelum izin disetujui.');
   const abiSalah = await jalankanPaketNAS(terpasang, { ...runtime, abi: 'abi-tidak-cocok' }, {
     kunciPublikTepercayaPEM: kunci.kunciPublikPEM, izinDisetujui: ['berkas-baca'],
   });
-  pastikan(!abiSalah.sukses && panggilan === 0, 'Runtime harus menolak ABI yang tidak cocok.');
+  pastikan(!abiSalah.sukses && Number(panggilan) === 0, 'Runtime harus menolak ABI yang tidak cocok.');
   const berhasil = await jalankanPaketNAS(terpasang, runtime, {
     kunciPublikTepercayaPEM: kunci.kunciPublikPEM, izinDisetujui: ['berkas-baca'],
   });
-  pastikan(berhasil.sukses && berhasil.hasil === 'HASIL-UJI' && panggilan === 1, 'Adaptor runtime hanya dipanggil setelah semua pemeriksaan lulus.');
+  pastikan(berhasil.sukses && berhasil.hasil === 'HASIL-UJI' && Number(panggilan) === 1, 'Adaptor runtime hanya dipanggil setelah semua pemeriksaan lulus.');
   fs.writeFileSync(path.join(terpasang, 'utama.nusantara'), 'berkas telah diubah');
   const rusak = await jalankanPaketNAS(terpasang, runtime, {
     kunciPublikTepercayaPEM: kunci.kunciPublikPEM, izinDisetujui: ['berkas-baca'],
   });
-  pastikan(!rusak.sukses && panggilan === 1, 'Runtime harus menolak payload yang berubah setelah pemasangan.');
+  pastikan(!rusak.sukses && Number(panggilan) === 1, 'Runtime harus menolak payload yang berubah setelah pemasangan.');
   console.log('[NAS Runtime] ' + lulus + '/8 pemeriksaan lulus.');
 } finally {
   fs.rmSync(sementara, { recursive: true, force: true });
