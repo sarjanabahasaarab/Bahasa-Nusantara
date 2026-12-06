@@ -124,7 +124,8 @@
     "test:nas-manager": "tsx pengujian/paket/uji_nas_manager.ts",
     "test:vfs-capabilities": "tsx pengujian/os/uji_vfs_capabilities.ts",
     "test:nas-cli": "tsx pengujian/paket/uji_cli_pulihkan_nas.ts",
-    "test:nas-history": "tsx pengujian/paket/uji_nas_history.ts"
+    "test:nas-history": "tsx pengujian/paket/uji_nas_history.ts",
+    "test:nas-catalog": "tsx pengujian/paket/uji_nas_catalog.ts"
   },
   "dependencies": {
     "@google/genai": "^2.4.0",
