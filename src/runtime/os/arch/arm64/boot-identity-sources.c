@@ -194,7 +194,7 @@ nusantara_arm64_boot_identity_sources_build_linker(
   return NUSANTARA_ARM64_BOOT_IDENTITY_SOURCES_INVALID_LINKER_LAYOUT;
  for(i=0u;i<linker_plan.count;++i){
   const nusantara_arm64_boot_identity_range_t *r=&linker_plan.ranges[i];
-  if(r->physical_base<sources->image_base||
+  if(r->physical_base<sources->image_base||r->physical_base>=image_end||
      r->length>image_end-r->physical_base)
    return NUSANTARA_ARM64_BOOT_IDENTITY_SOURCES_INVALID_LINKER_LAYOUT;
   ranges[i]=*r;
