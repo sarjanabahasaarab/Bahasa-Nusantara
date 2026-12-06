@@ -142,4 +142,14 @@ test('54.15 konstruktor menerima rentang stack kernel eksplisit yang valid', () 
   assert.equal(thread.kernelStackTop % 16n, 0n);
 });
 
-console.log(`HASIL PHASE 54.1–54.15: ${passed} LULUS, 0 GAGAL`);
+test('54.16 dua thread tidak dapat mendaftarkan rentang stack eksplisit yang sama atau bertumpuk', () => {
+  assert.throws(() => new Thread(93006, 930, 0n, 0xffff_8000_3000_0000n, 16384), RangeError);
+  assert.throws(() => new Thread(93007, 930, 0n, 0xffff_8000_3000_1000n, 4096), RangeError);
+});
+
+test('54.17 rentang eksplisit tidak dapat mengambil rentang yang sudah dialokasikan allocator', () => {
+  const allocatedBase = Thread.allocateKernelStackBase(16384);
+  assert.throws(() => new Thread(93008, 930, 0n, allocatedBase, 16384), RangeError);
+});
+
+console.log(`HASIL PHASE 54.1–54.17: ${passed} LULUS, 0 GAGAL`);
