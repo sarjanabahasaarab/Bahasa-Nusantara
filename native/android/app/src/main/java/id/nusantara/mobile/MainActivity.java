@@ -193,6 +193,7 @@ public final class MainActivity extends Activity {
             case "Terminal": renderTerminal(); break;
             case "Berkas": renderFiles(); break;
             case "Aplikasi": renderNASApps(); break;
+            case "Keamanan NAS": renderNASSecurityCenter(); break;
             case "Info": renderInfo(); break;
             default: renderHome();
         }
@@ -477,9 +478,92 @@ public final class MainActivity extends Activity {
         }), lp(-1, -2));
     }
 
+    private void renderNASSecurityCenter() {
+        section("Pusat Keamanan NAS", "Ringkasan pemeriksaan lokal. Data dibaca dari katalog privat, inventaris aplikasi, dan trust store perangkat.");
+        try {
+            JSONObject catalog = new JSONObject(nativeNASBridge.bacaKatalog());
+            JSONObject installed = new JSONObject(nativeNASBridge.bacaAplikasiTerpasang());
+            JSONObject health = new JSONObject(nativeNASBridge.periksaKesehatan());
+            JSONObject trusted = new JSONObject(nativeNASBridge.daftarPenerbitTepercaya());
+            JSONObject summary = NativeNASSecuritySummary.summarize(catalog, installed, health, trusted);
+            if (!summary.optBoolean("sukses")) throw new IllegalStateException(summary.optString("pesan"));
+            card(text("Ringkasan keamanan", 16, TEXT, true));
+            card(text("Paket katalog: " + summary.optInt("jumlahPaket")
+                + "\\nTanda tangan valid + penerbit tepercaya: " + summary.optInt("ditandatanganiTepercaya")
+                + "\\nTanda tangan valid, penerbit belum dipercaya: " + summary.optInt("ditandatanganiBelumTepercaya")
+                + "\\nPaket tanpa tanda tangan: " + summary.optInt("tanpaTandaTangan")
+                + "\\nTemuan katalog: " + summary.optInt("temuanKatalog")
+                + "\\nPenerbit tepercaya lokal: " + summary.optInt("jumlahPenerbit")
+                + "\\nAplikasi terpasang: " + summary.optInt("jumlahTerpasang")
+                + "\\nIntegritas instalasi sehat: " + summary.optInt("instalasiSehat")
+                + "\\nInstalasi perlu perhatian: " + summary.optInt("instalasiBermasalah"), 13, TEXT, false));
+            card(text("Status penerbit tepercaya", 15, TEXT, true));
+            JSONArray publishers = trusted.optJSONArray("penerbit");
+            if (publishers != null && publishers.length() > 0) {
+                for (int i = 0; i < publishers.length(); i++) {
+                    JSONObject publisher = publishers.getJSONObject(i);
+                    card(text(publisher.optString("idPenerbit")
+                        + "\\nSHA-256: " + publisher.optString("sidikJariKunci"), 12, MUTED, false));
+                }
+            } else {
+                card(text("Belum ada penerbit tepercaya pada perangkat ini.", 12, MUTED, false));
+            }
+            card(text("Pemeriksaan paket katalog", 15, TEXT, true));
+            JSONArray packages = catalog.optJSONArray("paket");
+            if (packages != null) for (int i = 0; i < packages.length(); i++) {
+                JSONObject item = packages.getJSONObject(i);
+                boolean signed = item.optBoolean("ditandatangani");
+                boolean trustedKey = item.optBoolean("tepercaya");
+                String status = signed ? (trustedKey ? "TANDA TANGAN VALID • PENERBIT TEPERCAYA"
+                    : "TANDA TANGAN VALID • PENERBIT BELUM DIPERCAYA") : "TANPA TANDA TANGAN";
+                StringBuilder detail = new StringBuilder(item.optString("nama"))
+                    .append(" (").append(item.optString("id")).append(")\\nVersi: ")
+                    .append(item.optString("versi")).append("\\n").append(status);
+                if (item.has("penerbit") && !item.isNull("penerbit")) {
+                    detail.append("\\nPenerbit: ").append(item.optString("penerbit"));
+                }
+                if (item.has("sidikJariKunci") && !item.isNull("sidikJariKunci")) {
+                    detail.append("\\nSHA-256: ").append(item.optString("sidikJariKunci"));
+                }
+                JSONArray permissions = item.optJSONArray("izin");
+                if (permissions != null && permissions.length() > 0) {
+                    detail.append("\\nDeklarasi izin NAS: ");
+                    for (int j = 0; j < permissions.length(); j++) {
+                        if (j > 0) detail.append(", ");
+                        detail.append(permissions.optString(j));
+                    }
+                } else detail.append("\\nDeklarasi izin NAS: tidak ada");
+                card(text(detail.toString(), 12, TEXT, false));
+            }
+            JSONArray catalogFindings = catalog.optJSONArray("temuan");
+            if (catalogFindings != null) for (int i = 0; i < catalogFindings.length(); i++) {
+                card(text("Temuan katalog: " + catalogFindings.optString(i), 12, Color.rgb(245, 190, 100), false));
+            }
+            card(text("Integritas aplikasi terpasang", 15, TEXT, true));
+            JSONArray rows = health.optJSONArray("aplikasi");
+            if (rows != null && rows.length() > 0) for (int i = 0; i < rows.length(); i++) {
+                JSONObject row = rows.getJSONObject(i);
+                boolean healthy = row.optBoolean("sehat");
+                String detail = row.optString("nama") + " • " + row.optString("versi")
+                    + "\\n" + (healthy ? "INTEGRITAS BERKAS SEHAT" : "PERLU PERHATIAN")
+                    + "\\nBerkas diperiksa: " + row.optInt("jumlahBerkasDiperiksa");
+                JSONArray issues = row.optJSONArray("temuan");
+                if (issues != null) for (int j = 0; j < issues.length(); j++) detail += "\\n- " + issues.optString(j);
+                card(text(detail, 12, healthy ? TEXT : Color.rgb(245, 150, 150), false));
+            } else {
+                card(text("Belum ada aplikasi terpasang untuk diaudit.", 12, MUTED, false));
+            }
+            card(text("Batas pemeriksaan: audit ini memeriksa struktur paket, tanda tangan katalog, trust store lokal, dan integritas berkas instalasi. Ini bukan pemindai malware, bukan pemantauan izin Android yang sedang aktif, dan bukan sandbox kernel. Rotasi/pencabutan kunci tidak otomatis menonaktifkan aplikasi yang sudah terpasang.", 12, MUTED, false));
+            content.addView(action("Perbarui pemeriksaan", () -> showShell("Keamanan NAS")), lp(-1, -2));
+        } catch (Exception error) {
+            card(text("Pusat Keamanan gagal membaca data: " + error.getMessage(), 13, Color.rgb(245, 150, 150), false));
+        }
+    }
+
     private void renderNASApps() {
         section("Pusat Aplikasi NAS", "Katalog paket .NAS dan inventaris aplikasi pada penyimpanan privat Android.");
         content.addView(action("Impor paket .NAS", this::pilihPaketNAS), lp(-1, -2));
+        content.addView(action("Buka Pusat Keamanan NAS", () -> showShell("Keamanan NAS")), lp(-1, -2));
         content.addView(action("Segarkan katalog", () -> showShell("Aplikasi")), lp(-1, -2));
         content.addView(action("Tambahkan penerbit tepercaya", this::dialogTambahPenerbitTepercaya), lp(-1, -2));
         content.addView(action("Lihat penerbit tepercaya", this::lihatPenerbitTepercaya), lp(-1, -2));
