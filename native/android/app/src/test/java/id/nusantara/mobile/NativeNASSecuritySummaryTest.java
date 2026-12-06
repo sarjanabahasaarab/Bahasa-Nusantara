@@ -38,7 +38,7 @@ public final class NativeNASSecuritySummaryTest {
         assertEquals(1, summary.getInt("temuanKatalog"));
         assertEquals(1, summary.getInt("jumlahPenerbit"));
         assertEquals(1, summary.getInt("jumlahTerpasang"));
-        assertEquals(3, summary.getInt("instalasiSehat"));
+        assertEquals(4, summary.getInt("instalasiSehat"));
         assertEquals(1, summary.getInt("instalasiBermasalah"));
         assertEquals(1, summary.getInt("instalasiDitandatanganiTepercaya"));
         assertEquals(1, summary.getInt("instalasiDitandatanganiBelumTepercaya"));
