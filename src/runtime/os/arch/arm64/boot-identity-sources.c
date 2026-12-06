@@ -69,13 +69,19 @@ nusantara_arm64_boot_identity_sources_build(
     overlaps(sources->image_base,sources->image_length,NUSANTARA_ARM64_BOOT_UART_BASE,NUSANTARA_ARM64_BOOT_UART_LENGTH))
   return NUSANTARA_ARM64_BOOT_IDENTITY_SOURCES_OVERLAP;
  identity_uart_puts("NUSANTARA_ARM64_IDENTITY_RANGES_VALID\r\n");
+ identity_uart_puts("NUSANTARA_ARM64_IDENTITY_IMAGE_RANGE_BEGIN\\r\\n");
  ranges[count++]=(nusantara_arm64_boot_identity_range_t){
   NUSANTARA_ARM64_BOOT_IDENTITY_KERNEL_IMAGE,sources->image_base,sources->image_base,sources->image_length,0u};
+ identity_uart_puts("NUSANTARA_ARM64_IDENTITY_IMAGE_RANGE_DONE\\r\\n");
+ identity_uart_puts("NUSANTARA_ARM64_IDENTITY_DTB_RANGE_BEGIN\\r\\n");
  ranges[count++]=(nusantara_arm64_boot_identity_range_t){
   NUSANTARA_ARM64_BOOT_IDENTITY_DTB,dtb_page_base,dtb_page_base,dtb_page_end-dtb_page_base,0u};
+ identity_uart_puts("NUSANTARA_ARM64_IDENTITY_DTB_RANGE_DONE\\r\\n");
+ identity_uart_puts("NUSANTARA_ARM64_IDENTITY_UART_RANGE_BEGIN\\r\\n");
  ranges[count++]=(nusantara_arm64_boot_identity_range_t){
   NUSANTARA_ARM64_BOOT_IDENTITY_UART,NUSANTARA_ARM64_BOOT_UART_BASE,
   NUSANTARA_ARM64_BOOT_UART_BASE,NUSANTARA_ARM64_BOOT_UART_LENGTH,1u};
+ identity_uart_puts("NUSANTARA_ARM64_IDENTITY_UART_RANGE_DONE\\r\\n");
  required=NUSANTARA_ARM64_BOOT_IDENTITY_ROLE_BIT(NUSANTARA_ARM64_BOOT_IDENTITY_KERNEL_IMAGE)|
           NUSANTARA_ARM64_BOOT_IDENTITY_ROLE_BIT(NUSANTARA_ARM64_BOOT_IDENTITY_DTB)|
           NUSANTARA_ARM64_BOOT_IDENTITY_ROLE_BIT(NUSANTARA_ARM64_BOOT_IDENTITY_UART);
