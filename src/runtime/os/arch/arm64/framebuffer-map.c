@@ -59,7 +59,7 @@ nusantara_arm64_framebuffer_map_range_with_kind(
         if (!mapped) {
 #if defined(__aarch64__)
             /* Publish any partial table writes before reporting recovery. */
-            __asm__ volatile("dsb ishst\\nisb" ::: "memory");
+            __asm__ volatile("dsb ishst\nisb" ::: "memory");
 #endif
             mapping->virtual_base = virtual_base;
             mapping->physical_base = framebuffer->physical_base;
@@ -80,7 +80,7 @@ nusantara_arm64_framebuffer_map_range_with_kind(
 #if defined(__aarch64__)
     /* The framebuffer VA is new, but its L1/L2/L3 descriptors must be
      * visible to the hardware page-table walker before the first pixel store. */
-    __asm__ volatile("dsb ishst\\nisb" ::: "memory");
+    __asm__ volatile("dsb ishst\nisb" ::: "memory");
 #endif
     return NUSANTARA_ARM64_FRAMEBUFFER_MAP_OK;
 }
