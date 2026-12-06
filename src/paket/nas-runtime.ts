@@ -110,6 +110,8 @@ export async function jalankanPaketNAS<T = unknown>(
       if (bytes.length !== item.ukuran || hash(bytes) !== item.sha256) throw new Error('Integritas berkas runtime gagal: ' + item.jalur);
     }
     if (!daftar.has(manifest.titikMasuk)) throw new Error('Titik masuk tidak tercantum pada manifest.');
+    const galatIzin = validasiDaftarIzinNAS(manifest.izin);
+    if (galatIzin) throw new Error(galatIzin);
     const disetujui = new Set(opsi.izinDisetujui || []);
     const belumDisetujui = manifest.izin.filter(izin => !disetujui.has(izin));
     if (belumDisetujui.length) throw new Error('Izin aplikasi belum disetujui: ' + belumDisetujui.join(', ') + '.');
@@ -117,7 +119,7 @@ export async function jalankanPaketNAS<T = unknown>(
       direktoriAplikasi: root,
       titikMasuk: safePath.join(root, manifest.titikMasuk),
       manifest,
-      izinDisetujui: [...disetujui],
+      izinDisetujui: manifest.izin.filter(izin => disetujui.has(izin)),
     });
     return { sukses: true, hasil, manifest, pesan: 'Runtime ' + runtime.abi + ' berhasil menjalankan ' + manifest.nama + '.' };
   } catch (error: any) {
