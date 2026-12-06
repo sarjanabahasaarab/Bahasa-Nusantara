@@ -118,3 +118,50 @@ nusantara_arm64_framebuffer_boot_splash_draw(
     rect(base, fb, x, top + 19u*unit, 14u*unit, unit, 248u, 250u, 252u);
     return NUSANTARA_ARM64_FRAMEBUFFER_SPLASH_OK;
 }
+
+nusantara_arm64_framebuffer_splash_status_t
+nusantara_arm64_framebuffer_boot_splash_draw_frame(
+    const nusantara_arm64_fdt_framebuffer_t *fb,
+    const nusantara_arm64_framebuffer_window_mapping_t *mapping,
+    uint32_t frame)
+{
+    uint32_t unit, emblem, left, top, stripe_x, stripe_width, dash_width;
+    uint64_t travel, period, phase, forward;
+    uint32_t red_x, white_x;
+    nusantara_arm64_framebuffer_splash_status_t status;
+
+    status = nusantara_arm64_framebuffer_boot_splash_draw(fb, mapping);
+    if (status != NUSANTARA_ARM64_FRAMEBUFFER_SPLASH_OK)
+        return status;
+
+    unit = fb->width / 32u;
+    if (unit > fb->height / 24u)
+        unit = fb->height / 24u;
+    if (unit == 0u)
+        unit = 1u;
+
+    emblem = 20u * unit;
+    left = (fb->width - emblem) / 2u;
+    top = (fb->height - emblem) / 2u;
+    stripe_x = left + 3u * unit;
+    stripe_width = 14u * unit;
+    dash_width = 3u * unit;
+    travel = (uint64_t)(stripe_width - dash_width);
+    period = travel == 0u ? 1u : travel * 2u;
+    phase = (uint64_t)frame % period;
+    forward = phase <= travel ? phase : period - phase;
+
+    /* Red and white loading dashes move in opposite directions. The base
+     * stripes are redrawn by the static renderer on every frame, so old dash
+     * positions are cleared without a separate framebuffer read operation. */
+    red_x = stripe_x + (uint32_t)forward;
+    white_x = stripe_x + (uint32_t)(travel - forward);
+    {
+        uint8_t *base = (uint8_t *)(uintptr_t)mapping->mapping.pixel_virtual;
+        rect(base, fb, red_x, top + 18u * unit, dash_width, unit,
+             255u, 92u, 104u);
+        rect(base, fb, white_x, top + 19u * unit, dash_width, unit,
+             255u, 255u, 255u);
+    }
+    return NUSANTARA_ARM64_FRAMEBUFFER_SPLASH_OK;
+}
