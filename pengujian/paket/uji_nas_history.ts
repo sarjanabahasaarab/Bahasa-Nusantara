@@ -48,6 +48,37 @@ try {
   fs.writeFileSync(path.join(root, 'manifest.nas.json'), JSON.stringify(manifestTidakValid, null, 2));
   const tolakVersi = simpanRiwayatVersiNAS(root);
   pastikan(!tolakVersi.sukses, 'Versi dengan angka mayor berawalan nol harus ditolak.');
+
+  fs.writeFileSync(path.join(root, 'manifest.nas.json'), JSON.stringify(manifest, null, 2));
+
+  // Snapshot korup tidak boleh ditimpa atau dipakai untuk memulihkan aplikasi.
+  const arsipRiwayat = path.join(path.dirname(root), '.nusantara-nas-history', 'id.nusantara.halo', '1.0.0.nas');
+  const arsipAsli = fs.readFileSync(arsipRiwayat);
+  fs.writeFileSync(arsipRiwayat, Buffer.from('arsip riwayat rusak'));
+  const pakaiKorup = simpanRiwayatVersiNAS(root, { gunakanJikaSudahAda: true });
+  pastikan(!pakaiKorup.sukses, 'Snapshot riwayat yang korup tidak boleh digunakan ulang atau ditimpa.');
+  pastikan(fs.readFileSync(arsipRiwayat, 'utf8') === 'arsip riwayat rusak', 'Snapshot korup harus dipertahankan untuk pemeriksaan, bukan ditimpa diam-diam.');
+  const kontenAktifSebelum = fs.readFileSync(path.join(root, 'src/utama.nusantara'), 'utf8');
+  const pulihKorup = pulihkanVersiRiwayatNAS(root, '1.0.0');
+  pastikan(!pulihKorup.sukses, 'Pemulihan harus menolak snapshot riwayat yang korup.');
+  pastikan(fs.readFileSync(path.join(root, 'src/utama.nusantara'), 'utf8') === kontenAktifSebelum, 'Snapshot korup tidak boleh mengubah instalasi aktif.');
+
+  // Direktori riwayat yang berupa symlink tidak boleh mengalihkan penulisan arsip.
+  const rootSymlink = path.join(sementara, 'aplikasi-symlink', 'halo');
+  fs.mkdirSync(path.join(rootSymlink, 'src'), { recursive: true });
+  fs.writeFileSync(path.join(rootSymlink, 'src/utama.nusantara'), sumberLama);
+  fs.writeFileSync(path.join(rootSymlink, 'manifest.nas.json'), JSON.stringify(manifest, null, 2));
+  const luarRiwayat = path.join(sementara, 'lokasi-riwayat-luar');
+  fs.mkdirSync(luarRiwayat, { recursive: true });
+  const dasarRiwayatSymlink = path.join(path.dirname(rootSymlink), '.nusantara-nas-history');
+  fs.symlinkSync(luarRiwayat, dasarRiwayatSymlink, process.platform === 'win32' ? 'junction' : 'dir');
+  const tolakSymlink = simpanRiwayatVersiNAS(rootSymlink);
+  pastikan(!tolakSymlink.sukses, 'Pembuatan snapshot harus menolak direktori induk riwayat berupa symlink.');
+  pastikan(fs.readdirSync(luarRiwayat).length === 0, 'Penolakan symlink tidak boleh menulis arsip ke lokasi luar.');
+  const daftarSymlink = daftarRiwayatVersiNAS(rootSymlink);
+  pastikan(!daftarSymlink.sukses, 'Inventaris riwayat harus menolak direktori induk berupa symlink.');
+  const pulihSymlink = pulihkanVersiRiwayatNAS(rootSymlink, '1.0.0');
+  pastikan(!pulihSymlink.sukses, 'Pemulihan harus menolak direktori induk riwayat berupa symlink.');
   console.log('[NAS History] ' + lulus + ' pemeriksaan lulus.');
 } finally {
   fs.rmSync(sementara, { recursive: true, force: true });
