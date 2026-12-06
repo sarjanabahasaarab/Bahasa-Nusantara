@@ -28,3 +28,17 @@ Runtime membungkus hasil JSON native menjadi `window.nusantaraOS.nas` sesuai kon
 - Pengujian Android mencakup jalur relatif aman dan validasi Semantic Versioning.
 
 Operasi pemasangan berikutnya wajib memakai kontrak tulis terpisah dengan konfirmasi pengguna, verifikasi tanda tangan menggunakan kunci tepercaya, pemeriksaan target/ABI dan izin, staging, audit pasca-ekstraksi, serta pemulihan transaksi.
+
+## Pemasangan NAS native (tahap awal)
+
+Pusat Aplikasi Android menyediakan pemasangan paket tanpa tanda tangan setelah pengguna menekan konfirmasi khusus pada UI native. Metode pemasangan tidak diberi anotasi `@JavascriptInterface`, sehingga kode JavaScript/WebView tidak dapat memanggil operasi tulis tersebut secara langsung. Paket yang memiliki metadata tanda tangan saat ini ditolak karena verifikasi Ed25519 dan trust store penerbit belum diimplementasikan pada host native Android.
+
+Alur pemasangan:
+1. Cari paket berdasarkan ID dan versi dari katalog privat (JavaScript tidak mengirim jalur berkas).
+2. Validasi ulang ZIP, manifest, daftar izin, target/ABI, ukuran dan SHA-256.
+3. Tolak target PC, ABI yang tidak tersedia, versi sama, dan downgrade.
+4. Ekstrak ke direktori staging privat, lalu audit seluruh pohon berkas terhadap manifest.
+5. Untuk pembaruan, audit instalasi aktif dan buat snapshot versi lama yang diuji ulang sebagai arsip NAS.
+6. Pindahkan versi lama ke direktori pemulihan sementara, aktifkan staging dengan rename, lalu bersihkan direktori sementara.
+
+Pemasangan tidak mengeksekusi titik masuk, tidak memberikan izin Android otomatis, dan tidak mengubah APK/Android Package Manager. Snapshot lokal dibuat sebelum pembaruan. Pemulihan otomatis setelah perangkat mati tepat di antara operasi rename belum dijamin; jurnal pemulihan native dan verifikasi tanda tangan tepercaya tetap menjadi pekerjaan berikutnya.

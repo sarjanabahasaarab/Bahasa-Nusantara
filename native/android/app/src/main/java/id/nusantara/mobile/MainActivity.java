@@ -493,6 +493,9 @@ public final class MainActivity extends Activity {
                         + "\nTarget: " + item.optString("target") + "  •  " + item.optLong("ukuranByte") + " byte"
                         + "\nTanda tangan penerbit: belum diverifikasi oleh trust store Android";
                     card(text(item.optString("nama") + "\n" + detail, 13, TEXT, false));
+                    final String packageId = item.optString("id");
+                    final String packageVersion = item.optString("versi");
+                    content.addView(action("Pasang " + packageId, () -> konfirmasiPasangNAS(packageId, packageVersion)), lp(-1, -2));
                 }
             }
             JSONArray findings = catalogResult.optJSONArray("temuan");
@@ -525,10 +528,37 @@ public final class MainActivity extends Activity {
                     Toast.makeText(this, "Audit gagal: " + error.getMessage(), Toast.LENGTH_LONG).show();
                 }
             }), lp(-1, -2));
-            card(text("Keamanan: impor hanya menyalin arsip ke katalog privat. Paket belum dipasang atau dijalankan. Tanda tangan penerbit belum diverifikasi oleh trust store Android.", 12, MUTED, false));
+            card(text("Keamanan: pemasangan memerlukan konfirmasi. Paket tanpa tanda tangan dapat dipasang setelah persetujuan, tetapi tidak dijalankan. Paket bertanda tangan ditolak sampai verifikasi Ed25519 dan trust store native tersedia.", 12, MUTED, false));
         } catch (Exception error) {
             card(text("Layanan NAS Android belum dapat dibaca: " + error.getMessage(), 13, Color.rgb(245, 150, 150), false));
         }
+    }
+
+    private void konfirmasiPasangNAS(String appId, String version) {
+        new AlertDialog.Builder(this)
+            .setTitle("Konfirmasi pemasangan NAS")
+            .setMessage("Paket " + appId + " versi " + version + " belum memiliki tanda tangan penerbit yang diverifikasi.\n\nPemasangan hanya menyalin dan memvalidasi berkas ke penyimpanan privat. Aplikasi TIDAK akan dijalankan. Lanjutkan dengan risiko paket tidak tepercaya?")
+            .setNegativeButton("Batal", null)
+            .setPositiveButton("Pasang tanpa verifikasi penerbit", (dialog, which) -> {
+                Toast.makeText(this, "Memasang paket NAS…", Toast.LENGTH_SHORT).show();
+                new Thread(() -> {
+                    String raw = nativeNASBridge.pasangPaket(appId, version, true);
+                    runOnUiThread(() -> {
+                        try {
+                            JSONObject result = new JSONObject(raw);
+                            new AlertDialog.Builder(this)
+                                .setTitle(result.optBoolean("sukses") ? "Pemasangan selesai" : "Pemasangan ditolak")
+                                .setMessage(result.optString("pesan", "Tidak ada keterangan dari host NAS."))
+                                .setPositiveButton("Tutup", (d, w) -> showShell("Aplikasi"))
+                                .show();
+                        } catch (Exception error) {
+                            new AlertDialog.Builder(this).setTitle("Respons host tidak valid")
+                                .setMessage(error.getMessage()).setPositiveButton("Tutup", null).show();
+                        }
+                    });
+                }, "nusantara-nas-install").start();
+            })
+            .show();
     }
 
     private void pilihPaketNAS() {
