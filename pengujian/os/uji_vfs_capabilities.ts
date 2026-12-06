@@ -68,5 +68,11 @@ assert.equal(secure.read(writeFd, 4), null);
 
 assert.equal(scheduler.schedule()?.pid, 0);
 assert.equal(manager.process_terminate(app.pid), true);
+assert.equal(manager.has_capability(app.pid, 'filesystem.read', '/ruang/rahasia.txt'), false,
+  'seluruh kapabilitas harus dicabut otomatis saat proses diterminasi');
+assert.equal(secure.open('/ruang/rahasia.txt', 'r'), -1,
+  'proses yang sudah berakhir tidak boleh membuka berkas melalui VFS');
+assert.equal(secure.mkdir('/ruang/setelah-terminasi'), false,
+  'proses yang sudah berakhir tidak boleh membuat direktori melalui VFS');
 assert.equal(vfs.getOpenHandlesCount(app.pid), 0, 'descriptor ditutup otomatis saat proses diterminasi');
-console.log('[LULUS] Uji VFS capability-aware dan fail-closed selesai.');
+console.log('[LULUS] Uji VFS capability-aware, pencabutan izin, dan fail-closed selesai.');
