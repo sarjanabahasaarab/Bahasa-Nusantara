@@ -118,4 +118,28 @@ test('54.10 allocator menolak ukuran stack tidak valid tanpa menghabiskan ruang 
   assert.throws(() => Thread.allocateKernelStackBase(4097), RangeError);
 });
 
-console.log(`HASIL PHASE 54.1–54.10: ${passed} LULUS, 0 GAGAL`);
+test('54.11 konstruktor menolak stack kernel eksplisit di ruang pengguna', () => {
+  assert.throws(() => new Thread(93001, 930, 0n, 0x0000_0000_0040_0000n), RangeError);
+});
+
+test('54.12 konstruktor menolak basis stack kernel yang tidak selaras halaman', () => {
+  assert.throws(() => new Thread(93002, 930, 0n, 0xffff_8000_3000_0001n), RangeError);
+});
+
+test('54.13 ukuran stack tidak valid tetap ditolak saat basis diberikan eksplisit', () => {
+  assert.throws(() => new Thread(93003, 930, 0n, 0xffff_8000_3000_0000n, 4097), RangeError);
+});
+
+test('54.14 konstruktor menolak rentang stack yang melampaui higher-half', () => {
+  assert.throws(() => new Thread(
+    93004, 930, 0n, 0xffff_ffff_ffff_f000n, 16384
+  ), RangeError);
+});
+
+test('54.15 konstruktor menerima rentang stack kernel eksplisit yang valid', () => {
+  const thread = new Thread(93005, 930, 0n, 0xffff_8000_3000_0000n, 16384);
+  assert.equal(thread.stackBase, 0xffff_8000_3000_0000n);
+  assert.equal(thread.kernelStackTop % 16n, 0n);
+});
+
+console.log(`HASIL PHASE 54.1–54.15: ${passed} LULUS, 0 GAGAL`);
