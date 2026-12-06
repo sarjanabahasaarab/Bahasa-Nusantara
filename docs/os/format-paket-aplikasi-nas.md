@@ -62,7 +62,7 @@ Ini adalah penggantian bertahap dengan pemulihan untuk kegagalan operasi yang te
 1. Format kontainer, manifest, SHA-256, pembuatan, pemeriksaan, pemasangan, dan penghapusan.
 2. Tanda tangan digital penerbit, kebijakan izin, dan pembaruan bertahap dengan pemulihan kegagalan operasi.
 3. Integrasi hasil kompilasi native PC dan target Android ARM64.
-4. Jurnal pemulihan setelah crash, riwayat versi/rollback terpilih, App Store NUSANTARA, dan sandbox runtime.
+4. Penguatan daya-tahan jurnal (flush/fsync lintas platform), riwayat versi/rollback terpilih, App Store NUSANTARA, dan sandbox runtime.
 
 
 ## ABI dan kontrak runtime
