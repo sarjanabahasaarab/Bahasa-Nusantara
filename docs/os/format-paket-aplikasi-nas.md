@@ -38,8 +38,10 @@ Perintah `nusantara aplikasi perbarui <paket.nas> --ke <direktori-terpasang>`:
 - Hanya menerima versi SemVer yang lebih tinggi; versi sama dan downgrade ditolak.
 - Mengekstrak paket baru ke direktori staging pada filesystem induk yang sama, memindahkan instalasi lama ke cadangan sementara, lalu memindahkan staging ke lokasi aplikasi.
 - Jika pemindahan staging gagal, fungsi mencoba memulihkan direktori lama. Jika pemulihan juga gagal, cadangan lama dipertahankan dan lokasinya dilaporkan.
+- Menulis jurnal transaksi di direktori induk dengan status `siap`, `versi-lama-dipindah`, dan `versi-baru-terpasang`; jurnal diperbarui melalui berkas sementara lalu `rename`.
+- `pulihkanPembaruanNAS(<direktori>)` memeriksa jurnal tertinggal: mengembalikan cadangan ketika transaksi belum tercatat selesai, atau membersihkan cadangan setelah status versi baru tercatat selesai. Fungsi pembaruan memanggil pemulihan ini sebelum memulai transaksi berikutnya.
 
-Ini adalah penggantian bertahap dengan pemulihan untuk kegagalan operasi yang tertangkap, bukan transaksi filesystem tunggal yang kebal terhadap listrik mati atau proses dihentikan paksa di antara dua operasi `rename`. Pemulihan setelah crash/power-loss, riwayat versi, dan rollback yang dapat dipilih pengguna masih memerlukan jurnal pemulihan tersendiri.
+Jurnal memperbaiki pemulihan setelah proses terhenti pada tahapan transaksi yang tercatat, tetapi bukan transaksi filesystem tunggal yang kebal terhadap semua kegagalan daya, kerusakan media, atau filesystem yang tidak menghormati semantik `rename`/flush. Belum ada `fsync` direktori/berkas lintas platform atau riwayat versi yang dapat dipilih pengguna.
 
 
 ## Keamanan dan batasan
@@ -62,7 +64,7 @@ Ini adalah penggantian bertahap dengan pemulihan untuk kegagalan operasi yang te
 1. Format kontainer, manifest, SHA-256, pembuatan, pemeriksaan, pemasangan, dan penghapusan.
 2. Tanda tangan digital penerbit, kebijakan izin, dan pembaruan bertahap dengan pemulihan kegagalan operasi.
 3. Integrasi hasil kompilasi native PC dan target Android ARM64.
-4. Jurnal pemulihan setelah crash, riwayat versi/rollback terpilih, App Store NUSANTARA, dan sandbox runtime.
+4. Penguatan daya-tahan jurnal (flush/fsync lintas platform), riwayat versi/rollback terpilih, App Store NUSANTARA, dan sandbox runtime.
 
 
 ## ABI dan kontrak runtime
