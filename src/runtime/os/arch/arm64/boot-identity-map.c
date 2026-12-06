@@ -1,6 +1,11 @@
 /* SPDX-License-Identifier: Apache-2.0 */
 #include "boot-identity-map.h"
-#include <string.h>
+static void zero_bytes(void *ptr, size_t size)
+{
+    unsigned char *p = (unsigned char *)ptr;
+    size_t i;
+    for (i = 0u; i < size; ++i) p[i] = 0u;
+}
 static int range_end(uint64_t base, uint64_t length, uint64_t *end)
 {
     if (length == 0u || base > UINT64_MAX - length) return 0;
@@ -25,12 +30,12 @@ nusantara_arm64_boot_identity_plan_build(
         (UINT32_C(1) << NUSANTARA_ARM64_BOOT_IDENTITY_ROLE_COUNT) - 1u;
     size_t i, j;
     if (plan == 0) return NUSANTARA_ARM64_BOOT_IDENTITY_INVALID_ARGUMENT;
-    memset(plan, 0, sizeof(*plan));
+    zero_bytes(plan, sizeof(*plan));
     if (ranges == 0 || count == 0u || (required_mask & ~valid_mask) != 0u)
         return NUSANTARA_ARM64_BOOT_IDENTITY_INVALID_ARGUMENT;
     if (count > NUSANTARA_ARM64_BOOT_IDENTITY_MAX_RANGES)
         return NUSANTARA_ARM64_BOOT_IDENTITY_TOO_MANY_RANGES;
-    memset(&candidate, 0, sizeof(candidate));
+    zero_bytes(&candidate, sizeof(candidate));
     for (i = 0u; i < count; ++i) {
         const nusantara_arm64_boot_identity_range_t *r = &ranges[i];
         uint64_t physical_end, virtual_end;
