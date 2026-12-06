@@ -35,3 +35,11 @@ MMU tidak boleh diaktifkan sampai seluruh rentang yang dipakai saat transisi ter
 ## Bukti
 
 Uji kontrak Fase 168 dan 223 diperbarui agar menolak klaim bahwa stack/BSS otomatis sudah memiliki role pemetaan aman. Hasil QEMU terbaru tetap harus dibaca dari GitHub Actions; perubahan kode dan kontrak uji saja bukan bukti boot berhasil.
+
+## Diagnostik awal QEMU — 6 Desember 2026
+
+Build ARM64 terbaru berhasil melewati kompilasi freestanding, validasi simbol linker, dan menghasilkan ELF AArch64 dengan entry point `0x40080000`. Namun, percobaan QEMU gagal karena log serial tidak memuat penanda boot yang diwajibkan; dengan demikian boot runtime belum lulus.
+
+Untuk melokalisasi kegagalan, entry assembly kini menginisialisasi PL011 dan mengirim penanda `NUSANTARA_ARM64_ENTRY_REACHED` sebelum membaca CurrentEL atau melakukan transisi EL2→EL1. Workflow Fase 92 juga mengumpulkan diagnostik QEMU `guest_errors,cpu_reset` dan memeriksa penanda awal tersebut sebelum memeriksa sentinel PMM/boot.
+
+Penanda awal ini hanya diagnostik. Ia tidak membuktikan PMM siap, MMU aktif, framebuffer tampil, atau desktop berjalan. Status fase tetap belum selesai sampai workflow yang memuat perubahan diagnostik ini benar-benar dijalankan dan QEMU menghasilkan seluruh sentinel yang diharapkan.
