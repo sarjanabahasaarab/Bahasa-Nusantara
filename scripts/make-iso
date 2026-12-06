@@ -18,7 +18,9 @@ fi
 
 if [ ! -f "$BRANDING_DIR/nusantara-os-icon.jpg" ] ||
    [ ! -f "$BRANDING_DIR/nusantara-os-logo.svg" ] ||
-   [ ! -f "$BRANDING_DIR/nusantara-os-boot.svg" ]; then
+   [ ! -f "$BRANDING_DIR/nusantara-os-boot.svg" ] ||
+   [ ! -f "$BRANDING_DIR/nusantara-os-desktop.svg" ] ||
+   [ ! -f "$BRANDING_DIR/nusantara-os-login.svg" ]; then
     echo "[GAGAL] Aset identitas visual NUSANTARA OS tidak lengkap di $BRANDING_DIR."
     exit 1
 fi
@@ -48,6 +50,8 @@ cp "$GRUB_FONT" "$ISODIR/boot/grub/fonts/unicode.pf2"
 cp "$BRANDING_DIR/nusantara-os-icon.jpg" "$ISODIR/boot/branding/nusantara-os-icon.jpg"
 cp "$BRANDING_DIR/nusantara-os-logo.svg" "$ISODIR/boot/branding/nusantara-os-logo.svg"
 cp "$BRANDING_DIR/nusantara-os-boot.svg" "$ISODIR/boot/branding/nusantara-os-boot.svg"
+cp "$BRANDING_DIR/nusantara-os-desktop.svg" "$ISODIR/boot/branding/nusantara-os-desktop.svg"
+cp "$BRANDING_DIR/nusantara-os-login.svg" "$ISODIR/boot/branding/nusantara-os-login.svg"
 
 cat > "$ISODIR/boot/grub/grub.cfg" <<'EOF'
 set timeout=3
@@ -76,4 +80,4 @@ EOF
 
 grub-mkrescue -o "$ISO_OUT" "$ISODIR"
 echo "[SUKSES] ISO NUSANTARA OS dibuat: $ISO_OUT"
-echo "[SUKSES] Ikon, logo, splash, dan font GRUB disertakan di /boot/branding dan /boot/grub/fonts."
+echo "[SUKSES] Ikon, logo, splash, wallpaper desktop, layar masuk, dan font GRUB disertakan di /boot/branding dan /boot/grub/fonts."
