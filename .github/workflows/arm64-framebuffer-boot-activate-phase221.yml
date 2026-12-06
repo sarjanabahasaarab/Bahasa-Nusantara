@@ -8,6 +8,15 @@ on:
       - 'src/runtime/os/arch/arm64/framebuffer-window.*'
       - 'pengujian/os/uji_arm64_framebuffer_boot_activate_fase221.c'
       - '.github/workflows/arm64-framebuffer-boot-activate-phase221.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'src/runtime/os/arch/arm64/framebuffer-boot-activate.*'
+      - 'src/runtime/os/arch/arm64/framebuffer-boot-splash.*'
+      - 'src/runtime/os/arch/arm64/framebuffer-window-map.*'
+      - 'src/runtime/os/arch/arm64/framebuffer-window.*'
+      - 'pengujian/os/uji_arm64_framebuffer_boot_activate_fase221.c'
+      - '.github/workflows/arm64-framebuffer-boot-activate-phase221.yml'
   workflow_dispatch:
 permissions:
   contents: read
