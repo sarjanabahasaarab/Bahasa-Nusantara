@@ -7,13 +7,18 @@ import * as os from 'node:os';
 import * as path from 'node:path';
 import { buatPaketNAS, pasangPaketNAS } from '../../src/paket/nas';
 import { buatKunciPenerbitNAS, tandatanganiPaketNAS } from '../../src/paket/nas-signature';
-import { jalankanPaketNAS } from '../../src/paket/nas-runtime';
+import { jalankanPaketNAS, validasiDaftarIzinNAS } from '../../src/paket/nas-runtime';
 
 let lulus = 0;
 function pastikan(kondisi: unknown, pesan: string): asserts kondisi {
   if (!kondisi) throw new Error(pesan);
   lulus++;
 }
+pastikan(validasiDaftarIzinNAS(['berkas-baca', 'jaringan']) === null, 'Izin resmi yang unik harus diterima.');
+pastikan(validasiDaftarIzinNAS(['izin-tidak-dikenal']) !== null, 'Izin yang tidak dikenal harus ditolak.');
+pastikan(validasiDaftarIzinNAS(['berkas-baca', 'berkas-baca']) !== null, 'Izin duplikat harus ditolak.');
+pastikan(validasiDaftarIzinNAS('berkas-baca') !== null, 'Daftar izin harus berupa larik.');
+
 const sementara = fs.mkdtempSync(path.join(os.tmpdir(), 'uji-runtime-nas-'));
 try {
   const sumber = path.join(sementara, 'sumber');
@@ -52,13 +57,13 @@ try {
   const berhasil = await jalankanPaketNAS(terpasang, runtime, {
     kunciPublikTepercayaPEM: kunci.kunciPublikPEM, izinDisetujui: ['berkas-baca'],
   });
-  pastikan(berhasil.sukses && berhasil.hasil === 'HASIL-UJI' && Number(panggilan) === 1, 'Adaptor runtime hanya dipanggil setelah semua pemeriksaan lulus.');
+  pastikan(berhasil.sukses && berhasil.hasil === 'HASIL-UJI' && Number(panggilan) === 1, 'Adaptor runtime hanya dipanggil setelah semua pemeriksaan lulus.');\n  pastikan(izinDiteruskan.length === 1 && izinDiteruskan[0] === 'berkas-baca', 'Runtime hanya menerima izin yang diminta manifest, bukan izin tambahan.');
   fs.writeFileSync(path.join(terpasang, 'utama.nusantara'), 'berkas telah diubah');
   const rusak = await jalankanPaketNAS(terpasang, runtime, {
     kunciPublikTepercayaPEM: kunci.kunciPublikPEM, izinDisetujui: ['berkas-baca'],
   });
   pastikan(!rusak.sukses && Number(panggilan) === 1, 'Runtime harus menolak payload yang berubah setelah pemasangan.');
-  console.log('[NAS Runtime] ' + lulus + '/8 pemeriksaan lulus.');
+  console.log('[NAS Runtime] ' + lulus + '/13 pemeriksaan lulus.');
 } finally {
   fs.rmSync(sementara, { recursive: true, force: true });
 }
