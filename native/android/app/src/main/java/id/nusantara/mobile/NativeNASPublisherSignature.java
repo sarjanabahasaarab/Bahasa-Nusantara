@@ -46,9 +46,9 @@ final class NativeNASPublisherSignature {
     }
 
     static byte[] rotationPayload(String publisher, String oldFingerprint, String newPem, String newFingerprint) {
-        String payload = "NUSANTARA-NAS-KEY-ROTATION\\n1\\n" + publisher + "\\n" +
-            oldFingerprint.toLowerCase(Locale.ROOT) + "\\n" + newFingerprint.toLowerCase(Locale.ROOT) +
-            "\\n" + newPem;
+        String payload = "NUSANTARA-NAS-KEY-ROTATION\n1\n" + publisher + "\n" +
+            oldFingerprint.toLowerCase(Locale.ROOT) + "\n" + newFingerprint.toLowerCase(Locale.ROOT) +
+            "\n" + newPem;
         return payload.getBytes(StandardCharsets.UTF_8);
     }
 
