@@ -58,12 +58,15 @@ nusantara_arm64_boot_identity_sources_build(
  if(nusantara_arm64_boot_identity_plan_build(ranges,count,required,&result->identity_plan)!=
     NUSANTARA_ARM64_BOOT_IDENTITY_OK)
   return NUSANTARA_ARM64_BOOT_IDENTITY_SOURCES_PLAN_ERROR;
- result->covered_roles_mask=required|
+ /* Only roles with distinct, validated mapping ranges count as covered.
+  * Being physically inside the image is not enough: stack, BSS workspaces,
+  * and page tables need explicit permissions and mappings before MMU entry. */
+ result->covered_roles_mask=required;
+ result->missing_roles_mask=
   NUSANTARA_ARM64_BOOT_IDENTITY_ROLE_BIT(NUSANTARA_ARM64_BOOT_IDENTITY_STACK)|
+  NUSANTARA_ARM64_BOOT_IDENTITY_ROLE_BIT(NUSANTARA_ARM64_BOOT_IDENTITY_PAGE_TABLES)|
   NUSANTARA_ARM64_BOOT_IDENTITY_ROLE_BIT(NUSANTARA_ARM64_BOOT_IDENTITY_PMM_METADATA)|
   NUSANTARA_ARM64_BOOT_IDENTITY_ROLE_BIT(NUSANTARA_ARM64_BOOT_IDENTITY_FDT_WORKSPACE);
- result->missing_roles_mask=NUSANTARA_ARM64_BOOT_IDENTITY_ROLE_BIT(
-  NUSANTARA_ARM64_BOOT_IDENTITY_PAGE_TABLES);
  return NUSANTARA_ARM64_BOOT_IDENTITY_SOURCES_OK;
 }
 nusantara_arm64_boot_identity_sources_status_t
