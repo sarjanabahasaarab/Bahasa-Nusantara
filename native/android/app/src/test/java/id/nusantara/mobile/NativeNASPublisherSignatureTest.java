@@ -1,7 +1,7 @@
 package id.nusantara.mobile;
 
 import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertFalse;
+
 import static org.junit.Assert.assertTrue;
 
 import org.json.JSONObject;
@@ -12,9 +12,9 @@ import java.nio.charset.StandardCharsets;
 /** RFC 8032 Ed25519 test vector 1: empty message. */
 public final class NativeNASPublisherSignatureTest {
     private static final String PUBLIC_KEY =
-        "-----BEGIN PUBLIC KEY-----\\n" +
-        "MCowBQYDK2VwAyEA11qYAYKxCrfVS/7TyWQHOg7hcvPapiMlrwIaaPcHURo=\\n" +
-        "-----END PUBLIC KEY-----\\n";
+        "-----BEGIN PUBLIC KEY-----\n" +
+        "MCowBQYDK2VwAyEA11qYAYKxCrfVS/7TyWQHOg7hcvPapiMlrwIaaPcHURo=\n" +
+        "-----END PUBLIC KEY-----\n";
     private static final String SIGNATURE =
         "5VZDAMNgrHKQhuLMgG6CioSHfx645dl02HPgZSJJAVVfuIIVkKM7rMYeOXAc+bRr0lv18FlbviRlUUFDjnoQCw==";
 
@@ -46,7 +46,7 @@ public final class NativeNASPublisherSignatureTest {
         try {
             NativeNASPublisherSignature.verify(metadata.toString().getBytes(StandardCharsets.UTF_8),
                 "manifest-diubah".getBytes(StandardCharsets.UTF_8));
-            assertFalse("Tanda tangan harus gagal untuk manifest yang berubah.", true);
+            throw new AssertionError("Tanda tangan harus gagal untuk manifest yang berubah.");
         } catch (IllegalArgumentException expected) {
             assertTrue(expected.getMessage().contains("tidak valid"));
         }
