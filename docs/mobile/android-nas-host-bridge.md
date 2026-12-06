@@ -84,3 +84,22 @@ Pusat Keamanan bersifat baca-saja. Tindakan pemasangan, pemulihan, rotasi, dan p
 Setiap kali `periksaKesehatan()` dijalankan, host memverifikasi ulang `signature.nas.json` aplikasi terpasang terhadap byte `manifest.nas.json`, lalu mencocokkan ID penerbit, fingerprint, dan PEM dengan trust store yang berlaku saat itu. Hasil disertakan per aplikasi melalui field `statusTandaTangan`. Status yang mungkin adalah `valid-tepercaya`, `valid-tidak-tepercaya`, `tanpa-tanda-tangan`, `tanda-tangan-tidak-valid`, atau `trust-store-tidak-tersedia`. Kegagalan membaca trust store dibedakan dari tanda tangan yang rusak; identitas penerbit dan fingerprint turut disertakan jika tersedia.
 
 Dengan demikian, setelah kunci penerbit dicabut atau dirotasi pada perangkat, Pusat Keamanan dapat menandai aplikasi lama yang tanda tangannya masih valid secara kriptografis tetapi tidak lagi dipercaya oleh trust store aktif. Status integritas berkas dan status kepercayaan tanda tangan dilaporkan terpisah: pencabutan/rotasi tidak otomatis menghapus, menghentikan, atau menonaktifkan aplikasi yang sudah terpasang. Pemeriksaan ulang ini terjadi saat audit kesehatan diminta, bukan pemantauan latar belakang.
+
+
+## Pusat Izin Aplikasi NAS (inventaris deklarasi)
+
+Halaman **Izin** pada aplikasi Android membaca field `izin` dari manifest paket katalog dan aplikasi terpasang. Klasifikasi saat ini:
+
+| Izin NAS | Kelompok | Tingkat perhatian |
+| --- | --- | --- |
+| `berkas-baca` | Berkas | Rendah |
+| `berkas-tulis` | Berkas | Tinggi |
+| `jaringan` | Jaringan | Tinggi |
+| `kamera` | Sensor perangkat | Tinggi |
+| `mikrofon` | Sensor perangkat | Tinggi |
+| `lokasi` | Lokasi | Tinggi |
+| `notifikasi` | Notifikasi | Sedang |
+
+Tingkat perhatian adalah klasifikasi konservatif untuk membantu peninjauan, bukan hasil analisis perilaku aplikasi. Ringkasan menampilkan jumlah aplikasi, deklarasi izin, serta rincian izin per aplikasi. Izin tidak dikenal ditandai sebagai tidak dikenal dan tidak dianggap aman oleh pusat izin.
+
+**Batas implementasi:** halaman ini hanya inventaris baca-saja. Belum ada penyimpanan keputusan persetujuan per aplikasi, capability broker, pemetaan izin NAS ke Android runtime permissions, atau pemblokiran panggilan kamera/mikrofon/lokasi/jaringan/berkas. Tidak ada klaim bahwa izin sudah ditegakkan saat aplikasi berjalan, karena host Android belum menjalankan aplikasi NAS dengan runtime capability sandbox. Implementasi penegakan izin harus menjadi tahap terpisah dan diuji pada jalur eksekusi nyata sebelum dinyatakan aktif.
