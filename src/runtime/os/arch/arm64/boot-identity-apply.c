@@ -34,6 +34,17 @@ static int plan_valid(const nusantara_arm64_boot_identity_plan_t *plan)
     }
     return 1;
 }
+static int role_read_only(nusantara_arm64_boot_identity_role_t role)
+{
+    return role == NUSANTARA_ARM64_BOOT_IDENTITY_KERNEL_TEXT ||
+           role == NUSANTARA_ARM64_BOOT_IDENTITY_KERNEL_RODATA ||
+           role == NUSANTARA_ARM64_BOOT_IDENTITY_DTB;
+}
+static int role_executable(nusantara_arm64_boot_identity_role_t role)
+{
+    return role == NUSANTARA_ARM64_BOOT_IDENTITY_KERNEL_IMAGE ||
+           role == NUSANTARA_ARM64_BOOT_IDENTITY_KERNEL_TEXT;
+}
 nusantara_arm64_boot_identity_apply_status_t
 nusantara_arm64_boot_identity_plan_apply(
     nusantara_arm64_mmu_t *mmu,
@@ -62,10 +73,12 @@ nusantara_arm64_boot_identity_plan_apply(
                 ok = nusantara_arm64_mmu_map_device_page(
                     mmu,r->virtual_base+offset,r->physical_base+offset);
             } else {
-                int executable = r->role == NUSANTARA_ARM64_BOOT_IDENTITY_KERNEL_IMAGE;
+                nusantara_arm64_page_access_t access = role_read_only(r->role)
+                    ? NUSANTARA_ARM64_PAGE_KERNEL_RO
+                    : NUSANTARA_ARM64_PAGE_KERNEL_RW;
                 ok = nusantara_arm64_mmu_map_page(mmu,
                     r->virtual_base+offset,r->physical_base+offset,
-                    NUSANTARA_ARM64_PAGE_KERNEL_RW,executable);
+                    access,role_executable(r->role));
             }
             if (ok != NUSANTARA_ARM64_MMU_OK)
                 return NUSANTARA_ARM64_BOOT_IDENTITY_APPLY_MAP_FAILED;
