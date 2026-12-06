@@ -7,6 +7,7 @@
 #include "framebuffer-pmm.h"
 #include "framebuffer-boot-handoff.h"
 #include "boot-identity-sources.h"
+#include "boot-identity-linker-layout.h"
 #define FDT_MAX_BYTES (2u * 1024u * 1024u)
 #define MAX_RAM 32u
 #define MAX_RESERVED 128u
@@ -14,6 +15,11 @@
 #define UART0 UINT64_C(0x09000000)
 #define PAGE_SIZE UINT64_C(4096)
 extern uint8_t _image_start[], _image_end[];
+extern uint8_t _text_start[], _text_end[];
+extern uint8_t _rodata_start[], _rodata_end[];
+extern uint8_t _data_start[], _data_end[];
+extern uint8_t _stack_start[], _stack_end[];
+extern uint8_t _bss_start[], _bss_end[];
 extern uint8_t arm64_stack_bottom[], arm64_stack_top[];
 static nusantara_os_physical_frame_allocator_t allocator;
 static uint8_t state_map[BITMAP_BYTES];
@@ -48,6 +54,8 @@ int nusantara_arm64_boot_main(uint64_t dtb_phys) {
  nusantara_arm64_fdt_fb_result_t framebuffer_result;
  nusantara_arm64_boot_identity_sources_t identity_sources;
  nusantara_arm64_boot_identity_sources_result_t identity_result;
+ nusantara_arm64_boot_identity_linker_layout_t linker_layout;
+ nusantara_arm64_boot_identity_plan_t linker_plan;
  uint64_t probe;
  puts_uart("NUSANTARA_ARM64_BOOT_MAIN_ENTERED\r\n");
  if(!dtb_phys||(dtb_phys&7u)){puts_uart("NUSANTARA_ARM64_PMM_FAIL: DTB address\r\n");return 1;}
