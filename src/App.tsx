@@ -109,9 +109,10 @@ import { StudioCicdWorkflow } from './komponen/StudioCicdWorkflow';
 import { StudioDebugger } from './komponen/StudioDebugger';
 import StudioIDE from './komponen/ide/StudioIDE';
 import StudioPerancangVisual from './komponen/StudioPerancangVisual';
+import StudioPusatAplikasiNAS from './komponen/StudioPusatAplikasiNAS';
 
 export default function App() {
-  const [activeTab, setActiveTab] = useState<'perancang-visual' | 'ide' | 'pembaruan-mobile' | 'publikasi-mobile' | 'distribusi-mobile' | 'debugger' | 'cicd' | 'distribusi' | 'ekosistem' | 'testing' | 'lsp' | 'toolchain' | 'diagnostik' | 'stdlib' | 'paket' | 'struktur-data' | 'fungsi' | 'perulangan' | 'percabangan' | 'operator' | 'tipe' | 'ast' | 'token' | 'panduan' | 'berkas' | 'roadmap' | 'git'>('ide');
+  const [activeTab, setActiveTab] = useState<'pusat-aplikasi' | 'perancang-visual' | 'ide' | 'pembaruan-mobile' | 'publikasi-mobile' | 'distribusi-mobile' | 'debugger' | 'cicd' | 'distribusi' | 'ekosistem' | 'testing' | 'lsp' | 'toolchain' | 'diagnostik' | 'stdlib' | 'paket' | 'struktur-data' | 'fungsi' | 'perulangan' | 'percabangan' | 'operator' | 'tipe' | 'ast' | 'token' | 'panduan' | 'berkas' | 'roadmap' | 'git'>('ide');
   const [selectedFile, setSelectedFile] = useState<BerkasRepo>(BERKAS_REPOSITORI[0]);
   const [copiedText, setCopiedText] = useState<string | null>(null);
   const [playgroundCode, setPlaygroundCode] = useState<string>(
@@ -1010,6 +1011,15 @@ pastikan_sama(aktual, target, "Nilai aktual tidak memenuhi target ekspektasi")`,
 
           <nav className="hidden md:flex items-center gap-6 text-sm">
             <button
+              onClick={() => setActiveTab('pusat-aplikasi')}
+              className={`hover:text-white transition-colors cursor-pointer flex items-center gap-1.5 ${
+                activeTab === 'pusat-aplikasi' ? 'text-amber-400 font-semibold' : 'text-slate-400'
+              }`}
+            >
+              <Store className="w-4 h-4 text-amber-400" />
+              Pusat Aplikasi NAS
+            </button>
+            <button
               onClick={() => setActiveTab('ide')}
               className={`hover:text-white transition-colors cursor-pointer flex items-center gap-1.5 ${
                 activeTab === 'ide' ? 'text-emerald-400 font-semibold' : 'text-slate-400'
@@ -1268,6 +1278,15 @@ pastikan_sama(aktual, target, "Nilai aktual tidak memenuhi target ekspektasi")`,
             <span>IDE &amp; DevTools (Phase 26)</span>
           </button>
           <button
+            onClick={() => setActiveTab('pusat-aplikasi')}
+            className={`px-4 py-2 rounded-lg font-medium transition-colors whitespace-nowrap cursor-pointer flex items-center gap-2 ${
+              activeTab === 'pusat-aplikasi' ? 'bg-amber-950 text-amber-200 border border-amber-700/60 font-semibold' : 'text-slate-400 hover:text-white hover:bg-slate-900'
+            }`}
+          >
+            <Store className="w-4 h-4 text-amber-400" />
+            <span>Pusat Aplikasi NAS</span>
+          </button>
+          <button
             onClick={() => setActiveTab('debugger')}
             className={`px-4 py-2 rounded-lg font-medium transition-colors whitespace-nowrap cursor-pointer flex items-center gap-2 ${
               activeTab === 'debugger' ? 'bg-indigo-950 text-indigo-200 border border-indigo-700/60 font-semibold' : 'text-slate-400 hover:text-white hover:bg-slate-900'
@@ -1484,6 +1503,9 @@ pastikan_sama(aktual, target, "Nilai aktual tidak memenuhi target ekspektasi")`,
             <span>Peta Jalan 36 Fase</span>
           </button>
         </div>
+
+        {/* PUSAT APLIKASI NAS — UI TERHUBUNG SETELAH ADAPTER RUNTIME TERSEDIA */}
+        {activeTab === 'pusat-aplikasi' && <StudioPusatAplikasiNAS />}
 
         {/* STUDIO PERANCANG APLIKASI VISUAL */}
         {activeTab === 'perancang-visual' && <StudioPerancangVisual />}
