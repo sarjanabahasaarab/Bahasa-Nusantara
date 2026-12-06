@@ -48,7 +48,7 @@ nusantara_arm64_mmu_activation_preflight(
             (r->virtual_base&(NUSANTARA_ARM64_PAGE_SIZE-1u))!=0u ||
             (r->physical_base&(NUSANTARA_ARM64_PAGE_SIZE-1u))!=0u ||
             (r->length&(NUSANTARA_ARM64_PAGE_SIZE-1u))!=0u ||
-            r->attribute_index>1u ||
+            r->attribute_index>2u ||
             r->virtual_base>=NUSANTARA_ARM64_BOOT_IDENTITY_VA_LIMIT ||
             r->length>NUSANTARA_ARM64_BOOT_IDENTITY_VA_LIMIT-r->virtual_base ||
             r->physical_base>=NUSANTARA_ARM64_BOOT_IDENTITY_PA_LIMIT ||
