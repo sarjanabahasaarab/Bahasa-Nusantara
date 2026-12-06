@@ -17,4 +17,12 @@ nusantara_arm64_framebuffer_splash_status_t
 nusantara_arm64_framebuffer_boot_splash_draw(
     const nusantara_arm64_fdt_framebuffer_t *framebuffer,
     const nusantara_arm64_framebuffer_window_mapping_t *mapping);
+
+/* Draw one deterministic loading-animation frame. The caller owns pacing and
+ * must supply a monotonically increasing frame counter while booting. */
+nusantara_arm64_framebuffer_splash_status_t
+nusantara_arm64_framebuffer_boot_splash_draw_frame(
+    const nusantara_arm64_fdt_framebuffer_t *framebuffer,
+    const nusantara_arm64_framebuffer_window_mapping_t *mapping,
+    uint32_t frame);
 #endif
