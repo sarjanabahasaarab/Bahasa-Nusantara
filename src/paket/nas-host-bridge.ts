@@ -11,7 +11,7 @@ import type { HasilRiwayatNAS } from './nas-history';
 
 export interface AdapterHostNAS {
   readonly versiKontrak: 1;
-  readonly platform: 'pc-x86_64' | 'pc-arm64' | 'mobile-arm64' | 'pengembangan';
+  readonly platform: 'pc-x86_64' | 'pc-arm64' | 'mobile-arm64' | 'mobile-x86_64' | 'pengembangan';
   bacaKatalog(): Promise<HasilKatalogNAS>;
   bacaAplikasiTerpasang(): Promise<HasilDaftarAplikasiNAS>;
   periksaKesehatan(): Promise<HasilStatusKesehatanNAS>;
@@ -32,7 +32,7 @@ export function periksaAdapterHostNAS(value: unknown): StatusAdapterHostNAS {
   if (kandidat.versiKontrak !== 1) {
     return { tersedia: false, alasan: 'Versi kontrak adapter NAS tidak didukung.' };
   }
-  const platformValid = ['pc-x86_64', 'pc-arm64', 'mobile-arm64', 'pengembangan'].includes(String(kandidat.platform));
+  const platformValid = ['pc-x86_64', 'pc-arm64', 'mobile-arm64', 'mobile-x86_64', 'pengembangan'].includes(String(kandidat.platform));
   const operasiValid = ['bacaKatalog', 'bacaAplikasiTerpasang', 'periksaKesehatan', 'bacaRiwayatVersi']
     .every(nama => typeof Reflect.get(value, nama) === 'function');
   if (!platformValid || !operasiValid) {

@@ -15,6 +15,16 @@ const versiSalah = periksaAdapterHostNAS({
 });
 assert.equal(versiSalah.tersedia, false);
 
+const androidX86 = periksaAdapterHostNAS({
+  versiKontrak: 1,
+  platform: 'mobile-x86_64',
+  bacaKatalog: async () => ({}),
+  bacaAplikasiTerpasang: async () => ({}),
+  periksaKesehatan: async () => ({}),
+  bacaRiwayatVersi: async () => ({}),
+});
+assert.equal(androidX86.tersedia, true);
+
 const operasiKurang = periksaAdapterHostNAS({
   versiKontrak: 1,
   platform: 'pengembangan',
@@ -32,4 +42,4 @@ const valid = periksaAdapterHostNAS({
 });
 assert.equal(valid.tersedia, true);
 assert.equal(valid.alasan, 'Adapter host NAS tersedia.');
-console.log('NAS host bridge: 4 pemeriksaan lulus.');
+console.log('NAS host bridge: 5 pemeriksaan lulus.');

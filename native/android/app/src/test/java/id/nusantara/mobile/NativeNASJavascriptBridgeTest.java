@@ -1,0 +1,34 @@
+package id.nusantara.mobile;
+
+import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertTrue;
+
+import org.junit.Test;
+
+public final class NativeNASJavascriptBridgeTest {
+    @Test public void acceptsSafeRelativePackagePaths() {
+        assertTrue(NativeNASJavascriptBridge.isSafeRelativePath("utama.nusantara"));
+        assertTrue(NativeNASJavascriptBridge.isSafeRelativePath("aset/gambar/logo.png"));
+    }
+
+    @Test public void rejectsTraversalAndAbsolutePackagePaths() {
+        assertFalse(NativeNASJavascriptBridge.isSafeRelativePath("../rahasia.txt"));
+        assertFalse(NativeNASJavascriptBridge.isSafeRelativePath("aset/../../rahasia.txt"));
+        assertFalse(NativeNASJavascriptBridge.isSafeRelativePath("/data/rahasia.txt"));
+        assertFalse(NativeNASJavascriptBridge.isSafeRelativePath("C:\\data\\rahasia.txt"));
+        assertFalse(NativeNASJavascriptBridge.isSafeRelativePath("aset//kosong.txt"));
+    }
+
+    @Test public void acceptsSemanticVersions() {
+        assertTrue(NativeNASJavascriptBridge.isValidVersion("1.0.0"));
+        assertTrue(NativeNASJavascriptBridge.isValidVersion("2.4.1-beta.2"));
+        assertTrue(NativeNASJavascriptBridge.isValidVersion("1.2.3+build.7"));
+    }
+
+    @Test public void rejectsMalformedSemanticVersions() {
+        assertFalse(NativeNASJavascriptBridge.isValidVersion("01.0.0"));
+        assertFalse(NativeNASJavascriptBridge.isValidVersion("1.0"));
+        assertFalse(NativeNASJavascriptBridge.isValidVersion("../1.0.0"));
+        assertFalse(NativeNASJavascriptBridge.isValidVersion(null));
+    }
+}

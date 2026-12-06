@@ -1,0 +1,455 @@
+package id.nusantara.mobile;
+
+import android.content.Context;
+import android.webkit.JavascriptInterface;
+
+import org.json.JSONArray;
+import org.json.JSONObject;
+
+import java.io.ByteArrayOutputStream;
+import java.io.File;
+import java.io.FileInputStream;
+import java.io.InputStream;
+import java.security.MessageDigest;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.Set;
+import java.util.UUID;
+import java.util.zip.ZipEntry;
+import java.util.zip.ZipInputStream;
+
+/**
+ * Read-only NAS host service for the trusted, bundled Android WebView.
+ * All paths are rooted in the app-private files directory; JavaScript cannot
+ * supply arbitrary filesystem paths. Package installation is deliberately
+ * not exposed by this bridge.
+ */
+public final class NativeNASJavascriptBridge {
+    private static final long MAX_PACKAGE_BYTES = 257L * 1024L * 1024L;
+    private static final long MAX_UNPACKED_BYTES = 256L * 1024L * 1024L;
+    private static final int MAX_ENTRIES = 5001;
+    private final File root;
+    private final File catalog;
+    private final File apps;
+    private final File history;
+
+    public NativeNASJavascriptBridge(Context context) {
+        root = new File(context.getApplicationContext().getFilesDir(), "nusantara-nas");
+        catalog = new File(root, "catalog");
+        apps = new File(root, "apps");
+        history = new File(root, ".nusantara-nas-history");
+        ensurePrivateDirectory(root);
+        ensurePrivateDirectory(catalog);
+        ensurePrivateDirectory(apps);
+        ensurePrivateDirectory(history);
+    }
+
+    private static boolean isSymbolicLink(File file) {
+        try { return !file.getCanonicalPath().equals(file.getAbsolutePath()); }
+        catch (Exception ignored) { return true; }
+    }
+
+    private static void ensurePrivateDirectory(File directory) {
+        try {
+            if (!directory.exists() && !directory.mkdirs()) {
+                throw new IllegalStateException("Tidak dapat membuat direktori NAS privat.");
+            }
+            if (!directory.isDirectory() || isSymbolicLink(directory) || !directory.getCanonicalPath().startsWith(
+                    directory.getParentFile().getCanonicalPath() + File.separator)) {
+                throw new IllegalStateException("Direktori NAS privat tidak aman.");
+            }
+        } catch (Exception error) {
+            if (error instanceof IllegalStateException) throw (IllegalStateException) error;
+            throw new IllegalStateException("Tidak dapat memverifikasi direktori NAS privat.", error);
+        }
+    }
+
+    static boolean isSafeRelativePath(String path) {
+        if (path == null || path.isEmpty() || path.startsWith("/") ||
+                path.indexOf('\\') >= 0 || path.matches("^[A-Za-z]:.*")) return false;
+        String[] parts = path.split("/", -1);
+        for (String part : parts) {
+            if (part.isEmpty() || ".".equals(part) || "..".equals(part)) return false;
+        }
+        return true;
+    }
+
+    static boolean isValidVersion(String version) {
+        return version != null && version.matches("(0|[1-9]\\d*)\\.(0|[1-9]\\d*)\\.(0|[1-9]\\d*)(?:-[0-9A-Za-z.-]+)?(?:\\+[0-9A-Za-z.-]+)?");
+    }
+
+    private static String sha256(byte[] bytes) throws Exception {
+        byte[] digest = MessageDigest.getInstance("SHA-256").digest(bytes);
+        StringBuilder value = new StringBuilder(64);
+        for (byte item : digest) value.append(String.format(Locale.ROOT, "%02x", item & 255));
+        return value.toString();
+    }
+
+    private static Map<String, byte[]> readArchive(File file) throws Exception {
+        if (!file.isFile() || file.length() < 4 || file.length() > MAX_PACKAGE_BYTES) {
+            throw new IllegalArgumentException("Ukuran atau jenis arsip NAS tidak valid.");
+        }
+        Map<String, byte[]> entries = new HashMap<>();
+        long total = 0;
+        try (ZipInputStream zip = new ZipInputStream(new FileInputStream(file))) {
+            ZipEntry entry;
+            while ((entry = zip.getNextEntry()) != null) {
+                String name = entry.getName();
+                String checkedName = entry.isDirectory() && name.endsWith("/")
+                    ? name.substring(0, name.length() - 1) : name;
+                if (!isSafeRelativePath(checkedName)) {
+                    throw new IllegalArgumentException("Jalur ZIP tidak aman: " + name);
+                }
+                if (entry.isDirectory()) {
+                    zip.closeEntry();
+                    continue;
+                }
+                if (entries.containsKey(name)) {
+                    throw new IllegalArgumentException("Jalur ZIP duplikat: " + name);
+                }
+                if (entries.size() >= MAX_ENTRIES) throw new IllegalArgumentException("Jumlah entri ZIP melebihi batas.");
+                ByteArrayOutputStream out = new ByteArrayOutputStream();
+                byte[] buffer = new byte[8192];
+                int count;
+                while ((count = zip.read(buffer)) != -1) {
+                    total += count;
+                    if (total > MAX_UNPACKED_BYTES) throw new IllegalArgumentException("Ukuran hasil ekstraksi melebihi 256 MiB.");
+                    out.write(buffer, 0, count);
+                }
+                entries.put(name, out.toByteArray());
+                zip.closeEntry();
+            }
+        }
+        return entries;
+    }
+
+    private static JSONObject validatePackage(File file) throws Exception {
+        Map<String, byte[]> entries = readArchive(file);
+        byte[] manifestBytes = entries.get("manifest.nas.json");
+        if (manifestBytes == null) throw new IllegalArgumentException("Manifest NAS tidak ditemukan.");
+        JSONObject manifest = new JSONObject(new String(manifestBytes, java.nio.charset.StandardCharsets.UTF_8));
+        if (!"NUSANTARA-APP".equals(manifest.optString("format")) ||
+                manifest.optInt("versiFormat", -1) != 1) {
+            throw new IllegalArgumentException("Format manifest NAS tidak didukung.");
+        }
+        String id = manifest.optString("id");
+        String name = manifest.optString("nama");
+        String version = manifest.optString("versi");
+        String target = manifest.optString("target");
+        if (!id.matches("[a-zA-Z0-9][a-zA-Z0-9._-]{0,119}") ||
+                name.trim().isEmpty() || name.length() > 120 ||
+                !version.matches("(0|[1-9]\\d*)\\.(0|[1-9]\\d*)\\.(0|[1-9]\\d*)(?:-[0-9A-Za-z.-]+)?(?:\\+[0-9A-Za-z.-]+)?") ||
+                !java.util.Arrays.asList("pc-x86_64", "pc-arm64", "mobile-arm64", "lintas-platform", "sumber-nusantara").contains(target)) {
+            throw new IllegalArgumentException("Identitas, versi, atau target manifest NAS tidak valid.");
+        }
+        JSONArray files = manifest.optJSONArray("berkas");
+        JSONArray permissions = manifest.optJSONArray("izin");
+        if (files == null || files.length() == 0 || permissions == null) {
+            throw new IllegalArgumentException("Daftar berkas atau izin manifest tidak valid.");
+        }
+        Set<String> expected = new HashSet<>();
+        expected.add("manifest.nas.json");
+        for (int i = 0; i < files.length(); i++) {
+            JSONObject item = files.optJSONObject(i);
+            if (item == null) throw new IllegalArgumentException("Entri berkas manifest tidak valid.");
+            String path = item.optString("jalur");
+            long size = item.optLong("ukuran", -1);
+            String hash = item.optString("sha256");
+            if (!isSafeRelativePath(path) || !expected.add(path) || size < 0 ||
+                    !hash.matches("[a-fA-F0-9]{64}")) {
+                throw new IllegalArgumentException("Jalur, ukuran, atau hash manifest tidak valid.");
+            }
+            byte[] content = entries.get(path);
+            if (content == null || content.length != size || !sha256(content).equalsIgnoreCase(hash)) {
+                throw new IllegalArgumentException("Integritas berkas gagal: " + path);
+            }
+        }
+        String entry = manifest.optString("titikMasuk");
+        if ("manifest.nas.json".equals(entry) || !expected.contains(entry)) throw new IllegalArgumentException("Titik masuk tidak tercantum dalam manifest.");
+        boolean hasSignature = entries.containsKey("signature.nas.json");
+        if (hasSignature) expected.add("signature.nas.json");
+        if (entries.size() != expected.size() || !expected.containsAll(entries.keySet())) {
+            throw new IllegalArgumentException("Isi arsip tidak cocok dengan manifest.");
+        }
+        manifest.put("_signaturePresent", hasSignature);
+        return manifest;
+    }
+
+    private static JSONArray stringArray(JSONArray source) {
+        return source == null ? new JSONArray() : source;
+    }
+
+    private JSONObject errorResult(String message) {
+        JSONObject result = new JSONObject();
+        try {
+            result.put("sukses", false);
+            result.put("pesan", message);
+        } catch (Exception ignored) { }
+        return result;
+    }
+
+    @JavascriptInterface
+    public String platform() {
+        String[] abis = android.os.Build.SUPPORTED_ABIS;
+        if (abis != null && abis.length > 0) {
+            if ("arm64-v8a".equals(abis[0])) return "mobile-arm64";
+            if ("x86_64".equals(abis[0])) return "mobile-x86_64";
+        }
+        return "pengembangan";
+    }
+
+    @JavascriptInterface
+    public String bacaKatalog() {
+        JSONObject result = new JSONObject();
+        JSONArray packages = new JSONArray();
+        JSONArray findings = new JSONArray();
+        try {
+            File[] files = catalog.listFiles();
+            if (files != null) {
+                List<File> sorted = new ArrayList<>();
+                Collections.addAll(sorted, files);
+                Collections.sort(sorted, (a, b) -> a.getName().compareTo(b.getName()));
+                Set<String> identities = new HashSet<>();
+                for (File file : sorted) {
+                    if (!file.getName().toLowerCase(Locale.ROOT).endsWith(".nas")) continue;
+                    if (isSymbolicLink(file)) { findings.put(file.getName() + ": tautan simbolik tidak diizinkan."); continue; }
+                    try {
+                        JSONObject manifest = validatePackage(file);
+                        String id = manifest.getString("id");
+                        String version = manifest.getString("versi");
+                        if (!identities.add(id + "@" + version)) {
+                            findings.put("Paket duplikat: " + id + "@" + version);
+                            continue;
+                        }
+                        JSONObject item = new JSONObject();
+                        item.put("id", id);
+                        item.put("nama", manifest.getString("nama"));
+                        item.put("versi", version);
+                        item.put("target", manifest.getString("target"));
+                        item.put("abi", manifest.optString("abi", ""));
+                        item.put("izin", stringArray(manifest.optJSONArray("izin")));
+                        item.put("jalur", "[katalog privat]/" + file.getName());
+                        item.put("ukuranByte", file.length());
+                        // Signature presence is not equivalent to cryptographic trust.
+                        item.put("ditandatangani", false);
+                        item.put("penerbit", JSONObject.NULL);
+                        item.put("tepercaya", false);
+                        packages.put(item);
+                        if (manifest.optBoolean("_signaturePresent")) {
+                            findings.put(file.getName() + ": tanda tangan ditemukan tetapi belum diverifikasi oleh trust store Android.");
+                        }
+                    } catch (Exception invalid) {
+                        findings.put(file.getName() + ": " + invalid.getMessage());
+                    }
+                }
+            }
+            result.put("sukses", true);
+            result.put("direktori", "[penyimpanan privat NUSANTARA]");
+            result.put("paket", packages);
+            result.put("temuan", findings);
+            result.put("pesan", "Katalog Android: " + packages.length() + " paket lolos validasi struktur dan SHA-256.");
+        } catch (Exception error) {
+            return errorResult(error.getMessage()).toString();
+        }
+        return result.toString();
+    }
+
+    private JSONArray scanInstalled() throws Exception {
+        JSONArray applications = new JSONArray();
+        File[] dirs = apps.listFiles();
+        if (dirs == null) return applications;
+        List<File> sorted = new ArrayList<>();
+        for (File dir : dirs) if (dir.isDirectory() && !isSymbolicLink(dir)) sorted.add(dir);
+        Collections.sort(sorted, (a, b) -> a.getName().compareTo(b.getName()));
+        for (File dir : sorted) {
+            File manifestFile = new File(dir, "manifest.nas.json");
+            if (!manifestFile.isFile() || isSymbolicLink(manifestFile) || manifestFile.length() > 1024 * 1024) continue;
+            byte[] bytes;
+            try (InputStream in = new FileInputStream(manifestFile)) { bytes = readBounded(in, 1024 * 1024); }
+            JSONObject manifest = new JSONObject(new String(bytes, java.nio.charset.StandardCharsets.UTF_8));
+            if (!"NUSANTARA-APP".equals(manifest.optString("format")) || manifest.optInt("versiFormat", -1) != 1) continue;
+            String id = manifest.optString("id");
+            String version = manifest.optString("versi");
+            if (!id.matches("[a-zA-Z0-9][a-zA-Z0-9._-]{0,119}") ||
+                    !isValidVersion(version) || !java.util.Arrays.asList("pc-x86_64", "pc-arm64", "mobile-arm64", "lintas-platform", "sumber-nusantara").contains(manifest.optString("target"))) continue;
+            JSONObject item = new JSONObject();
+            item.put("id", id);
+            item.put("nama", manifest.optString("nama"));
+            item.put("versi", version);
+            item.put("target", manifest.optString("target"));
+            item.put("abi", manifest.optString("abi", ""));
+            item.put("titikMasuk", manifest.optString("titikMasuk"));
+            item.put("izin", stringArray(manifest.optJSONArray("izin")));
+            item.put("direktori", "[aplikasi privat]/" + dir.getName());
+            applications.put(item);
+        }
+        return applications;
+    }
+
+    private static byte[] readBounded(InputStream input, int max) throws Exception {
+        ByteArrayOutputStream output = new ByteArrayOutputStream();
+        byte[] buffer = new byte[4096];
+        int count;
+        while ((count = input.read(buffer)) != -1) {
+            if (output.size() + count > max) throw new IllegalArgumentException("Berkas melewati batas ukuran.");
+            output.write(buffer, 0, count);
+        }
+        return output.toByteArray();
+    }
+
+    @JavascriptInterface
+    public String bacaAplikasiTerpasang() {
+        try {
+            JSONObject result = new JSONObject();
+            result.put("sukses", true);
+            result.put("direktori", "[aplikasi privat NUSANTARA]");
+            result.put("aplikasi", scanInstalled());
+            result.put("temuan", new JSONArray());
+            result.put("pesan", "Inventaris aplikasi Android berhasil dibaca.");
+            return result.toString();
+        } catch (Exception error) { return errorResult(error.getMessage()).toString(); }
+    }
+
+    private static String joinPathPrefix(String[] segments, int length) {
+        StringBuilder value = new StringBuilder();
+        for (int i = 0; i < length; i++) {
+            if (i > 0) value.append('/');
+            value.append(segments[i]);
+        }
+        return value.toString();
+    }
+
+    private JSONObject auditDirectory(File directory, JSONObject manifest) throws Exception {
+        JSONArray declared = manifest.optJSONArray("berkas");
+        JSONArray findings = new JSONArray();
+        Set<String> expected = new HashSet<>();
+        Set<String> expectedDirectories = new HashSet<>();
+        expected.add("manifest.nas.json");
+        int checked = 0;
+        if (declared == null) throw new IllegalArgumentException("Daftar berkas manifest hilang.");
+        for (int i = 0; i < declared.length(); i++) {
+            JSONObject item = declared.optJSONObject(i);
+            if (item == null) { findings.put("Entri manifest tidak valid."); continue; }
+            String path = item.optString("jalur");
+            if (!isSafeRelativePath(path) || !expected.add(path)) { findings.put("Jalur tidak aman atau duplikat: " + path); continue; }
+            String[] segments = path.split("/");
+            for (int segment = 1; segment < segments.length; segment++) {
+                expectedDirectories.add(joinPathPrefix(segments, segment));
+            }
+            File target = new File(directory, path);
+            String canonicalRoot = directory.getCanonicalPath() + File.separator;
+            if (!target.getCanonicalPath().startsWith(canonicalRoot) || isSymbolicLink(target) || !target.isFile()) {
+                findings.put("Berkas hilang atau jalur tidak aman: " + path); continue;
+            }
+            byte[] content;
+            try (InputStream in = new FileInputStream(target)) { content = readBounded(in, (int)Math.min(MAX_UNPACKED_BYTES, Math.max(0, item.optLong("ukuran", -1)) + 1)); }
+            if (content.length != item.optLong("ukuran", -1) ||
+                    !sha256(content).equalsIgnoreCase(item.optString("sha256"))) {
+                findings.put("Ukuran atau SHA-256 tidak cocok: " + path); continue;
+            }
+            checked++;
+        }
+        File signature = new File(directory, "signature.nas.json");
+        if (signature.isFile()) expected.add("signature.nas.json");
+        scanUnexpected(directory, directory, expected, expectedDirectories, findings);
+        JSONObject result = new JSONObject();
+        result.put("valid", findings.length() == 0 && checked == declared.length());
+        result.put("jumlahBerkasDiperiksa", checked);
+        result.put("temuan", findings);
+        return result;
+    }
+
+    private static void scanUnexpected(File root, File current, Set<String> expected, Set<String> expectedDirectories, JSONArray findings) {
+        File[] children = current.listFiles();
+        if (children == null) return;
+        for (File child : children) {
+            String relative = root.toURI().relativize(child.toURI()).getPath();
+            if (isSymbolicLink(child)) findings.put("Tautan simbolik tidak diizinkan: " + relative);
+            else if (child.isDirectory()) {
+                String directoryName = relative.endsWith("/") ? relative.substring(0, relative.length() - 1) : relative;
+                if (!expectedDirectories.contains(directoryName)) findings.put("Direktori tambahan atau tidak tercantum: " + directoryName);
+                scanUnexpected(root, child, expected, expectedDirectories, findings);
+            }
+            else if (!expected.contains(relative)) findings.put("Berkas tambahan atau tidak tercantum: " + relative);
+        }
+    }
+
+    @JavascriptInterface
+    public String periksaKesehatan() {
+        JSONObject result = new JSONObject();
+        JSONArray rows = new JSONArray();
+        JSONArray globalFindings = new JSONArray();
+        try {
+            JSONArray installed = scanInstalled();
+            for (int i = 0; i < installed.length(); i++) {
+                JSONObject app = installed.getJSONObject(i);
+                String folderName = new File(app.getString("direktori")).getName();
+                File directory = new File(apps, folderName);
+                File manifestFile = new File(directory, "manifest.nas.json");
+                byte[] manifestBytes;
+                try (InputStream input = new FileInputStream(manifestFile)) { manifestBytes = readBounded(input, 1024 * 1024); }
+                JSONObject manifest = new JSONObject(new String(manifestBytes, java.nio.charset.StandardCharsets.UTF_8));
+                JSONObject audit = auditDirectory(directory, manifest);
+                JSONObject row = new JSONObject();
+                row.put("id", app.getString("id"));
+                row.put("nama", app.getString("nama"));
+                row.put("versi", app.getString("versi"));
+                row.put("direktori", app.getString("direktori"));
+                row.put("sehat", audit.getBoolean("valid"));
+                row.put("jumlahBerkasDiperiksa", audit.getInt("jumlahBerkasDiperiksa"));
+                row.put("temuan", audit.getJSONArray("temuan"));
+                row.put("versiCadangan", new JSONArray());
+                row.put("tindakanDisarankan", audit.getBoolean("valid") ? "tidak-ada" : "periksa-snapshot");
+                rows.put(row);
+            }
+            result.put("sukses", true);
+            result.put("direktori", "[aplikasi privat NUSANTARA]");
+            result.put("aplikasi", rows);
+            result.put("temuan", globalFindings);
+            result.put("pesan", "Audit kesehatan selesai untuk " + rows.length() + " aplikasi Android.");
+        } catch (Exception error) { return errorResult(error.getMessage()).toString(); }
+        return result.toString();
+    }
+
+    @JavascriptInterface
+    public String bacaRiwayatVersi(String appId) {
+        JSONObject result = new JSONObject();
+        JSONArray rows = new JSONArray();
+        try {
+            if (appId == null || !appId.matches("[a-zA-Z0-9][a-zA-Z0-9._-]{0,119}")) {
+                throw new IllegalArgumentException("ID aplikasi tidak valid.");
+            }
+            File folder = new File(history, appId);
+            if (isSymbolicLink(folder) || (!folder.exists() ? false : !folder.isDirectory())) throw new IllegalArgumentException("Direktori riwayat NAS tidak aman.");
+            File[] archives = folder.listFiles();
+            if (archives != null) {
+                for (File archive : archives) {
+                    if (!archive.isFile() || isSymbolicLink(archive) || !archive.getName().toLowerCase(Locale.ROOT).endsWith(".nas")) continue;
+                    try {
+                        JSONObject manifest = validatePackage(archive);
+                        if (!appId.equals(manifest.optString("id"))) continue;
+                        JSONObject row = new JSONObject();
+                        row.put("id", appId);
+                        row.put("nama", manifest.optString("nama"));
+                        row.put("versi", manifest.optString("versi"));
+                        row.put("arsip", "[riwayat privat]/" + archive.getName());
+                        row.put("ukuranByte", archive.length());
+                        rows.put(row);
+                    } catch (Exception ignored) { }
+                }
+            }
+            JSONObject installed = new JSONObject();
+            installed.put("sukses", true);
+            installed.put("riwayat", rows);
+            installed.put("pesan", "Ditemukan " + rows.length() + " snapshot NAS.");
+            return installed.toString();
+        } catch (Exception error) { return errorResult(error.getMessage()).toString(); }
+    }
+
+    public File getCatalogDirectory() { return catalog; }
+}

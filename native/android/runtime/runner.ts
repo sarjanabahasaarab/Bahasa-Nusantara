@@ -118,6 +118,19 @@ export function jalankanKodeAndroid(sumber: string): HasilRuntimeAndroid {
 
 declare global {
   interface Window {
+    NusantaraNASBridge?: {
+      platform(): string;
+      bacaKatalog(): string;
+      bacaAplikasiTerpasang(): string;
+      periksaKesehatan(): string;
+      bacaRiwayatVersi(idAplikasi: string): string;
+    };
+    nusantaraOS?: { nas?: unknown };
+  }
+}
+
+declare global {
+  interface Window {
     NusantaraMobileRuntime?: {
       siap: boolean;
       versi: string;
@@ -138,4 +151,18 @@ if (typeof window !== "undefined") {
     gambarNative: (commands, width, height, strideBytes, pixelFormat = FORMAT_PIKSEL_ANDROID_NATIVE.A8R8G8B8) =>
       kompositorNative.jalankan(commands, width, height, strideBytes, pixelFormat),
   };
+
+  const nativeNAS = window.NusantaraNASBridge;
+  if (nativeNAS) {
+    window.nusantaraOS = {
+      nas: {
+        versiKontrak: 1 as const,
+        platform: nativeNAS.platform() as "mobile-arm64" | "mobile-x86_64" | "pengembangan",
+        bacaKatalog: async () => JSON.parse(nativeNAS.bacaKatalog()),
+        bacaAplikasiTerpasang: async () => JSON.parse(nativeNAS.bacaAplikasiTerpasang()),
+        periksaKesehatan: async () => JSON.parse(nativeNAS.periksaKesehatan()),
+        bacaRiwayatVersi: async (idAplikasi: string) => JSON.parse(nativeNAS.bacaRiwayatVersi(idAplikasi)),
+      },
+    };
+  }
 }
