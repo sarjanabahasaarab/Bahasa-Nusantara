@@ -45,7 +45,7 @@ int main(void)
     sources.dtb_length=PAGE;
     assert(nusantara_arm64_boot_identity_sources_build_linker(
         &sources,&layout,&result)==NUSANTARA_ARM64_BOOT_IDENTITY_SOURCES_INVALID_DTB);
-    sources.dtb_base=UINT64_C(0x40090000);
+    sources.dtb_base=UINT64_C(0x40088000);
     sources.dtb_length=PAGE;
     assert(nusantara_arm64_boot_identity_sources_build_linker(
         &sources,&layout,&result)==NUSANTARA_ARM64_BOOT_IDENTITY_SOURCES_PLAN_ERROR);
