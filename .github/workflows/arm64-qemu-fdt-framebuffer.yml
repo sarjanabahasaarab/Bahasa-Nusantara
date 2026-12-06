@@ -1,0 +1,80 @@
+name: ARM64 QEMU FDT framebuffer boot activation
+
+on:
+  pull_request:
+    paths:
+      - 'src/runtime/os/arch/arm64/**'
+      - 'scripts/build-arm64-image.mjs'
+      - 'pengujian/os/qemu-arm64-framebuffer-test.dts'
+      - '.github/workflows/arm64-qemu-fdt-framebuffer.yml'
+  push:
+    branches: ['main']
+    paths:
+      - 'src/runtime/os/arch/arm64/**'
+      - 'scripts/build-arm64-image.mjs'
+      - 'pengujian/os/qemu-arm64-framebuffer-test.dts'
+      - '.github/workflows/arm64-qemu-fdt-framebuffer.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  framebuffer-fdt-boot:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - name: Install AArch64 toolchain, QEMU, and Device Tree Compiler
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends clang lld llvm qemu-system-arm device-tree-compiler
+      - name: Build kernel image and test DTB
+        run: |
+          npm ci
+          node scripts/build-arm64-image.mjs /tmp/nusantara-arm64/Image
+          dtc -I dts -O dtb -o /tmp/nusantara-arm64/framebuffer-test.dtb pengujian/os/qemu-arm64-framebuffer-test.dts
+      - name: Boot QEMU with explicit simple-framebuffer FDT
+        shell: bash
+        run: |
+          set +e
+          timeout 8s qemu-system-aarch64 \
+            -machine virt,gic-version=3 -cpu cortex-a57 -m 256M \
+            -display none -serial stdio -monitor none -nic none \
+            -kernel /tmp/nusantara-arm64/Image \
+            -dtb /tmp/nusantara-arm64/framebuffer-test.dtb \
+            -no-reboot -no-shutdown \
+            -d guest_errors,cpu_reset -D /tmp/nusantara-arm64-framebuffer-qemu-debug.log \
+            > /tmp/nusantara-arm64-framebuffer-qemu.log 2>&1
+          qemu_status=$?
+          set -e
+          cat /tmp/nusantara-arm64-framebuffer-qemu.log
+          if [ "$qemu_status" -ne 124 ] && [ "$qemu_status" -ne 0 ]; then
+            echo "Unexpected QEMU exit code: $qemu_status" >&2
+            cat /tmp/nusantara-arm64-framebuffer-qemu-debug.log >&2 || true
+            exit "$qemu_status"
+          fi
+          for marker in \
+            NUSANTARA_ARM64_ENTRY_REACHED \
+            NUSANTARA_ARM64_BOOT_OK \
+            NUSANTARA_ARM64_FDT_MEMORY_DECODE_OK \
+            NUSANTARA_ARM64_FRAMEBUFFER_PROBE_DONE \
+            NUSANTARA_ARM64_FRAMEBUFFER_RAM_RESERVED \
+            NUSANTARA_ARM64_FRAMEBUFFER_IDENTITY_MAP_VALID \
+            NUSANTARA_ARM64_MMU_ENABLED \
+            NUSANTARA_ARM64_FRAMEBUFFER_VA_LAYOUT_VALID \
+            NUSANTARA_ARM64_FRAMEBUFFER_BOOT_PLAN_READY \
+            NUSANTARA_ARM64_FRAMEBUFFER_BOOT_SPLASH_ACTIVE; do
+            if ! grep -Fq "$marker" /tmp/nusantara-arm64-framebuffer-qemu.log; then
+              echo "Required framebuffer boot marker missing: $marker" >&2
+              cat /tmp/nusantara-arm64-framebuffer-qemu-debug.log >&2 || true
+              exit 1
+            fi
+          done
+          if grep -Eq 'NUSANTARA_ARM64_(BOOT_FAIL|DISPLAY_ACTIVATION_FAILED|FRAMEBUFFER_BOOT_SPLASH_FAIL)' /tmp/nusantara-arm64-framebuffer-qemu.log; then
+            echo "Kernel reported framebuffer boot failure" >&2
+            exit 1
+          fi
