@@ -20,14 +20,14 @@ Runtime membungkus hasil JSON native menjadi `window.nusantaraOS.nas` sesuai kon
 
 ## Batasan dan keamanan
 
-- Impor hanya menyalin arsip ke katalog privat. Impor **bukan** pemasangan.
-- Tidak ada API install, uninstall, update, restore, atau execute pada bridge ini.
+- Impor menyalin arsip ke katalog privat; pemasangan adalah operasi native terpisah yang memerlukan konfirmasi UI.
+- Belum tersedia uninstall, eksekusi aplikasi NAS, atau pemulihan versi manual pada host Android.
 - Verifikasi tanda tangan Ed25519 dan trust store penerbit belum diimplementasikan pada host Android. Paket dengan berkas tanda tangan tetap ditandai belum tepercaya.
 - UI tidak menerima jalur filesystem dari JavaScript. Direktori dipilih dan dibatasi oleh native host.
 - Arsip dibatasi 257 MiB, ekstraksi 256 MiB, dan 5.001 entri; jalur absolut, traversal, serta entri duplikat ditolak.
 - Pengujian Android mencakup jalur relatif aman dan validasi Semantic Versioning.
 
-Operasi pemasangan berikutnya wajib memakai kontrak tulis terpisah dengan konfirmasi pengguna, verifikasi tanda tangan menggunakan kunci tepercaya, pemeriksaan target/ABI dan izin, staging, audit pasca-ekstraksi, serta pemulihan transaksi.
+Operasi pemasangan memakai metode native yang tidak diberi anotasi `@JavascriptInterface`; WebView tidak dapat memanggilnya secara langsung. Verifikasi tanda tangan menggunakan kunci tepercaya masih harus dibuat.
 
 ## Pemasangan NAS native (tahap awal)
 
@@ -42,3 +42,14 @@ Alur pemasangan:
 6. Pindahkan versi lama ke direktori pemulihan sementara, aktifkan staging dengan rename, lalu bersihkan direktori sementara.
 
 Pemasangan tidak mengeksekusi titik masuk, tidak memberikan izin Android otomatis, dan tidak mengubah APK/Android Package Manager. Snapshot lokal dibuat sebelum pembaruan. Pemulihan otomatis setelah perangkat mati tepat di antara operasi rename belum dijamin; jurnal pemulihan native dan verifikasi tanda tangan tepercaya tetap menjadi pekerjaan berikutnya.
+
+## Jurnal transaksi dan pemulihan setelah aplikasi berhenti
+
+- Setiap pemasangan/pembaruan menulis jurnal versi 1 di direktori privat `.nas-transactions` sebelum direktori aktif dipindahkan.
+- Jurnal hanya memuat ID aplikasi dan nama direktori staging/previous yang dibangkitkan host; semua nama diverifikasi dengan pola ketat dan canonical path di bawah `apps`.
+- File jurnal ditulis ke file sementara, di-`sync`, lalu diaktifkan melalui rename.
+- Pada pembukaan host, jurnal tertunda diperiksa otomatis. Instalasi aktif yang lolos audit dipertahankan; jika instalasi aktif hilang/tidak sehat dan salinan `.previous` lolos audit, versi lama dipulihkan.
+- Jika bukti integritas tidak cukup, host mempertahankan jurnal dan direktori terkait untuk pemeriksaan manual; tidak menghapus data secara spekulatif.
+- UI Pusat Aplikasi menyediakan tindakan pemulihan ulang dan menampilkan jumlah transaksi yang dipulihkan serta jurnal tertunda.
+
+Catatan: sinkronisasi file jurnal dan rename memberi pemulihan best-effort untuk proses yang terhenti, tetapi jaminan durability terhadap semua jenis kehilangan daya/perangkat tidak diklaim karena sinkronisasi metadata direktori lintas filesystem Android tidak dijamin oleh API Java yang digunakan. Verifikasi tanda tangan Ed25519/trust store dan pemulihan lintas kerusakan filesystem tetap belum tersedia.
