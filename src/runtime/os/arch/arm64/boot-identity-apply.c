@@ -19,10 +19,15 @@ static int plan_valid(const nusantara_arm64_boot_identity_plan_t *plan)
             r->length > NUSANTARA_ARM64_BOOT_IDENTITY_VA_LIMIT-r->virtual_base ||
             r->physical_base >= NUSANTARA_ARM64_BOOT_IDENTITY_PA_LIMIT ||
             r->length > NUSANTARA_ARM64_BOOT_IDENTITY_PA_LIMIT-r->physical_base ||
-            r->attribute_index > 1u)
+            r->attribute_index > 2u)
             return 0;
-        if ((r->role == NUSANTARA_ARM64_BOOT_IDENTITY_UART) !=
-            (r->attribute_index == 1u))
+        if ((r->role == NUSANTARA_ARM64_BOOT_IDENTITY_UART &&
+             r->attribute_index != 1u) ||
+            (r->role == NUSANTARA_ARM64_BOOT_IDENTITY_FRAMEBUFFER &&
+             r->attribute_index != 1u && r->attribute_index != 2u) ||
+            (r->role != NUSANTARA_ARM64_BOOT_IDENTITY_UART &&
+             r->role != NUSANTARA_ARM64_BOOT_IDENTITY_FRAMEBUFFER &&
+             r->attribute_index != 0u))
             return 0;
         for (j = 0u; j < i; ++j) {
             const nusantara_arm64_boot_identity_range_t *p = &plan->ranges[j];
@@ -69,7 +74,15 @@ nusantara_arm64_boot_identity_plan_apply(
         uint64_t offset;
         for (offset = 0u; offset < r->length; offset += NUSANTARA_ARM64_PAGE_SIZE) {
             int ok;
-            if (r->attribute_index == 1u) {
+            if (r->role == NUSANTARA_ARM64_BOOT_IDENTITY_FRAMEBUFFER &&
+                r->attribute_index == 2u) {
+                ok = nusantara_arm64_mmu_map_framebuffer_page(
+                    mmu,r->virtual_base+offset,r->physical_base+offset);
+            } else if (r->role == NUSANTARA_ARM64_BOOT_IDENTITY_FRAMEBUFFER &&
+                       r->attribute_index == 1u) {
+                ok = nusantara_arm64_mmu_map_framebuffer_device_page(
+                    mmu,r->virtual_base+offset,r->physical_base+offset);
+            } else if (r->attribute_index == 1u) {
                 ok = nusantara_arm64_mmu_map_device_page(
                     mmu,r->virtual_base+offset,r->physical_base+offset);
             } else {
