@@ -32,8 +32,8 @@ nusantara_arm64_framebuffer_map_range_with_kind(
     mapping->byte_length = fb->byte_length;
     mapping->mapped_pages = map_mode == 2 ? 1u : (map_mode == 1 ? 0u : 3u);
     mapping->memory_kind = kind;
-    return map_mode == 1 ? NUSANTARA_ARM64_FRAMEBUFFER_MAP_MMU_FAILURE :
-           NUSANTARA_ARM64_FRAMEBUFFER_MAP_OK;
+    return map_mode == 0 ? NUSANTARA_ARM64_FRAMEBUFFER_MAP_OK :
+           NUSANTARA_ARM64_FRAMEBUFFER_MAP_MMU_FAILURE;
 }
 int main(void)
 {
