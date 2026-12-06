@@ -614,6 +614,10 @@ public final class NativeNASJavascriptBridge {
         return manifest;
     }
 
+    static boolean shouldRestorePrevious(boolean updating, boolean destinationValid, boolean previousValid) {
+        return updating && !destinationValid && previousValid;
+    }
+
     private int pulihkanTransaksiTertunda() {
         File[] journals = transactions.listFiles((dir, name) -> name.endsWith(".json"));
         if (journals == null) return 0;
@@ -657,7 +661,7 @@ public final class NativeNASJavascriptBridge {
                     continue;
                 }
 
-                if (updating && previousValid) {
+                if (shouldRestorePrevious(updating, destinationValid, previousValid)) {
                     File quarantine = safeTransactionChild(".previous-" + UUID.randomUUID());
                     if (destination.exists() && !destination.renameTo(quarantine)) continue;
                     if (!previous.renameTo(destination)) {
