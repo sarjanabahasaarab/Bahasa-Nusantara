@@ -1,5 +1,6 @@
 /* SPDX-License-Identifier: Apache-2.0 */
 #include "boot-identity-framebuffer.h"
+#include "mmu.h"
 nusantara_arm64_boot_identity_framebuffer_status_t
 nusantara_arm64_boot_identity_plan_append_framebuffer(
     nusantara_arm64_boot_identity_plan_t *plan,
