@@ -6,7 +6,7 @@ SECTIONS {
  . = 0x40080000;
  _image_start = .;
 
- /* Keep executable code on its own page-aligned range. */
+ /* Executable kernel text occupies dedicated, page-aligned pages. */
  .text : ALIGN(0x1000) {
   _text_start = .;
   KEEP(*(.text.boot.header))
@@ -16,7 +16,7 @@ SECTIONS {
   _text_end = .;
  }
 
- /* Read-only constants never share a page with writable data. */
+ /* Constants are read-only and never share pages with writable sections. */
  .rodata : ALIGN(0x1000) {
   _rodata_start = .;
   *(.rodata*)
@@ -31,9 +31,17 @@ SECTIONS {
   _data_end = .;
  }
 
+ /* Keep the active exception/boot stack outside the general BSS range so
+  * the manifest can map it independently as writable and non-executable. */
+ .stack (NOLOAD) : ALIGN(0x1000) {
+  _stack_start = .;
+  KEEP(*(.bss.stack))
+  . = ALIGN(0x1000);
+  _stack_end = .;
+ }
+
  .bss (NOLOAD) : ALIGN(0x1000) {
   _bss_start = .;
-  *(.bss.stack)
   *(.bss*)
   *(COMMON)
   . = ALIGN(0x1000);
