@@ -330,6 +330,9 @@ export function perbaruiPaketNAS(
     if (valid.manifest.id !== versiLama.id) {
       throw new Error('ID paket baru tidak cocok dengan aplikasi yang terpasang; pembaruan dibatalkan.');
     }
+    if (valid.manifest.target !== versiLama.target || (valid.manifest.abi || '') !== (versiLama.abi || '')) {
+      throw new Error('Target atau ABI paket baru tidak cocok dengan instalasi lama; pembaruan dibatalkan.');
+    }
     const perbandingan = bandingkanVersiNAS(valid.manifest.versi, versiLama.versi);
     if (perbandingan <= 0) {
       throw new Error(perbandingan === 0
