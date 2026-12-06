@@ -34,7 +34,7 @@ export function periksaAdapterHostNAS(value: unknown): StatusAdapterHostNAS {
   }
   const platformValid = ['pc-x86_64', 'pc-arm64', 'mobile-arm64', 'pengembangan'].includes(String(kandidat.platform));
   const operasiValid = ['bacaKatalog', 'bacaAplikasiTerpasang', 'periksaKesehatan', 'bacaRiwayatVersi']
-    .every(nama => typeof (kandidat as Record<string, unknown>)[nama] === 'function');
+    .every(nama => typeof Reflect.get(value, nama) === 'function');
   if (!platformValid || !operasiValid) {
     return { tersedia: false, alasan: 'Adapter NAS tidak lengkap atau platform host tidak dikenal.' };
   }
