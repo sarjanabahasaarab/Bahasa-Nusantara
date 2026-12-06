@@ -596,13 +596,13 @@ public final class MainActivity extends Activity {
             JSONObject installedSummary = NativeNASPermissionCenter.summarize(applications);
             card(text("Ringkasan deklarasi izin", 16, TEXT, true));
             card(text("Paket di katalog: " + catalogSummary.optInt("jumlahAplikasi")
-                + "\\nDeklarasi izin katalog: " + catalogSummary.optInt("jumlahIzin")
-                + "\\nIzin berisiko tinggi: " + catalogSummary.optInt("risikoTinggi")
-                + "\\nIzin berisiko sedang: " + catalogSummary.optInt("risikoSedang")
-                + "\\nIzin berisiko rendah: " + catalogSummary.optInt("risikoRendah")
-                + "\\nIzin tidak dikenal: " + catalogSummary.optInt("izinTidakDikenal")
-                + "\\n\\nAplikasi terpasang: " + installedSummary.optInt("jumlahAplikasi")
-                + "\\nDeklarasi izin terpasang: " + installedSummary.optInt("jumlahIzin"), 13, TEXT, false));
+                + "\nDeklarasi izin katalog: " + catalogSummary.optInt("jumlahIzin")
+                + "\nIzin berisiko tinggi: " + catalogSummary.optInt("risikoTinggi")
+                + "\nIzin berisiko sedang: " + catalogSummary.optInt("risikoSedang")
+                + "\nIzin berisiko rendah: " + catalogSummary.optInt("risikoRendah")
+                + "\nIzin tidak dikenal: " + catalogSummary.optInt("izinTidakDikenal")
+                + "\n\nAplikasi terpasang: " + installedSummary.optInt("jumlahAplikasi")
+                + "\nDeklarasi izin terpasang: " + installedSummary.optInt("jumlahIzin"), 13, TEXT, false));
             renderNASPermissionRows("Izin yang diminta paket katalog", catalogSummary.optJSONArray("aplikasi"));
             renderNASPermissionRows("Izin yang dideklarasikan aplikasi terpasang", installedSummary.optJSONArray("aplikasi"));
             card(text("Penting: tahap ini hanya membaca manifest dan menampilkan peringatan. Persetujuan yang tampil di sini belum disimpan sebagai keputusan pengguna dan belum memblokir pemanggilan kamera, mikrofon, lokasi, jaringan, atau berkas. NAS Android saat ini belum menjalankan aplikasi NAS dengan capability broker atau sandbox yang menegakkan izin.", 12, Color.rgb(245, 190, 100), false));
@@ -624,14 +624,14 @@ public final class MainActivity extends Activity {
                 .append(" (").append(app.optString("id")).append(")");
             JSONArray permissions = app.optJSONArray("izin");
             if (permissions == null || permissions.length() == 0) {
-                detail.append("\\nTidak meminta izin NAS.");
+                detail.append("\nTidak meminta izin NAS.");
             } else {
                 for (int j = 0; j < permissions.length(); j++) {
                     JSONObject permission = permissions.getJSONObject(j);
-                    detail.append("\\n\\n").append(permission.optString("izin"))
+                    detail.append("\n\n").append(permission.optString("izin"))
                         .append(" • Risiko ").append(permission.optString("risiko").toUpperCase(java.util.Locale.ROOT))
-                        .append("\\nKelompok: ").append(permission.optString("kelompok"))
-                        .append("\\n").append(permission.optString("keterangan"));
+                        .append("\nKelompok: ").append(permission.optString("kelompok"))
+                        .append("\n").append(permission.optString("keterangan"));
                 }
             }
             card(text(detail.toString(), 12, TEXT, false));
