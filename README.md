@@ -66,40 +66,20 @@ Kompatibilitas aplikasi Windows, Linux, Android, dan macOS merupakan sasaran ber
 
 ## 2. Status Perkembangan Proyek & Roadmap
 
-- **Status Baseline:** **v0.50.0 + Phase 51 (Kernel–Userland ABI) telah tercatat di repositori; PR #68 dan pemulihan build Phase 23 melalui PR #69 sudah digabung. Ini bukan sertifikasi bahwa seluruh OS siap digunakan.**
-- **Total Fase Diaudit:** 50 Fase (Phase 1 s/d Phase 50).
-  - 🟢 **Selesai Penuh (42 Fase):** Phase 1–2, Phase 4–35, dan Phase 43–50. Phase 23 telah memperoleh sertifikasi CI **6/6 target desktop** (`CERTIFIED`, PASS=6, NOT_VERIFIED=0, FAIL=0, MISSING=0, CORRUPT=0) pada workflow PR #66; Phase 49–50 telah dibuktikan melalui build ISO dan boot QEMU headless dengan 18 sentinel.
-  - 🟠 **Selesai Sebagian (8 Fase):** Phase 3 (tata kelola dan perlindungan branch belum dapat disertifikasi), serta Phase 36–42 (fitur inti dan suite otomatis tersedia; GUI desktop serta build/launch Android Emulator dan iOS Simulator telah lulus CI, tetapi display server/perangkat fisik, sensor perangkat, layanan cloud dan toko produksi, serta OTA pada perangkat nyata masih memerlukan verifikasi eksternal).
-- **Rangkaian Pengujian (`npm test`):** 50 langkah pemeriksaan terintegrasi, terdiri dari inventaris fondasi, skrip penerimaan semantik Phase 1 (8 pemeriksaan), Phase 2 (9 pemeriksaan), Phase 3 (10 pemeriksaan), Phase 4 (12 pemeriksaan), dan 45 suite TypeScript. Hasil aktual harus merujuk workflow GitHub Actions pada commit yang sedang diperiksa; suite tambahan fallback peramban SQLite (`npm run test:database-browser-v29`) dan Demo Terpadu (`npm run test:demo-terpadu`) dijalankan terpisah.
-- **Pemisahan Status Verifikasi Lingkungan:**
-  - **SQLite Native (`node:sqlite`):** `26/26` lulus lokal pada Node.js 22 LTS Linux; tidak diam-diam fallback in-memory di Node.js.
-  - **Phase 23 — Matriks Native Desktop:** Workflow PR #66 (`45269752705`) menghasilkan laporan sertifikasi **6/6 target PASS** untuk Windows x86-64/ARM64, Linux x86-64/ARM64, dan macOS x86-64/ARM64. Regresi otomatis Ubuntu, Windows, dan macOS Intel juga lulus; perubahan runner macOS Intel telah tergabung ke `main` melalui PR #66.
-  - **Phase 36–42 — GUI & Mobile CI:** Job GUI desktop lintas OS lulus; workflow Mobile Native Validation (`45269752652`) lulus untuk build Android APK/AAB + Android Emulator serta iOS SwiftUI build + Simulator. Bukti simulator tidak disamakan dengan pengujian sensor atau penggunaan pada perangkat fisik.
-  - **Build ISO & Eksekusi QEMU:** Build ISO dan boot kernel/user-mode telah lulus pada workflow OS CI dengan 18 sentinel; pengujian perangkat keras fisik tetap belum dilakukan.
-- **Audit Terakhir:** 24 November 2026.
-- **Dokumen arah produk:** [Visi dan Arsitektur Induk](docs/os/00-visi-dan-arsitektur-induk.md), [Roadmap Phase 51–100](docs/os/ROADMAP-PHASE-51-100.md), [Strategi Percepatan Paralel — Phase 154](docs/os/STRATEGI-PERCEPATAN-PARALEL.md), [Rencana Audit Ulang Phase 1–50](docs/os/RENCANA-AUDIT-ULANG-PHASE-1-50.md), dan [Matriks Kompatibilitas](docs/os/MATRIKS-KOMPATIBILITAS.md).
-- **ARM64 Phase 173:** [Konteks layanan syscall independen](docs/os/arm64/PHASE-173-SYSCALL-SERVICE-CONTEXT.md).
-- **ARM64 Phase 174:** [Arsitektur state per-CPU](docs/os/arm64/PHASE-174-PERCPU-STATE-ARCHITECTURE.md) — rancangan sebelum implementasi SMP.
-- **ARM64 Phase 179:** [GICv3 SGI/IPI transport](docs/os/arm64/PHASE-179-GICV3-SGI-IPI.md) — encoding SGI1R untuk mengirim interrupt ke satu CPU berdasarkan MPIDR affinity.
-- **ARM64 Phase 180:** [Penemuan GIC Redistributor berdasarkan MPIDR](docs/os/arm64/PHASE-180-GICV3-REDISTRIBUTOR-DISCOVERY.md) — pencarian frame GICR dengan validasi batas, stride VLPIS, dan affinity CPU.
-- **ARM64 Phase 181:** [Orkestrasi PSCI CPU_ON untuk CPU sekunder](docs/os/arm64/PHASE-181-PSCI-SECONDARY-CPU-START.md) — publikasi descriptor handoff dan permintaan CPU_ON dengan alamat fisik eksplisit serta kontrak cache/barrier platform.
-- **ARM64 Phase 182:** [Mailbox IPI per-CPU dan pengiriman SGI](docs/os/arm64/PHASE-182-IPI-MAILBOX-SGI.md) — antrean pesan atomik per CPU, publikasi cache-aware, dan notifikasi SGI GICv3.
-- **ARM64 Phase 183:** [Integrasi SGI dengan IRQ runtime dan mailbox CPU](docs/os/arm64/PHASE-183-SGI-IRQ-MAILBOX-INTEGRATION.md) — dispatch SGI ke mailbox CPU penerima, pemrosesan pesan, retensi pesan gagal, dan EOI.
-- **ARM64 Phase 185:** [API scheduler per-CPU](docs/os/arm64/PHASE-185-PERCPU-SCHEDULER-API.md) — klaim kepemilikan scheduler oleh logical CPU, validasi CPU pemanggil, dan pengujian isolasi dua scheduler.
-- **ARM64 Phase 186:** [Integrasi IRQ timer dengan scheduler per-CPU](docs/os/arm64/PHASE-186-IRQ-SCHEDULER-LOCAL.md) — binding timer IRQ ke scheduler CPU aktif dan fail-closed untuk scheduler yang sudah diklaim.
-- **ARM64 Phase 187:** [Isolasi konteks syscall per-CPU](docs/os/arm64/PHASE-187-PERCPU-SYSCALL-DISPATCH.md) — validasi identitas konteks router IRQ/syscall terhadap state CPU-local.
-- **ARM64 Phase 188:** [Remote wakeup queue dan IPI RESCHEDULE](docs/os/arm64/PHASE-188-REMOTE-WAKEUP.md) — queue MPSC berbatas, notifikasi SGI, dan callback owner-CPU dengan retry-safe acknowledgement.
-- **ARM64 Phase 189:** [Hook pemilihan frame pada exception return](docs/os/arm64/PHASE-189-EXCEPTION-RETURN-RESCHEDULE.md) — titik kebijakan CPU-local setelah handler IRQ/SVC dan sebelum assembly restore/ERET; integrasi scheduler penuh dan bukti QEMU SMP masih diperlukan.
-- **ARM64 Phase 184:** [Audit dan rancangan integrasi scheduler SMP](docs/os/arm64/PHASE-184-SMP-SCHEDULER-INTEGRATION-AUDIT.md) — audit batas single-core scheduler, kepemilikan antrean per-CPU, protokol remote wakeup, penguncian, dan urutan fase menuju validasi SMP.
-- **ARM64 Phase 178:** [Bootstrap CPU sekunder](docs/os/arm64/PHASE-178-SECONDARY-CPU-BOOTSTRAP.md) — handoff context, stack privat, pemasangan state per-CPU, dan publikasi status ONLINE.
-- **ARM64 Phase 177:** [PSCI CPU_ON](docs/os/arm64/PHASE-177-PSCI-CPU-ON.md) — kontrak pemanggilan firmware HVC/SMC untuk meminta CPU sekunder aktif; belum menyatakan CPU sudah online.
-- **ARM64 Phase 176:** [Dispatcher exception per-CPU](docs/os/arm64/PHASE-176-PERCPU-EXCEPTION-DISPATCH.md) — satu trampoline arsitektural memilih router berdasarkan state CPU aktif; mode legacy single-core tetap tersedia.
-- **ARM64 Phase 175:** [API state per-CPU](docs/os/arm64/PHASE-175-PERCPU-STATE-API.md) — lifecycle dan accessor CPU lokal.
-- **ARM64 Phase 172:** [Integrasi router IRQ scheduler dan syscall](docs/os/arm64/PHASE-172-UNIFIED-ROUTER-INTEGRATION.md).
-- **ARM64 Phase 171:** [API persiapan subsistem dispatcher exception](docs/os/arm64/PHASE-171-DISPATCHER-PREPARE-API.md).
-- **Audit ARM64 dispatcher:** [Phase 170 — Audit integrasi exception, IRQ scheduler, dan syscall](docs/os/arm64/PHASE-170-DISPATCHER-INTEGRATION-AUDIT.md).
-- **Uji komunitas ISO:** [Panduan mengunduh, memeriksa checksum, dan mencoba ISO Phase 50 dengan aman](docs/os/PANDUAN-UJI-KOMUNITAS-ISO-PHASE-50.md) serta [Issue pelaporan hasil uji #228](https://github.com/sarjanabahasaarab/Bahasa-Nusantara/issues/228).
-- **Roadmap historis:** [ROADMAP.md](ROADMAP.md) memuat catatan fase terdahulu; status lama tetap harus dibaca bersama bukti CI dan laporan audit terkini.
+> **Catatan status (11 Desember 2026):** nomor fase pada roadmap arsitektur/fitur adalah penanda pekerjaan, bukan bukti bahwa seluruh fase sebelumnya sudah selesai. Status setiap kemampuan harus dibaca berdasarkan implementasi, pengujian, dan workflow CI pada commit yang sama.
+
+- **Versi paket:** `0.50.0` masih menjadi metadata versi pada `package.json`. Angka ini bukan nomor fase OS terbaru dan bukan pernyataan bahwa NUSANTARA OS sudah siap produksi.
+- **Pekerjaan terbaru yang telah digabung:**
+  - [PR #528](https://github.com/sarjanabahasaarab/Bahasa-Nusantara/pull/528) menambahkan pengujian pemulihan jurnal pembaruan paket `.NAS`.
+  - [PR #529](https://github.com/sarjanabahasaarab/Bahasa-Nusantara/pull/529) memasukkan pengujian pemulihan `.NAS` ke rangkaian `npm test`.
+  - [PR #530](https://github.com/sarjanabahasaarab/Bahasa-Nusantara/pull/530) memasukkan pengujian Multiboot2 Phase 76–79 ke rangkaian `npm test`.
+- **Bukti CI yang telah lulus pada workflow terkait:** pemeriksaan statis, pengujian kompilator inti, kernel Phase 48, boot Phase 49, user mode Phase 50, build ELF/ISO, validasi QEMU x86-64 dengan 19 sentinel pada satu workflow, kontrak boot QEMU ARM64, Kernel–Userland ABI Phase 51, ARM64 QEMU Boot Phase 92, Desktop Window Manager Phase 225, dan Android WebView Native Compositor Bridge Phase 237.
+- **Pemeriksaan yang masih harus ditunggu atau diulang pada commit terbaru:** workflow CI utama lintas platform, validasi QEMU x86-64, serta validasi Android dan iOS. Status lulus dari commit atau workflow lain tidak otomatis membuktikan commit terbaru lulus.
+- **Batasan ARM64 yang terdokumentasi:** [Phase 242 — Manifest Identitas Boot ARM64](docs/os/arm64/PHASE-242-LIVE-BOOT-IDENTITY-MANIFEST.md) masih menyatakan pemetaan MMU wajib belum lengkap. MMU, pemetaan stack/metadata/workspace, dan framebuffer pada jalur boot aktif belum boleh diklaim selesai.
+- **Batasan kesiapan produk:** boot QEMU dan uji simulator bukan sertifikasi perangkat keras fisik. Dukungan driver, desktop pada perangkat nyata, sensor ponsel, layanan produksi, OTA perangkat, serta kompatibilitas aplikasi lintas ekosistem tetap harus diuji pada target masing-masing.
+- **Roadmap dan audit:** [Visi dan Arsitektur Induk](docs/os/00-visi-dan-arsitektur-induk.md), [Roadmap Phase 51–100](docs/os/ROADMAP-PHASE-51-100.md), [Strategi Percepatan Paralel](docs/os/STRATEGI-PERCEPATAN-PARALEL.md), [Rencana Audit Ulang Phase 1–50](docs/os/RENCANA-AUDIT-ULANG-PHASE-1-50.md), dan [Matriks Kompatibilitas](docs/os/MATRIKS-KOMPATIBILITAS.md).
+
+Status CI bersifat dinamis. Periksa [GitHub Actions](https://github.com/sarjanabahasaarab/Bahasa-Nusantara/actions) dan commit yang diuji sebelum menyimpulkan suatu fitur lulus.
 ---
 
 ## 3. Fitur yang Benar-Benar Sudah Tersedia
