@@ -29,10 +29,24 @@ Workflow strict C11 menjalankan pengujian native yang memverifikasi:
 - wire terpotong tidak menulis data;
 - sesi tertutup tidak dapat digunakan kembali.
 
-## Batasan integrasi
+## Integrasi boot ARM64
 
-Phase ini menghubungkan kontrak native framebuffer dan compositor menjadi
-satu API sesi, tetapi belum dipanggil dari `boot-main.c`, belum memiliki
-scheduler atau event loop desktop, dan belum membuktikan tampilan desktop di
-QEMU/perangkat fisik. Pemanggil harus berasal dari jalur kernel yang telah
-menyiapkan MMU, mapping, dan lifecycle surface dengan benar.
+Jalur boot kini memanggil sesi native setelah MMU aktif dan framebuffer
+berhasil dipetakan. Kernel membuka sesi dengan descriptor FDT dan mapping
+boot yang sama, lalu mengirim tiga perintah fill-rectangle melalui wire ABI v1:
+kanvas latar, bilah atas, dan bilah bawah. Mapping tetap dimiliki jalur boot
+dan tidak dilepas oleh sesi desktop.
+
+Workflow QEMU dengan FDT framebuffer eksplisit mewajibkan sentinel
+`NUSANTARA_ARM64_DESKTOP_SESSION_ACTIVE` dan
+`NUSANTARA_ARM64_DESKTOP_FIRST_FRAME_PRESENTED`. Dengan demikian, CI
+memverifikasi pemanggilan API dan pengiriman frame pertama pada jalur boot,
+bukan hanya keberadaan simbol saat linking.
+
+## Batasan
+
+Ini merupakan fondasi kanvas desktop native, bukan desktop lengkap. Belum ada
+window manager aktif pada jalur boot ini, ikon, teks, input mouse/keyboard,
+scheduler, event loop, login manager, atau aplikasi pengguna. QEMU membuktikan
+jalur framebuffer virtual yang diuji; sertifikasi perangkat fisik tetap
+terpisah.
