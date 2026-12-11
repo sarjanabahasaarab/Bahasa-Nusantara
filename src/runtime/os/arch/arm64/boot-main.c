@@ -155,13 +155,13 @@ static int activate_native_desktop_session(void)
  nusantara_arm64_desktop_bridge_result_t result;
  if (handoff == 0 ||
      handoff->state != NUSANTARA_ARM64_FRAMEBUFFER_HANDOFF_VALID) {
-  puts_uart("NUSANTARA_ARM64_DESKTOP_SESSION_FRAMEBUFFER_ABSENT\\r\\n");
+  puts_uart("NUSANTARA_ARM64_DESKTOP_SESSION_FRAMEBUFFER_ABSENT\r\n");
   return 0;
  }
  if (nusantara_arm64_desktop_session_open_v1(
        &boot_desktop_session, &handoff->framebuffer,
        &boot_framebuffer_mapping) != NUSANTARA_ARM64_DESKTOP_SESSION_OK) {
-  puts_uart("NUSANTARA_ARM64_DESKTOP_SESSION_FAIL: OPEN\\r\\n");
+  puts_uart("NUSANTARA_ARM64_DESKTOP_SESSION_FAIL: OPEN\r\n");
   return 1;
  }
  if (nusantara_arm64_desktop_shell_render_v1(
@@ -170,11 +170,11 @@ static int activate_native_desktop_session(void)
        NUSANTARA_ARM64_DESKTOP_SESSION_OK ||
      result.commands_processed < 6u || result.pixels_written == 0u) {
   (void)nusantara_arm64_desktop_session_close_v1(&boot_desktop_session);
-  puts_uart("NUSANTARA_ARM64_DESKTOP_SESSION_FAIL: SHELL_RENDER\\r\\n");
+  puts_uart("NUSANTARA_ARM64_DESKTOP_SESSION_FAIL: SHELL_RENDER\r\n");
   return 1;
  }
- puts_uart("NUSANTARA_ARM64_DESKTOP_SESSION_ACTIVE\\r\\n");
- puts_uart("NUSANTARA_ARM64_DESKTOP_FIRST_FRAME_PRESENTED\\r\\n");
+ puts_uart("NUSANTARA_ARM64_DESKTOP_SESSION_ACTIVE\r\n");
+ puts_uart("NUSANTARA_ARM64_DESKTOP_FIRST_FRAME_PRESENTED\r\n");
  return 0;
 }
 
