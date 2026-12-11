@@ -87,6 +87,31 @@ try {
   pastikan(tandaTangan.sukses, `Paket harus dapat ditandatangani: ${tandaTangan.pesan}`);
   const verifikasiTandaTangan = periksaPaketNAS(paket, { wajibDitandatangani: true, kunciPublikTepercayaPEM: kunci.kunciPublikPEM });
   pastikan(verifikasiTandaTangan.sukses && verifikasiTandaTangan.ditandatangani && verifikasiTandaTangan.tepercaya, 'Paket harus lolos verifikasi tanda tangan dan kunci tepercaya.');
+
+  // Timestamp metadata adalah bukti audit dan harus mengikuti format UTC kanonis.
+  const direktoriTandaTanganRusak = path.join(sementara, 'uji-timestamp-tanda-tangan');
+  fs.mkdirSync(direktoriTandaTanganRusak, { recursive: true });
+  ArchiveBuilder.extractZip(fs.readFileSync(paket), direktoriTandaTanganRusak, { maxEntries: 5001, maxTotalBytes: 257 * 1024 * 1024 });
+  const metadataTandaTanganPath = path.join(direktoriTandaTanganRusak, 'signature.nas.json');
+  const metadataTandaTangan = JSON.parse(fs.readFileSync(metadataTandaTanganPath, 'utf8'));
+  metadataTandaTangan.ditandatanganiPada = 'bukan-timestamp';
+  fs.writeFileSync(metadataTandaTanganPath, JSON.stringify(metadataTandaTangan));
+  const entriTimestampRusak: Array<{ name: string; content: Uint8Array; mode: number }> = [];
+  const kumpulkanTimestampRusak = (direktori: string, awalan = '') => {
+    for (const nama of fs.readdirSync(direktori).sort()) {
+      const absolut = path.join(direktori, nama);
+      const relatif = awalan ? awalan + '/' + nama : nama;
+      const stat = fs.lstatSync(absolut);
+      if (stat.isDirectory()) kumpulkanTimestampRusak(absolut, relatif);
+      else if (stat.isFile()) entriTimestampRusak.push({ name: relatif, content: fs.readFileSync(absolut), mode: stat.mode & 0o777 });
+    }
+  };
+  kumpulkanTimestampRusak(direktoriTandaTanganRusak);
+  const paketTimestampRusak = path.join(sementara, 'timestamp-tanda-tangan-rusak.nas');
+  fs.writeFileSync(paketTimestampRusak, ArchiveBuilder.createZip(entriTimestampRusak));
+  const hasilTimestampRusak = periksaPaketNAS(paketTimestampRusak, { wajibDitandatangani: true });
+  pastikan(!hasilTimestampRusak.sukses && hasilTimestampRusak.pesan.includes('timestamp ISO 8601 UTC'),
+    'Verifier harus menolak metadata tanda tangan dengan timestamp audit yang tidak valid.');
   const kunciBaruPenerbit = buatKunciPenerbitNAS();
   const pernyataanRotasi = buatPernyataanRotasiKunciNAS(
     'NUSANTARA Publisher Test', kunci, kunciBaruPenerbit.kunciPublikPEM,
