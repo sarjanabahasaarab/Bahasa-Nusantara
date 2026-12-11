@@ -12,6 +12,8 @@ on:
     branches: [main]
     paths:
       - 'src/runtime/os/arch/arm64/desktop-compositor-*'
+      - 'src/runtime/os/arch/arm64/desktop-window-manager-v1.*'
+      - 'pengujian/os/uji_arm64_desktop_window_manager_fase243.c'
       - 'src/runtime/os/arch/arm64/framebuffer-native-surface.*'
       - 'pengujian/os/uji_arm64_desktop_compositor_handle_registry_fase234.c'
       - '.github/workflows/arm64-native-desktop-handle-registry-phase234.yml'
