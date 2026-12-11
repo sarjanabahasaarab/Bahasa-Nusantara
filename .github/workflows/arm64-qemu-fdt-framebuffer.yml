@@ -76,7 +76,7 @@ jobs:
               exit 1
             fi
           done
-          if grep -Eq 'NUSANTARA_ARM64_(BOOT_FAIL|DISPLAY_ACTIVATION_FAILED|FRAMEBUFFER_BOOT_SPLASH_FAIL)' /tmp/nusantara-arm64-framebuffer-qemu.log; then
+          if grep -Eq 'NUSANTARA_ARM64_(BOOT_FAIL|DISPLAY_ACTIVATION_FAILED|FRAMEBUFFER_BOOT_SPLASH_FAIL|DESKTOP_SESSION_FAIL|DESKTOP_SESSION_ACTIVATION_FAILED)' /tmp/nusantara-arm64-framebuffer-qemu.log; then
             echo "Kernel reported framebuffer boot failure" >&2
             exit 1
           fi
