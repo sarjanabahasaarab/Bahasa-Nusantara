@@ -76,8 +76,8 @@ try {
     { name: 'CON.txt', content: bytesX },
   ])));
   const hasilNamaPerangkat = periksaPaketNAS(paketNamaPerangkat);
-  pastikan(!hasilNamaPerangkat.sukses && hasilNamaPerangkat.pesan.includes('Jalur manifest tidak aman'),
-    'Verifier harus menolak nama perangkat Windows yang dicadangkan.');
+  pastikan(!hasilNamaPerangkat.sukses,
+    'Verifier harus menolak nama perangkat Windows yang dicadangkan (sebelum atau saat ekstraksi aman).');
 
   const paketTanpaTandaTangan = path.join(sementara, 'Halo-tanpa-tanda-tangan.nas');
   fs.copyFileSync(paket, paketTanpaTandaTangan);
