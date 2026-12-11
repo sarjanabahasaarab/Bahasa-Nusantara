@@ -43,6 +43,41 @@ try {
   pastikan(diperiksa.manifest?.id === 'id.nusantara.halo', 'Manifest harus mempertahankan ID aplikasi.');
   pastikan(diperiksa.manifest?.versi === '1.2.3', 'Manifest harus mempertahankan versi aplikasi.');
   pastikan(diperiksa.manifest?.izin[0] === 'berkas-baca', 'Manifest harus mempertahankan daftar izin.');
+  // Nama berbeda pada Linux dapat bertabrakan pada filesystem case-insensitive.
+  const bytesX = new TextEncoder().encode('x');
+  const bytesA = new TextEncoder().encode('konten A');
+  const bytesB = new TextEncoder().encode('konten B');
+  const manifestKolisi = { format: 'NUSANTARA-APP', versiFormat: 1, id: 'id.nusantara.kolisi',
+    nama: 'Uji Kolisi', versi: '1.0.0', target: 'sumber-nusantara', titikMasuk: 'utama.nusantara', izin: [],
+    berkas: [
+      { jalur: 'utama.nusantara', ukuran: 1, sha256: ArchiveBuilder.computeSha256(bytesX) },
+      { jalur: 'Readme.txt', ukuran: bytesA.length, sha256: ArchiveBuilder.computeSha256(bytesA) },
+      { jalur: 'README.TXT', ukuran: bytesB.length, sha256: ArchiveBuilder.computeSha256(bytesB) },
+    ] };
+  const paketKolisi = path.join(sementara, 'jalur-bertabrakan.nas');
+  fs.writeFileSync(paketKolisi, Buffer.from(ArchiveBuilder.createZip([
+    { name: 'manifest.nas.json', content: JSON.stringify(manifestKolisi) },
+    { name: 'utama.nusantara', content: bytesX },
+    { name: 'Readme.txt', content: bytesA },
+    { name: 'README.TXT', content: bytesB },
+  ])));
+  const hasilKolisi = periksaPaketNAS(paketKolisi);
+  pastikan(!hasilKolisi.sukses && hasilKolisi.pesan.includes('bertabrakan setelah normalisasi'),
+    'Verifier harus menolak nama berkas yang bertabrakan lintas platform.');
+
+  const paketNamaPerangkat = path.join(sementara, 'nama-perangkat-windows.nas');
+  const manifestNamaPerangkat = { ...manifestKolisi, berkas: [
+    { jalur: 'utama.nusantara', ukuran: 1, sha256: ArchiveBuilder.computeSha256(bytesX) },
+    { jalur: 'CON.txt', ukuran: 1, sha256: ArchiveBuilder.computeSha256(bytesX) },
+  ] };
+  fs.writeFileSync(paketNamaPerangkat, Buffer.from(ArchiveBuilder.createZip([
+    { name: 'manifest.nas.json', content: JSON.stringify(manifestNamaPerangkat) },
+    { name: 'utama.nusantara', content: bytesX },
+    { name: 'CON.txt', content: bytesX },
+  ])));
+  const hasilNamaPerangkat = periksaPaketNAS(paketNamaPerangkat);
+  pastikan(!hasilNamaPerangkat.sukses,
+    'Verifier harus menolak nama perangkat Windows yang dicadangkan (sebelum atau saat ekstraksi aman).');
 
   const paketTanpaTandaTangan = path.join(sementara, 'Halo-tanpa-tanda-tangan.nas');
   fs.copyFileSync(paket, paketTanpaTandaTangan);
