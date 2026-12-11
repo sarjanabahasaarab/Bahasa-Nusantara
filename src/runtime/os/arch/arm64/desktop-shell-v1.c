@@ -2,6 +2,7 @@
 #include "desktop-shell-v1.h"
 #include <stddef.h>
 #include <stdint.h>
+#include <limits.h>
 #define RECORD_SIZE NUSANTARA_ARM64_DESKTOP_WIRE_RECORD_SIZE
 #define BATCH_COMMANDS 48u
 #define BATCH_BYTES (BATCH_COMMANDS * RECORD_SIZE)
@@ -86,7 +87,7 @@ nusantara_arm64_desktop_shell_render_v1(
  if(!result)return NUSANTARA_ARM64_DESKTOP_SESSION_INVALID_ARGUMENT;
  result->commands_processed=0u;result->pixels_written=0u;
  result->surface_status=NUSANTARA_ARM64_NATIVE_SURFACE_OK;
- if(!s||!fb||!m||fb->width<96u||fb->height<96u)
+ if(!s||!fb||!m||fb->width<96u||fb->height<128u||fb->width>(uint32_t)INT32_MAX||fb->height>(uint32_t)INT32_MAX)
   return NUSANTARA_ARM64_DESKTOP_SESSION_INVALID_ARGUMENT;
  top=fb->height<36u?fb->height:36u; dock=fb->height<32u?fb->height:32u;
  tile=fb->height>=200u?48u:22u; tile_y=top+10u; scale=fb->width>=160u?2u:1u;
