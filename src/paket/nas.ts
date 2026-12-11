@@ -9,6 +9,7 @@
 import { ArchiveBuilder } from '../build/archive-builder';
 import { safeCrypto, safeFS, safeOS, safePath } from '../compiler/llvm/node-compat';
 import { simpanRiwayatVersiNAS } from './nas-history';
+import { jalurRelatifAman, kunciJalurPortabel } from './nas-path';
 
 export type TargetNAS = 'pc-x86_64' | 'pc-arm64' | 'mobile-arm64' | 'lintas-platform' | 'sumber-nusantara';
 export type IzinNAS = 'berkas-baca' | 'berkas-tulis' | 'jaringan' | 'kamera' | 'mikrofon' | 'lokasi' | 'notifikasi';
@@ -64,20 +65,7 @@ const BATAS_TOTAL_DEFAULT = 256 * 1024 * 1024;
 const TARGET_VALID = new Set<TargetNAS>(['pc-x86_64','pc-arm64','mobile-arm64','lintas-platform','sumber-nusantara']);
 const IZIN_VALID = new Set<IzinNAS>(['berkas-baca','berkas-tulis','jaringan','kamera','mikrofon','lokasi','notifikasi']);
 
-function jalurRelatifAman(jalur: string): boolean {
-  if (typeof jalur !== 'string' || !jalur || jalur.includes('\\') ||
-      jalur.startsWith('/') || /^[A-Za-z]:/.test(jalur) || /[\u0000-\u001f\u007f]/.test(jalur)) return false;
-  const bagian = jalur.split('/');
-  return bagian.every(p => {
-    if (!p || p === '.' || p === '..' || /[<>:"|?*]/.test(p) || /[. ]$/.test(p)) return false;
-    const dasar = p.split('.')[0].toUpperCase();
-    return !/^(CON|PRN|AUX|NUL|COM[1-9]|LPT[1-9])$/.test(dasar);
-  });
-}
 
-function kunciJalurPortabel(jalur: string): string {
-  return jalur.split('/').map(bagian => bagian.normalize('NFC').toLowerCase()).join('/');
-}
 
 function hash(bytes: Uint8Array): string {
   return ArchiveBuilder.computeSha256(bytes);
