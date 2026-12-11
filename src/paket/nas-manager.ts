@@ -142,11 +142,17 @@ export interface HasilAuditInstalasiNAS {
 }
 
 function jalurManifestAman(jalur: string): boolean {
-  return Boolean(jalur) && !jalur.startsWith('/') && !jalur.includes('\\') &&
-    !/^[A-Za-z]:/.test(jalur) &&
-    jalur.split('/').every(bagian => bagian.length > 0 && bagian !== '.' && bagian !== '..');
+  if (typeof jalur !== 'string' || !jalur || jalur.startsWith('/') || jalur.includes('\\') ||
+      /^[A-Za-z]:/.test(jalur) || /[\u0000-\u001f\u007f]/.test(jalur)) return false;
+  return jalur.split('/').every(bagian => {
+    if (!bagian || bagian === '.' || bagian === '..' || /[<>:"|?*]/.test(bagian) || /[. ]$/.test(bagian)) return false;
+    const dasar = bagian.split('.')[0].toUpperCase();
+    return !/^(CON|PRN|AUX|NUL|COM[1-9]|LPT[1-9])$/.test(dasar);
+  });
 }
-
+function kunciJalurPortabel(jalur: string): string {
+  return jalur.split('/').map(b => b.normalize('NFC').toLowerCase()).join('/');
+}
 /** Memeriksa integritas isi instalasi terhadap ukuran dan SHA-256 di manifest. */
 export function periksaIntegritasInstalasiNAS(direktoriTerpasang: string): HasilAuditInstalasiNAS {
   const root = safePath.resolve(direktoriTerpasang);
@@ -165,6 +171,7 @@ export function periksaIntegritasInstalasiNAS(direktoriTerpasang: string): Hasil
     const manifest = JSON.parse(safeFS.readFileSync(manifestPath)) as unknown;
     if (!manifestTerbaca(manifest)) throw new Error('Manifest NAS tidak valid.');
     const namaDilihat = new Set<string>();
+    const namaPortabelDilihat = new Set<string>();
     for (const entri of manifest.berkas) {
       if (!entri || typeof entri !== 'object' ||
           typeof entri.jalur !== 'string' || !jalurManifestAman(entri.jalur) ||
@@ -173,11 +180,13 @@ export function periksaIntegritasInstalasiNAS(direktoriTerpasang: string): Hasil
         temuan.push('Entri manifest memiliki jalur, ukuran, atau hash yang tidak valid.');
         continue;
       }
-      if (namaDilihat.has(entri.jalur) || entri.jalur === 'manifest.nas.json') {
-        temuan.push('Jalur berkas duplikat atau bertabrakan dengan manifest: ' + entri.jalur);
+      const kunciPortabel = kunciJalurPortabel(entri.jalur);
+      if (namaDilihat.has(entri.jalur) || namaPortabelDilihat.has(kunciPortabel) || entri.jalur === 'manifest.nas.json') {
+        temuan.push('Jalur berkas duplikat atau bertabrakan setelah normalisasi lintas platform: ' + entri.jalur);
         continue;
       }
       namaDilihat.add(entri.jalur);
+      namaPortabelDilihat.add(kunciPortabel);
       const bagian = entri.jalur.split('/');
       let absolut = root;
       let aman = true;
