@@ -19,6 +19,7 @@
 #include "kernel-va-layout.h"
 #include "framebuffer-boot-plan.h"
 #include "framebuffer-boot-activate.h"
+#include "desktop-session-v1.h"
 #define FDT_MAX_BYTES (2u * 1024u * 1024u)
 #define MAX_RAM 32u
 #define MAX_RESERVED 128u
@@ -43,6 +44,7 @@ static nusantara_arm64_framebuffer_window_t boot_framebuffer_window;
 static nusantara_arm64_framebuffer_window_entry_t boot_framebuffer_window_entries[4];
 static nusantara_arm64_framebuffer_window_mapping_t boot_framebuffer_mapping;
 static nusantara_arm64_framebuffer_boot_plan_t boot_framebuffer_plan;
+static nusantara_arm64_desktop_session_v1_t boot_desktop_session;
 static uint8_t state_map[BITMAP_BYTES];
 static nusantara_os_memory_extent_t ram_in[MAX_RAM], reserved_in[MAX_RESERVED];
 static nusantara_os_memory_extent_t ram_out[MAX_RAM], reserved_out[MAX_RESERVED];
@@ -141,6 +143,77 @@ static int activate_framebuffer_boot_display(void)
   return 1;
  }
  puts_uart("NUSANTARA_ARM64_FRAMEBUFFER_BOOT_SPLASH_ACTIVE\r\n");
+ return 0;
+}
+
+
+static void tulis_u32_le(uint8_t *target, uint32_t value)
+{
+ target[0] = (uint8_t)value;
+ target[1] = (uint8_t)(value >> 8);
+ target[2] = (uint8_t)(value >> 16);
+ target[3] = (uint8_t)(value >> 24);
+}
+
+static void isi_perintah_fill(uint8_t *wire, int32_t x, int32_t y,
+                              uint32_t width, uint32_t height,
+                              uint8_t red, uint8_t green, uint8_t blue)
+{
+ tulis_u32_le(wire, 2u);
+ tulis_u32_le(wire + 4u, (uint32_t)x);
+ tulis_u32_le(wire + 8u, (uint32_t)y);
+ tulis_u32_le(wire + 12u, width);
+ tulis_u32_le(wire + 16u, height);
+ wire[20] = red;
+ wire[21] = green;
+ wire[22] = blue;
+ wire[23] = 255u;
+}
+
+/* Open the native desktop session only after the boot-owned framebuffer
+ * mapping is active. The session borrows this mapping; it never unmaps it. */
+static int activate_native_desktop_session(void)
+{
+ const nusantara_arm64_framebuffer_boot_handoff_t *handoff =
+     nusantara_arm64_framebuffer_handoff_get();
+ uint8_t wire[3u * NUSANTARA_ARM64_DESKTOP_WIRE_RECORD_SIZE];
+ nusantara_arm64_desktop_bridge_result_t result;
+ uint32_t top_height, taskbar_height;
+ if (handoff == 0 ||
+     handoff->state != NUSANTARA_ARM64_FRAMEBUFFER_HANDOFF_VALID) {
+  puts_uart("NUSANTARA_ARM64_DESKTOP_SESSION_FRAMEBUFFER_ABSENT\r\n");
+  return 0;
+ }
+ if (nusantara_arm64_desktop_session_open_v1(
+       &boot_desktop_session, &handoff->framebuffer,
+       &boot_framebuffer_mapping) != NUSANTARA_ARM64_DESKTOP_SESSION_OK) {
+  puts_uart("NUSANTARA_ARM64_DESKTOP_SESSION_FAIL: OPEN\r\n");
+  return 1;
+ }
+ top_height = handoff->framebuffer.height < 36u
+     ? handoff->framebuffer.height : 36u;
+ taskbar_height = handoff->framebuffer.height < 48u
+     ? handoff->framebuffer.height : 48u;
+ isi_perintah_fill(wire, 0, 0, handoff->framebuffer.width,
+                   handoff->framebuffer.height, 24u, 38u, 60u);
+ isi_perintah_fill(wire + NUSANTARA_ARM64_DESKTOP_WIRE_RECORD_SIZE,
+                   0, 0, handoff->framebuffer.width, top_height,
+                   19u, 31u, 49u);
+ isi_perintah_fill(wire + 2u * NUSANTARA_ARM64_DESKTOP_WIRE_RECORD_SIZE,
+                   0, (int32_t)(handoff->framebuffer.height - taskbar_height),
+                   handoff->framebuffer.width, taskbar_height,
+                   12u, 20u, 33u);
+ if (nusantara_arm64_desktop_session_submit_v1(
+       &boot_desktop_session, &handoff->framebuffer,
+       &boot_framebuffer_mapping, wire, sizeof(wire), 3u, &result) !=
+       NUSANTARA_ARM64_DESKTOP_SESSION_OK ||
+     result.commands_processed != 3u) {
+  (void)nusantara_arm64_desktop_session_close_v1(&boot_desktop_session);
+  puts_uart("NUSANTARA_ARM64_DESKTOP_SESSION_FAIL: FIRST_FRAME\r\n");
+  return 1;
+ }
+ puts_uart("NUSANTARA_ARM64_DESKTOP_SESSION_ACTIVE\r\n");
+ puts_uart("NUSANTARA_ARM64_DESKTOP_FIRST_FRAME_PRESENTED\r\n");
  return 0;
 }
 
@@ -348,6 +421,10 @@ int nusantara_arm64_boot_main(uint64_t dtb_phys) {
    if (activate_framebuffer_boot_display() != 0) {
     puts_uart("NUSANTARA_ARM64_DISPLAY_ACTIVATION_FAILED\r\n");
     return 18;
+   }
+   if (activate_native_desktop_session() != 0) {
+    puts_uart("NUSANTARA_ARM64_DESKTOP_SESSION_ACTIVATION_FAILED\r\n");
+    return 19;
    }
   } else {
    puts_uart("NUSANTARA_ARM64_FRAMEBUFFER_HANDOFF_ABSENT\r\n");
