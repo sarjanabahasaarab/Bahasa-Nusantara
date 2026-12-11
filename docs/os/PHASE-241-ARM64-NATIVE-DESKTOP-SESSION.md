@@ -43,10 +43,19 @@ Workflow QEMU dengan FDT framebuffer eksplisit mewajibkan sentinel
 memverifikasi pemanggilan API dan pengiriman frame pertama pada jalur boot,
 bukan hanya keberadaan simbol saat linking.
 
+## Adegan desktop native awal
+
+`desktop-shell-v1.c` menggambar wallpaper, bilah atas dan bawah, ubin aplikasi,
+serta teks bitmap `NUSANTARA OS` dan `DESKTOP` langsung ke framebuffer melalui
+sesi tervalidasi. Renderer menggunakan batch wire ABI terbatas, tidak
+mengalokasikan memori, dan tidak mengambil alih mapping. Pengujian C11
+memeriksa piksel judul dan wallpaper; build Image ARM64 mewajibkan simbol
+renderer tertaut.
+
 ## Batasan
 
-Ini merupakan fondasi kanvas desktop native, bukan desktop lengkap. Belum ada
-window manager aktif pada jalur boot ini, ikon, teks, input mouse/keyboard,
-scheduler, event loop, login manager, atau aplikasi pengguna. QEMU membuktikan
+Ini merupakan adegan desktop native awal, bukan desktop lengkap. Belum ada
+window manager interaktif aktif, ikon aplikasi yang dapat diklik, input
+mouse/keyboard, scheduler, event loop, login manager, atau aplikasi pengguna. QEMU membuktikan
 jalur framebuffer virtual yang diuji; sertifikasi perangkat fisik tetap
 terpisah.
