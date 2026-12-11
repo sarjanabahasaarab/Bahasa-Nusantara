@@ -3,6 +3,7 @@ on:
   pull_request:
     paths:
       - 'src/runtime/os/arch/arm64/desktop-session-v1.*'
+      - 'src/runtime/os/arch/arm64/desktop-shell-v1.*'
       - 'src/runtime/os/arch/arm64/desktop-compositor-native-bridge.*'
       - 'src/runtime/os/arch/arm64/desktop-compositor-wire-abi-v1.*'
       - 'src/runtime/os/arch/arm64/framebuffer-native-surface.*'
@@ -14,6 +15,7 @@ on:
     branches: [main]
     paths:
       - 'src/runtime/os/arch/arm64/desktop-session-v1.*'
+      - 'src/runtime/os/arch/arm64/desktop-shell-v1.*'
       - 'src/runtime/os/arch/arm64/desktop-compositor-native-bridge.*'
       - 'src/runtime/os/arch/arm64/desktop-compositor-wire-abi-v1.*'
       - 'src/runtime/os/arch/arm64/framebuffer-native-surface.*'
