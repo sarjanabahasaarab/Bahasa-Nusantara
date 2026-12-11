@@ -170,6 +170,10 @@ nusantara_arm64_window_create_v1(
     slot->y = config->y;
     slot->width = width;
     slot->height = height;
+    slot->min_width = min_width;
+    slot->min_height = min_height;
+    slot->max_width = max_width < manager->screen_width ? max_width : manager->screen_width;
+    slot->max_height = max_height < manager->screen_height ? max_height : manager->screen_height;
     slot->workspace = config->workspace;
     slot->flags = config->flags;
     slot->state = NUSANTARA_ARM64_WINDOW_NORMAL;
@@ -223,8 +227,10 @@ nusantara_arm64_window_resize_v1(
         return NUSANTARA_ARM64_WINDOW_NOT_RESIZABLE;
     if (width == 0u || height == 0u)
         return NUSANTARA_ARM64_WINDOW_INVALID_ARGUMENT;
-    if (width > manager->screen_width) width = manager->screen_width;
-    if (height > manager->screen_height) height = manager->screen_height;
+    if (width < w->min_width) width = w->min_width;
+    if (width > w->max_width) width = w->max_width;
+    if (height < w->min_height) height = w->min_height;
+    if (height > w->max_height) height = w->max_height;
     w->width = width;
     w->height = height;
     batasi_posisi(manager, w);
