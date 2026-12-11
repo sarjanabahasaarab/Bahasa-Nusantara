@@ -60,6 +60,26 @@ try {
   const auditValid = periksaIntegritasInstalasiNAS(folderAudit);
   pastikan(auditValid.sukses && auditValid.valid && auditValid.jumlahBerkasDiperiksa === 1,
     'Instalasi utuh harus lolos audit SHA-256.');
+  // Nama berbeda yang menjadi sama pada filesystem case-insensitive harus ditandai.
+  const folderKolisi = path.join(sementara, 'audit-kolisi-lintas-platform');
+  fs.mkdirSync(folderKolisi);
+  const isiA = 'konten A';
+  const isiB = 'konten B';
+  fs.writeFileSync(path.join(folderKolisi, 'Readme.txt'), isiA);
+  fs.writeFileSync(path.join(folderKolisi, 'README.TXT'), isiB);
+  const manifestKolisi = {
+    ...manifestAudit,
+    berkas: [
+      { jalur: 'Readme.txt', ukuran: Buffer.byteLength(isiA), sha256: ArchiveBuilder.computeSha256(new TextEncoder().encode(isiA)) },
+      { jalur: 'README.TXT', ukuran: Buffer.byteLength(isiB), sha256: ArchiveBuilder.computeSha256(new TextEncoder().encode(isiB)) },
+    ],
+  };
+  fs.writeFileSync(path.join(folderKolisi, 'manifest.nas.json'), JSON.stringify(manifestKolisi));
+  const auditKolisi = periksaIntegritasInstalasiNAS(folderKolisi);
+  pastikan(auditKolisi.sukses && !auditKolisi.valid &&
+    auditKolisi.temuan.some(x => x.includes('bertabrakan setelah normalisasi lintas platform')),
+    'Audit instalasi harus menolak nama payload yang bertabrakan lintas platform.');
+
 
   fs.writeFileSync(path.join(folderAudit, 'src', 'utama.nusantara'), 'konten telah diubah');
   const auditRusak = periksaIntegritasInstalasiNAS(folderAudit);
