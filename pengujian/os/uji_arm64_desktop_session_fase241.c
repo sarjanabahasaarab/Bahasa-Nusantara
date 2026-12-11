@@ -50,6 +50,13 @@ int main(void)
         assert(pixels[wallpaper_pixel] == 60u &&
                pixels[wallpaper_pixel + 1u] == 38u &&
                pixels[wallpaper_pixel + 2u] == 24u);
+        /* The app tile label is Indonesian: BERKAS. */
+        {
+            size_t berkas_pixel = 99u * fb.stride + 20u * 4u;
+            assert(pixels[berkas_pixel] == 0xffu &&
+                   pixels[berkas_pixel + 1u] == 0xffu &&
+                   pixels[berkas_pixel + 2u] == 0xffu);
+        }
     }
     {
         size_t offset = 10u * fb.stride + 10u * 4u;
