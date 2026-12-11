@@ -64,7 +64,7 @@ static nusantara_arm64_desktop_session_status_t teks(
  nusantara_arm64_desktop_bridge_result_t *total,const char *str,
  uint32_t x,uint32_t y,uint32_t scale) {
  size_t i; unsigned row,col;
- for(i=0u;str[i]!='\\0';i++)for(row=0u;row<7u;row++){
+ for(i=0u;str[i]!='\0';i++)for(row=0u;row<7u;row++){
   uint8_t bits=glyph(str[i],row);
   for(col=0u;col<5u;col++)if(bits&(uint8_t)(1u<<(4u-col))){
    nusantara_arm64_desktop_session_status_t st=fill(s,fb,m,b,total,
