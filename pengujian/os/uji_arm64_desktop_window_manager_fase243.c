@@ -64,6 +64,12 @@ int main(void)
            NUSANTARA_ARM64_WINDOW_NOT_RESIZABLE);
     assert(nusantara_arm64_window_resize_v1(&manager, id_a, 0u, 80u) ==
            NUSANTARA_ARM64_WINDOW_INVALID_ARGUMENT);
+    assert(nusantara_arm64_window_resize_v1(&manager, id_a, 1u, 1u) ==
+           NUSANTARA_ARM64_WINDOW_OK);
+    w = nusantara_arm64_window_get_v1(&manager, id_a);
+    assert(w->width == 100u && w->height == 80u);
+    assert(nusantara_arm64_window_resize_v1(&manager, id_a, 700u, 550u) ==
+           NUSANTARA_ARM64_WINDOW_OK);
 
     assert(nusantara_arm64_window_maximize_v1(&manager, id_a) ==
            NUSANTARA_ARM64_WINDOW_OK);
