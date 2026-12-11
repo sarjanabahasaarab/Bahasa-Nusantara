@@ -46,7 +46,7 @@ bukan hanya keberadaan simbol saat linking.
 ## Adegan desktop native awal
 
 `desktop-shell-v1.c` menggambar wallpaper, bilah atas dan bawah, ubin aplikasi,
-serta teks bitmap `NUSANTARA OS` dan `DESKTOP` langsung ke framebuffer melalui
+serta teks bitmap `NUSANTARA OS` dan `BERKAS` langsung ke framebuffer melalui
 sesi tervalidasi. Renderer menggunakan batch wire ABI terbatas, tidak
 mengalokasikan memori, dan tidak mengambil alih mapping. Pengujian C11
 memeriksa piksel judul dan wallpaper; build Image ARM64 mewajibkan simbol
