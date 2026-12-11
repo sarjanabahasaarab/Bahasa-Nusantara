@@ -32,10 +32,11 @@ Workflow strict C11 menjalankan pengujian native yang memverifikasi:
 ## Integrasi boot ARM64
 
 Jalur boot kini memanggil sesi native setelah MMU aktif dan framebuffer
-berhasil dipetakan. Kernel membuka sesi dengan descriptor FDT dan mapping
-boot yang sama, lalu mengirim tiga perintah fill-rectangle melalui wire ABI v1:
-kanvas latar, bilah atas, dan bilah bawah. Mapping tetap dimiliki jalur boot
-dan tidak dilepas oleh sesi desktop.
+berhasil dipetakan. Kernel membuka sesi dengan descriptor FDT dan mapping boot yang sama, lalu
+memanggil renderer adegan desktop native. Renderer menggambar wallpaper,
+bilah atas/bawah, ubin aplikasi, serta teks bitmap `NUSANTARA OS` dan
+`BERKAS` melalui batch wire ABI v1. Mapping tetap dimiliki jalur boot dan
+tidak dilepas oleh sesi desktop.
 
 Workflow QEMU dengan FDT framebuffer eksplisit mewajibkan sentinel
 `NUSANTARA_ARM64_DESKTOP_SESSION_ACTIVE` dan
@@ -59,3 +60,10 @@ window manager interaktif aktif, ikon aplikasi yang dapat diklik, input
 mouse/keyboard, scheduler, event loop, login manager, atau aplikasi pengguna. QEMU membuktikan
 jalur framebuffer virtual yang diuji; sertifikasi perangkat fisik tetap
 terpisah.
+
+
+## Koreksi validasi renderer
+
+Pemeriksaan piksel teks menggunakan warna aktual renderer (`RGB 245, 249, 255`),
+bukan putih murni. Pesan sentinel dan diagnostik pada jalur boot menggunakan
+akhiran baris CRLF yang benar agar mudah dikenali oleh pemeriksa QEMU.
