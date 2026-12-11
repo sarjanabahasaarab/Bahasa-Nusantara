@@ -48,9 +48,18 @@ export function validasiDaftarIzinNAS(izin: unknown): string | null {
 }
 
 function jalurAman(jalur: string): boolean {
-  return Boolean(jalur) && !jalur.startsWith('/') && !jalur.includes('\\') &&
-    !/^[A-Za-z]:/.test(jalur) && jalur.split('/').every(b => b && b !== '.' && b !== '..');
+  if (typeof jalur !== 'string' || !jalur || jalur.startsWith('/') || jalur.includes('\\') ||
+      /^[A-Za-z]:/.test(jalur) || /[\u0000-\u001f\u007f]/.test(jalur)) return false;
+  return jalur.split('/').every(b => {
+    if (!b || b === '.' || b === '..' || /[<>:"|?*]/.test(b) || /[. ]$/.test(b)) return false;
+    const dasar = b.split('.')[0].toUpperCase();
+    return !/^(CON|PRN|AUX|NUL|COM[1-9]|LPT[1-9])$/.test(dasar);
+  });
 }
+function kunciJalurPortabel(jalur: string): string {
+  return jalur.split('/').map(b => b.normalize('NFC').toLowerCase()).join('/');
+}
+
 function hash(bytes: Uint8Array): string {
   return ArchiveBuilder.computeSha256(bytes);
 }
@@ -91,9 +100,13 @@ export async function jalankanPaketNAS<T = unknown>(
       throw new Error('Struktur manifest atau titik masuk NAS tidak valid.');
     }
     const daftar = new Set<string>();
+    const daftarPortabel = new Set<string>();
     for (const item of manifest.berkas) {
       if (!item || !jalurAman(item.jalur) || daftar.has(item.jalur)) throw new Error('Jalur berkas manifest tidak aman atau duplikat.');
+      const kunciPortabel = kunciJalurPortabel(item.jalur);
+      if (daftarPortabel.has(kunciPortabel)) throw new Error('Jalur berkas manifest bertabrakan setelah normalisasi lintas platform.');
       daftar.add(item.jalur);
+      daftarPortabel.add(kunciPortabel);
       const bagian = item.jalur.split('/');
       let induk = root;
       for (const nama of bagian.slice(0, -1)) {
