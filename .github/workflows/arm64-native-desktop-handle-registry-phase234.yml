@@ -38,9 +38,9 @@ jobs:
           /tmp/nusantara-arm64-desktop-handle-registry-phase234
       - name: Compile and test native desktop window manager Phase 243
         run: |
-          cc -std=c11 -O2 -Wall -Wextra -Werror -pedantic \\
-            -Isrc/runtime/os/arch/arm64 \\
-            src/runtime/os/arch/arm64/desktop-window-manager-v1.c \\
-            pengujian/os/uji_arm64_desktop_window_manager_fase243.c \\
+          cc -std=c11 -O2 -Wall -Wextra -Werror -pedantic \
+            -Isrc/runtime/os/arch/arm64 \
+            src/runtime/os/arch/arm64/desktop-window-manager-v1.c \
+            pengujian/os/uji_arm64_desktop_window_manager_fase243.c \
             -o /tmp/nusantara-arm64-desktop-window-manager-phase243
           /tmp/nusantara-arm64-desktop-window-manager-phase243
