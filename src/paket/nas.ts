@@ -204,8 +204,20 @@ export function periksaPaketNAS(berkasNAS: string, opsi: { wajibDitandatangani?:
       if (typeof metadata.idPenerbit !== 'string' || !metadata.idPenerbit.trim() || metadata.idPenerbit.length > 160) {
         throw new Error('Identitas penerbit pada tanda tangan tidak valid.');
       }
+      if (typeof metadata.kunciPublikPEM !== 'string' || !metadata.kunciPublikPEM.includes('PUBLIC KEY') ||
+          typeof metadata.tandaTangan !== 'string' || !metadata.tandaTangan.trim() ||
+          typeof metadata.sidikJariKunci !== 'string' || !/^[a-f0-9]{64}$/i.test(metadata.sidikJariKunci)) {
+        throw new Error('Metadata kunci atau tanda tangan NAS tidak valid.');
+      }
+      if (typeof metadata.ditandatanganiPada !== 'string') {
+        throw new Error('Waktu penandatanganan NAS tidak valid.');
+      }
+      const waktuTandaTangan = Date.parse(metadata.ditandatanganiPada);
+      if (!Number.isFinite(waktuTandaTangan) || new Date(waktuTandaTangan).toISOString() !== metadata.ditandatanganiPada) {
+        throw new Error('Waktu penandatanganan NAS harus berupa timestamp ISO 8601 UTC yang valid.');
+      }
       const fingerprint = ArchiveBuilder.computeSha256(new TextEncoder().encode(metadata.kunciPublikPEM));
-      if (fingerprint !== metadata.sidikJariKunci) throw new Error('Sidik jari kunci penerbit tidak cocok.');
+      if (fingerprint !== metadata.sidikJariKunci.toLowerCase()) throw new Error('Sidik jari kunci penerbit tidak cocok.');
       if (opsi.kunciPublikTepercayaPEM && opsi.kunciPublikTepercayaPEM !== metadata.kunciPublikPEM) {
         throw new Error('Kunci penerbit tidak cocok dengan kunci publik tepercaya.');
       }
