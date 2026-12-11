@@ -65,9 +65,18 @@ const TARGET_VALID = new Set<TargetNAS>(['pc-x86_64','pc-arm64','mobile-arm64','
 const IZIN_VALID = new Set<IzinNAS>(['berkas-baca','berkas-tulis','jaringan','kamera','mikrofon','lokasi','notifikasi']);
 
 function jalurRelatifAman(jalur: string): boolean {
-  if (!jalur || jalur.includes('\\') || jalur.startsWith('/') || /^[A-Za-z]:/.test(jalur)) return false;
+  if (typeof jalur !== 'string' || !jalur || jalur.includes('\\') ||
+      jalur.startsWith('/') || /^[A-Za-z]:/.test(jalur) || /[\u0000-\u001f\u007f]/.test(jalur)) return false;
   const bagian = jalur.split('/');
-  return bagian.every(p => p.length > 0 && p !== '.' && p !== '..');
+  return bagian.every(p => {
+    if (!p || p === '.' || p === '..' || /[<>:"|?*]/.test(p) || /[. ]$/.test(p)) return false;
+    const dasar = p.split('.')[0].toUpperCase();
+    return !/^(CON|PRN|AUX|NUL|COM[1-9]|LPT[1-9])$/.test(dasar);
+  });
+}
+
+function kunciJalurPortabel(jalur: string): string {
+  return jalur.split('/').map(bagian => bagian.normalize('NFC').toLowerCase()).join('/');
 }
 
 function hash(bytes: Uint8Array): string {
@@ -84,6 +93,7 @@ function validasiIdentitas(nama: string, id: string, versi: string): void {
 
 function kumpulkanBerkas(root: string, maxEntries: number, maxBytes: number): Array<{ jalur: string; bytes: Uint8Array; mode: number }> {
   const hasil: Array<{ jalur: string; bytes: Uint8Array; mode: number }> = [];
+  const jalurPortabel = new Set<string>();
   let total = 0;
   const kunjungi = (direktori: string, awalan: string) => {
     for (const nama of safeFS.readdirSync(direktori).sort()) {
@@ -99,6 +109,9 @@ function kumpulkanBerkas(root: string, maxEntries: number, maxBytes: number): Ar
         continue;
       }
       if (!st.isFile()) throw new Error(`Jenis berkas tidak didukung dalam paket NAS: ${rel}`);
+      const portableKey = kunciJalurPortabel(rel);
+      if (jalurPortabel.has(portableKey)) throw new Error('Jalur berkas bertabrakan setelah normalisasi lintas platform: ' + rel);
+      jalurPortabel.add(portableKey);
       const bytes = safeFS.readFileBufferSync(absolut);
       total += bytes.length;
       if (hasil.length + 1 > maxEntries) throw new Error(`Jumlah berkas melebihi batas ${maxEntries}.`);
@@ -170,10 +183,14 @@ export function periksaPaketNAS(berkasNAS: string, opsi: { wajibDitandatangani?:
     if (!Array.isArray(manifest.berkas) || !Array.isArray(manifest.izin) || manifest.berkas.length === 0) throw new Error('Struktur manifest NAS tidak valid.');
     if (!TARGET_VALID.has(manifest.target)) throw new Error('Target aplikasi pada manifest tidak dikenal.');
     const seen = new Set<string>();
+    const seenPortable = new Set<string>();
     let total = 0;
     for (const item of manifest.berkas) {
       if (!jalurRelatifAman(item.jalur) || seen.has(item.jalur)) throw new Error(`Jalur manifest tidak aman atau duplikat: ${item.jalur}`);
+      const portableKey = kunciJalurPortabel(item.jalur);
+      if (seenPortable.has(portableKey)) throw new Error('Jalur manifest bertabrakan setelah normalisasi lintas platform: ' + item.jalur);
       seen.add(item.jalur);
+      seenPortable.add(portableKey);
       const file = safePath.join(sementara, item.jalur);
       if (!safeFS.existsSync(file)) throw new Error(`Berkas paket hilang: ${item.jalur}`);
       const content = safeFS.readFileBufferSync(file);
