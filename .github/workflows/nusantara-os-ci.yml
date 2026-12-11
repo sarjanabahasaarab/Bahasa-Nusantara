@@ -224,6 +224,15 @@ jobs:
 
       - name: "Install System Toolchains (QEMU, Clang, LLD, Xorriso, GRUB)"
         run: |
+          # Runner Ubuntu dapat membawa sumber Microsoft yang mengembalikan HTTP 403.
+          # Sumber pihak ketiga itu tidak dibutuhkan untuk toolchain NUSANTARA; nonaktifkan
+          # hanya pada runner sementara agar repositori Ubuntu tetap dapat diperbarui.
+          for source in /etc/apt/sources.list.d/*.list /etc/apt/sources.list.d/*.sources /etc/apt/sources.list; do
+            [ -f "$source" ] || continue
+            if sudo grep -q 'packages.microsoft.com' "$source"; then
+              sudo mv "$source" "$source.disabled"
+            fi
+          done
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends \
             qemu-system-x86 \
@@ -285,6 +294,15 @@ jobs:
 
       - name: "Install QEMU x86_64 Emulator"
         run: |
+          # Runner Ubuntu dapat membawa sumber Microsoft yang mengembalikan HTTP 403.
+          # Sumber pihak ketiga itu tidak dibutuhkan untuk toolchain NUSANTARA; nonaktifkan
+          # hanya pada runner sementara agar repositori Ubuntu tetap dapat diperbarui.
+          for source in /etc/apt/sources.list.d/*.list /etc/apt/sources.list.d/*.sources /etc/apt/sources.list; do
+            [ -f "$source" ] || continue
+            if sudo grep -q 'packages.microsoft.com' "$source"; then
+              sudo mv "$source" "$source.disabled"
+            fi
+          done
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends qemu-system-x86
 
