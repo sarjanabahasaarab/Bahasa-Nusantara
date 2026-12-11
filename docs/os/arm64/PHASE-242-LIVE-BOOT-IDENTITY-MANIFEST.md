@@ -1,45 +1,61 @@
 # Phase 242 — Manifest Identitas Boot ARM64
 
-Status: **validasi sumber boot aktif; manifest pemetaan MMU masih belum lengkap**.
+Status: **jalur manifest W^X, pemetaan identitas, preflight, dan aktivasi MMU telah diimplementasikan; sertifikasi boot runtime penuh tetap mengikuti bukti QEMU pada commit yang diuji.**
 
-## Perubahan dan koreksi keselamatan
+## Implementasi yang sudah tersedia
 
-Kernel ARM64 membangun manifest sumber dari alamat boot aktual:
+### Pemisahan linker dan perlindungan W^X
 
-- image kernel dari simbol linker `_image_start` sampai `_image_end`;
-- stack aktif dari `arm64_stack_bottom` sampai `arm64_stack_top`;
-- DTB dari alamat yang diberikan firmware/QEMU;
-- UART virt pada alamat MMIO platform.
+Linker script `src/runtime/os/arch/arm64/image.ld` memisahkan section berikut pada batas halaman:
 
-Audit lanjutan menemukan bahwa stack dan workspace BSS memang berada di dalam rentang image, tetapi hal itu **tidak membuktikan adanya pemetaan terpisah dengan izin yang benar**. Pemeriksaan exception membutuhkan role STACK tersendiri dan stack harus non-executable. Memetakan seluruh image sebagai executable berisiko membuat data/stack ikut executable (pelanggaran W^X).
+- `.text`: halaman executable kernel;
+- `.rodata`: read-only dan non-executable;
+- `.data`: writable dan non-executable;
+- `.stack`: stack boot/exception khusus, writable dan non-executable;
+- `.bss`: workspace statis, writable dan non-executable.
 
-Karena itu implementasi kini hanya menandai kernel image, DTB, dan UART sebagai role yang benar-benar memiliki rentang pemetaan eksplisit. Role stack, page-table pool, metadata PMM, dan workspace FDT tetap tercatat sebagai belum terpenuhi. Penambahan page-table pool saja juga belum cukup untuk menyatakan manifest lengkap.
+Simbol linker `_text_start/_text_end`, `_rodata_start/_rodata_end`, `_data_start/_data_end`, `_stack_start/_stack_end`, dan `_bss_start/_bss_end` dibaca oleh `boot-main.c`. `boot-identity-linker-layout.c` memvalidasi alignment, rentang, urutan, dan membangun role terpisah. Uji Phase 243 memeriksa permission descriptor: text executable pada EL1, sementara rodata/data/stack/BSS non-executable dengan permission tulis yang sesuai.
 
-Kernel mencetak:
+### Sumber boot dan page-table pool
 
-- `NUSANTARA_ARM64_IDENTITY_SOURCES_VALID` setelah rentang sumber tervalidasi;
-- `NUSANTARA_ARM64_REQUIRED_MAPPINGS_PENDING` untuk menegaskan bahwa role pemetaan penting masih belum lengkap.
+`boot-identity-sources.c` membangun manifest dari section linker, DTB aktual, dan UART. Metadata PMM serta workspace FDT statis dihitung tercakup melalui pemetaan BSS yang writable dan non-executable; hal ini bukan klaim bahwa setiap objek memperoleh halaman terpisah.
 
-Workflow QEMU memeriksa kedua penanda tersebut. Penanda ini bukan klaim bahwa MMU aktif atau desktop sudah tampil.
+Page-table pool dialokasikan melalui PMM, lalu ditambahkan ke manifest oleh `nusantara_arm64_boot_identity_sources_build_linker_complete`. Uji Phase 244 memeriksa rentang linker, DTB, UART, page-table pool, dan kasus input tidak valid.
 
-## Yang belum dilakukan
+### Framebuffer dan aktivasi MMU
 
-- Belum ada pemisahan linker untuk text/rodata/data/BSS/stack dengan permission W^X.
-- Belum ada mapping role stack, PMM metadata, FDT workspace, exception vector, dan transition trampoline yang lengkap.
-- Belum ada page-table pool PMM aktif dengan alias tulis yang tervalidasi.
-- Belum ada penerapan manifest ke PTE, pemasangan TTBR0, atau aktivasi MMU.
-- Framebuffer belum dipetakan dan renderer splash/desktop belum dipanggil dari jalur boot aktif.
+Jika FDT menyediakan framebuffer yang valid, boot path mengklasifikasikan memorinya, menerbitkan handoff, lalu menambahkan rentang framebuffer ke manifest. RAM-backed framebuffer memakai Normal-NC AttrIdx 2; device memory memakai Device-nGnRE AttrIdx 1. Rentang ini tidak dimasukkan sebagai RAM bebas PMM.
 
-MMU tidak boleh diaktifkan sampai seluruh rentang yang dipakai saat transisi terpetakan, izin executable/non-executable benar, dan preflight memori serta exception menyatakan READY.
+Jalur boot kemudian:
+1. menerapkan manifest ke page-table;
+2. menjalankan MMU activation preflight;
+3. memvalidasi handoff untuk exception vector, stack exception, dan transition code;
+4. memasang exception vector;
+5. mengaktifkan MMU EL1 dan memeriksa bahwa MMU benar-benar aktif;
+6. setelah translasi aktif, mengaktifkan framebuffer display path.
 
-## Bukti
+Uji Phase 245 memeriksa mapping framebuffer RAM-backed dan device-memory, atribut memori, izin non-executable, serta preflight.
 
-Uji kontrak Fase 168 dan 223 diperbarui agar menolak klaim bahwa stack/BSS otomatis sudah memiliki role pemetaan aman. Hasil QEMU terbaru tetap harus dibaca dari GitHub Actions; perubahan kode dan kontrak uji saja bukan bukti boot berhasil.
+## Batas bukti dan hal yang belum boleh diklaim
 
-## Diagnostik awal QEMU — 6 Desember 2026
+- Ketiga workflow Phase 243, 244, dan 245 mengompilasi pengujian C11 dengan `-Wall -Wextra -Werror -pedantic` dan menjalankan binary hasil kompilasi. Ini membuktikan kontrak host-side pada kasus yang diuji, bukan boot perangkat fisik.
+- Keberadaan jalur aktivasi MMU di `boot-main.c` bukan dengan sendirinya bukti bahwa setiap konfigurasi firmware/QEMU berhasil melewatinya.
+- Keberhasilan kontrak ARM64/QEMU virt pada workflow umum tidak otomatis membuktikan framebuffer tampil atau desktop berjalan pada perangkat ARM64 nyata.
+- Status boot runtime harus diperbarui hanya setelah log serial dan sentinel pada workflow QEMU yang menguji commit terkait menunjukkan seluruh tahap yang diwajibkan, termasuk `NUSANTARA_ARM64_MMU_ENABLED` dan aktivasi display bila framebuffer tersedia.
+- Pengujian simulator/QEMU bukan sertifikasi dukungan perangkat ARM64 fisik, driver GPU, layar sentuh, Wi-Fi, modem, atau manajemen daya ponsel.
 
-Build ARM64 terbaru berhasil melewati kompilasi freestanding, validasi simbol linker, dan menghasilkan ELF AArch64 dengan entry point `0x40080000`. Namun, percobaan QEMU gagal karena log serial tidak memuat penanda boot yang diwajibkan; dengan demikian boot runtime belum lulus.
+## Berkas implementasi dan pengujian
 
-Untuk melokalisasi kegagalan, entry assembly kini menginisialisasi PL011 dan mengirim penanda `NUSANTARA_ARM64_ENTRY_REACHED` sebelum membaca CurrentEL atau melakukan transisi EL2→EL1. Workflow Fase 92 juga mengumpulkan diagnostik QEMU `guest_errors,cpu_reset` dan memeriksa penanda awal tersebut sebelum memeriksa sentinel PMM/boot.
+- `src/runtime/os/arch/arm64/image.ld`
+- `src/runtime/os/arch/arm64/boot-identity-linker-layout.c`
+- `src/runtime/os/arch/arm64/boot-identity-sources.c`
+- `src/runtime/os/arch/arm64/boot-identity-framebuffer.c`
+- `src/runtime/os/arch/arm64/boot-main.c`
+- `pengujian/os/uji_arm64_boot_identity_linker_layout_fase243.c`
+- `pengujian/os/uji_arm64_boot_identity_sources_linker_fase244.c`
+- `pengujian/os/uji_arm64_boot_identity_framebuffer_fase245.c`
+- `.github/workflows/arm64-linker-wx-identity-phase243.yml`
+- `.github/workflows/arm64-boot-identity-sources-linker-phase244.yml`
+- `.github/workflows/arm64-framebuffer-identity-phase245.yml`
 
-Penanda awal ini hanya diagnostik. Ia tidak membuktikan PMM siap, MMU aktif, framebuffer tampil, atau desktop berjalan. Status fase tetap belum selesai sampai workflow yang memuat perubahan diagnostik ini benar-benar dijalankan dan QEMU menghasilkan seluruh sentinel yang diharapkan.
+**Kesimpulan:** fondasi implementasi manifest boot ARM64 jauh lebih maju daripada catatan awal Phase 242. Namun, status selesai penuh tetap menunggu bukti boot runtime pada commit terkini dan pengujian framebuffer/display yang relevan.
