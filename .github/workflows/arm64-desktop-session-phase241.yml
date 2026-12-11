@@ -41,6 +41,7 @@ jobs:
             src/runtime/os/arch/arm64/desktop-compositor-native-bridge.c \
             src/runtime/os/arch/arm64/desktop-compositor-wire-abi-v1.c \
             src/runtime/os/arch/arm64/desktop-session-v1.c \
+            src/runtime/os/arch/arm64/desktop-shell-v1.c \
             pengujian/os/uji_arm64_desktop_session_fase241.c \
             -o /tmp/nusantara-arm64-desktop-session-phase241
           /tmp/nusantara-arm64-desktop-session-phase241
