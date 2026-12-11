@@ -6,7 +6,7 @@
 _Alignas(4096) static uint8_t storage[8u * 4096u];
 static uint8_t bitmap[8u];
 static nusantara_os_memory_extent_t extents[] = {
-    { UINT64_C(0x42000000), UINT64_C(64u * 4096u) }
+    { UINT64_C(0x42000000), (UINT64_C(64) * UINT64_C(4096)) }
 };
 static void *resolve(void *context, uint64_t base, size_t length)
 {
@@ -29,13 +29,13 @@ int main(void)
     assert(nusantara_os_pmm_init(&pmm, extents, 1u, bitmap,
         sizeof(bitmap)) == NUSANTARA_OS_PMM_OK);
     assert(nusantara_os_pmm_reserve(&pmm, UINT64_C(0x42000000),
-        UINT64_C(2u * 4096u)) == NUSANTARA_OS_PMM_OK);
+        (UINT64_C(2) * UINT64_C(4096))) == NUSANTARA_OS_PMM_OK);
 
     assert(nusantara_arm64_page_table_pool_pmm_init(&pool, &mmu, &pmm,
         8u, resolve, 0, &base) == NUSANTARA_ARM64_PAGE_TABLE_POOL_PMM_OK);
     assert(base == UINT64_C(0x42002000));
     assert(pool.pages_used == 1u);
-    assert(nusantara_os_pmm_free_frames(&pmm) == 46u);
+    assert(nusantara_os_pmm_free_frames(&pmm) == 54u);
 
     /* A failed physical-to-virtual resolver must roll back every frame. */
     assert(nusantara_arm64_page_table_pool_pmm_init(&pool, &mmu, &pmm,
