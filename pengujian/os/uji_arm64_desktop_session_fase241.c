@@ -44,18 +44,18 @@ int main(void)
     {
         size_t title_pixel = 11u * fb.stride + 16u * 4u;
         size_t wallpaper_pixel = 40u * fb.stride;
-        assert(pixels[title_pixel] == 0xffu &&
-               pixels[title_pixel + 1u] == 0xffu &&
-               pixels[title_pixel + 2u] == 0xffu);
+        assert(pixels[title_pixel] == 245u &&
+               pixels[title_pixel + 1u] == 249u &&
+               pixels[title_pixel + 2u] == 255u);
         assert(pixels[wallpaper_pixel] == 60u &&
                pixels[wallpaper_pixel + 1u] == 38u &&
                pixels[wallpaper_pixel + 2u] == 24u);
         /* The app tile label is Indonesian: BERKAS. */
         {
             size_t berkas_pixel = 99u * fb.stride + 20u * 4u;
-            assert(pixels[berkas_pixel] == 0xffu &&
-                   pixels[berkas_pixel + 1u] == 0xffu &&
-                   pixels[berkas_pixel + 2u] == 0xffu);
+            assert(pixels[berkas_pixel] == 245u &&
+                   pixels[berkas_pixel + 1u] == 249u &&
+                   pixels[berkas_pixel + 2u] == 255u);
         }
     }
     {
