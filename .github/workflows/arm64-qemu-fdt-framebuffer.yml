@@ -67,14 +67,16 @@ jobs:
             NUSANTARA_ARM64_MMU_ENABLED \
             NUSANTARA_ARM64_FRAMEBUFFER_VA_LAYOUT_VALID \
             NUSANTARA_ARM64_FRAMEBUFFER_BOOT_PLAN_READY \
-            NUSANTARA_ARM64_FRAMEBUFFER_BOOT_SPLASH_ACTIVE; do
+            NUSANTARA_ARM64_FRAMEBUFFER_BOOT_SPLASH_ACTIVE \
+            NUSANTARA_ARM64_DESKTOP_SESSION_ACTIVE \
+            NUSANTARA_ARM64_DESKTOP_FIRST_FRAME_PRESENTED; do
             if ! grep -Fq "$marker" /tmp/nusantara-arm64-framebuffer-qemu.log; then
               echo "Required framebuffer boot marker missing: $marker" >&2
               cat /tmp/nusantara-arm64-framebuffer-qemu-debug.log >&2 || true
               exit 1
             fi
           done
-          if grep -Eq 'NUSANTARA_ARM64_(BOOT_FAIL|DISPLAY_ACTIVATION_FAILED|FRAMEBUFFER_BOOT_SPLASH_FAIL)' /tmp/nusantara-arm64-framebuffer-qemu.log; then
+          if grep -Eq 'NUSANTARA_ARM64_(BOOT_FAIL|DISPLAY_ACTIVATION_FAILED|FRAMEBUFFER_BOOT_SPLASH_FAIL|DESKTOP_SESSION_FAIL|DESKTOP_SESSION_ACTIVATION_FAILED)' /tmp/nusantara-arm64-framebuffer-qemu.log; then
             echo "Kernel reported framebuffer boot failure" >&2
             exit 1
           fi
