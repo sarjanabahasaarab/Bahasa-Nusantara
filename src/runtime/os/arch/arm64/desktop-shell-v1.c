@@ -97,6 +97,6 @@ nusantara_arm64_desktop_shell_render_v1(
  st=fill(s,fb,m,&b,result,25,(int32_t)(tile_y+5u),tile-10u,tile-10u,226u,239u,250u);if(st)return st;
  st=fill(s,fb,m,&b,result,29,(int32_t)(tile_y+9u),tile-18u,tile-18u,42u,112u,168u);if(st)return st;
  st=teks(s,fb,m,&b,result,"NUSANTARA OS",16u,10u,scale);if(st)return st;
- st=teks(s,fb,m,&b,result,"DESKTOP",20u,tile_y+tile+5u,1u);if(st)return st;
+ st=teks(s,fb,m,&b,result,"BERKAS",20u,tile_y+tile+5u,1u);if(st)return st;
  return kirim(s,fb,m,&b,result);
 }
