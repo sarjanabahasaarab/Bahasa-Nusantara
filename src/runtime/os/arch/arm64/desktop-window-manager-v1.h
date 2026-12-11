@@ -49,6 +49,10 @@ typedef struct nusantara_arm64_window_v1 {
     int32_t y;
     uint32_t width;
     uint32_t height;
+    uint32_t min_width;
+    uint32_t min_height;
+    uint32_t max_width;
+    uint32_t max_height;
     uint32_t workspace;
     uint32_t flags;
     uint32_t state;
