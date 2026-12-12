@@ -17,7 +17,6 @@ typedef struct nusantara_arm64_fm_bridge_event {
  int32_t y;
  char character;
  int additive;
- size_t first_item;
 } nusantara_arm64_fm_bridge_event_t;
 typedef enum nusantara_arm64_fm_bridge_result {
  NUSANTARA_ARM64_FM_BRIDGE_IGNORED=0,
@@ -41,6 +40,7 @@ typedef struct nusantara_arm64_fm_event_bridge {
  nusantara_arm64_fm_dialogs_t *dialogs;
  nusantara_arm64_fm_dialog_input_t dialog_input;
  nusantara_arm64_fm_scroll_state_t scroll;
+ size_t first_item;
  int scroll_initialized,touch_active,scrollbar_dragging;
  int32_t touch_last_y;
  uint32_t scrollbar_grab_offset;
