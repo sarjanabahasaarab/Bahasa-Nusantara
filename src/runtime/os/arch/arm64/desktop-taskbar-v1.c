@@ -133,8 +133,10 @@ nusantara_arm64_desktop_taskbar_status_t nusantara_arm64_desktop_taskbar_build_s
    uint32_t track_width=right>48u?right-48u:1u;
    uint32_t thumb_width=(uint32_t)((uint64_t)track_width*s.visible_count/s.total_count);
    uint32_t max_first=(uint32_t)(s.total_count-s.visible_count);
-   uint32_t thumb_x=right>44u?4u+(uint32_t)((uint64_t)(track_width-thumb_width)*s.first_visible/(max_first?max_first:1u)):0u;
+   uint32_t thumb_x;
    if(thumb_width<4u)thumb_width=4u;
+   if(thumb_width>track_width)thumb_width=track_width;
+   thumb_x=right>44u?4u+(uint32_t)((uint64_t)(track_width-thumb_width)*s.first_visible/(max_first?max_first:1u)):0u;
    commands[(*out_count)++]=(nusantara_arm64_desktop_draw_command_t){NUSANTARA_ARM64_DESKTOP_COMMAND_FILL_RECT,(int32_t)thumb_x,(int32_t)(y+37u),thumb_width,2u,72u,148u,220u,255u};
   }
   return NUSANTARA_ARM64_DESKTOP_TASKBAR_OK;
