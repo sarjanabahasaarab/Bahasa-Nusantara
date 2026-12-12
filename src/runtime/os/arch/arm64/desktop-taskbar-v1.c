@@ -64,7 +64,8 @@ nusantara_arm64_desktop_taskbar_activate_at_v1(
   return NUSANTARA_ARM64_DESKTOP_TASKBAR_NOT_FOUND;
  n=kumpulkan(m,ws,items);if(!n)return NUSANTARA_ARM64_DESKTOP_TASKBAR_NOT_FOUND;
  item_width=(m->screen_width>16u?m->screen_width-16u:0u)/(uint32_t)n;
- if(item_width>148u)item_width=148u;if(item_width<1u)item_width=1u;
+ if(item_width>148u)item_width=148u;
+ if(item_width<1u)item_width=1u;
  for(i=0u;i<n;i++) {
   uint32_t left=8u+(uint32_t)i*(item_width+NUSANTARA_ARM64_DESKTOP_TASKBAR_ITEM_GAP);
   uint32_t right=left+item_width;
