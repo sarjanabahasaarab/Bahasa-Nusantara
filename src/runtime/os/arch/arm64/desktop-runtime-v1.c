@@ -8,6 +8,18 @@ nusantara_arm64_desktop_runtime_status_t nusantara_arm64_desktop_runtime_init_v1
  if(nusantara_arm64_desktop_input_router_init_v1(&r->input,workspace)!=NUSANTARA_ARM64_DESKTOP_INPUT_OK)return NUSANTARA_ARM64_DESKTOP_RUNTIME_INPUT_ERROR;
  r->redraw_pending=1u;return NUSANTARA_ARM64_DESKTOP_RUNTIME_OK;
 }
+nusantara_arm64_desktop_runtime_status_t nusantara_arm64_desktop_runtime_set_window_title_v1(nusantara_arm64_desktop_runtime_v1_t *r,uint32_t id,const char *title) {
+ uint32_t before=0u,after=0u;
+ if(!r||!title)return NUSANTARA_ARM64_DESKTOP_RUNTIME_INVALID_ARGUMENT;
+ if(nusantara_arm64_window_get_title_revision_v1(&r->windows,id,&before)!=NUSANTARA_ARM64_WINDOW_OK)
+  return NUSANTARA_ARM64_DESKTOP_RUNTIME_WINDOW_ERROR;
+ if(nusantara_arm64_window_set_title_v1(&r->windows,id,title)!=NUSANTARA_ARM64_WINDOW_OK)
+  return NUSANTARA_ARM64_DESKTOP_RUNTIME_WINDOW_ERROR;
+ if(nusantara_arm64_window_get_title_revision_v1(&r->windows,id,&after)!=NUSANTARA_ARM64_WINDOW_OK)
+  return NUSANTARA_ARM64_DESKTOP_RUNTIME_WINDOW_ERROR;
+ if(after!=before)r->redraw_pending=1u;
+ return NUSANTARA_ARM64_DESKTOP_RUNTIME_OK;
+}
 nusantara_arm64_desktop_runtime_status_t nusantara_arm64_desktop_runtime_enqueue_v1(nusantara_arm64_desktop_runtime_v1_t *r,const nusantara_arm64_desktop_input_event_v1_t *e) {
  if(!r||!e)return NUSANTARA_ARM64_DESKTOP_RUNTIME_INVALID_ARGUMENT;
  return nusantara_arm64_desktop_input_enqueue_v1(&r->input,e)==NUSANTARA_ARM64_DESKTOP_INPUT_OK?NUSANTARA_ARM64_DESKTOP_RUNTIME_OK:NUSANTARA_ARM64_DESKTOP_RUNTIME_INPUT_ERROR;
