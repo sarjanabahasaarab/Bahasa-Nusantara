@@ -28,7 +28,6 @@ jobs:
             src/runtime/os/arch/arm64/file-manager-superblock-v1.c \
             src/runtime/os/arch/arm64/file-manager-block-storage-v1.c \
             src/runtime/os/arch/arm64/file-manager-delete-journal-v1.c \
-            src/runtime/os/arch/arm64/file-manager-delete-reclamation-v1.c \
             src/runtime/os/arch/arm64/file-manager-journal-v1.c \
             -o /tmp/fm-boot-recovery
           /tmp/fm-boot-recovery
