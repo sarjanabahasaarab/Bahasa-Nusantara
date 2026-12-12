@@ -42,7 +42,7 @@ int main(void) {
  assert(nusantara_arm64_window_get_v1(&m,id)==0);
  assert(m.active_id==0u);
  /* Narrow windows do not draw controls that would overlap their title. */
- cfg.width=60u;cfg.height=120u;
+ cfg.width=60u;cfg.height=120u;cfg.min_width=40u;
  assert(nusantara_arm64_window_create_v1(&m,&cfg,&id)==NUSANTARA_ARM64_WINDOW_OK);
  assert(nusantara_arm64_desktop_window_renderer_build_v1(&m,0u,commands,
   NUSANTARA_ARM64_DESKTOP_WINDOW_RENDERER_MAX_COMMANDS,&count)==NUSANTARA_ARM64_WINDOW_RENDERER_OK);
