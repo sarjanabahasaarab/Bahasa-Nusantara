@@ -16,7 +16,7 @@ static int valid_leaf_name(const char *name) {
  if(n==0u||n>=NUSANTARA_ARM64_FM_DIALOG_TEXT_MAX||
     (n==1u&&name[0]=='.')||(n==2u&&name[0]=='.'&&name[1]=='.'))return 0;
  for(i=0u;i<n;i++)
-  if(name[i]=='/'||name[i]=='\\'||name[i]==':'||name[i]<32u)return 0;
+  if(name[i]=='/'||name[i]=='\\'||name[i]==':'||(unsigned char)name[i]<32u)return 0;
  return 1;
 }
 nusantara_arm64_fm_dialog_status_t nusantara_arm64_fm_dialogs_init_v1(
