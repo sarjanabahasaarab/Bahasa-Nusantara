@@ -28,10 +28,10 @@ int main(void) {
  assert(nusantara_arm64_desktop_window_renderer_build_v1(&m,0u,draw,3u,&n)==NUSANTARA_ARM64_WINDOW_RENDERER_BUFFER_TOO_SMALL);
  assert(nusantara_arm64_window_create_v1(&m,&edge,&eid)==NUSANTARA_ARM64_WINDOW_OK);
  assert(nusantara_arm64_desktop_window_renderer_build_v1(&m,0u,draw,NUSANTARA_ARM64_DESKTOP_WINDOW_RENDERER_MAX_COMMANDS,&n)==NUSANTARA_ARM64_WINDOW_RENDERER_OK);
- assert(n==21u);
+ assert(n==25u);
  /* Right/bottom overflow is clipped to the 800x600 framebuffer. */
- assert(draw[16].x==781&&draw[16].y==581&&draw[16].width==18u&&draw[16].height==18u);
- assert(draw[15].x==780&&draw[15].y==580&&draw[15].width==20u&&draw[15].height==20u);
+ assert(draw[23].x==781&&draw[23].y==581&&draw[23].width==18u&&draw[23].height==18u);
+ assert(draw[22].x==780&&draw[22].y==580&&draw[22].width==20u&&draw[22].height==20u);
  assert(nusantara_arm64_desktop_window_renderer_build_v1(0,0u,draw,NUSANTARA_ARM64_DESKTOP_WINDOW_RENDERER_MAX_COMMANDS,&n)==NUSANTARA_ARM64_WINDOW_RENDERER_INVALID_ARGUMENT);
  assert(nusantara_arm64_desktop_window_renderer_build_v1(&m,0u,draw,NUSANTARA_ARM64_DESKTOP_WINDOW_RENDERER_MAX_COMMANDS,0)==NUSANTARA_ARM64_WINDOW_RENDERER_INVALID_ARGUMENT);
  (void)cid;(void)eid;
