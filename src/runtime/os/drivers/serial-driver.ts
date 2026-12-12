@@ -14,11 +14,11 @@ export class SerialDriver implements IDriver {
 
   public readonly descriptor: DriverDescriptor = {
     id: 'driver.serial.uart16550',
-    name: '16550 UART Serial Driver (COM1)',
+    name: '16550 UART Serial Driver',
     version: '1.0.0',
     deviceType: DeviceType.CONSOLE,
     author: 'NUSANTARA OS Kernel Team',
-    description: 'Driver port serial COM1 untuk konsol debugging dan emulasi QEMU',
+    description: 'Driver port serial UART 16550 dengan alamat dasar yang dapat dikonfigurasi',
   };
 
   private lifecycle: DriverLifecycle = DriverLifecycle.UNLOADED;
@@ -26,7 +26,11 @@ export class SerialDriver implements IDriver {
   private bytesSent: number = 0;
   private bytesReceived: number = 0;
 
-  constructor(public readonly port: number = SerialDriver.COM1_PORT) {}
+  constructor(public readonly port: number = SerialDriver.COM1_PORT) {
+    if (!Number.isInteger(port) || port < 0 || port > 0xFFFA) {
+      throw new RangeError('Alamat dasar UART harus berupa integer dalam rentang 0x0000-0xFFFA');
+    }
+  }
 
   public getLifecycle(): DriverLifecycle {
     return this.lifecycle;
@@ -36,7 +40,7 @@ export class SerialDriver implements IDriver {
     this.lifecycle = DriverLifecycle.INITIALIZING;
     this.hal = hal ?? (globalThis as any).HALManager?.getHAL?.() ?? new X86_64HAL();
 
-    const base = SerialDriver.COM1_PORT;
+    const base = this.port;
     // Inisialisasi 16550 UART standar x86
     this.hal!.outb(base + 1, 0x00); // Matikan semua interupsi serial
     this.hal!.outb(base + 3, 0x80); // Aktifkan DLAB (Divisor Latch Access Bit)
@@ -52,7 +56,7 @@ export class SerialDriver implements IDriver {
 
   public writeByte(b: number): void {
     if (this.lifecycle !== DriverLifecycle.ACTIVE || !this.hal) return;
-    this.hal.outb(SerialDriver.COM1_PORT, b);
+    this.hal.outb(this.port, b);
     this.bytesSent++;
   }
 
@@ -65,10 +69,10 @@ export class SerialDriver implements IDriver {
 
   public readByte(): number | null {
     if (this.lifecycle !== DriverLifecycle.ACTIVE || !this.hal) return null;
-    const lsr = this.hal.inb(SerialDriver.COM1_PORT + 5);
+    const lsr = this.hal.inb(this.port + 5);
     if ((lsr & 1) !== 0) { // Data Ready bit
       this.bytesReceived++;
-      return this.hal.inb(SerialDriver.COM1_PORT);
+      return this.hal.inb(this.port);
     }
     return null;
   }
@@ -80,7 +84,7 @@ export class SerialDriver implements IDriver {
   public getStatus(): Record<string, any> {
     return {
       lifecycle: this.lifecycle,
-      port: `0x${SerialDriver.COM1_PORT.toString(16)}`,
+      port: `0x${this.port.toString(16)}`,
       baudRate: 115200,
       mode: '8N1',
       bytesSent: this.bytesSent,
