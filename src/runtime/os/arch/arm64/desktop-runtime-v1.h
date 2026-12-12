@@ -14,8 +14,10 @@ typedef enum nusantara_arm64_desktop_runtime_status {
  NUSANTARA_ARM64_DESKTOP_RUNTIME_OK = 0,
  NUSANTARA_ARM64_DESKTOP_RUNTIME_INVALID_ARGUMENT,
  NUSANTARA_ARM64_DESKTOP_RUNTIME_WINDOW_ERROR,
- NUSANTARA_ARM64_DESKTOP_RUNTIME_INPUT_ERROR
+ NUSANTARA_ARM64_DESKTOP_RUNTIME_INPUT_ERROR,
+ NUSANTARA_ARM64_DESKTOP_RUNTIME_RENDER_ERROR
 } nusantara_arm64_desktop_runtime_status_t;
+typedef int (*nusantara_arm64_desktop_runtime_redraw_fn_v1)(void *,const nusantara_arm64_window_manager_v1_t *,uint32_t);
 /* Fixed-capacity coordinator. The caller serializes every API call. */
 nusantara_arm64_desktop_runtime_status_t nusantara_arm64_desktop_runtime_init_v1(nusantara_arm64_desktop_runtime_v1_t *,uint32_t,uint32_t,uint32_t);
 /* Updates a custom title and schedules one desktop redraw only when it changes. */
@@ -23,6 +25,8 @@ nusantara_arm64_desktop_runtime_status_t nusantara_arm64_desktop_runtime_set_win
 nusantara_arm64_desktop_runtime_status_t nusantara_arm64_desktop_runtime_enqueue_v1(nusantara_arm64_desktop_runtime_v1_t *,const nusantara_arm64_desktop_input_event_v1_t *);
 /* Bounded pump. Hardware acquisition remains the responsibility of drivers. */
 nusantara_arm64_desktop_runtime_status_t nusantara_arm64_desktop_runtime_pump_v1(nusantara_arm64_desktop_runtime_v1_t *,size_t,size_t *);
-/* Returns 1 once when redraw is pending; rendering uses the existing renderer/session APIs. */
+/* Calls the renderer only when redraw is pending. Failed renders retain the request. */
+nusantara_arm64_desktop_runtime_status_t nusantara_arm64_desktop_runtime_render_pending_v1(nusantara_arm64_desktop_runtime_v1_t *,nusantara_arm64_desktop_runtime_redraw_fn_v1,void *);
+/* Legacy consume-only API; prefer render_pending when a renderer callback is available. */
 int nusantara_arm64_desktop_runtime_take_redraw_v1(nusantara_arm64_desktop_runtime_v1_t *);
 #endif
