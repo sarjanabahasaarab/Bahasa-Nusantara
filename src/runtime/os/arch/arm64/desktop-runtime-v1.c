@@ -33,6 +33,14 @@ nusantara_arm64_desktop_runtime_status_t nusantara_arm64_desktop_runtime_pump_v1
  if(n)r->redraw_pending=1u;
  return s==NUSANTARA_ARM64_DESKTOP_INPUT_OK?NUSANTARA_ARM64_DESKTOP_RUNTIME_OK:NUSANTARA_ARM64_DESKTOP_RUNTIME_INPUT_ERROR;
 }
+nusantara_arm64_desktop_runtime_status_t nusantara_arm64_desktop_runtime_render_pending_v1(nusantara_arm64_desktop_runtime_v1_t *r,nusantara_arm64_desktop_runtime_redraw_fn_v1 redraw,void *context) {
+ if(!r||!redraw)return NUSANTARA_ARM64_DESKTOP_RUNTIME_INVALID_ARGUMENT;
+ if(!r->redraw_pending)return NUSANTARA_ARM64_DESKTOP_RUNTIME_OK;
+ if(!redraw(context,&r->windows,r->input.keyboard.workspace))
+  return NUSANTARA_ARM64_DESKTOP_RUNTIME_RENDER_ERROR;
+ r->redraw_pending=0u;
+ return NUSANTARA_ARM64_DESKTOP_RUNTIME_OK;
+}
 int nusantara_arm64_desktop_runtime_take_redraw_v1(nusantara_arm64_desktop_runtime_v1_t *r) {
  if(!r||!r->redraw_pending)return 0;
  r->redraw_pending=0u;
