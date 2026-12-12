@@ -4,6 +4,12 @@ on:
     paths:
       - 'src/runtime/os/arch/arm64/desktop-window-renderer-v1.*'
       - 'src/runtime/os/arch/arm64/desktop-window-manager-v1.*'
+      - 'src/runtime/os/arch/arm64/desktop-session-v1.*'
+      - 'src/runtime/os/arch/arm64/desktop-compositor-wire-abi-v1.*'
+      - 'src/runtime/os/arch/arm64/desktop-compositor-native-bridge.*'
+      - 'src/runtime/os/arch/arm64/framebuffer-native-surface.*'
+      - 'src/runtime/os/arch/arm64/fdt-framebuffer.*'
+      - 'src/runtime/os/arch/arm64/framebuffer-reservation.*'
       - 'pengujian/os/uji_arm64_desktop_window_renderer_fase244.c'
       - '.github/workflows/arm64-native-desktop-window-renderer-phase244.yml'
   push:
@@ -11,6 +17,12 @@ on:
     paths:
       - 'src/runtime/os/arch/arm64/desktop-window-renderer-v1.*'
       - 'src/runtime/os/arch/arm64/desktop-window-manager-v1.*'
+      - 'src/runtime/os/arch/arm64/desktop-session-v1.*'
+      - 'src/runtime/os/arch/arm64/desktop-compositor-wire-abi-v1.*'
+      - 'src/runtime/os/arch/arm64/desktop-compositor-native-bridge.*'
+      - 'src/runtime/os/arch/arm64/framebuffer-native-surface.*'
+      - 'src/runtime/os/arch/arm64/fdt-framebuffer.*'
+      - 'src/runtime/os/arch/arm64/framebuffer-reservation.*'
       - 'pengujian/os/uji_arm64_desktop_window_renderer_fase244.c'
       - '.github/workflows/arm64-native-desktop-window-renderer-phase244.yml'
   workflow_dispatch:
@@ -25,6 +37,12 @@ jobs:
         run: |
           cc -std=c11 -O2 -Wall -Wextra -Werror -pedantic \
             -Isrc/runtime/os/arch/arm64 \
+            src/runtime/os/arch/arm64/framebuffer-reservation.c \
+            src/runtime/os/arch/arm64/fdt-framebuffer.c \
+            src/runtime/os/arch/arm64/framebuffer-native-surface.c \
+            src/runtime/os/arch/arm64/desktop-compositor-native-bridge.c \
+            src/runtime/os/arch/arm64/desktop-compositor-wire-abi-v1.c \
+            src/runtime/os/arch/arm64/desktop-session-v1.c \
             src/runtime/os/arch/arm64/desktop-window-manager-v1.c \
             src/runtime/os/arch/arm64/desktop-window-renderer-v1.c \
             pengujian/os/uji_arm64_desktop_window_renderer_fase244.c \
