@@ -8,7 +8,12 @@ nusantara_arm64_fm_reclaim_status_t nusantara_arm64_fm_reclaim_blocks_v1(nusanta
  if(!a||!a->bitmap||!b||n==0u||!s||!fn||s==a->bitmap||a->total_blocks==0u||a->reserved_blocks>a->total_blocks)return NUSANTARA_ARM64_FM_RECLAIM_INVALID_ARGUMENT;
  need=(size_t)(a->total_blocks/8u+(a->total_blocks%8u!=0u));
  if(need>a->bitmap_bytes||sn<need)return NUSANTARA_ARM64_FM_RECLAIM_NO_SCRATCH;
- for(i=0;i<n;i++){if(b[i]>=a->total_blocks)return NUSANTARA_ARM64_FM_RECLAIM_RANGE_ERROR;if(b[i]<a->reserved_blocks)return NUSANTARA_ARM64_FM_RECLAIM_RESERVED_BLOCK;if(!bit(a->bitmap,b[i]))return NUSANTARA_ARM64_FM_RECLAIM_ALREADY_FREE;for(j=0;j<i;j++)if(b[j]==b[i])return NUSANTARA_ARM64_FM_RECLAIM_DUPLICATE_BLOCK;}
+ for(i=0;i<n;i++){
+  if(b[i]>=a->total_blocks)return NUSANTARA_ARM64_FM_RECLAIM_RANGE_ERROR;
+  if(b[i]<a->reserved_blocks)return NUSANTARA_ARM64_FM_RECLAIM_RESERVED_BLOCK;
+  for(j=0;j<i;j++)if(b[j]==b[i])return NUSANTARA_ARM64_FM_RECLAIM_DUPLICATE_BLOCK;
+  if(!bit(a->bitmap,b[i]))return NUSANTARA_ARM64_FM_RECLAIM_ALREADY_FREE;
+ }
  memcpy(s,a->bitmap,need);for(i=0;i<n;i++)clear(s,b[i]);
  if(fn(ctx,s,need)!=0)return NUSANTARA_ARM64_FM_RECLAIM_COMMIT_FAILED;
  memcpy(a->bitmap,s,need);return NUSANTARA_ARM64_FM_RECLAIM_OK;
