@@ -33,6 +33,37 @@ export default function NusantaraDesktop() {
   const [search, setSearch] = useState('');
   const [clock, setClock] = useState(new Date());
   const [wallpaper, setWallpaper] = useState<'malam' | 'senja' | 'laut'>('malam');
+  const [settingsSection, setSettingsSection] = useState<'tampilan' | 'jaringan' | 'suara' | 'keamanan' | 'akun'>('tampilan');
+  const [wifiEnabled, setWifiEnabled] = useState(false);
+  const [bluetoothEnabled, setBluetoothEnabled] = useState(false);
+  const [soundVolume, setSoundVolume] = useState(65);
+  const [screenLockEnabled, setScreenLockEnabled] = useState(true);
+  const [notificationsEnabled, setNotificationsEnabled] = useState(true);
+  const [displayScale, setDisplayScale] = useState('100%');
+  const [userName, setUserName] = useState('Pengguna NUSANTARA');
+
+  useEffect(() => {
+    try {
+      const saved = window.localStorage.getItem('nusantara-desktop-settings-v1');
+      if (!saved) return;
+      const value = JSON.parse(saved);
+      if (['malam', 'senja', 'laut'].includes(value.wallpaper)) setWallpaper(value.wallpaper);
+      if (typeof value.wifiEnabled === 'boolean') setWifiEnabled(value.wifiEnabled);
+      if (typeof value.bluetoothEnabled === 'boolean') setBluetoothEnabled(value.bluetoothEnabled);
+      if (Number.isFinite(value.soundVolume)) setSoundVolume(Math.max(0, Math.min(100, value.soundVolume)));
+      if (typeof value.screenLockEnabled === 'boolean') setScreenLockEnabled(value.screenLockEnabled);
+      if (typeof value.notificationsEnabled === 'boolean') setNotificationsEnabled(value.notificationsEnabled);
+      if (['90%', '100%', '110%', '125%'].includes(value.displayScale)) setDisplayScale(value.displayScale);
+      if (typeof value.userName === 'string' && value.userName.trim()) setUserName(value.userName.slice(0, 40));
+    } catch { /* Preferensi rusak diabaikan; gunakan nilai awal. */ }
+  }, []);
+
+  useEffect(() => {
+    window.localStorage.setItem('nusantara-desktop-settings-v1', JSON.stringify({
+      wallpaper, wifiEnabled, bluetoothEnabled, soundVolume, screenLockEnabled,
+      notificationsEnabled, displayScale, userName
+    }));
+  }, [wallpaper, wifiEnabled, bluetoothEnabled, soundVolume, screenLockEnabled, notificationsEnabled, displayScale, userName]);
   const [terminalText, setTerminalText] = useState('Selamat datang di Terminal NUSANTARA.\nKetik “bantuan” untuk melihat perintah.');
   const drag = useRef<{ id: AppId; dx: number; dy: number } | null>(null);
 
@@ -80,7 +111,23 @@ export default function NusantaraDesktop() {
       case 'peramban': return <div className="nd-browser"><div className="nd-address">⌕　https://nusantara.id　 <span>↻</span></div><div className="nd-browser-home"><div className="nd-mark">N</div><h2>Jelajahi dunia bersama NUSANTARA</h2><p>Peramban bawaan untuk aktivitas digitalmu.</p><input placeholder="Cari di internet atau masukkan alamat" /><div className="nd-shortcuts"><span>◎　Pencarian</span><span>◈　Berita</span><span>▦　Pustaka</span></div></div></div>;
       case 'editor': return <div className="nd-editor"><div className="nd-editor-side">PROYEK<br/><br/>▾ proyek-saya<br/>　▤ utama.nusantara<br/>　▤ catatan.nusantara</div><div className="nd-code"><div className="nd-tab">● utama.nusantara</div><pre>{'program HaloNusantara\n\nmulai\n    tampilkan("Halo, Nusantara!")\nselesai'}</pre><div className="nd-editor-foot">Siap　·　Bahasa NUSANTARA</div></div></div>;
       case 'terminal': return <div className="nd-terminal"><pre>{terminalText}</pre><form onSubmit={e => { e.preventDefault(); const form = e.currentTarget; const input = new FormData(form).get('cmd')?.toString() || ''; setTerminalText(t => t + '\n$ ' + input + '\n' + (input === 'bantuan' ? 'Perintah: bantuan, versi, bersihkan' : input === 'versi' ? 'NUSANTARA OS • Pratinjau desktop' : input === 'bersihkan' ? '' : 'Perintah simulasi diterima.')); form.reset(); }}><span>$</span><input name="cmd" aria-label="Perintah terminal" placeholder="Masukkan perintah..." autoComplete="off" /></form></div>;
-      case 'pengaturan': return <div className="nd-settings"><aside><b>Pengaturan</b><span><Monitor /> Tampilan</span><span><Wifi /> Jaringan</span><span><ShieldCheck /> Keamanan</span><span><UserRound /> Akun</span></aside><section><h2>Personalisasi</h2><p>Pilih suasana desktop NUSANTARA.</p><div className="nd-wallpapers">{(['malam','senja','laut'] as const).map(w => <button key={w} className={'nd-wallpaper nd-wall-'+w+(wallpaper===w?' selected':'')} onClick={()=>setWallpaper(w)}>{w==='malam'?'Malam Nusantara':w==='senja'?'Senja':'Laut tropis'}</button>)}</div><p className="nd-muted">Pengaturan lain akan tersedia bertahap seiring pengembangan sistem.</p></section></div>;
+      case 'pengaturan': return <div className="nd-settings">
+        <aside className="nd-settings-nav">
+          <b>Pengaturan</b>
+          <button className={settingsSection==='tampilan'?'selected':''} onClick={()=>setSettingsSection('tampilan')}><Monitor/> Tampilan</button>
+          <button className={settingsSection==='jaringan'?'selected':''} onClick={()=>setSettingsSection('jaringan')}><Wifi/> Jaringan</button>
+          <button className={settingsSection==='suara'?'selected':''} onClick={()=>setSettingsSection('suara')}><Volume2/> Suara</button>
+          <button className={settingsSection==='keamanan'?'selected':''} onClick={()=>setSettingsSection('keamanan')}><ShieldCheck/> Keamanan</button>
+          <button className={settingsSection==='akun'?'selected':''} onClick={()=>setSettingsSection('akun')}><UserRound/> Akun</button>
+        </aside>
+        <section className="nd-settings-page">
+          {settingsSection==='tampilan'&&<><h2>Tampilan</h2><p>Atur suasana dan ukuran antarmuka desktop.</p><h3>Wallpaper</h3><div className="nd-wallpapers">{(['malam','senja','laut'] as const).map(w=><button key={w} className={'nd-wallpaper nd-wall-'+w+(wallpaper===w?' selected':'')} onClick={()=>setWallpaper(w)}>{w==='malam'?'Malam Nusantara':w==='senja'?'Senja':'Laut tropis'}</button>)}</div><label className="nd-setting-row"><span><b>Skala tampilan</b><small>Ukuran elemen antarmuka desktop</small></span><select value={displayScale} onChange={e=>setDisplayScale(e.target.value)}><option>90%</option><option>100%</option><option>110%</option><option>125%</option></select></label></>}
+          {settingsSection==='jaringan'&&<><h2>Jaringan</h2><p>Kontrol konektivitas perangkat.</p><div className="nd-setting-row"><span><b>Wi-Fi</b><small>{wifiEnabled?'Wi-Fi diaktifkan pada antarmuka':'Wi-Fi dinonaktifkan pada antarmuka'}</small></span><button className={'nd-switch'+(wifiEnabled?' on':'')} role="switch" aria-checked={wifiEnabled} onClick={()=>setWifiEnabled(v=>!v)}>{wifiEnabled?'Aktif':'Mati'}</button></div><div className="nd-setting-row"><span><b>Bluetooth</b><small>Pengaturan antarmuka Bluetooth</small></span><button className={'nd-switch'+(bluetoothEnabled?' on':'')} role="switch" aria-checked={bluetoothEnabled} onClick={()=>setBluetoothEnabled(v=>!v)}>{bluetoothEnabled?'Aktif':'Mati'}</button></div><p className="nd-notice">Kontrol ini menyimpan preferensi desktop. Pemindaian jaringan dan radio perangkat memerlukan layanan sistem native yang belum terhubung.</p></>}
+          {settingsSection==='suara'&&<><h2>Suara</h2><p>Atur tingkat volume antarmuka.</p><label className="nd-volume"><span>Volume <b>{soundVolume}%</b></span><input type="range" min="0" max="100" value={soundVolume} onChange={e=>setSoundVolume(Number(e.target.value))}/></label><p className="nd-notice">Penggeser volume menyimpan preferensi. Pengaturan perangkat audio fisik memerlukan layanan audio native.</p></>}
+          {settingsSection==='keamanan'&&<><h2>Keamanan dan privasi</h2><p>Kelola perlindungan dasar sesi desktop.</p><div className="nd-setting-row"><span><b>Kunci layar</b><small>Minta penguncian saat sesi ditinggalkan</small></span><button className={'nd-switch'+(screenLockEnabled?' on':'')} role="switch" aria-checked={screenLockEnabled} onClick={()=>setScreenLockEnabled(v=>!v)}>{screenLockEnabled?'Aktif':'Mati'}</button></div><div className="nd-setting-row"><span><b>Notifikasi</b><small>Izinkan pemberitahuan pada desktop</small></span><button className={'nd-switch'+(notificationsEnabled?' on':'')} role="switch" aria-checked={notificationsEnabled} onClick={()=>setNotificationsEnabled(v=>!v)}>{notificationsEnabled?'Aktif':'Mati'}</button></div><p className="nd-notice">Kebijakan keamanan sistem, autentikasi, dan izin aplikasi belum terhubung ke kernel.</p></>}
+          {settingsSection==='akun'&&<><h2>Akun pengguna</h2><p>Identitas yang ditampilkan pada menu utama desktop.</p><label className="nd-account-field">Nama pengguna<input maxLength={40} value={userName} onChange={e=>setUserName(e.target.value)} placeholder="Nama pengguna"/></label><div className="nd-account-preview"><span className="nd-user-avatar">N</span><div><b>{userName||'Pengguna NUSANTARA'}</b><small>Akun lokal pratinjau</small></div></div><p className="nd-notice">Penggantian nama ini hanya mengubah profil pada antarmuka pratinjau, bukan akun sistem native.</p></>}
+        </section>
+      </div>;
       case 'tentang': return <div className="nd-about"><div className="nd-about-logo">N</div><h2>NUSANTARA OS</h2><p>Sistem operasi mandiri yang dibangun untuk semua.</p><div className="nd-about-grid"><span>Versi<strong>Pratinjau pengembangan</strong></span><span>Bahasa<strong>Indonesia</strong></span><span>Arsitektur<strong>PC • ARM64</strong></span><span>Lisensi<strong>Apache-2.0</strong></span></div><small>Antarmuka desktop tahap awal — bukan bukti kernel telah menjalankan desktop native.</small></div>;
       case 'kalkulator': return <div className="nd-simple"><Calculator size={42}/><h2>Kalkulator</h2><p>Aplikasi kalkulator akan dihubungkan ke layanan sistem.</p></div>;
       case 'foto': return <div className="nd-simple"><ImageIcon size={42}/><h2>Galeri</h2><p>Belum ada gambar. Berkas gambar akan tampil di sini.</p></div>;
