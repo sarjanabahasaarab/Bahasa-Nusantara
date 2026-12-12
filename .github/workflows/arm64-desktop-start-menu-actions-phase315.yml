@@ -1,0 +1,29 @@
+name: ARM64 Desktop Start Menu Actions Phase 315
+on:
+  pull_request:
+    paths:
+      - 'src/runtime/os/arch/arm64/desktop-start-menu-actions-v1.*'
+      - 'src/runtime/os/arch/arm64/desktop-start-menu-v1.*'
+      - 'pengujian/os/uji_arm64_desktop_start_menu_actions_fase315.c'
+      - '.github/workflows/arm64-desktop-start-menu-actions-phase315.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'src/runtime/os/arch/arm64/desktop-start-menu-actions-v1.*'
+      - 'pengujian/os/uji_arm64_desktop_start_menu_actions_fase315.c'
+jobs:
+  start-menu-actions:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compile and test
+        run: |
+          clang -std=c11 -Wall -Wextra -Werror -pedantic -fsanitize=address,undefined \
+            -iquote src/runtime/os/arch/arm64 \
+            pengujian/os/uji_arm64_desktop_start_menu_actions_fase315.c \
+            src/runtime/os/arch/arm64/desktop-start-menu-actions-v1.c \
+            src/runtime/os/arch/arm64/desktop-start-menu-v1.c \
+            src/runtime/os/arch/arm64/desktop-text-renderer-v1.c \
+            src/runtime/os/arch/arm64/desktop-window-manager-v1.c \
+            -o /tmp/start-menu-actions
+          /tmp/start-menu-actions
