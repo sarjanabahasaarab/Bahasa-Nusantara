@@ -453,6 +453,33 @@ async function jalankanSemuaPengujian() {
     samaDengan(written, 12, '12 byte harus tertulis ke UART');
   });
 
+  uji('7.1a Driver Serial menggunakan alamat dasar UART yang dikonfigurasi', () => {
+    const hal = new X86_64HAL();
+    const serial = new SerialDriver(0x2F8);
+    samaDengan(serial.init(hal), true, 'UART COM2 harus berhasil diinisialisasi');
+    serial.writeByte(0x41);
+    samaDengan(hal.inb(0x2F8), 0x41, 'Byte harus dikirim melalui alamat dasar COM2');
+    samaDengan(hal.inb(0x3F8), 0, 'Driver COM2 tidak boleh menulis ke COM1');
+    samaDengan(serial.getStatus().port, '0x2f8', 'Status harus menampilkan alamat port yang dikonfigurasi');
+  });
+
+  uji('7.1b Driver Serial menolak alamat dasar UART yang tidak valid', () => {
+    let rejected = false;
+    try {
+      new SerialDriver(0xFFFB);
+    } catch (error) {
+      rejected = error instanceof RangeError;
+    }
+    pastikan(rejected, 'Alamat dasar yang melampaui rentang register UART harus ditolak');
+    rejected = false;
+    try {
+      new SerialDriver(3.5);
+    } catch (error) {
+      rejected = error instanceof RangeError;
+    }
+    pastikan(rejected, 'Alamat dasar non-integer harus ditolak');
+  });
+
   uji('7.2 Driver PIT 8254 Timer konfigurasi frekuensi', () => {
     const pit = new TimerDriver();
     samaDengan(pit.init(), true, 'Inisialisasi PIT harus sukses');
