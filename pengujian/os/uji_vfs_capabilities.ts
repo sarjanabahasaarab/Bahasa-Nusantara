@@ -70,10 +70,31 @@ assert.equal(scheduler.schedule()?.pid, 0);
 assert.equal(manager.revoke_capability(app.pid, 'filesystem.read', '/ruang'), true);
 assert.equal(scheduler.schedule()?.pid, app.pid);
 assert.equal(secure.open('/ruang/rahasia.txt', 'r'), -1);
+assert.equal(secure.open('/ruang/rahasia.txt', 'rw'), -1,
+  'mode rw harus ditolak bila proses hanya memiliki hak tulis');
+assert.equal(secure.open('/ruang/rahasia.txt', 'a'), -1,
+  'mode append harus ditolak bila API juga mengizinkan pembacaan tanpa hak baca');
+assert.equal(secure.open('/ruang/rahasia.txt', 'invalid' as never), -1,
+  'mode yang tidak dikenal harus ditolak sebelum membuka descriptor');
 const writeFd = secure.open('/ruang/rahasia.txt', 'w');
 assert.ok(writeFd >= 3, 'descriptor tulis harus valid dan monotonik');
 assert.equal(secure.write(writeFd, new TextEncoder().encode('baru')), 4);
 assert.equal(secure.read(writeFd, 4), null);
+assert.equal(secure.close(writeFd), true);
+
+// Setelah hak baca diberikan kembali oleh kernel, mode readable dapat dibuka.
+assert.equal(scheduler.schedule()?.pid, 0);
+assert.equal(manager.grant_capability(app.pid, 'filesystem.read', '/ruang'), true);
+assert.equal(scheduler.schedule()?.pid, app.pid);
+const rwFd = secure.open('/ruang/rahasia.txt', 'rw');
+assert.ok(rwFd >= 3, 'mode rw membutuhkan hak baca dan tulis');
+assert.equal(secure.read(rwFd, 4)?.length, 4);
+assert.equal(secure.close(rwFd), true);
+const appendFd = secure.open('/ruang/rahasia.txt', 'a');
+assert.ok(appendFd >= 3, 'mode append yang readable membutuhkan hak baca dan tulis');
+assert.equal(secure.read(appendFd, 4)?.length, 4);
+assert.equal(secure.write(appendFd, new TextEncoder().encode('!')), 1);
+assert.equal(secure.close(appendFd), true);
 
 assert.equal(scheduler.schedule()?.pid, 0);
 assert.equal(manager.process_terminate(app.pid), true);
