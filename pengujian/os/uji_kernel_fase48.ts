@@ -495,6 +495,45 @@ async function jalankanSemuaPengujian() {
     samaDengan(char, 'a', 'Scancode 0x1E harus diterjemahkan menjadi huruf a');
   });
 
+  uji('7.3a Driver PS/2 hanya membaca data saat output buffer siap', () => {
+    const hal = new X86_64HAL();
+    const kbd = new KeyboardDriver();
+    kbd.init(hal);
+    samaDengan(kbd.handleInterrupt(), null, 'Tidak boleh membaca data ketika status output buffer kosong');
+    samaDengan(kbd.getBufferedScancodeCount(), 0, 'Buffer harus tetap kosong');
+    let eventCode = -1;
+    let eventReleased = true;
+    kbd.setKeyCallback((code, released) => {
+      eventCode = code;
+      eventReleased = released;
+    });
+    hal.outb(KeyboardDriver.DATA_PORT, 0x1E);
+    hal.outb(KeyboardDriver.STATUS_PORT, 0x01);
+    samaDengan(kbd.handleInterrupt(), 0x1E, 'Scancode harus dibaca saat output buffer siap');
+    samaDengan(eventCode, 0x1E, 'Callback harus menerima kode tombol');
+    samaDengan(eventReleased, false, 'Callback harus menandai tombol sebagai ditekan');
+    samaDengan(kbd.readBufferedScancode(), 0x1E, 'Scancode harus dapat diambil dari antrean');
+    samaDengan(kbd.readBufferedScancode(), null, 'Antrean kosong harus menghasilkan null');
+    kbd.shutdown();
+    samaDengan(kbd.handleInterrupt(), null, 'Driver tersuspensi tidak boleh membaca port');
+  });
+
+  uji('7.3b Driver PS/2 membatasi buffer dan menolak scancode invalid', () => {
+    const hal = new X86_64HAL();
+    const kbd = new KeyboardDriver();
+    kbd.init(hal);
+    for (let i = 0; i < KeyboardDriver.MAX_BUFFERED_SCANCODES + 1; i++) {
+      hal.outb(KeyboardDriver.DATA_PORT, i & 0xFF);
+      hal.outb(KeyboardDriver.STATUS_PORT, 0x01);
+      kbd.handleInterrupt();
+    }
+    samaDengan(kbd.getBufferedScancodeCount(), KeyboardDriver.MAX_BUFFERED_SCANCODES, 'Buffer tidak boleh melebihi kapasitas maksimum');
+    samaDengan(kbd.readBufferedScancode(), 1, 'Saat penuh, scancode tertua harus dibuang agar data terbaru tetap tersimpan');
+    samaDengan(kbd.processScancode(-1), null, 'Scancode negatif harus ditolak');
+    samaDengan(kbd.processScancode(0x11E), null, 'Scancode di atas satu byte harus ditolak');
+    samaDengan(kbd.processScancode(1.5), null, 'Scancode pecahan harus ditolak');
+  });
+
   uji('7.4 Driver Framebuffer VGA text mode 80x25', () => {
     const vga = new FramebufferDriver();
     vga.init();
