@@ -16,7 +16,6 @@ int main(void){
  for(i=0;i<8u;++i)loaded[i]=0xffu;
  assert(nusantara_arm64_fm_bitmap_load_v1(&d,&sb,loaded,sizeof(loaded),scratch,sizeof(scratch))==NUSANTARA_ARM64_FM_BITMAP_OK);
  assert((loaded[0]&0x0fu)==0x0fu);
- assert(nusantara_arm64_fm_block_alloc_v1==nusantara_arm64_fm_block_alloc_v1); /* compile-time API visibility */
  loaded[4]|=0x08u;
  assert(nusantara_arm64_fm_bitmap_save_v1(&d,&sb,loaded,sizeof(loaded),scratch,sizeof(scratch))==NUSANTARA_ARM64_FM_BITMAP_OK);
  memset(loaded,0,sizeof(loaded));
