@@ -19,7 +19,7 @@ int main(void) {
  assert(nusantara_arm64_desktop_runtime_take_redraw_v1(&r)==0);
  assert(nusantara_arm64_desktop_runtime_set_window_title_v1(&r,id,"DOKUMEN DUA")==NUSANTARA_ARM64_DESKTOP_RUNTIME_OK);
  assert(nusantara_arm64_desktop_runtime_take_redraw_v1(&r)==1);
- assert(nusantara_arm64_desktop_runtime_set_window_title_v1(&r,id,"JUDUL\\nSALAH")==NUSANTARA_ARM64_DESKTOP_RUNTIME_WINDOW_ERROR);
+ assert(nusantara_arm64_desktop_runtime_set_window_title_v1(&r,id,"JUDUL\nSALAH")==NUSANTARA_ARM64_DESKTOP_RUNTIME_WINDOW_ERROR);
  assert(nusantara_arm64_desktop_runtime_take_redraw_v1(&r)==0);
  assert(nusantara_arm64_desktop_runtime_set_window_title_v1(&r,999u,"TIDAK ADA")==NUSANTARA_ARM64_DESKTOP_RUNTIME_WINDOW_ERROR);
  assert(nusantara_arm64_desktop_runtime_set_window_title_v1(0,id,"GALAT")==NUSANTARA_ARM64_DESKTOP_RUNTIME_INVALID_ARGUMENT);
