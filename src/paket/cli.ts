@@ -6,6 +6,7 @@
 import { PengelolaPaket, OpsiPengelolaPaket } from './pengelolaPaket';
 import { buatPaketNAS, periksaPaketNAS, pasangPaketNAS, perbaruiPaketNAS, pulihkanPembaruanNAS, hapusPaketNAS, TargetNAS } from './nas';
 import { buatKunciPenerbitNAS, tandatanganiPaketNAS } from './nas-signature';
+import { bacaTrustStoreNAS, percayaKunciPenerbitNAS, cabutKunciPenerbitNAS, rotasiKunciPenerbitNAS } from './nas-trust-store';
 import { daftarAplikasiNAS, periksaIntegritasInstalasiNAS, periksaKesehatanAplikasiNAS } from './nas-manager';
 import { simpanRiwayatVersiNAS, daftarRiwayatVersiNAS, pulihkanVersiRiwayatNAS } from './nas-history';
 import { Parser } from '../parser/parser';
@@ -320,6 +321,8 @@ export class NusantaraCLI {
             'desktop',
             'aplikasi',
             'pengembangan',
+            'penerbit',
+            'publisher',
           ].includes(perintah) &&
             this.pembaca.apakahAda(perintah)))
       ) {
@@ -522,6 +525,11 @@ export class NusantaraCLI {
             json: opsiJSON,
             warna: opsiWarna,
           });
+        }
+
+        case 'penerbit':
+        case 'publisher': {
+          return this.eksekusiPenerbitNAS(args.slice(1), { json: opsiJSON });
         }
 
         case 'paket':
@@ -3104,6 +3112,84 @@ Contoh:
   // ==========================================================================
   // PHASE 22: EKOSISTEM PAKET & REGISTRI
   // ==========================================================================
+
+  /** Administrasi trust store penerbit paket NAS melalui CLI. */
+  private eksekusiPenerbitNAS(
+    args: string[],
+    opsi: { json?: boolean },
+  ): number {
+    const ambilStore = (): string => {
+      const flag = args.find(item => item.startsWith('--store='));
+      const lokasi = flag ? flag.slice('--store='.length) : '.nusantara/nas-trust-store.json';
+      if (!lokasi.trim()) throw new Error('Lokasi trust store tidak boleh kosong.');
+      return safePath.resolve(lokasi);
+    };
+    const sub = args[0]?.toLowerCase();
+    try {
+      const lokasi = ambilStore();
+      const posisi = args.filter(item => !item.startsWith('--store=')).slice(1);
+      if (sub === 'daftar' || sub === 'list' || sub === 'lihat') {
+        const store = bacaTrustStoreNAS(lokasi);
+        const hasil = store.penerbit.flatMap(penerbit => penerbit.kunci.map(kunci => ({
+          idPenerbit: penerbit.id,
+          sidikJari: kunci.sidikJari,
+          status: kunci.status,
+          ditambahkanPada: kunci.ditambahkanPada,
+          dicabutPada: kunci.dicabutPada,
+          alasanPencabutan: kunci.alasanPencabutan,
+          digantiDengan: kunci.digantiDengan,
+        })));
+        if (opsi.json) this.log(JSON.stringify({ lokasi, jumlah: hasil.length, kunci: hasil }, null, 2));
+        else {
+          this.log('Daftar Kunci Penerbit NAS:');
+          this.log(`  Trust store: ${lokasi}`);
+          if (hasil.length === 0) this.log('  Belum ada kunci penerbit terdaftar.');
+          for (const item of hasil) {
+            this.log(`  ${item.idPenerbit} | ${item.status.toUpperCase()} | ${item.sidikJari}`);
+          }
+        }
+        return 0;
+      }
+      if (sub === 'percaya' || sub === 'trust') {
+        const [id, berkasKunci] = posisi;
+        if (!id || !berkasKunci) throw new Error('Penggunaan: nusantara penerbit percaya <id-penerbit> <kunci-publik.pem> [--store=lokasi].');
+        const stat = safeFS.lstatSync(safePath.resolve(berkasKunci));
+        if (!stat.isFile() || stat.isSymbolicLink()) throw new Error('Berkas kunci publik harus berupa berkas biasa, bukan tautan simbolik.');
+        const pem = safeFS.readFileSync(safePath.resolve(berkasKunci));
+        const hasil = percayaKunciPenerbitNAS(lokasi, id, pem);
+        if (!hasil.sukses) throw new Error(hasil.pesan);
+        if (opsi.json) this.log(JSON.stringify(hasil, null, 2));
+        else this.log(`[✓] ${hasil.pesan}\n  Penerbit: ${id}\n  SHA-256: ${hasil.sidikJari}`);
+        return 0;
+      }
+      if (sub === 'cabut' || sub === 'revoke') {
+        const [id, fingerprint, ...alasanBagian] = posisi;
+        if (!id || !fingerprint) throw new Error('Penggunaan: nusantara penerbit cabut <id-penerbit> <fingerprint> [alasan...] [--store=lokasi].');
+        const hasil = cabutKunciPenerbitNAS(lokasi, id, fingerprint, alasanBagian.join(' ') || 'Dicabut melalui CLI NUSANTARA.');
+        if (!hasil.sukses) throw new Error(hasil.pesan);
+        if (opsi.json) this.log(JSON.stringify(hasil, null, 2));
+        else this.log('[✓] ' + hasil.pesan);
+        return 0;
+      }
+      if (sub === 'rotasi' || sub === 'rotate') {
+        const [berkasPernyataan] = posisi;
+        if (!berkasPernyataan) throw new Error('Penggunaan: nusantara penerbit rotasi <pernyataan-rotasi.json> [--store=lokasi].');
+        const stat = safeFS.lstatSync(safePath.resolve(berkasPernyataan));
+        if (!stat.isFile() || stat.isSymbolicLink()) throw new Error('Berkas pernyataan rotasi harus berupa berkas biasa, bukan tautan simbolik.');
+        const pernyataan = JSON.parse(safeFS.readFileSync(safePath.resolve(berkasPernyataan)));
+        const hasil = rotasiKunciPenerbitNAS(lokasi, pernyataan);
+        if (!hasil.sukses) throw new Error(hasil.pesan);
+        if (opsi.json) this.log(JSON.stringify(hasil, null, 2));
+        else this.log(`[✓] ${hasil.pesan}\n  SHA-256 baru: ${hasil.sidikJariBaru}`);
+        return 0;
+      }
+      this.error(`Subperintah penerbit NAS tidak dikenal.\nPenggunaan: nusantara penerbit <daftar|percaya|cabut|rotasi> [argumen] [--store=lokasi]`);
+      return 2;
+    } catch (error: any) {
+      this.error(`[NAS PENERBIT] ${error?.message || String(error)}`);
+      return 1;
+    }
+  }
 
   private eksekusiPaket(
     subPerintah: string | undefined,
