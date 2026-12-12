@@ -56,6 +56,12 @@ static void puts_uart(const char *s) {
  volatile uint32_t *data=(volatile uint32_t *)(uintptr_t)UART0;
  while(*s) { while((*flags&(1u<<5))!=0u){} *data=(uint32_t)(uint8_t)*s++; }
 }
+static void puts_hex64(uint64_t value) {
+ static const char digits[]="0123456789ABCDEF";
+ char out[16];unsigned i;
+ for(i=0u;i<16u;++i)out[15u-i]=digits[(value>>(i*4u))&UINT64_C(15)];
+ for(i=0u;i<16u;++i){char c[2]={out[i],0};puts_uart(c);}
+}
 
 /* Before MMU activation, QEMU virt and the current ARM64 boot contract expose
  * managed RAM through its identity physical address. This callback supplies
@@ -314,10 +320,30 @@ int nusantara_arm64_boot_main(uint64_t dtb_phys) {
    const nusantara_arm64_framebuffer_boot_handoff_t *fb_handoff=
        nusantara_arm64_framebuffer_handoff_get();
    if(fb_handoff!=0&&fb_handoff->state==NUSANTARA_ARM64_FRAMEBUFFER_HANDOFF_VALID){
-    if(nusantara_arm64_boot_identity_plan_append_framebuffer(
+    {
+     const nusantara_arm64_boot_identity_framebuffer_status_t fb_status=
+       nusantara_arm64_boot_identity_plan_append_framebuffer(
         &identity_result.identity_plan,&fb_handoff->framebuffer,
-        fb_handoff->memory_kind)!=NUSANTARA_ARM64_BOOT_IDENTITY_FRAMEBUFFER_OK){
-     puts_uart("NUSANTARA_ARM64_FRAMEBUFFER_IDENTITY_MAP_FAIL\r\n");return 16;
+        fb_handoff->memory_kind);
+     if(fb_status!=NUSANTARA_ARM64_BOOT_IDENTITY_FRAMEBUFFER_OK){
+      size_t ri;
+      puts_uart("NUSANTARA_ARM64_FRAMEBUFFER_IDENTITY_MAP_FAIL status=0x");
+      puts_hex64((uint64_t)fb_status);
+      puts_uart(" base=0x");puts_hex64(fb_handoff->framebuffer.physical_base);
+      puts_uart(" bytes=0x");puts_hex64(fb_handoff->framebuffer.byte_length);
+      puts_uart(" ranges=0x");puts_hex64((uint64_t)identity_result.identity_plan.count);
+      puts_uart("\r\n");
+      for(ri=0u;ri<identity_result.identity_plan.count;++ri){
+       const nusantara_arm64_boot_identity_range_t *range=
+         &identity_result.identity_plan.ranges[ri];
+       puts_uart("IDENTITY_RANGE role=0x");puts_hex64((uint64_t)range->role);
+       puts_uart(" base=0x");puts_hex64(range->physical_base);
+       puts_uart(" bytes=0x");puts_hex64(range->length);
+       puts_uart(" attr=0x");puts_hex64((uint64_t)range->attribute_index);
+       puts_uart("\r\n");
+      }
+      return 16;
+     }
     }
     identity_result.covered_roles_mask|=
       NUSANTARA_ARM64_BOOT_IDENTITY_ROLE_BIT(NUSANTARA_ARM64_BOOT_IDENTITY_FRAMEBUFFER);
