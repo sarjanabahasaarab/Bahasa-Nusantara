@@ -1,0 +1,29 @@
+name: ARM64 Native Desktop Window Manager — Phase 243
+on:
+  pull_request:
+    paths:
+      - 'src/runtime/os/arch/arm64/desktop-window-manager-v1.*'
+      - 'pengujian/os/uji_arm64_desktop_window_manager_fase243.c'
+      - '.github/workflows/arm64-native-desktop-window-manager-phase243.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'src/runtime/os/arch/arm64/desktop-window-manager-v1.*'
+      - 'pengujian/os/uji_arm64_desktop_window_manager_fase243.c'
+      - '.github/workflows/arm64-native-desktop-window-manager-phase243.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  native-window-manager:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compile strict C11 native window manager
+        run: |
+          cc -std=c11 -O2 -Wall -Wextra -Werror -pedantic \
+            -Isrc/runtime/os/arch/arm64 \
+            src/runtime/os/arch/arm64/desktop-window-manager-v1.c \
+            pengujian/os/uji_arm64_desktop_window_manager_fase243.c \
+            -o /tmp/nusantara-arm64-desktop-window-manager-phase243
+          /tmp/nusantara-arm64-desktop-window-manager-phase243
