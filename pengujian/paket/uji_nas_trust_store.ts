@@ -28,7 +28,9 @@ try {
   const tambah = percayaKunciPenerbitNAS(lokasi, 'NUSANTARA Publisher Test', lama.kunciPublikPEM);
   pastikan(tambah.sukses && Boolean(tambah.sidikJari), 'Kunci penerbit harus dapat ditambahkan secara eksplisit.');
   pastikan(fs.existsSync(lokasi), 'Trust store harus tersimpan secara persisten.');
-  pastikan((fs.statSync(lokasi).mode & 0o777) === 0o600, 'Berkas trust store harus memiliki izin privat 0600 pada POSIX.');
+  if (process.platform !== 'win32') {
+    pastikan((fs.statSync(lokasi).mode & 0o777) === 0o600, 'Berkas trust store harus memiliki izin privat 0600 pada POSIX.');
+  }
   pastikan(ambilKunciPublikTepercayaNAS(lokasi, 'NUSANTARA Publisher Test', tambah.sidikJari!).tepercaya,
     'Kunci yang didaftarkan harus dapat diambil kembali sebagai tepercaya.');
   pastikan(percayaKunciPenerbitNAS(lokasi, 'NUSANTARA Publisher Test', lama.kunciPublikPEM).sukses,
@@ -67,6 +69,13 @@ try {
   fs.symlinkSync(lokasi, lokasiSymlink);
   pastikan(!percayaKunciPenerbitNAS(lokasiSymlink, 'Penerbit Jahat', buatKunciPenerbitNAS().kunciPublikPEM).sukses,
     'Trust store berupa tautan simbolik harus ditolak.');
+  const direktoriAsli = path.join(sementara, 'direktori-asli');
+  fs.mkdirSync(direktoriAsli);
+  const direktoriAlias = path.join(sementara, 'direktori-alias');
+  fs.symlinkSync(direktoriAsli, direktoriAlias, process.platform === 'win32' ? 'junction' : 'dir');
+  pastikan(!percayaKunciPenerbitNAS(path.join(direktoriAlias, 'anak', 'trust.json'), 'Penerbit Alias',
+    buatKunciPenerbitNAS().kunciPublikPEM).sukses,
+    'Rantai direktori trust store yang melewati symlink harus ditolak.');
   console.log(`[NAS trust store] ${lulus} pemeriksaan lulus.`);
 } finally {
   fs.rmSync(sementara, { recursive: true, force: true });
