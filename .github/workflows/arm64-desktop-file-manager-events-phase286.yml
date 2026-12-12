@@ -9,6 +9,8 @@ on:
       - 'src/runtime/os/arch/arm64/file-manager-dialog-input-v1.*'
       - 'src/runtime/os/arch/arm64/file-manager-dialogs-v1.*'
       - 'src/runtime/os/arch/arm64/file-manager-input-v1.*'
+      - 'src/runtime/os/arch/arm64/file-manager-grid-v1.*'
+      - 'src/runtime/os/arch/arm64/file-manager-scroll-v1.*'
       - 'src/runtime/os/arch/arm64/file-manager-interaction-v1.*'
       - 'src/runtime/os/arch/arm64/file-manager-actions-v1.*'
       - 'src/runtime/os/arch/arm64/file-manager-operations-v1.*'
@@ -25,6 +27,8 @@ on:
       - 'src/runtime/os/arch/arm64/file-manager-dialog-input-v1.*'
       - 'src/runtime/os/arch/arm64/file-manager-dialogs-v1.*'
       - 'src/runtime/os/arch/arm64/file-manager-input-v1.*'
+      - 'src/runtime/os/arch/arm64/file-manager-grid-v1.*'
+      - 'src/runtime/os/arch/arm64/file-manager-scroll-v1.*'
       - 'src/runtime/os/arch/arm64/file-manager-interaction-v1.*'
       - 'src/runtime/os/arch/arm64/file-manager-actions-v1.*'
       - 'src/runtime/os/arch/arm64/file-manager-operations-v1.*'
@@ -46,6 +50,8 @@ jobs:
             src/runtime/os/arch/arm64/file-manager-operations-v1.c \
             src/runtime/os/arch/arm64/file-manager-actions-v1.c \
             src/runtime/os/arch/arm64/file-manager-interaction-v1.c \
+            src/runtime/os/arch/arm64/file-manager-grid-v1.c \
+            src/runtime/os/arch/arm64/file-manager-scroll-v1.c \
             src/runtime/os/arch/arm64/file-manager-input-v1.c \
             src/runtime/os/arch/arm64/file-manager-dialogs-v1.c \
             src/runtime/os/arch/arm64/file-manager-dialog-input-v1.c \

@@ -3,6 +3,7 @@
 #define NUSANTARA_ARM64_FILE_MANAGER_EVENT_BRIDGE_V1_H
 #include "file-manager-dialog-input-v1.h"
 #include "file-manager-input-v1.h"
+#include "file-manager-scroll-v1.h"
 typedef enum nusantara_arm64_fm_bridge_event_kind {
  NUSANTARA_ARM64_FM_BRIDGE_POINTER_RELEASE=1,
  NUSANTARA_ARM64_FM_BRIDGE_CHARACTER,
@@ -38,6 +39,11 @@ typedef struct nusantara_arm64_fm_event_bridge {
  nusantara_arm64_fm_interaction_t *interaction;
  nusantara_arm64_fm_dialogs_t *dialogs;
  nusantara_arm64_fm_dialog_input_t dialog_input;
+ nusantara_arm64_fm_scroll_state_t scroll;
+ size_t first_item;
+ int scroll_initialized,touch_active,scrollbar_dragging;
+ int32_t touch_last_y;
+ uint32_t scrollbar_grab_offset;
 } nusantara_arm64_fm_event_bridge_t;
 nusantara_arm64_fm_bridge_status_t nusantara_arm64_fm_event_bridge_init_v1(
  nusantara_arm64_fm_event_bridge_t *bridge,

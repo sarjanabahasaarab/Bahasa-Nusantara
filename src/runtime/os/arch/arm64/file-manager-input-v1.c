@@ -4,9 +4,9 @@
 static int inside(int32_t x,int32_t y,int32_t left,int32_t top,uint32_t w,uint32_t h) {
  return x>=left&&y>=top&&(uint32_t)(x-left)<w&&(uint32_t)(y-top)<h;
 }
-nusantara_arm64_fm_status_t nusantara_arm64_fm_pointer_release_v1(
+nusantara_arm64_fm_status_t nusantara_arm64_fm_pointer_release_scrolled_v1(
  nusantara_arm64_fm_interaction_t *ui,uint32_t sw,uint32_t sh,
- int32_t x,int32_t y,int additive,nusantara_arm64_fm_input_event_t *ev) {
+ int32_t x,int32_t y,int additive,size_t first_item,nusantara_arm64_fm_input_event_t *ev) {
  size_t i;
  if(!ui||!ui->controller||!ev||sw<640u||sh<480u||x<0||y<0||
     (uint32_t)x>=sw||(uint32_t)y>=sh)return NUSANTARA_ARM64_FM_INVALID_ARGUMENT;
@@ -56,7 +56,7 @@ nusantara_arm64_fm_status_t nusantara_arm64_fm_pointer_release_v1(
   uint32_t grid_width=sw>212u?sw-212u:0u;
   uint32_t grid_height=sh>138u?sh-138u:0u;
   if(nusantara_arm64_fm_grid_layout_build_v1(grid_width,grid_height,
-       ui->controller->item_count,0u,&layout)==NUSANTARA_ARM64_FM_GRID_OK &&
+       ui->controller->item_count,first_item,&layout)==NUSANTARA_ARM64_FM_GRID_OK &&
      x>=212&&y>=138 &&
      nusantara_arm64_fm_grid_hit_test_v1(&layout,x-212,y-138,&hit)==NUSANTARA_ARM64_FM_GRID_OK) {
    nusantara_arm64_fm_status_t st=nusantara_arm64_fm_interaction_select_v1(ui,hit,additive);
@@ -65,4 +65,10 @@ nusantara_arm64_fm_status_t nusantara_arm64_fm_pointer_release_v1(
   }
  }
  return NUSANTARA_ARM64_FM_OK;
+}
+
+nusantara_arm64_fm_status_t nusantara_arm64_fm_pointer_release_v1(
+ nusantara_arm64_fm_interaction_t *ui,uint32_t sw,uint32_t sh,
+ int32_t x,int32_t y,int additive,nusantara_arm64_fm_input_event_t *ev) {
+ return nusantara_arm64_fm_pointer_release_scrolled_v1(ui,sw,sh,x,y,additive,0u,ev);
 }

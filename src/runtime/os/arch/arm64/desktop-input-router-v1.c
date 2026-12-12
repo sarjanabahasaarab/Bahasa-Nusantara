@@ -10,7 +10,7 @@ nusantara_arm64_desktop_input_router_init_v1(nusantara_arm64_desktop_input_route
   return NUSANTARA_ARM64_DESKTOP_INPUT_INVALID_ARGUMENT;
  return NUSANTARA_ARM64_DESKTOP_INPUT_OK;
 }
-static int event_valid(uint32_t k){return k>=NUSANTARA_ARM64_DESKTOP_INPUT_POINTER_MOVE&&k<=NUSANTARA_ARM64_DESKTOP_INPUT_KEY_UP;}
+static int event_valid(uint32_t k){return k>=NUSANTARA_ARM64_DESKTOP_INPUT_POINTER_MOVE&&k<=NUSANTARA_ARM64_DESKTOP_INPUT_TOUCH_END;}
 nusantara_arm64_desktop_input_status_t
 nusantara_arm64_desktop_input_enqueue_v1(nusantara_arm64_desktop_input_router_v1_t *r,const nusantara_arm64_desktop_input_event_v1_t *e) {
  if(!r||!e||!event_valid(e->kind))return NUSANTARA_ARM64_DESKTOP_INPUT_INVALID_ARGUMENT;
@@ -28,10 +28,10 @@ nusantara_arm64_desktop_input_process_one_v1(nusantara_arm64_desktop_input_route
   nusantara_arm64_pointer_event_type_t t=e.kind==NUSANTARA_ARM64_DESKTOP_INPUT_POINTER_MOVE?NUSANTARA_ARM64_POINTER_MOVE:
    (e.kind==NUSANTARA_ARM64_DESKTOP_INPUT_POINTER_DOWN?NUSANTARA_ARM64_POINTER_BUTTON_DOWN:NUSANTARA_ARM64_POINTER_BUTTON_UP);
   result=nusantara_arm64_pointer_controller_dispatch_v1(&r->pointer,m,t,e.code,e.x,e.y)==NUSANTARA_ARM64_POINTER_OK?NUSANTARA_ARM64_DESKTOP_INPUT_OK:NUSANTARA_ARM64_DESKTOP_INPUT_POINTER_ERROR;
- }else{
+ }else if(e.kind==NUSANTARA_ARM64_DESKTOP_INPUT_KEY_DOWN||e.kind==NUSANTARA_ARM64_DESKTOP_INPUT_KEY_UP){
   nusantara_arm64_keyboard_event_type_t t=e.kind==NUSANTARA_ARM64_DESKTOP_INPUT_KEY_DOWN?NUSANTARA_ARM64_KEYBOARD_KEY_DOWN:NUSANTARA_ARM64_KEYBOARD_KEY_UP;
   result=nusantara_arm64_keyboard_controller_dispatch_v1(&r->keyboard,m,t,e.code,e.modifiers)==NUSANTARA_ARM64_KEYBOARD_OK?NUSANTARA_ARM64_DESKTOP_INPUT_OK:NUSANTARA_ARM64_DESKTOP_INPUT_KEYBOARD_ERROR;
- }
+ }else result=NUSANTARA_ARM64_DESKTOP_INPUT_OK;
  if(result==NUSANTARA_ARM64_DESKTOP_INPUT_OK){if(r->dispatched_events!=UINT64_MAX)++r->dispatched_events;}
  else if(r->failed_events!=UINT64_MAX)++r->failed_events;
  return result;

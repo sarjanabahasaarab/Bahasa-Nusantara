@@ -17,6 +17,9 @@ nusantara_arm64_fm_bridge_status_t nusantara_arm64_fm_event_bridge_init_v1(
   return NUSANTARA_ARM64_FM_BRIDGE_INVALID_ARGUMENT;
  b->interaction=ui;b->dialogs=d;
  nusantara_arm64_fm_dialog_input_init_v1(&b->dialog_input);
+ b->scroll=(nusantara_arm64_fm_scroll_state_t){0};
+ b->scroll_initialized=0;b->touch_active=0;b->scrollbar_dragging=0;
+ b->touch_last_y=0;b->scrollbar_grab_offset=0u;b->first_item=0u;
  return NUSANTARA_ARM64_FM_BRIDGE_OK;
 }
 nusantara_arm64_fm_bridge_status_t nusantara_arm64_fm_event_bridge_dispatch_v1(
@@ -46,7 +49,7 @@ nusantara_arm64_fm_bridge_status_t nusantara_arm64_fm_event_bridge_dispatch_v1(
  {
   nusantara_arm64_fm_input_event_t ie;
   nusantara_arm64_fm_status_t st=nusantara_arm64_fm_pointer_release_v1(
-   b->interaction,sw,sh,ev->x,ev->y,ev->additive,&ie);
+   b->interaction,sw,sh,ev->x,ev->y,ev->additive,b->first_item,&ie);
   if(st!=NUSANTARA_ARM64_FM_OK)return NUSANTARA_ARM64_FM_BRIDGE_INPUT_ERROR;
   if(ie.result==NUSANTARA_ARM64_FM_INPUT_ITEM_SELECTED) {
    (void)nusantara_arm64_fm_controller_select_v1(b->interaction->controller,ie.item_index);
