@@ -1,7 +1,11 @@
 /* SPDX-License-Identifier: Apache-2.0 */
 #include "desktop-taskbar-v1.h"
 #include "desktop-text-renderer-v1.h"
-#include <string.h>
+static size_t panjang_label(const char *s) {
+ size_t n=0u;
+ while(s[n]!='\\0')++n;
+ return n;
+}
 static const char *label_aplikasi(uint32_t app_id) {
  switch(app_id) {
   case NUSANTARA_ARM64_APP_FILES:return "BERKAS";
@@ -66,7 +70,7 @@ nusantara_arm64_desktop_taskbar_build_v1(
     red,green,blue,255u};
    {
     const char *caption=label_aplikasi(w->app_id);
-    size_t caption_length=strlen(caption),glyph_count=0u;
+    size_t caption_length=panjang_label(caption),glyph_count=0u;
     nusantara_arm64_desktop_draw_command_t glyphs[NUSANTARA_ARM64_DESKTOP_TASKBAR_LABEL_MAX_COMMANDS];
     if(item_width>=caption_length*NUSANTARA_ARM64_DESKTOP_TEXT_ADVANCE+8u &&
        nusantara_arm64_desktop_text_build_v1(caption,(int32_t)(x+4u),(int32_t)(y+16u),
