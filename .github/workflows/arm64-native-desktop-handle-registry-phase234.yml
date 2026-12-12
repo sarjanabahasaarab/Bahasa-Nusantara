@@ -6,8 +6,16 @@ on:
       - 'src/runtime/os/arch/arm64/desktop-window-manager-v1.*'
       - 'src/runtime/os/arch/arm64/desktop-pointer-controller-v1.*'
       - 'src/runtime/os/arch/arm64/desktop-keyboard-controller-v1.*'
+      - 'src/runtime/os/arch/arm64/desktop-input-router-v1.*'
+      - 'src/runtime/os/arch/arm64/desktop-event-pump-v1.*'
+      - 'pengujian/os/uji_arm64_desktop_input_router_fase247.c'
+      - 'pengujian/os/uji_arm64_desktop_event_pump_fase248.c'
       - 'pengujian/os/uji_arm64_desktop_pointer_controller_fase245.c'
       - 'pengujian/os/uji_arm64_desktop_keyboard_controller_fase246.c'
+      - 'src/runtime/os/arch/arm64/desktop-input-router-v1.*'
+      - 'src/runtime/os/arch/arm64/desktop-event-pump-v1.*'
+      - 'pengujian/os/uji_arm64_desktop_input_router_fase247.c'
+      - 'pengujian/os/uji_arm64_desktop_event_pump_fase248.c'
       - 'pengujian/os/uji_arm64_desktop_window_manager_fase243.c'
       - 'src/runtime/os/arch/arm64/framebuffer-native-surface.*'
       - 'pengujian/os/uji_arm64_desktop_compositor_handle_registry_fase234.c'
@@ -19,8 +27,16 @@ on:
       - 'src/runtime/os/arch/arm64/desktop-window-manager-v1.*'
       - 'src/runtime/os/arch/arm64/desktop-pointer-controller-v1.*'
       - 'src/runtime/os/arch/arm64/desktop-keyboard-controller-v1.*'
+      - 'src/runtime/os/arch/arm64/desktop-input-router-v1.*'
+      - 'src/runtime/os/arch/arm64/desktop-event-pump-v1.*'
+      - 'pengujian/os/uji_arm64_desktop_input_router_fase247.c'
+      - 'pengujian/os/uji_arm64_desktop_event_pump_fase248.c'
       - 'pengujian/os/uji_arm64_desktop_pointer_controller_fase245.c'
       - 'pengujian/os/uji_arm64_desktop_keyboard_controller_fase246.c'
+      - 'src/runtime/os/arch/arm64/desktop-input-router-v1.*'
+      - 'src/runtime/os/arch/arm64/desktop-event-pump-v1.*'
+      - 'pengujian/os/uji_arm64_desktop_input_router_fase247.c'
+      - 'pengujian/os/uji_arm64_desktop_event_pump_fase248.c'
       - 'pengujian/os/uji_arm64_desktop_window_manager_fase243.c'
       - 'src/runtime/os/arch/arm64/framebuffer-native-surface.*'
       - 'pengujian/os/uji_arm64_desktop_compositor_handle_registry_fase234.c'
@@ -70,3 +86,27 @@ jobs:
             pengujian/os/uji_arm64_desktop_keyboard_controller_fase246.c \
             -o /tmp/nusantara-arm64-desktop-keyboard-controller-phase246
           /tmp/nusantara-arm64-desktop-keyboard-controller-phase246
+
+      - name: Compile and test native desktop input router Phase 247
+        run: |
+          cc -std=c11 -O2 -Wall -Wextra -Werror -pedantic \
+            -Isrc/runtime/os/arch/arm64 \
+            src/runtime/os/arch/arm64/desktop-window-manager-v1.c \
+            src/runtime/os/arch/arm64/desktop-pointer-controller-v1.c \
+            src/runtime/os/arch/arm64/desktop-keyboard-controller-v1.c \
+            src/runtime/os/arch/arm64/desktop-input-router-v1.c \
+            pengujian/os/uji_arm64_desktop_input_router_fase247.c \
+            -o /tmp/nusantara-arm64-desktop-input-router-phase247
+          /tmp/nusantara-arm64-desktop-input-router-phase247
+      - name: Compile and test bounded desktop event pump Phase 248
+        run: |
+          cc -std=c11 -O2 -Wall -Wextra -Werror -pedantic \
+            -Isrc/runtime/os/arch/arm64 \
+            src/runtime/os/arch/arm64/desktop-window-manager-v1.c \
+            src/runtime/os/arch/arm64/desktop-pointer-controller-v1.c \
+            src/runtime/os/arch/arm64/desktop-keyboard-controller-v1.c \
+            src/runtime/os/arch/arm64/desktop-input-router-v1.c \
+            src/runtime/os/arch/arm64/desktop-event-pump-v1.c \
+            pengujian/os/uji_arm64_desktop_event_pump_fase248.c \
+            -o /tmp/nusantara-arm64-desktop-event-pump-phase248
+          /tmp/nusantara-arm64-desktop-event-pump-phase248
