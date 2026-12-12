@@ -21,6 +21,9 @@
 #include "framebuffer-boot-activate.h"
 #include "desktop-session-v1.h"
 #include "desktop-shell-v1.h"
+#include "desktop-runtime-v1.h"
+#include "desktop-runtime-renderer-v1.h"
+#include "desktop-window-manager-v1.h"
 #define FDT_MAX_BYTES (2u * 1024u * 1024u)
 #define MAX_RAM 32u
 #define MAX_RESERVED 128u
@@ -46,6 +49,8 @@ static nusantara_arm64_framebuffer_window_entry_t boot_framebuffer_window_entrie
 static nusantara_arm64_framebuffer_window_mapping_t boot_framebuffer_mapping;
 static nusantara_arm64_framebuffer_boot_plan_t boot_framebuffer_plan;
 static nusantara_arm64_desktop_session_v1_t boot_desktop_session;
+static nusantara_arm64_desktop_runtime_v1_t boot_desktop_runtime;
+static nusantara_arm64_desktop_runtime_renderer_v1_t boot_desktop_renderer;
 static uint8_t state_map[BITMAP_BYTES];
 static nusantara_os_memory_extent_t ram_in[MAX_RAM], reserved_in[MAX_RESERVED];
 static nusantara_os_memory_extent_t ram_out[MAX_RAM], reserved_out[MAX_RESERVED];
@@ -217,6 +222,60 @@ static int activate_native_desktop_session(void)
    puts_uart("NUSANTARA_ARM64_DESKTOP_FIRST_FRAME_CONTENT_FAIL: FORMAT\r\n");
    return 1;
   }
+ }
+ /* Start the first managed window through the same runtime callback
+  * used for subsequent redraw requests. Tiny firmware framebuffers retain
+  * the verified shell-only first frame rather than creating clipped windows. */
+ if (handoff->framebuffer.width >= 240u &&
+     handoff->framebuffer.height >= 180u) {
+  nusantara_arm64_window_config_v1_t config;
+  uint32_t window_id = 0u;
+  const uint32_t window_width = handoff->framebuffer.width > 420u
+      ? 420u : handoff->framebuffer.width - 40u;
+  const uint32_t window_height = handoff->framebuffer.height > 320u
+      ? 260u : handoff->framebuffer.height - 80u;
+  if (nusantara_arm64_desktop_runtime_init_v1(&boot_desktop_runtime,
+       handoff->framebuffer.width, handoff->framebuffer.height, 0u) !=
+       NUSANTARA_ARM64_DESKTOP_RUNTIME_OK) {
+   (void)nusantara_arm64_desktop_session_close_v1(&boot_desktop_session);
+   puts_uart("NUSANTARA_ARM64_DESKTOP_RUNTIME_INIT_FAIL\r\n");
+   return 1;
+  }
+  config.x = 24;
+  config.y = 48;
+  config.width = window_width;
+  config.height = window_height;
+  config.min_width = 120u;
+  config.min_height = 80u;
+  config.max_width = 0u;
+  config.max_height = 0u;
+  config.workspace = 0u;
+  config.flags = NUSANTARA_ARM64_WINDOW_RESIZABLE;
+  if (nusantara_arm64_window_create_v1(&boot_desktop_runtime.windows,
+       &config, &window_id) != NUSANTARA_ARM64_WINDOW_OK ||
+      nusantara_arm64_desktop_runtime_set_window_title_v1(
+       &boot_desktop_runtime, window_id, "BERKAS") !=
+       NUSANTARA_ARM64_DESKTOP_RUNTIME_OK) {
+   (void)nusantara_arm64_desktop_session_close_v1(&boot_desktop_session);
+   puts_uart("NUSANTARA_ARM64_DESKTOP_FIRST_WINDOW_FAIL\r\n");
+   return 1;
+  }
+  nusantara_arm64_desktop_runtime_renderer_init_v1(&boot_desktop_renderer,
+      &boot_desktop_session, &handoff->framebuffer, &boot_framebuffer_mapping);
+  if (nusantara_arm64_desktop_runtime_render_pending_v1(
+       &boot_desktop_runtime,
+       nusantara_arm64_desktop_runtime_renderer_callback_v1,
+       &boot_desktop_renderer) != NUSANTARA_ARM64_DESKTOP_RUNTIME_OK ||
+      boot_desktop_renderer.last_result.commands_processed == 0u ||
+      boot_desktop_renderer.last_result.pixels_written == 0u) {
+   (void)nusantara_arm64_desktop_session_close_v1(&boot_desktop_session);
+   puts_uart("NUSANTARA_ARM64_DESKTOP_FIRST_WINDOW_RENDER_FAIL\r\n");
+   return 1;
+  }
+  puts_uart("NUSANTARA_ARM64_DESKTOP_RUNTIME_RENDERER_ACTIVE\r\n");
+  puts_uart("NUSANTARA_ARM64_DESKTOP_FIRST_WINDOW_PRESENTED\r\n");
+ } else {
+  puts_uart("NUSANTARA_ARM64_DESKTOP_WINDOW_SKIPPED_SMALL_FRAMEBUFFER\r\n");
  }
  puts_uart("NUSANTARA_ARM64_DESKTOP_SESSION_ACTIVE\r\n");
  puts_uart("NUSANTARA_ARM64_DESKTOP_FIRST_FRAME_CONTENT_VALIDATED\r\n");
