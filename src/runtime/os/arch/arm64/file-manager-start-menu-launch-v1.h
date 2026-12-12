@@ -4,7 +4,7 @@
 #include "desktop-start-menu-actions-v1.h"
 #include "file-manager-app-lifecycle-v1.h"
 typedef struct nusantara_arm64_fm_start_menu_launch_v1 {
- nusantara_arm64_desktop_start_menu_actions_v1_t actions;
+ nusantara_arm64_start_menu_actions_v1_t actions;
  nusantara_arm64_fm_app_lifecycle_v1_t *lifecycle;
  nusantara_arm64_window_manager_v1_t *windows;
  nusantara_arm64_fm_renderer_mount_v1_t *renderer;
