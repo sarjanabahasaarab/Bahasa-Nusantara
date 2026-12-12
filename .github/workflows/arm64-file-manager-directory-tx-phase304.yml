@@ -1,0 +1,31 @@
+name: ARM64 File Manager Directory Transactions — Phase 304
+on:
+  pull_request:
+    paths:
+      - 'src/runtime/os/arch/arm64/file-manager-directory-tx-v1.*'
+      - 'src/runtime/os/arch/arm64/file-manager-operations-v1.*'
+      - 'pengujian/os/uji_arm64_file_manager_directory_tx_fase304.c'
+      - '.github/workflows/arm64-file-manager-directory-tx-phase304.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'src/runtime/os/arch/arm64/file-manager-directory-tx-v1.*'
+      - 'src/runtime/os/arch/arm64/file-manager-operations-v1.*'
+      - 'pengujian/os/uji_arm64_file_manager_directory_tx_fase304.c'
+      - '.github/workflows/arm64-file-manager-directory-tx-phase304.yml'
+permissions:
+  contents: read
+jobs:
+  directory-transactions:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Uji transaksi direktori
+        run: |
+          set -euo pipefail
+          clang -iquote src/runtime/os/arch/arm64 -std=c11 -Wall -Wextra -Werror -pedantic -fsanitize=address,undefined \
+            pengujian/os/uji_arm64_file_manager_directory_tx_fase304.c \
+            src/runtime/os/arch/arm64/file-manager-directory-tx-v1.c \
+            src/runtime/os/arch/arm64/file-manager-operations-v1.c \
+            -o /tmp/uji-directory-tx
+          /tmp/uji-directory-tx
