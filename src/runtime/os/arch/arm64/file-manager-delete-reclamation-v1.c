@@ -51,11 +51,29 @@ nusantara_arm64_fm_delete_tx_status_t nusantara_arm64_fm_delete_file_reclaim_v1(
  need=(size_t)(a->total_blocks/8u+(a->total_blocks%8u!=0u));
  if(need>t->bitmap_scratch_bytes||need>a->bitmap_bytes)return NUSANTARA_ARM64_FM_DELETE_TX_NO_SCRATCH;
  for(i=0;i<t->extents->count;i++){
-  if(t->extents->entries[i].path[0]!='/'||
-     t->extents->entries[i].extent_count>NUSANTARA_ARM64_FM_EXTENT_MAX)
+  const nusantara_arm64_fm_file_extent_entry_t *entry=&t->extents->entries[i];
+  if(entry->path[0]!='/'||!memchr(entry->path,'\\0',sizeof(entry->path))||
+     entry->extent_count>NUSANTARA_ARM64_FM_EXTENT_MAX)
    return NUSANTARA_ARM64_FM_DELETE_TX_CORRUPT_MAP;
-  for(j=0;j<i;j++)if(strcmp(t->extents->entries[i].path,t->extents->entries[j].path)==0)
+  for(j=0;j<i;j++)if(strcmp(entry->path,t->extents->entries[j].path)==0)
    return NUSANTARA_ARM64_FM_DELETE_TX_CORRUPT_MAP;
+  for(j=0;j<entry->extent_count;j++){
+   const nusantara_arm64_fm_extent_t *x=&entry->extents[j];
+   if(x->block_count==0u||x->first_block>=a->total_blocks||
+      x->block_count>a->total_blocks-x->first_block||
+      x->first_block<a->reserved_blocks)
+    return NUSANTARA_ARM64_FM_DELETE_TX_CORRUPT_MAP;
+   for(k=0;k<x->block_count;k++)if(!is_set(a->bitmap,x->first_block+k))
+    return NUSANTARA_ARM64_FM_DELETE_TX_BLOCK_FREE;
+   for(k=0;k<j;k++)if(ranges_overlap(x->first_block,x->block_count,
+       entry->extents[k].first_block,entry->extents[k].block_count))
+    return NUSANTARA_ARM64_FM_DELETE_TX_BLOCK_OVERLAP;
+   {size_t q,z;for(q=0;q<i;q++)for(z=0;z<t->extents->entries[q].extent_count;z++)
+     if(ranges_overlap(x->first_block,x->block_count,
+       t->extents->entries[q].extents[z].first_block,
+       t->extents->entries[q].extents[z].block_count))
+      return NUSANTARA_ARM64_FM_DELETE_TX_BLOCK_OVERLAP;}
+  }
  }
  for(i=0;i<t->extents->entries[ei].extent_count;i++){
   const nusantara_arm64_fm_extent_t*x=&t->extents->entries[ei].extents[i];
