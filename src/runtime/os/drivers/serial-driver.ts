@@ -14,11 +14,11 @@ export class SerialDriver implements IDriver {
 
   public readonly descriptor: DriverDescriptor = {
     id: 'driver.serial.uart16550',
-    name: '16550 UART Serial Driver (COM1)',
+    name: '16550 UART Serial Driver',
     version: '1.0.0',
     deviceType: DeviceType.CONSOLE,
     author: 'NUSANTARA OS Kernel Team',
-    description: 'Driver port serial COM1 untuk konsol debugging dan emulasi QEMU',
+    description: 'Driver port serial UART 16550 dengan alamat dasar yang dapat dikonfigurasi',
   };
 
   private lifecycle: DriverLifecycle = DriverLifecycle.UNLOADED;
