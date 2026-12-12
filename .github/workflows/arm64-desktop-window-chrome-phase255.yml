@@ -1,0 +1,36 @@
+name: ARM64 Desktop Window Chrome Controls — Phase 255
+on:
+  pull_request:
+    paths:
+      - 'src/runtime/os/arch/arm64/desktop-pointer-controller-v1.*'
+      - 'src/runtime/os/arch/arm64/desktop-window-renderer-v1.*'
+      - 'src/runtime/os/arch/arm64/desktop-window-manager-v1.*'
+      - 'pengujian/os/uji_arm64_desktop_window_chrome_fase255.c'
+      - '.github/workflows/arm64-desktop-window-chrome-phase255.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'src/runtime/os/arch/arm64/desktop-pointer-controller-v1.*'
+      - 'src/runtime/os/arch/arm64/desktop-window-renderer-v1.*'
+      - 'src/runtime/os/arch/arm64/desktop-window-manager-v1.*'
+      - 'pengujian/os/uji_arm64_desktop_window_chrome_fase255.c'
+      - '.github/workflows/arm64-desktop-window-chrome-phase255.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  window-chrome:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compile and test desktop window controls
+        run: |
+          cc -std=c11 -O2 -Wall -Wextra -Werror -pedantic \
+            -ffunction-sections -fdata-sections -Wl,--gc-sections \
+            -Isrc/runtime/os/arch/arm64 \
+            src/runtime/os/arch/arm64/desktop-window-manager-v1.c \
+            src/runtime/os/arch/arm64/desktop-pointer-controller-v1.c \
+            src/runtime/os/arch/arm64/desktop-window-renderer-v1.c \
+            pengujian/os/uji_arm64_desktop_window_chrome_fase255.c \
+            -o /tmp/nusantara-arm64-desktop-window-chrome-phase255
+          /tmp/nusantara-arm64-desktop-window-chrome-phase255
