@@ -4,7 +4,7 @@
 #include <stddef.h>
 #include <stdint.h>
 #include "desktop-compositor-native-bridge.h"
-#define NUSANTARA_ARM64_DESKTOP_SHELL_MAX_COMMANDS 512u
+#define NUSANTARA_ARM64_DESKTOP_SHELL_MAX_COMMANDS 1536u
 typedef enum nusantara_arm64_desktop_shell_status {
  NUSANTARA_ARM64_DESKTOP_SHELL_OK=0,
  NUSANTARA_ARM64_DESKTOP_SHELL_INVALID_ARGUMENT,
