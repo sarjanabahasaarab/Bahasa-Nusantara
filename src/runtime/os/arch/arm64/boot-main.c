@@ -179,7 +179,47 @@ static int activate_native_desktop_session(void)
   puts_uart("NUSANTARA_ARM64_DESKTOP_SESSION_FAIL: SHELL_RENDER\r\n");
   return 1;
  }
+ /* The shell paints the top bar at (0,0). Verify the actual mapped
+  * framebuffer bytes, not only the compositor's command counters. */
+ {
+  const volatile uint8_t *pixel;
+#if defined(__aarch64__)
+  __asm__ volatile("dsb osh" ::: "memory");
+#endif
+  if (!boot_desktop_session.surface.active ||
+      boot_desktop_session.surface.pixels == 0 ||
+      boot_desktop_session.surface.width == 0u ||
+      boot_desktop_session.surface.height == 0u ||
+      boot_desktop_session.surface.stride < 4u) {
+   (void)nusantara_arm64_desktop_session_close_v1(&boot_desktop_session);
+   puts_uart("NUSANTARA_ARM64_DESKTOP_FIRST_FRAME_CONTENT_FAIL: SURFACE\r\n");
+   return 1;
+  }
+  pixel = (const volatile uint8_t *)boot_desktop_session.surface.pixels;
+  if (handoff->framebuffer.format == NUSANTARA_ARM64_FDT_FB_A8R8G8B8 ||
+      handoff->framebuffer.format == NUSANTARA_ARM64_FDT_FB_X8R8G8B8) {
+   if (pixel[0] != 49u || pixel[1] != 31u ||
+       pixel[2] != 19u || pixel[3] != 255u) {
+    (void)nusantara_arm64_desktop_session_close_v1(&boot_desktop_session);
+    puts_uart("NUSANTARA_ARM64_DESKTOP_FIRST_FRAME_CONTENT_FAIL: PIXEL\r\n");
+    return 1;
+   }
+  } else if (handoff->framebuffer.format == NUSANTARA_ARM64_FDT_FB_A8B8G8R8 ||
+             handoff->framebuffer.format == NUSANTARA_ARM64_FDT_FB_X8B8G8R8) {
+   if (pixel[0] != 19u || pixel[1] != 31u ||
+       pixel[2] != 49u || pixel[3] != 255u) {
+    (void)nusantara_arm64_desktop_session_close_v1(&boot_desktop_session);
+    puts_uart("NUSANTARA_ARM64_DESKTOP_FIRST_FRAME_CONTENT_FAIL: PIXEL\r\n");
+    return 1;
+   }
+  } else {
+   (void)nusantara_arm64_desktop_session_close_v1(&boot_desktop_session);
+   puts_uart("NUSANTARA_ARM64_DESKTOP_FIRST_FRAME_CONTENT_FAIL: FORMAT\r\n");
+   return 1;
+  }
+ }
  puts_uart("NUSANTARA_ARM64_DESKTOP_SESSION_ACTIVE\r\n");
+ puts_uart("NUSANTARA_ARM64_DESKTOP_FIRST_FRAME_CONTENT_VALIDATED\r\n");
  puts_uart("NUSANTARA_ARM64_DESKTOP_FIRST_FRAME_PRESENTED\r\n");
  return 0;
 }
