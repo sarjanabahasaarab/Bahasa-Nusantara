@@ -22,7 +22,7 @@ int main(void){
  e=ev(NUSANTARA_ARM64_DESKTOP_INPUT_POINTER_UP,NUSANTARA_ARM64_POINTER_BUTTON_LEFT,0u,210,190);assert(nusantara_arm64_desktop_input_enqueue_v1(&r,&e)==NUSANTARA_ARM64_DESKTOP_INPUT_OK);
  e=ev(NUSANTARA_ARM64_DESKTOP_INPUT_KEY_DOWN,NUSANTARA_ARM64_KEY_ARROW_UP,NUSANTARA_ARM64_MOD_SUPER,0,0);assert(nusantara_arm64_desktop_input_enqueue_v1(&r,&e)==NUSANTARA_ARM64_DESKTOP_INPUT_OK);
  assert(nusantara_arm64_desktop_input_process_v1(&r,&m,8u,&n)==NUSANTARA_ARM64_DESKTOP_INPUT_OK&&n==4u);
- w=nusantara_arm64_window_get_v1(&m,id);assert(w&&w->x==180&&w->y==180&&w->state==NUSANTARA_ARM64_WINDOW_MAXIMIZED);
+ w=nusantara_arm64_window_get_v1(&m,id);assert(w&&w->x==0&&w->y==0&&w->width==800u&&w->height==600u&&w->state==NUSANTARA_ARM64_WINDOW_MAXIMIZED);
  e=ev(99u,0u,0u,0,0);assert(nusantara_arm64_desktop_input_enqueue_v1(&r,&e)==NUSANTARA_ARM64_DESKTOP_INPUT_INVALID_ARGUMENT);
  assert(nusantara_arm64_desktop_input_process_v1(0,&m,1u,&n)==NUSANTARA_ARM64_DESKTOP_INPUT_INVALID_ARGUMENT);
  assert(nusantara_arm64_desktop_input_process_v1(&r,&m,1u,0)==NUSANTARA_ARM64_DESKTOP_INPUT_INVALID_ARGUMENT);
