@@ -30,6 +30,20 @@ int main(void){
  memset(&event,0,sizeof(event));event.kind=NUSANTARA_ARM64_DESKTOP_INPUT_POINTER_UP;event.code=NUSANTARA_ARM64_POINTER_BUTTON_LEFT;event.x=368;event.y=722;
  assert(nusantara_arm64_desktop_input_enqueue_v1(&input,&event)==NUSANTARA_ARM64_DESKTOP_INPUT_OK);
  assert(nusantara_arm64_desktop_input_process_v1(&input,&windows,1u,&processed)==NUSANTARA_ARM64_DESKTOP_INPUT_OK); assert(processed==1u&&bridge.actions.is_open);
+ {
+  event.kind=NUSANTARA_ARM64_DESKTOP_INPUT_POINTER_WHEEL;event.code=1u;event.x=100;event.y=740;
+  assert(nusantara_arm64_desktop_input_enqueue_v1(&input,&event)==NUSANTARA_ARM64_DESKTOP_INPUT_OK);
+  assert(nusantara_arm64_desktop_input_process_v1(&input,&windows,1u,&processed)==NUSANTARA_ARM64_DESKTOP_INPUT_OK);
+  event.kind=NUSANTARA_ARM64_DESKTOP_INPUT_TOUCH_START;event.y=740;
+  assert(nusantara_arm64_desktop_input_enqueue_v1(&input,&event)==NUSANTARA_ARM64_DESKTOP_INPUT_OK);
+  assert(nusantara_arm64_desktop_input_process_v1(&input,&windows,1u,&processed)==NUSANTARA_ARM64_DESKTOP_INPUT_OK);
+  event.kind=NUSANTARA_ARM64_DESKTOP_INPUT_TOUCH_MOVE;event.y=700;
+  assert(nusantara_arm64_desktop_input_enqueue_v1(&input,&event)==NUSANTARA_ARM64_DESKTOP_INPUT_OK);
+  assert(nusantara_arm64_desktop_input_process_v1(&input,&windows,1u,&processed)==NUSANTARA_ARM64_DESKTOP_INPUT_OK);
+  event.kind=NUSANTARA_ARM64_DESKTOP_INPUT_TOUCH_END;
+  assert(nusantara_arm64_desktop_input_enqueue_v1(&input,&event)==NUSANTARA_ARM64_DESKTOP_INPUT_OK);
+  assert(nusantara_arm64_desktop_input_process_v1(&input,&windows,1u,&processed)==NUSANTARA_ARM64_DESKTOP_INPUT_OK);
+ }
  event.x=60;event.y=740;
  assert(nusantara_arm64_desktop_input_enqueue_v1(&input,&event)==NUSANTARA_ARM64_DESKTOP_INPUT_OK);
  assert(nusantara_arm64_desktop_input_process_v1(&input,&windows,1u,&processed)==NUSANTARA_ARM64_DESKTOP_INPUT_OK);
