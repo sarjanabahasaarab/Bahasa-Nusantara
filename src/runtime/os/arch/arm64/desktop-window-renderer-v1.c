@@ -107,14 +107,22 @@ nusantara_arm64_desktop_window_renderer_build_v1(
  *out_count=count;return NUSANTARA_ARM64_WINDOW_RENDERER_OK;
 }
 static void tulis_u32(uint8_t *p,uint32_t v){p[0]=(uint8_t)v;p[1]=(uint8_t)(v>>8);p[2]=(uint8_t)(v>>16);p[3]=(uint8_t)(v>>24);}
+/* The boot kernel currently has a 16 KiB stack. Keep the bounded render
+ * scratch buffers in BSS instead of allocating >200 KiB on that stack.
+ * Runtime/renderer calls must remain serialized while these buffers are used. */
+static nusantara_arm64_desktop_draw_command_t
+ renderer_commands[NUSANTARA_ARM64_DESKTOP_WINDOW_RENDERER_MAX_COMMANDS];
+static uint8_t renderer_wire[
+ NUSANTARA_ARM64_DESKTOP_WINDOW_RENDERER_MAX_COMMANDS*WIRE_RECORD_SIZE];
+
 nusantara_arm64_desktop_session_status_t
 nusantara_arm64_desktop_window_renderer_render_v1(
  nusantara_arm64_desktop_session_v1_t *session,const nusantara_arm64_fdt_framebuffer_t *fb,
  const nusantara_arm64_framebuffer_window_mapping_t *mapping,
  const nusantara_arm64_window_manager_v1_t *manager,uint32_t workspace,
  nusantara_arm64_desktop_bridge_result_t *result) {
- nusantara_arm64_desktop_draw_command_t commands[NUSANTARA_ARM64_DESKTOP_WINDOW_RENDERER_MAX_COMMANDS];
- uint8_t wire[NUSANTARA_ARM64_DESKTOP_WINDOW_RENDERER_MAX_COMMANDS*WIRE_RECORD_SIZE];
+ nusantara_arm64_desktop_draw_command_t *commands=renderer_commands;
+ uint8_t *wire=renderer_wire;
  size_t count=0u,i;
  nusantara_arm64_window_renderer_status_t st;
  if(!result)return NUSANTARA_ARM64_DESKTOP_SESSION_INVALID_ARGUMENT;
