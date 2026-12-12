@@ -36,5 +36,29 @@ int main(void) {
  assert(nusantara_arm64_desktop_file_manager_route_event_v1(&router,&wm,&bridge,&ev,&result)==NUSANTARA_ARM64_DESKTOP_FM_ROUTE_OK);
  assert(result.delivered_to_file_manager==0);
  assert(router.dispatched_events==2u);
+ /* Click in the title bar is deliberately not sent to File Manager. */
+ wm.windows[0].app_id=NUSANTARA_ARM64_APP_FILES;
+ ev=(nusantara_arm64_desktop_input_event_v1_t){NUSANTARA_ARM64_DESKTOP_INPUT_POINTER_UP,NUSANTARA_ARM64_POINTER_BUTTON_LEFT,0,266,80};
+ assert(nusantara_arm64_desktop_file_manager_route_event_v1(&router,&wm,&bridge,&ev,&result)==NUSANTARA_ARM64_DESKTOP_FM_ROUTE_OK);
+ assert(result.delivered_to_file_manager==0);
+ /* Local content point (250,180) maps through the window origin and 32px title bar. */
+ ev=(nusantara_arm64_desktop_input_event_v1_t){NUSANTARA_ARM64_DESKTOP_INPUT_POINTER_UP,NUSANTARA_ARM64_POINTER_BUTTON_LEFT,0,266,248};
+ assert(nusantara_arm64_desktop_file_manager_route_event_v1(&router,&wm,&bridge,&ev,&result)==NUSANTARA_ARM64_DESKTOP_FM_ROUTE_OK);
+ assert(result.delivered_to_file_manager==1);
+ assert(interaction.selection_count==1u);
+ assert(nusantara_arm64_fm_interaction_clear_selection_v1(&interaction)==NUSANTARA_ARM64_FM_OK);
+ /* Moving the window changes screen coordinates, not local hit-test geometry. */
+ assert(nusantara_arm64_window_move_v1(&wm,id,200,100)==NUSANTARA_ARM64_WINDOW_OK);
+ ev=(nusantara_arm64_desktop_input_event_v1_t){NUSANTARA_ARM64_DESKTOP_INPUT_POINTER_UP,NUSANTARA_ARM64_POINTER_BUTTON_LEFT,0,450,312};
+ assert(nusantara_arm64_desktop_file_manager_route_event_v1(&router,&wm,&bridge,&ev,&result)==NUSANTARA_ARM64_DESKTOP_FM_ROUTE_OK);
+ assert(result.delivered_to_file_manager==1);
+ assert(interaction.selection_count==1u);
+ /* Resizing preserves the same client-relative point mapping. */
+ assert(nusantara_arm64_window_resize_v1(&wm,id,1000u,650u)==NUSANTARA_ARM64_WINDOW_OK);
+ assert(nusantara_arm64_fm_interaction_clear_selection_v1(&interaction)==NUSANTARA_ARM64_FM_OK);
+ ev=(nusantara_arm64_desktop_input_event_v1_t){NUSANTARA_ARM64_DESKTOP_INPUT_POINTER_UP,NUSANTARA_ARM64_POINTER_BUTTON_LEFT,0,450,312};
+ assert(nusantara_arm64_desktop_file_manager_route_event_v1(&router,&wm,&bridge,&ev,&result)==NUSANTARA_ARM64_DESKTOP_FM_ROUTE_OK);
+ assert(result.delivered_to_file_manager==1);
+ assert(interaction.selection_count==1u);
  return 0;
 }
