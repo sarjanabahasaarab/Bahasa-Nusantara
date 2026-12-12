@@ -24,5 +24,20 @@ int main(void) {
   NUSANTARA_ARM64_DESKTOP_SHELL_MAX_COMMANDS,&count)==NUSANTARA_ARM64_DESKTOP_SHELL_INVALID_ARGUMENT);
  assert(nusantara_arm64_desktop_shell_scene_build_v1(1280u,800u,0u,commands,8u,
   &count)==NUSANTARA_ARM64_DESKTOP_SHELL_BUFFER_TOO_SMALL);
+ {
+  size_t files_count=0u;uint32_t window=0u,side=0u;
+  assert(nusantara_arm64_file_manager_scene_build_v1(1280u,800u,"RUMAH / DOKUMEN",
+   commands,NUSANTARA_ARM64_DESKTOP_SHELL_MAX_COMMANDS,&files_count)==NUSANTARA_ARM64_DESKTOP_SHELL_OK);
+  assert(files_count>30u&&files_count<NUSANTARA_ARM64_DESKTOP_SHELL_MAX_COMMANDS);
+  for(i=0u;i<files_count;i++) {
+   if(commands[i].y==36&&commands[i].width==1248u)window=1u;
+   if(commands[i].x==16&&commands[i].y==121)side=1u;
+  }
+  assert(window&&side);
+  assert(nusantara_arm64_file_manager_scene_build_v1(320u,240u,"RUMAH",
+   commands,NUSANTARA_ARM64_DESKTOP_SHELL_MAX_COMMANDS,&files_count)==NUSANTARA_ARM64_DESKTOP_SHELL_INVALID_ARGUMENT);
+  assert(nusantara_arm64_file_manager_scene_build_v1(1280u,800u,0,
+   commands,NUSANTARA_ARM64_DESKTOP_SHELL_MAX_COMMANDS,&files_count)==NUSANTARA_ARM64_DESKTOP_SHELL_INVALID_ARGUMENT);
+ }
  return 0;
 }
