@@ -22,5 +22,7 @@ nusantara_arm64_desktop_runtime_status_t nusantara_arm64_desktop_runtime_pump_v1
  return s==NUSANTARA_ARM64_DESKTOP_INPUT_OK?NUSANTARA_ARM64_DESKTOP_RUNTIME_OK:NUSANTARA_ARM64_DESKTOP_RUNTIME_INPUT_ERROR;
 }
 int nusantara_arm64_desktop_runtime_take_redraw_v1(nusantara_arm64_desktop_runtime_v1_t *r) {
- if(!r||!r->redraw_pending)return 0;r->redraw_pending=0u;return 1;
+ if(!r||!r->redraw_pending)return 0;
+ r->redraw_pending=0u;
+ return 1;
 }
