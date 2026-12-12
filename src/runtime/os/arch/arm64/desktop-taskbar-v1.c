@@ -69,7 +69,7 @@ nusantara_arm64_desktop_taskbar_build_v1(
     bw,m->screen_height-y>12u?m->screen_height-y-12u:1u,
     red,green,blue,255u};
    {
-    const char *caption=label_aplikasi(w->app_id);
+    const char *caption=w->title[0]!='\\0'?w->title:label_aplikasi(w->app_id);
     size_t caption_length=panjang_label(caption),glyph_count=0u,j;
     nusantara_arm64_desktop_draw_command_t glyphs[NUSANTARA_ARM64_DESKTOP_TASKBAR_LABEL_MAX_COMMANDS];
     if(item_width>=caption_length*NUSANTARA_ARM64_DESKTOP_TEXT_ADVANCE+8u &&
