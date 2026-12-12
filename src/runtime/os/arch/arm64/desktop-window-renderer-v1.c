@@ -102,7 +102,7 @@ nusantara_arm64_desktop_window_renderer_build_v1(
       &scene_count)!=NUSANTARA_ARM64_DESKTOP_SHELL_OK)
     return NUSANTARA_ARM64_WINDOW_RENDERER_INVALID_GEOMETRY;
    if(fm_controller&&fm_interaction&&fm_scroll) {
-    const uint32_t content_height=w->height>32u?w->height-32u:0u;
+    const uint32_t content_height=w->height;
     if(nusantara_arm64_file_manager_compositor_append_v1(w->width,
        content_height,fm_controller,fm_interaction,fm_scroll,
        file_manager_scene,FILE_MANAGER_SCENE_CAPACITY,&scene_count)!=
