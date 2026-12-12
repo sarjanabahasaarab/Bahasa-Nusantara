@@ -9,6 +9,7 @@ import { safeFS, safePath } from '../compiler/llvm/node-compat';
 import { ArchiveBuilder } from '../build/archive-builder';
 import type { ManifestNAS, TargetNAS } from './nas';
 import { daftarRiwayatVersiNAS } from './nas-history';
+import { jalurRelatifAman as jalurManifestAman, kunciJalurPortabel } from './nas-path';
 
 export interface AplikasiNASTerpasang {
   id: string;
@@ -141,18 +142,6 @@ export interface HasilAuditInstalasiNAS {
   pesan: string;
 }
 
-function jalurManifestAman(jalur: string): boolean {
-  if (typeof jalur !== 'string' || !jalur || jalur.startsWith('/') || jalur.includes('\\') ||
-      /^[A-Za-z]:/.test(jalur) || /[\u0000-\u001f\u007f]/.test(jalur)) return false;
-  return jalur.split('/').every(bagian => {
-    if (!bagian || bagian === '.' || bagian === '..' || /[<>:"|?*]/.test(bagian) || /[. ]$/.test(bagian)) return false;
-    const dasar = bagian.split('.')[0].toUpperCase();
-    return !/^(CON|PRN|AUX|NUL|COM[1-9]|LPT[1-9])$/.test(dasar);
-  });
-}
-function kunciJalurPortabel(jalur: string): string {
-  return jalur.split('/').map(b => b.normalize('NFC').toLowerCase()).join('/');
-}
 /** Memeriksa integritas isi instalasi terhadap ukuran dan SHA-256 di manifest. */
 export function periksaIntegritasInstalasiNAS(direktoriTerpasang: string): HasilAuditInstalasiNAS {
   const root = safePath.resolve(direktoriTerpasang);

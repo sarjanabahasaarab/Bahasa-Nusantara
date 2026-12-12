@@ -7,6 +7,7 @@ import { ArchiveBuilder } from '../build/archive-builder';
 import { safeFS, safePath } from '../compiler/llvm/node-compat';
 import { IzinNAS, ManifestNAS, TargetNAS } from './nas';
 import { MetadataTandaTanganNAS, verifikasiTandaTanganNAS } from './nas-signature';
+import { jalurRelatifAman as jalurAman, kunciJalurPortabel } from './nas-path';
 
 export interface KonteksRuntimeNAS {
   direktoriAplikasi: string;
@@ -47,18 +48,6 @@ export function validasiDaftarIzinNAS(izin: unknown): string | null {
   return null;
 }
 
-function jalurAman(jalur: string): boolean {
-  if (typeof jalur !== 'string' || !jalur || jalur.startsWith('/') || jalur.includes('\\') ||
-      /^[A-Za-z]:/.test(jalur) || /[\u0000-\u001f\u007f]/.test(jalur)) return false;
-  return jalur.split('/').every(b => {
-    if (!b || b === '.' || b === '..' || /[<>:"|?*]/.test(b) || /[. ]$/.test(b)) return false;
-    const dasar = b.split('.')[0].toUpperCase();
-    return !/^(CON|PRN|AUX|NUL|COM[1-9]|LPT[1-9])$/.test(dasar);
-  });
-}
-function kunciJalurPortabel(jalur: string): string {
-  return jalur.split('/').map(b => b.normalize('NFC').toLowerCase()).join('/');
-}
 
 function hash(bytes: Uint8Array): string {
   return ArchiveBuilder.computeSha256(bytes);
