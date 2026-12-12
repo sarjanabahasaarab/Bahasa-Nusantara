@@ -19,7 +19,7 @@ nusantara_arm64_fm_bridge_status_t nusantara_arm64_fm_event_bridge_init_v1(
  nusantara_arm64_fm_dialog_input_init_v1(&b->dialog_input);
  b->scroll=(nusantara_arm64_fm_scroll_state_t){0};
  b->scroll_initialized=0;b->touch_active=0;b->scrollbar_dragging=0;
- b->touch_last_y=0;b->scrollbar_grab_offset=0u;
+ b->touch_last_y=0;b->scrollbar_grab_offset=0u;b->first_item=0u;
  return NUSANTARA_ARM64_FM_BRIDGE_OK;
 }
 nusantara_arm64_fm_bridge_status_t nusantara_arm64_fm_event_bridge_dispatch_v1(
