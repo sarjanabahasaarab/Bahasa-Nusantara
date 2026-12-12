@@ -19,7 +19,7 @@ int main(void) {
  assert(count>14u);
  for(i=0u;i<count;i++) {
   if(draw[i].red==245u&&draw[i].green==248u&&draw[i].blue==252u) {
-   if(draw[i].x>=108&&draw[i].x<160&&draw[i].y>=108&&draw[i].y<116)app_caption=1;
+   if(draw[i].x>=88&&draw[i].x<140&&draw[i].y>=108&&draw[i].y<116)app_caption=1;
    if(draw[i].x>=28&&draw[i].x<90&&draw[i].y>=28&&draw[i].y<36)generic_caption=1;
   }
  }
