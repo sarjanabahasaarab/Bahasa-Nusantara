@@ -15,6 +15,11 @@ int main(void) {
  assert(nusantara_arm64_desktop_runtime_init_v1(&r,800u,600u,0u)==NUSANTARA_ARM64_DESKTOP_RUNTIME_OK);
  assert(nusantara_arm64_desktop_runtime_init_v1(0,800u,600u,0u)==NUSANTARA_ARM64_DESKTOP_RUNTIME_INVALID_ARGUMENT);
  assert(nusantara_arm64_desktop_runtime_init_v1(&r,0u,600u,0u)==NUSANTARA_ARM64_DESKTOP_RUNTIME_INVALID_ARGUMENT);
+ assert(nusantara_arm64_desktop_runtime_take_redraw_v1(&r)==1);
+ assert(nusantara_arm64_desktop_runtime_take_redraw_v1(&r)==0);
+ assert(nusantara_arm64_window_create_v1(&r.windows,&c,&id)==NUSANTARA_ARM64_WINDOW_OK);
+ /* Dynamic title changes schedule one redraw through the runtime coordinator. */
+ assert(nusantara_arm64_desktop_runtime_set_window_title_v1(&r,id,"DOKUMEN SATU")==NUSANTARA_ARM64_DESKTOP_RUNTIME_OK);
  assert(nusantara_arm64_desktop_runtime_render_pending_v1(&r,0, &probe)==NUSANTARA_ARM64_DESKTOP_RUNTIME_INVALID_ARGUMENT);
  assert(nusantara_arm64_desktop_runtime_render_pending_v1(&r,redraw,&probe)==NUSANTARA_ARM64_DESKTOP_RUNTIME_RENDER_ERROR);
  assert(r.redraw_pending==1u&&probe.calls==1u&&probe.last_workspace==0u);
@@ -23,12 +28,7 @@ int main(void) {
  assert(r.redraw_pending==0u&&probe.calls==2u);
  assert(nusantara_arm64_desktop_runtime_render_pending_v1(&r,redraw,&probe)==NUSANTARA_ARM64_DESKTOP_RUNTIME_OK);
  assert(probe.calls==2u);
- assert(nusantara_arm64_desktop_runtime_take_redraw_v1(&r)==1);
  assert(nusantara_arm64_desktop_runtime_take_redraw_v1(&r)==0);
- assert(nusantara_arm64_window_create_v1(&r.windows,&c,&id)==NUSANTARA_ARM64_WINDOW_OK);
- /* Dynamic title changes schedule one redraw through the runtime coordinator. */
- assert(nusantara_arm64_desktop_runtime_set_window_title_v1(&r,id,"DOKUMEN SATU")==NUSANTARA_ARM64_DESKTOP_RUNTIME_OK);
- assert(nusantara_arm64_desktop_runtime_take_redraw_v1(&r)==1);
  assert(nusantara_arm64_desktop_runtime_take_redraw_v1(&r)==0);
  assert(nusantara_arm64_desktop_runtime_set_window_title_v1(&r,id,"DOKUMEN SATU")==NUSANTARA_ARM64_DESKTOP_RUNTIME_OK);
  assert(nusantara_arm64_desktop_runtime_take_redraw_v1(&r)==0);
