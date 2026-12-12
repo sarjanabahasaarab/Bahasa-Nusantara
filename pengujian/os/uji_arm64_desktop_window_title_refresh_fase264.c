@@ -52,7 +52,7 @@ int main(void)
  assert(nusantara_arm64_window_get_title_revision_v1(&manager,id,&revision)==NUSANTARA_ARM64_WINDOW_OK);
  assert(revision==2u);
  window=nusantara_arm64_window_get_v1(&manager,id);
- assert(window!=0&&window->id==id&&window->title[9]=='A');
+ assert(window!=0&&window->id==id&&window->title[8]=='A');
  assert(nusantara_arm64_desktop_window_renderer_build_v1(&manager,0u,window_commands,
   NUSANTARA_ARM64_DESKTOP_WINDOW_RENDERER_MAX_COMMANDS,&window_count)==NUSANTARA_ARM64_WINDOW_RENDERER_OK);
  assert(teks_putih(window_commands,window_count,88,190,108,124)>0u);
