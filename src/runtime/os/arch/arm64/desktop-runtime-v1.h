@@ -1,0 +1,26 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+#ifndef NUSANTARA_ARM64_DESKTOP_RUNTIME_V1_H
+#define NUSANTARA_ARM64_DESKTOP_RUNTIME_V1_H
+#include <stddef.h>
+#include <stdint.h>
+#include "desktop-input-router-v1.h"
+typedef struct nusantara_arm64_desktop_runtime_v1 {
+ nusantara_arm64_window_manager_v1_t windows;
+ nusantara_arm64_desktop_input_router_v1_t input;
+ uint64_t pump_count,consumed_events;
+ uint32_t redraw_pending;
+} nusantara_arm64_desktop_runtime_v1_t;
+typedef enum nusantara_arm64_desktop_runtime_status {
+ NUSANTARA_ARM64_DESKTOP_RUNTIME_OK = 0,
+ NUSANTARA_ARM64_DESKTOP_RUNTIME_INVALID_ARGUMENT,
+ NUSANTARA_ARM64_DESKTOP_RUNTIME_WINDOW_ERROR,
+ NUSANTARA_ARM64_DESKTOP_RUNTIME_INPUT_ERROR
+} nusantara_arm64_desktop_runtime_status_t;
+/* Fixed-capacity coordinator. The caller serializes every API call. */
+nusantara_arm64_desktop_runtime_status_t nusantara_arm64_desktop_runtime_init_v1(nusantara_arm64_desktop_runtime_v1_t *,uint32_t,uint32_t,uint32_t);
+nusantara_arm64_desktop_runtime_status_t nusantara_arm64_desktop_runtime_enqueue_v1(nusantara_arm64_desktop_runtime_v1_t *,const nusantara_arm64_desktop_input_event_v1_t *);
+/* Bounded pump. Hardware acquisition remains the responsibility of drivers. */
+nusantara_arm64_desktop_runtime_status_t nusantara_arm64_desktop_runtime_pump_v1(nusantara_arm64_desktop_runtime_v1_t *,size_t,size_t *);
+/* Returns 1 once when redraw is pending; rendering uses the existing renderer/session APIs. */
+int nusantara_arm64_desktop_runtime_take_redraw_v1(nusantara_arm64_desktop_runtime_v1_t *);
+#endif

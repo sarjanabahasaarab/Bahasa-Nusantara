@@ -1,0 +1,26 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+#include <assert.h>
+#include <stdint.h>
+#include "desktop-runtime-v1.h"
+int main(void) {
+ nusantara_arm64_desktop_runtime_v1_t r;nusantara_arm64_window_config_v1_t c={40,40,240u,160u,80u,60u,0u,0u,0u,NUSANTARA_ARM64_WINDOW_RESIZABLE};
+ nusantara_arm64_desktop_input_event_v1_t e;const nusantara_arm64_window_v1_t *w;uint32_t id=0u;size_t n=99u;
+ assert(nusantara_arm64_desktop_runtime_init_v1(&r,800u,600u,0u)==NUSANTARA_ARM64_DESKTOP_RUNTIME_OK);
+ assert(nusantara_arm64_desktop_runtime_init_v1(0,800u,600u,0u)==NUSANTARA_ARM64_DESKTOP_RUNTIME_INVALID_ARGUMENT);
+ assert(nusantara_arm64_desktop_runtime_init_v1(&r,0u,600u,0u)==NUSANTARA_ARM64_DESKTOP_RUNTIME_INVALID_ARGUMENT);
+ assert(nusantara_arm64_desktop_runtime_take_redraw_v1(&r)==1);
+ assert(nusantara_arm64_desktop_runtime_take_redraw_v1(&r)==0);
+ assert(nusantara_arm64_window_create_v1(&r.windows,&c,&id)==NUSANTARA_ARM64_WINDOW_OK);
+ e.kind=NUSANTARA_ARM64_DESKTOP_INPUT_KEY_DOWN;e.code=NUSANTARA_ARM64_KEY_ARROW_UP;e.modifiers=NUSANTARA_ARM64_MOD_SUPER;e.x=0;e.y=0;
+ assert(nusantara_arm64_desktop_runtime_enqueue_v1(&r,&e)==NUSANTARA_ARM64_DESKTOP_RUNTIME_OK);
+ assert(nusantara_arm64_desktop_runtime_pump_v1(&r,8u,&n)==NUSANTARA_ARM64_DESKTOP_RUNTIME_OK);
+ assert(n==1u&&r.input.count==0u&&r.pump_count==1u&&r.consumed_events==1u);
+ w=nusantara_arm64_window_get_v1(&r.windows,id);assert(w&&w->state==NUSANTARA_ARM64_WINDOW_MAXIMIZED);
+ assert(nusantara_arm64_desktop_runtime_take_redraw_v1(&r)==1);
+ assert(nusantara_arm64_desktop_runtime_take_redraw_v1(&r)==0);
+ assert(nusantara_arm64_desktop_runtime_pump_v1(&r,0u,&n)==NUSANTARA_ARM64_DESKTOP_RUNTIME_OK&&n==0u&&r.pump_count==2u);
+ assert(nusantara_arm64_desktop_runtime_pump_v1(&r,1u,0)==NUSANTARA_ARM64_DESKTOP_RUNTIME_INVALID_ARGUMENT);
+ assert(nusantara_arm64_desktop_runtime_enqueue_v1(0,&e)==NUSANTARA_ARM64_DESKTOP_RUNTIME_INVALID_ARGUMENT);
+ assert(nusantara_arm64_desktop_runtime_enqueue_v1(&r,0)==NUSANTARA_ARM64_DESKTOP_RUNTIME_INVALID_ARGUMENT);
+ return 0;
+}
