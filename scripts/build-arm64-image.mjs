@@ -52,6 +52,7 @@ const sources=[
  'src/runtime/os/arch/arm64/desktop-pointer-controller-v1.c',
  'src/runtime/os/arch/arm64/desktop-keyboard-controller-v1.c',
  'src/runtime/os/arch/arm64/desktop-input-router-v1.c',
+ 'src/runtime/os/arch/arm64/desktop-runtime-v1.c',
  'src/runtime/os/arch/arm64/desktop-event-pump-v1.c',
  'src/runtime/os/arch/arm64/memory-map.c',
  'src/runtime/os/arch/arm64/fdt-pmm-bootstrap.c',
