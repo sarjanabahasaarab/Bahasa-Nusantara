@@ -65,6 +65,22 @@ static int terima_klik_atas(int32_t x,int32_t y,void *context){
   bridge->last_dispatch_status=NUSANTARA_ARM64_START_MENU_OK;
   return 1;
  }
+ {
+  uint32_t taskbar_window_id=0u;
+  nusantara_arm64_desktop_taskbar_status_t taskbar_status=
+   nusantara_arm64_desktop_taskbar_activate_at_v1(bridge->windows,bridge->workspace,
+    x,y,&taskbar_window_id);
+  if(taskbar_status==NUSANTARA_ARM64_DESKTOP_TASKBAR_OK){
+   bridge->last_taskbar_window_id=taskbar_window_id;
+   if(bridge->taskbar_activations!=UINT64_MAX)++bridge->taskbar_activations;
+   if(bridge->actions.is_open)
+    (void)nusantara_arm64_fm_start_menu_launch_set_open_v1(bridge,0);
+   bridge->last_dispatch_status=NUSANTARA_ARM64_START_MENU_OK;
+   return 1;
+  }
+  if(taskbar_status!=NUSANTARA_ARM64_DESKTOP_TASKBAR_NOT_FOUND&&
+     bridge->taskbar_failures!=UINT64_MAX)++bridge->taskbar_failures;
+ }
  if(!bridge->actions.is_open)return 0;
  if(x<0||y<0||(uint32_t)x>=bridge->actions.screen_width||
     (uint32_t)y>=bridge->actions.screen_height)return 0;
