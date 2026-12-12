@@ -3,6 +3,7 @@
 #include <string.h>
 #define JMAGIC "NFMX"
 #define JHEAD 20u
+static size_t bounded_len(const char*s,size_t cap){size_t n=0;while(n<cap&&s[n])n++;return n;}
 static void p16(uint8_t*p,uint16_t v){p[0]=(uint8_t)v;p[1]=(uint8_t)(v>>8);}
 static void p32(uint8_t*p,uint32_t v){unsigned i;for(i=0;i<4;i++)p[i]=(uint8_t)(v>>(8u*i));}
 static void p64(uint8_t*p,uint64_t v){unsigned i;for(i=0;i<8;i++)p[i]=(uint8_t)(v>>(8u*i));}
@@ -34,7 +35,7 @@ int nusantara_arm64_fm_delete_journal_commit_v1(void*ctx,const nusantara_arm64_f
  memset(t->payload,0,t->payload_capacity);memcpy(t->payload,JMAGIC,4);p32(t->payload+4,1u);
  p32(t->payload+8,(uint32_t)m->count);p32(t->payload+12,(uint32_t)e->count);p32(t->payload+16,(uint32_t)bn);
  for(i=0;i<m->count;i++){
-  n=strnlen(m->entries[i].path,NUSANTARA_ARM64_FILE_MANAGER_PATH_MAX);
+  n=bounded_len(m->entries[i].path,NUSANTARA_ARM64_FILE_MANAGER_PATH_MAX);
   if(n==0u||n>=NUSANTARA_ARM64_FILE_MANAGER_PATH_MAX)return -1;
   t->payload[at++]=(uint8_t)m->entries[i].kind;p64(tmp,m->entries[i].size_bytes);
   if(!put(t->payload,t->payload_capacity,&at,tmp,8u))return -1;
@@ -42,7 +43,7 @@ int nusantara_arm64_fm_delete_journal_commit_v1(void*ctx,const nusantara_arm64_f
     !put(t->payload,t->payload_capacity,&at,m->entries[i].path,n))return -1;
  }
  for(i=0;i<e->count;i++){
-  n=strnlen(e->entries[i].path,NUSANTARA_ARM64_FILE_MANAGER_PATH_MAX);
+  n=bounded_len(e->entries[i].path,NUSANTARA_ARM64_FILE_MANAGER_PATH_MAX);
   if(n==0u||n>=NUSANTARA_ARM64_FILE_MANAGER_PATH_MAX||
      e->entries[i].extent_count>NUSANTARA_ARM64_FM_EXTENT_MAX)return -1;
   p16(tmp,(uint16_t)n);if(!put(t->payload,t->payload_capacity,&at,tmp,2u)||
@@ -65,12 +66,11 @@ int nusantara_arm64_fm_delete_journal_commit_v1(void*ctx,const nusantara_arm64_f
 nusantara_arm64_fm_delete_tx_status_t nusantara_arm64_fm_delete_journal_recover_v1(
  nusantara_arm64_fm_delete_journal_v1_t*t,nusantara_arm64_fm_store_t*m,
  nusantara_arm64_fm_file_extent_map_t*e,uint8_t*bitmap,size_t bn){
- size_t at=JHEAD,i,j,n;uint32_t mc,ec,bb;uint8_t tmp[8];
+ size_t at=JHEAD,i,j,n;nusantara_arm64_fm_journal_status_t js;uint32_t mc,ec,bb;uint8_t tmp[8];
  if(!t||!m||!e||!bitmap||bn!=t->bitmap_bytes)return NUSANTARA_ARM64_FM_DELETE_TX_INVALID_ARGUMENT;
- if(nusantara_arm64_fm_journal_recover_v1(t->device,t->journal_offset,t->journal_capacity,
-   t->journal_scratch,t->journal_scratch_capacity)!=NUSANTARA_ARM64_FM_JOURNAL_OK&&
-   nusantara_arm64_fm_journal_recover_v1(t->device,t->journal_offset,t->journal_capacity,
-   t->journal_scratch,t->journal_scratch_capacity)!=NUSANTARA_ARM64_FM_JOURNAL_NO_PENDING)
+ js=nusantara_arm64_fm_journal_recover_v1(t->device,t->journal_offset,t->journal_capacity,
+   t->journal_scratch,t->journal_scratch_capacity);
+ if(js!=NUSANTARA_ARM64_FM_JOURNAL_OK&&js!=NUSANTARA_ARM64_FM_JOURNAL_NO_PENDING)
   return NUSANTARA_ARM64_FM_DELETE_TX_COMMIT_FAILED;
  if(nusantara_arm64_fm_storage_read_v1(t->device,t->state_offset,t->payload,JHEAD)!=NUSANTARA_ARM64_FM_STORAGE_OK||
    memcmp(t->payload,JMAGIC,4)!=0||g32(t->payload+4)!=1u)
