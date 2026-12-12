@@ -33,7 +33,7 @@ nusantara_arm64_fm_dir_tx_status_t nusantara_arm64_fm_directory_tx_init_v1(nusan
  if(!t||!s||!fn||!valid_store(s))return NUSANTARA_ARM64_FM_DIR_TX_INVALID_ARGUMENT;t->store=s;t->commit=fn;t->context=ctx;return NUSANTARA_ARM64_FM_DIR_TX_OK;
 }
 nusantara_arm64_fm_dir_tx_status_t nusantara_arm64_fm_directory_rename_v1(nusantara_arm64_fm_directory_tx_t*t,const char*src,const char*name){
- nusantara_arm64_fm_store_t c;size_t i,n,slash=0,j;char dst[NUSANTARA_ARM64_FILE_MANAGER_PATH_MAX];
+ size_t i,n,slash=0,j;char dst[NUSANTARA_ARM64_FILE_MANAGER_PATH_MAX];
  if(!t||!t->store||!src||!name)return NUSANTARA_ARM64_FM_DIR_TX_INVALID_ARGUMENT;
  if(!path_ok(src)||!name[0]||strchr(name,'/')||strchr(name,'\\')||strchr(name,':')||!strcmp(name,".")||!strcmp(name,".."))return NUSANTARA_ARM64_FM_DIR_TX_INVALID_PATH;
  i=find(t->store,src);if(i==t->store->count)return NUSANTARA_ARM64_FM_DIR_TX_NOT_FOUND;
