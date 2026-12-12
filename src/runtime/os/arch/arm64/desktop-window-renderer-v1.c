@@ -36,7 +36,7 @@ nusantara_arm64_desktop_window_renderer_build_v1(
  const nusantara_arm64_window_manager_v1_t *m,uint32_t workspace,
  nusantara_arm64_desktop_draw_command_t *commands,size_t capacity,size_t *out_count) {
  const nusantara_arm64_window_v1_t *ordered[NUSANTARA_ARM64_DESKTOP_WINDOW_CAPACITY];
- size_t visible=0u,count=0u,i,j;
+ size_t visible=0u,count=0u,i,j,required=0u;
  if(!out_count||!m||!m->screen_width||!m->screen_height||(capacity&&!commands))
   return NUSANTARA_ARM64_WINDOW_RENDERER_INVALID_ARGUMENT;
  *out_count=0u;
@@ -55,7 +55,12 @@ nusantara_arm64_desktop_window_renderer_build_v1(
   while(j>0u&&jendela_di_atas(ordered[j-1u],item)){ordered[j]=ordered[j-1u];--j;}
   ordered[j]=item;
  }
- if(visible>capacity/7u)return NUSANTARA_ARM64_WINDOW_RENDERER_BUFFER_TOO_SMALL;
+ for(i=0u;i<visible;i++) {
+  required+=7u;
+  if(ordered[i]->app_id!=NUSANTARA_ARM64_APP_UNKNOWN)
+   required+=NUSANTARA_ARM64_DESKTOP_WINDOW_RENDERER_LABEL_MAX_COMMANDS;
+ }
+ if(required>capacity)return NUSANTARA_ARM64_WINDOW_RENDERER_BUFFER_TOO_SMALL;
  for(i=0u;i<visible;i++) {
   const nusantara_arm64_window_v1_t *w=ordered[i];
   const int active=m->active_id==w->id;
@@ -85,7 +90,7 @@ nusantara_arm64_desktop_window_renderer_build_v1(
        nusantara_arm64_desktop_text_build_v1(caption,w->x+8,w->y+8,1u,
         245u,248u,252u,255u,glyphs,
         NUSANTARA_ARM64_DESKTOP_WINDOW_RENDERER_LABEL_MAX_COMMANDS,&glyph_count)==NUSANTARA_ARM64_TEXT_OK) {
-     if(glyph_count>NUSANTARA_ARM64_DESKTOP_WINDOW_RENDERER_MAX_COMMANDS-count)
+     if(glyph_count>capacity-count)
       return NUSANTARA_ARM64_WINDOW_RENDERER_BUFFER_TOO_SMALL;
      for(k=0u;k<glyph_count;k++)commands[count+k]=glyphs[k];
      count+=glyph_count;
