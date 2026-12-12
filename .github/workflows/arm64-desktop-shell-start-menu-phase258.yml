@@ -1,0 +1,47 @@
+name: ARM64 Desktop Shell Start Menu Integration — Phase 258
+on:
+  pull_request:
+    paths:
+      - 'src/runtime/os/arch/arm64/desktop-shell-controller-v1.*'
+      - 'src/runtime/os/arch/arm64/desktop-start-menu-v1.*'
+      - 'src/runtime/os/arch/arm64/desktop-taskbar-v1.*'
+      - 'src/runtime/os/arch/arm64/desktop-input-router-v1.*'
+      - 'src/runtime/os/arch/arm64/desktop-pointer-controller-v1.*'
+      - 'src/runtime/os/arch/arm64/desktop-keyboard-controller-v1.*'
+      - 'src/runtime/os/arch/arm64/desktop-window-manager-v1.*'
+      - 'pengujian/os/uji_arm64_desktop_shell_start_menu_fase258.c'
+      - '.github/workflows/arm64-desktop-shell-start-menu-phase258.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'src/runtime/os/arch/arm64/desktop-shell-controller-v1.*'
+      - 'src/runtime/os/arch/arm64/desktop-start-menu-v1.*'
+      - 'src/runtime/os/arch/arm64/desktop-taskbar-v1.*'
+      - 'src/runtime/os/arch/arm64/desktop-input-router-v1.*'
+      - 'src/runtime/os/arch/arm64/desktop-pointer-controller-v1.*'
+      - 'src/runtime/os/arch/arm64/desktop-keyboard-controller-v1.*'
+      - 'src/runtime/os/arch/arm64/desktop-window-manager-v1.*'
+      - 'pengujian/os/uji_arm64_desktop_shell_start_menu_fase258.c'
+      - '.github/workflows/arm64-desktop-shell-start-menu-phase258.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  shell-start-menu:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compile and test integrated desktop shell
+        run: |
+          cc -std=c11 -O2 -Wall -Wextra -Werror -pedantic \
+            -Isrc/runtime/os/arch/arm64 \
+            src/runtime/os/arch/arm64/desktop-window-manager-v1.c \
+            src/runtime/os/arch/arm64/desktop-pointer-controller-v1.c \
+            src/runtime/os/arch/arm64/desktop-keyboard-controller-v1.c \
+            src/runtime/os/arch/arm64/desktop-input-router-v1.c \
+            src/runtime/os/arch/arm64/desktop-taskbar-v1.c \
+            src/runtime/os/arch/arm64/desktop-start-menu-v1.c \
+            src/runtime/os/arch/arm64/desktop-shell-controller-v1.c \
+            pengujian/os/uji_arm64_desktop_shell_start_menu_fase258.c \
+            -o /tmp/nusantara-desktop-shell-phase258
+          /tmp/nusantara-desktop-shell-phase258
