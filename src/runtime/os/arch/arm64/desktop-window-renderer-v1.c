@@ -1,6 +1,5 @@
 /* SPDX-License-Identifier: Apache-2.0 */
 #include "desktop-window-renderer-v1.h"
-#include <limits.h>
 #include <stdint.h>
 #define WIRE_RECORD_SIZE NUSANTARA_ARM64_DESKTOP_WIRE_RECORD_SIZE
 static int jendela_di_atas(const nusantara_arm64_window_v1_t *a,const nusantara_arm64_window_v1_t *b) {
@@ -11,11 +10,10 @@ static int jendela_di_atas(const nusantara_arm64_window_v1_t *a,const nusantara_
  return a->id>b->id;
 }
 static void tambah(nusantara_arm64_desktop_draw_command_t *c,size_t *n,
- uint32_t kind,int32_t x,int32_t y,uint32_t w,uint32_t h,
- uint8_t r,uint8_t g,uint8_t b) {
+ int32_t x,int32_t y,uint32_t w,uint32_t h,uint8_t r,uint8_t g,uint8_t b) {
  nusantara_arm64_desktop_draw_command_t *v=&c[*n];
- v->kind=kind;v->x=x;v->y=y;v->width=w;v->height=h;
- v->red=r;v->green=g;v->blue=b;v->alpha=0xffu;++*n;
+ v->kind=NUSANTARA_ARM64_DESKTOP_COMMAND_FILL_RECT;v->x=x;v->y=y;
+ v->width=w;v->height=h;v->red=r;v->green=g;v->blue=b;v->alpha=0xffu;++*n;
 }
 nusantara_arm64_window_renderer_status_t
 nusantara_arm64_desktop_window_renderer_build_v1(
@@ -23,19 +21,16 @@ nusantara_arm64_desktop_window_renderer_build_v1(
  nusantara_arm64_desktop_draw_command_t *commands,size_t capacity,size_t *out_count) {
  const nusantara_arm64_window_v1_t *ordered[NUSANTARA_ARM64_DESKTOP_WINDOW_CAPACITY];
  size_t visible=0u,count=0u,i,j;
- if(!out_count||!m||!m->screen_width||!m->screen_height||(capacity&& !commands))
+ if(!out_count||!m||!m->screen_width||!m->screen_height||(capacity&&!commands))
   return NUSANTARA_ARM64_WINDOW_RENDERER_INVALID_ARGUMENT;
  *out_count=0u;
  for(i=0u;i<NUSANTARA_ARM64_DESKTOP_WINDOW_CAPACITY;i++) {
   const nusantara_arm64_window_v1_t *w=&m->windows[i];
-  uint64_t right,bottom;
   if(!w->id||w->workspace!=workspace||w->state==NUSANTARA_ARM64_WINDOW_MINIMIZED)continue;
   if(w->state!=NUSANTARA_ARM64_WINDOW_NORMAL&&w->state!=NUSANTARA_ARM64_WINDOW_MAXIMIZED)
    return NUSANTARA_ARM64_WINDOW_RENDERER_INVALID_GEOMETRY;
-  if(w->x<0||w->y<0||!w->width||!w->height)
-   return NUSANTARA_ARM64_WINDOW_RENDERER_INVALID_GEOMETRY;
-  right=(uint64_t)(uint32_t)w->x+w->width;bottom=(uint64_t)(uint32_t)w->y+w->height;
-  if(right>m->screen_width||bottom>m->screen_height)
+  if(w->x<0||w->y<0||!w->width||!w->height||
+     (uint32_t)w->x>=m->screen_width||(uint32_t)w->y>=m->screen_height)
    return NUSANTARA_ARM64_WINDOW_RENDERER_INVALID_GEOMETRY;
   ordered[visible++]=w;
  }
@@ -48,19 +43,24 @@ nusantara_arm64_desktop_window_renderer_build_v1(
  for(i=0u;i<visible;i++) {
   const nusantara_arm64_window_v1_t *w=ordered[i];
   const int active=m->active_id==w->id;
-  const uint32_t iw=w->width>2u?w->width-2u:0u;
-  const uint32_t ih=w->height>2u?w->height-2u:0u;
+  const uint32_t available_w=m->screen_width-(uint32_t)w->x;
+  const uint32_t available_h=m->screen_height-(uint32_t)w->y;
+  const uint32_t width=w->width<available_w?w->width:available_w;
+  const uint32_t height=w->height<available_h?w->height:available_h;
+  const uint32_t iw=width>2u?width-2u:0u;
+  const uint32_t ih=height>2u?height-2u:0u;
   const uint32_t th=ih<24u?ih:24u;
-  if(w->x<=INT32_MAX-2&&w->y<=INT32_MAX-2)
-   tambah(commands,&count,NUSANTARA_ARM64_DESKTOP_COMMAND_FILL_RECT,
-    w->x+2,w->y+2,w->width,w->height,5u,9u,15u);
-  tambah(commands,&count,NUSANTARA_ARM64_DESKTOP_COMMAND_FILL_RECT,w->x,w->y,
-   w->width,w->height,active?54u:104u,active?145u:124u,active?220u:145u);
+  if(available_w>2u&&available_h>2u) {
+   const uint32_t sw=width<available_w-2u?width:available_w-2u;
+   const uint32_t sh=height<available_h-2u?height:available_h-2u;
+   if(sw&&sh)tambah(commands,&count,w->x+2,w->y+2,sw,sh,5u,9u,15u);
+  }
+  tambah(commands,&count,w->x,w->y,width,height,
+   active?54u:104u,active?145u:124u,active?220u:145u);
   if(iw&&ih) {
-   tambah(commands,&count,NUSANTARA_ARM64_DESKTOP_COMMAND_FILL_RECT,w->x+1,w->y+1,
-    iw,ih,27u,39u,55u);
-   if(th)tambah(commands,&count,NUSANTARA_ARM64_DESKTOP_COMMAND_FILL_RECT,
-    w->x+1,w->y+1,iw,th,active?34u:57u,active?91u:75u,active?145u:91u);
+   tambah(commands,&count,w->x+1,w->y+1,iw,ih,27u,39u,55u);
+   if(th)tambah(commands,&count,w->x+1,w->y+1,iw,th,
+    active?34u:57u,active?91u:75u,active?145u:91u);
   }
  }
  *out_count=count;return NUSANTARA_ARM64_WINDOW_RENDERER_OK;
