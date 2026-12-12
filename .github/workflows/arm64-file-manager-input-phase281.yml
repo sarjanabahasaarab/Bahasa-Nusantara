@@ -20,7 +20,7 @@ jobs:
       - uses: actions/checkout@v4
       - name: Kompilasi dan uji pointer
         run: |
-          clang -std=c11 -Wall -Wextra -Werror -pedantic -fsanitize=address,undefined \
+          clang -iquote src/runtime/os/arch/arm64 -std=c11 -Wall -Wextra -Werror -pedantic -fsanitize=address,undefined \
             src/runtime/os/arch/arm64/file-manager-operations-v1.c \
             src/runtime/os/arch/arm64/file-manager-actions-v1.c \
             src/runtime/os/arch/arm64/file-manager-interaction-v1.c \

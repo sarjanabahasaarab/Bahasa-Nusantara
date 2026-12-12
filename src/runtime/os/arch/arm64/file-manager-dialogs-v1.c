@@ -16,7 +16,7 @@ static int valid_leaf_name(const char *name) {
  if(n==0u||n>=NUSANTARA_ARM64_FM_DIALOG_TEXT_MAX||
     (n==1u&&name[0]=='.')||(n==2u&&name[0]=='.'&&name[1]=='.'))return 0;
  for(i=0u;i<n;i++)
-  if(name[i]=='/'||name[i]=='\\'||name[i]==':'||name[i]<32u)return 0;
+  if(name[i]=='/'||name[i]=='\\'||name[i]==':'||(unsigned char)name[i]<32u)return 0;
  return 1;
 }
 nusantara_arm64_fm_dialog_status_t nusantara_arm64_fm_dialogs_init_v1(
@@ -35,7 +35,7 @@ nusantara_arm64_fm_dialog_status_t nusantara_arm64_fm_dialog_begin_v1(
     action!=NUSANTARA_ARM64_FM_ACTION_RENAME)
   return NUSANTARA_ARM64_FM_DIALOG_INVALID_ARGUMENT;
  d->action=action;d->source_index=d->controller->selected_index;
- d->destination_directory[0]='\\0';d->new_name[0]='\\0';
+ d->destination_directory[0]='\0';d->new_name[0]='\0';
  d->last_operation_status=NUSANTARA_ARM64_FM_OK;d->open=1;
  return NUSANTARA_ARM64_FM_DIALOG_OK;
 }
@@ -88,6 +88,6 @@ nusantara_arm64_fm_dialog_status_t nusantara_arm64_fm_dialog_cancel_v1(
  nusantara_arm64_fm_dialogs_t *d) {
  if(!d)return NUSANTARA_ARM64_FM_DIALOG_INVALID_ARGUMENT;
  if(!d->open)return NUSANTARA_ARM64_FM_DIALOG_NOT_OPEN;
- d->open=0;d->destination_directory[0]='\\0';d->new_name[0]='\\0';
+ d->open=0;d->destination_directory[0]='\0';d->new_name[0]='\0';
  return NUSANTARA_ARM64_FM_DIALOG_OK;
 }

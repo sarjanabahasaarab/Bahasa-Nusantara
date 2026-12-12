@@ -13,9 +13,9 @@ static int put_text(nusantara_arm64_desktop_draw_command_t *c,size_t cap,size_t 
 }
 nusantara_arm64_desktop_shell_status_t
 nusantara_arm64_file_manager_interaction_scene_build_v1(uint32_t sw,uint32_t sh,const nusantara_arm64_fm_interaction_t *ui,nusantara_arm64_desktop_draw_command_t *c,size_t cap,size_t *out_count) {
- size_t n=0u,i;uint32_t ww,wh,sidebar,content_w,tile_w;
+ size_t n=0u,i;uint32_t ww,sidebar,content_w,tile_w;
  if(!out_count||!ui||!ui->controller||sw<640u||sh<480u||(cap&&!c))return NUSANTARA_ARM64_DESKTOP_SHELL_INVALID_ARGUMENT;
- *out_count=0u;ww=sw-32u;wh=sh-88u;sidebar=196u;content_w=ww-sidebar-1u;tile_w=(content_w-64u)/3u;
+ *out_count=0u;ww=sw-32u;sidebar=196u;content_w=ww-sidebar-1u;tile_w=(content_w-64u)/3u;
  for(i=0u;i<ui->controller->item_count&&i<NUSANTARA_ARM64_FM_SELECTION_MAX&&i<6u;i++) {
   uint32_t col=(uint32_t)i%3u,row=(uint32_t)i/3u;
   int32_t x=(int32_t)(16u+sidebar+18u+col*(tile_w+8u)),y=(int32_t)(36u+138u+row*116u);
