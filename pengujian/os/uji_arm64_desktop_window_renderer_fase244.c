@@ -20,8 +20,8 @@ int main(void) {
  assert(draw[8].red==54u);
  assert(nusantara_arm64_window_focus_v1(&m,aid)==NUSANTARA_ARM64_WINDOW_OK);
  assert(nusantara_arm64_desktop_window_renderer_build_v1(&m,0u,draw,NUSANTARA_ARM64_DESKTOP_WINDOW_RENDERER_MAX_COMMANDS,&n)==NUSANTARA_ARM64_WINDOW_RENDERER_OK);
- assert(draw[0].x==80&&draw[4].x==120&&draw[8].x==40);
- assert(draw[9].red==54u);
+ assert(draw[0].x==80&&draw[4].x==40&&draw[8].x==120);
+ assert(draw[4].red==54u);
  assert(nusantara_arm64_window_minimize_v1(&m,bid)==NUSANTARA_ARM64_WINDOW_OK);
  assert(nusantara_arm64_desktop_window_renderer_build_v1(&m,0u,draw,NUSANTARA_ARM64_DESKTOP_WINDOW_RENDERER_MAX_COMMANDS,&n)==NUSANTARA_ARM64_WINDOW_RENDERER_OK&&n==8u);
  assert(nusantara_arm64_desktop_window_renderer_build_v1(&m,1u,draw,NUSANTARA_ARM64_DESKTOP_WINDOW_RENDERER_MAX_COMMANDS,&n)==NUSANTARA_ARM64_WINDOW_RENDERER_OK&&n==0u);
