@@ -1,0 +1,27 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+#ifndef NUSANTARA_ARM64_DESKTOP_WINDOW_RENDERER_V1_H
+#define NUSANTARA_ARM64_DESKTOP_WINDOW_RENDERER_V1_H
+#include <stddef.h>
+#include <stdint.h>
+#include "desktop-session-v1.h"
+#include "desktop-window-manager-v1.h"
+#define NUSANTARA_ARM64_DESKTOP_WINDOW_RENDERER_MAX_COMMANDS (NUSANTARA_ARM64_DESKTOP_WINDOW_CAPACITY * 4u)
+typedef enum nusantara_arm64_window_renderer_status {
+ NUSANTARA_ARM64_WINDOW_RENDERER_OK = 0,
+ NUSANTARA_ARM64_WINDOW_RENDERER_INVALID_ARGUMENT,
+ NUSANTARA_ARM64_WINDOW_RENDERER_BUFFER_TOO_SMALL,
+ NUSANTARA_ARM64_WINDOW_RENDERER_INVALID_GEOMETRY
+} nusantara_arm64_window_renderer_status_t;
+nusantara_arm64_window_renderer_status_t
+nusantara_arm64_desktop_window_renderer_build_v1(
+ const nusantara_arm64_window_manager_v1_t *manager, uint32_t workspace,
+ nusantara_arm64_desktop_draw_command_t *commands, size_t command_capacity,
+ size_t *out_command_count);
+nusantara_arm64_desktop_session_status_t
+nusantara_arm64_desktop_window_renderer_render_v1(
+ nusantara_arm64_desktop_session_v1_t *session,
+ const nusantara_arm64_fdt_framebuffer_t *framebuffer,
+ const nusantara_arm64_framebuffer_window_mapping_t *mapping,
+ const nusantara_arm64_window_manager_v1_t *manager, uint32_t workspace,
+ nusantara_arm64_desktop_bridge_result_t *result);
+#endif
