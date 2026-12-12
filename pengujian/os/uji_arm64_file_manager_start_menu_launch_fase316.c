@@ -4,71 +4,54 @@
 #include <string.h>
 #include "desktop-input-router-v1.h"
 #include "desktop-window-renderer-v1.h"
+#include "desktop-taskbar-v1.h"
 nusantara_arm64_window_renderer_status_t nusantara_arm64_desktop_window_renderer_bind_file_manager_v1(nusantara_arm64_fm_controller_t *c,nusantara_arm64_fm_interaction_t *i,nusantara_arm64_fm_scroll_state_t *s){(void)c;(void)i;(void)s;return NUSANTARA_ARM64_WINDOW_RENDERER_OK;}
-/* Integration coverage: pointer-up from the desktop queue reaches the open Start Menu. */
+static int ada_penanda(const nusantara_arm64_desktop_draw_command_t *c,size_t n,int32_t x,int32_t y,uint32_t w,uint32_t h,uint8_t r,uint8_t g,uint8_t b){size_t i;for(i=0u;i<n;i++)if(c[i].kind==NUSANTARA_ARM64_DESKTOP_COMMAND_FILL_RECT&&c[i].x==x&&c[i].y==y&&c[i].width==w&&c[i].height==h&&c[i].red==r&&c[i].green==g&&c[i].blue==b)return 1;return 0;}
 int main(void){
- nusantara_arm64_fm_start_menu_launch_v1_t bridge;
- nusantara_arm64_window_manager_v1_t windows;
- nusantara_arm64_fm_app_lifecycle_v1_t lifecycle;
- nusantara_arm64_start_menu_app_t selected;
- nusantara_arm64_desktop_input_router_v1_t input;
- nusantara_arm64_desktop_input_event_v1_t event;
- size_t processed=0u;
- int logo_hit=0;
- uint32_t window_id=0u;
+ nusantara_arm64_fm_start_menu_launch_v1_t bridge; nusantara_arm64_window_manager_v1_t windows;
+ nusantara_arm64_fm_app_lifecycle_v1_t lifecycle; nusantara_arm64_start_menu_app_t selected;
+ nusantara_arm64_desktop_input_router_v1_t input; nusantara_arm64_desktop_input_event_v1_t event;
+ nusantara_arm64_desktop_draw_command_t draw[NUSANTARA_ARM64_DESKTOP_TASKBAR_MAX_COMMANDS];
+ size_t processed=0u,draw_count=0u; int logo_hit=0; uint32_t window_id=0u;
  nusantara_arm64_window_config_v1_t window_config;
  memset(&lifecycle,0,sizeof(lifecycle));
  assert(nusantara_arm64_window_manager_init_v1(&windows,1024u,768u)==NUSANTARA_ARM64_WINDOW_OK);
- assert(nusantara_arm64_fm_start_menu_launch_init_v1(&bridge,1024u,768u,0u,
-  &lifecycle,&windows,0,0,0,0,0,0)==NUSANTARA_ARM64_START_MENU_OK);
+ assert(nusantara_arm64_fm_start_menu_launch_init_v1(&bridge,1024u,768u,0u,&lifecycle,&windows,0,0,0,0,0,0)==NUSANTARA_ARM64_START_MENU_OK);
  assert(nusantara_arm64_fm_start_menu_launch_dispatch_v1(&bridge,30,450,&selected)==NUSANTARA_ARM64_START_MENU_NOT_FOUND);
- memset(&window_config,0,sizeof(window_config));
- window_config.x=100;window_config.y=100;window_config.width=400u;window_config.height=300u;
- window_config.min_width=100u;window_config.min_height=100u;window_config.workspace=0u;
- window_config.flags=NUSANTARA_ARM64_WINDOW_RESIZABLE;
+ memset(&window_config,0,sizeof(window_config)); window_config.x=100;window_config.y=100;window_config.width=400u;window_config.height=300u;window_config.min_width=100u;window_config.min_height=100u;window_config.workspace=0u;window_config.flags=NUSANTARA_ARM64_WINDOW_RESIZABLE;
  assert(nusantara_arm64_window_create_v1(&windows,&window_config,&window_id)==NUSANTARA_ARM64_WINDOW_OK);
  assert(nusantara_arm64_window_minimize_v1(&windows,window_id)==NUSANTARA_ARM64_WINDOW_OK);
+ assert(nusantara_arm64_desktop_taskbar_build_v1(&windows,0u,draw,NUSANTARA_ARM64_DESKTOP_TASKBAR_MAX_COMMANDS,&draw_count)==NUSANTARA_ARM64_DESKTOP_TASKBAR_OK);
+ assert(ada_penanda(draw,draw_count,128,762,4u,4u,235u,184u,72u));
  assert(nusantara_arm64_fm_start_menu_launch_set_open_v1(&bridge,0)==NUSANTARA_ARM64_START_MENU_OK);
- /* Logo NUSANTARA pada dock membuka Menu Mulai melalui router. */
- assert(nusantara_arm64_fm_start_menu_launch_taskbar_hit_test_v1(1024u,768u,368,722,&logo_hit)==NUSANTARA_ARM64_START_MENU_OK);
- assert(logo_hit==1);
+ assert(nusantara_arm64_fm_start_menu_launch_taskbar_hit_test_v1(1024u,768u,368,722,&logo_hit)==NUSANTARA_ARM64_START_MENU_OK); assert(logo_hit==1);
  assert(nusantara_arm64_desktop_input_router_init_v1(&input,0u)==NUSANTARA_ARM64_DESKTOP_INPUT_OK);
  assert(nusantara_arm64_fm_start_menu_launch_attach_input_v1(&bridge,&input)==NUSANTARA_ARM64_START_MENU_OK);
  memset(&event,0,sizeof(event));event.kind=NUSANTARA_ARM64_DESKTOP_INPUT_POINTER_UP;event.code=NUSANTARA_ARM64_POINTER_BUTTON_LEFT;event.x=368;event.y=722;
  assert(nusantara_arm64_desktop_input_enqueue_v1(&input,&event)==NUSANTARA_ARM64_DESKTOP_INPUT_OK);
- assert(nusantara_arm64_desktop_input_process_v1(&input,&windows,1u,&processed)==NUSANTARA_ARM64_DESKTOP_INPUT_OK);
- assert(processed==1u&&bridge.actions.is_open);
- /* Klik tombol aplikasi di taskbar memulihkan dan memfokuskan jendelanya. */
+ assert(nusantara_arm64_desktop_input_process_v1(&input,&windows,1u,&processed)==NUSANTARA_ARM64_DESKTOP_INPUT_OK); assert(processed==1u&&bridge.actions.is_open);
  event.x=60;event.y=740;
  assert(nusantara_arm64_desktop_input_enqueue_v1(&input,&event)==NUSANTARA_ARM64_DESKTOP_INPUT_OK);
  assert(nusantara_arm64_desktop_input_process_v1(&input,&windows,1u,&processed)==NUSANTARA_ARM64_DESKTOP_INPUT_OK);
- assert(windows.active_id==window_id);
- assert(nusantara_arm64_window_get_v1(&windows,window_id)->state==NUSANTARA_ARM64_WINDOW_NORMAL);
+ assert(windows.active_id==window_id); assert(nusantara_arm64_window_get_v1(&windows,window_id)->state==NUSANTARA_ARM64_WINDOW_NORMAL);
  assert(bridge.last_taskbar_window_id==window_id&&bridge.taskbar_activations==1u);
+ assert(nusantara_arm64_desktop_taskbar_build_v1(&windows,0u,draw,NUSANTARA_ARM64_DESKTOP_TASKBAR_MAX_COMMANDS,&draw_count)==NUSANTARA_ARM64_DESKTOP_TASKBAR_OK);
+ assert(ada_penanda(draw,draw_count,60,763,140u,2u,72u,148u,220u));
  assert(nusantara_arm64_fm_start_menu_launch_set_open_v1(&bridge,1)==NUSANTARA_ARM64_START_MENU_OK);
- /* Klik pada ruang kosong panel ditahan agar tidak mengenai jendela di belakangnya. */
- event.x=185;event.y=700;
- assert(nusantara_arm64_desktop_input_enqueue_v1(&input,&event)==NUSANTARA_ARM64_DESKTOP_INPUT_OK);
- assert(nusantara_arm64_desktop_input_process_v1(&input,&windows,1u,&processed)==NUSANTARA_ARM64_DESKTOP_INPUT_OK);
- assert(bridge.actions.is_open);
- /* Escape menutup Menu Mulai dan dikonsumsi sebelum diteruskan ke aplikasi. */
+ event.x=185;event.y=700; assert(nusantara_arm64_desktop_input_enqueue_v1(&input,&event)==NUSANTARA_ARM64_DESKTOP_INPUT_OK);
+ assert(nusantara_arm64_desktop_input_process_v1(&input,&windows,1u,&processed)==NUSANTARA_ARM64_DESKTOP_INPUT_OK); assert(bridge.actions.is_open);
  event.kind=NUSANTARA_ARM64_DESKTOP_INPUT_KEY_DOWN;event.code=NUSANTARA_ARM64_KEY_ESCAPE;
  assert(nusantara_arm64_desktop_input_enqueue_v1(&input,&event)==NUSANTARA_ARM64_DESKTOP_INPUT_OK);
- assert(nusantara_arm64_desktop_input_process_v1(&input,&windows,1u,&processed)==NUSANTARA_ARM64_DESKTOP_INPUT_OK);
- assert(!bridge.actions.is_open);
- /* Klik luar menutup menu, lalu tetap diteruskan ke pengelola jendela. */
+ assert(nusantara_arm64_desktop_input_process_v1(&input,&windows,1u,&processed)==NUSANTARA_ARM64_DESKTOP_INPUT_OK); assert(!bridge.actions.is_open);
  assert(nusantara_arm64_fm_start_menu_launch_set_open_v1(&bridge,1)==NUSANTARA_ARM64_START_MENU_OK);
  event.kind=NUSANTARA_ARM64_DESKTOP_INPUT_POINTER_UP;event.x=900;event.y=600;
  assert(nusantara_arm64_desktop_input_enqueue_v1(&input,&event)==NUSANTARA_ARM64_DESKTOP_INPUT_OK);
- assert(nusantara_arm64_desktop_input_process_v1(&input,&windows,1u,&processed)==NUSANTARA_ARM64_DESKTOP_INPUT_OK);
- assert(!bridge.actions.is_open);
- /* BERKAS is recognized and rejected safely until a validated mount is supplied. */
+ assert(nusantara_arm64_desktop_input_process_v1(&input,&windows,1u,&processed)==NUSANTARA_ARM64_DESKTOP_INPUT_OK); assert(!bridge.actions.is_open);
  assert(nusantara_arm64_fm_start_menu_launch_set_open_v1(&bridge,1)==NUSANTARA_ARM64_START_MENU_OK);
  event.x=30;event.y=450;
  assert(nusantara_arm64_desktop_input_enqueue_v1(&input,&event)==NUSANTARA_ARM64_DESKTOP_INPUT_OK);
  assert(nusantara_arm64_desktop_input_process_v1(&input,&windows,1u,&processed)==NUSANTARA_ARM64_DESKTOP_INPUT_OK);
  assert(processed==1u&&bridge.last_dispatch_status==NUSANTARA_ARM64_START_MENU_WINDOW_ERROR);
- assert(bridge.launch_failures==1u&&bridge.actions.is_open);
- assert(bridge.files_launches==0u&&bridge.last_window_id==0u);
+ assert(bridge.launch_failures==1u&&bridge.actions.is_open); assert(bridge.files_launches==0u&&bridge.last_window_id==0u);
  return 0;
 }

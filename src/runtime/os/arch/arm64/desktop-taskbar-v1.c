@@ -34,7 +34,7 @@ nusantara_arm64_desktop_taskbar_build_v1(
  if(!m||!out_count||!m->screen_width||!m->screen_height||(capacity&&!commands))
   return NUSANTARA_ARM64_DESKTOP_TASKBAR_INVALID_ARGUMENT;
  *out_count=0u;n=kumpulkan(m,ws,items);
- if(capacity<4u+n*(1u+NUSANTARA_ARM64_DESKTOP_TASKBAR_LABEL_MAX_COMMANDS))
+ if(capacity<4u+n*(2u+NUSANTARA_ARM64_DESKTOP_TASKBAR_LABEL_MAX_COMMANDS))
   return NUSANTARA_ARM64_DESKTOP_TASKBAR_BUFFER_TOO_SMALL;
  y=m->screen_height>NUSANTARA_ARM64_DESKTOP_TASKBAR_HEIGHT?
   m->screen_height-NUSANTARA_ARM64_DESKTOP_TASKBAR_HEIGHT:0u;
@@ -80,6 +80,22 @@ nusantara_arm64_desktop_taskbar_build_v1(
      for(j=0u;j<glyph_count;j++)commands[count+j]=glyphs[j];
      count+=glyph_count;
     }
+   }
+   /* Blue underline marks active; amber dot marks minimized. */
+   if(w->id==m->active_id&&w->state!=NUSANTARA_ARM64_WINDOW_MINIMIZED) {
+    commands[count++]=(nusantara_arm64_desktop_draw_command_t){
+     NUSANTARA_ARM64_DESKTOP_COMMAND_FILL_RECT,(int32_t)(x+4u),(int32_t)(y+35u),
+     bw>8u?bw-8u:1u,2u,72u,148u,220u,255u};
+   } else if(w->state==NUSANTARA_ARM64_WINDOW_MINIMIZED) {
+    uint32_t dot_width=bw<4u?bw:4u;
+    uint32_t dot_x=x+(bw-dot_width)/2u;
+    commands[count++]=(nusantara_arm64_desktop_draw_command_t){
+     NUSANTARA_ARM64_DESKTOP_COMMAND_FILL_RECT,
+     (int32_t)dot_x,(int32_t)(y+34u),dot_width,4u,235u,184u,72u,255u};
+   } else {
+    commands[count++]=(nusantara_arm64_desktop_draw_command_t){
+     NUSANTARA_ARM64_DESKTOP_COMMAND_FILL_RECT,(int32_t)(x+4u),(int32_t)(y+35u),
+     bw>8u?bw-8u:1u,1u,70u,78u,94u,255u};
    }
   }
  }
