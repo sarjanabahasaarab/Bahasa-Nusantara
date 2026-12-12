@@ -3,12 +3,14 @@ on:
   pull_request:
     paths:
       - 'src/runtime/os/arch/arm64/desktop-taskbar-v1.*'
+      - 'src/runtime/os/arch/arm64/desktop-text-renderer-v1.*'
       - 'pengujian/os/uji_arm64_desktop_taskbar_fase256.c'
       - '.github/workflows/arm64-desktop-taskbar-phase256.yml'
   push:
     branches: [main]
     paths:
       - 'src/runtime/os/arch/arm64/desktop-taskbar-v1.*'
+      - 'src/runtime/os/arch/arm64/desktop-text-renderer-v1.*'
       - 'pengujian/os/uji_arm64_desktop_taskbar_fase256.c'
       - '.github/workflows/arm64-desktop-taskbar-phase256.yml'
   workflow_dispatch:
@@ -24,6 +26,7 @@ jobs:
           cc -std=c11 -O2 -Wall -Wextra -Werror -pedantic \
             -Isrc/runtime/os/arch/arm64 \
             src/runtime/os/arch/arm64/desktop-window-manager-v1.c \
+            src/runtime/os/arch/arm64/desktop-text-renderer-v1.c \
             src/runtime/os/arch/arm64/desktop-taskbar-v1.c \
             pengujian/os/uji_arm64_desktop_taskbar_fase256.c \
             -o /tmp/nusantara-desktop-taskbar-phase256

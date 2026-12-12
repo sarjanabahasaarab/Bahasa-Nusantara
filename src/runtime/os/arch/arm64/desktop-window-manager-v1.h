@@ -29,6 +29,15 @@ enum {
     NUSANTARA_ARM64_WINDOW_MODAL = 1u << 2
 };
 
+typedef enum nusantara_arm64_desktop_app_id_v1 {
+ NUSANTARA_ARM64_APP_UNKNOWN=0,
+ NUSANTARA_ARM64_APP_FILES=1,
+ NUSANTARA_ARM64_APP_BROWSER,
+ NUSANTARA_ARM64_APP_EDITOR,
+ NUSANTARA_ARM64_APP_TERMINAL,
+ NUSANTARA_ARM64_APP_SETTINGS
+} nusantara_arm64_desktop_app_id_v1_t;
+
 typedef struct nusantara_arm64_window_config_v1 {
     int32_t x;
     int32_t y;
@@ -61,6 +70,8 @@ typedef struct nusantara_arm64_window_v1 {
     int32_t restore_y;
     uint32_t restore_width;
     uint32_t restore_height;
+    /* Stable built-in application identity; UNKNOWN for generic windows. */
+    uint32_t app_id;
 } nusantara_arm64_window_v1_t;
 
 typedef struct nusantara_arm64_window_manager_v1 {

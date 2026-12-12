@@ -5,6 +5,7 @@ on:
       - 'src/runtime/os/arch/arm64/desktop-shell-controller-v1.*'
       - 'src/runtime/os/arch/arm64/desktop-start-menu-v1.*'
       - 'src/runtime/os/arch/arm64/desktop-taskbar-v1.*'
+      - 'src/runtime/os/arch/arm64/desktop-text-renderer-v1.*'
       - 'src/runtime/os/arch/arm64/desktop-input-router-v1.*'
       - 'src/runtime/os/arch/arm64/desktop-pointer-controller-v1.*'
       - 'src/runtime/os/arch/arm64/desktop-keyboard-controller-v1.*'
@@ -17,6 +18,7 @@ on:
       - 'src/runtime/os/arch/arm64/desktop-shell-controller-v1.*'
       - 'src/runtime/os/arch/arm64/desktop-start-menu-v1.*'
       - 'src/runtime/os/arch/arm64/desktop-taskbar-v1.*'
+      - 'src/runtime/os/arch/arm64/desktop-text-renderer-v1.*'
       - 'src/runtime/os/arch/arm64/desktop-input-router-v1.*'
       - 'src/runtime/os/arch/arm64/desktop-pointer-controller-v1.*'
       - 'src/runtime/os/arch/arm64/desktop-keyboard-controller-v1.*'
@@ -39,6 +41,7 @@ jobs:
             src/runtime/os/arch/arm64/desktop-pointer-controller-v1.c \
             src/runtime/os/arch/arm64/desktop-keyboard-controller-v1.c \
             src/runtime/os/arch/arm64/desktop-input-router-v1.c \
+            src/runtime/os/arch/arm64/desktop-text-renderer-v1.c \
             src/runtime/os/arch/arm64/desktop-taskbar-v1.c \
             src/runtime/os/arch/arm64/desktop-start-menu-v1.c \
             src/runtime/os/arch/arm64/desktop-shell-controller-v1.c \
