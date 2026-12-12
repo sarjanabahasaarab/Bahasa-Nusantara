@@ -24,6 +24,33 @@ static int brand_mark(nusantara_arm64_desktop_draw_command_t *c,size_t cap,
     !rect(c,cap,n,x+4*(int32_t)u,y+13*(int32_t)u,8u*u,u,248u,250u,252u))return 0;
  return 1;
 }
+/* Distinct app glyphs built from bounded native rectangle primitives. */
+static int app_icon(nusantara_arm64_desktop_draw_command_t *c,size_t cap,
+ size_t *n,int32_t x,int32_t y,uint32_t size,uint32_t kind) {
+ uint32_t u=size/8u;if(u<2u)u=2u;
+ uint8_t r=45u,g=151u,b=224u;
+ if(kind==2u){r=30u;g=170u;b=135u;}
+ else if(kind==3u){r=24u;g=27u;b=34u;}
+ else if(kind==4u){r=120u;g=132u;b=150u;}
+ else if(kind==5u){r=145u;g=83u;b=222u;}
+ else if(kind==6u){r=48u;g=113u;b=225u;}
+ if(!rect(c,cap,n,x,y,size,size,r,g,b))return 0;
+ if(kind==1u)return rect(c,cap,n,x+u,y+2u*u,size/2u,2u*u,135u,211u,250u)&&
+  rect(c,cap,n,x+u,y+4u*u,size-2u*u,size/2u,180u,225u,255u);
+ if(kind==2u)return rect(c,cap,n,x+u,y+u,size-2u*u,u,225u,250u,255u)&&
+  rect(c,cap,n,x+u,y+size/2u,size-2u*u,u,225u,250u,255u)&&
+  rect(c,cap,n,x+size/2u,y+u,u,size-2u*u,225u,250u,255u);
+ if(kind==3u)return rect(c,cap,n,x+u,y+2u*u,size-2u*u,u,110u,230u,155u)&&
+  rect(c,cap,n,x+2u,y+4u*u,2u,u,110u,230u,155u)&&
+  rect(c,cap,n,x+4u,y+5u*u,size/2u,u,110u,230u,155u);
+ if(kind==4u)return rect(c,cap,n,x+3u*u,y+3u*u,2u*u,2u*u,225u,232u,240u)&&
+  rect(c,cap,n,x+3u*u,y+u,2u*u,u,225u,232u,240u)&&
+  rect(c,cap,n,x+3u*u,y+6u*u,2u*u,u,225u,232u,240u)&&
+  rect(c,cap,n,x+u,y+3u*u,u,2u*u,225u,232u,240u)&&
+  rect(c,cap,n,x+6u*u,y+3u*u,u,2u*u,225u,232u,240u);
+ return rect(c,cap,n,x+u,y+u,size-2u*u,size-2u*u,235u,238u,255u)&&
+  rect(c,cap,n,x+2u,y+size/2u,size-4u,2u*u,90u,190u,245u);
+}
 static int label(nusantara_arm64_desktop_draw_command_t *c,size_t cap,size_t *n,
  const char *s,int32_t x,int32_t y,uint32_t max_width) {
  size_t count=0u;
@@ -62,8 +89,10 @@ nusantara_arm64_desktop_shell_scene_build_v1(uint32_t sw,uint32_t sh,
   for(i=0u;i<count;i++) {
    uint32_t ix=dock_x+slot/2u+i*slot;
    if(ix+20u>sw)break;
-   if(!rect(c,cap,&n,(int32_t)ix,(int32_t)(dock_y+12u),20u,20u,
-      (uint8_t)(65u+i*18u), (uint8_t)(135u+i*8u),210u))
+   if(i==0u) {
+    if(!brand_mark(c,cap,&n,(int32_t)ix,(int32_t)(dock_y+12u),20u))
+     return NUSANTARA_ARM64_DESKTOP_SHELL_BUFFER_TOO_SMALL;
+   } else if(!app_icon(c,cap,&n,(int32_t)ix,(int32_t)(dock_y+12u),20u,i))
     return NUSANTARA_ARM64_DESKTOP_SHELL_BUFFER_TOO_SMALL;
   }
  }
@@ -76,12 +105,17 @@ nusantara_arm64_desktop_shell_scene_build_v1(uint32_t sw,uint32_t sh,
      !brand_mark(c,cap,&n,22,(int32_t)(panel_y+18u),34u)||
      !label(c,cap,&n,"PENGGUNA",64,(int32_t)(panel_y+35u),90u)||
      !label(c,cap,&n,"CARI APLIKASI",30,(int32_t)(panel_y+65u),150u)||
-     !label(c,cap,&n,"APLIKASI",24,(int32_t)(panel_y+62u),80u)||
-     !label(c,cap,&n,"BERKAS",28,(int32_t)(panel_y+91u),80u)||
-     !label(c,cap,&n,"PERAMBAN",28,(int32_t)(panel_y+119u),90u)||
-     !label(c,cap,&n,"PENGATURAN",28,(int32_t)(panel_y+147u),100u)||
-     !label(c,cap,&n,"TERMINAL",28,(int32_t)(panel_y+175u),90u)||
-     !label(c,cap,&n,"DOKUMEN",28,(int32_t)(panel_y+203u),90u))
+     !label(c,cap,&n,"APLIKASI FAVORIT",24,(int32_t)(panel_y+105u),130u)||
+     !app_icon(c,cap,&n,24,(int32_t)(panel_y+119u),18u,1u)||
+     !label(c,cap,&n,"BERKAS",52,(int32_t)(panel_y+132u),80u)||
+     !app_icon(c,cap,&n,24,(int32_t)(panel_y+147u),18u,2u)||
+     !label(c,cap,&n,"PERAMBAN",52,(int32_t)(panel_y+160u),90u)||
+     !app_icon(c,cap,&n,24,(int32_t)(panel_y+175u),18u,3u)||
+     !label(c,cap,&n,"TERMINAL",52,(int32_t)(panel_y+188u),90u)||
+     !app_icon(c,cap,&n,24,(int32_t)(panel_y+203u),18u,4u)||
+     !label(c,cap,&n,"PENGATURAN",52,(int32_t)(panel_y+216u),100u)||
+     !app_icon(c,cap,&n,24,(int32_t)(panel_y+231u),18u,5u)||
+     !label(c,cap,&n,"GALERI",52,(int32_t)(panel_y+244u),90u))
    return NUSANTARA_ARM64_DESKTOP_SHELL_TEXT_ERROR;
  }
  *out_count=n;return NUSANTARA_ARM64_DESKTOP_SHELL_OK;
