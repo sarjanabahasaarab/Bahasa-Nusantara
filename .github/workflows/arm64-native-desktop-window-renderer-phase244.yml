@@ -1,0 +1,32 @@
+name: ARM64 Native Desktop Window Renderer — Phase 244
+on:
+  pull_request:
+    paths:
+      - 'src/runtime/os/arch/arm64/desktop-window-renderer-v1.*'
+      - 'src/runtime/os/arch/arm64/desktop-window-manager-v1.*'
+      - 'pengujian/os/uji_arm64_desktop_window_renderer_fase244.c'
+      - '.github/workflows/arm64-native-desktop-window-renderer-phase244.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'src/runtime/os/arch/arm64/desktop-window-renderer-v1.*'
+      - 'src/runtime/os/arch/arm64/desktop-window-manager-v1.*'
+      - 'pengujian/os/uji_arm64_desktop_window_renderer_fase244.c'
+      - '.github/workflows/arm64-native-desktop-window-renderer-phase244.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  native-window-renderer:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compile and test native window renderer
+        run: |
+          cc -std=c11 -O2 -Wall -Wextra -Werror -pedantic \
+            -Isrc/runtime/os/arch/arm64 \
+            src/runtime/os/arch/arm64/desktop-window-manager-v1.c \
+            src/runtime/os/arch/arm64/desktop-window-renderer-v1.c \
+            pengujian/os/uji_arm64_desktop_window_renderer_fase244.c \
+            -o /tmp/nusantara-arm64-desktop-window-renderer-phase244
+          /tmp/nusantara-arm64-desktop-window-renderer-phase244
