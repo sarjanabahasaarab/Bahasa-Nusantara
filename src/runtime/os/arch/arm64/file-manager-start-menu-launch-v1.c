@@ -67,7 +67,7 @@ static int terima_gulir_tugas(const nusantara_arm64_desktop_input_event_v1_t *ev
   if(event->y<(int32_t)bar_y||event->y>=(int32_t)bridge->windows->screen_height)return 0;
   bridge->taskbar_touch_y=event->y;bridge->taskbar_touch_active=1u;return 1;
  } else if(event->kind==NUSANTARA_ARM64_DESKTOP_INPUT_TOUCH_MOVE) {
-  int32_t movement;if(!bridge->taskbar_touch_active)return 0;movement=event->y-bridge->taskbar_touch_y;
+  int32_t movement;if(!bridge->taskbar_touch_active)return 0;\n  movement=event->y-bridge->taskbar_touch_y;
   if(movement<=-24)delta=1;else if(movement>=24)delta=-1;
   if(!delta)return 1;bridge->taskbar_touch_y=event->y;
  } else if(event->kind==NUSANTARA_ARM64_DESKTOP_INPUT_TOUCH_END) {
