@@ -17,6 +17,10 @@ on:
     paths:
       - 'src/runtime/os/arch/arm64/desktop-compositor-*'
       - 'src/runtime/os/arch/arm64/desktop-window-manager-v1.*'
+      - 'src/runtime/os/arch/arm64/desktop-pointer-controller-v1.*'
+      - 'src/runtime/os/arch/arm64/desktop-keyboard-controller-v1.*'
+      - 'pengujian/os/uji_arm64_desktop_pointer_controller_fase245.c'
+      - 'pengujian/os/uji_arm64_desktop_keyboard_controller_fase246.c'
       - 'pengujian/os/uji_arm64_desktop_window_manager_fase243.c'
       - 'src/runtime/os/arch/arm64/framebuffer-native-surface.*'
       - 'pengujian/os/uji_arm64_desktop_compositor_handle_registry_fase234.c'
