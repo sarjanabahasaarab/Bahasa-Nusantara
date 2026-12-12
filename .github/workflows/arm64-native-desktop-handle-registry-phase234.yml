@@ -3,6 +3,8 @@ on:
   pull_request:
     paths:
       - 'src/runtime/os/arch/arm64/desktop-compositor-*'
+      - 'src/runtime/os/arch/arm64/desktop-window-manager-v1.*'
+      - 'pengujian/os/uji_arm64_desktop_window_manager_fase243.c'
       - 'src/runtime/os/arch/arm64/framebuffer-native-surface.*'
       - 'pengujian/os/uji_arm64_desktop_compositor_handle_registry_fase234.c'
       - '.github/workflows/arm64-native-desktop-handle-registry-phase234.yml'
@@ -10,6 +12,8 @@ on:
     branches: [main]
     paths:
       - 'src/runtime/os/arch/arm64/desktop-compositor-*'
+      - 'src/runtime/os/arch/arm64/desktop-window-manager-v1.*'
+      - 'pengujian/os/uji_arm64_desktop_window_manager_fase243.c'
       - 'src/runtime/os/arch/arm64/framebuffer-native-surface.*'
       - 'pengujian/os/uji_arm64_desktop_compositor_handle_registry_fase234.c'
       - '.github/workflows/arm64-native-desktop-handle-registry-phase234.yml'
@@ -32,3 +36,11 @@ jobs:
             pengujian/os/uji_arm64_desktop_compositor_handle_registry_fase234.c \
             -o /tmp/nusantara-arm64-desktop-handle-registry-phase234
           /tmp/nusantara-arm64-desktop-handle-registry-phase234
+      - name: Compile and test native desktop window manager Phase 243
+        run: |
+          cc -std=c11 -O2 -Wall -Wextra -Werror -pedantic \
+            -Isrc/runtime/os/arch/arm64 \
+            src/runtime/os/arch/arm64/desktop-window-manager-v1.c \
+            pengujian/os/uji_arm64_desktop_window_manager_fase243.c \
+            -o /tmp/nusantara-arm64-desktop-window-manager-phase243
+          /tmp/nusantara-arm64-desktop-window-manager-phase243
