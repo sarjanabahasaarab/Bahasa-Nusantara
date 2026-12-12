@@ -120,3 +120,73 @@ nusantara_arm64_desktop_shell_scene_build_v1(uint32_t sw,uint32_t sh,
  }
  *out_count=n;return NUSANTARA_ARM64_DESKTOP_SHELL_OK;
 }
+
+
+/* Phase 273: native File Manager window scene. The current framebuffer
+ * renderer supports opaque rectangles and bitmap text only. */
+nusantara_arm64_desktop_shell_status_t
+nusantara_arm64_file_manager_scene_build_v1(uint32_t sw,uint32_t sh,
+ const char *current_path,nusantara_arm64_desktop_draw_command_t *c,
+ size_t cap,size_t *out_count) {
+ size_t n=0u;uint32_t wx,wy,ww,wh,sidebar=196u,content_x,content_w;
+ if(!out_count||sw<640u||sh<480u||!current_path||(cap&&!c))
+  return NUSANTARA_ARM64_DESKTOP_SHELL_INVALID_ARGUMENT;
+ *out_count=0u;
+ if(cap<NUSANTARA_ARM64_DESKTOP_SHELL_MAX_COMMANDS)
+  return NUSANTARA_ARM64_DESKTOP_SHELL_BUFFER_TOO_SMALL;
+ wx=16u;wy=36u;ww=sw-32u;wh=sh-88u;
+ if(ww<sidebar+300u||wh<300u)
+  return NUSANTARA_ARM64_DESKTOP_SHELL_INVALID_ARGUMENT;
+ content_x=wx+sidebar+1u;content_w=ww-sidebar-1u;
+ /* Window frame and title bar. */
+ if(!rect(c,cap,&n,(int32_t)wx,(int32_t)wy,ww,wh,20u,31u,49u)||
+    !rect(c,cap,&n,(int32_t)(wx+1u),(int32_t)(wy+1u),ww-2u,38u,39u,55u,76u)||
+    !label(c,cap,&n,"BERKAS", (int32_t)(wx+18u),(int32_t)(wy+15u),80u)||
+    !rect(c,cap,&n,(int32_t)(wx+ww-76u),(int32_t)(wy+10u),12u,12u,220u,225u,235u)||
+    !rect(c,cap,&n,(int32_t)(wx+ww-48u),(int32_t)(wy+10u),12u,12u,220u,225u,235u)||
+    !rect(c,cap,&n,(int32_t)(wx+ww-24u),(int32_t)(wy+10u),12u,12u,220u,95u,100u))
+  return NUSANTARA_ARM64_DESKTOP_SHELL_BUFFER_TOO_SMALL;
+ /* Navigation row: back/forward/up, editable-looking path and search field. */
+ if(!rect(c,cap,&n,(int32_t)wx,(int32_t)(wy+39u),ww,46u,29u,43u,61u)||
+    !label(c,cap,&n,"<", (int32_t)(wx+18u),(int32_t)(wy+58u),12u)||
+    !label(c,cap,&n,">", (int32_t)(wx+48u),(int32_t)(wy+58u),12u)||
+    !label(c,cap,&n,"^", (int32_t)(wx+78u),(int32_t)(wy+58u),12u)||
+    !rect(c,cap,&n,(int32_t)(wx+112u),(int32_t)(wy+48u),ww-330u,28u,46u,62u,82u)||
+    !label(c,cap,&n,current_path,(int32_t)(wx+124u),(int32_t)(wy+59u),ww-354u)||
+    !rect(c,cap,&n,(int32_t)(wx+ww-202u),(int32_t)(wy+48u),180u,28u,46u,62u,82u)||
+    !label(c,cap,&n,"CARI", (int32_t)(wx+ww-188u),(int32_t)(wy+59u),50u))
+  return NUSANTARA_ARM64_DESKTOP_SHELL_TEXT_ERROR;
+ /* Sidebar and storage summary. */
+ if(!rect(c,cap,&n,(int32_t)wx,(int32_t)(wy+85u),sidebar,wh-86u,25u,38u,55u)||
+    !rect(c,cap,&n,(int32_t)content_x,(int32_t)(wy+85u),1u,wh-86u,58u,72u,91u)||
+    !label(c,cap,&n,"TEMPAT", (int32_t)(wx+18u),(int32_t)(wy+108u),90u)||
+    !label(c,cap,&n,"BERANDA", (int32_t)(wx+28u),(int32_t)(wy+140u),100u)||
+    !label(c,cap,&n,"DOKUMEN", (int32_t)(wx+28u),(int32_t)(wy+170u),100u)||
+    !label(c,cap,&n,"UNDUHAN", (int32_t)(wx+28u),(int32_t)(wy+200u),100u)||
+    !label(c,cap,&n,"GAMBAR", (int32_t)(wx+28u),(int32_t)(wy+230u),100u)||
+    !label(c,cap,&n,"PENYIMPANAN", (int32_t)(wx+18u),(int32_t)(wy+286u),130u)||
+    !label(c,cap,&n,"PERANGKAT", (int32_t)(wx+28u),(int32_t)(wy+318u),100u)||
+    !rect(c,cap,&n,(int32_t)(wx+20u),(int32_t)(wy+344u),sidebar-40u,8u,55u,70u,88u)||
+    !rect(c,cap,&n,(int32_t)(wx+20u),(int32_t)(wy+344u),(sidebar-40u)/2u,8u,55u,155u,220u))
+  return NUSANTARA_ARM64_DESKTOP_SHELL_TEXT_ERROR;
+ /* Main area: folder tiles; each tile has its own simple native glyph. */
+ if(!label(c,cap,&n,"FOLDER DAN BERKAS", (int32_t)(content_x+24u),(int32_t)(wy+112u),180u))
+  return NUSANTARA_ARM64_DESKTOP_SHELL_TEXT_ERROR;
+ {
+  static const char *names[6]={"DOKUMEN","GAMBAR","MUSIK","VIDEO","UNDUHAN","PROYEK"};
+  uint32_t i,tile_w=(content_w-64u)/3u,tile_h=104u;
+  for(i=0u;i<6u;i++) {
+   uint32_t col=i%3u,row=i/3u,tx=content_x+18u+col*(tile_w+8u);
+   uint32_t ty=wy+138u+row*(tile_h+12u);
+   if(!rect(c,cap,&n,(int32_t)tx,(int32_t)ty,tile_w,tile_h,34u,49u,68u)||
+      !app_icon(c,cap,&n,(int32_t)(tx+14u),(int32_t)(ty+20u),30u,(i%5u)+1u)||
+      !label(c,cap,&n,names[i],(int32_t)(tx+56u),(int32_t)(ty+38u),tile_w-64u))
+    return NUSANTARA_ARM64_DESKTOP_SHELL_TEXT_ERROR;
+  }
+ }
+ /* Footer reports item count and available space without claiming real I/O. */
+ if(!label(c,cap,&n,"6 LOKASI CONTOH  |  DATA DEMO", (int32_t)(content_x+20u),
+   (int32_t)(wy+wh-22u),240u))
+  return NUSANTARA_ARM64_DESKTOP_SHELL_TEXT_ERROR;
+ *out_count=n;return NUSANTARA_ARM64_DESKTOP_SHELL_OK;
+}
