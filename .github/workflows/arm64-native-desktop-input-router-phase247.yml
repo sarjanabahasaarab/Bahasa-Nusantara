@@ -7,6 +7,7 @@ on:
       - 'src/runtime/os/arch/arm64/desktop-keyboard-controller-v1.*'
       - 'src/runtime/os/arch/arm64/desktop-window-manager-v1.*'
       - 'pengujian/os/uji_arm64_desktop_input_router_fase247.c'
+      - 'docs/os/PHASE-247-ARM64-DESKTOP-INPUT-EVENT-ROUTER.md'
       - '.github/workflows/arm64-native-desktop-input-router-phase247.yml'
   push:
     branches: [main]
