@@ -11,7 +11,7 @@ int main(void) {
  assert(nusantara_arm64_fm_store_init_v1(&store)==NUSANTARA_ARM64_FM_OK);
  assert(nusantara_arm64_fm_add_entry_v1(&store,"/folder",
   NUSANTARA_ARM64_FM_DIRECTORY,0u)==NUSANTARA_ARM64_FM_OK);
- assert(nusantara_arm64_fm_add_entry_v1(&store,"/folder/a.txt",
+ assert(nusantara_arm64_fm_add_entry_v1(&store,"/backup",\n  NUSANTARA_ARM64_FM_DIRECTORY,0u)==NUSANTARA_ARM64_FM_OK);\n assert(nusantara_arm64_fm_add_entry_v1(&store,"/folder/a.txt",
   NUSANTARA_ARM64_FM_FILE,10u)==NUSANTARA_ARM64_FM_OK);
  assert(nusantara_arm64_fm_add_entry_v1(&store,"/folder/b.txt",
   NUSANTARA_ARM64_FM_FILE,20u)==NUSANTARA_ARM64_FM_OK);
@@ -23,15 +23,15 @@ int main(void) {
  assert(nusantara_arm64_fm_runtime_sync_v1(&c,&ui,&scroll,640u,480u)==NUSANTARA_ARM64_FM_OK);
  assert(c.has_selection==1&&c.selected_index==0u);
  assert(nusantara_arm64_fm_coordinator_dispatch_v1(&c,&ui,&scroll,
-  NUSANTARA_ARM64_FM_ACTION_COPY,"/folder",0,640u,480u)==NUSANTARA_ARM64_FM_OK);
- assert(store.count==4u&&c.item_count==3u);
+  NUSANTARA_ARM64_FM_ACTION_COPY,"/backup",0,640u,480u)==NUSANTARA_ARM64_FM_OK);
+ assert(store.count==5u&&c.item_count==2u);
  assert(ui.selection_count==0u&&c.has_selection==0);
- assert(scroll.total_items==3u);
+ assert(scroll.total_items==2u);
  assert(nusantara_arm64_fm_interaction_select_v1(&ui,1u,0)==NUSANTARA_ARM64_FM_OK);
  assert(nusantara_arm64_fm_interaction_open_context_v1(&ui,1u)==NUSANTARA_ARM64_FM_OK);
  assert(nusantara_arm64_fm_interaction_request_delete_v1(&ui)==NUSANTARA_ARM64_FM_OK);
  assert(nusantara_arm64_fm_coordinator_confirm_delete_v1(&c,&ui,&scroll,640u,480u)==NUSANTARA_ARM64_FM_OK);
- assert(store.count==3u&&c.item_count==2u);
+ assert(store.count==4u&&c.item_count==1u);
  assert(ui.selection_count==0u&&ui.delete_confirmation_open==0);
  assert(scroll.total_items==2u);
  assert(nusantara_arm64_fm_coordinator_dispatch_v1(&c,&ui,&scroll,
