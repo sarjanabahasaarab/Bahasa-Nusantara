@@ -31,7 +31,7 @@ int main(void) {
    commands,512u,&count)==NUSANTARA_ARM64_DESKTOP_SHELL_OK);
  assert(count>0u);
  /* Item 11 is visible and remains addressable beyond the old six-tile limit. */
- assert(nusantara_arm64_fm_pointer_release_v1(&interaction,1024u,736u,390,420,0,&event)==NUSANTARA_ARM64_FM_OK);
+ assert(nusantara_arm64_fm_pointer_release_v1(&interaction,1024u,736u,710,400,0,&event)==NUSANTARA_ARM64_FM_OK);
  assert(event.result==NUSANTARA_ARM64_FM_INPUT_ITEM_SELECTED&&event.item_index==11u);
  puts("Fase 290: grid tampilan dan input dinamis lulus.");
  return 0;
