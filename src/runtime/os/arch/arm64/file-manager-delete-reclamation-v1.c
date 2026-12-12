@@ -33,7 +33,7 @@ nusantara_arm64_fm_delete_tx_status_t nusantara_arm64_fm_delete_tx_init_v1(
  t->bitmap_scratch_bytes=sn;t->commit=fn;t->context=ctx;
  return NUSANTARA_ARM64_FM_DELETE_TX_OK;
 }
-nusantara_arm64_fm_delete_tx_status_t nusantara_arm64_fm_delete_file_v1(
+nusantara_arm64_fm_delete_tx_status_t nusantara_arm64_fm_delete_file_reclaim_v1(
  nusantara_arm64_fm_delete_tx_t*t,const char*p){
  size_t fi,ei,i,j,k,need;uint64_t total=0;
  nusantara_arm64_fm_store_t*mc;nusantara_arm64_fm_file_extent_map_t*ec;
@@ -81,7 +81,7 @@ nusantara_arm64_fm_delete_tx_status_t nusantara_arm64_fm_delete_file_v1(
            (t->metadata->entries[fi].size_bytes%a->block_size!=0u))
   return NUSANTARA_ARM64_FM_DELETE_TX_CORRUPT_MAP;
  *mc=*t->metadata;
- if(nusantara_arm64_fm_delete_file_v1(mc,p)!=NUSANTARA_ARM64_FM_OK)
+ if(nusantara_arm64_fm_delete_file_reclaim_v1(mc,p)!=NUSANTARA_ARM64_FM_OK)
   return NUSANTARA_ARM64_FM_DELETE_TX_METADATA_ERROR;
  *ec=*t->extents;
  if(ei+1u<ec->count)memmove(&ec->entries[ei],&ec->entries[ei+1u],
