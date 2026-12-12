@@ -18,7 +18,7 @@ static int parent_exists(const nusantara_arm64_fm_store_t *m,const char *p){
  memcpy(parent,p,n+1u);
  for(i=n;i>0u;i--)if(parent[i-1u]=='/'){
   if(i==1u)return m->count>0u&&m->entries[0].kind==NUSANTARA_ARM64_FM_DIRECTORY&&strcmp(m->entries[0].path,"/")==0;
-  parent[i-1u]='\\0';
+  parent[i-1u]='\0';
   {const nusantara_arm64_fm_entry_t *e=find_meta(m,parent);return e&&e->kind==NUSANTARA_ARM64_FM_DIRECTORY;}
  }
  return 0;
