@@ -31,7 +31,7 @@ int main(void){
  assert(nusantara_arm64_desktop_input_process_v1(&input,&windows,1u,&processed)==NUSANTARA_ARM64_DESKTOP_INPUT_OK);
  assert(processed==1u&&bridge.actions.is_open);
  /* Klik pada ruang kosong panel ditahan agar tidak mengenai jendela di belakangnya. */
- event.x=350;event.y=700;
+ event.x=185;event.y=700;
  assert(nusantara_arm64_desktop_input_enqueue_v1(&input,&event)==NUSANTARA_ARM64_DESKTOP_INPUT_OK);
  assert(nusantara_arm64_desktop_input_process_v1(&input,&windows,1u,&processed)==NUSANTARA_ARM64_DESKTOP_INPUT_OK);
  assert(bridge.actions.is_open);
