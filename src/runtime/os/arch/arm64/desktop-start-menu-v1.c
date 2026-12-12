@@ -1,6 +1,9 @@
 /* SPDX-License-Identifier: Apache-2.0 */
 #include "desktop-start-menu-v1.h"
+#include "desktop-text-renderer-v1.h"
+#include <string.h>
 #include <stddef.h>
+static const char *const label[NUSANTARA_ARM64_DESKTOP_START_MENU_ITEM_COUNT]={"BERKAS","PERAMBAN","EDITOR","TERMINAL","PENGATURAN"};
 static const uint8_t warna[ NUSANTARA_ARM64_DESKTOP_START_MENU_ITEM_COUNT ][3]={
  {55u,104u,164u},{48u,125u,145u},{113u,88u,166u},{72u,82u,101u},{48u,132u,112u}
 };
@@ -38,6 +41,22 @@ nusantara_arm64_desktop_start_menu_build_v1(uint32_t sw,uint32_t sh,int open,
   commands[count++]=(nusantara_arm64_desktop_draw_command_t){
    NUSANTARA_ARM64_DESKTOP_COMMAND_FILL_RECT,(int32_t)x,(int32_t)y,w,h,
    warna[i][0],warna[i][1],warna[i][2],255u};
+  commands[count++]=(nusantara_arm64_desktop_draw_command_t){
+   NUSANTARA_ARM64_DESKTOP_COMMAND_FILL_RECT,(int32_t)(x+8u),(int32_t)(y+8u),
+   12u,12u,235u,240u,248u,255u};
+  {
+   nusantara_arm64_desktop_draw_command_t glyphs[NUSANTARA_ARM64_DESKTOP_START_MENU_MAX_LABEL_COMMANDS];
+   size_t glyph_count=0u;
+   uint32_t text_y=y+(h>17u?h-14u:2u);
+   if(nusantara_arm64_desktop_text_build_v1(label[i],(int32_t)(x+4u),(int32_t)text_y,
+      1u,245u,248u,252u,255u,glyphs,
+      NUSANTARA_ARM64_DESKTOP_START_MENU_MAX_LABEL_COMMANDS,&glyph_count)!=NUSANTARA_ARM64_TEXT_OK)
+    return NUSANTARA_ARM64_START_MENU_INVALID_ARGUMENT;
+   if(glyph_count>NUSANTARA_ARM64_DESKTOP_START_MENU_MAX_COMMANDS-count)
+    return NUSANTARA_ARM64_START_MENU_BUFFER_TOO_SMALL;
+   memcpy(&commands[count],glyphs,glyph_count*sizeof(glyphs[0]));
+   count+=glyph_count;
+  }
  }
  *out_count=count;return NUSANTARA_ARM64_START_MENU_OK;
 }
