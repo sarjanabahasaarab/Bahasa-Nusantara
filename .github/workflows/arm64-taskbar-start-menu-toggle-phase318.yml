@@ -1,4 +1,4 @@
-name: ARM64 NUSANTARA Taskbar Application Icons Phase 330
+name: ARM64 NUSANTARA Taskbar Indonesian App Labels Phase 330
 on:
   pull_request:
     paths:
