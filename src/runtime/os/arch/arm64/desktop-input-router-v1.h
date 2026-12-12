@@ -29,7 +29,8 @@ typedef enum nusantara_arm64_desktop_input_status {
  NUSANTARA_ARM64_DESKTOP_INPUT_POINTER_ERROR,
  NUSANTARA_ARM64_DESKTOP_INPUT_KEYBOARD_ERROR
 } nusantara_arm64_desktop_input_status_t;
-typedef void (*nusantara_arm64_desktop_pointer_up_fn_v1)(int32_t,int32_t,void *);
+typedef int (*nusantara_arm64_desktop_pointer_up_fn_v1)(int32_t,int32_t,void *);
+typedef int (*nusantara_arm64_desktop_key_down_fn_v1)(uint32_t,uint32_t,void *);
 typedef struct nusantara_arm64_desktop_input_router_v1 {
  nusantara_arm64_pointer_controller_v1_t pointer;
  nusantara_arm64_keyboard_controller_v1_t keyboard;
@@ -38,9 +39,12 @@ typedef struct nusantara_arm64_desktop_input_router_v1 {
  uint64_t dropped_events,dispatched_events,failed_events;
  nusantara_arm64_desktop_pointer_up_fn_v1 pointer_up_handler;
  void *pointer_up_context;
+ nusantara_arm64_desktop_key_down_fn_v1 key_down_handler;
+ void *key_down_context;
 } nusantara_arm64_desktop_input_router_v1_t;
 nusantara_arm64_desktop_input_status_t nusantara_arm64_desktop_input_router_init_v1(nusantara_arm64_desktop_input_router_v1_t *,uint32_t);
 nusantara_arm64_desktop_input_status_t nusantara_arm64_desktop_input_set_pointer_up_handler_v1(nusantara_arm64_desktop_input_router_v1_t *,nusantara_arm64_desktop_pointer_up_fn_v1,void *);
+nusantara_arm64_desktop_input_status_t nusantara_arm64_desktop_input_set_key_down_handler_v1(nusantara_arm64_desktop_input_router_v1_t *,nusantara_arm64_desktop_key_down_fn_v1,void *);
 nusantara_arm64_desktop_input_status_t nusantara_arm64_desktop_input_enqueue_v1(nusantara_arm64_desktop_input_router_v1_t *,const nusantara_arm64_desktop_input_event_v1_t *);
 nusantara_arm64_desktop_input_status_t nusantara_arm64_desktop_input_process_one_v1(nusantara_arm64_desktop_input_router_v1_t *,nusantara_arm64_window_manager_v1_t *);
 nusantara_arm64_desktop_input_status_t nusantara_arm64_desktop_input_process_v1(nusantara_arm64_desktop_input_router_v1_t *,nusantara_arm64_window_manager_v1_t *,size_t,size_t *);
