@@ -53,6 +53,13 @@ int main(void){
  assert(bridge.last_taskbar_window_id==window_id&&bridge.taskbar_activations==1u);
  assert(nusantara_arm64_desktop_taskbar_build_v1(&windows,0u,draw,NUSANTARA_ARM64_DESKTOP_TASKBAR_MAX_COMMANDS,&draw_count)==NUSANTARA_ARM64_DESKTOP_TASKBAR_OK);
  assert(ada_penanda(draw,draw_count,60,763,140u,2u,72u,148u,220u));
+ /* Kapasitas minimum harus menghitung latar item, ikon, indikator aktif, dan glyph. */
+ {
+  size_t required=4u+NUSANTARA_ARM64_DESKTOP_TASKBAR_LABEL_MAX_COMMANDS+3u;
+  nusantara_arm64_desktop_draw_command_t tiny[4u+NUSANTARA_ARM64_DESKTOP_TASKBAR_LABEL_MAX_COMMANDS+2u];
+  size_t tiny_count=0u;
+  assert(nusantara_arm64_desktop_taskbar_build_v1(&windows,0u,tiny,required-1u,&tiny_count)==NUSANTARA_ARM64_DESKTOP_TASKBAR_BUFFER_TOO_SMALL);
+ }
  /* Dua jendela: tombol kedua harus tetap di layar dan hit-test memakai geometri identik. */
  {
   uint32_t second_id=0u,activated_id=0u;

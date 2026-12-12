@@ -57,7 +57,7 @@ nusantara_arm64_desktop_taskbar_status_t nusantara_arm64_desktop_taskbar_build_v
  size_t n,i,count=0u;uint32_t y,start,item_width,item_gap;
  if(!m||!out_count||!m->screen_width||!m->screen_height||(capacity&&!commands))return NUSANTARA_ARM64_DESKTOP_TASKBAR_INVALID_ARGUMENT;
  *out_count=0u;n=kumpulkan(m,ws,items);
- if(capacity<4u+n*(2u+NUSANTARA_ARM64_DESKTOP_TASKBAR_LABEL_MAX_COMMANDS))return NUSANTARA_ARM64_DESKTOP_TASKBAR_BUFFER_TOO_SMALL;
+ if(capacity<4u+n*(3u+NUSANTARA_ARM64_DESKTOP_TASKBAR_LABEL_MAX_COMMANDS))return NUSANTARA_ARM64_DESKTOP_TASKBAR_BUFFER_TOO_SMALL;
  y=m->screen_height>NUSANTARA_ARM64_DESKTOP_TASKBAR_HEIGHT?m->screen_height-NUSANTARA_ARM64_DESKTOP_TASKBAR_HEIGHT:0u;
  commands[count++]=(nusantara_arm64_desktop_draw_command_t){NUSANTARA_ARM64_DESKTOP_COMMAND_FILL_RECT,0,(int32_t)y,m->screen_width,m->screen_height-y,20u,25u,34u,255u};
  commands[count++]=(nusantara_arm64_desktop_draw_command_t){NUSANTARA_ARM64_DESKTOP_COMMAND_FILL_RECT,15,(int32_t)(y+11u),18u,18u,72u,148u,220u,255u};
