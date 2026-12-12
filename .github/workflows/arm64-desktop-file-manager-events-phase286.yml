@@ -11,8 +11,6 @@ on:
       - 'src/runtime/os/arch/arm64/file-manager-input-v1.*'
       - 'src/runtime/os/arch/arm64/file-manager-grid-v1.*'
       - 'src/runtime/os/arch/arm64/file-manager-scroll-v1.*'
-      - 'src/runtime/os/arch/arm64/file-manager-grid-v1.*'
-      - 'src/runtime/os/arch/arm64/file-manager-scroll-v1.*'
       - 'src/runtime/os/arch/arm64/file-manager-interaction-v1.*'
       - 'src/runtime/os/arch/arm64/file-manager-actions-v1.*'
       - 'src/runtime/os/arch/arm64/file-manager-operations-v1.*'
