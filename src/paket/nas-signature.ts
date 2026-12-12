@@ -176,11 +176,28 @@ export function verifikasiTandaTanganNAS(
   kunciPublikTepercayaPEM?: string,
 ): { valid: boolean; tepercaya: boolean; pesan: string } {
   try {
-    if (metadata.format !== 'NUSANTARA-NAS-SIGNATURE' || metadata.versi !== 1 || metadata.algoritma !== 'Ed25519') {
+    if (!metadata || typeof metadata !== 'object' ||
+        metadata.format !== 'NUSANTARA-NAS-SIGNATURE' || metadata.versi !== 1 || metadata.algoritma !== 'Ed25519') {
       throw new Error('Format tanda tangan NAS tidak didukung.');
     }
-    if (!metadata.idPenerbit || metadata.idPenerbit.length > 160) throw new Error('Identitas penerbit tidak valid.');
-    if (sha256(metadata.kunciPublikPEM) !== metadata.sidikJariKunci) throw new Error('Sidik jari kunci publik tidak cocok.');
+    if (typeof metadata.idPenerbit !== 'string' || !metadata.idPenerbit.trim() || metadata.idPenerbit.length > 160) {
+      throw new Error('Identitas penerbit tidak valid.');
+    }
+    if (typeof metadata.kunciPublikPEM !== 'string' || !metadata.kunciPublikPEM.includes('PUBLIC KEY') ||
+        typeof metadata.tandaTangan !== 'string' || !metadata.tandaTangan.trim() ||
+        typeof metadata.sidikJariKunci !== 'string' || !/^[a-f0-9]{64}$/i.test(metadata.sidikJariKunci)) {
+      throw new Error('Metadata kunci atau tanda tangan NAS tidak valid.');
+    }
+    if (typeof metadata.ditandatanganiPada !== 'string') {
+      throw new Error('Waktu penandatanganan NAS tidak valid.');
+    }
+    const waktuTandaTangan = Date.parse(metadata.ditandatanganiPada);
+    if (!Number.isFinite(waktuTandaTangan) || new Date(waktuTandaTangan).toISOString() !== metadata.ditandatanganiPada) {
+      throw new Error('Waktu penandatanganan NAS harus berupa timestamp ISO 8601 UTC yang valid.');
+    }
+    if (sha256(metadata.kunciPublikPEM) !== metadata.sidikJariKunci.toLowerCase()) {
+      throw new Error('Sidik jari kunci publik tidak cocok.');
+    }
     if (kunciPublikTepercayaPEM && kunciPublikTepercayaPEM !== metadata.kunciPublikPEM) {
       return { valid: false, tepercaya: false, pesan: 'Kunci penerbit tidak cocok dengan daftar kunci tepercaya.' };
     }

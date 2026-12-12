@@ -7,7 +7,7 @@ import * as os from 'node:os';
 import * as path from 'node:path';
 import { buatPaketNAS, periksaPaketNAS, pasangPaketNAS, perbaruiPaketNAS, pulihkanPembaruanNAS, hapusPaketNAS } from '../../src/paket/nas';
 import { ArchiveBuilder } from '../../src/build/archive-builder';
-import { buatKunciPenerbitNAS, tandatanganiPaketNAS, buatPernyataanRotasiKunciNAS, verifikasiPernyataanRotasiKunciNAS } from '../../src/paket/nas-signature';
+import { buatKunciPenerbitNAS, tandatanganiPaketNAS, buatPernyataanRotasiKunciNAS, verifikasiPernyataanRotasiKunciNAS, verifikasiTandaTanganNAS } from '../../src/paket/nas-signature';
 
 let lulus = 0;
 function pastikan(kondisi: unknown, pesan: string): asserts kondisi {
@@ -95,6 +95,12 @@ try {
   const metadataTandaTanganPath = path.join(direktoriTandaTanganRusak, 'signature.nas.json');
   const metadataTandaTangan = JSON.parse(fs.readFileSync(metadataTandaTanganPath, 'utf8'));
   metadataTandaTangan.ditandatanganiPada = 'bukan-timestamp';
+  const hasilHelperTimestampRusak = verifikasiTandaTanganNAS(
+    metadataTandaTangan,
+    fs.readFileSync(path.join(direktoriTandaTanganRusak, 'manifest.nas.json'), 'utf8'),
+  );
+  pastikan(!hasilHelperTimestampRusak.valid && hasilHelperTimestampRusak.pesan.includes('timestamp ISO 8601 UTC'),
+    'Helper verifikasi runtime harus menolak timestamp metadata tanda tangan yang tidak valid.');
   fs.writeFileSync(metadataTandaTanganPath, JSON.stringify(metadataTandaTangan));
   const entriTimestampRusak: Array<{ name: string; content: Uint8Array; mode: number }> = [];
   const kumpulkanTimestampRusak = (direktori: string, awalan = '') => {
