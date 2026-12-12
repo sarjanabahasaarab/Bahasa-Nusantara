@@ -26,7 +26,7 @@ int main(void) {
  assert(nusantara_arm64_fm_interaction_open_context_v1(&ui,0u)==NUSANTARA_ARM64_FM_OK);
  assert(nusantara_arm64_fm_pointer_release_v1(&ui,1280u,800u,1040,258,0,&ev)==NUSANTARA_ARM64_FM_OK);
  assert(ev.result==NUSANTARA_ARM64_FM_INPUT_ACTION_READY&&ev.action==NUSANTARA_ARM64_FM_ACTION_DELETE&&ui.delete_confirmation_open);
- assert(nusantara_arm64_fm_pointer_release_v1(&ui,1280u,800u,650,470,0,&ev)==NUSANTARA_ARM64_FM_OK);
+ assert(nusantara_arm64_fm_pointer_release_v1(&ui,1280u,800u,650,430,0,&ev)==NUSANTARA_ARM64_FM_OK);
  assert(ev.result==NUSANTARA_ARM64_FM_INPUT_DELETE_COMPLETED&&ctl.item_count==1u);
  assert(nusantara_arm64_fm_pointer_release_v1(&ui,1280u,800u,-1,10,0,&ev)==NUSANTARA_ARM64_FM_INVALID_ARGUMENT);
  return 0;
