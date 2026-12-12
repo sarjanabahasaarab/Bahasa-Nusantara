@@ -4,6 +4,7 @@ on:
     paths:
       - 'src/runtime/os/arch/arm64/desktop-pointer-controller-v1.*'
       - 'src/runtime/os/arch/arm64/desktop-window-renderer-v1.*'
+      - 'src/runtime/os/arch/arm64/desktop-text-renderer-v1.*'
       - 'src/runtime/os/arch/arm64/desktop-window-manager-v1.*'
       - 'pengujian/os/uji_arm64_desktop_window_chrome_fase255.c'
       - '.github/workflows/arm64-desktop-window-chrome-phase255.yml'
@@ -12,6 +13,7 @@ on:
     paths:
       - 'src/runtime/os/arch/arm64/desktop-pointer-controller-v1.*'
       - 'src/runtime/os/arch/arm64/desktop-window-renderer-v1.*'
+      - 'src/runtime/os/arch/arm64/desktop-text-renderer-v1.*'
       - 'src/runtime/os/arch/arm64/desktop-window-manager-v1.*'
       - 'pengujian/os/uji_arm64_desktop_window_chrome_fase255.c'
       - '.github/workflows/arm64-desktop-window-chrome-phase255.yml'
@@ -30,6 +32,7 @@ jobs:
             -Isrc/runtime/os/arch/arm64 \
             src/runtime/os/arch/arm64/desktop-window-manager-v1.c \
             src/runtime/os/arch/arm64/desktop-pointer-controller-v1.c \
+            src/runtime/os/arch/arm64/desktop-text-renderer-v1.c \
             src/runtime/os/arch/arm64/desktop-window-renderer-v1.c \
             pengujian/os/uji_arm64_desktop_window_chrome_fase255.c \
             -o /tmp/nusantara-arm64-desktop-window-chrome-phase255
