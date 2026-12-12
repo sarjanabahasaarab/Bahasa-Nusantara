@@ -13,6 +13,39 @@ static void warna_ikon(uint32_t app_id,uint8_t *r,uint8_t *g,uint8_t *b) {
   default:*r=104u;*g=116u;*b=132u;break;
  }
 }
+static void gambar_ikon_aplikasi(nusantara_arm64_desktop_draw_command_t *commands,size_t *count,int32_t x,int32_t y,uint32_t app_id,uint8_t r,uint8_t g,uint8_t b) {
+ const uint8_t putih=245u;
+ switch(app_id) {
+  case NUSANTARA_ARM64_APP_FILES:
+   commands[(*count)++]=(nusantara_arm64_desktop_draw_command_t){NUSANTARA_ARM64_DESKTOP_COMMAND_FILL_RECT,x,y,5u,3u,r,g,b,255u};
+   commands[(*count)++]=(nusantara_arm64_desktop_draw_command_t){NUSANTARA_ARM64_DESKTOP_COMMAND_FILL_RECT,x,y+3,10u,7u,r,g,b,255u};
+   commands[(*count)++]=(nusantara_arm64_desktop_draw_command_t){NUSANTARA_ARM64_DESKTOP_COMMAND_FILL_RECT,x+2,y+6,6u,1u,putih,putih,putih,255u};
+   break;
+  case NUSANTARA_ARM64_APP_BROWSER:
+   commands[(*count)++]=(nusantara_arm64_desktop_draw_command_t){NUSANTARA_ARM64_DESKTOP_COMMAND_FILL_RECT,x,y,10u,10u,r,g,b,255u};
+   commands[(*count)++]=(nusantara_arm64_desktop_draw_command_t){NUSANTARA_ARM64_DESKTOP_COMMAND_FILL_RECT,x+1,y+2,8u,1u,putih,putih,putih,255u};
+   commands[(*count)++]=(nusantara_arm64_desktop_draw_command_t){NUSANTARA_ARM64_DESKTOP_COMMAND_FILL_RECT,x+2,y+5,3u,3u,putih,putih,putih,255u};
+   break;
+  case NUSANTARA_ARM64_APP_EDITOR:
+   commands[(*count)++]=(nusantara_arm64_desktop_draw_command_t){NUSANTARA_ARM64_DESKTOP_COMMAND_FILL_RECT,x+1,y,8u,10u,putih,putih,putih,255u};
+   commands[(*count)++]=(nusantara_arm64_desktop_draw_command_t){NUSANTARA_ARM64_DESKTOP_COMMAND_FILL_RECT,x+3,y+3,4u,1u,r,g,b,255u};
+   commands[(*count)++]=(nusantara_arm64_desktop_draw_command_t){NUSANTARA_ARM64_DESKTOP_COMMAND_FILL_RECT,x+3,y+6,4u,1u,r,g,b,255u};
+   break;
+  case NUSANTARA_ARM64_APP_TERMINAL:
+   commands[(*count)++]=(nusantara_arm64_desktop_draw_command_t){NUSANTARA_ARM64_DESKTOP_COMMAND_FILL_RECT,x,y,10u,10u,r,g,b,255u};
+   commands[(*count)++]=(nusantara_arm64_desktop_draw_command_t){NUSANTARA_ARM64_DESKTOP_COMMAND_FILL_RECT,x+2,y+3,2u,1u,putih,putih,putih,255u};
+   commands[(*count)++]=(nusantara_arm64_desktop_draw_command_t){NUSANTARA_ARM64_DESKTOP_COMMAND_FILL_RECT,x+4,y+5,2u,1u,putih,putih,putih,255u};
+   break;
+  case NUSANTARA_ARM64_APP_SETTINGS:
+   commands[(*count)++]=(nusantara_arm64_desktop_draw_command_t){NUSANTARA_ARM64_DESKTOP_COMMAND_FILL_RECT,x+3,y,4u,10u,r,g,b,255u};
+   commands[(*count)++]=(nusantara_arm64_desktop_draw_command_t){NUSANTARA_ARM64_DESKTOP_COMMAND_FILL_RECT,x,y+3,10u,4u,r,g,b,255u};
+   commands[(*count)++]=(nusantara_arm64_desktop_draw_command_t){NUSANTARA_ARM64_DESKTOP_COMMAND_FILL_RECT,x+3,y+3,4u,4u,putih,putih,putih,255u};
+   break;
+  default:
+   commands[(*count)++]=(nusantara_arm64_desktop_draw_command_t){NUSANTARA_ARM64_DESKTOP_COMMAND_FILL_RECT,x,y,10u,10u,r,g,b,255u};
+   break;
+ }
+}
 static const char *label_aplikasi(uint32_t app_id) {
  switch(app_id) {
   case NUSANTARA_ARM64_APP_FILES:return "BERKAS";
@@ -57,7 +90,7 @@ nusantara_arm64_desktop_taskbar_status_t nusantara_arm64_desktop_taskbar_build_v
  size_t n,i,count=0u;uint32_t y,start,item_width,item_gap;
  if(!m||!out_count||!m->screen_width||!m->screen_height||(capacity&&!commands))return NUSANTARA_ARM64_DESKTOP_TASKBAR_INVALID_ARGUMENT;
  *out_count=0u;n=kumpulkan(m,ws,items);
- if(capacity<4u+n*(3u+NUSANTARA_ARM64_DESKTOP_TASKBAR_LABEL_MAX_COMMANDS))return NUSANTARA_ARM64_DESKTOP_TASKBAR_BUFFER_TOO_SMALL;
+ if(capacity<4u+n*(5u+NUSANTARA_ARM64_DESKTOP_TASKBAR_LABEL_MAX_COMMANDS))return NUSANTARA_ARM64_DESKTOP_TASKBAR_BUFFER_TOO_SMALL;
  y=m->screen_height>NUSANTARA_ARM64_DESKTOP_TASKBAR_HEIGHT?m->screen_height-NUSANTARA_ARM64_DESKTOP_TASKBAR_HEIGHT:0u;
  commands[count++]=(nusantara_arm64_desktop_draw_command_t){NUSANTARA_ARM64_DESKTOP_COMMAND_FILL_RECT,0,(int32_t)y,m->screen_width,m->screen_height-y,20u,25u,34u,255u};
  commands[count++]=(nusantara_arm64_desktop_draw_command_t){NUSANTARA_ARM64_DESKTOP_COMMAND_FILL_RECT,15,(int32_t)(y+11u),18u,18u,72u,148u,220u,255u};
@@ -80,8 +113,7 @@ nusantara_arm64_desktop_taskbar_status_t nusantara_arm64_desktop_taskbar_build_v
     uint8_t icon_r,icon_g,icon_b;
     nusantara_arm64_desktop_draw_command_t glyphs[NUSANTARA_ARM64_DESKTOP_TASKBAR_LABEL_MAX_COMMANDS];
     warna_ikon(w->app_id,&icon_r,&icon_g,&icon_b);
-    if(bw>=16u)
-     commands[count++]=(nusantara_arm64_desktop_draw_command_t){NUSANTARA_ARM64_DESKTOP_COMMAND_FILL_RECT,(int32_t)(x+4u),(int32_t)(y+12u),10u,10u,icon_r,icon_g,icon_b,255u};
+    if(bw>=16u)gambar_ikon_aplikasi(commands,&count,(int32_t)(x+4u),(int32_t)(y+12u),w->app_id,icon_r,icon_g,icon_b);
     if(bw>=caption_length*NUSANTARA_ARM64_DESKTOP_TEXT_ADVANCE+24u&&nusantara_arm64_desktop_text_build_v1(caption,(int32_t)(x+18u),(int32_t)(y+16u),1u,245u,248u,252u,255u,glyphs,NUSANTARA_ARM64_DESKTOP_TASKBAR_LABEL_MAX_COMMANDS,&glyph_count)==NUSANTARA_ARM64_TEXT_OK) {
      if(glyph_count>capacity-count)return NUSANTARA_ARM64_DESKTOP_TASKBAR_BUFFER_TOO_SMALL;
      for(j=0u;j<glyph_count;j++) { commands[count+j]=glyphs[j]; }

@@ -24,7 +24,9 @@ int main(void){
  assert(nusantara_arm64_window_minimize_v1(&windows,window_id)==NUSANTARA_ARM64_WINDOW_OK);
  assert(nusantara_arm64_desktop_taskbar_build_v1(&windows,0u,draw,NUSANTARA_ARM64_DESKTOP_TASKBAR_MAX_COMMANDS,&draw_count)==NUSANTARA_ARM64_DESKTOP_TASKBAR_OK);
  assert(ada_penanda(draw,draw_count,128,762,4u,4u,235u,184u,72u));
- assert(ada_penanda(draw,draw_count,60,752,10u,10u,72u,148u,220u));
+ assert(ada_penanda(draw,draw_count,64,740,5u,3u,72u,148u,220u));
+ assert(ada_penanda(draw,draw_count,64,743,10u,7u,72u,148u,220u));
+ assert(ada_penanda(draw,draw_count,66,746,6u,1u,245u,245u,245u));
  assert(nusantara_arm64_fm_start_menu_launch_set_open_v1(&bridge,0)==NUSANTARA_ARM64_START_MENU_OK);
  assert(nusantara_arm64_fm_start_menu_launch_taskbar_hit_test_v1(1024u,768u,368,722,&logo_hit)==NUSANTARA_ARM64_START_MENU_OK); assert(logo_hit==1);
  assert(nusantara_arm64_desktop_input_router_init_v1(&input,0u)==NUSANTARA_ARM64_DESKTOP_INPUT_OK);
@@ -53,10 +55,10 @@ int main(void){
  assert(bridge.last_taskbar_window_id==window_id&&bridge.taskbar_activations==1u);
  assert(nusantara_arm64_desktop_taskbar_build_v1(&windows,0u,draw,NUSANTARA_ARM64_DESKTOP_TASKBAR_MAX_COMMANDS,&draw_count)==NUSANTARA_ARM64_DESKTOP_TASKBAR_OK);
  assert(ada_penanda(draw,draw_count,60,763,140u,2u,72u,148u,220u));
- /* Kapasitas minimum harus menghitung latar item, ikon, indikator aktif, dan glyph. */
+ /* Kapasitas minimum menghitung latar, tiga bagian ikon, indikator, dan glyph. */
  {
-  size_t required=4u+NUSANTARA_ARM64_DESKTOP_TASKBAR_LABEL_MAX_COMMANDS+3u;
-  nusantara_arm64_desktop_draw_command_t tiny[4u+NUSANTARA_ARM64_DESKTOP_TASKBAR_LABEL_MAX_COMMANDS+2u];
+  size_t required=4u+NUSANTARA_ARM64_DESKTOP_TASKBAR_LABEL_MAX_COMMANDS+5u;
+  nusantara_arm64_desktop_draw_command_t tiny[4u+NUSANTARA_ARM64_DESKTOP_TASKBAR_LABEL_MAX_COMMANDS+4u];
   size_t tiny_count=0u;
   assert(nusantara_arm64_desktop_taskbar_build_v1(&windows,0u,tiny,required-1u,&tiny_count)==NUSANTARA_ARM64_DESKTOP_TASKBAR_BUFFER_TOO_SMALL);
  }
@@ -98,6 +100,7 @@ int main(void){
    assert(nusantara_arm64_desktop_taskbar_scroll_by_v1(&scroll,&windows,0u,-100)==NUSANTARA_ARM64_DESKTOP_TASKBAR_OK);
    assert(scroll.first_visible==0u);
   }
+ }
  assert(nusantara_arm64_fm_start_menu_launch_set_open_v1(&bridge,1)==NUSANTARA_ARM64_START_MENU_OK);
  event.x=185;event.y=700; assert(nusantara_arm64_desktop_input_enqueue_v1(&input,&event)==NUSANTARA_ARM64_DESKTOP_INPUT_OK);
  assert(nusantara_arm64_desktop_input_process_v1(&input,&windows,1u,&processed)==NUSANTARA_ARM64_DESKTOP_INPUT_OK); assert(bridge.actions.is_open);
