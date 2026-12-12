@@ -1,0 +1,32 @@
+name: ARM64 Desktop Hybrid Shell Scene — Phase 270
+on:
+  pull_request:
+    paths:
+      - 'src/runtime/os/arch/arm64/desktop-shell-scene-v1.*'
+      - 'src/runtime/os/arch/arm64/desktop-text-renderer-v1.*'
+      - 'pengujian/os/uji_arm64_desktop_shell_scene_fase270.c'
+      - '.github/workflows/arm64-desktop-shell-scene-phase270.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'src/runtime/os/arch/arm64/desktop-shell-scene-v1.*'
+      - 'src/runtime/os/arch/arm64/desktop-text-renderer-v1.*'
+      - 'pengujian/os/uji_arm64_desktop_shell_scene_fase270.c'
+      - '.github/workflows/arm64-desktop-shell-scene-phase270.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  shell-scene:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compile and test hybrid desktop shell scene
+        run: |
+          cc -std=c11 -O2 -Wall -Wextra -Werror -pedantic \
+            -Isrc/runtime/os/arch/arm64 \
+            src/runtime/os/arch/arm64/desktop-text-renderer-v1.c \
+            src/runtime/os/arch/arm64/desktop-shell-scene-v1.c \
+            pengujian/os/uji_arm64_desktop_shell_scene_fase270.c \
+            -o /tmp/nusantara-arm64-desktop-shell-phase270
+          /tmp/nusantara-arm64-desktop-shell-phase270
