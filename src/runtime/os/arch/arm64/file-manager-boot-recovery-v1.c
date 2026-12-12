@@ -28,7 +28,13 @@ nusantara_arm64_fm_boot_status_t nusantara_arm64_fm_boot_validate_v1(
  const nusantara_arm64_fm_file_extent_map_t *map,const uint8_t *bitmap,size_t bytes){
  uint64_t required_blocks,blocks=0,i,j,k,a,b,total_bytes;size_t expected;
  const nusantara_arm64_fm_entry_t *meta;
- if(!s||!m||!map||!bitmap||s->block_size==0u)return NUSANTARA_ARM64_FM_BOOT_INVALID_ARGUMENT;
+ if(!s||!m||!map||!bitmap||s->block_size<NUSANTARA_ARM64_FM_SUPERBLOCK_BYTES_V1||
+    s->total_blocks==0u||s->reserved_blocks==0u||s->reserved_blocks>s->total_blocks||
+    s->bitmap_start<s->reserved_blocks||s->bitmap_start>s->total_blocks||
+    s->bitmap_blocks==0u||s->bitmap_blocks>s->total_blocks-s->bitmap_start||
+    s->total_blocks>UINT64_MAX/s->block_size)return NUSANTARA_ARM64_FM_BOOT_INVALID_ARGUMENT;
+ if(s->total_blocks/8u+(s->total_blocks%8u!=0u)>(uint64_t)SIZE_MAX)
+  return NUSANTARA_ARM64_FM_BOOT_BITMAP_ERROR;
  expected=(size_t)(s->total_blocks/8u+(s->total_blocks%8u!=0u));
  if(bytes!=expected||m->count==0u||m->count>NUSANTARA_ARM64_FILE_MANAGER_STORE_MAX||
     map->count>NUSANTARA_ARM64_FILE_MANAGER_STORE_MAX)return NUSANTARA_ARM64_FM_BOOT_BITMAP_ERROR;
