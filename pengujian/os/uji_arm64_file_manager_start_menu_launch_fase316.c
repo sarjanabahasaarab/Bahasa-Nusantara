@@ -100,6 +100,7 @@ int main(void){
    assert(nusantara_arm64_desktop_taskbar_scroll_by_v1(&scroll,&windows,0u,-100)==NUSANTARA_ARM64_DESKTOP_TASKBAR_OK);
    assert(scroll.first_visible==0u);
   }
+ }
  assert(nusantara_arm64_fm_start_menu_launch_set_open_v1(&bridge,1)==NUSANTARA_ARM64_START_MENU_OK);
  event.x=185;event.y=700; assert(nusantara_arm64_desktop_input_enqueue_v1(&input,&event)==NUSANTARA_ARM64_DESKTOP_INPUT_OK);
  assert(nusantara_arm64_desktop_input_process_v1(&input,&windows,1u,&processed)==NUSANTARA_ARM64_DESKTOP_INPUT_OK); assert(bridge.actions.is_open);
