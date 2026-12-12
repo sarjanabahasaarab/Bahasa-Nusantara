@@ -22,7 +22,7 @@ jobs:
       - name: Compile and test
         run: |
           clang -std=c11 -Wall -Wextra -Werror -pedantic -fsanitize=address,undefined \
-            -Isrc/runtime/os/arch/arm64 \
+            -iquote src/runtime/os/arch/arm64 \
             pengujian/os/uji_arm64_file_manager_boot_recovery_fase310.c \
             src/runtime/os/arch/arm64/file-manager-boot-recovery-v1.c \
             src/runtime/os/arch/arm64/file-manager-superblock-v1.c \
