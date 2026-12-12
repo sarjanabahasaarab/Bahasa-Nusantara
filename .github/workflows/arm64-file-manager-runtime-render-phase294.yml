@@ -1,0 +1,47 @@
+name: ARM64 File Manager Runtime Render Integration — Phase 294
+on:
+  pull_request:
+    paths:
+      - 'src/runtime/os/arch/arm64/desktop-window-renderer-v1.*'
+      - 'src/runtime/os/arch/arm64/file-manager-compositor-v1.*'
+      - 'src/runtime/os/arch/arm64/file-manager-grid-view-v1.*'
+      - 'src/runtime/os/arch/arm64/file-manager-scroll-renderer-v1.*'
+      - 'pengujian/os/uji_arm64_file_manager_runtime_render_fase294.c'
+      - '.github/workflows/arm64-file-manager-runtime-render-phase294.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'src/runtime/os/arch/arm64/desktop-window-renderer-v1.*'
+      - 'src/runtime/os/arch/arm64/file-manager-compositor-v1.*'
+      - 'src/runtime/os/arch/arm64/file-manager-grid-view-v1.*'
+      - 'src/runtime/os/arch/arm64/file-manager-scroll-renderer-v1.*'
+      - 'pengujian/os/uji_arm64_file_manager_runtime_render_fase294.c'
+      - '.github/workflows/arm64-file-manager-runtime-render-phase294.yml'
+permissions:
+  contents: read
+jobs:
+  runtime-render:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Kompilasi dan uji integrasi renderer runtime
+        shell: bash
+        run: |
+          set -euo pipefail
+          clang -iquote src/runtime/os/arch/arm64 -std=c11 -Wall -Wextra -Werror -pedantic -fsanitize=address,undefined \
+            pengujian/os/uji_arm64_file_manager_runtime_render_fase294.c \
+            src/runtime/os/arch/arm64/desktop-shell-scene-v1.c \
+            src/runtime/os/arch/arm64/desktop-text-renderer-v1.c \
+            src/runtime/os/arch/arm64/desktop-window-manager-v1.c \
+            src/runtime/os/arch/arm64/desktop-start-menu-v1.c \
+            src/runtime/os/arch/arm64/desktop-window-renderer-v1.c \
+            src/runtime/os/arch/arm64/file-manager-operations-v1.c \
+            src/runtime/os/arch/arm64/file-manager-actions-v1.c \
+            src/runtime/os/arch/arm64/file-manager-interaction-v1.c \
+            src/runtime/os/arch/arm64/file-manager-grid-v1.c \
+            src/runtime/os/arch/arm64/file-manager-grid-view-v1.c \
+            src/runtime/os/arch/arm64/file-manager-scroll-v1.c \
+            src/runtime/os/arch/arm64/file-manager-scroll-renderer-v1.c \
+            src/runtime/os/arch/arm64/file-manager-compositor-v1.c \
+            -o /tmp/uji-file-manager-runtime-render-fase294
+          /tmp/uji-file-manager-runtime-render-fase294
