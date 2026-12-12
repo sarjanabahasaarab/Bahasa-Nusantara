@@ -87,9 +87,11 @@ nusantara_arm64_desktop_taskbar_build_v1(
      NUSANTARA_ARM64_DESKTOP_COMMAND_FILL_RECT,(int32_t)(x+4u),(int32_t)(y+35u),
      bw>8u?bw-8u:1u,2u,72u,148u,220u,255u};
    } else if(w->state==NUSANTARA_ARM64_WINDOW_MINIMIZED) {
+    uint32_t dot_width=bw<4u?bw:4u;
+    uint32_t dot_x=x+(bw-dot_width)/2u;
     commands[count++]=(nusantara_arm64_desktop_draw_command_t){
      NUSANTARA_ARM64_DESKTOP_COMMAND_FILL_RECT,
-     (int32_t)(x+bw/2u-2u),(int32_t)(y+34u),4u,4u,235u,184u,72u,255u};
+     (int32_t)dot_x,(int32_t)(y+34u),dot_width,4u,235u,184u,72u,255u};
    } else {
     commands[count++]=(nusantara_arm64_desktop_draw_command_t){
      NUSANTARA_ARM64_DESKTOP_COMMAND_FILL_RECT,(int32_t)(x+4u),(int32_t)(y+35u),
