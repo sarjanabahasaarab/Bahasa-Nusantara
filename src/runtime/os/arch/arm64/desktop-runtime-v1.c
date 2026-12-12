@@ -41,6 +41,34 @@ nusantara_arm64_desktop_runtime_status_t nusantara_arm64_desktop_runtime_render_
  r->redraw_pending=0u;
  return NUSANTARA_ARM64_DESKTOP_RUNTIME_OK;
 }
+nusantara_arm64_desktop_runtime_status_t nusantara_arm64_desktop_runtime_step_v1(
+ nusantara_arm64_desktop_runtime_v1_t *r,size_t budget,
+ nusantara_arm64_desktop_runtime_redraw_fn_v1 redraw,void *context,
+ nusantara_arm64_desktop_runtime_step_result_v1_t *result)
+{
+ nusantara_arm64_desktop_runtime_status_t input_status,render_status;
+ if(!r||!redraw||!result)
+  return NUSANTARA_ARM64_DESKTOP_RUNTIME_INVALID_ARGUMENT;
+ memset(result,0,sizeof(*result));
+ result->input_status=NUSANTARA_ARM64_DESKTOP_RUNTIME_OK;
+ result->render_status=NUSANTARA_ARM64_DESKTOP_RUNTIME_OK;
+ input_status=nusantara_arm64_desktop_runtime_pump_v1(r,budget,
+     &result->events_processed);
+ result->input_status=input_status;
+ if(input_status==NUSANTARA_ARM64_DESKTOP_RUNTIME_INVALID_ARGUMENT)
+  return input_status;
+ if(r->redraw_pending) {
+  result->render_attempted=1u;
+  render_status=nusantara_arm64_desktop_runtime_render_pending_v1(
+      r,redraw,context);
+  result->render_status=render_status;
+  if(render_status==NUSANTARA_ARM64_DESKTOP_RUNTIME_OK)
+   result->render_succeeded=1u;
+ }
+ if(result->render_status!=NUSANTARA_ARM64_DESKTOP_RUNTIME_OK)
+  return result->render_status;
+ return input_status;
+}
 int nusantara_arm64_desktop_runtime_take_redraw_v1(nusantara_arm64_desktop_runtime_v1_t *r) {
  if(!r||!r->redraw_pending)return 0;
  r->redraw_pending=0u;
