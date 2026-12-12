@@ -94,11 +94,24 @@ try {
     { jalur: 'utama.nusantara', ukuran: 1, sha256: ArchiveBuilder.computeSha256(bytesX) },
     { jalur: 'CON.txt', ukuran: 1, sha256: ArchiveBuilder.computeSha256(bytesX) },
   ] };
-  fs.writeFileSync(paketNamaPerangkat, Buffer.from(ArchiveBuilder.createZip([
+  // Buat ZIP dengan nama aman, lalu ubah nama pada kedua header ZIP untuk
+  // menguji arsip eksternal yang memakai nama perangkat Windows terlarang.
+  const arsipNamaPerangkat = Buffer.from(ArchiveBuilder.createZip([
     { name: 'manifest.nas.json', content: JSON.stringify(manifestNamaPerangkat) },
     { name: 'utama.nusantara', content: bytesX },
-    { name: 'CON.txt', content: bytesX },
-  ])));
+    { name: 'XON.txt', content: bytesX },
+  ]));
+  const namaAmanPerangkat = Buffer.from('XON.txt', 'ascii');
+  const namaTerlarangPerangkat = Buffer.from('CON.txt', 'ascii');
+  let offsetPerangkat = 0;
+  let jumlahNamaPerangkatDiganti = 0;
+  while ((offsetPerangkat = arsipNamaPerangkat.indexOf(namaAmanPerangkat, offsetPerangkat)) !== -1) {
+    namaTerlarangPerangkat.copy(arsipNamaPerangkat, offsetPerangkat);
+    offsetPerangkat += namaAmanPerangkat.length;
+    jumlahNamaPerangkatDiganti++;
+  }
+  pastikan(jumlahNamaPerangkatDiganti === 2, 'Fixture nama perangkat harus mengubah local header dan central directory.');
+  fs.writeFileSync(paketNamaPerangkat, arsipNamaPerangkat);
   const hasilNamaPerangkat = periksaPaketNAS(paketNamaPerangkat);
   pastikan(!hasilNamaPerangkat.sukses,
     'Verifier harus menolak nama perangkat Windows yang dicadangkan (sebelum atau saat ekstraksi aman).');
