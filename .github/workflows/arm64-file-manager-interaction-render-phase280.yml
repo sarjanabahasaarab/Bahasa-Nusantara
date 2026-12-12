@@ -25,6 +25,7 @@ jobs:
       - name: Kompilasi dan uji overlay UI
         run: |
           clang -std=c11 -Wall -Wextra -Werror -pedantic -fsanitize=address,undefined \
+            -Isrc/runtime/os/arch/arm64 \\
             src/runtime/os/arch/arm64/file-manager-operations-v1.c \
             src/runtime/os/arch/arm64/file-manager-actions-v1.c \
             src/runtime/os/arch/arm64/file-manager-interaction-v1.c \
