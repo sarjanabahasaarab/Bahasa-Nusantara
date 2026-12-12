@@ -1,0 +1,32 @@
+name: ARM64 Native Desktop Pointer Controller — Phase 245
+on:
+  pull_request:
+    paths:
+      - 'src/runtime/os/arch/arm64/desktop-pointer-controller-v1.*'
+      - 'src/runtime/os/arch/arm64/desktop-window-manager-v1.*'
+      - 'pengujian/os/uji_arm64_desktop_pointer_controller_fase245.c'
+      - '.github/workflows/arm64-native-desktop-pointer-controller-phase245.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'src/runtime/os/arch/arm64/desktop-pointer-controller-v1.*'
+      - 'src/runtime/os/arch/arm64/desktop-window-manager-v1.*'
+      - 'pengujian/os/uji_arm64_desktop_pointer_controller_fase245.c'
+      - '.github/workflows/arm64-native-desktop-pointer-controller-phase245.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  native-pointer-controller:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compile and test native pointer controller
+        run: |
+          cc -std=c11 -O2 -Wall -Wextra -Werror -pedantic \
+            -Isrc/runtime/os/arch/arm64 \
+            src/runtime/os/arch/arm64/desktop-window-manager-v1.c \
+            src/runtime/os/arch/arm64/desktop-pointer-controller-v1.c \
+            pengujian/os/uji_arm64_desktop_pointer_controller_fase245.c \
+            -o /tmp/nusantara-arm64-desktop-pointer-controller-phase245
+          /tmp/nusantara-arm64-desktop-pointer-controller-phase245
