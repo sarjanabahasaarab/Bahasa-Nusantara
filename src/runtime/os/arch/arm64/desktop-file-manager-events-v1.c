@@ -63,28 +63,96 @@ nusantara_arm64_desktop_file_manager_route_event_v1(
  viewport.window=(nusantara_arm64_fm_rect_v1_t){active->x,active->y,active->width,active->height};
  viewport.inset_left=0u;viewport.inset_top=32u;
  viewport.inset_right=0u;viewport.inset_bottom=0u;
- if(event->kind==NUSANTARA_ARM64_DESKTOP_INPUT_POINTER_UP) {
+ if(event->kind==NUSANTARA_ARM64_DESKTOP_INPUT_POINTER_UP||
+    event->kind==NUSANTARA_ARM64_DESKTOP_INPUT_POINTER_DOWN||
+    event->kind==NUSANTARA_ARM64_DESKTOP_INPUT_POINTER_MOVE||
+    event->kind==NUSANTARA_ARM64_DESKTOP_INPUT_POINTER_WHEEL||
+    event->kind==NUSANTARA_ARM64_DESKTOP_INPUT_TOUCH_START||
+    event->kind==NUSANTARA_ARM64_DESKTOP_INPUT_TOUCH_MOVE||
+    event->kind==NUSANTARA_ARM64_DESKTOP_INPUT_TOUCH_END) {
   gs=nusantara_arm64_fm_window_map_pointer_v1(&viewport,event->x,event->y,&local_x,&local_y);
   if(gs==NUSANTARA_ARM64_FM_GEOMETRY_OUTSIDE_CONTENT)
    return NUSANTARA_ARM64_DESKTOP_FM_ROUTE_OK;
   if(gs!=NUSANTARA_ARM64_FM_GEOMETRY_OK)
    return NUSANTARA_ARM64_DESKTOP_FM_ROUTE_INVALID_ARGUMENT;
  }
+ {
+  uint32_t grid_w=active->width>212u?active->width-212u:0u;
+  uint32_t grid_h=content_height>138u?content_height-138u:0u;
+  uint32_t track_h=content_height>154u?content_height-154u:0u;
+  if(nusantara_arm64_fm_scroll_sync_v1(&fm->scroll,grid_w,grid_h,
+       fm->interaction->controller->item_count)!=NUSANTARA_ARM64_FM_SCROLL_OK)
+   return NUSANTARA_ARM64_DESKTOP_FM_ROUTE_FILE_MANAGER_ERROR;
+  fm->scroll_initialized=1;
+  if(event->kind==NUSANTARA_ARM64_DESKTOP_INPUT_POINTER_WHEEL) {
+   int32_t delta=(int32_t)event->code;
+   if(delta!=0) (void)nusantara_arm64_fm_scroll_apply_v1(&fm->scroll,
+     delta>0?NUSANTARA_ARM64_FM_SCROLL_LINE_DOWN:NUSANTARA_ARM64_FM_SCROLL_LINE_UP);
+   out->delivered_to_file_manager=1;return NUSANTARA_ARM64_DESKTOP_FM_ROUTE_OK;
+  }
+  if(event->kind==NUSANTARA_ARM64_DESKTOP_INPUT_TOUCH_START) {
+   fm->touch_active=1;fm->touch_last_y=local_y;
+   out->delivered_to_file_manager=1;return NUSANTARA_ARM64_DESKTOP_FM_ROUTE_OK;
+  }
+  if(event->kind==NUSANTARA_ARM64_DESKTOP_INPUT_TOUCH_MOVE&&fm->touch_active) {
+   int32_t delta=local_y-fm->touch_last_y;
+   while(delta<=-120) {
+    (void)nusantara_arm64_fm_scroll_apply_v1(&fm->scroll,NUSANTARA_ARM64_FM_SCROLL_LINE_DOWN);
+    fm->touch_last_y-=120;delta+=120;
+   }
+   while(delta>=120) {
+    (void)nusantara_arm64_fm_scroll_apply_v1(&fm->scroll,NUSANTARA_ARM64_FM_SCROLL_LINE_UP);
+    fm->touch_last_y+=120;delta-=120;
+   }
+   out->delivered_to_file_manager=1;return NUSANTARA_ARM64_DESKTOP_FM_ROUTE_OK;
+  }
+  if(event->kind==NUSANTARA_ARM64_DESKTOP_INPUT_TOUCH_END) {
+   fm->touch_active=0;out->delivered_to_file_manager=1;
+   return NUSANTARA_ARM64_DESKTOP_FM_ROUTE_OK;
+  }
+  if(event->kind==NUSANTARA_ARM64_DESKTOP_INPUT_POINTER_DOWN&&
+     event->code==NUSANTARA_ARM64_POINTER_BUTTON_LEFT&&
+     local_x>=(int32_t)active->width-24&&local_y>=138&&
+     local_y<(int32_t)(138u+track_h)) {
+   nusantara_arm64_fm_scrollbar_t bar;
+   if(nusantara_arm64_fm_scrollbar_build_v1(&fm->scroll,(int32_t)active->width-18,
+       138,track_h,&bar)!=NUSANTARA_ARM64_FM_SCROLL_OK)
+    return NUSANTARA_ARM64_DESKTOP_FM_ROUTE_FILE_MANAGER_ERROR;
+   if(local_y>=(int32_t)(bar.track_y+bar.thumb_y)&&
+      local_y<(int32_t)(bar.track_y+bar.thumb_y+bar.thumb_height)) {
+    fm->scrollbar_dragging=1;fm->scrollbar_grab_offset=(uint32_t)local_y-bar.track_y-bar.thumb_y;
+   } else {
+    (void)nusantara_arm64_fm_scroll_apply_v1(&fm->scroll,
+      local_y<(int32_t)(bar.track_y+bar.thumb_y)?
+      NUSANTARA_ARM64_FM_SCROLL_PAGE_UP:NUSANTARA_ARM64_FM_SCROLL_PAGE_DOWN);
+   }
+   out->delivered_to_file_manager=1;return NUSANTARA_ARM64_DESKTOP_FM_ROUTE_OK;
+  }
+  if(event->kind==NUSANTARA_ARM64_DESKTOP_INPUT_POINTER_MOVE&&fm->scrollbar_dragging) {
+   (void)nusantara_arm64_fm_scrollbar_drag_v1(&fm->scroll,fm->scrollbar_grab_offset,
+       local_y,138,track_h);
+   out->delivered_to_file_manager=1;return NUSANTARA_ARM64_DESKTOP_FM_ROUTE_OK;
+  }
+  if(event->kind==NUSANTARA_ARM64_DESKTOP_INPUT_POINTER_UP&&fm->scrollbar_dragging) {
+   fm->scrollbar_dragging=0;out->delivered_to_file_manager=1;
+   return NUSANTARA_ARM64_DESKTOP_FM_ROUTE_OK;
+  }
+ }
  if(event->kind==NUSANTARA_ARM64_DESKTOP_INPUT_POINTER_UP&&
     event->code==NUSANTARA_ARM64_POINTER_BUTTON_LEFT) {
   fe=(nusantara_arm64_fm_bridge_event_t){NUSANTARA_ARM64_FM_BRIDGE_POINTER_RELEASE,
-     local_x,local_y,0,(event->modifiers&NUSANTARA_ARM64_MOD_SHIFT)!=0u};
+     local_x,local_y,0,(event->modifiers&NUSANTARA_ARM64_MOD_SHIFT)!=0u,fm->scroll.first_item};
  } else if(event->kind==NUSANTARA_ARM64_DESKTOP_INPUT_KEY_DOWN) {
   if(event->code==NUSANTARA_ARM64_KEY_ESCAPE)
-   fe=(nusantara_arm64_fm_bridge_event_t){NUSANTARA_ARM64_FM_BRIDGE_ESCAPE,0,0,0,0};
+   fe=(nusantara_arm64_fm_bridge_event_t){NUSANTARA_ARM64_FM_BRIDGE_ESCAPE,0,0,0,0,0u};
   else if(event->code==0x28u)
-   fe=(nusantara_arm64_fm_bridge_event_t){NUSANTARA_ARM64_FM_BRIDGE_ENTER,0,0,0,0};
+   fe=(nusantara_arm64_fm_bridge_event_t){NUSANTARA_ARM64_FM_BRIDGE_ENTER,0,0,0,0,0u};
   else if(event->code==0x2au)
-   fe=(nusantara_arm64_fm_bridge_event_t){NUSANTARA_ARM64_FM_BRIDGE_BACKSPACE,0,0,0,0};
+   fe=(nusantara_arm64_fm_bridge_event_t){NUSANTARA_ARM64_FM_BRIDGE_BACKSPACE,0,0,0,0,0u};
   else {
    char ch=hid_ascii(event->code,event->modifiers);
    if(ch==0)return NUSANTARA_ARM64_DESKTOP_FM_ROUTE_OK;
-   fe=(nusantara_arm64_fm_bridge_event_t){NUSANTARA_ARM64_FM_BRIDGE_CHARACTER,0,0,ch,0};
+   fe=(nusantara_arm64_fm_bridge_event_t){NUSANTARA_ARM64_FM_BRIDGE_CHARACTER,0,0,ch,0,0u};
   }
  } else return NUSANTARA_ARM64_DESKTOP_FM_ROUTE_OK;
  fs=nusantara_arm64_fm_event_bridge_dispatch_v1(fm,active->width,content_height,&fe,&out->file_manager_result);
