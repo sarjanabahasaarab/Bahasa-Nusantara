@@ -31,4 +31,4 @@ nusantara_arm64_fm_dir_tx_status_t nusantara_arm64_fm_directory_move_v1(
  nusantara_arm64_fm_directory_tx_t *,const char *,const char *);
 nusantara_arm64_fm_dir_tx_status_t nusantara_arm64_fm_directory_delete_empty_v1(
  nusantara_arm64_fm_directory_tx_t *,const char *);
-#endif
+nusantara_arm64_fm_dir_tx_status_t nusantara_arm64_fm_directory_delete_recursive_v1(\n nusantara_arm64_fm_directory_tx_t *,const char *);\n#endif
