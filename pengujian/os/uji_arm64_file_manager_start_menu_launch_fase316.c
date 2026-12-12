@@ -14,6 +14,12 @@ int main(void){
  nusantara_arm64_desktop_draw_command_t draw[NUSANTARA_ARM64_DESKTOP_TASKBAR_MAX_COMMANDS];
  size_t processed=0u,draw_count=0u; int logo_hit=0; uint32_t window_id=0u;
  nusantara_arm64_window_config_v1_t window_config;
+ assert(strcmp(nusantara_arm64_desktop_taskbar_app_label_v1(NUSANTARA_ARM64_APP_FILES),"BERKAS")==0);
+ assert(strcmp(nusantara_arm64_desktop_taskbar_app_label_v1(NUSANTARA_ARM64_APP_BROWSER),"PERAMBAN")==0);
+ assert(strcmp(nusantara_arm64_desktop_taskbar_app_label_v1(NUSANTARA_ARM64_APP_EDITOR),"EDITOR")==0);
+ assert(strcmp(nusantara_arm64_desktop_taskbar_app_label_v1(NUSANTARA_ARM64_APP_TERMINAL),"TERMINAL")==0);
+ assert(strcmp(nusantara_arm64_desktop_taskbar_app_label_v1(NUSANTARA_ARM64_APP_SETTINGS),"SETELAN")==0);
+ assert(strcmp(nusantara_arm64_desktop_taskbar_app_label_v1(NUSANTARA_ARM64_APP_UNKNOWN),"APLIKASI")==0);
  memset(&lifecycle,0,sizeof(lifecycle));
  assert(nusantara_arm64_window_manager_init_v1(&windows,1024u,768u)==NUSANTARA_ARM64_WINDOW_OK);
  assert(nusantara_arm64_fm_start_menu_launch_init_v1(&bridge,1024u,768u,0u,&lifecycle,&windows,0,0,0,0,0,0)==NUSANTARA_ARM64_START_MENU_OK);
@@ -24,9 +30,9 @@ int main(void){
  assert(nusantara_arm64_window_minimize_v1(&windows,window_id)==NUSANTARA_ARM64_WINDOW_OK);
  assert(nusantara_arm64_desktop_taskbar_build_v1(&windows,0u,draw,NUSANTARA_ARM64_DESKTOP_TASKBAR_MAX_COMMANDS,&draw_count)==NUSANTARA_ARM64_DESKTOP_TASKBAR_OK);
  assert(ada_penanda(draw,draw_count,128,762,4u,4u,235u,184u,72u));
- assert(ada_penanda(draw,draw_count,64,740,5u,3u,72u,148u,220u));
- assert(ada_penanda(draw,draw_count,64,743,10u,7u,72u,148u,220u));
- assert(ada_penanda(draw,draw_count,66,746,6u,1u,245u,245u,245u));
+ assert(ada_penanda(draw,draw_count,60,740,5u,3u,72u,148u,220u));
+ assert(ada_penanda(draw,draw_count,60,743,10u,7u,72u,148u,220u));
+ assert(ada_penanda(draw,draw_count,62,746,6u,1u,245u,245u,245u));
  assert(nusantara_arm64_fm_start_menu_launch_set_open_v1(&bridge,0)==NUSANTARA_ARM64_START_MENU_OK);
  assert(nusantara_arm64_fm_start_menu_launch_taskbar_hit_test_v1(1024u,768u,368,722,&logo_hit)==NUSANTARA_ARM64_START_MENU_OK); assert(logo_hit==1);
  assert(nusantara_arm64_desktop_input_router_init_v1(&input,0u)==NUSANTARA_ARM64_DESKTOP_INPUT_OK);

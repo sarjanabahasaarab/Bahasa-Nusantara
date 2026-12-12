@@ -17,6 +17,7 @@ typedef struct nusantara_arm64_desktop_taskbar_scroll_v1 {
  size_t visible_count;
  size_t total_count;
 } nusantara_arm64_desktop_taskbar_scroll_v1_t;
+const char *nusantara_arm64_desktop_taskbar_app_label_v1(uint32_t app_id);
 nusantara_arm64_desktop_taskbar_status_t nusantara_arm64_desktop_taskbar_build_v1(const nusantara_arm64_window_manager_v1_t *,uint32_t,nusantara_arm64_desktop_draw_command_t *,size_t,size_t *);
 nusantara_arm64_desktop_taskbar_status_t nusantara_arm64_desktop_taskbar_activate_at_v1(nusantara_arm64_window_manager_v1_t *,uint32_t,int32_t,int32_t,uint32_t *);
 nusantara_arm64_desktop_taskbar_status_t nusantara_arm64_desktop_taskbar_scroll_init_v1(nusantara_arm64_desktop_taskbar_scroll_v1_t *);
