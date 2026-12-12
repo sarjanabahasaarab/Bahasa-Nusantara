@@ -487,6 +487,32 @@ async function jalankanSemuaPengujian() {
     samaDengan(pit.getFrequency(), 100, 'Frekuensi PIT harus 100 Hz');
   });
 
+  uji('7.2a Driver PIT menolak frekuensi yang tidak dapat direpresentasikan', () => {
+    const hal = new X86_64HAL();
+    const pit = new TimerDriver();
+    pit.init(hal);
+    pit.setFrequency(250);
+    const validFrequency = pit.getFrequency();
+    const command = hal.inb(TimerDriver.PIT_COMMAND_PORT);
+    const lowByte = hal.inb(TimerDriver.PIT_CHANNEL0_DATA);
+
+    const invalidFrequencies = [
+      0,
+      -1,
+      Number.NaN,
+      Number.POSITIVE_INFINITY,
+      Number.NEGATIVE_INFINITY,
+      TimerDriver.MIN_FREQUENCY_HZ / 2,
+      TimerDriver.MAX_FREQUENCY_HZ + 1,
+    ];
+    for (const frequency of invalidFrequencies) {
+      pit.setFrequency(frequency);
+      samaDengan(pit.getFrequency(), validFrequency, 'Frekuensi invalid tidak boleh mengubah konfigurasi aktif');
+      samaDengan(hal.inb(TimerDriver.PIT_COMMAND_PORT), command, 'Frekuensi invalid tidak boleh menulis command PIT');
+      samaDengan(hal.inb(TimerDriver.PIT_CHANNEL0_DATA), lowByte, 'Frekuensi invalid tidak boleh mengubah divisor PIT');
+    }
+  });
+
   uji('7.3 Driver PS/2 Keyboard dan scancode translation', () => {
     const kbd = new KeyboardDriver();
     kbd.init();
