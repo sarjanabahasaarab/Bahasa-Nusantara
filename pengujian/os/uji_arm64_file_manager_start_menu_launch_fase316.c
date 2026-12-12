@@ -73,7 +73,12 @@ int main(void){
    assert(nusantara_arm64_desktop_taskbar_scroll_init_v1(&scroll)==NUSANTARA_ARM64_DESKTOP_TASKBAR_OK);
    assert(nusantara_arm64_desktop_taskbar_scroll_by_v1(&scroll,&windows,0u,3)==NUSANTARA_ARM64_DESKTOP_TASKBAR_OK);
    assert(scroll.first_visible==3u&&scroll.visible_count<scroll.total_count);
+   int direction=0;
    assert(nusantara_arm64_desktop_taskbar_build_scrolled_v1(&windows,0u,&scroll,draw,NUSANTARA_ARM64_DESKTOP_TASKBAR_MAX_COMMANDS,&draw_count)==NUSANTARA_ARM64_DESKTOP_TASKBAR_OK);
+   assert(draw_count>4u);
+   assert(nusantara_arm64_desktop_taskbar_scroll_control_hit_test_v1(&windows,&scroll,990,740,&direction)==NUSANTARA_ARM64_DESKTOP_TASKBAR_OK&&direction==-1);
+   assert(nusantara_arm64_desktop_taskbar_scroll_control_hit_test_v1(&windows,&scroll,1012,740,&direction)==NUSANTARA_ARM64_DESKTOP_TASKBAR_OK&&direction==1);
+   assert(nusantara_arm64_desktop_taskbar_scroll_control_hit_test_v1(&windows,&scroll,970,740,&direction)==NUSANTARA_ARM64_DESKTOP_TASKBAR_NOT_FOUND);
    assert(nusantara_arm64_desktop_taskbar_activate_scrolled_at_v1(&windows,0u,&scroll,70,740,&scrolled_id)==NUSANTARA_ARM64_DESKTOP_TASKBAR_OK);
    assert(scrolled_id==extra_ids[1]&&windows.active_id==scrolled_id);
    assert(nusantara_arm64_desktop_taskbar_scroll_by_v1(&scroll,&windows,0u,100)==NUSANTARA_ARM64_DESKTOP_TASKBAR_OK);
