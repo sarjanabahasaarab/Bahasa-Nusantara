@@ -2,7 +2,7 @@
 #include "desktop-taskbar-v1.h"
 #include "desktop-text-renderer-v1.h"
 #include <string.h>
-static size_t panjang_label(const char *s) { size_t n=0u; while(s[n]!='\\0')++n; return n; }
+static size_t panjang_label(const char *s) { size_t n=0u; while(s[n]!='\0')++n; return n; }
 static const char *label_aplikasi(uint32_t app_id) {
  switch(app_id) {
   case NUSANTARA_ARM64_APP_FILES:return "BERKAS";
@@ -56,7 +56,7 @@ nusantara_arm64_desktop_taskbar_status_t nusantara_arm64_desktop_taskbar_build_v
    if(!bw)break;
    commands[count++]=(nusantara_arm64_desktop_draw_command_t){NUSANTARA_ARM64_DESKTOP_COMMAND_FILL_RECT,(int32_t)x,(int32_t)(y+6u),bw,m->screen_height-y>12u?m->screen_height-y-12u:1u,red,green,blue,255u};
    {
-    const char *caption=w->title[0]!='\\0'?w->title:label_aplikasi(w->app_id);
+    const char *caption=w->title[0]!='\0'?w->title:label_aplikasi(w->app_id);
     size_t caption_length=panjang_label(caption),glyph_count=0u,j;
     nusantara_arm64_desktop_draw_command_t glyphs[NUSANTARA_ARM64_DESKTOP_TASKBAR_LABEL_MAX_COMMANDS];
     if(bw>=caption_length*NUSANTARA_ARM64_DESKTOP_TEXT_ADVANCE+8u&&nusantara_arm64_desktop_text_build_v1(caption,(int32_t)(x+4u),(int32_t)(y+16u),1u,245u,248u,252u,255u,glyphs,NUSANTARA_ARM64_DESKTOP_TASKBAR_LABEL_MAX_COMMANDS,&glyph_count)==NUSANTARA_ARM64_TEXT_OK) {
@@ -84,7 +84,12 @@ nusantara_arm64_desktop_taskbar_status_t nusantara_arm64_desktop_taskbar_activat
  for(i=0u;i<n;i++){uint32_t left=start+(uint32_t)i*(iw+gap),right=left+iw;if((uint32_t)x>=left&&(uint32_t)x<right){nusantara_arm64_window_status_t st=items[i]->state==NUSANTARA_ARM64_WINDOW_MINIMIZED?nusantara_arm64_window_restore_v1(m,items[i]->id):nusantara_arm64_window_focus_v1(m,items[i]->id);if(st!=NUSANTARA_ARM64_WINDOW_OK)return NUSANTARA_ARM64_DESKTOP_TASKBAR_WINDOW_ERROR;*out_id=items[i]->id;return NUSANTARA_ARM64_DESKTOP_TASKBAR_OK;}}
  return NUSANTARA_ARM64_DESKTOP_TASKBAR_NOT_FOUND;
 }
-nusantara_arm64_desktop_taskbar_status_t nusantara_arm64_desktop_taskbar_scroll_init_v1(nusantara_arm64_desktop_taskbar_scroll_v1_t *s){if(!s)return NUSANTARA_ARM64_DESKTOP_TASKBAR_INVALID_ARGUMENT;s->first_visible=0u;s->visible_count=0u;s->total_count=0u;return NUSANTARA_ARM64_DESKTOP_TASKBAR_OK;}
+nusantara_arm64_desktop_taskbar_status_t
+nusantara_arm64_desktop_taskbar_scroll_init_v1(nusantara_arm64_desktop_taskbar_scroll_v1_t *s) {
+ if(!s)return NUSANTARA_ARM64_DESKTOP_TASKBAR_INVALID_ARGUMENT;
+ s->first_visible=0u;s->visible_count=0u;s->total_count=0u;
+ return NUSANTARA_ARM64_DESKTOP_TASKBAR_OK;
+}
 static nusantara_arm64_desktop_taskbar_status_t siapkan_tampilan(const nusantara_arm64_window_manager_v1_t *m,uint32_t ws,nusantara_arm64_desktop_taskbar_scroll_v1_t *s,nusantara_arm64_window_manager_v1_t *view,const nusantara_arm64_window_v1_t **items){
  size_t total,visible,i;if(!m||!s||!view||!m->screen_width||!m->screen_height)return NUSANTARA_ARM64_DESKTOP_TASKBAR_INVALID_ARGUMENT;
  total=kumpulkan(m,ws,items);visible=hitung_terlihat(m,total);if(s->first_visible>total-visible)s->first_visible=total-visible;
