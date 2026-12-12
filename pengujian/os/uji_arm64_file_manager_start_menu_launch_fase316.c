@@ -45,6 +45,7 @@ int main(void){
  assert(windows.active_id==window_id);
  assert(nusantara_arm64_window_get_v1(&windows,window_id)->state==NUSANTARA_ARM64_WINDOW_NORMAL);
  assert(bridge.last_taskbar_window_id==window_id&&bridge.taskbar_activations==1u);
+ assert(nusantara_arm64_fm_start_menu_launch_set_open_v1(&bridge,1)==NUSANTARA_ARM64_START_MENU_OK);
  /* Klik pada ruang kosong panel ditahan agar tidak mengenai jendela di belakangnya. */
  event.x=185;event.y=700;
  assert(nusantara_arm64_desktop_input_enqueue_v1(&input,&event)==NUSANTARA_ARM64_DESKTOP_INPUT_OK);
