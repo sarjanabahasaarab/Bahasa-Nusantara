@@ -5,6 +5,7 @@
 #include "desktop-input-router-v1.h"
 #include "desktop-window-renderer-v1.h"
 nusantara_arm64_window_renderer_status_t nusantara_arm64_desktop_window_renderer_bind_file_manager_v1(nusantara_arm64_fm_controller_t *c,nusantara_arm64_fm_interaction_t *i,nusantara_arm64_fm_scroll_state_t *s){(void)c;(void)i;(void)s;return NUSANTARA_ARM64_WINDOW_RENDERER_OK;}
+/* Integration coverage: pointer-up from the desktop queue reaches the open Start Menu. */
 int main(void){
  nusantara_arm64_fm_start_menu_launch_v1_t bridge;
  nusantara_arm64_window_manager_v1_t windows;
