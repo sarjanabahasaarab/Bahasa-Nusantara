@@ -53,26 +53,54 @@ nusantara_arm64_fm_start_menu_launch_taskbar_hit_test_v1(uint32_t sw,uint32_t sh
     (uint32_t)y>=dock_y+12u&&(uint32_t)y<dock_y+32u)*hit=1;
  return NUSANTARA_ARM64_START_MENU_OK;
 }
-static void terima_klik_atas(int32_t x,int32_t y,void *context){
+static int terima_klik_atas(int32_t x,int32_t y,void *context){
  nusantara_arm64_fm_start_menu_launch_v1_t *bridge=(nusantara_arm64_fm_start_menu_launch_v1_t *)context;
  nusantara_arm64_start_menu_app_t selected;
  int logo_hit=0;
- if(!bridge)return;
+ if(!bridge)return 0;
  if(nusantara_arm64_fm_start_menu_launch_taskbar_hit_test_v1(
     bridge->actions.screen_width,bridge->actions.screen_height,x,y,&logo_hit)==
     NUSANTARA_ARM64_START_MENU_OK&&logo_hit){
   (void)nusantara_arm64_fm_start_menu_launch_set_open_v1(bridge,!bridge->actions.is_open);
   bridge->last_dispatch_status=NUSANTARA_ARM64_START_MENU_OK;
-  return;
+  return 1;
  }
- if(!bridge->actions.is_open)return;
- bridge->last_dispatch_status=(int)nusantara_arm64_fm_start_menu_launch_dispatch_v1(bridge,x,y,&selected);
+ if(!bridge->actions.is_open)return 0;
+ if(x<0||y<0||(uint32_t)x>=bridge->actions.screen_width||
+    (uint32_t)y>=bridge->actions.screen_height)return 0;
+ if(nusantara_arm64_desktop_start_menu_hit_test_v1(bridge->actions.screen_width,
+    bridge->actions.screen_height,1,x,y,&selected)==NUSANTARA_ARM64_START_MENU_OK){
+  bridge->last_dispatch_status=(int)nusantara_arm64_fm_start_menu_launch_dispatch_v1(bridge,x,y,&selected);
+  return 1;
+ }
+ {
+  uint32_t panel_width=bridge->actions.screen_width<NUSANTARA_ARM64_DESKTOP_START_MENU_WIDTH?
+   bridge->actions.screen_width:NUSANTARA_ARM64_DESKTOP_START_MENU_WIDTH;
+  uint32_t panel_height=bridge->actions.screen_height>NUSANTARA_ARM64_DESKTOP_START_MENU_HEIGHT+40u?
+   NUSANTARA_ARM64_DESKTOP_START_MENU_HEIGHT:(bridge->actions.screen_height>40u?
+   bridge->actions.screen_height-40u:bridge->actions.screen_height);
+  uint32_t panel_left=bridge->actions.screen_width>panel_width?8u:0u;
+  uint32_t panel_top=bridge->actions.screen_height>40u+panel_height?
+   bridge->actions.screen_height-40u-panel_height:0u;
+  if((uint32_t)x>=panel_left&&(uint32_t)x<panel_left+panel_width&&
+     (uint32_t)y>=panel_top&&(uint32_t)y<panel_top+panel_height)return 1;
+ }
+ (void)nusantara_arm64_fm_start_menu_launch_set_open_v1(bridge,0);
+ return 0;
+}
+static int terima_tombol(int32_t key,uint32_t modifiers,void *context){
+ nusantara_arm64_fm_start_menu_launch_v1_t *bridge=(nusantara_arm64_fm_start_menu_launch_v1_t *)context;
+ (void)modifiers;
+ if(!bridge||!bridge->actions.is_open||key!=NUSANTARA_ARM64_KEY_ESCAPE)return 0;
+ (void)nusantara_arm64_fm_start_menu_launch_set_open_v1(bridge,0);
+ return 1;
 }
 nusantara_arm64_start_menu_status_t
 nusantara_arm64_fm_start_menu_launch_attach_input_v1(nusantara_arm64_fm_start_menu_launch_v1_t *bridge,
  nusantara_arm64_desktop_input_router_v1_t *router){
  if(!bridge||!router)return NUSANTARA_ARM64_START_MENU_INVALID_ARGUMENT;
- if(nusantara_arm64_desktop_input_set_pointer_up_handler_v1(router,terima_klik_atas,bridge)!=NUSANTARA_ARM64_DESKTOP_INPUT_OK)
+ if(nusantara_arm64_desktop_input_set_pointer_up_handler_v1(router,terima_klik_atas,bridge)!=NUSANTARA_ARM64_DESKTOP_INPUT_OK||
+    nusantara_arm64_desktop_input_set_key_down_handler_v1(router,terima_tombol,bridge)!=NUSANTARA_ARM64_DESKTOP_INPUT_OK)
   return NUSANTARA_ARM64_START_MENU_INVALID_ARGUMENT;
  return NUSANTARA_ARM64_START_MENU_OK;
 }
