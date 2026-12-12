@@ -3,6 +3,7 @@ on:
   pull_request:
     paths:
       - 'src/runtime/os/arch/arm64/desktop-file-manager-events-v1.*'
+      - 'src/runtime/os/arch/arm64/file-manager-window-geometry-v1.*'
       - 'src/runtime/os/arch/arm64/desktop-input-router-v1.*'
       - 'src/runtime/os/arch/arm64/file-manager-event-bridge-v1.*'
       - 'src/runtime/os/arch/arm64/file-manager-dialog-input-v1.*'
@@ -48,7 +49,7 @@ jobs:
             src/runtime/os/arch/arm64/file-manager-dialogs-v1.c \
             src/runtime/os/arch/arm64/file-manager-dialog-input-v1.c \
             src/runtime/os/arch/arm64/file-manager-event-bridge-v1.c \
-            src/runtime/os/arch/arm64/desktop-file-manager-events-v1.c \
+            src/runtime/os/arch/arm64/file-manager-window-geometry-v1.c \\\n            src/runtime/os/arch/arm64/desktop-file-manager-events-v1.c \\
             pengujian/os/uji_arm64_desktop_file_manager_events_fase286.c \
             -o /tmp/uji-desktop-file-manager-fase286
           /tmp/uji-desktop-file-manager-fase286
