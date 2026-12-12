@@ -1,5 +1,6 @@
 /* SPDX-License-Identifier: Apache-2.0 */
 #include <assert.h>
+#include <stddef.h>
 #include <stdint.h>
 #include "desktop-window-manager-v1.h"
 
