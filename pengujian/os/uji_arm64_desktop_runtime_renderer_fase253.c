@@ -80,7 +80,7 @@ int main(void)
     window = nusantara_arm64_window_get_v1(&runtime.windows, second_id);
     assert(window != 0 && window->x == 300 && window->y == 160);
     count = gambar(&runtime, commands);
-    assert(count == 14u && commands[9].x == 302 && commands[9].y == 162);
+    assert(count == 14u && commands[7].x == 302 && commands[7].y == 162);
 
     /* Super+Up maximizes; Super+Down restores the saved geometry. */
     event.kind = NUSANTARA_ARM64_DESKTOP_INPUT_KEY_DOWN;
