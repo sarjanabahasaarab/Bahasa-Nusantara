@@ -43,14 +43,32 @@ nusantara_arm64_pointer_status_t nusantara_arm64_pointer_controller_dispatch_v1(
   const nusantara_arm64_window_v1_t *w=nusantara_arm64_window_get_v1(m,hit);int64_t right,bottom,title_bottom;uint32_t title_height;
   if(!w)return NUSANTARA_ARM64_POINTER_WINDOW_ERROR;
   right=(int64_t)w->x+w->width;bottom=(int64_t)w->y+w->height;
+  title_height=w->height<NUSANTARA_ARM64_POINTER_TITLEBAR_HEIGHT?w->height:NUSANTARA_ARM64_POINTER_TITLEBAR_HEIGHT;
+  title_bottom=(int64_t)w->y+title_height;
+  if(w->width>=64u&&(int64_t)y>=w->y&&(int64_t)y<title_bottom) {
+   const int64_t close_left=right-18;
+   const int64_t maximize_left=right-36;
+   const int64_t minimize_left=right-54;
+   if((int64_t)x>=close_left&&(int64_t)x<right) {
+    ws=nusantara_arm64_window_close_v1(m,hit);
+    return ws==NUSANTARA_ARM64_WINDOW_OK?NUSANTARA_ARM64_POINTER_OK:NUSANTARA_ARM64_POINTER_WINDOW_ERROR;
+   }
+   if((int64_t)x>=maximize_left&&(int64_t)x<maximize_left+14) {
+    ws=w->state==NUSANTARA_ARM64_WINDOW_MAXIMIZED?
+      nusantara_arm64_window_restore_v1(m,hit):nusantara_arm64_window_maximize_v1(m,hit);
+    return ws==NUSANTARA_ARM64_WINDOW_OK?NUSANTARA_ARM64_POINTER_OK:NUSANTARA_ARM64_POINTER_WINDOW_ERROR;
+   }
+   if((int64_t)x>=minimize_left&&(int64_t)x<minimize_left+14) {
+    ws=nusantara_arm64_window_minimize_v1(m,hit);
+    return ws==NUSANTARA_ARM64_WINDOW_OK?NUSANTARA_ARM64_POINTER_OK:NUSANTARA_ARM64_POINTER_WINDOW_ERROR;
+   }
+  }
   if(w->state==NUSANTARA_ARM64_WINDOW_NORMAL&&(w->flags&NUSANTARA_ARM64_WINDOW_RESIZABLE)&&
     (int64_t)x>=right-NUSANTARA_ARM64_POINTER_RESIZE_GRIP&&(int64_t)x<right&&
     (int64_t)y>=bottom-NUSANTARA_ARM64_POINTER_RESIZE_GRIP&&(int64_t)y<bottom) {
    c->captured_window_id=hit;c->resizing=1u;c->resize_start_x=x;c->resize_start_y=y;c->resize_start_width=w->width;c->resize_start_height=w->height;
    return NUSANTARA_ARM64_POINTER_OK;
   }
-  title_height=w->height<NUSANTARA_ARM64_POINTER_TITLEBAR_HEIGHT?w->height:NUSANTARA_ARM64_POINTER_TITLEBAR_HEIGHT;
-  title_bottom=(int64_t)w->y+title_height;
   if(w->state==NUSANTARA_ARM64_WINDOW_NORMAL&&(int64_t)y>=w->y&&(int64_t)y<title_bottom){c->captured_window_id=hit;c->drag_offset_x=x-w->x;c->drag_offset_y=y-w->y;}
  }
  return NUSANTARA_ARM64_POINTER_OK;
