@@ -2,9 +2,9 @@
 #include "file-manager-delete-journal-v1.h"
 #include <assert.h>
 #include <string.h>
-typedef struct memdisk { uint8_t bytes[220000]; } memdisk_t;
+typedef struct memdisk { uint8_t bytes[220000]; int fail_state_once; } memdisk_t;
 static int read_disk(void*c,uint64_t o,void*p,size_t n){memdisk_t*d=c;if(o>sizeof(d->bytes)||n>sizeof(d->bytes)-(size_t)o)return -1;memcpy(p,d->bytes+(size_t)o,n);return 0;}
-static int write_disk(void*c,uint64_t o,const void*p,size_t n){memdisk_t*d=c;if(o>sizeof(d->bytes)||n>sizeof(d->bytes)-(size_t)o)return -1;memcpy(d->bytes+(size_t)o,p,n);return 0;}
+static int write_disk(void*c,uint64_t o,const void*p,size_t n){memdisk_t*d=c;if(d->fail_state_once&&o==100000u){d->fail_state_once=0;return -1;}if(o>sizeof(d->bytes)||n>sizeof(d->bytes)-(size_t)o)return -1;memcpy(d->bytes+(size_t)o,p,n);return 0;}
 static int flush_disk(void*c){(void)c;return 0;}
 static memdisk_t disk;
 static uint8_t bitmap[32],bitmap_scratch[32],payload[90000],journal_scratch[90000];
@@ -31,13 +31,16 @@ int main(void){
  assert(nusantara_arm64_fm_delete_journal_commit_v1(&journal,&metadata,&extents,bitmap,sizeof(bitmap))==0);
  assert(nusantara_arm64_fm_delete_tx_init_v1(&tx,&metadata,&extents,&allocator,&workspace,
    bitmap_scratch,sizeof(bitmap_scratch),nusantara_arm64_fm_delete_journal_commit_v1,&journal)==NUSANTARA_ARM64_FM_DELETE_TX_OK);
- assert(nusantara_arm64_fm_delete_file_reclaim_v1(&tx,"/hapus.bin")==NUSANTARA_ARM64_FM_DELETE_TX_OK);
- assert(metadata.count==1&&extents.count==0&&(bitmap[block/8]&(uint8_t)(1u<<(block%8)))==0);
+ disk.fail_state_once=1;
+ assert(nusantara_arm64_fm_delete_file_reclaim_v1(&tx,"/hapus.bin")==NUSANTARA_ARM64_FM_DELETE_TX_COMMIT_FAILED);
+ assert(metadata.count==2&&extents.count==1&&(bitmap[block/8]&(uint8_t)(1u<<(block%8)))!=0);
  memset(&recovered_metadata,0,sizeof(recovered_metadata));memset(&recovered_extents,0,sizeof(recovered_extents));
  memset(bitmap_scratch,0,sizeof(bitmap_scratch));
  assert(nusantara_arm64_fm_delete_journal_recover_v1(&journal,&recovered_metadata,&recovered_extents,bitmap_scratch,sizeof(bitmap_scratch))==NUSANTARA_ARM64_FM_DELETE_TX_OK);
  assert(recovered_metadata.count==1&&recovered_extents.count==0);
  assert((bitmap_scratch[block/8]&(uint8_t)(1u<<(block%8)))==0);
  assert(strcmp(recovered_metadata.entries[0].path,"/")==0);
+ assert(nusantara_arm64_fm_delete_file_reclaim_v1(&tx,"/hapus.bin")==NUSANTARA_ARM64_FM_DELETE_TX_OK);
+ assert(metadata.count==1&&extents.count==0&&(bitmap[block/8]&(uint8_t)(1u<<(block%8)))==0);
  return 0;
 }
