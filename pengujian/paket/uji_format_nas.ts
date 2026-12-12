@@ -55,12 +55,26 @@ try {
       { jalur: 'README.TXT', ukuran: bytesB.length, sha256: ArchiveBuilder.computeSha256(bytesB) },
     ] };
   const paketKolisi = path.join(sementara, 'jalur-bertabrakan.nas');
-  fs.writeFileSync(paketKolisi, Buffer.from(ArchiveBuilder.createZip([
+  // Buat ZIP valid dengan nama unik, lalu ubah kedua header ZIP untuk
+  // mensimulasikan arsip berbahaya yang dibuat pihak luar. ArchiveBuilder
+  // sendiri memang harus menolak benturan nama sebelum arsip dibuat.
+  const arsipNamaUnik = Buffer.from(ArchiveBuilder.createZip([
     { name: 'manifest.nas.json', content: JSON.stringify(manifestKolisi) },
     { name: 'utama.nusantara', content: bytesX },
     { name: 'Readme.txt', content: bytesA },
-    { name: 'README.TXT', content: bytesB },
-  ])));
+    { name: 'Xeadme.txt', content: bytesB },
+  ]));
+  const namaAsal = Buffer.from('Xeadme.txt', 'ascii');
+  const namaBertabrakan = Buffer.from('README.TXT', 'ascii');
+  let offsetNama = 0;
+  let jumlahNamaDiganti = 0;
+  while ((offsetNama = arsipNamaUnik.indexOf(namaAsal, offsetNama)) !== -1) {
+    namaBertabrakan.copy(arsipNamaUnik, offsetNama);
+    offsetNama += namaAsal.length;
+    jumlahNamaDiganti++;
+  }
+  pastikan(jumlahNamaDiganti === 2, 'Fixture ZIP harus mengganti nama pada local header dan central directory.');
+  fs.writeFileSync(paketKolisi, arsipNamaUnik);
   const hasilKolisi = periksaPaketNAS(paketKolisi);
   pastikan(!hasilKolisi.sukses && hasilKolisi.pesan.includes('bertabrakan setelah normalisasi'),
     'Verifier harus menolak nama berkas yang bertabrakan lintas platform.');
