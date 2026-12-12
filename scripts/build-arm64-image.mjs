@@ -48,6 +48,11 @@ const sources=[
  'src/runtime/os/arch/arm64/desktop-compositor-wire-abi-v1.c',
  'src/runtime/os/arch/arm64/desktop-session-v1.c',
  'src/runtime/os/arch/arm64/desktop-shell-v1.c',
+ 'src/runtime/os/arch/arm64/desktop-window-manager-v1.c',
+ 'src/runtime/os/arch/arm64/desktop-pointer-controller-v1.c',
+ 'src/runtime/os/arch/arm64/desktop-keyboard-controller-v1.c',
+ 'src/runtime/os/arch/arm64/desktop-input-router-v1.c',
+ 'src/runtime/os/arch/arm64/desktop-event-pump-v1.c',
  'src/runtime/os/arch/arm64/memory-map.c',
  'src/runtime/os/arch/arm64/fdt-pmm-bootstrap.c',
  'src/runtime/os/arch/arm64/boot-memory.c',
@@ -78,7 +83,7 @@ run('ld.lld',['-m','aarch64elf','-nostdlib','--no-undefined',
 const symbols=spawnSync('llvm-nm',['-g',elf],{cwd:root,encoding:'utf8'});
 if(symbols.error)throw symbols.error;
 if(symbols.status!==0)throw new Error('Gagal memeriksa simbol kernel ARM64');
-for(const symbol of ['_start','nusantara_arm64_secondary_entry','nusantara_arm64_secondary_bootstrap','nusantara_arm64_psci_cpu_on','nusantara_arm64_desktop_session_open_v1','nusantara_arm64_desktop_session_submit_v1','nusantara_arm64_desktop_shell_render_v1','nusantara_arm64_framebuffer_boot_splash_draw_frame',
+for(const symbol of ['_start','nusantara_arm64_secondary_entry','nusantara_arm64_secondary_bootstrap','nusantara_arm64_psci_cpu_on','nusantara_arm64_desktop_session_open_v1','nusantara_arm64_desktop_session_submit_v1','nusantara_arm64_desktop_shell_render_v1','nusantara_arm64_desktop_event_pump_run_once_v1','nusantara_arm64_framebuffer_boot_splash_draw_frame',
  'arm64_exception_vectors','nusantara_arm64_install_exception_vectors',
  'nusantara_arm64_mmu_enable_el1','nusantara_arm64_mmu_is_enabled',
  'nusantara_arm64_boot_identity_plan_append_framebuffer','nusantara_arm64_boot_transition_handoff_prepare',
