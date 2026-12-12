@@ -65,10 +65,10 @@ int main(void)
     kirim(&runtime, &event);
     assert(runtime.windows.active_id == second_id);
     count = gambar(&runtime, commands);
-    assert(count == 8u);
+    assert(count == 14u);
     /* The focused title bar uses the active-window palette. */
-    assert(commands[7].red == 34u && commands[7].green == 91u &&
-           commands[7].blue == 145u);
+    assert(commands[10].red == 34u && commands[10].green == 91u &&
+           commands[10].blue == 145u);
 
     /* Drag the captured title bar and release it at the new location. */
     event.kind = NUSANTARA_ARM64_DESKTOP_INPUT_POINTER_MOVE;
@@ -80,7 +80,7 @@ int main(void)
     window = nusantara_arm64_window_get_v1(&runtime.windows, second_id);
     assert(window != 0 && window->x == 300 && window->y == 160);
     count = gambar(&runtime, commands);
-    assert(count == 8u && commands[4].x == 302 && commands[4].y == 162);
+    assert(count == 14u && commands[7].x == 302 && commands[7].y == 162);
 
     /* Super+Up maximizes; Super+Down restores the saved geometry. */
     event.kind = NUSANTARA_ARM64_DESKTOP_INPUT_KEY_DOWN;
@@ -92,8 +92,8 @@ int main(void)
     window = nusantara_arm64_window_get_v1(&runtime.windows, second_id);
     assert(window != 0 && window->state == NUSANTARA_ARM64_WINDOW_MAXIMIZED);
     count = gambar(&runtime, commands);
-    assert(count == 8u && commands[5].x == 0 && commands[5].y == 0 &&
-           commands[5].width == 800u && commands[5].height == 600u);
+    assert(count == 14u && commands[8].x == 0 && commands[8].y == 0 &&
+           commands[8].width == 800u && commands[8].height == 600u);
 
     event.code = NUSANTARA_ARM64_KEY_ARROW_DOWN;
     kirim(&runtime, &event);
@@ -109,7 +109,7 @@ int main(void)
     assert(nusantara_arm64_window_get_v1(&runtime.windows, second_id) == 0);
     assert(runtime.windows.active_id == first_id);
     count = gambar(&runtime, commands);
-    assert(count == 4u);
+    assert(count == 7u);
     assert(runtime.pump_count == 6u && runtime.consumed_events == 6u);
     assert(runtime.input.dispatched_events == 6u);
     return 0;
