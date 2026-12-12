@@ -30,7 +30,24 @@ int main(void){
  assert(nusantara_arm64_desktop_input_enqueue_v1(&input,&event)==NUSANTARA_ARM64_DESKTOP_INPUT_OK);
  assert(nusantara_arm64_desktop_input_process_v1(&input,&windows,1u,&processed)==NUSANTARA_ARM64_DESKTOP_INPUT_OK);
  assert(processed==1u&&bridge.actions.is_open);
+ /* Klik pada ruang kosong panel ditahan agar tidak mengenai jendela di belakangnya. */
+ event.x=185;event.y=700;
+ assert(nusantara_arm64_desktop_input_enqueue_v1(&input,&event)==NUSANTARA_ARM64_DESKTOP_INPUT_OK);
+ assert(nusantara_arm64_desktop_input_process_v1(&input,&windows,1u,&processed)==NUSANTARA_ARM64_DESKTOP_INPUT_OK);
+ assert(bridge.actions.is_open);
+ /* Escape menutup Menu Mulai dan dikonsumsi sebelum diteruskan ke aplikasi. */
+ event.kind=NUSANTARA_ARM64_DESKTOP_INPUT_KEY_DOWN;event.code=NUSANTARA_ARM64_KEY_ESCAPE;
+ assert(nusantara_arm64_desktop_input_enqueue_v1(&input,&event)==NUSANTARA_ARM64_DESKTOP_INPUT_OK);
+ assert(nusantara_arm64_desktop_input_process_v1(&input,&windows,1u,&processed)==NUSANTARA_ARM64_DESKTOP_INPUT_OK);
+ assert(!bridge.actions.is_open);
+ /* Klik luar menutup menu, lalu tetap diteruskan ke pengelola jendela. */
+ assert(nusantara_arm64_fm_start_menu_launch_set_open_v1(&bridge,1)==NUSANTARA_ARM64_START_MENU_OK);
+ event.kind=NUSANTARA_ARM64_DESKTOP_INPUT_POINTER_UP;event.x=900;event.y=600;
+ assert(nusantara_arm64_desktop_input_enqueue_v1(&input,&event)==NUSANTARA_ARM64_DESKTOP_INPUT_OK);
+ assert(nusantara_arm64_desktop_input_process_v1(&input,&windows,1u,&processed)==NUSANTARA_ARM64_DESKTOP_INPUT_OK);
+ assert(!bridge.actions.is_open);
  /* BERKAS is recognized and rejected safely until a validated mount is supplied. */
+ assert(nusantara_arm64_fm_start_menu_launch_set_open_v1(&bridge,1)==NUSANTARA_ARM64_START_MENU_OK);
  event.x=30;event.y=450;
  assert(nusantara_arm64_desktop_input_enqueue_v1(&input,&event)==NUSANTARA_ARM64_DESKTOP_INPUT_OK);
  assert(nusantara_arm64_desktop_input_process_v1(&input,&windows,1u,&processed)==NUSANTARA_ARM64_DESKTOP_INPUT_OK);
