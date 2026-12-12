@@ -1,0 +1,26 @@
+name: ARM64 File Manager Mount Gate Phase 311
+on:
+  pull_request:
+    paths:
+      - 'src/runtime/os/arch/arm64/file-manager-mount-gate-v1.*'
+      - 'src/runtime/os/arch/arm64/file-manager-boot-recovery-v1.*'
+      - 'pengujian/os/uji_arm64_file_manager_mount_gate_fase311.c'
+      - '.github/workflows/arm64-file-manager-mount-gate-phase311.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'src/runtime/os/arch/arm64/file-manager-mount-gate-v1.*'
+      - 'pengujian/os/uji_arm64_file_manager_mount_gate_fase311.c'
+jobs:
+  mount-gate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compile and test
+        run: |
+          clang -std=c11 -Wall -Wextra -Werror -pedantic -fsanitize=address,undefined \
+            -iquote src/runtime/os/arch/arm64 \
+            pengujian/os/uji_arm64_file_manager_mount_gate_fase311.c \
+            src/runtime/os/arch/arm64/file-manager-mount-gate-v1.c \
+            -o /tmp/fm-mount-gate
+          /tmp/fm-mount-gate
