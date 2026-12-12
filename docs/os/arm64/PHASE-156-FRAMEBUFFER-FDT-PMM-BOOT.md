@@ -26,3 +26,8 @@ Menyambungkan descriptor `simple-framebuffer` yang ditemukan dari DTB dengan kla
 - Fase ini hanya mengamankan kepemilikan memori dan menerbitkan status handoff yang tervalidasi. Belum membuat pemetaan virtual framebuffer, belum mengatur atribut MMU untuk MMIO, dan belum menulis piksel atau mengaktifkan tampilan. Sentinel `DISPLAY_ACTIVATION_PENDING` bukan bukti tampilan aktif.
 - QEMU virt headless umumnya tidak menyediakan node simple-framebuffer; karena itu sentinel NOT_PRESENT adalah hasil yang sah untuk pengujian boot headless.
 - Pengujian QEMU tidak menggantikan pengujian perangkat ARM64 fisik.
+
+
+## Catatan validasi QEMU terbaru
+
+Fixture QEMU harus menempatkan framebuffer RAM pada rentang yang tidak bertumpang tindih dengan area pemuatan DTB. Pada konfigurasi `-m 256M`, alamat `0x48000000` dipakai QEMU untuk DTB; karena itu fixture framebuffer menggunakan `0x4A000000` (rentang 8 MiB) agar pemetaan Normal-NC framebuffer tidak bertabrakan dengan pemetaan Normal-WB DTB. Pemeriksaan overlap kernel tetap dipertahankan sebagai pengaman.
