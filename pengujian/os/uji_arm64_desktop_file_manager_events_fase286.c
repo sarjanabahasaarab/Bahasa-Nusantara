@@ -1,5 +1,6 @@
 /* SPDX-License-Identifier: Apache-2.0 */
 #include <assert.h>
+#include <stdio.h>
 #include "desktop-file-manager-events-v1.h"
 int main(void) {
  nusantara_arm64_window_manager_v1_t wm;
@@ -22,6 +23,7 @@ int main(void) {
  assert(nusantara_arm64_fm_store_init_v1(&store)==NUSANTARA_ARM64_FM_OK);
  assert(nusantara_arm64_fm_add_entry_v1(&store,"/DOKUMEN",NUSANTARA_ARM64_FM_DIRECTORY,0u)==NUSANTARA_ARM64_FM_OK);
  assert(nusantara_arm64_fm_add_entry_v1(&store,"/DOKUMEN/CATATAN.TXT",NUSANTARA_ARM64_FM_FILE,10u)==NUSANTARA_ARM64_FM_OK);
+ { size_t i; for(i=0u;i<20u;i++) { char path[64]; (void)snprintf(path,sizeof(path),"/DOKUMEN/ITEM-%02u.TXT",(unsigned)i); assert(nusantara_arm64_fm_add_entry_v1(&store,path,NUSANTARA_ARM64_FM_FILE,1u)==NUSANTARA_ARM64_FM_OK); } }
  assert(nusantara_arm64_fm_controller_init_v1(&controller,&store,"/DOKUMEN")==NUSANTARA_ARM64_FM_OK);
  assert(nusantara_arm64_fm_interaction_init_v1(&interaction,&controller)==NUSANTARA_ARM64_FM_OK);
  assert(nusantara_arm64_fm_dialogs_init_v1(&dialogs,&controller)==NUSANTARA_ARM64_FM_DIALOG_OK);
@@ -46,6 +48,25 @@ int main(void) {
  assert(nusantara_arm64_desktop_file_manager_route_event_v1(&router,&wm,&bridge,&ev,&result)==NUSANTARA_ARM64_DESKTOP_FM_ROUTE_OK);
  assert(result.delivered_to_file_manager==1);
  assert(interaction.selection_count==1u);
+ assert(nusantara_arm64_fm_interaction_clear_selection_v1(&interaction)==NUSANTARA_ARM64_FM_OK);
+ /* Wheel scroll advances one row and touch swipe advances two rows. */
+ ev=(nusantara_arm64_desktop_input_event_v1_t){NUSANTARA_ARM64_DESKTOP_INPUT_POINTER_WHEEL,1u,0u,300,300};
+ assert(nusantara_arm64_desktop_file_manager_route_event_v1(&router,&wm,&bridge,&ev,&result)==NUSANTARA_ARM64_DESKTOP_FM_ROUTE_OK);
+ assert(result.delivered_to_file_manager==1&&bridge.scroll.first_item>0u);
+ { size_t wheel_first=bridge.scroll.first_item;
+   ev=(nusantara_arm64_desktop_input_event_v1_t){NUSANTARA_ARM64_DESKTOP_INPUT_TOUCH_START,0u,0u,300,400};
+   assert(nusantara_arm64_desktop_file_manager_route_event_v1(&router,&wm,&bridge,&ev,&result)==NUSANTARA_ARM64_DESKTOP_FM_ROUTE_OK);
+   ev=(nusantara_arm64_desktop_input_event_v1_t){NUSANTARA_ARM64_DESKTOP_INPUT_TOUCH_MOVE,0u,0u,300,160};
+   assert(nusantara_arm64_desktop_file_manager_route_event_v1(&router,&wm,&bridge,&ev,&result)==NUSANTARA_ARM64_DESKTOP_FM_ROUTE_OK);
+   assert(bridge.scroll.first_item>wheel_first);
+   ev=(nusantara_arm64_desktop_input_event_v1_t){NUSANTARA_ARM64_DESKTOP_INPUT_TOUCH_END,0u,0u,300,160};
+   assert(nusantara_arm64_desktop_file_manager_route_event_v1(&router,&wm,&bridge,&ev,&result)==NUSANTARA_ARM64_DESKTOP_FM_ROUTE_OK);
+ }
+ /* Click the first visible tile after scrolling; it maps to the real VFS index. */
+ ev=(nusantara_arm64_desktop_input_event_v1_t){NUSANTARA_ARM64_DESKTOP_INPUT_POINTER_UP,NUSANTARA_ARM64_POINTER_BUTTON_LEFT,0u,244,222};
+ assert(nusantara_arm64_desktop_file_manager_route_event_v1(&router,&wm,&bridge,&ev,&result)==NUSANTARA_ARM64_DESKTOP_FM_ROUTE_OK);
+ assert(result.delivered_to_file_manager==1&&interaction.selection_count==1u);
+ assert(interaction.selected[bridge.scroll.first_item]!=0u);
  assert(nusantara_arm64_fm_interaction_clear_selection_v1(&interaction)==NUSANTARA_ARM64_FM_OK);
  /* Moving the window changes screen coordinates, not local hit-test geometry. */
  assert(nusantara_arm64_window_move_v1(&wm,id,200,100)==NUSANTARA_ARM64_WINDOW_OK);
