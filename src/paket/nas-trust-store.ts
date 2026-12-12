@@ -62,6 +62,7 @@ function validasiStore(value: unknown): TrustStoreNAS {
   }
   const ids = new Set<string>();
   const fingerprints = new Set<string>();
+  const keysByFingerprint = new Map<string, KunciTerdaftarNAS>();
   for (const penerbit of store.penerbit) {
     if (!penerbit || !idValid(penerbit.id) || !Array.isArray(penerbit.kunci) || ids.has(penerbit.id)) {
       throw new Error('Entri penerbit trust store NAS tidak valid atau duplikat.');
@@ -89,17 +90,51 @@ function validasiStore(value: unknown): TrustStoreNAS {
         throw new Error('Metadata rotasi kunci NAS tidak valid.');
       }
       fingerprints.add(key.sidikJari);
+      keysByFingerprint.set(key.sidikJari, key);
+    }
+  }
+  for (const publisher of store.penerbit) {
+    for (const key of publisher.kunci) {
+      if (key.status === 'dirotasi') {
+        const replacement = keysByFingerprint.get(key.digantiDengan!);
+        if (!replacement || replacement.status !== 'tepercaya' ||
+            !publisher.kunci.some(item => item.sidikJari === replacement.sidikJari)) {
+          throw new Error('Referensi kunci pengganti pada riwayat rotasi tidak konsisten.');
+        }
+      }
     }
   }
   return store as TrustStoreNAS;
 }
 
+function lstatJikaAda(path: string): ReturnType<typeof safeFS.lstatSync> {
+  try {
+    return safeFS.lstatSync(path);
+  } catch (error: any) {
+    if (error?.code === 'ENOENT') return null;
+    throw error;
+  }
+}
+
+function pastikanRantaiDirektoriAman(direktori: string): void {
+  let current = safePath.resolve(direktori);
+  while (true) {
+    const stat = lstatJikaAda(current);
+    if (!stat || !stat.isDirectory() || stat.isSymbolicLink()) {
+      throw new Error('Rantai direktori trust store NAS mengandung lokasi hilang atau tautan simbolik.');
+    }
+    const parent = safePath.dirname(current);
+    if (parent === current) break;
+    current = parent;
+  }
+}
+
 function bacaStore(lokasi: string): TrustStoreNAS {
   const path = safePath.resolve(lokasi);
-  if (!safeFS.existsSync(path)) return storeKosong();
-  const stat = safeFS.lstatSync(path);
-  if (!stat || !stat.isFile() || stat.isSymbolicLink() || stat.size > BATAS_BYTE) {
-    throw new Error('Berkas trust store NAS hilang, bukan berkas biasa, atau melebihi 4 MiB.');
+  const stat = lstatJikaAda(path);
+  if (!stat) return storeKosong();
+  if (!stat.isFile() || stat.isSymbolicLink() || stat.size > BATAS_BYTE) {
+    throw new Error('Berkas trust store NAS bukan berkas biasa atau melebihi 4 MiB.');
   }
   return validasiStore(JSON.parse(safeFS.readFileSync(path)));
 }
@@ -109,11 +144,8 @@ function simpanStore(lokasi: string, store: TrustStoreNAS): void {
   const target = safePath.resolve(lokasi);
   const induk = safePath.dirname(target);
   safeFS.mkdirSync(induk, { recursive: true });
-  const statInduk = safeFS.lstatSync(induk);
-  if (!statInduk || !statInduk.isDirectory() || statInduk.isSymbolicLink()) {
-    throw new Error('Direktori trust store NAS harus berupa direktori nyata.');
-  }
-  const statTarget = safeFS.existsSync(target) ? safeFS.lstatSync(target) : null;
+  pastikanRantaiDirektoriAman(induk);
+  const statTarget = lstatJikaAda(target);
   if (statTarget && (!statTarget.isFile() || statTarget.isSymbolicLink())) {
     throw new Error('Lokasi trust store NAS tidak boleh berupa tautan simbolik atau direktori.');
   }
