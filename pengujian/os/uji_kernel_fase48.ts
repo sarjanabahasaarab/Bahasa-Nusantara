@@ -120,6 +120,22 @@ async function jalankanSemuaPengujian() {
     pastikan(afterMutation[0] !== logger.getEntries()[0], 'Setiap pembacaan harus menghasilkan objek entri baru');
   });
 
+  uji('0.2 Riwayat fault KernelDiagnostics tidak dapat dimutasi melalui snapshot', () => {
+    const diagnostics = new KernelDiagnostics();
+    diagnostics.tick(7);
+    diagnostics.recordFault('PAGE_FAULT', 'alamat tidak valid');
+    const snapshot = diagnostics.getFaultHistory();
+    pastikan(snapshot.length === 1, 'Snapshot harus memuat satu fault');
+    (snapshot[0] as any).details = 'riwayat dimanipulasi';
+    (snapshot as any[]).pop();
+    const afterMutation = diagnostics.getFaultHistory();
+    samaDengan(afterMutation.length, 1, 'Mutasi snapshot tidak boleh menghapus fault internal');
+    samaDengan(afterMutation[0].details, 'alamat tidak valid', 'Mutasi objek snapshot tidak boleh mengubah detail fault internal');
+    samaDengan(afterMutation[0].timestampTicks, 7, 'Timestamp fault internal harus tetap utuh');
+    pastikan(afterMutation !== diagnostics.getFaultHistory(), 'Setiap pembacaan harus menghasilkan array snapshot baru');
+    pastikan(afterMutation[0] !== diagnostics.getFaultHistory()[0], 'Setiap pembacaan harus menghasilkan objek fault baru');
+  });
+
 
   // ---------------------------------------------------------------------------
   // KELOMPOK 1: KERNEL ABI & MEMORY LAYOUT ISOLATION
