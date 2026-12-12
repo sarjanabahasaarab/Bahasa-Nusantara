@@ -16,10 +16,12 @@ static int parent_exists(const nusantara_arm64_fm_store_t *m,const char *p){
  char parent[NUSANTARA_ARM64_FILE_MANAGER_PATH_MAX];size_t n=path_len(p,sizeof(parent)),i;
  if(n>=sizeof(parent))return 0;
  memcpy(parent,p,n+1u);
- for(i=n;i>1u;i--)if(parent[i-1u]=='/'){parent[i-1u]='\\0';if(i==2u)parent[1]='\\0';break;}
- if(i==1u)return 0;
- if(parent[1]=='\\0')return m->count>0u&&m->entries[0].kind==NUSANTARA_ARM64_FM_DIRECTORY&&strcmp(m->entries[0].path,"/")==0;
- {const nusantara_arm64_fm_entry_t *e=find_meta(m,parent);return e&&e->kind==NUSANTARA_ARM64_FM_DIRECTORY;}
+ for(i=n;i>0u;i--)if(parent[i-1u]=='/'){
+  if(i==1u)return m->count>0u&&m->entries[0].kind==NUSANTARA_ARM64_FM_DIRECTORY&&strcmp(m->entries[0].path,"/")==0;
+  parent[i-1u]='\\0';
+  {const nusantara_arm64_fm_entry_t *e=find_meta(m,parent);return e&&e->kind==NUSANTARA_ARM64_FM_DIRECTORY;}
+ }
+ return 0;
 }
 nusantara_arm64_fm_boot_status_t nusantara_arm64_fm_boot_validate_v1(
  const nusantara_arm64_fm_superblock_t *s,const nusantara_arm64_fm_store_t *m,
@@ -34,7 +36,8 @@ nusantara_arm64_fm_boot_status_t nusantara_arm64_fm_boot_validate_v1(
   return NUSANTARA_ARM64_FM_BOOT_METADATA_ERROR;
  for(i=0;i<m->count;i++){
   const nusantara_arm64_fm_entry_t *e=&m->entries[i];
-  if(!path_valid(e->path)||(e->kind!=NUSANTARA_ARM64_FM_DIRECTORY&&e->kind!=NUSANTARA_ARM64_FM_FILE))
+  if((i==0u?strcmp(e->path,"/")!=0:!path_valid(e->path))||
+     (e->kind!=NUSANTARA_ARM64_FM_DIRECTORY&&e->kind!=NUSANTARA_ARM64_FM_FILE))
    return NUSANTARA_ARM64_FM_BOOT_METADATA_ERROR;
   for(j=0;j<i;j++)if(strcmp(e->path,m->entries[j].path)==0)return NUSANTARA_ARM64_FM_BOOT_METADATA_ERROR;
   if(i>0u&&!parent_exists(m,e->path))return NUSANTARA_ARM64_FM_BOOT_METADATA_ERROR;
