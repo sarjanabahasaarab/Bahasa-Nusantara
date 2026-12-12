@@ -141,20 +141,21 @@ nusantara_arm64_desktop_file_manager_route_event_v1(
  if(event->kind==NUSANTARA_ARM64_DESKTOP_INPUT_POINTER_UP&&
     event->code==NUSANTARA_ARM64_POINTER_BUTTON_LEFT) {
   fe=(nusantara_arm64_fm_bridge_event_t){NUSANTARA_ARM64_FM_BRIDGE_POINTER_RELEASE,
-     local_x,local_y,0,(event->modifiers&NUSANTARA_ARM64_MOD_SHIFT)!=0u,fm->scroll.first_item};
+     local_x,local_y,0,(event->modifiers&NUSANTARA_ARM64_MOD_SHIFT)!=0u};
  } else if(event->kind==NUSANTARA_ARM64_DESKTOP_INPUT_KEY_DOWN) {
   if(event->code==NUSANTARA_ARM64_KEY_ESCAPE)
-   fe=(nusantara_arm64_fm_bridge_event_t){NUSANTARA_ARM64_FM_BRIDGE_ESCAPE,0,0,0,0,0u};
+   fe=(nusantara_arm64_fm_bridge_event_t){NUSANTARA_ARM64_FM_BRIDGE_ESCAPE,0,0,0,0};
   else if(event->code==0x28u)
-   fe=(nusantara_arm64_fm_bridge_event_t){NUSANTARA_ARM64_FM_BRIDGE_ENTER,0,0,0,0,0u};
+   fe=(nusantara_arm64_fm_bridge_event_t){NUSANTARA_ARM64_FM_BRIDGE_ENTER,0,0,0,0};
   else if(event->code==0x2au)
-   fe=(nusantara_arm64_fm_bridge_event_t){NUSANTARA_ARM64_FM_BRIDGE_BACKSPACE,0,0,0,0,0u};
+   fe=(nusantara_arm64_fm_bridge_event_t){NUSANTARA_ARM64_FM_BRIDGE_BACKSPACE,0,0,0,0};
   else {
    char ch=hid_ascii(event->code,event->modifiers);
    if(ch==0)return NUSANTARA_ARM64_DESKTOP_FM_ROUTE_OK;
-   fe=(nusantara_arm64_fm_bridge_event_t){NUSANTARA_ARM64_FM_BRIDGE_CHARACTER,0,0,ch,0,0u};
+   fe=(nusantara_arm64_fm_bridge_event_t){NUSANTARA_ARM64_FM_BRIDGE_CHARACTER,0,0,ch,0};
   }
  } else return NUSANTARA_ARM64_DESKTOP_FM_ROUTE_OK;
+ fm->first_item=fm->scroll.first_item;
  fs=nusantara_arm64_fm_event_bridge_dispatch_v1(fm,active->width,content_height,&fe,&out->file_manager_result);
  if(fs!=NUSANTARA_ARM64_FM_BRIDGE_OK)return NUSANTARA_ARM64_DESKTOP_FM_ROUTE_FILE_MANAGER_ERROR;
  out->delivered_to_file_manager=1;
