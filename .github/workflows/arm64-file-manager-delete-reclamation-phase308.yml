@@ -1,0 +1,18 @@
+name: ARM64 File Manager Atomic Delete and Reclamation — Phase 308
+on:
+  pull_request:
+    paths: ['src/runtime/os/arch/arm64/file-manager-delete-reclamation-v1.*','src/runtime/os/arch/arm64/file-manager-file-extents-v1.*','src/runtime/os/arch/arm64/file-manager-operations-v1.*','src/runtime/os/arch/arm64/file-manager-block-allocator-v1.*','pengujian/os/uji_arm64_file_manager_delete_reclamation_fase308.c','.github/workflows/arm64-file-manager-delete-reclamation-phase308.yml']
+  push:
+    branches: [main]
+    paths: ['src/runtime/os/arch/arm64/file-manager-delete-reclamation-v1.*','src/runtime/os/arch/arm64/file-manager-file-extents-v1.*','src/runtime/os/arch/arm64/file-manager-operations-v1.*','src/runtime/os/arch/arm64/file-manager-block-allocator-v1.*','pengujian/os/uji_arm64_file_manager_delete_reclamation_fase308.c','.github/workflows/arm64-file-manager-delete-reclamation-phase308.yml']
+permissions: { contents: read }
+jobs:
+  atomic-delete:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Uji penghapusan metadata dan pelepasan blok atomik
+        run: |
+          set -euo pipefail
+          clang -iquote src/runtime/os/arch/arm64 -std=c11 -Wall -Wextra -Werror -pedantic -fsanitize=address,undefined pengujian/os/uji_arm64_file_manager_delete_reclamation_fase308.c src/runtime/os/arch/arm64/file-manager-delete-reclamation-v1.c src/runtime/os/arch/arm64/file-manager-file-extents-v1.c src/runtime/os/arch/arm64/file-manager-operations-v1.c src/runtime/os/arch/arm64/file-manager-block-allocator-v1.c src/runtime/os/arch/arm64/file-manager-block-storage-v1.c -o /tmp/uji-delete-reclamation
+          /tmp/uji-delete-reclamation
