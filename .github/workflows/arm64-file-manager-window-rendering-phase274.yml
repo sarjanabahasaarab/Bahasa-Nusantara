@@ -1,0 +1,44 @@
+name: ARM64 File Manager Window Rendering — Phase 274
+
+on:
+  pull_request:
+    paths:
+      - 'src/runtime/os/arch/arm64/desktop-shell-scene-v1.*'
+      - 'src/runtime/os/arch/arm64/desktop-window-renderer-v1.*'
+      - 'src/runtime/os/arch/arm64/desktop-window-manager-v1.*'
+      - 'src/runtime/os/arch/arm64/desktop-start-menu-v1.*'
+      - 'pengujian/os/uji_arm64_file_manager_window_rendering_fase274.c'
+      - '.github/workflows/arm64-file-manager-window-rendering-phase274.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'src/runtime/os/arch/arm64/desktop-shell-scene-v1.*'
+      - 'src/runtime/os/arch/arm64/desktop-window-renderer-v1.*'
+      - 'src/runtime/os/arch/arm64/desktop-window-manager-v1.*'
+      - 'src/runtime/os/arch/arm64/desktop-start-menu-v1.*'
+      - 'pengujian/os/uji_arm64_file_manager_window_rendering_fase274.c'
+      - '.github/workflows/arm64-file-manager-window-rendering-phase274.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  native-renderer:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compile and test native File Manager window rendering
+        shell: bash
+        run: |
+          set -euo pipefail
+          clang -std=c11 -Wall -Wextra -Werror -pedantic \
+            -ffunction-sections -fdata-sections \
+            -Isrc/runtime/os/arch/arm64 \
+            pengujian/os/uji_arm64_file_manager_window_rendering_fase274.c \
+            src/runtime/os/arch/arm64/desktop-shell-scene-v1.c \
+            src/runtime/os/arch/arm64/desktop-text-renderer-v1.c \
+            src/runtime/os/arch/arm64/desktop-window-manager-v1.c \
+            src/runtime/os/arch/arm64/desktop-start-menu-v1.c \
+            src/runtime/os/arch/arm64/desktop-window-renderer-v1.c \
+            -Wl,--gc-sections -o /tmp/uji-fase274
+          /tmp/uji-fase274
