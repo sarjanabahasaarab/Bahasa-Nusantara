@@ -18,6 +18,8 @@ typedef enum nusantara_arm64_desktop_runtime_status {
 } nusantara_arm64_desktop_runtime_status_t;
 /* Fixed-capacity coordinator. The caller serializes every API call. */
 nusantara_arm64_desktop_runtime_status_t nusantara_arm64_desktop_runtime_init_v1(nusantara_arm64_desktop_runtime_v1_t *,uint32_t,uint32_t,uint32_t);
+/* Updates a custom title and schedules one desktop redraw only when it changes. */
+nusantara_arm64_desktop_runtime_status_t nusantara_arm64_desktop_runtime_set_window_title_v1(nusantara_arm64_desktop_runtime_v1_t *,uint32_t,const char *);
 nusantara_arm64_desktop_runtime_status_t nusantara_arm64_desktop_runtime_enqueue_v1(nusantara_arm64_desktop_runtime_v1_t *,const nusantara_arm64_desktop_input_event_v1_t *);
 /* Bounded pump. Hardware acquisition remains the responsibility of drivers. */
 nusantara_arm64_desktop_runtime_status_t nusantara_arm64_desktop_runtime_pump_v1(nusantara_arm64_desktop_runtime_v1_t *,size_t,size_t *);
