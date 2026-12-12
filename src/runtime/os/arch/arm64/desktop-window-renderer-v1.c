@@ -1,7 +1,23 @@
 /* SPDX-License-Identifier: Apache-2.0 */
 #include "desktop-window-renderer-v1.h"
+#include "desktop-text-renderer-v1.h"
 #include <stdint.h>
 #define WIRE_RECORD_SIZE NUSANTARA_ARM64_DESKTOP_WIRE_RECORD_SIZE
+static size_t panjang_label(const char *s) {
+ size_t n=0u;
+ while(s[n]!='\0')++n;
+ return n;
+}
+static const char *judul_aplikasi(uint32_t app_id) {
+ switch(app_id) {
+  case NUSANTARA_ARM64_APP_FILES:return "BERKAS";
+  case NUSANTARA_ARM64_APP_BROWSER:return "PERAMBAN";
+  case NUSANTARA_ARM64_APP_EDITOR:return "EDITOR";
+  case NUSANTARA_ARM64_APP_TERMINAL:return "TERMINAL";
+  case NUSANTARA_ARM64_APP_SETTINGS:return "PENGATURAN";
+  default:return "";
+ }
+}
 static int jendela_di_atas(const nusantara_arm64_window_v1_t *a,const nusantara_arm64_window_v1_t *b) {
  const int at=(a->flags&NUSANTARA_ARM64_WINDOW_ALWAYS_ON_TOP)!=0u;
  const int bt=(b->flags&NUSANTARA_ARM64_WINDOW_ALWAYS_ON_TOP)!=0u;
@@ -20,7 +36,7 @@ nusantara_arm64_desktop_window_renderer_build_v1(
  const nusantara_arm64_window_manager_v1_t *m,uint32_t workspace,
  nusantara_arm64_desktop_draw_command_t *commands,size_t capacity,size_t *out_count) {
  const nusantara_arm64_window_v1_t *ordered[NUSANTARA_ARM64_DESKTOP_WINDOW_CAPACITY];
- size_t visible=0u,count=0u,i,j;
+ size_t visible=0u,count=0u,i,j,required=0u;
  if(!out_count||!m||!m->screen_width||!m->screen_height||(capacity&&!commands))
   return NUSANTARA_ARM64_WINDOW_RENDERER_INVALID_ARGUMENT;
  *out_count=0u;
@@ -39,7 +55,12 @@ nusantara_arm64_desktop_window_renderer_build_v1(
   while(j>0u&&jendela_di_atas(ordered[j-1u],item)){ordered[j]=ordered[j-1u];--j;}
   ordered[j]=item;
  }
- if(visible>capacity/7u)return NUSANTARA_ARM64_WINDOW_RENDERER_BUFFER_TOO_SMALL;
+ for(i=0u;i<visible;i++) {
+  required+=7u;
+  if(ordered[i]->app_id!=NUSANTARA_ARM64_APP_UNKNOWN)
+   required+=NUSANTARA_ARM64_DESKTOP_WINDOW_RENDERER_LABEL_MAX_COMMANDS;
+ }
+ if(required>capacity)return NUSANTARA_ARM64_WINDOW_RENDERER_BUFFER_TOO_SMALL;
  for(i=0u;i<visible;i++) {
   const nusantara_arm64_window_v1_t *w=ordered[i];
   const int active=m->active_id==w->id;
@@ -61,6 +82,20 @@ nusantara_arm64_desktop_window_renderer_build_v1(
    tambah(commands,&count,w->x+1,w->y+1,iw,ih,27u,39u,55u);
    if(th)tambah(commands,&count,w->x+1,w->y+1,iw,th,
     active?34u:57u,active?91u:75u,active?145u:91u);
+   if(th>=18u&&w->app_id!=NUSANTARA_ARM64_APP_UNKNOWN) {
+    const char *caption=judul_aplikasi(w->app_id);
+    size_t caption_length=panjang_label(caption),glyph_count=0u,k;
+    nusantara_arm64_desktop_draw_command_t glyphs[NUSANTARA_ARM64_DESKTOP_WINDOW_RENDERER_LABEL_MAX_COMMANDS];
+    if(caption_length&&width>=caption_length*NUSANTARA_ARM64_DESKTOP_TEXT_ADVANCE+70u&&
+       nusantara_arm64_desktop_text_build_v1(caption,w->x+8,w->y+8,1u,
+        245u,248u,252u,255u,glyphs,
+        NUSANTARA_ARM64_DESKTOP_WINDOW_RENDERER_LABEL_MAX_COMMANDS,&glyph_count)==NUSANTARA_ARM64_TEXT_OK) {
+     if(glyph_count>capacity-count)
+      return NUSANTARA_ARM64_WINDOW_RENDERER_BUFFER_TOO_SMALL;
+     for(k=0u;k<glyph_count;k++)commands[count+k]=glyphs[k];
+     count+=glyph_count;
+    }
+   }
   }
   if(width>=64u&&th>=18u) {
    const int32_t by=w->y+5;

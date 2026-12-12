@@ -8,6 +8,7 @@ on:
       - 'src/runtime/os/arch/arm64/desktop-keyboard-controller-v1.*'
       - 'src/runtime/os/arch/arm64/desktop-window-manager-v1.*'
       - 'src/runtime/os/arch/arm64/desktop-window-renderer-v1.*'
+      - 'src/runtime/os/arch/arm64/desktop-text-renderer-v1.*'
       - 'pengujian/os/uji_arm64_desktop_runtime_renderer_fase253.c'
       - '.github/workflows/arm64-desktop-runtime-renderer-phase253.yml'
   push:
@@ -19,6 +20,7 @@ on:
       - 'src/runtime/os/arch/arm64/desktop-keyboard-controller-v1.*'
       - 'src/runtime/os/arch/arm64/desktop-window-manager-v1.*'
       - 'src/runtime/os/arch/arm64/desktop-window-renderer-v1.*'
+      - 'src/runtime/os/arch/arm64/desktop-text-renderer-v1.*'
       - 'pengujian/os/uji_arm64_desktop_runtime_renderer_fase253.c'
       - '.github/workflows/arm64-desktop-runtime-renderer-phase253.yml'
   workflow_dispatch:
@@ -39,6 +41,7 @@ jobs:
             src/runtime/os/arch/arm64/desktop-keyboard-controller-v1.c \
             src/runtime/os/arch/arm64/desktop-input-router-v1.c \
             src/runtime/os/arch/arm64/desktop-runtime-v1.c \
+            src/runtime/os/arch/arm64/desktop-text-renderer-v1.c \
             src/runtime/os/arch/arm64/desktop-window-renderer-v1.c \
             pengujian/os/uji_arm64_desktop_runtime_renderer_fase253.c \
             -Wl,--gc-sections \
