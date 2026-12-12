@@ -75,6 +75,8 @@ typedef struct nusantara_arm64_window_v1 {
     uint32_t restore_height;
     /* Stable built-in application identity; UNKNOWN for generic windows. */
     uint32_t app_id;
+    /* Monotonic nonzero token changed whenever the custom title changes. */
+    uint32_t title_revision;
     /* UTF-8 is not yet supported here: printable ASCII, at most 16 bytes. */
     char title[NUSANTARA_ARM64_DESKTOP_WINDOW_TITLE_MAX_CHARS + 1u];
 } nusantara_arm64_window_v1_t;
@@ -140,6 +142,13 @@ nusantara_arm64_window_hit_test_v1(
 nusantara_arm64_window_status_t
 nusantara_arm64_window_set_title_v1(
     nusantara_arm64_window_manager_v1_t *manager, uint32_t id, const char *title);
+
+
+/* Returns the current title revision for cache invalidation. */
+nusantara_arm64_window_status_t
+nusantara_arm64_window_get_title_revision_v1(
+    const nusantara_arm64_window_manager_v1_t *manager,
+    uint32_t id, uint32_t *out_revision);
 
 const nusantara_arm64_window_v1_t *
 nusantara_arm64_window_get_v1(
