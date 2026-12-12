@@ -1,8 +1,15 @@
 /* SPDX-License-Identifier: Apache-2.0 */
 #include "desktop-window-renderer-v1.h"
 #include "desktop-text-renderer-v1.h"
+#include "desktop-shell-scene-v1.h"
+
 #include <stdint.h>
 #define WIRE_RECORD_SIZE NUSANTARA_ARM64_DESKTOP_WIRE_RECORD_SIZE
+#define FILE_MANAGER_SCENE_CAPACITY NUSANTARA_ARM64_DESKTOP_SHELL_MAX_COMMANDS
+/* Scratch is static: the boot stack is intentionally limited to 16 KiB.
+ * Renderer calls are serialized by the desktop runtime. */
+static nusantara_arm64_desktop_draw_command_t
+ file_manager_scene[FILE_MANAGER_SCENE_CAPACITY];
 static size_t panjang_label(const char *s) {
  size_t n=0u;
  while(s[n]!='\0')++n;
@@ -57,7 +64,9 @@ nusantara_arm64_desktop_window_renderer_build_v1(
  }
  for(i=0u;i<visible;i++) {
   required+=7u;
-  if(ordered[i]->title[0]!='\0'||ordered[i]->app_id!=NUSANTARA_ARM64_APP_UNKNOWN)
+  if(ordered[i]->app_id==NUSANTARA_ARM64_APP_FILES)
+   required+=FILE_MANAGER_SCENE_CAPACITY;
+  else if(ordered[i]->title[0]!='\0'||ordered[i]->app_id!=NUSANTARA_ARM64_APP_UNKNOWN)
    required+=NUSANTARA_ARM64_DESKTOP_WINDOW_RENDERER_LABEL_MAX_COMMANDS;
  }
  if(required>capacity)return NUSANTARA_ARM64_WINDOW_RENDERER_BUFFER_TOO_SMALL;
@@ -71,6 +80,22 @@ nusantara_arm64_desktop_window_renderer_build_v1(
   const uint32_t iw=width>2u?width-2u:0u;
   const uint32_t ih=height>2u?height-2u:0u;
   const uint32_t th=ih<24u?ih:24u;
+  if(w->app_id==NUSANTARA_ARM64_APP_FILES) {
+   size_t scene_count=0u,k;
+   if(nusantara_arm64_file_manager_scene_build_v1(w->width,w->height,
+      "RUMAH / DOKUMEN",file_manager_scene,FILE_MANAGER_SCENE_CAPACITY,
+      &scene_count)!=NUSANTARA_ARM64_DESKTOP_SHELL_OK)
+    return NUSANTARA_ARM64_WINDOW_RENDERER_INVALID_GEOMETRY;
+   if(scene_count>capacity-count)
+    return NUSANTARA_ARM64_WINDOW_RENDERER_BUFFER_TOO_SMALL;
+   for(k=0u;k<scene_count;k++) {
+    commands[count]=file_manager_scene[k];
+    commands[count].x+=w->x;
+    commands[count].y+=w->y;
+    ++count;
+   }
+   continue;
+  }
   if(available_w>2u&&available_h>2u) {
    const uint32_t sw=width<available_w-2u?width:available_w-2u;
    const uint32_t sh=height<available_h-2u?height:available_h-2u;
