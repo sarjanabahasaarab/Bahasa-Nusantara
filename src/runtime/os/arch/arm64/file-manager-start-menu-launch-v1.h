@@ -3,6 +3,7 @@
 #define NUSANTARA_ARM64_FILE_MANAGER_START_MENU_LAUNCH_V1_H
 #include "desktop-start-menu-actions-v1.h"
 #include "file-manager-app-lifecycle-v1.h"
+#include "desktop-input-router-v1.h"
 typedef struct nusantara_arm64_fm_start_menu_launch_v1 {
  nusantara_arm64_start_menu_actions_v1_t actions;
  nusantara_arm64_fm_app_lifecycle_v1_t *lifecycle;
@@ -15,6 +16,7 @@ typedef struct nusantara_arm64_fm_start_menu_launch_v1 {
  nusantara_arm64_fm_scroll_state_t *scroll;
  uint32_t workspace,last_window_id;
  uint64_t files_launches,other_launches,launch_failures;
+ int last_dispatch_status;
 } nusantara_arm64_fm_start_menu_launch_v1_t;
 /* Installs the concrete Files lifecycle callback behind the Start Menu action bridge. */
 nusantara_arm64_start_menu_status_t
@@ -26,6 +28,8 @@ nusantara_arm64_fm_start_menu_launch_init_v1(nusantara_arm64_fm_start_menu_launc
  nusantara_arm64_fm_scroll_state_t *);
 nusantara_arm64_start_menu_status_t
 nusantara_arm64_fm_start_menu_launch_set_open_v1(nusantara_arm64_fm_start_menu_launch_v1_t *,int);
+nusantara_arm64_start_menu_status_t
+nusantara_arm64_fm_start_menu_launch_attach_input_v1(nusantara_arm64_fm_start_menu_launch_v1_t *,nusantara_arm64_desktop_input_router_v1_t *);
 nusantara_arm64_start_menu_status_t
 nusantara_arm64_fm_start_menu_launch_dispatch_v1(nusantara_arm64_fm_start_menu_launch_v1_t *,int32_t,int32_t,nusantara_arm64_start_menu_app_t *);
 #endif
