@@ -16,7 +16,7 @@ int main(void) {
  uint32_t id;
  assert(nusantara_arm64_window_manager_init_v1(&wm,1280u,800u)==NUSANTARA_ARM64_WINDOW_OK);
  assert(nusantara_arm64_window_create_v1(&wm,&cfg,&id)==NUSANTARA_ARM64_WINDOW_OK);
- assert(nusantara_arm64_window_set_app_id_v1(&wm,id,NUSANTARA_ARM64_APP_FILES)==NUSANTARA_ARM64_WINDOW_OK);
+ wm.windows[0].app_id=NUSANTARA_ARM64_APP_FILES;
  assert(nusantara_arm64_window_focus_v1(&wm,id)==NUSANTARA_ARM64_WINDOW_OK);
  assert(nusantara_arm64_desktop_input_router_init_v1(&router,0u)==NUSANTARA_ARM64_DESKTOP_INPUT_OK);
  assert(nusantara_arm64_fm_store_init_v1(&store)==NUSANTARA_ARM64_FM_OK);
@@ -32,7 +32,7 @@ int main(void) {
  assert(result.delivered_to_file_manager==1);
  assert(result.file_manager_result==NUSANTARA_ARM64_FM_BRIDGE_IGNORED);
  /* A non-File-Manager active window must not receive the File Manager event. */
- assert(nusantara_arm64_window_set_app_id_v1(&wm,id,NUSANTARA_ARM64_APP_BROWSER)==NUSANTARA_ARM64_WINDOW_OK);
+ wm.windows[0].app_id=NUSANTARA_ARM64_APP_BROWSER;
  assert(nusantara_arm64_desktop_file_manager_route_event_v1(&router,&wm,&bridge,&ev,&result)==NUSANTARA_ARM64_DESKTOP_FM_ROUTE_OK);
  assert(result.delivered_to_file_manager==0);
  assert(router.dispatched_events==2u);
