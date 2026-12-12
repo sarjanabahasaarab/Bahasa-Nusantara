@@ -47,7 +47,26 @@ int main(void){
   assert(ada_penanda(draw,draw_count,212,763,140u,2u,72u,148u,220u));
   assert(nusantara_arm64_desktop_taskbar_activate_at_v1(&windows,0u,220,740,&activated_id)==NUSANTARA_ARM64_DESKTOP_TASKBAR_OK);
   assert(activated_id==second_id&&windows.active_id==second_id);
- }
+  /* Daftar panjang: gulir ke jendela yang sebelumnya berada di luar layar. */
+  {
+   nusantara_arm64_desktop_taskbar_scroll_v1_t scroll;
+   uint32_t extra_ids[14],scrolled_id=0u;
+   size_t j;
+   for(j=0u;j<14u;j++) {
+    window_config.x=40+(int32_t)(j*8u);window_config.y=80;
+    assert(nusantara_arm64_window_create_v1(&windows,&window_config,&extra_ids[j])==NUSANTARA_ARM64_WINDOW_OK);
+   }
+   assert(nusantara_arm64_desktop_taskbar_scroll_init_v1(&scroll)==NUSANTARA_ARM64_DESKTOP_TASKBAR_OK);
+   assert(nusantara_arm64_desktop_taskbar_scroll_by_v1(&scroll,&windows,0u,3)==NUSANTARA_ARM64_DESKTOP_TASKBAR_OK);
+   assert(scroll.first_visible==3u&&scroll.visible_count<scroll.total_count);
+   assert(nusantara_arm64_desktop_taskbar_build_scrolled_v1(&windows,0u,&scroll,draw,NUSANTARA_ARM64_DESKTOP_TASKBAR_MAX_COMMANDS,&draw_count)==NUSANTARA_ARM64_DESKTOP_TASKBAR_OK);
+   assert(nusantara_arm64_desktop_taskbar_activate_scrolled_at_v1(&windows,0u,&scroll,70,740,&scrolled_id)==NUSANTARA_ARM64_DESKTOP_TASKBAR_OK);
+   assert(scrolled_id==extra_ids[1]&&windows.active_id==scrolled_id);
+   assert(nusantara_arm64_desktop_taskbar_scroll_by_v1(&scroll,&windows,0u,100)==NUSANTARA_ARM64_DESKTOP_TASKBAR_OK);
+   assert(scroll.first_visible==scroll.total_count-scroll.visible_count);
+   assert(nusantara_arm64_desktop_taskbar_scroll_by_v1(&scroll,&windows,0u,-100)==NUSANTARA_ARM64_DESKTOP_TASKBAR_OK);
+   assert(scroll.first_visible==0u);
+  }
  assert(nusantara_arm64_fm_start_menu_launch_set_open_v1(&bridge,1)==NUSANTARA_ARM64_START_MENU_OK);
  event.x=185;event.y=700; assert(nusantara_arm64_desktop_input_enqueue_v1(&input,&event)==NUSANTARA_ARM64_DESKTOP_INPUT_OK);
  assert(nusantara_arm64_desktop_input_process_v1(&input,&windows,1u,&processed)==NUSANTARA_ARM64_DESKTOP_INPUT_OK); assert(bridge.actions.is_open);

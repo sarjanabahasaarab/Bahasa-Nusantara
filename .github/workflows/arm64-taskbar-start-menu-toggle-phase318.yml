@@ -1,13 +1,13 @@
-name: ARM64 NUSANTARA Taskbar Window State Indicators Phase 321
+name: ARM64 NUSANTARA Taskbar Window List Scrolling Phase 323
 on:
   pull_request:
     paths:
       - 'src/runtime/os/arch/arm64/desktop-taskbar-v1.*'
       - 'pengujian/os/uji_arm64_file_manager_start_menu_launch_fase316.c'
       - '.github/workflows/arm64-taskbar-start-menu-toggle-phase318.yml'
-      - 'docs/os/PHASE-321-TASKBAR-WINDOW-STATE-INDICATORS.md'
+      - 'docs/os/PHASE-323-TASKBAR-WINDOW-LIST-SCROLLING.md'
 jobs:
-  taskbar-state-indicators:
+  taskbar-window-list-scrolling:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
