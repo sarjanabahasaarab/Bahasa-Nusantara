@@ -14,3 +14,6 @@ Pemilik desktop perlu memanggil `nusantara_arm64_fm_start_menu_launch_attach_inp
 - Tombol ikon Nusantara di taskbar belum otomatis membuka panel; status buka menu masih dikendalikan pemanggil desktop.
 - Perlu uji perangkat ARM64 fisik dan alur volume yang benar-benar mounted.
 - Perubahan ini menyediakan event hook, bukan driver USB HID/touch.
+
+## Validasi CI
+Workflow fase ini juga mengompilasi router pointer/keyboard dan dependensi lifecycle serta mount adapter agar jalur klik diuji pada satu rangkaian.
