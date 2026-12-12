@@ -24,6 +24,7 @@ jobs:
             src/runtime/os/arch/arm64/file-manager-operations-v1.c \
             src/runtime/os/arch/arm64/file-manager-actions-v1.c \
             src/runtime/os/arch/arm64/file-manager-interaction-v1.c \
+            src/runtime/os/arch/arm64/file-manager-grid-v1.c \
             src/runtime/os/arch/arm64/file-manager-input-v1.c \
             pengujian/os/uji_arm64_file_manager_input_fase281.c \
             -o /tmp/uji-input-pointer-fase281
