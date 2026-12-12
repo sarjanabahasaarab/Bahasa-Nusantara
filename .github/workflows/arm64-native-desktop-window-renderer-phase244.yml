@@ -3,6 +3,7 @@ on:
   pull_request:
     paths:
       - 'src/runtime/os/arch/arm64/desktop-window-renderer-v1.*'
+      - 'src/runtime/os/arch/arm64/desktop-text-renderer-v1.*'
       - 'src/runtime/os/arch/arm64/desktop-window-manager-v1.*'
       - 'src/runtime/os/arch/arm64/desktop-session-v1.*'
       - 'src/runtime/os/arch/arm64/desktop-compositor-wire-abi-v1.*'
@@ -16,6 +17,7 @@ on:
     branches: [main]
     paths:
       - 'src/runtime/os/arch/arm64/desktop-window-renderer-v1.*'
+      - 'src/runtime/os/arch/arm64/desktop-text-renderer-v1.*'
       - 'src/runtime/os/arch/arm64/desktop-window-manager-v1.*'
       - 'src/runtime/os/arch/arm64/desktop-session-v1.*'
       - 'src/runtime/os/arch/arm64/desktop-compositor-wire-abi-v1.*'
@@ -44,6 +46,7 @@ jobs:
             src/runtime/os/arch/arm64/desktop-compositor-wire-abi-v1.c \
             src/runtime/os/arch/arm64/desktop-session-v1.c \
             src/runtime/os/arch/arm64/desktop-window-manager-v1.c \
+            src/runtime/os/arch/arm64/desktop-text-renderer-v1.c \
             src/runtime/os/arch/arm64/desktop-window-renderer-v1.c \
             pengujian/os/uji_arm64_desktop_window_renderer_fase244.c \
             -o /tmp/nusantara-arm64-desktop-window-renderer-phase244
