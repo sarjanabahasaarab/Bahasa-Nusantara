@@ -335,6 +335,7 @@ nusantara_arm64_window_set_title_v1(
 {
     nusantara_arm64_window_v1_t *w = cari_jendela(manager, id);
     size_t length = 0u, i;
+    int changed = 0;
     if (manager == 0 || title == 0)
         return NUSANTARA_ARM64_WINDOW_INVALID_ARGUMENT;
     if (w == 0) return NUSANTARA_ARM64_WINDOW_NOT_FOUND;
@@ -347,7 +348,27 @@ nusantara_arm64_window_set_title_v1(
     }
     if (length > NUSANTARA_ARM64_DESKTOP_WINDOW_TITLE_MAX_CHARS)
         return NUSANTARA_ARM64_WINDOW_TITLE_TOO_LONG;
+    for (i = 0u; i < length; ++i)
+        if (w->title[i] != title[i]) changed = 1;
+    if (w->title[length] != '\0') changed = 1;
+    if (!changed) return NUSANTARA_ARM64_WINDOW_OK;
     for (i = 0u; i <= length; ++i) w->title[i] = title[i];
+    ++w->title_revision;
+    if (w->title_revision == 0u) w->title_revision = 1u;
+    return NUSANTARA_ARM64_WINDOW_OK;
+}
+
+nusantara_arm64_window_status_t
+nusantara_arm64_window_get_title_revision_v1(
+    const nusantara_arm64_window_manager_v1_t *manager,
+    uint32_t id, uint32_t *out_revision)
+{
+    const nusantara_arm64_window_v1_t *w;
+    if (manager == 0 || out_revision == 0)
+        return NUSANTARA_ARM64_WINDOW_INVALID_ARGUMENT;
+    w = cari_jendela_konstan(manager, id);
+    if (w == 0) return NUSANTARA_ARM64_WINDOW_NOT_FOUND;
+    *out_revision = w->title_revision;
     return NUSANTARA_ARM64_WINDOW_OK;
 }
 
