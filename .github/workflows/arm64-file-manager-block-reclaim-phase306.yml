@@ -1,0 +1,20 @@
+name: ARM64 File Manager Block Reclamation — Phase 306
+on:
+  pull_request:
+    paths: ['src/runtime/os/arch/arm64/file-manager-block-reclaim-v1.*','src/runtime/os/arch/arm64/file-manager-block-allocator-v1.*','src/runtime/os/arch/arm64/file-manager-directory-tx-v1.*','pengujian/os/uji_arm64_file_manager_block_reclaim_fase306.c','.github/workflows/arm64-file-manager-block-reclaim-phase306.yml']
+  push:
+    branches: [main]
+    paths: ['src/runtime/os/arch/arm64/file-manager-block-reclaim-v1.*','src/runtime/os/arch/arm64/file-manager-block-allocator-v1.*','src/runtime/os/arch/arm64/file-manager-directory-tx-v1.*','pengujian/os/uji_arm64_file_manager_block_reclaim_fase306.c','.github/workflows/arm64-file-manager-block-reclaim-phase306.yml']
+permissions: { contents: read }
+jobs:
+  block-reclamation:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Uji transaksi pelepasan blok
+        run: |
+          set -euo pipefail
+          clang -iquote src/runtime/os/arch/arm64 -std=c11 -Wall -Wextra -Werror -pedantic -fsanitize=address,undefined pengujian/os/uji_arm64_file_manager_block_reclaim_fase306.c src/runtime/os/arch/arm64/file-manager-block-reclaim-v1.c src/runtime/os/arch/arm64/file-manager-block-allocator-v1.c src/runtime/os/arch/arm64/file-manager-block-storage-v1.c -o /tmp/uji-block-reclaim
+          /tmp/uji-block-reclaim
+      - name: Periksa direktori Fase 305
+        run: clang -iquote src/runtime/os/arch/arm64 -std=c11 -Wall -Wextra -Werror -pedantic -fsyntax-only src/runtime/os/arch/arm64/file-manager-directory-tx-v1.c
