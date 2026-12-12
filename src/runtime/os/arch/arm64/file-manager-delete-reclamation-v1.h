@@ -42,6 +42,6 @@ nusantara_arm64_fm_delete_tx_status_t nusantara_arm64_fm_delete_tx_init_v1(
  nusantara_arm64_fm_file_extent_map_t *,nusantara_arm64_fm_block_allocator_t *,
  nusantara_arm64_fm_delete_tx_workspace_t *,uint8_t *,size_t,
  nusantara_arm64_fm_delete_tx_commit_fn_v1,void *);
-nusantara_arm64_fm_delete_tx_status_t nusantara_arm64_fm_delete_file_v1(
+nusantara_arm64_fm_delete_tx_status_t nusantara_arm64_fm_delete_file_reclaim_v1(
  nusantara_arm64_fm_delete_tx_t *,const char *);
 #endif
