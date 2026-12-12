@@ -1,0 +1,41 @@
+name: ARM64 Native Desktop Event Pump — Phase 248
+on:
+  pull_request:
+    paths:
+      - 'src/runtime/os/arch/arm64/desktop-event-pump-v1.*'
+      - 'src/runtime/os/arch/arm64/desktop-input-router-v1.*'
+      - 'src/runtime/os/arch/arm64/desktop-pointer-controller-v1.*'
+      - 'src/runtime/os/arch/arm64/desktop-keyboard-controller-v1.*'
+      - 'src/runtime/os/arch/arm64/desktop-window-manager-v1.*'
+      - 'pengujian/os/uji_arm64_desktop_event_pump_fase248.c'
+      - '.github/workflows/arm64-native-desktop-event-pump-phase248.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'src/runtime/os/arch/arm64/desktop-event-pump-v1.*'
+      - 'src/runtime/os/arch/arm64/desktop-input-router-v1.*'
+      - 'src/runtime/os/arch/arm64/desktop-pointer-controller-v1.*'
+      - 'src/runtime/os/arch/arm64/desktop-keyboard-controller-v1.*'
+      - 'src/runtime/os/arch/arm64/desktop-window-manager-v1.*'
+      - 'pengujian/os/uji_arm64_desktop_event_pump_fase248.c'
+      - '.github/workflows/arm64-native-desktop-event-pump-phase248.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  native-desktop-event-pump:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compile and test bounded desktop event pump
+        run: |
+          cc -std=c11 -O2 -Wall -Wextra -Werror -pedantic \
+            -Isrc/runtime/os/arch/arm64 \
+            src/runtime/os/arch/arm64/desktop-window-manager-v1.c \
+            src/runtime/os/arch/arm64/desktop-pointer-controller-v1.c \
+            src/runtime/os/arch/arm64/desktop-keyboard-controller-v1.c \
+            src/runtime/os/arch/arm64/desktop-input-router-v1.c \
+            src/runtime/os/arch/arm64/desktop-event-pump-v1.c \
+            pengujian/os/uji_arm64_desktop_event_pump_fase248.c \
+            -o /tmp/nusantara-arm64-desktop-event-pump-phase248
+          /tmp/nusantara-arm64-desktop-event-pump-phase248
