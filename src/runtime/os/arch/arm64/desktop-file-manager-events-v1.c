@@ -44,7 +44,7 @@ nusantara_arm64_desktop_file_manager_route_event_v1(
  uint32_t content_height;
  nusantara_arm64_fm_bridge_event_t fe;
  nusantara_arm64_fm_bridge_status_t fs;
- if(!router||!wm||!fm||!event||!out)return NUSANTARA_ARM64_DESKTOP_FM_ROUTE_INVALID_ARGUMENT;
+ if(!router||!wm||!fm||!fm->interaction||!fm->interaction->controller||!event||!out)return NUSANTARA_ARM64_DESKTOP_FM_ROUTE_INVALID_ARGUMENT;
  out->delivered_to_file_manager=0;out->file_manager_result=NUSANTARA_ARM64_FM_BRIDGE_IGNORED;
  ds=nusantara_arm64_desktop_input_enqueue_v1(router,event);
  if(ds!=NUSANTARA_ARM64_DESKTOP_INPUT_OK)return NUSANTARA_ARM64_DESKTOP_FM_ROUTE_DESKTOP_ERROR;
@@ -71,8 +71,10 @@ nusantara_arm64_desktop_file_manager_route_event_v1(
     event->kind==NUSANTARA_ARM64_DESKTOP_INPUT_TOUCH_MOVE||
     event->kind==NUSANTARA_ARM64_DESKTOP_INPUT_TOUCH_END) {
   gs=nusantara_arm64_fm_window_map_pointer_v1(&viewport,event->x,event->y,&local_x,&local_y);
-  if(gs==NUSANTARA_ARM64_FM_GEOMETRY_OUTSIDE_CONTENT)
+  if(gs==NUSANTARA_ARM64_FM_GEOMETRY_OUTSIDE_CONTENT) {
+   if(event->kind==NUSANTARA_ARM64_DESKTOP_INPUT_POINTER_UP)fm->scrollbar_dragging=0;
    return NUSANTARA_ARM64_DESKTOP_FM_ROUTE_OK;
+  }
   if(gs!=NUSANTARA_ARM64_FM_GEOMETRY_OK)
    return NUSANTARA_ARM64_DESKTOP_FM_ROUTE_INVALID_ARGUMENT;
  }
