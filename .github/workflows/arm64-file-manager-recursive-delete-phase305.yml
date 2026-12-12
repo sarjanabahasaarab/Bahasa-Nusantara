@@ -1,0 +1,32 @@
+name: ARM64 File Manager Recursive Directory Delete — Phase 305
+on:
+  pull_request:
+    paths:
+      - 'src/runtime/os/arch/arm64/file-manager-directory-tx-v1.*'
+      - 'src/runtime/os/arch/arm64/file-manager-operations-v1.*'
+      - 'pengujian/os/uji_arm64_file_manager_recursive_delete_fase305.c'
+      - '.github/workflows/arm64-file-manager-recursive-delete-phase305.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'src/runtime/os/arch/arm64/file-manager-directory-tx-v1.*'
+      - 'src/runtime/os/arch/arm64/file-manager-operations-v1.*'
+      - 'pengujian/os/uji_arm64_file_manager_recursive_delete_fase305.c'
+      - '.github/workflows/arm64-file-manager-recursive-delete-phase305.yml'
+permissions:
+  contents: read
+jobs:
+  recursive-delete:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Uji penghapusan direktori rekursif
+        shell: bash
+        run: |
+          set -euo pipefail
+          clang -iquote src/runtime/os/arch/arm64 -std=c11 -Wall -Wextra -Werror -pedantic -fsanitize=address,undefined \
+            pengujian/os/uji_arm64_file_manager_recursive_delete_fase305.c \
+            src/runtime/os/arch/arm64/file-manager-directory-tx-v1.c \
+            src/runtime/os/arch/arm64/file-manager-operations-v1.c \
+            -o /tmp/uji-recursive-delete
+          /tmp/uji-recursive-delete
