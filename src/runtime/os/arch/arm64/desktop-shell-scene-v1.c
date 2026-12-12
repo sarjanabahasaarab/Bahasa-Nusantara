@@ -22,7 +22,7 @@ nusantara_arm64_desktop_shell_scene_build_v1(uint32_t sw,uint32_t sh,
  uint32_t start_open,nusantara_arm64_desktop_draw_command_t *c,size_t cap,
  size_t *out_count) {
  size_t n=0u;uint32_t dock_w,dock_x,dock_y,panel_w,panel_h,panel_y;
- if(!out_count||!sw||!sh||start_open>1u||(cap&&!c))
+ if(!out_count||sw<320u||sh<200u||start_open>1u||(cap&&!c))
   return NUSANTARA_ARM64_DESKTOP_SHELL_INVALID_ARGUMENT;
  *out_count=0u;
  if(cap<NUSANTARA_ARM64_DESKTOP_SHELL_MAX_COMMANDS)
