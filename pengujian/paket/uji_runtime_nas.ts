@@ -7,6 +7,7 @@ import * as os from 'node:os';
 import * as path from 'node:path';
 import { buatPaketNAS, pasangPaketNAS } from '../../src/paket/nas';
 import { buatKunciPenerbitNAS, tandatanganiPaketNAS } from '../../src/paket/nas-signature';
+import { percayaKunciPenerbitNAS } from '../../src/paket/nas-trust-store';
 import { jalankanPaketNAS, validasiDaftarIzinNAS } from '../../src/paket/nas-runtime';
 import { buatRuntimeInterpreterNAS } from '../../src/paket/nas-interpreter-runtime';
 
@@ -76,6 +77,26 @@ try {
   });
   pastikan(berhasil.sukses && berhasil.hasil === 'HASIL-UJI' && Number(panggilan) === 1, 'Adaptor runtime hanya dipanggil setelah semua pemeriksaan lulus.');
   pastikan(izinDiteruskan.length === 1 && izinDiteruskan[0] === 'berkas-baca', 'Runtime hanya menerima izin yang diminta manifest, bukan izin tambahan.');
+  // Integrasi trust store: runtime hanya mengambil kunci berdasarkan identitas penerbit + fingerprint.
+  const lokasiTrustStore = path.join(sementara, 'konfigurasi', 'nas-trust-store.json');
+  const pendaftaran = percayaKunciPenerbitNAS(lokasiTrustStore, 'Penerbit Uji Runtime', kunci.kunciPublikPEM);
+  pastikan(pendaftaran.sukses && Boolean(pendaftaran.sidikJari), 'Kunci penerbit harus didaftarkan eksplisit ke trust store.');
+  const melaluiTrustStore = await jalankanPaketNAS(terpasang, runtime, {
+    lokasiTrustStoreNAS: lokasiTrustStore, izinDisetujui: ['berkas-baca'],
+  });
+  pastikan(melaluiTrustStore.sukses && Number(panggilan) === 2,
+    'Runtime harus menerima paket hanya setelah menemukan pasangan penerbit + fingerprint tepercaya.');
+  const penerbitTidakDikenal = await jalankanPaketNAS(terpasang, runtime, {
+    lokasiTrustStoreNAS: path.join(sementara, 'trust-store-lain.json'), izinDisetujui: ['berkas-baca'],
+  });
+  pastikan(!penerbitTidakDikenal.sukses && Number(panggilan) === 2,
+    'Runtime tidak boleh menjalankan paket bila penerbit tidak ada dalam trust store.');
+  const sumberKepercayaanGanda = await jalankanPaketNAS(terpasang, runtime, {
+    lokasiTrustStoreNAS: lokasiTrustStore, kunciPublikTepercayaPEM: kunci.kunciPublikPEM,
+    izinDisetujui: ['berkas-baca'],
+  });
+  pastikan(!sumberKepercayaanGanda.sukses && Number(panggilan) === 2,
+    'Runtime harus menolak konfigurasi dua sumber kepercayaan yang ambigu.');
   const runtimeSumber = buatRuntimeInterpreterNAS({ batasWaktuEksekusiMs: 5000 });
   const hasilInterpreter = await jalankanPaketNAS(terpasang, runtimeSumber, {
     kunciPublikTepercayaPEM: kunci.kunciPublikPEM, izinDisetujui: ['berkas-baca'],
