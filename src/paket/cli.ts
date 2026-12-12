@@ -3154,7 +3154,7 @@ Contoh:
         const [id, berkasKunci] = posisi;
         if (!id || !berkasKunci) throw new Error('Penggunaan: nusantara penerbit percaya <id-penerbit> <kunci-publik.pem> [--store=lokasi].');
         const stat = safeFS.lstatSync(safePath.resolve(berkasKunci));
-        if (!stat.isFile() || stat.isSymbolicLink()) throw new Error('Berkas kunci publik harus berupa berkas biasa, bukan tautan simbolik.');
+        if (!stat || !stat.isFile() || stat.isSymbolicLink()) throw new Error('Berkas kunci publik harus berupa berkas biasa, bukan tautan simbolik.');
         const pem = safeFS.readFileSync(safePath.resolve(berkasKunci));
         const hasil = percayaKunciPenerbitNAS(lokasi, id, pem);
         if (!hasil.sukses) throw new Error(hasil.pesan);
@@ -3175,7 +3175,7 @@ Contoh:
         const [berkasPernyataan] = posisi;
         if (!berkasPernyataan) throw new Error('Penggunaan: nusantara penerbit rotasi <pernyataan-rotasi.json> [--store=lokasi].');
         const stat = safeFS.lstatSync(safePath.resolve(berkasPernyataan));
-        if (!stat.isFile() || stat.isSymbolicLink()) throw new Error('Berkas pernyataan rotasi harus berupa berkas biasa, bukan tautan simbolik.');
+        if (!stat || !stat.isFile() || stat.isSymbolicLink()) throw new Error('Berkas pernyataan rotasi harus berupa berkas biasa, bukan tautan simbolik.');
         const pernyataan = JSON.parse(safeFS.readFileSync(safePath.resolve(berkasPernyataan)));
         const hasil = rotasiKunciPenerbitNAS(lokasi, pernyataan);
         if (!hasil.sukses) throw new Error(hasil.pesan);
