@@ -24,6 +24,20 @@ interface CapabilityGrant {
   readonly scope: string;
 }
 
+const VALID_CAPABILITIES: ReadonlySet<string> = new Set([
+  'filesystem.read', 'filesystem.write', 'filesystem.traverse', 'filesystem.create',
+  'filesystem.delete', 'filesystem.copy', 'filesystem.move', 'system.inspect',
+  'process.inspect', 'memory.inspect', 'network.inspect', 'system.power',
+]);
+
+function isValidPid(pid: number): boolean {
+  return Number.isSafeInteger(pid) && pid >= 0;
+}
+
+function isValidCapability(capability: ProcessCapability): boolean {
+  return typeof capability === 'string' && VALID_CAPABILITIES.has(capability);
+}
+
 function normalizeScope(path: string): string | null {
   if (typeof path !== 'string' || !path.startsWith('/') || path.includes('\\') || path.includes('\0')) return null;
   const parts: string[] = [];
@@ -47,7 +61,7 @@ export class ProcessCapabilityRegistry {
   private readonly grants = new Map<number, CapabilityGrant[]>();
 
   grant(pid: number, capability: ProcessCapability, scope = '/'): boolean {
-    if (!Number.isSafeInteger(pid) || pid < 0) return false;
+    if (!isValidPid(pid) || !isValidCapability(capability)) return false;
     const normalized = normalizeScope(scope);
     if (normalized === null) return false;
     const current = this.grants.get(pid) ?? [];
@@ -57,6 +71,7 @@ export class ProcessCapabilityRegistry {
   }
 
   revoke(pid: number, capability: ProcessCapability, scope = '/'): boolean {
+    if (!isValidPid(pid) || !isValidCapability(capability)) return false;
     const normalized = normalizeScope(scope);
     if (normalized === null) return false;
     const current = this.grants.get(pid);
@@ -69,6 +84,7 @@ export class ProcessCapabilityRegistry {
   }
 
   has(pid: number, capability: ProcessCapability, resourcePath = '/'): boolean {
+    if (!isValidPid(pid) || !isValidCapability(capability)) return false;
     const normalized = normalizeScope(resourcePath);
     if (normalized === null) return false;
     return (this.grants.get(pid) ?? []).some(
@@ -77,6 +93,7 @@ export class ProcessCapabilityRegistry {
   }
 
   revokeAll(pid: number): void {
+    if (!isValidPid(pid)) return;
     this.grants.delete(pid);
   }
 }
