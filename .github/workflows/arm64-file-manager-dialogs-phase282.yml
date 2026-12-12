@@ -1,0 +1,31 @@
+name: ARM64 File Manager Operation Dialogs Phase 282
+on:
+  pull_request:
+    paths:
+      - 'src/runtime/os/arch/arm64/file-manager-dialogs-v1.*'
+      - 'src/runtime/os/arch/arm64/file-manager-actions-v1.*'
+      - 'src/runtime/os/arch/arm64/file-manager-operations-v1.*'
+      - 'pengujian/os/uji_arm64_file_manager_dialogs_fase282.c'
+      - '.github/workflows/arm64-file-manager-dialogs-phase282.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'src/runtime/os/arch/arm64/file-manager-dialogs-v1.*'
+      - 'src/runtime/os/arch/arm64/file-manager-actions-v1.*'
+      - 'src/runtime/os/arch/arm64/file-manager-operations-v1.*'
+      - 'pengujian/os/uji_arm64_file_manager_dialogs_fase282.c'
+      - '.github/workflows/arm64-file-manager-dialogs-phase282.yml'
+jobs:
+  uji-dialog-operasi:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Kompilasi dan uji dialog
+        run: |
+          clang -std=c11 -Wall -Wextra -Werror -pedantic -fsanitize=address,undefined \
+            src/runtime/os/arch/arm64/file-manager-operations-v1.c \
+            src/runtime/os/arch/arm64/file-manager-actions-v1.c \
+            src/runtime/os/arch/arm64/file-manager-dialogs-v1.c \
+            pengujian/os/uji_arm64_file_manager_dialogs_fase282.c \
+            -o /tmp/uji-dialog-operasi-fase282
+          /tmp/uji-dialog-operasi-fase282
