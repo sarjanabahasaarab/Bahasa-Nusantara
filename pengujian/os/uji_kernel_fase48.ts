@@ -106,6 +106,20 @@ async function jalankanSemuaPengujian() {
   console.log('======================================================================');
   console.log('    NUSANTARA QUALITY GATE - SUITE PENGUJIAN PHASE 48: KERNEL OS     ');
   console.log('======================================================================\n');
+  uji('0.1 Riwayat KernelLogger tidak dapat dimutasi melalui snapshot pembacaan', () => {
+    const logger = new KernelLogger();
+    logger.info('BOOT', 'Kernel siap', 12);
+    const snapshot = logger.getEntries();
+    pastikan(snapshot.length === 1, 'Snapshot harus memuat satu entri');
+    (snapshot[0] as any).message = 'riwayat dimanipulasi';
+    (snapshot as any[]).pop();
+    const afterMutation = logger.getEntries();
+    samaDengan(afterMutation.length, 1, 'Mutasi snapshot tidak boleh menghapus entri internal');
+    samaDengan(afterMutation[0].message, 'Kernel siap', 'Mutasi objek snapshot tidak boleh mengubah pesan internal');
+    pastikan(afterMutation !== logger.getEntries(), 'Setiap pembacaan harus menghasilkan array snapshot baru');
+    pastikan(afterMutation[0] !== logger.getEntries()[0], 'Setiap pembacaan harus menghasilkan objek entri baru');
+  });
+
 
   // ---------------------------------------------------------------------------
   // KELOMPOK 1: KERNEL ABI & MEMORY LAYOUT ISOLATION
