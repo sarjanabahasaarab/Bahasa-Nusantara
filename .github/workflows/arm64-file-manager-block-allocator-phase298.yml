@@ -1,0 +1,30 @@
+name: ARM64 File Manager Block Allocator — Phase 298
+on:
+  pull_request:
+    paths:
+      - 'src/runtime/os/arch/arm64/file-manager-block-allocator-v1.*'
+      - 'pengujian/os/uji_arm64_file_manager_block_allocator_fase298.c'
+      - '.github/workflows/arm64-file-manager-block-allocator-phase298.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'src/runtime/os/arch/arm64/file-manager-block-allocator-v1.*'
+      - 'pengujian/os/uji_arm64_file_manager_block_allocator_fase298.c'
+      - '.github/workflows/arm64-file-manager-block-allocator-phase298.yml'
+permissions:
+  contents: read
+jobs:
+  allocator:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Kompilasi dan uji alokasi blok
+        shell: bash
+        run: |
+          set -euo pipefail
+          clang -iquote src/runtime/os/arch/arm64 -std=c11 -Wall -Wextra -Werror -pedantic -fsanitize=address,undefined \
+            pengujian/os/uji_arm64_file_manager_block_allocator_fase298.c \
+            src/runtime/os/arch/arm64/file-manager-block-allocator-v1.c \
+            src/runtime/os/arch/arm64/file-manager-block-storage-v1.c \
+            -o /tmp/uji-file-manager-block-allocator-fase298
+          /tmp/uji-file-manager-block-allocator-fase298
