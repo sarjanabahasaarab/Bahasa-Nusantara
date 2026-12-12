@@ -1,0 +1,28 @@
+name: ARM64 File Manager Navigation Phase 276
+on:
+  pull_request:
+    paths:
+      - 'src/runtime/os/arch/arm64/file-manager-navigation-v1.*'
+      - 'src/runtime/os/arch/arm64/file-manager-vfs-v1.*'
+      - 'pengujian/os/uji_arm64_file_manager_navigation_fase276.c'
+      - '.github/workflows/arm64-file-manager-navigation-phase276.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'src/runtime/os/arch/arm64/file-manager-navigation-v1.*'
+      - 'src/runtime/os/arch/arm64/file-manager-vfs-v1.*'
+      - 'pengujian/os/uji_arm64_file_manager_navigation_fase276.c'
+      - '.github/workflows/arm64-file-manager-navigation-phase276.yml'
+jobs:
+  uji-navigasi:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Kompilasi dan uji navigasi
+        run: |
+          clang -std=c11 -Wall -Wextra -Werror -pedantic -fsanitize=address,undefined \
+            src/runtime/os/arch/arm64/file-manager-vfs-v1.c \
+            src/runtime/os/arch/arm64/file-manager-navigation-v1.c \
+            pengujian/os/uji_arm64_file_manager_navigation_fase276.c \
+            -o /tmp/uji-navigasi-fase276
+          /tmp/uji-navigasi-fase276
