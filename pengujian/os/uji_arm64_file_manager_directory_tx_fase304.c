@@ -31,6 +31,6 @@ int main(void){
  assert(nusantara_arm64_fm_add_entry_v1(&s,"/KOSONG",NUSANTARA_ARM64_FM_DIRECTORY,0)==NUSANTARA_ARM64_FM_OK);
  assert(nusantara_arm64_fm_directory_delete_empty_v1(&t,"/KOSONG")==NUSANTARA_ARM64_FM_DIR_TX_OK);
  assert(!has(&s,"/KOSONG"));
- assert(p.calls==3u);
+ assert(p.calls==4u);
  return 0;
 }
