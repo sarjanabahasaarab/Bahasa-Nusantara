@@ -34,15 +34,15 @@ int main(void){
  uint8_t bitmap[8],scratch[8];uint64_t x,y;unsigned bitx,bity;
  setup(&m,&files,&map,&a,&d,bitmap,&x,&y);bitx=(unsigned)(1u<<(x%8u));bity=(unsigned)(1u<<(y%8u));
  assert(nusantara_arm64_fm_delete_tx_init_v1(&tx,&files,&map,&a,&w,scratch,8,commit,&m)==NUSANTARA_ARM64_FM_DELETE_TX_OK);
- m.fail=1;assert(nusantara_arm64_fm_delete_file_v1(&tx,"/erase.bin")==NUSANTARA_ARM64_FM_DELETE_TX_COMMIT_FAILED);
+ m.fail=1;assert(nusantara_arm64_fm_delete_file_reclaim_v1(&tx,"/erase.bin")==NUSANTARA_ARM64_FM_DELETE_TX_COMMIT_FAILED);
  assert(files.count==2&&map.count==1&&(bitmap[x/8]&bitx)&&(bitmap[y/8]&bity));
- m.fail=0;assert(nusantara_arm64_fm_delete_file_v1(&tx,"/erase.bin")==NUSANTARA_ARM64_FM_DELETE_TX_OK);
+ m.fail=0;assert(nusantara_arm64_fm_delete_file_reclaim_v1(&tx,"/erase.bin")==NUSANTARA_ARM64_FM_DELETE_TX_OK);
  assert(files.count==1&&map.count==0&&!(bitmap[x/8]&bitx)&&!(bitmap[y/8]&bity));
  assert(m.calls==2&&m.metadata.count==1&&m.extents.count==0&&m.bitmap_bytes==8);
- assert(nusantara_arm64_fm_delete_file_v1(&tx,"/erase.bin")==NUSANTARA_ARM64_FM_DELETE_TX_NOT_FOUND);
+ assert(nusantara_arm64_fm_delete_file_reclaim_v1(&tx,"/erase.bin")==NUSANTARA_ARM64_FM_DELETE_TX_NOT_FOUND);
  setup(&m,&files,&map,&a,&d,bitmap,&x,&y);
  assert(nusantara_arm64_fm_delete_tx_init_v1(&tx,&files,&map,&a,&w,scratch,8,commit,&m)==NUSANTARA_ARM64_FM_DELETE_TX_OK);
  map.entries[0].extents[1].first_block=x;
- assert(nusantara_arm64_fm_delete_file_v1(&tx,"/erase.bin")==NUSANTARA_ARM64_FM_DELETE_TX_BLOCK_OVERLAP);
+ assert(nusantara_arm64_fm_delete_file_reclaim_v1(&tx,"/erase.bin")==NUSANTARA_ARM64_FM_DELETE_TX_BLOCK_OVERLAP);
  return 0;
 }
