@@ -1,0 +1,36 @@
+name: ARM64 File Manager Metadata Transactions — Phase 303
+on:
+  pull_request:
+    paths:
+      - 'src/runtime/os/arch/arm64/file-manager-metadata-tx-v1.*'
+      - 'src/runtime/os/arch/arm64/file-manager-journal-v1.*'
+      - 'src/runtime/os/arch/arm64/file-manager-operations-v1.*'
+      - 'pengujian/os/uji_arm64_file_manager_metadata_tx_fase303.c'
+      - '.github/workflows/arm64-file-manager-metadata-tx-phase303.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'src/runtime/os/arch/arm64/file-manager-metadata-tx-v1.*'
+      - 'src/runtime/os/arch/arm64/file-manager-journal-v1.*'
+      - 'src/runtime/os/arch/arm64/file-manager-operations-v1.*'
+      - 'pengujian/os/uji_arm64_file_manager_metadata_tx_fase303.c'
+      - '.github/workflows/arm64-file-manager-metadata-tx-phase303.yml'
+permissions:
+  contents: read
+jobs:
+  metadata-transactions:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Uji transaksi metadata dan pemulihan
+        shell: bash
+        run: |
+          set -euo pipefail
+          clang -iquote src/runtime/os/arch/arm64 -std=c11 -Wall -Wextra -Werror -pedantic -fsanitize=address,undefined \
+            pengujian/os/uji_arm64_file_manager_metadata_tx_fase303.c \
+            src/runtime/os/arch/arm64/file-manager-metadata-tx-v1.c \
+            src/runtime/os/arch/arm64/file-manager-operations-v1.c \
+            src/runtime/os/arch/arm64/file-manager-journal-v1.c \
+            src/runtime/os/arch/arm64/file-manager-block-storage-v1.c \
+            -o /tmp/uji-file-manager-metadata-tx-fase303
+          /tmp/uji-file-manager-metadata-tx-fase303
