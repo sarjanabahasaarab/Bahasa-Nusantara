@@ -9,6 +9,21 @@ static int rect(nusantara_arm64_desktop_draw_command_t *c,size_t cap,size_t *n,
   NUSANTARA_ARM64_DESKTOP_COMMAND_FILL_RECT,x,y,w,h,r,g,b,255u};
  ++*n;return 1;
 }
+/* Native geometric interpretation of the official gate-and-ribbon mark.
+ * The renderer has rectangle primitives only; this keeps branding native. */
+static int brand_mark(nusantara_arm64_desktop_draw_command_t *c,size_t cap,
+ size_t *n,int32_t x,int32_t y,uint32_t size) {
+ uint32_t u=size/16u;if(u==0u)u=1u;
+ if(!rect(c,cap,n,x,y,size,size,16u,24u,45u)||
+    !rect(c,cap,n,x+2*(int32_t)u,y+2*(int32_t)u,size-4u*u,2u*u,197u,43u,58u)||
+    !rect(c,cap,n,x+4*(int32_t)u,y+4*(int32_t)u,2u*u,7u*u,225u,184u,91u)||
+    !rect(c,cap,n,x+10*(int32_t)u,y+4*(int32_t)u,2u*u,7u*u,225u,184u,91u)||
+    !rect(c,cap,n,x+6*(int32_t)u,y+5*(int32_t)u,4u*u,2u*u,255u,226u,155u)||
+    !rect(c,cap,n,x+5*(int32_t)u,y+8*(int32_t)u,6u*u,2u*u,225u,184u,91u)||
+    !rect(c,cap,n,x+3*(int32_t)u,y+11*(int32_t)u,10u*u,2u*u,197u,43u,58u)||
+    !rect(c,cap,n,x+4*(int32_t)u,y+13*(int32_t)u,8u*u,u,248u,250u,252u))return 0;
+ return 1;
+}
 static int label(nusantara_arm64_desktop_draw_command_t *c,size_t cap,size_t *n,
  const char *s,int32_t x,int32_t y,uint32_t max_width) {
  size_t count=0u;
@@ -29,7 +44,8 @@ nusantara_arm64_desktop_shell_scene_build_v1(uint32_t sw,uint32_t sh,
   return NUSANTARA_ARM64_DESKTOP_SHELL_BUFFER_TOO_SMALL;
  /* Opaque navy top bar: intentionally works before alpha/blur support exists. */
  if(!rect(c,cap,&n,0,0,sw,28u,18u,31u,52u)||
-    !label(c,cap,&n,"NUSANTARA",10,10,90u)||
+    !brand_mark(c,cap,&n,7,4,20u)||
+    !label(c,cap,&n,"NUSANTARA OS",34,10,120u)||
     !label(c,cap,&n,"BERKAS",112,10,48u)||
     !label(c,cap,&n,"EDIT",168,10,30u)||
     !label(c,cap,&n,"LIHAT",208,10,36u)||
@@ -57,7 +73,9 @@ nusantara_arm64_desktop_shell_scene_build_v1(uint32_t sw,uint32_t sh,
   panel_y=sh>panel_h+64u?sh-panel_h-64u:28u;
   if(!rect(c,cap,&n,8,(int32_t)panel_y,panel_w,panel_h,31u,43u,63u)||
      !rect(c,cap,&n,20,(int32_t)(panel_y+14u),panel_w-24u,30u,48u,64u,87u)||
-     !label(c,cap,&n,"CARI APLIKASI",30,(int32_t)(panel_y+25u),150u)||
+     !brand_mark(c,cap,&n,22,(int32_t)(panel_y+18u),34u)||
+     !label(c,cap,&n,"PENGGUNA",64,(int32_t)(panel_y+35u),90u)||
+     !label(c,cap,&n,"CARI APLIKASI",30,(int32_t)(panel_y+65u),150u)||
      !label(c,cap,&n,"APLIKASI",24,(int32_t)(panel_y+62u),80u)||
      !label(c,cap,&n,"BERKAS",28,(int32_t)(panel_y+91u),80u)||
      !label(c,cap,&n,"PERAMBAN",28,(int32_t)(panel_y+119u),90u)||
