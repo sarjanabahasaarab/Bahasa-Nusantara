@@ -37,6 +37,17 @@ int main(void){
  assert(bridge.last_taskbar_window_id==window_id&&bridge.taskbar_activations==1u);
  assert(nusantara_arm64_desktop_taskbar_build_v1(&windows,0u,draw,NUSANTARA_ARM64_DESKTOP_TASKBAR_MAX_COMMANDS,&draw_count)==NUSANTARA_ARM64_DESKTOP_TASKBAR_OK);
  assert(ada_penanda(draw,draw_count,60,763,140u,2u,72u,148u,220u));
+ /* Dua jendela: tombol kedua harus tetap di layar dan hit-test memakai geometri identik. */
+ {
+  uint32_t second_id=0u,activated_id=0u;
+  window_config.x=180;window_config.y=120;window_config.width=320u;window_config.height=240u;
+  assert(nusantara_arm64_window_create_v1(&windows,&window_config,&second_id)==NUSANTARA_ARM64_WINDOW_OK);
+  assert(nusantara_arm64_desktop_taskbar_build_v1(&windows,0u,draw,NUSANTARA_ARM64_DESKTOP_TASKBAR_MAX_COMMANDS,&draw_count)==NUSANTARA_ARM64_DESKTOP_TASKBAR_OK);
+  assert(ada_penanda(draw,draw_count,128,762,4u,4u,235u,184u,72u));
+  assert(ada_penanda(draw,draw_count,212,763,140u,2u,72u,148u,220u));
+  assert(nusantara_arm64_desktop_taskbar_activate_at_v1(&windows,0u,220,740,&activated_id)==NUSANTARA_ARM64_DESKTOP_TASKBAR_OK);
+  assert(activated_id==second_id&&windows.active_id==second_id);
+ }
  assert(nusantara_arm64_fm_start_menu_launch_set_open_v1(&bridge,1)==NUSANTARA_ARM64_START_MENU_OK);
  event.x=185;event.y=700; assert(nusantara_arm64_desktop_input_enqueue_v1(&input,&event)==NUSANTARA_ARM64_DESKTOP_INPUT_OK);
  assert(nusantara_arm64_desktop_input_process_v1(&input,&windows,1u,&processed)==NUSANTARA_ARM64_DESKTOP_INPUT_OK); assert(bridge.actions.is_open);
