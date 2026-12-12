@@ -116,16 +116,17 @@ function lstatJikaAda(path: string): ReturnType<typeof safeFS.lstatSync> {
   }
 }
 
-function pastikanRantaiDirektoriAman(direktori: string): void {
-  let current = safePath.resolve(direktori);
-  while (true) {
-    const stat = lstatJikaAda(current);
-    if (!stat || !stat.isDirectory() || stat.isSymbolicLink()) {
-      throw new Error('Rantai direktori trust store NAS mengandung lokasi hilang atau tautan simbolik.');
-    }
-    const parent = safePath.dirname(current);
-    if (parent === current) break;
-    current = parent;
+function siapkanRantaiDirektoriAman(direktori: string): void {
+  const current = safePath.resolve(direktori);
+  const parent = safePath.dirname(current);
+  if (parent !== current) siapkanRantaiDirektoriAman(parent);
+  let stat = lstatJikaAda(current);
+  if (!stat) {
+    safeFS.mkdirSync(current, { recursive: false });
+    stat = lstatJikaAda(current);
+  }
+  if (!stat || !stat.isDirectory() || stat.isSymbolicLink()) {
+    throw new Error('Rantai direktori trust store NAS mengandung lokasi hilang atau tautan simbolik.');
   }
 }
 
@@ -143,8 +144,7 @@ function bacaStore(lokasi: string): TrustStoreNAS {
 function simpanStore(lokasi: string, store: TrustStoreNAS): void {
   const target = safePath.resolve(lokasi);
   const induk = safePath.dirname(target);
-  safeFS.mkdirSync(induk, { recursive: true });
-  pastikanRantaiDirektoriAman(induk);
+  siapkanRantaiDirektoriAman(induk);
   const statTarget = lstatJikaAda(target);
   if (statTarget && (!statTarget.isFile() || statTarget.isSymbolicLink())) {
     throw new Error('Lokasi trust store NAS tidak boleh berupa tautan simbolik atau direktori.');
