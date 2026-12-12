@@ -1,0 +1,54 @@
+name: ARM64 Desktop File Manager Events Phase 286
+on:
+  pull_request:
+    paths:
+      - 'src/runtime/os/arch/arm64/desktop-file-manager-events-v1.*'
+      - 'src/runtime/os/arch/arm64/desktop-input-router-v1.*'
+      - 'src/runtime/os/arch/arm64/file-manager-event-bridge-v1.*'
+      - 'src/runtime/os/arch/arm64/file-manager-dialog-input-v1.*'
+      - 'src/runtime/os/arch/arm64/file-manager-dialogs-v1.*'
+      - 'src/runtime/os/arch/arm64/file-manager-input-v1.*'
+      - 'src/runtime/os/arch/arm64/file-manager-interaction-v1.*'
+      - 'src/runtime/os/arch/arm64/file-manager-actions-v1.*'
+      - 'src/runtime/os/arch/arm64/file-manager-operations-v1.*'
+      - 'src/runtime/os/arch/arm64/desktop-window-manager-v1.*'
+      - 'pengujian/os/uji_arm64_desktop_file_manager_events_fase286.c'
+      - '.github/workflows/arm64-desktop-file-manager-events-phase286.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'src/runtime/os/arch/arm64/desktop-file-manager-events-v1.*'
+      - 'src/runtime/os/arch/arm64/desktop-input-router-v1.*'
+      - 'src/runtime/os/arch/arm64/file-manager-event-bridge-v1.*'
+      - 'src/runtime/os/arch/arm64/file-manager-dialog-input-v1.*'
+      - 'src/runtime/os/arch/arm64/file-manager-dialogs-v1.*'
+      - 'src/runtime/os/arch/arm64/file-manager-input-v1.*'
+      - 'src/runtime/os/arch/arm64/file-manager-interaction-v1.*'
+      - 'src/runtime/os/arch/arm64/file-manager-actions-v1.*'
+      - 'src/runtime/os/arch/arm64/file-manager-operations-v1.*'
+      - 'src/runtime/os/arch/arm64/desktop-window-manager-v1.*'
+      - 'pengujian/os/uji_arm64_desktop_file_manager_events_fase286.c'
+      - '.github/workflows/arm64-desktop-file-manager-events-phase286.yml'
+jobs:
+  uji-integrasi-desktop:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Kompilasi integrasi event desktop
+        run: |
+          clang -iquote src/runtime/os/arch/arm64 -std=c11 -Wall -Wextra -Werror -pedantic -fsanitize=address,undefined \
+            src/runtime/os/arch/arm64/desktop-window-manager-v1.c \
+            src/runtime/os/arch/arm64/desktop-pointer-controller-v1.c \
+            src/runtime/os/arch/arm64/desktop-keyboard-controller-v1.c \
+            src/runtime/os/arch/arm64/desktop-input-router-v1.c \
+            src/runtime/os/arch/arm64/file-manager-operations-v1.c \
+            src/runtime/os/arch/arm64/file-manager-actions-v1.c \
+            src/runtime/os/arch/arm64/file-manager-interaction-v1.c \
+            src/runtime/os/arch/arm64/file-manager-input-v1.c \
+            src/runtime/os/arch/arm64/file-manager-dialogs-v1.c \
+            src/runtime/os/arch/arm64/file-manager-dialog-input-v1.c \
+            src/runtime/os/arch/arm64/file-manager-event-bridge-v1.c \
+            src/runtime/os/arch/arm64/desktop-file-manager-events-v1.c \
+            pengujian/os/uji_arm64_desktop_file_manager_events_fase286.c \
+            -o /tmp/uji-desktop-file-manager-fase286
+          /tmp/uji-desktop-file-manager-fase286
