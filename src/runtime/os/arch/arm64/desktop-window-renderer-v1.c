@@ -62,6 +62,12 @@ nusantara_arm64_desktop_window_renderer_build_v1(
    if(th)tambah(commands,&count,w->x+1,w->y+1,iw,th,
     active?34u:57u,active?91u:75u,active?145u:91u);
   }
+  if(width>=64u&&th>=18u) {
+   const int32_t by=w->y+5;
+   tambah(commands,&count,w->x+(int32_t)width-54,by,14u,14u,220u,180u,70u);
+   tambah(commands,&count,w->x+(int32_t)width-36,by,14u,14u,90u,170u,220u);
+   tambah(commands,&count,w->x+(int32_t)width-18,by,14u,14u,220u,70u,70u);
+  }
  }
  *out_count=count;return NUSANTARA_ARM64_WINDOW_RENDERER_OK;
 }
