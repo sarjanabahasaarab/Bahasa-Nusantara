@@ -70,14 +70,14 @@ nusantara_arm64_desktop_taskbar_build_v1(
     red,green,blue,255u};
    {
     const char *caption=label_aplikasi(w->app_id);
-    size_t caption_length=panjang_label(caption),glyph_count=0u;
+    size_t caption_length=panjang_label(caption),glyph_count=0u,j;
     nusantara_arm64_desktop_draw_command_t glyphs[NUSANTARA_ARM64_DESKTOP_TASKBAR_LABEL_MAX_COMMANDS];
     if(item_width>=caption_length*NUSANTARA_ARM64_DESKTOP_TEXT_ADVANCE+8u &&
        nusantara_arm64_desktop_text_build_v1(caption,(int32_t)(x+4u),(int32_t)(y+16u),
         1u,245u,248u,252u,255u,glyphs,
         NUSANTARA_ARM64_DESKTOP_TASKBAR_LABEL_MAX_COMMANDS,&glyph_count)==NUSANTARA_ARM64_TEXT_OK) {
      if(glyph_count>capacity-count)return NUSANTARA_ARM64_DESKTOP_TASKBAR_BUFFER_TOO_SMALL;
-     memcpy(&commands[count],glyphs,glyph_count*sizeof(glyphs[0]));
+     for(j=0u;j<glyph_count;j++)commands[count+j]=glyphs[j];
      count+=glyph_count;
     }
    }
