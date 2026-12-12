@@ -14,6 +14,12 @@ int main(void){
  nusantara_arm64_desktop_draw_command_t draw[NUSANTARA_ARM64_DESKTOP_TASKBAR_MAX_COMMANDS];
  size_t processed=0u,draw_count=0u; int logo_hit=0; uint32_t window_id=0u;
  nusantara_arm64_window_config_v1_t window_config;
+ assert(strcmp(nusantara_arm64_desktop_taskbar_app_label_v1(NUSANTARA_ARM64_APP_FILES),"BERKAS")==0);
+ assert(strcmp(nusantara_arm64_desktop_taskbar_app_label_v1(NUSANTARA_ARM64_APP_BROWSER),"PERAMBAN")==0);
+ assert(strcmp(nusantara_arm64_desktop_taskbar_app_label_v1(NUSANTARA_ARM64_APP_EDITOR),"EDITOR")==0);
+ assert(strcmp(nusantara_arm64_desktop_taskbar_app_label_v1(NUSANTARA_ARM64_APP_TERMINAL),"TERMINAL")==0);
+ assert(strcmp(nusantara_arm64_desktop_taskbar_app_label_v1(NUSANTARA_ARM64_APP_SETTINGS),"SETELAN")==0);
+ assert(strcmp(nusantara_arm64_desktop_taskbar_app_label_v1(NUSANTARA_ARM64_APP_UNKNOWN),"APLIKASI")==0);
  memset(&lifecycle,0,sizeof(lifecycle));
  assert(nusantara_arm64_window_manager_init_v1(&windows,1024u,768u)==NUSANTARA_ARM64_WINDOW_OK);
  assert(nusantara_arm64_fm_start_menu_launch_init_v1(&bridge,1024u,768u,0u,&lifecycle,&windows,0,0,0,0,0,0)==NUSANTARA_ARM64_START_MENU_OK);
