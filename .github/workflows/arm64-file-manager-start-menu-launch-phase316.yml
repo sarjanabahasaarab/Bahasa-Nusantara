@@ -24,5 +24,8 @@ jobs:
             src/runtime/os/arch/arm64/desktop-start-menu-v1.c \
             src/runtime/os/arch/arm64/desktop-text-renderer-v1.c \
             src/runtime/os/arch/arm64/desktop-window-manager-v1.c \
+            src/runtime/os/arch/arm64/desktop-input-router-v1.c \
+            src/runtime/os/arch/arm64/desktop-pointer-controller-v1.c \
+            src/runtime/os/arch/arm64/desktop-keyboard-controller-v1.c \
             -o /tmp/file-manager-start-menu-launch
           /tmp/file-manager-start-menu-launch
