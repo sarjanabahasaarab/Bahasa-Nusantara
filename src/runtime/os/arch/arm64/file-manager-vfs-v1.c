@@ -2,20 +2,23 @@
 #include "file-manager-vfs-v1.h"
 #include <string.h>
 static int canonical_path(const char *p) {
- size_t i=0u,segment=0u;
+ size_t i,segment_start=1u,segment_len=0u;
  if(!p||p[0]!='/')return 0;
  if(p[1]=='\0')return 1;
- for(i=1u;p[i]!='\0';i++) {
-  if(p[i]=='/') {
-   if(segment==0u)return 0;
-   segment=0u;
+ for(i=1u;;i++) {
+  char ch=p[i];
+  if(ch=='/'||ch=='\0') {
+   if(segment_len==0u||(segment_len==1u&&p[segment_start]=='.')||
+      (segment_len==2u&&p[segment_start]=='.'&&p[segment_start+1u]=='.'))
+    return 0;
+   if(ch=='\0')return 1;
+   segment_start=i+1u;segment_len=0u;
   } else {
-   if(p[i]=='\\'||p[i]==':'||p[i]<32)return 0;
-   ++segment;
-   if(segment>=NUSANTARA_ARM64_VFS_MAX_PATH)return 0;
+   if(ch=='\\'||ch==':'||ch<32)return 0;
+   ++segment_len;
+   if(segment_len>=NUSANTARA_ARM64_VFS_MAX_PATH)return 0;
   }
  }
- return segment!=0u;
 }
 static int direct_child(const char *dir,const char *path,const char **name,size_t *len) {
  size_t d=strlen(dir),p=strlen(path),start;
@@ -55,7 +58,7 @@ nusantara_arm64_vfs_status_t nusantara_arm64_vfs_list_directory_v1(
   if(len>=NUSANTARA_ARM64_VFS_MAX_PATH)return NUSANTARA_ARM64_VFS_INVALID_PATH;
   for(j=0u;j<n;j++) {
    if(strlen(items[j].name)==len&&memcmp(items[j].name,name,len)==0)
-    return NUSANTARA_ARM64_VFS_INVALID_ARGUMENT; /* Duplicate child names. */
+    return NUSANTARA_ARM64_VFS_INVALID_ARGUMENT;
   }
   memcpy(items[n].name,name,len);items[n].name[len]='\0';
   items[n].kind=entries[i].kind;
