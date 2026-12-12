@@ -46,14 +46,14 @@ static void gambar_ikon_aplikasi(nusantara_arm64_desktop_draw_command_t *command
    break;
  }
 }
-static const char *label_aplikasi(uint32_t app_id) {
+const char *nusantara_arm64_desktop_taskbar_app_label_v1(uint32_t app_id) {
  switch(app_id) {
   case NUSANTARA_ARM64_APP_FILES:return "BERKAS";
-  case NUSANTARA_ARM64_APP_BROWSER:return "WEB";
+  case NUSANTARA_ARM64_APP_BROWSER:return "PERAMBAN";
   case NUSANTARA_ARM64_APP_EDITOR:return "EDITOR";
-  case NUSANTARA_ARM64_APP_TERMINAL:return "TERM";
+  case NUSANTARA_ARM64_APP_TERMINAL:return "TERMINAL";
   case NUSANTARA_ARM64_APP_SETTINGS:return "SETELAN";
-  default:return "JENDELA";
+  default:return "APLIKASI";
  }
 }
 static void hitung_geometri(size_t n,uint32_t screen_width,uint32_t *out_start,uint32_t *out_width,uint32_t *out_gap) {
@@ -108,7 +108,7 @@ nusantara_arm64_desktop_taskbar_status_t nusantara_arm64_desktop_taskbar_build_v
    if(!bw)break;
    commands[count++]=(nusantara_arm64_desktop_draw_command_t){NUSANTARA_ARM64_DESKTOP_COMMAND_FILL_RECT,(int32_t)x,(int32_t)(y+6u),bw,m->screen_height-y>12u?m->screen_height-y-12u:1u,red,green,blue,255u};
    {
-    const char *caption=w->title[0]!='\0'?w->title:label_aplikasi(w->app_id);
+    const char *caption=w->title[0]!='\0'?w->title:nusantara_arm64_desktop_taskbar_app_label_v1(w->app_id);
     size_t caption_length=panjang_label(caption),glyph_count=0u,j;
     uint8_t icon_r,icon_g,icon_b;
     nusantara_arm64_desktop_draw_command_t glyphs[NUSANTARA_ARM64_DESKTOP_TASKBAR_LABEL_MAX_COMMANDS];
