@@ -3,7 +3,7 @@
 #include "desktop-text-renderer-v1.h"
 static size_t panjang_label(const char *s) {
  size_t n=0u;
- while(s[n]!='\\0')++n;
+ while(s[n]!='\0')++n;
  return n;
 }
 static const char *label_aplikasi(uint32_t app_id) {
