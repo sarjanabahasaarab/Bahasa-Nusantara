@@ -85,6 +85,14 @@ static int terima_klik_atas(int32_t x,int32_t y,void *context){
  nusantara_arm64_start_menu_app_t selected;
  int logo_hit=0;
  if(!bridge)return 0;
+ {
+  int direction=0;
+  if(bridge->windows&&nusantara_arm64_desktop_taskbar_scroll_control_hit_test_v1(bridge->windows,&bridge->taskbar_scroll,x,y,&direction)==NUSANTARA_ARM64_DESKTOP_TASKBAR_OK) {
+   (void)nusantara_arm64_desktop_taskbar_scroll_by_v1(&bridge->taskbar_scroll,bridge->windows,bridge->workspace,direction);
+   bridge->last_dispatch_status=NUSANTARA_ARM64_START_MENU_OK;
+   return 1;
+  }
+ }
  if(nusantara_arm64_fm_start_menu_launch_taskbar_hit_test_v1(
     bridge->actions.screen_width,bridge->actions.screen_height,x,y,&logo_hit)==
     NUSANTARA_ARM64_START_MENU_OK&&logo_hit){
