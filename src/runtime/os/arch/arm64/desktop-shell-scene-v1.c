@@ -44,7 +44,8 @@ nusantara_arm64_desktop_shell_scene_build_v1(uint32_t sw,uint32_t sh,
   return NUSANTARA_ARM64_DESKTOP_SHELL_BUFFER_TOO_SMALL;
  /* Opaque navy top bar: intentionally works before alpha/blur support exists. */
  if(!rect(c,cap,&n,0,0,sw,28u,18u,31u,52u)||
-    !brand_mark(c,cap,&n,7,4,20u)||\n    !label(c,cap,&n,"NUSANTARA OS",34,10,120u)||
+    !brand_mark(c,cap,&n,7,4,20u)||
+    !label(c,cap,&n,"NUSANTARA OS",34,10,120u)||
     !label(c,cap,&n,"BERKAS",112,10,48u)||
     !label(c,cap,&n,"EDIT",168,10,30u)||
     !label(c,cap,&n,"LIHAT",208,10,36u)||
