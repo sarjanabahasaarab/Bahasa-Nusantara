@@ -5,7 +5,7 @@ on:
       - 'src/runtime/os/arch/arm64/file-manager-start-menu-launch-v1.*'
       - 'src/runtime/os/arch/arm64/desktop-input-router-v1.*'
       - 'src/runtime/os/arch/arm64/desktop-keyboard-controller-v1.h'
-      - 'src/runtime/os/arch/arm64/desktop-start-menu-v1.*'
+      - 'src/runtime/os/arch/arm64/desktop-start-menu-v1.*'\n      - 'src/runtime/os/arch/arm64/desktop-taskbar-v1.*'
       - 'docs/os/PHASE-319-START-MENU-DISMISSAL-KEYBOARD-ROUTING.md'
       - '.github/workflows/arm64-taskbar-start-menu-toggle-phase318.yml'
       - 'pengujian/os/uji_arm64_file_manager_start_menu_launch_fase316.c'
