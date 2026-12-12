@@ -211,6 +211,7 @@ export class ArchiveBuilder {
     }
     const cdOffset = buf.readUInt32LE(eocdOff + 16);
     const extracted: string[] = [];
+    const namaEntriPortabel = new Set<string>();
     let totalUncompressed = 0;
 
     let cursor = cdOffset;
@@ -230,6 +231,18 @@ export class ArchiveBuilder {
 
       const entryName = buf.subarray(cursor + 46, cursor + 46 + nameLen).toString('utf-8');
       cursor += 46 + nameLen + extraLen + commentLen;
+
+      // Cegah penimpaan senyap pada filesystem case-insensitive (mis. macOS/Windows).
+      // NFKC, case-fold sederhana, dan aturan titik/spasi akhir Windows dipakai
+      // agar satu arsip memiliki identitas jalur yang konsisten lintas platform.
+      const namaPortabel = entryName.replace(/\\\\/g, '/').replace(/\\/$/, '')
+        .split('/')
+        .map((bagian) => bagian.normalize('NFKC').replace(/[ .]+$/g, '').toLowerCase())
+        .join('/');
+      if (!namaPortabel || namaEntriPortabel.has(namaPortabel)) {
+        throw new Error(`Entri ZIP bertabrakan setelah normalisasi lintas platform: '${entryName}'.`);
+      }
+      namaEntriPortabel.add(namaPortabel);
 
       // Tolak symlink atau path traversal pada ZIP
       const unixMode = (extAttr >>> 16) & 0xffff;
