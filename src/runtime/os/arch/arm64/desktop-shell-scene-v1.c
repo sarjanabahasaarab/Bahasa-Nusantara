@@ -72,7 +72,9 @@ nusantara_arm64_desktop_shell_scene_build_v1(uint32_t sw,uint32_t sh,
   panel_y=sh>panel_h+64u?sh-panel_h-64u:28u;
   if(!rect(c,cap,&n,8,(int32_t)panel_y,panel_w,panel_h,31u,43u,63u)||
      !rect(c,cap,&n,20,(int32_t)(panel_y+14u),panel_w-24u,30u,48u,64u,87u)||
-     !brand_mark(c,cap,&n,22,(int32_t)(panel_y+18u),34u)||\n     !label(c,cap,&n,"PENGGUNA",64,(int32_t)(panel_y+35u),90u)||\n     !label(c,cap,&n,"CARI APLIKASI",30,(int32_t)(panel_y+65u),150u)||
+     !brand_mark(c,cap,&n,22,(int32_t)(panel_y+18u),34u)||
+     !label(c,cap,&n,"PENGGUNA",64,(int32_t)(panel_y+35u),90u)||
+     !label(c,cap,&n,"CARI APLIKASI",30,(int32_t)(panel_y+65u),150u)||
      !label(c,cap,&n,"APLIKASI",24,(int32_t)(panel_y+62u),80u)||
      !label(c,cap,&n,"BERKAS",28,(int32_t)(panel_y+91u),80u)||
      !label(c,cap,&n,"PERAMBAN",28,(int32_t)(panel_y+119u),90u)||
