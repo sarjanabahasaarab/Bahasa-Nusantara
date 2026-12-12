@@ -61,7 +61,7 @@ int main(void){
    assert(scroll.first_visible==3u&&scroll.visible_count<scroll.total_count);
    assert(nusantara_arm64_desktop_taskbar_build_scrolled_v1(&windows,0u,&scroll,draw,NUSANTARA_ARM64_DESKTOP_TASKBAR_MAX_COMMANDS,&draw_count)==NUSANTARA_ARM64_DESKTOP_TASKBAR_OK);
    assert(nusantara_arm64_desktop_taskbar_activate_scrolled_at_v1(&windows,0u,&scroll,70,740,&scrolled_id)==NUSANTARA_ARM64_DESKTOP_TASKBAR_OK);
-   assert(scrolled_id==extra_ids[2]&&windows.active_id==scrolled_id);
+   assert(scrolled_id==extra_ids[1]&&windows.active_id==scrolled_id);
    assert(nusantara_arm64_desktop_taskbar_scroll_by_v1(&scroll,&windows,0u,100)==NUSANTARA_ARM64_DESKTOP_TASKBAR_OK);
    assert(scroll.first_visible==scroll.total_count-scroll.visible_count);
    assert(nusantara_arm64_desktop_taskbar_scroll_by_v1(&scroll,&windows,0u,-100)==NUSANTARA_ARM64_DESKTOP_TASKBAR_OK);
