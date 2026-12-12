@@ -13,7 +13,7 @@ static nusantara_arm64_fm_journal_status_t validate(
  uint8_t *scratch,size_t sc){
  if(!d||!scratch||nusantara_arm64_fm_storage_validate_v1(d)!=NUSANTARA_ARM64_FM_STORAGE_OK)
   return NUSANTARA_ARM64_FM_JOURNAL_INVALID_ARGUMENT;
- if(jc<NUSANTARA_ARM64_FM_JOURNAL_HEADER_BYTES_V1||jc>sc||
+ if(jc<NUSANTARA_ARM64_FM_JOURNAL_HEADER_BYTES_V1||sc<NUSANTARA_ARM64_FM_JOURNAL_HEADER_BYTES_V1||
     !range_ok(d->capacity_bytes,jo,jc))return NUSANTARA_ARM64_FM_JOURNAL_RANGE_ERROR;
  return NUSANTARA_ARM64_FM_JOURNAL_OK;
 }
@@ -30,7 +30,8 @@ nusantara_arm64_fm_journal_status_t nusantara_arm64_fm_journal_commit_v1(
  nusantara_arm64_fm_journal_status_t st;uint64_t target;uint32_t crc;
  if(!payload||len==0u||len>UINT32_MAX)return NUSANTARA_ARM64_FM_JOURNAL_INVALID_ARGUMENT;
  st=validate(d,jo,jc,scratch,sc);if(st!=NUSANTARA_ARM64_FM_JOURNAL_OK)return st;
- if(len>jc-NUSANTARA_ARM64_FM_JOURNAL_HEADER_BYTES_V1)return NUSANTARA_ARM64_FM_JOURNAL_RANGE_ERROR;
+ if(len>jc-NUSANTARA_ARM64_FM_JOURNAL_HEADER_BYTES_V1||
+    len>sc-NUSANTARA_ARM64_FM_JOURNAL_HEADER_BYTES_V1)return NUSANTARA_ARM64_FM_JOURNAL_RANGE_ERROR;
  /* Payload layout: first eight bytes are the target byte offset. */
  if(len<9u)return NUSANTARA_ARM64_FM_JOURNAL_INVALID_ARGUMENT;
  target=get64((const uint8_t *)payload);
