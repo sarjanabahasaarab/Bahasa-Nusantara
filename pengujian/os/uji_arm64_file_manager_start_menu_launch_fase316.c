@@ -14,12 +14,12 @@ int main(void){
  nusantara_arm64_desktop_input_router_v1_t input;
  nusantara_arm64_desktop_input_event_v1_t event;
  size_t processed=0u;
- int logo_hit=0;
+ int logo_hit=0;\n uint32_t window_id=0u;\n nusantara_arm64_window_config_v1_t window_config;
  memset(&lifecycle,0,sizeof(lifecycle));
  assert(nusantara_arm64_window_manager_init_v1(&windows,1024u,768u)==NUSANTARA_ARM64_WINDOW_OK);
  assert(nusantara_arm64_fm_start_menu_launch_init_v1(&bridge,1024u,768u,0u,
   &lifecycle,&windows,0,0,0,0,0,0)==NUSANTARA_ARM64_START_MENU_OK);
- assert(nusantara_arm64_fm_start_menu_launch_dispatch_v1(&bridge,30,450,&selected)==NUSANTARA_ARM64_START_MENU_NOT_FOUND);
+ assert(nusantara_arm64_fm_start_menu_launch_dispatch_v1(&bridge,30,450,&selected)==NUSANTARA_ARM64_START_MENU_NOT_FOUND);\n memset(&window_config,0,sizeof(window_config));\n window_config.x=100;window_config.y=100;window_config.width=400u;window_config.height=300u;\n window_config.min_width=100u;window_config.min_height=100u;window_config.workspace=0u;\n window_config.flags=NUSANTARA_ARM64_WINDOW_RESIZABLE;\n assert(nusantara_arm64_window_create_v1(&windows,&window_config,&window_id)==NUSANTARA_ARM64_WINDOW_OK);\n assert(nusantara_arm64_window_minimize_v1(&windows,window_id)==NUSANTARA_ARM64_WINDOW_OK);
  assert(nusantara_arm64_fm_start_menu_launch_set_open_v1(&bridge,0)==NUSANTARA_ARM64_START_MENU_OK);
  /* Logo NUSANTARA pada dock membuka Menu Mulai melalui router. */
  assert(nusantara_arm64_fm_start_menu_launch_taskbar_hit_test_v1(1024u,768u,368,722,&logo_hit)==NUSANTARA_ARM64_START_MENU_OK);
@@ -30,7 +30,7 @@ int main(void){
  assert(nusantara_arm64_desktop_input_enqueue_v1(&input,&event)==NUSANTARA_ARM64_DESKTOP_INPUT_OK);
  assert(nusantara_arm64_desktop_input_process_v1(&input,&windows,1u,&processed)==NUSANTARA_ARM64_DESKTOP_INPUT_OK);
  assert(processed==1u&&bridge.actions.is_open);
- /* Klik pada ruang kosong panel ditahan agar tidak mengenai jendela di belakangnya. */
+ /* Klik tombol aplikasi di taskbar memulihkan dan memfokuskan jendelanya. */\n event.x=60;event.y=740;\n assert(nusantara_arm64_desktop_input_enqueue_v1(&input,&event)==NUSANTARA_ARM64_DESKTOP_INPUT_OK);\n assert(nusantara_arm64_desktop_input_process_v1(&input,&windows,1u,&processed)==NUSANTARA_ARM64_DESKTOP_INPUT_OK);\n assert(windows.active_id==window_id);\n assert(nusantara_arm64_window_get_v1(&windows,window_id)->state==NUSANTARA_ARM64_WINDOW_NORMAL);\n assert(bridge.last_taskbar_window_id==window_id&&bridge.taskbar_activations==1u);\n /* Klik pada ruang kosong panel ditahan agar tidak mengenai jendela di belakangnya. */
  event.x=185;event.y=700;
  assert(nusantara_arm64_desktop_input_enqueue_v1(&input,&event)==NUSANTARA_ARM64_DESKTOP_INPUT_OK);
  assert(nusantara_arm64_desktop_input_process_v1(&input,&windows,1u,&processed)==NUSANTARA_ARM64_DESKTOP_INPUT_OK);
