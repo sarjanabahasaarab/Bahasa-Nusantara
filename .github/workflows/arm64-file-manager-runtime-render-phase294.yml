@@ -28,7 +28,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          clang -iquote src/runtime/os/arch/arm64 -std=c11 -Wall -Wextra -Werror -pedantic -fsanitize=address,undefined \
+          clang -iquote src/runtime/os/arch/arm64 -std=c11 -ffunction-sections -fdata-sections -Wall -Wextra -Werror -pedantic -fsanitize=address,undefined \
             pengujian/os/uji_arm64_file_manager_runtime_render_fase294.c \
             src/runtime/os/arch/arm64/desktop-shell-scene-v1.c \
             src/runtime/os/arch/arm64/desktop-text-renderer-v1.c \
@@ -43,5 +43,5 @@ jobs:
             src/runtime/os/arch/arm64/file-manager-scroll-v1.c \
             src/runtime/os/arch/arm64/file-manager-scroll-renderer-v1.c \
             src/runtime/os/arch/arm64/file-manager-compositor-v1.c \
-            -o /tmp/uji-file-manager-runtime-render-fase294
+            -Wl,--gc-sections -o /tmp/uji-file-manager-runtime-render-fase294
           /tmp/uji-file-manager-runtime-render-fase294
