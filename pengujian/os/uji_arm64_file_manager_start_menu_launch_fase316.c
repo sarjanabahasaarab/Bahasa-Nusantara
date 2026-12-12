@@ -14,16 +14,24 @@ int main(void){
  nusantara_arm64_desktop_input_router_v1_t input;
  nusantara_arm64_desktop_input_event_v1_t event;
  size_t processed=0u;
+ int logo_hit=0;
  memset(&lifecycle,0,sizeof(lifecycle));
  assert(nusantara_arm64_window_manager_init_v1(&windows,1024u,768u)==NUSANTARA_ARM64_WINDOW_OK);
  assert(nusantara_arm64_fm_start_menu_launch_init_v1(&bridge,1024u,768u,0u,
   &lifecycle,&windows,0,0,0,0,0,0)==NUSANTARA_ARM64_START_MENU_OK);
  assert(nusantara_arm64_fm_start_menu_launch_dispatch_v1(&bridge,30,450,&selected)==NUSANTARA_ARM64_START_MENU_NOT_FOUND);
- assert(nusantara_arm64_fm_start_menu_launch_set_open_v1(&bridge,1)==NUSANTARA_ARM64_START_MENU_OK);
- /* Files is recognized, but safely rejected until a validated mount is supplied. */
+ assert(nusantara_arm64_fm_start_menu_launch_set_open_v1(&bridge,0)==NUSANTARA_ARM64_START_MENU_OK);
+ /* Logo NUSANTARA pada dock membuka Menu Mulai melalui router. */
+ assert(nusantara_arm64_fm_start_menu_launch_taskbar_hit_test_v1(1024u,768u,368,722,&logo_hit)==NUSANTARA_ARM64_START_MENU_OK);
+ assert(logo_hit==1);
  assert(nusantara_arm64_desktop_input_router_init_v1(&input,0u)==NUSANTARA_ARM64_DESKTOP_INPUT_OK);
  assert(nusantara_arm64_fm_start_menu_launch_attach_input_v1(&bridge,&input)==NUSANTARA_ARM64_START_MENU_OK);
- memset(&event,0,sizeof(event));event.kind=NUSANTARA_ARM64_DESKTOP_INPUT_POINTER_UP;event.code=NUSANTARA_ARM64_POINTER_BUTTON_LEFT;event.x=30;event.y=450;
+ memset(&event,0,sizeof(event));event.kind=NUSANTARA_ARM64_DESKTOP_INPUT_POINTER_UP;event.code=NUSANTARA_ARM64_POINTER_BUTTON_LEFT;event.x=368;event.y=722;
+ assert(nusantara_arm64_desktop_input_enqueue_v1(&input,&event)==NUSANTARA_ARM64_DESKTOP_INPUT_OK);
+ assert(nusantara_arm64_desktop_input_process_v1(&input,&windows,1u,&processed)==NUSANTARA_ARM64_DESKTOP_INPUT_OK);
+ assert(processed==1u&&bridge.actions.is_open);
+ /* BERKAS is recognized and rejected safely until a validated mount is supplied. */
+ event.x=30;event.y=450;
  assert(nusantara_arm64_desktop_input_enqueue_v1(&input,&event)==NUSANTARA_ARM64_DESKTOP_INPUT_OK);
  assert(nusantara_arm64_desktop_input_process_v1(&input,&windows,1u,&processed)==NUSANTARA_ARM64_DESKTOP_INPUT_OK);
  assert(processed==1u&&bridge.last_dispatch_status==NUSANTARA_ARM64_START_MENU_WINDOW_ERROR);
