@@ -1,0 +1,32 @@
+name: ARM64 File Manager Compositor Layers Phase 293
+on:
+  pull_request:
+    paths:
+      - 'src/runtime/os/arch/arm64/file-manager-*.h'
+      - 'src/runtime/os/arch/arm64/file-manager-*.c'
+      - 'pengujian/os/uji_arm64_file_manager_compositor_fase293.c'
+      - '.github/workflows/arm64-file-manager-compositor-phase293.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'src/runtime/os/arch/arm64/file-manager-*.h'
+      - 'src/runtime/os/arch/arm64/file-manager-*.c'
+      - 'pengujian/os/uji_arm64_file_manager_compositor_fase293.c'
+      - '.github/workflows/arm64-file-manager-compositor-phase293.yml'
+jobs:
+  compositor-layers:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Kompilasi dan uji lapisan compositor
+        run: |
+          clang -iquote src/runtime/os/arch/arm64 -std=c11 -Wall -Wextra -Werror -pedantic -fsanitize=address,undefined \
+            src/runtime/os/arch/arm64/file-manager-grid-v1.c \
+            src/runtime/os/arch/arm64/file-manager-scroll-v1.c \
+            src/runtime/os/arch/arm64/desktop-text-renderer-v1.c \
+            src/runtime/os/arch/arm64/file-manager-grid-view-v1.c \
+            src/runtime/os/arch/arm64/file-manager-scroll-renderer-v1.c \
+            src/runtime/os/arch/arm64/file-manager-compositor-v1.c \
+            pengujian/os/uji_arm64_file_manager_compositor_fase293.c \
+            -o /tmp/uji-file-manager-compositor-fase293
+          /tmp/uji-file-manager-compositor-fase293
