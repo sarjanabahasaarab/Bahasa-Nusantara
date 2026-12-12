@@ -14,9 +14,18 @@ int main(void) {
  assert(nusantara_arm64_window_minimize_v1(&m,a)==NUSANTARA_ARM64_WINDOW_OK);
  assert(nusantara_arm64_desktop_taskbar_build_v1(&m,0u,commands,
   NUSANTARA_ARM64_DESKTOP_TASKBAR_MAX_COMMANDS,&count)==NUSANTARA_ARM64_DESKTOP_TASKBAR_OK);
- assert(count==3u&&commands[0].y==560&&commands[0].height==40u);
- assert(commands[1].red==92u&&commands[2].red==62u);
- assert(nusantara_arm64_desktop_taskbar_activate_at_v1(&m,0u,20,580,&activated)==NUSANTARA_ARM64_DESKTOP_TASKBAR_OK);
+ assert(count>6u&&commands[0].y==560&&commands[0].height==40u);
+ {
+  size_t i;unsigned buttons=0u;int label=0;
+  for(i=0u;i<count;i++) {
+   if(commands[i].y==566&&commands[i].height==28u) {
+    if(commands[i].red==92u||commands[i].red==62u)++buttons;
+   }
+   if(commands[i].red==245u&&commands[i].green==248u&&commands[i].blue==252u)label=1;
+  }
+  assert(buttons==2u&&label);
+ }
+ assert(nusantara_arm64_desktop_taskbar_activate_at_v1(&m,0u,70,580,&activated)==NUSANTARA_ARM64_DESKTOP_TASKBAR_OK);
  assert(activated==a&&m.active_id==a);
  assert(nusantara_arm64_window_get_v1(&m,a)->state==NUSANTARA_ARM64_WINDOW_NORMAL);
  assert(nusantara_arm64_desktop_taskbar_activate_at_v1(&m,0u,790,580,&activated)==NUSANTARA_ARM64_DESKTOP_TASKBAR_NOT_FOUND);
