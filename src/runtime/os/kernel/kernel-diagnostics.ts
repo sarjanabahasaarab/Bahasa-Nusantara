@@ -73,7 +73,8 @@ export class KernelDiagnostics {
   }
 
   public getFaultHistory(): ReadonlyArray<{ timestampTicks: number; type: string; details: string }> {
-    return this.faultHistory;
+    // Kembalikan snapshot agar pemanggil tidak dapat mengubah riwayat fault internal.
+    return this.faultHistory.map((fault) => ({ ...fault }));
   }
 
   public getSummary(): string {
