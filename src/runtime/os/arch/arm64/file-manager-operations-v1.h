@@ -31,7 +31,7 @@ typedef struct nusantara_arm64_fm_store {
 } nusantara_arm64_fm_store_t;
 nusantara_arm64_fm_status_t nusantara_arm64_fm_store_init_v1(
  nusantara_arm64_fm_store_t *store);
-nusantara_arm64_fm_status_t nusantara_arm64_fm_copy_file_v1(
+nusantara_arm64_fm_status_t nusantara_arm64_fm_add_entry_v1(\n nusantara_arm64_fm_store_t *store,const char *path,\n nusantara_arm64_fm_kind_t kind,uint64_t size_bytes);\nnusantara_arm64_fm_status_t nusantara_arm64_fm_copy_file_v1(
  nusantara_arm64_fm_store_t *store,const char *source,const char *destination);
 nusantara_arm64_fm_status_t nusantara_arm64_fm_move_file_v1(
  nusantara_arm64_fm_store_t *store,const char *source,const char *destination);
