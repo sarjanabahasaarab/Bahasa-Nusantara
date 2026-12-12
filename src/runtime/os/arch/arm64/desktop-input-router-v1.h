@@ -1,0 +1,39 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+#ifndef NUSANTARA_ARM64_DESKTOP_INPUT_ROUTER_V1_H
+#define NUSANTARA_ARM64_DESKTOP_INPUT_ROUTER_V1_H
+#include <stddef.h>
+#include <stdint.h>
+#include "desktop-pointer-controller-v1.h"
+#include "desktop-keyboard-controller-v1.h"
+#define NUSANTARA_ARM64_DESKTOP_INPUT_QUEUE_CAPACITY 64u
+typedef enum nusantara_arm64_desktop_input_event_kind {
+ NUSANTARA_ARM64_DESKTOP_INPUT_POINTER_MOVE = 1,
+ NUSANTARA_ARM64_DESKTOP_INPUT_POINTER_DOWN,
+ NUSANTARA_ARM64_DESKTOP_INPUT_POINTER_UP,
+ NUSANTARA_ARM64_DESKTOP_INPUT_KEY_DOWN,
+ NUSANTARA_ARM64_DESKTOP_INPUT_KEY_UP
+} nusantara_arm64_desktop_input_event_kind_t;
+typedef struct nusantara_arm64_desktop_input_event_v1 {
+ uint32_t kind,code,modifiers;
+ int32_t x,y;
+} nusantara_arm64_desktop_input_event_v1_t;
+typedef enum nusantara_arm64_desktop_input_status {
+ NUSANTARA_ARM64_DESKTOP_INPUT_OK = 0,
+ NUSANTARA_ARM64_DESKTOP_INPUT_INVALID_ARGUMENT,
+ NUSANTARA_ARM64_DESKTOP_INPUT_QUEUE_FULL,
+ NUSANTARA_ARM64_DESKTOP_INPUT_QUEUE_EMPTY,
+ NUSANTARA_ARM64_DESKTOP_INPUT_POINTER_ERROR,
+ NUSANTARA_ARM64_DESKTOP_INPUT_KEYBOARD_ERROR
+} nusantara_arm64_desktop_input_status_t;
+typedef struct nusantara_arm64_desktop_input_router_v1 {
+ nusantara_arm64_pointer_controller_v1_t pointer;
+ nusantara_arm64_keyboard_controller_v1_t keyboard;
+ nusantara_arm64_desktop_input_event_v1_t events[NUSANTARA_ARM64_DESKTOP_INPUT_QUEUE_CAPACITY];
+ size_t head,tail,count;
+ uint64_t dropped_events,dispatched_events,failed_events;
+} nusantara_arm64_desktop_input_router_v1_t;
+nusantara_arm64_desktop_input_status_t nusantara_arm64_desktop_input_router_init_v1(nusantara_arm64_desktop_input_router_v1_t *,uint32_t);
+nusantara_arm64_desktop_input_status_t nusantara_arm64_desktop_input_enqueue_v1(nusantara_arm64_desktop_input_router_v1_t *,const nusantara_arm64_desktop_input_event_v1_t *);
+nusantara_arm64_desktop_input_status_t nusantara_arm64_desktop_input_process_one_v1(nusantara_arm64_desktop_input_router_v1_t *,nusantara_arm64_window_manager_v1_t *);
+nusantara_arm64_desktop_input_status_t nusantara_arm64_desktop_input_process_v1(nusantara_arm64_desktop_input_router_v1_t *,nusantara_arm64_window_manager_v1_t *,size_t,size_t *);
+#endif
