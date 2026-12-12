@@ -133,11 +133,12 @@ test('52.44 validasi pointer mengembalikan galat khusus saat halaman tidak dapat
   assert.equal(result.error, UserSecurityError.READ_PROTECTION_VIOLATION);
 });
 
-test('52.45 validasi buffer lintas halaman mendeteksi halaman kedua yang tidak dapat dibaca', () => {
+test('52.45 validasi buffer lintas tiga halaman mendeteksi halaman tengah yang tidak dapat dibaca', () => {
   const space = new AddressSpace();
   space.mapPage(0x0042_0000n, 0x0102_0000n, PagePermissions.READ, true);
   space.mapPage(0x0042_1000n, 0x0102_1000n, PagePermissions.WRITE, true);
-  const result = UserPointerSecurity.validateUserBuffer(0x0042_0FFEn, 4, false, space);
+  space.mapPage(0x0042_2000n, 0x0102_2000n, PagePermissions.READ, true);
+  const result = UserPointerSecurity.validateUserBuffer(0x0042_0FFEn, 0x2004, false, space);
   assert.equal(result.valid, false);
   assert.equal(result.error, UserSecurityError.READ_PROTECTION_VIOLATION);
 });
