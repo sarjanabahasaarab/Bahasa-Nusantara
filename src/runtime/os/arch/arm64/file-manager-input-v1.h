@@ -14,7 +14,11 @@ typedef struct nusantara_arm64_fm_input_event {
  nusantara_arm64_fm_action_t action;
  size_t item_index;
 } nusantara_arm64_fm_input_event_t;
-nusantara_arm64_fm_status_t nusantara_arm64_fm_pointer_release_scrolled_v1(\n nusantara_arm64_fm_interaction_t *interaction,uint32_t screen_width,\n uint32_t screen_height,int32_t x,int32_t y,int additive,size_t first_item,\n nusantara_arm64_fm_input_event_t *event);\nnusantara_arm64_fm_status_t nusantara_arm64_fm_pointer_release_v1(
+nusantara_arm64_fm_status_t nusantara_arm64_fm_pointer_release_scrolled_v1(
+ nusantara_arm64_fm_interaction_t *interaction,uint32_t screen_width,
+ uint32_t screen_height,int32_t x,int32_t y,int additive,size_t first_item,
+ nusantara_arm64_fm_input_event_t *event);
+nusantara_arm64_fm_status_t nusantara_arm64_fm_pointer_release_v1(
  nusantara_arm64_fm_interaction_t *interaction,uint32_t screen_width,
  uint32_t screen_height,int32_t x,int32_t y,int additive,
  nusantara_arm64_fm_input_event_t *event);
