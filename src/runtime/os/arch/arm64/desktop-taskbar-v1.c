@@ -1,5 +1,17 @@
 /* SPDX-License-Identifier: Apache-2.0 */
 #include "desktop-taskbar-v1.h"
+#include "desktop-text-renderer-v1.h"
+#include <string.h>
+static const char *label_aplikasi(uint32_t app_id) {
+ switch(app_id) {
+  case NUSANTARA_ARM64_APP_FILES:return "BERKAS";
+  case NUSANTARA_ARM64_APP_BROWSER:return "WEB";
+  case NUSANTARA_ARM64_APP_EDITOR:return "EDITOR";
+  case NUSANTARA_ARM64_APP_TERMINAL:return "TERM";
+  case NUSANTARA_ARM64_APP_SETTINGS:return "SETELAN";
+  default:return "JENDELA";
+ }
+}
 static size_t kumpulkan(const nusantara_arm64_window_manager_v1_t *m,uint32_t ws,
  const nusantara_arm64_window_v1_t **items) {
  size_t i,n=0u;
@@ -18,7 +30,8 @@ nusantara_arm64_desktop_taskbar_build_v1(
  if(!m||!out_count||!m->screen_width||!m->screen_height||(capacity&&!commands))
   return NUSANTARA_ARM64_DESKTOP_TASKBAR_INVALID_ARGUMENT;
  *out_count=0u;n=kumpulkan(m,ws,items);
- if(capacity<n+4u)return NUSANTARA_ARM64_DESKTOP_TASKBAR_BUFFER_TOO_SMALL;
+ if(capacity<4u+n*(1u+NUSANTARA_ARM64_DESKTOP_TASKBAR_LABEL_MAX_COMMANDS))
+  return NUSANTARA_ARM64_DESKTOP_TASKBAR_BUFFER_TOO_SMALL;
  y=m->screen_height>NUSANTARA_ARM64_DESKTOP_TASKBAR_HEIGHT?
   m->screen_height-NUSANTARA_ARM64_DESKTOP_TASKBAR_HEIGHT:0u;
  commands[count++]=(nusantara_arm64_desktop_draw_command_t){
@@ -51,6 +64,19 @@ nusantara_arm64_desktop_taskbar_build_v1(
     NUSANTARA_ARM64_DESKTOP_COMMAND_FILL_RECT,(int32_t)x,(int32_t)(y+6u),
     bw,m->screen_height-y>12u?m->screen_height-y-12u:1u,
     red,green,blue,255u};
+   {
+    const char *caption=label_aplikasi(w->app_id);
+    size_t caption_length=strlen(caption),glyph_count=0u;
+    nusantara_arm64_desktop_draw_command_t glyphs[NUSANTARA_ARM64_DESKTOP_TASKBAR_LABEL_MAX_COMMANDS];
+    if(item_width>=caption_length*NUSANTARA_ARM64_DESKTOP_TEXT_ADVANCE+8u &&
+       nusantara_arm64_desktop_text_build_v1(caption,(int32_t)(x+4u),(int32_t)(y+16u),
+        1u,245u,248u,252u,255u,glyphs,
+        NUSANTARA_ARM64_DESKTOP_TASKBAR_LABEL_MAX_COMMANDS,&glyph_count)==NUSANTARA_ARM64_TEXT_OK) {
+     if(glyph_count>capacity-count)return NUSANTARA_ARM64_DESKTOP_TASKBAR_BUFFER_TOO_SMALL;
+     memcpy(&commands[count],glyphs,glyph_count*sizeof(glyphs[0]));
+     count+=glyph_count;
+    }
+   }
   }
  }
  *out_count=count;return NUSANTARA_ARM64_DESKTOP_TASKBAR_OK;
