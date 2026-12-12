@@ -75,3 +75,22 @@ nusantara_arm64_fm_dir_tx_status_t nusantara_arm64_fm_directory_delete_empty_v1(
  c=*t->store;if(i+1u<c.count)memmove(&c.entries[i],&c.entries[i+1u],(c.count-i-1u)*sizeof(c.entries[0]));
  --c.count;memset(&c.entries[c.count],0,sizeof(c.entries[0]));return commit_candidate(t,&c);
 }
+/* Remove a directory subtree from a staged copy, then commit exactly once. */
+nusantara_arm64_fm_dir_tx_status_t nusantara_arm64_fm_directory_delete_recursive_v1(
+ nusantara_arm64_fm_directory_tx_t*t,const char*p){
+ nusantara_arm64_fm_store_t c;size_t i,j,out=0u;
+ if(!t||!t->store||!p)return NUSANTARA_ARM64_FM_DIR_TX_INVALID_ARGUMENT;
+ if(!path_ok(p)||!strcmp(p,"/"))return NUSANTARA_ARM64_FM_DIR_TX_INVALID_PATH;
+ i=find(t->store,p);if(i==t->store->count)return NUSANTARA_ARM64_FM_DIR_TX_NOT_FOUND;
+ if(t->store->entries[i].kind!=NUSANTARA_ARM64_FM_DIRECTORY)return NUSANTARA_ARM64_FM_DIR_TX_NOT_DIRECTORY;
+ c=*t->store;
+ for(j=0u;j<c.count;j++){
+  if(j==i||descendant(c.entries[j].path,p))continue;
+  if(out!=j)c.entries[out]=c.entries[j];
+  ++out;
+ }
+ if(out==c.count)return NUSANTARA_ARM64_FM_DIR_TX_NOT_FOUND;
+ memset(&c.entries[out],0,(c.count-out)*sizeof(c.entries[0]));
+ c.count=out;
+ return commit_candidate(t,&c);
+}
