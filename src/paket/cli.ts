@@ -3127,7 +3127,7 @@ Contoh:
     const sub = args[0]?.toLowerCase();
     try {
       const lokasi = ambilStore();
-      const posisi = args.filter(item => !item.startsWith('--store=')).slice(1);
+      const posisi = args.filter(item => !item.startsWith('--store=') && item !== '--json' && item !== '--format=json').slice(1);
       if (sub === 'daftar' || sub === 'list' || sub === 'lihat') {
         const store = bacaTrustStoreNAS(lokasi);
         const hasil = store.penerbit.flatMap(penerbit => penerbit.kunci.map(kunci => ({
@@ -4428,6 +4428,13 @@ Perintah Eksekusi, Toolchain, Testing & Developer Tools:
   cek [<berkas>|.]       Pemeriksaan sintaksis, sistem tipe, dan linter tanpa eksekusi
   nir <berkas>           Hasilkan dan periksa Nusantara Intermediate Representation (Phase 43)
   bahasa-server, lsp     Menjalankan Language Server Protocol (LSP) via stdio untuk IDE/Editor
+
+Perintah Kepercayaan Penerbit Paket NAS:
+  penerbit daftar [--store=lokasi]                         Menampilkan daftar kunci penerbit dan status kepercayaannya
+  penerbit percaya <id> <kunci-publik.pem> [--store=lokasi] Mendaftarkan kunci publik penerbit secara eksplisit
+  penerbit cabut <id> <fingerprint> [alasan] [--store=lokasi] Mencabut kunci penerbit dan menyimpan jejak audit
+  penerbit rotasi <pernyataan.json> [--store=lokasi]       Memproses bukti rotasi yang ditandatangani kunci lama
+  Lokasi trust store default: .nusantara/nas-trust-store.json
 
 Perintah Ekosistem Paket & Dependency Management (Phase 16, 22 & 27):
   paket <subperintah>    Kelola paket & registri (bangun, cek, terbit, cari, info, pasang, tambah, hapus, pohon, audit)
