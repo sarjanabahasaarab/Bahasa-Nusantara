@@ -1,0 +1,30 @@
+name: ARM64 Desktop Event Loop File Manager Phase 314
+on:
+  pull_request:
+    paths:
+      - 'src/runtime/os/arch/arm64/desktop-event-loop-v1.*'
+      - 'src/runtime/os/arch/arm64/desktop-input-router-v1.*'
+      - 'pengujian/os/uji_arm64_desktop_event_loop_fase314.c'
+      - '.github/workflows/arm64-desktop-event-loop-file-manager-phase314.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'src/runtime/os/arch/arm64/desktop-event-loop-v1.*'
+      - 'pengujian/os/uji_arm64_desktop_event_loop_fase314.c'
+jobs:
+  desktop-event-loop:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compile and test
+        run: |
+          clang -std=c11 -Wall -Wextra -Werror -pedantic -fsanitize=address,undefined \
+            -iquote src/runtime/os/arch/arm64 \
+            pengujian/os/uji_arm64_desktop_event_loop_fase314.c \
+            src/runtime/os/arch/arm64/desktop-event-loop-v1.c \
+            src/runtime/os/arch/arm64/desktop-input-router-v1.c \
+            src/runtime/os/arch/arm64/desktop-pointer-controller-v1.c \
+            src/runtime/os/arch/arm64/desktop-keyboard-controller-v1.c \
+            src/runtime/os/arch/arm64/desktop-window-manager-v1.c \
+            -o /tmp/desktop-event-loop
+          /tmp/desktop-event-loop
