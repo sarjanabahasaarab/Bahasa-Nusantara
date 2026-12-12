@@ -20,10 +20,17 @@ int main(void){
   &lifecycle,&windows,0,0,0,0,0,0)==NUSANTARA_ARM64_START_MENU_OK);
  assert(nusantara_arm64_fm_start_menu_launch_dispatch_v1(&bridge,30,450,&selected)==NUSANTARA_ARM64_START_MENU_NOT_FOUND);
  assert(nusantara_arm64_fm_start_menu_launch_set_open_v1(&bridge,1)==NUSANTARA_ARM64_START_MENU_OK);
- /* Files is recognized, but safely rejected until a validated mount is supplied. */
+ /* Logo NUSANTARA pada dock membuka Menu Mulai melalui router. */
+ assert(nusantara_arm64_fm_start_menu_launch_taskbar_hit_test_v1(1024u,768u,368,722,&processed)==NUSANTARA_ARM64_START_MENU_OK);
+ assert(processed==1u);
  assert(nusantara_arm64_desktop_input_router_init_v1(&input,0u)==NUSANTARA_ARM64_DESKTOP_INPUT_OK);
  assert(nusantara_arm64_fm_start_menu_launch_attach_input_v1(&bridge,&input)==NUSANTARA_ARM64_START_MENU_OK);
- memset(&event,0,sizeof(event));event.kind=NUSANTARA_ARM64_DESKTOP_INPUT_POINTER_UP;event.code=NUSANTARA_ARM64_POINTER_BUTTON_LEFT;event.x=30;event.y=450;
+ memset(&event,0,sizeof(event));event.kind=NUSANTARA_ARM64_DESKTOP_INPUT_POINTER_UP;event.code=NUSANTARA_ARM64_POINTER_BUTTON_LEFT;event.x=368;event.y=722;
+ assert(nusantara_arm64_desktop_input_enqueue_v1(&input,&event)==NUSANTARA_ARM64_DESKTOP_INPUT_OK);
+ assert(nusantara_arm64_desktop_input_process_v1(&input,&windows,1u,&processed)==NUSANTARA_ARM64_DESKTOP_INPUT_OK);
+ assert(processed==1u&&bridge.actions.is_open);
+ /* BERKAS is recognized and rejected safely until a validated mount is supplied. */
+ event.x=30;event.y=450;
  assert(nusantara_arm64_desktop_input_enqueue_v1(&input,&event)==NUSANTARA_ARM64_DESKTOP_INPUT_OK);
  assert(nusantara_arm64_desktop_input_process_v1(&input,&windows,1u,&processed)==NUSANTARA_ARM64_DESKTOP_INPUT_OK);
  assert(processed==1u&&bridge.last_dispatch_status==NUSANTARA_ARM64_START_MENU_WINDOW_ERROR);
