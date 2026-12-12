@@ -235,7 +235,7 @@ export class ArchiveBuilder {
       // Cegah penimpaan senyap pada filesystem case-insensitive (mis. macOS/Windows).
       // NFKC, case-fold sederhana, dan aturan titik/spasi akhir Windows dipakai
       // agar satu arsip memiliki identitas jalur yang konsisten lintas platform.
-      const namaPortabel = entryName.replace(/\\\\/g, '/').replace(/\\/$/, '')
+      const namaPortabel = entryName.replace(/\\/g, '/').replace(/\/$/, '')
         .split('/')
         .map((bagian) => bagian.normalize('NFKC').replace(/[ .]+$/g, '').toLowerCase())
         .join('/');
