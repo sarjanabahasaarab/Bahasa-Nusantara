@@ -36,7 +36,7 @@ nusantara_arm64_desktop_window_renderer_build_v1(
  }
  for(i=1u;i<visible;i++) {
   const nusantara_arm64_window_v1_t *item=ordered[i];j=i;
-  while(j>0u&&jendela_di_atas(item,ordered[j-1u])){ordered[j]=ordered[j-1u];--j;}
+  while(j>0u&&jendela_di_atas(ordered[j-1u],item)){ordered[j]=ordered[j-1u];--j;}
   ordered[j]=item;
  }
  if(visible>capacity/4u)return NUSANTARA_ARM64_WINDOW_RENDERER_BUFFER_TOO_SMALL;
