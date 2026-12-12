@@ -28,6 +28,7 @@ jobs:
           cc -std=c11 -O2 -Wall -Wextra -Werror -pedantic \
             -Isrc/runtime/os/arch/arm64 \
             src/runtime/os/arch/arm64/desktop-window-manager-v1.c \
+            src/runtime/os/arch/arm64/desktop-text-renderer-v1.c \
             src/runtime/os/arch/arm64/desktop-start-menu-v1.c \
             pengujian/os/uji_arm64_desktop_start_menu_fase257.c \
             -o /tmp/nusantara-desktop-start-menu-phase257
