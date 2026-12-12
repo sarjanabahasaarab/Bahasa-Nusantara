@@ -81,6 +81,9 @@ int main(void){
    assert(nusantara_arm64_desktop_taskbar_scroll_control_hit_test_v1(&windows,&scroll,970,740,&direction)==NUSANTARA_ARM64_DESKTOP_TASKBAR_NOT_FOUND);
    assert(nusantara_arm64_desktop_taskbar_activate_scrolled_at_v1(&windows,0u,&scroll,70,740,&scrolled_id)==NUSANTARA_ARM64_DESKTOP_TASKBAR_OK);
    assert(scrolled_id==extra_ids[1]&&windows.active_id==scrolled_id);
+   /* Area aplikasi berhenti sebelum kontrol panah; item terakhir tetap dapat diaktifkan. */
+   assert(nusantara_arm64_desktop_taskbar_activate_scrolled_at_v1(&windows,0u,&scroll,940,740,&scrolled_id)==NUSANTARA_ARM64_DESKTOP_TASKBAR_OK);
+   assert(scrolled_id==extra_ids[12]&&windows.active_id==scrolled_id);
    assert(nusantara_arm64_desktop_taskbar_scroll_by_v1(&scroll,&windows,0u,100)==NUSANTARA_ARM64_DESKTOP_TASKBAR_OK);
    assert(scroll.first_visible==scroll.total_count-scroll.visible_count);
    assert(nusantara_arm64_desktop_taskbar_scroll_by_v1(&scroll,&windows,0u,-100)==NUSANTARA_ARM64_DESKTOP_TASKBAR_OK);
@@ -102,5 +105,18 @@ int main(void){
  assert(nusantara_arm64_desktop_input_process_v1(&input,&windows,1u,&processed)==NUSANTARA_ARM64_DESKTOP_INPUT_OK);
  assert(processed==1u&&bridge.last_dispatch_status==NUSANTARA_ARM64_START_MENU_WINDOW_ERROR);
  assert(bridge.launch_failures==1u&&bridge.actions.is_open); assert(bridge.files_launches==0u&&bridge.last_window_id==0u);
+ {
+  nusantara_arm64_window_manager_v1_t small_windows;
+  nusantara_arm64_desktop_taskbar_scroll_v1_t small_scroll;
+  uint32_t small_id=0u;
+  assert(nusantara_arm64_window_manager_init_v1(&small_windows,40u,100u)==NUSANTARA_ARM64_WINDOW_OK);
+  window_config.x=0;window_config.y=0;window_config.width=20u;window_config.height=20u;
+  window_config.min_width=1u;window_config.min_height=1u;
+  assert(nusantara_arm64_window_create_v1(&small_windows,&window_config,&small_id)==NUSANTARA_ARM64_WINDOW_OK);
+  assert(nusantara_arm64_desktop_taskbar_scroll_init_v1(&small_scroll)==NUSANTARA_ARM64_DESKTOP_TASKBAR_OK);
+  assert(nusantara_arm64_desktop_taskbar_build_scrolled_v1(&small_windows,0u,&small_scroll,draw,NUSANTARA_ARM64_DESKTOP_TASKBAR_MAX_COMMANDS,&draw_count)==NUSANTARA_ARM64_DESKTOP_TASKBAR_OK);
+  assert(draw_count>=1u&&draw[0].width==40u);
+  assert(draw[0].x==0);
+ }
  return 0;
 }
