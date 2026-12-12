@@ -10,7 +10,7 @@ static int redraw(void *context,const nusantara_arm64_window_manager_v1_t *manag
 int main(void) {
  nusantara_arm64_desktop_runtime_v1_t runtime;
  nusantara_arm64_desktop_runtime_step_result_v1_t result;
- nusantara_arm64_window_config_v1_t config={40,40,240u,160u,80u,60u,0u,0u,0u,NUSANTARA_ARM64_WINDOW_RESIZABLE};
+ nusantara_arm64_window_config_v1_t config={40,40,240u,160u,80u,60u,0u,0u,2u,NUSANTARA_ARM64_WINDOW_RESIZABLE};
  nusantara_arm64_desktop_input_event_v1_t event={NUSANTARA_ARM64_DESKTOP_INPUT_KEY_DOWN,NUSANTARA_ARM64_KEY_ARROW_UP,NUSANTARA_ARM64_MOD_SUPER,0,0};
  redraw_probe_t probe={0u,1u,99u};uint32_t id=0u;
  const nusantara_arm64_window_v1_t *window;
