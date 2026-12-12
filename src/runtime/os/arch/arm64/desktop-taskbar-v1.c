@@ -16,6 +16,19 @@ static const char *label_aplikasi(uint32_t app_id) {
   default:return "JENDELA";
  }
 }
+static void hitung_geometri(size_t n,uint32_t screen_width,uint32_t *out_start,uint32_t *out_width,uint32_t *out_gap) {
+ uint32_t start=NUSANTARA_ARM64_DESKTOP_TASKBAR_LAUNCHER_WIDTH+8u;
+ uint32_t usable=screen_width>start?screen_width-start:0u;
+ uint32_t gap=0u,width=0u;
+ if(n>1u&&usable>0u) {
+  gap=usable/(uint32_t)(n-1u);
+  if(gap>NUSANTARA_ARM64_DESKTOP_TASKBAR_ITEM_GAP)gap=NUSANTARA_ARM64_DESKTOP_TASKBAR_ITEM_GAP;
+ }
+ if(n>0u&&usable>gap*(uint32_t)(n>0u?n-1u:0u))
+  width=(usable-gap*(uint32_t)(n-1u))/(uint32_t)n;
+ if(width>148u)width=148u;
+ *out_start=start;*out_width=width;*out_gap=gap;
+}
 static size_t kumpulkan(const nusantara_arm64_window_manager_v1_t *m,uint32_t ws,
  const nusantara_arm64_window_v1_t **items) {
  size_t i,n=0u;
@@ -30,7 +43,7 @@ nusantara_arm64_desktop_taskbar_build_v1(
  const nusantara_arm64_window_manager_v1_t *m,uint32_t ws,
  nusantara_arm64_desktop_draw_command_t *commands,size_t capacity,size_t *out_count) {
  const nusantara_arm64_window_v1_t *items[NUSANTARA_ARM64_DESKTOP_WINDOW_CAPACITY];
- size_t n,i,count=0u;uint32_t y,usable,item_width;
+ size_t n,i,count=0u;uint32_t y,start,item_width,item_gap;
  if(!m||!out_count||!m->screen_width||!m->screen_height||(capacity&&!commands))
   return NUSANTARA_ARM64_DESKTOP_TASKBAR_INVALID_ARGUMENT;
  *out_count=0u;n=kumpulkan(m,ws,items);
@@ -48,13 +61,11 @@ nusantara_arm64_desktop_taskbar_build_v1(
  commands[count++]=(nusantara_arm64_desktop_draw_command_t){
   NUSANTARA_ARM64_DESKTOP_COMMAND_FILL_RECT,22,(int32_t)(y+18u),4u,4u,72u,148u,220u,255u};
  if(n) {
-  usable=m->screen_width>NUSANTARA_ARM64_DESKTOP_TASKBAR_LAUNCHER_WIDTH+8u?m->screen_width-NUSANTARA_ARM64_DESKTOP_TASKBAR_LAUNCHER_WIDTH-8u:0u;
-  item_width=usable/(uint32_t)n;
-  if(item_width>148u)item_width=148u;
-  if(item_width<1u)item_width=1u;
+  hitung_geometri(n,m->screen_width,&start,&item_width,&item_gap);
+  if(item_width==0u) { *out_count=count;return NUSANTARA_ARM64_DESKTOP_TASKBAR_OK; }
   for(i=0u;i<n;i++) {
    const nusantara_arm64_window_v1_t *w=items[i];
-   uint32_t x=NUSANTARA_ARM64_DESKTOP_TASKBAR_LAUNCHER_WIDTH+8u+(uint32_t)i*(item_width+NUSANTARA_ARM64_DESKTOP_TASKBAR_ITEM_GAP);
+   uint32_t x=start+(uint32_t)i*(item_width+item_gap);
    uint32_t maxw=m->screen_width>x?m->screen_width-x:0u;
    uint32_t bw=item_width<maxw?item_width:maxw;
    uint8_t red=w->state==NUSANTARA_ARM64_WINDOW_MINIMIZED?92u:
@@ -72,7 +83,7 @@ nusantara_arm64_desktop_taskbar_build_v1(
     const char *caption=w->title[0]!='\0'?w->title:label_aplikasi(w->app_id);
     size_t caption_length=panjang_label(caption),glyph_count=0u,j;
     nusantara_arm64_desktop_draw_command_t glyphs[NUSANTARA_ARM64_DESKTOP_TASKBAR_LABEL_MAX_COMMANDS];
-    if(item_width>=caption_length*NUSANTARA_ARM64_DESKTOP_TEXT_ADVANCE+8u &&
+    if(bw>=caption_length*NUSANTARA_ARM64_DESKTOP_TEXT_ADVANCE+8u &&
        nusantara_arm64_desktop_text_build_v1(caption,(int32_t)(x+4u),(int32_t)(y+16u),
         1u,245u,248u,252u,255u,glyphs,
         NUSANTARA_ARM64_DESKTOP_TASKBAR_LABEL_MAX_COMMANDS,&glyph_count)==NUSANTARA_ARM64_TEXT_OK) {
@@ -106,7 +117,7 @@ nusantara_arm64_desktop_taskbar_activate_at_v1(
  nusantara_arm64_window_manager_v1_t *m,uint32_t ws,int32_t x,int32_t y,
  uint32_t *out_id) {
  const nusantara_arm64_window_v1_t *items[NUSANTARA_ARM64_DESKTOP_WINDOW_CAPACITY];
- size_t n,i;uint32_t bar_y,item_width;
+ size_t n,i;uint32_t bar_y,start,item_width,item_gap;
  if(!m||!out_id||!m->screen_width||!m->screen_height)
   return NUSANTARA_ARM64_DESKTOP_TASKBAR_INVALID_ARGUMENT;
  *out_id=0u;
@@ -115,11 +126,10 @@ nusantara_arm64_desktop_taskbar_activate_at_v1(
  if(x<(int32_t)NUSANTARA_ARM64_DESKTOP_TASKBAR_LAUNCHER_WIDTH+8||y<(int32_t)bar_y+6||y>=(int32_t)m->screen_height-6||x>=(int32_t)m->screen_width)
   return NUSANTARA_ARM64_DESKTOP_TASKBAR_NOT_FOUND;
  n=kumpulkan(m,ws,items);if(!n)return NUSANTARA_ARM64_DESKTOP_TASKBAR_NOT_FOUND;
- item_width=(m->screen_width>NUSANTARA_ARM64_DESKTOP_TASKBAR_LAUNCHER_WIDTH+8u?m->screen_width-NUSANTARA_ARM64_DESKTOP_TASKBAR_LAUNCHER_WIDTH-8u:0u)/(uint32_t)n;
- if(item_width>148u)item_width=148u;
- if(item_width<1u)item_width=1u;
+ hitung_geometri(n,m->screen_width,&start,&item_width,&item_gap);
+ if(item_width==0u)return NUSANTARA_ARM64_DESKTOP_TASKBAR_NOT_FOUND;
  for(i=0u;i<n;i++) {
-  uint32_t left=NUSANTARA_ARM64_DESKTOP_TASKBAR_LAUNCHER_WIDTH+8u+(uint32_t)i*(item_width+NUSANTARA_ARM64_DESKTOP_TASKBAR_ITEM_GAP);
+  uint32_t left=start+(uint32_t)i*(item_width+item_gap);
   uint32_t right=left+item_width;
   if((uint32_t)x>=left&&(uint32_t)x<right) {
    nusantara_arm64_window_status_t st;
