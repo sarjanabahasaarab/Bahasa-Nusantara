@@ -1,0 +1,25 @@
+name: ARM64 File Manager Window Geometry Phase 287
+on:
+  push:
+    paths:
+      - 'src/runtime/os/arch/arm64/file-manager-window-geometry-v1.*'
+      - 'pengujian/os/uji_arm64_file_manager_window_geometry_fase287.c'
+      - '.github/workflows/arm64-file-manager-window-geometry-phase287.yml'
+  pull_request:
+    paths:
+      - 'src/runtime/os/arch/arm64/file-manager-window-geometry-v1.*'
+      - 'pengujian/os/uji_arm64_file_manager_window_geometry_fase287.c'
+      - '.github/workflows/arm64-file-manager-window-geometry-phase287.yml'
+jobs:
+  strict-c11:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compile and run geometry tests
+        run: |
+          cc -std=c11 -Wall -Wextra -Werror -pedantic -fsanitize=address,undefined \
+            -Isrc/runtime/os/arch/arm64 \
+            src/runtime/os/arch/arm64/file-manager-window-geometry-v1.c \
+            pengujian/os/uji_arm64_file_manager_window_geometry_fase287.c \
+            -o /tmp/uji-fase287
+          /tmp/uji-fase287
