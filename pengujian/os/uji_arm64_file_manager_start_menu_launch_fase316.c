@@ -20,9 +20,11 @@ int main(void){
  assert(nusantara_arm64_fm_start_menu_launch_dispatch_v1(&bridge,30,450,&selected)==NUSANTARA_ARM64_START_MENU_NOT_FOUND);
  memset(&window_config,0,sizeof(window_config)); window_config.x=100;window_config.y=100;window_config.width=400u;window_config.height=300u;window_config.min_width=100u;window_config.min_height=100u;window_config.workspace=0u;window_config.flags=NUSANTARA_ARM64_WINDOW_RESIZABLE;
  assert(nusantara_arm64_window_create_v1(&windows,&window_config,&window_id)==NUSANTARA_ARM64_WINDOW_OK);
+ windows.windows[0].app_id=NUSANTARA_ARM64_APP_FILES;
  assert(nusantara_arm64_window_minimize_v1(&windows,window_id)==NUSANTARA_ARM64_WINDOW_OK);
  assert(nusantara_arm64_desktop_taskbar_build_v1(&windows,0u,draw,NUSANTARA_ARM64_DESKTOP_TASKBAR_MAX_COMMANDS,&draw_count)==NUSANTARA_ARM64_DESKTOP_TASKBAR_OK);
  assert(ada_penanda(draw,draw_count,128,762,4u,4u,235u,184u,72u));
+ assert(ada_penanda(draw,draw_count,60,752,10u,10u,72u,148u,220u));
  assert(nusantara_arm64_fm_start_menu_launch_set_open_v1(&bridge,0)==NUSANTARA_ARM64_START_MENU_OK);
  assert(nusantara_arm64_fm_start_menu_launch_taskbar_hit_test_v1(1024u,768u,368,722,&logo_hit)==NUSANTARA_ARM64_START_MENU_OK); assert(logo_hit==1);
  assert(nusantara_arm64_desktop_input_router_init_v1(&input,0u)==NUSANTARA_ARM64_DESKTOP_INPUT_OK);
