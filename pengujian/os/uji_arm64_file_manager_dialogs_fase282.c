@@ -22,14 +22,14 @@ int main(void) {
  assert(nusantara_arm64_fm_dialog_begin_v1(&d,NUSANTARA_ARM64_FM_ACTION_MOVE)==NUSANTARA_ARM64_FM_DIALOG_OK);
  assert(nusantara_arm64_fm_dialog_set_destination_v1(&d,"/ARSIP")==NUSANTARA_ARM64_FM_DIALOG_OK);
  assert(nusantara_arm64_fm_dialog_confirm_v1(&d)==NUSANTARA_ARM64_FM_DIALOG_OK);
- assert(store.count==5u&&strcmp(store.entries[2].path,"/ARSIP/CATATAN.TXT")==0);
+ assert(store.count==5u&&strcmp(store.entries[3].path,"/ARSIP/CATATAN.TXT")==0);
  assert(nusantara_arm64_fm_controller_init_v1(&c,&store,"/ARSIP")==NUSANTARA_ARM64_FM_OK);
  assert(nusantara_arm64_fm_controller_select_v1(&c,0u)==NUSANTARA_ARM64_FM_OK);
  assert(nusantara_arm64_fm_dialog_begin_v1(&d,NUSANTARA_ARM64_FM_ACTION_RENAME)==NUSANTARA_ARM64_FM_DIALOG_OK);
  assert(nusantara_arm64_fm_dialog_set_name_v1(&d,"../RUSAK")==NUSANTARA_ARM64_FM_DIALOG_INVALID_NAME);
  assert(nusantara_arm64_fm_dialog_set_name_v1(&d,"ARSIP-BARU.TXT")==NUSANTARA_ARM64_FM_DIALOG_OK);
  assert(nusantara_arm64_fm_dialog_confirm_v1(&d)==NUSANTARA_ARM64_FM_DIALOG_OK);
- assert(strcmp(store.entries[2].path,"/ARSIP/ARSIP-BARU.TXT")==0);
+ assert(strcmp(store.entries[3].path,"/ARSIP/ARSIP-BARU.TXT")==0);
  assert(nusantara_arm64_fm_controller_init_v1(&c,&store,"/ARSIP")==NUSANTARA_ARM64_FM_OK);
  assert(nusantara_arm64_fm_controller_select_v1(&c,0u)==NUSANTARA_ARM64_FM_OK);
  assert(nusantara_arm64_fm_dialog_begin_v1(&d,NUSANTARA_ARM64_FM_ACTION_RENAME)==NUSANTARA_ARM64_FM_DIALOG_OK);
