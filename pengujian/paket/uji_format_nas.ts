@@ -74,6 +74,16 @@ try {
     jumlahNamaDiganti++;
   }
   pastikan(jumlahNamaDiganti === 2, 'Fixture ZIP harus mengganti nama pada local header dan central directory.');
+  let pembuatMenolakKolisi = false;
+  try {
+    ArchiveBuilder.createZip([
+      { name: 'Readme.txt', content: bytesA },
+      { name: 'README.TXT', content: bytesB },
+    ]);
+  } catch {
+    pembuatMenolakKolisi = true;
+  }
+  pastikan(pembuatMenolakKolisi, 'ArchiveBuilder harus menolak benturan nama lintas platform saat membuat arsip.');
   fs.writeFileSync(paketKolisi, arsipNamaUnik);
   const hasilKolisi = periksaPaketNAS(paketKolisi);
   pastikan(!hasilKolisi.sukses && hasilKolisi.pesan.includes('bertabrakan setelah normalisasi'),
