@@ -5,6 +5,7 @@
 #include <stdint.h>
 
 #define NUSANTARA_ARM64_DESKTOP_WINDOW_CAPACITY 16u
+#define NUSANTARA_ARM64_DESKTOP_WINDOW_TITLE_MAX_CHARS 16u
 #define NUSANTARA_ARM64_DESKTOP_WINDOW_TITLE_VISIBLE 48u
 #define NUSANTARA_ARM64_DESKTOP_WINDOW_HEADER_VISIBLE 32u
 
@@ -14,7 +15,9 @@ typedef enum nusantara_arm64_window_status {
     NUSANTARA_ARM64_WINDOW_TABLE_FULL,
     NUSANTARA_ARM64_WINDOW_NOT_FOUND,
     NUSANTARA_ARM64_WINDOW_INVALID_STATE,
-    NUSANTARA_ARM64_WINDOW_NOT_RESIZABLE
+    NUSANTARA_ARM64_WINDOW_NOT_RESIZABLE,
+    NUSANTARA_ARM64_WINDOW_TITLE_TOO_LONG,
+    NUSANTARA_ARM64_WINDOW_INVALID_TITLE
 } nusantara_arm64_window_status_t;
 
 typedef enum nusantara_arm64_window_state {
@@ -72,6 +75,8 @@ typedef struct nusantara_arm64_window_v1 {
     uint32_t restore_height;
     /* Stable built-in application identity; UNKNOWN for generic windows. */
     uint32_t app_id;
+    /* UTF-8 is not yet supported here: printable ASCII, at most 16 bytes. */
+    char title[NUSANTARA_ARM64_DESKTOP_WINDOW_TITLE_MAX_CHARS + 1u];
 } nusantara_arm64_window_v1_t;
 
 typedef struct nusantara_arm64_window_manager_v1 {
@@ -131,6 +136,10 @@ nusantara_arm64_window_status_t
 nusantara_arm64_window_hit_test_v1(
     const nusantara_arm64_window_manager_v1_t *manager,
     int32_t x, int32_t y, uint32_t workspace, uint32_t *out_id);
+
+nusantara_arm64_window_status_t
+nusantara_arm64_window_set_title_v1(
+    nusantara_arm64_window_manager_v1_t *manager, uint32_t id, const char *title);
 
 const nusantara_arm64_window_v1_t *
 nusantara_arm64_window_get_v1(

@@ -57,7 +57,7 @@ nusantara_arm64_desktop_window_renderer_build_v1(
  }
  for(i=0u;i<visible;i++) {
   required+=7u;
-  if(ordered[i]->app_id!=NUSANTARA_ARM64_APP_UNKNOWN)
+  if(ordered[i]->title[0]!='\0'||ordered[i]->app_id!=NUSANTARA_ARM64_APP_UNKNOWN)
    required+=NUSANTARA_ARM64_DESKTOP_WINDOW_RENDERER_LABEL_MAX_COMMANDS;
  }
  if(required>capacity)return NUSANTARA_ARM64_WINDOW_RENDERER_BUFFER_TOO_SMALL;
@@ -83,7 +83,7 @@ nusantara_arm64_desktop_window_renderer_build_v1(
    if(th)tambah(commands,&count,w->x+1,w->y+1,iw,th,
     active?34u:57u,active?91u:75u,active?145u:91u);
    if(th>=18u&&w->app_id!=NUSANTARA_ARM64_APP_UNKNOWN) {
-    const char *caption=judul_aplikasi(w->app_id);
+    const char *caption=w->title[0]!='\0'?w->title:judul_aplikasi(w->app_id);
     size_t caption_length=panjang_label(caption),glyph_count=0u,k;
     nusantara_arm64_desktop_draw_command_t glyphs[NUSANTARA_ARM64_DESKTOP_WINDOW_RENDERER_LABEL_MAX_COMMANDS];
     if(caption_length&&width>=caption_length*NUSANTARA_ARM64_DESKTOP_TEXT_ADVANCE+70u&&
