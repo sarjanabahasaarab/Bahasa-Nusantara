@@ -19,9 +19,9 @@ static int text(nusantara_arm64_desktop_draw_command_t *c,size_t cap,size_t *n,
 }
 static void short_name(char out[25],const char *in) {
  size_t i=0u;
- while(i<24u&&in[i]!='\\0'){out[i]=in[i];++i;}
- if(in[i]!='\\0'&&i>=21u){out[21]='.';out[22]='.';out[23]='.';i=24u;}
- out[i]='\\0';
+ while(i<24u&&in[i]!='\0'){out[i]=in[i];++i;}
+ if(in[i]!='\0'&&i>=21u){out[21]='.';out[22]='.';out[23]='.';i=24u;}
+ out[i]='\0';
 }
 nusantara_arm64_desktop_shell_status_t
 nusantara_arm64_file_manager_grid_scene_build_v1(
