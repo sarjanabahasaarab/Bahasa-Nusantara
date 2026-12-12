@@ -27,5 +27,8 @@ jobs:
             src/runtime/os/arch/arm64/desktop-input-router-v1.c \
             src/runtime/os/arch/arm64/desktop-pointer-controller-v1.c \
             src/runtime/os/arch/arm64/desktop-keyboard-controller-v1.c \
+            src/runtime/os/arch/arm64/file-manager-app-lifecycle-v1.c \
+            src/runtime/os/arch/arm64/file-manager-renderer-mount-v1.c \
+            src/runtime/os/arch/arm64/file-manager-mount-gate-v1.c \
             -o /tmp/file-manager-start-menu-launch
           /tmp/file-manager-start-menu-launch
