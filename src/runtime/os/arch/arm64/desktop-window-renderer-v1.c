@@ -2,10 +2,24 @@
 #include "desktop-window-renderer-v1.h"
 #include "desktop-text-renderer-v1.h"
 #include "desktop-shell-scene-v1.h"
+#include "file-manager-compositor-v1.h"
 
 #include <stdint.h>
 #define WIRE_RECORD_SIZE NUSANTARA_ARM64_DESKTOP_WIRE_RECORD_SIZE
-#define FILE_MANAGER_SCENE_CAPACITY NUSANTARA_ARM64_DESKTOP_SHELL_MAX_COMMANDS
+#define FILE_MANAGER_SCENE_CAPACITY (NUSANTARA_ARM64_DESKTOP_SHELL_MAX_COMMANDS + 512u)
+static nusantara_arm64_fm_controller_t *fm_controller;
+static nusantara_arm64_fm_interaction_t *fm_interaction;
+static nusantara_arm64_fm_scroll_state_t *fm_scroll;
+nusantara_arm64_window_renderer_status_t
+nusantara_arm64_desktop_window_renderer_bind_file_manager_v1(
+ nusantara_arm64_fm_controller_t *controller,
+ nusantara_arm64_fm_interaction_t *interaction,
+ nusantara_arm64_fm_scroll_state_t *scroll) {
+ if((controller==NULL)!=(interaction==NULL)||(controller==NULL)!=(scroll==NULL))
+  return NUSANTARA_ARM64_WINDOW_RENDERER_INVALID_ARGUMENT;
+ fm_controller=controller;fm_interaction=interaction;fm_scroll=scroll;
+ return NUSANTARA_ARM64_WINDOW_RENDERER_OK;
+}
 /* Scratch is static: the boot stack is intentionally limited to 16 KiB.
  * Renderer calls are serialized by the desktop runtime. */
 static nusantara_arm64_desktop_draw_command_t
@@ -83,9 +97,18 @@ nusantara_arm64_desktop_window_renderer_build_v1(
   if(w->app_id==NUSANTARA_ARM64_APP_FILES) {
    size_t scene_count=0u,k;
    if(nusantara_arm64_file_manager_scene_build_v1(w->width,w->height,
-      "RUMAH / DOKUMEN",file_manager_scene,FILE_MANAGER_SCENE_CAPACITY,
+      "RUMAH / DOKUMEN",file_manager_scene,
+      NUSANTARA_ARM64_DESKTOP_SHELL_MAX_COMMANDS,
       &scene_count)!=NUSANTARA_ARM64_DESKTOP_SHELL_OK)
     return NUSANTARA_ARM64_WINDOW_RENDERER_INVALID_GEOMETRY;
+   if(fm_controller&&fm_interaction&&fm_scroll) {
+    const uint32_t content_height=w->height>32u?w->height-32u:0u;
+    if(nusantara_arm64_file_manager_compositor_append_v1(w->width,
+       content_height,fm_controller,fm_interaction,fm_scroll,
+       file_manager_scene,FILE_MANAGER_SCENE_CAPACITY,&scene_count)!=
+       NUSANTARA_ARM64_DESKTOP_SHELL_OK)
+     return NUSANTARA_ARM64_WINDOW_RENDERER_INVALID_GEOMETRY;
+   }
    if(scene_count>capacity-count)
     return NUSANTARA_ARM64_WINDOW_RENDERER_BUFFER_TOO_SMALL;
    for(k=0u;k<scene_count;k++) {
