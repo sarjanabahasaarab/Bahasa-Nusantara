@@ -18,6 +18,13 @@ typedef enum nusantara_arm64_desktop_runtime_status {
  NUSANTARA_ARM64_DESKTOP_RUNTIME_RENDER_ERROR
 } nusantara_arm64_desktop_runtime_status_t;
 typedef int (*nusantara_arm64_desktop_runtime_redraw_fn_v1)(void *,const nusantara_arm64_window_manager_v1_t *,uint32_t);
+typedef struct nusantara_arm64_desktop_runtime_step_result_v1 {
+ size_t events_processed;
+ uint32_t render_attempted;
+ uint32_t render_succeeded;
+ nusantara_arm64_desktop_runtime_status_t input_status;
+ nusantara_arm64_desktop_runtime_status_t render_status;
+} nusantara_arm64_desktop_runtime_step_result_v1_t;
 /* Fixed-capacity coordinator. The caller serializes every API call. */
 nusantara_arm64_desktop_runtime_status_t nusantara_arm64_desktop_runtime_init_v1(nusantara_arm64_desktop_runtime_v1_t *,uint32_t,uint32_t,uint32_t);
 /* Updates a custom title and schedules one desktop redraw only when it changes. */
@@ -27,6 +34,10 @@ nusantara_arm64_desktop_runtime_status_t nusantara_arm64_desktop_runtime_enqueue
 nusantara_arm64_desktop_runtime_status_t nusantara_arm64_desktop_runtime_pump_v1(nusantara_arm64_desktop_runtime_v1_t *,size_t,size_t *);
 /* Calls the renderer only when redraw is pending. Failed renders retain the request. */
 nusantara_arm64_desktop_runtime_status_t nusantara_arm64_desktop_runtime_render_pending_v1(nusantara_arm64_desktop_runtime_v1_t *,nusantara_arm64_desktop_runtime_redraw_fn_v1,void *);
-/* Legacy consume-only API; prefer render_pending when a renderer callback is available. */
+/* One serialized frame: process at most event_budget queued inputs, then render
+ * any resulting or previously pending redraw. Hardware polling is supplied by
+ * the caller before this function. A failed render keeps redraw_pending set. */
+nusantara_arm64_desktop_runtime_status_t nusantara_arm64_desktop_runtime_step_v1(nusantara_arm64_desktop_runtime_v1_t *,size_t,nusantara_arm64_desktop_runtime_redraw_fn_v1,void *,nusantara_arm64_desktop_runtime_step_result_v1_t *);
+/* Legacy consume-only API; prefer render_pending or step when a renderer is available. */
 int nusantara_arm64_desktop_runtime_take_redraw_v1(nusantara_arm64_desktop_runtime_v1_t *);
 #endif
