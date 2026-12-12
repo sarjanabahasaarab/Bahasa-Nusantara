@@ -1,0 +1,25 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+#ifndef NUSANTARA_ARM64_FILE_MANAGER_ALLOCATOR_TRANSACTION_V1_H
+#define NUSANTARA_ARM64_FILE_MANAGER_ALLOCATOR_TRANSACTION_V1_H
+#include "file-manager-block-allocator-v1.h"
+#include "file-manager-journal-v1.h"
+typedef enum nusantara_arm64_fm_allocator_tx_status {
+ NUSANTARA_ARM64_FM_ALLOC_TX_OK=0,NUSANTARA_ARM64_FM_ALLOC_TX_INVALID_ARGUMENT,
+ NUSANTARA_ARM64_FM_ALLOC_TX_RANGE_ERROR,NUSANTARA_ARM64_FM_ALLOC_TX_NO_SPACE,
+ NUSANTARA_ARM64_FM_ALLOC_TX_RESERVED,NUSANTARA_ARM64_FM_ALLOC_TX_ALREADY_FREE,
+ NUSANTARA_ARM64_FM_ALLOC_TX_OUT_OF_RANGE,NUSANTARA_ARM64_FM_ALLOC_TX_STORAGE_ERROR,
+ NUSANTARA_ARM64_FM_ALLOC_TX_JOURNAL_ERROR
+} nusantara_arm64_fm_allocator_tx_status_t;
+typedef struct nusantara_arm64_fm_allocator_transaction {
+ nusantara_arm64_fm_block_allocator_t *allocator;
+ uint64_t bitmap_storage_offset,journal_offset,journal_capacity,sequence;
+ uint8_t *payload,*journal_scratch,*snapshot;
+ size_t payload_capacity,journal_scratch_capacity,snapshot_capacity;
+} nusantara_arm64_fm_allocator_transaction_t;
+nusantara_arm64_fm_allocator_tx_status_t nusantara_arm64_fm_allocator_tx_init_v1(
+ nusantara_arm64_fm_allocator_transaction_t *,nusantara_arm64_fm_block_allocator_t *,
+ uint64_t,uint64_t,uint64_t,uint64_t,uint8_t *,size_t,uint8_t *,size_t,uint8_t *,size_t);
+nusantara_arm64_fm_allocator_tx_status_t nusantara_arm64_fm_allocator_tx_recover_v1(nusantara_arm64_fm_allocator_transaction_t *);
+nusantara_arm64_fm_allocator_tx_status_t nusantara_arm64_fm_block_alloc_tx_v1(nusantara_arm64_fm_allocator_transaction_t *,uint64_t *);
+nusantara_arm64_fm_allocator_tx_status_t nusantara_arm64_fm_block_free_tx_v1(nusantara_arm64_fm_allocator_transaction_t *,uint64_t);
+#endif
