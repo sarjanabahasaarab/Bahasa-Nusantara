@@ -1,0 +1,82 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+#include "desktop-taskbar-v1.h"
+static size_t kumpulkan(const nusantara_arm64_window_manager_v1_t *m,uint32_t ws,
+ const nusantara_arm64_window_v1_t **items) {
+ size_t i,n=0u;
+ for(i=0u;i<NUSANTARA_ARM64_DESKTOP_WINDOW_CAPACITY;i++) {
+  const nusantara_arm64_window_v1_t *w=&m->windows[i];
+  if(w->id&&w->workspace==ws)items[n++]=w;
+ }
+ return n;
+}
+nusantara_arm64_desktop_taskbar_status_t
+nusantara_arm64_desktop_taskbar_build_v1(
+ const nusantara_arm64_window_manager_v1_t *m,uint32_t ws,
+ nusantara_arm64_desktop_draw_command_t *commands,size_t capacity,size_t *out_count) {
+ const nusantara_arm64_window_v1_t *items[NUSANTARA_ARM64_DESKTOP_WINDOW_CAPACITY];
+ size_t n,i,count=0u;uint32_t y,usable,item_width;
+ if(!m||!out_count||!m->screen_width||!m->screen_height||(capacity&&!commands))
+  return NUSANTARA_ARM64_DESKTOP_TASKBAR_INVALID_ARGUMENT;
+ *out_count=0u;n=kumpulkan(m,ws,items);
+ if(capacity<n+1u)return NUSANTARA_ARM64_DESKTOP_TASKBAR_BUFFER_TOO_SMALL;
+ y=m->screen_height>NUSANTARA_ARM64_DESKTOP_TASKBAR_HEIGHT?
+  m->screen_height-NUSANTARA_ARM64_DESKTOP_TASKBAR_HEIGHT:0u;
+ commands[count++]=(nusantara_arm64_desktop_draw_command_t){
+  NUSANTARA_ARM64_DESKTOP_COMMAND_FILL_RECT,0,(int32_t)y,m->screen_width,
+  m->screen_height-y,20u,25u,34u,255u};
+ if(n) {
+  usable=m->screen_width>16u?m->screen_width-16u:0u;
+  item_width=usable/(uint32_t)n;
+  if(item_width>148u)item_width=148u;
+  if(item_width<1u)item_width=1u;
+  for(i=0u;i<n;i++) {
+   const nusantara_arm64_window_v1_t *w=items[i];
+   uint32_t x=8u+(uint32_t)i*(item_width+NUSANTARA_ARM64_DESKTOP_TASKBAR_ITEM_GAP);
+   uint32_t maxw=m->screen_width>x?m->screen_width-x:0u;
+   uint32_t bw=item_width<maxw?item_width:maxw;
+   uint8_t red=w->state==NUSANTARA_ARM64_WINDOW_MINIMIZED?92u:
+    (w->id==m->active_id?62u:70u);
+   uint8_t green=w->state==NUSANTARA_ARM64_WINDOW_MINIMIZED?96u:
+    (w->id==m->active_id?130u:78u);
+   uint8_t blue=w->state==NUSANTARA_ARM64_WINDOW_MINIMIZED?108u:
+    (w->id==m->active_id?190u:94u);
+   if(!bw)break;
+   commands[count++]=(nusantara_arm64_desktop_draw_command_t){
+    NUSANTARA_ARM64_DESKTOP_COMMAND_FILL_RECT,(int32_t)x,(int32_t)(y+6u),
+    bw,m->screen_height-y>12u?m->screen_height-y-12u:1u,
+    red,green,blue,255u};
+  }
+ }
+ *out_count=count;return NUSANTARA_ARM64_DESKTOP_TASKBAR_OK;
+}
+nusantara_arm64_desktop_taskbar_status_t
+nusantara_arm64_desktop_taskbar_activate_at_v1(
+ nusantara_arm64_window_manager_v1_t *m,uint32_t ws,int32_t x,int32_t y,
+ uint32_t *out_id) {
+ const nusantara_arm64_window_v1_t *items[NUSANTARA_ARM64_DESKTOP_WINDOW_CAPACITY];
+ size_t n,i;uint32_t bar_y,item_width;
+ if(!m||!out_id||!m->screen_width||!m->screen_height)
+  return NUSANTARA_ARM64_DESKTOP_TASKBAR_INVALID_ARGUMENT;
+ *out_id=0u;
+ bar_y=m->screen_height>NUSANTARA_ARM64_DESKTOP_TASKBAR_HEIGHT?
+  m->screen_height-NUSANTARA_ARM64_DESKTOP_TASKBAR_HEIGHT:0u;
+ if(x<8||y<(int32_t)bar_y+6||y>=(int32_t)m->screen_height-6||x>=(int32_t)m->screen_width)
+  return NUSANTARA_ARM64_DESKTOP_TASKBAR_NOT_FOUND;
+ n=kumpulkan(m,ws,items);if(!n)return NUSANTARA_ARM64_DESKTOP_TASKBAR_NOT_FOUND;
+ item_width=(m->screen_width>16u?m->screen_width-16u:0u)/(uint32_t)n;
+ if(item_width>148u)item_width=148u;
+ if(item_width<1u)item_width=1u;
+ for(i=0u;i<n;i++) {
+  uint32_t left=8u+(uint32_t)i*(item_width+NUSANTARA_ARM64_DESKTOP_TASKBAR_ITEM_GAP);
+  uint32_t right=left+item_width;
+  if((uint32_t)x>=left&&(uint32_t)x<right) {
+   nusantara_arm64_window_status_t st;
+   if(items[i]->state==NUSANTARA_ARM64_WINDOW_MINIMIZED)
+    st=nusantara_arm64_window_restore_v1(m,items[i]->id);
+   else st=nusantara_arm64_window_focus_v1(m,items[i]->id);
+   if(st!=NUSANTARA_ARM64_WINDOW_OK)return NUSANTARA_ARM64_DESKTOP_TASKBAR_WINDOW_ERROR;
+   *out_id=items[i]->id;return NUSANTARA_ARM64_DESKTOP_TASKBAR_OK;
+  }
+ }
+ return NUSANTARA_ARM64_DESKTOP_TASKBAR_NOT_FOUND;
+}
