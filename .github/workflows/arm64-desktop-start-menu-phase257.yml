@@ -3,6 +3,7 @@ on:
   pull_request:
     paths:
       - 'src/runtime/os/arch/arm64/desktop-start-menu-v1.*'
+      - 'src/runtime/os/arch/arm64/desktop-text-renderer-v1.*'
       - 'src/runtime/os/arch/arm64/desktop-window-manager-v1.*'
       - 'pengujian/os/uji_arm64_desktop_start_menu_fase257.c'
       - '.github/workflows/arm64-desktop-start-menu-phase257.yml'
@@ -10,6 +11,7 @@ on:
     branches: [main]
     paths:
       - 'src/runtime/os/arch/arm64/desktop-start-menu-v1.*'
+      - 'src/runtime/os/arch/arm64/desktop-text-renderer-v1.*'
       - 'src/runtime/os/arch/arm64/desktop-window-manager-v1.*'
       - 'pengujian/os/uji_arm64_desktop_start_menu_fase257.c'
       - '.github/workflows/arm64-desktop-start-menu-phase257.yml'
