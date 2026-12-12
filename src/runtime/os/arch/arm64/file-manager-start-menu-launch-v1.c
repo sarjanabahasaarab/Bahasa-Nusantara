@@ -88,7 +88,7 @@ static int terima_klik_atas(int32_t x,int32_t y,void *context){
  (void)nusantara_arm64_fm_start_menu_launch_set_open_v1(bridge,0);
  return 0;
 }
-static int terima_tombol(int32_t key,uint32_t modifiers,void *context){
+static int terima_tombol(uint32_t key,uint32_t modifiers,void *context){
  nusantara_arm64_fm_start_menu_launch_v1_t *bridge=(nusantara_arm64_fm_start_menu_launch_v1_t *)context;
  (void)modifiers;
  if(!bridge||!bridge->actions.is_open||key!=NUSANTARA_ARM64_KEY_ESCAPE)return 0;
