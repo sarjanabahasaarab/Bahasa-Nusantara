@@ -49,7 +49,7 @@ nusantara_arm64_fm_bridge_status_t nusantara_arm64_fm_event_bridge_dispatch_v1(
  {
   nusantara_arm64_fm_input_event_t ie;
   nusantara_arm64_fm_status_t st=nusantara_arm64_fm_pointer_release_v1(
-   b->interaction,sw,sh,ev->x,ev->y,ev->additive,ev->first_item,&ie);
+   b->interaction,sw,sh,ev->x,ev->y,ev->additive,b->first_item,&ie);
   if(st!=NUSANTARA_ARM64_FM_OK)return NUSANTARA_ARM64_FM_BRIDGE_INPUT_ERROR;
   if(ie.result==NUSANTARA_ARM64_FM_INPUT_ITEM_SELECTED) {
    (void)nusantara_arm64_fm_controller_select_v1(b->interaction->controller,ie.item_index);
