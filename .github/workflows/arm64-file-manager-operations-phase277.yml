@@ -1,0 +1,25 @@
+name: ARM64 File Manager Operations Phase 277
+on:
+  pull_request:
+    paths:
+      - 'src/runtime/os/arch/arm64/file-manager-operations-v1.*'
+      - 'pengujian/os/uji_arm64_file_manager_operations_fase277.c'
+      - '.github/workflows/arm64-file-manager-operations-phase277.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'src/runtime/os/arch/arm64/file-manager-operations-v1.*'
+      - 'pengujian/os/uji_arm64_file_manager_operations_fase277.c'
+      - '.github/workflows/arm64-file-manager-operations-phase277.yml'
+jobs:
+  uji-operasi-berkas:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Kompilasi dan uji operasi berkas
+        run: |
+          clang -std=c11 -Wall -Wextra -Werror -pedantic -fsanitize=address,undefined \
+            src/runtime/os/arch/arm64/file-manager-operations-v1.c \
+            pengujian/os/uji_arm64_file_manager_operations_fase277.c \
+            -o /tmp/uji-operasi-berkas-fase277
+          /tmp/uji-operasi-berkas-fase277
