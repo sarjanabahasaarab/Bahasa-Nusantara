@@ -16,7 +16,7 @@ int main(void) {
   size_t closed=count,opened=0u;
   assert(nusantara_arm64_desktop_shell_scene_build_v1(1280u,800u,1u,
    commands,NUSANTARA_ARM64_DESKTOP_SHELL_MAX_COMMANDS,&opened)==NUSANTARA_ARM64_DESKTOP_SHELL_OK);
-  assert(opened>closed);
+  assert(opened>closed+20u);
  }
  assert(nusantara_arm64_desktop_shell_scene_build_v1(0u,800u,0u,commands,
   NUSANTARA_ARM64_DESKTOP_SHELL_MAX_COMMANDS,&count)==NUSANTARA_ARM64_DESKTOP_SHELL_INVALID_ARGUMENT);
