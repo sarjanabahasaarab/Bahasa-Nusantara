@@ -3,6 +3,16 @@
 #include "desktop-text-renderer-v1.h"
 #include <string.h>
 static size_t panjang_label(const char *s) { size_t n=0u; while(s[n]!='\0')++n; return n; }
+static void warna_ikon(uint32_t app_id,uint8_t *r,uint8_t *g,uint8_t *b) {
+ switch(app_id) {
+  case NUSANTARA_ARM64_APP_FILES:*r=72u;*g=148u;*b=220u;break;
+  case NUSANTARA_ARM64_APP_BROWSER:*r=64u;*g=184u;*b=142u;break;
+  case NUSANTARA_ARM64_APP_EDITOR:*r=196u;*g=142u;*b=72u;break;
+  case NUSANTARA_ARM64_APP_TERMINAL:*r=126u;*g=112u;*b=196u;break;
+  case NUSANTARA_ARM64_APP_SETTINGS:*r=142u;*g=154u;*b=170u;break;
+  default:*r=104u;*g=116u;*b=132u;break;
+ }
+}
 static const char *label_aplikasi(uint32_t app_id) {
  switch(app_id) {
   case NUSANTARA_ARM64_APP_FILES:return "BERKAS";
@@ -67,8 +77,12 @@ nusantara_arm64_desktop_taskbar_status_t nusantara_arm64_desktop_taskbar_build_v
    {
     const char *caption=w->title[0]!='\0'?w->title:label_aplikasi(w->app_id);
     size_t caption_length=panjang_label(caption),glyph_count=0u,j;
+    uint8_t icon_r,icon_g,icon_b;
     nusantara_arm64_desktop_draw_command_t glyphs[NUSANTARA_ARM64_DESKTOP_TASKBAR_LABEL_MAX_COMMANDS];
-    if(bw>=caption_length*NUSANTARA_ARM64_DESKTOP_TEXT_ADVANCE+8u&&nusantara_arm64_desktop_text_build_v1(caption,(int32_t)(x+4u),(int32_t)(y+16u),1u,245u,248u,252u,255u,glyphs,NUSANTARA_ARM64_DESKTOP_TASKBAR_LABEL_MAX_COMMANDS,&glyph_count)==NUSANTARA_ARM64_TEXT_OK) {
+    warna_ikon(w->app_id,&icon_r,&icon_g,&icon_b);
+    if(bw>=16u)
+     commands[count++]=(nusantara_arm64_desktop_draw_command_t){NUSANTARA_ARM64_DESKTOP_COMMAND_FILL_RECT,(int32_t)(x+4u),(int32_t)(y+12u),10u,10u,icon_r,icon_g,icon_b,255u};
+    if(bw>=caption_length*NUSANTARA_ARM64_DESKTOP_TEXT_ADVANCE+24u&&nusantara_arm64_desktop_text_build_v1(caption,(int32_t)(x+18u),(int32_t)(y+16u),1u,245u,248u,252u,255u,glyphs,NUSANTARA_ARM64_DESKTOP_TASKBAR_LABEL_MAX_COMMANDS,&glyph_count)==NUSANTARA_ARM64_TEXT_OK) {
      if(glyph_count>capacity-count)return NUSANTARA_ARM64_DESKTOP_TASKBAR_BUFFER_TOO_SMALL;
      for(j=0u;j<glyph_count;j++) { commands[count+j]=glyphs[j]; }
      count+=glyph_count;
