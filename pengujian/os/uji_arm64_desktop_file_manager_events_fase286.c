@@ -68,6 +68,16 @@ int main(void) {
  assert(result.delivered_to_file_manager==1&&interaction.selection_count==1u);
  assert(interaction.selected[bridge.scroll.first_item]!=0u);
  assert(nusantara_arm64_fm_interaction_clear_selection_v1(&interaction)==NUSANTARA_ARM64_FM_OK);
+ /* Drag the visible scrollbar thumb to return toward the top of the list. */
+ ev=(nusantara_arm64_desktop_input_event_v1_t){NUSANTARA_ARM64_DESKTOP_INPUT_POINTER_DOWN,NUSANTARA_ARM64_POINTER_BUTTON_LEFT,0u,898,468};
+ assert(nusantara_arm64_desktop_file_manager_route_event_v1(&router,&wm,&bridge,&ev,&result)==NUSANTARA_ARM64_DESKTOP_FM_ROUTE_OK);
+ assert(bridge.scrollbar_dragging==1);
+ ev=(nusantara_arm64_desktop_input_event_v1_t){NUSANTARA_ARM64_DESKTOP_INPUT_POINTER_MOVE,0u,0u,898,268};
+ assert(nusantara_arm64_desktop_file_manager_route_event_v1(&router,&wm,&bridge,&ev,&result)==NUSANTARA_ARM64_DESKTOP_FM_ROUTE_OK);
+ assert(bridge.scroll.first_item<12u);
+ ev=(nusantara_arm64_desktop_input_event_v1_t){NUSANTARA_ARM64_DESKTOP_INPUT_POINTER_UP,NUSANTARA_ARM64_POINTER_BUTTON_LEFT,0u,898,268};
+ assert(nusantara_arm64_desktop_file_manager_route_event_v1(&router,&wm,&bridge,&ev,&result)==NUSANTARA_ARM64_DESKTOP_FM_ROUTE_OK);
+ assert(bridge.scrollbar_dragging==0);
  /* Moving the window changes screen coordinates, not local hit-test geometry. */
  assert(nusantara_arm64_window_move_v1(&wm,id,200,100)==NUSANTARA_ARM64_WINDOW_OK);
  ev=(nusantara_arm64_desktop_input_event_v1_t){NUSANTARA_ARM64_DESKTOP_INPUT_POINTER_UP,NUSANTARA_ARM64_POINTER_BUTTON_LEFT,0,450,312};
