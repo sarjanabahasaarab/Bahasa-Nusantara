@@ -35,7 +35,7 @@ int main(void) {
  e.code=NUSANTARA_ARM64_KEY_F4;
  assert(nusantara_arm64_desktop_input_enqueue_v1(&router,&e)==NUSANTARA_ARM64_DESKTOP_INPUT_OK);
  assert(nusantara_arm64_desktop_event_pump_run_once_v1(&router,&m,1u,0,0,&out)==NUSANTARA_ARM64_DESKTOP_EVENT_PUMP_OK);
- assert(out.events_processed==1u&&out.redraw_pending==1u&&m.active_id==a);
+ assert(out.events_processed==1u&&out.redraw_pending==1u&&m.active_id==c);
  probe.fail=1u;
  e.code=NUSANTARA_ARM64_KEY_ARROW_UP;e.modifiers=NUSANTARA_ARM64_MOD_SUPER;
  assert(nusantara_arm64_desktop_input_enqueue_v1(&router,&e)==NUSANTARA_ARM64_DESKTOP_INPUT_OK);
