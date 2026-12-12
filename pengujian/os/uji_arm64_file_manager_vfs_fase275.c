@@ -22,6 +22,8 @@ int main(void) {
  assert(n==2u&&strcmp(items[0].name,"RAPAT.TXT")==0);
  assert(nusantara_arm64_vfs_list_directory_v1(fs,6u,"/DOKUMEN/",items,8u,&n)==NUSANTARA_ARM64_VFS_INVALID_PATH);
  assert(nusantara_arm64_vfs_list_directory_v1(fs,6u,"/../",items,8u,&n)==NUSANTARA_ARM64_VFS_INVALID_PATH);
+ assert(nusantara_arm64_vfs_list_directory_v1(fs,6u,"/..",items,8u,&n)==NUSANTARA_ARM64_VFS_INVALID_PATH);
+ assert(nusantara_arm64_vfs_list_directory_v1(fs,6u,"/DOKUMEN/../GAMBAR",items,8u,&n)==NUSANTARA_ARM64_VFS_INVALID_PATH);
  assert(nusantara_arm64_vfs_list_directory_v1(fs,6u,"/DOKUMEN",items,1u,&n)==NUSANTARA_ARM64_VFS_BUFFER_TOO_SMALL);
  assert(n==0u);
  {
