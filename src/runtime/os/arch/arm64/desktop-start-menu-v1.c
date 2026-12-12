@@ -88,17 +88,13 @@ nusantara_arm64_desktop_start_menu_launch_v1(nusantara_arm64_window_manager_v1_t
  nusantara_arm64_start_menu_app_t app,uint32_t workspace,uint32_t *out_id) {
  size_t i;const char *unused=0;nusantara_arm64_window_config_v1_t cfg;
  (void)unused;
- if(!m||!out_id||!m->screen_width||!m->screen_height)
+ if(!m||!out_id||!m->screen_width||!m->screen_height||
+    app<NUSANTARA_ARM64_START_MENU_APP_FILES||app>NUSANTARA_ARM64_START_MENU_APP_SETTINGS)
   return NUSANTARA_ARM64_START_MENU_INVALID_ARGUMENT;
  *out_id=0u;
  for(i=0u;i<NUSANTARA_ARM64_DESKTOP_WINDOW_CAPACITY;i++) {
   nusantara_arm64_window_v1_t *w=&m->windows[i];
-  if(w->id&&w->workspace==workspace&&
-   ((app==NUSANTARA_ARM64_START_MENU_APP_FILES&&w->width==720u)||
-    (app==NUSANTARA_ARM64_START_MENU_APP_BROWSER&&w->width==760u)||
-    (app==NUSANTARA_ARM64_START_MENU_APP_EDITOR&&w->width==680u)||
-    (app==NUSANTARA_ARM64_START_MENU_APP_TERMINAL&&w->width==640u)||
-    (app==NUSANTARA_ARM64_START_MENU_APP_SETTINGS&&w->width==700u))) {
+  if(w->id&&w->workspace==workspace&&w->app_id==(uint32_t)app) {
    nusantara_arm64_window_status_t st=w->state==NUSANTARA_ARM64_WINDOW_MINIMIZED?
     nusantara_arm64_window_restore_v1(m,w->id):nusantara_arm64_window_focus_v1(m,w->id);
    if(st!=NUSANTARA_ARM64_WINDOW_OK)return NUSANTARA_ARM64_START_MENU_WINDOW_ERROR;
@@ -115,5 +111,7 @@ nusantara_arm64_desktop_start_menu_launch_v1(nusantara_arm64_window_manager_v1_t
  cfg.workspace=workspace;cfg.flags=NUSANTARA_ARM64_WINDOW_RESIZABLE;
  if(nusantara_arm64_window_create_v1(m,&cfg,out_id)!=NUSANTARA_ARM64_WINDOW_OK)
   return NUSANTARA_ARM64_START_MENU_WINDOW_ERROR;
+ for(i=0u;i<NUSANTARA_ARM64_DESKTOP_WINDOW_CAPACITY;i++)
+  if(m->windows[i].id==*out_id){m->windows[i].app_id=(uint32_t)app;break;}
  return NUSANTARA_ARM64_START_MENU_OK;
 }
