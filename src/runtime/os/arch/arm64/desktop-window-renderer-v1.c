@@ -64,7 +64,9 @@ nusantara_arm64_desktop_window_renderer_build_v1(
  }
  for(i=0u;i<visible;i++) {
   required+=7u;
-  if(ordered[i]->title[0]!='\0'||ordered[i]->app_id!=NUSANTARA_ARM64_APP_UNKNOWN)
+  if(ordered[i]->app_id==NUSANTARA_ARM64_APP_FILES)
+   required+=FILE_MANAGER_SCENE_CAPACITY;
+  else if(ordered[i]->title[0]!='\0'||ordered[i]->app_id!=NUSANTARA_ARM64_APP_UNKNOWN)
    required+=NUSANTARA_ARM64_DESKTOP_WINDOW_RENDERER_LABEL_MAX_COMMANDS;
  }
  if(required>capacity)return NUSANTARA_ARM64_WINDOW_RENDERER_BUFFER_TOO_SMALL;
