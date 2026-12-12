@@ -61,7 +61,7 @@ nusantara_arm64_desktop_taskbar_status_t nusantara_arm64_desktop_taskbar_build_v
     nusantara_arm64_desktop_draw_command_t glyphs[NUSANTARA_ARM64_DESKTOP_TASKBAR_LABEL_MAX_COMMANDS];
     if(bw>=caption_length*NUSANTARA_ARM64_DESKTOP_TEXT_ADVANCE+8u&&nusantara_arm64_desktop_text_build_v1(caption,(int32_t)(x+4u),(int32_t)(y+16u),1u,245u,248u,252u,255u,glyphs,NUSANTARA_ARM64_DESKTOP_TASKBAR_LABEL_MAX_COMMANDS,&glyph_count)==NUSANTARA_ARM64_TEXT_OK) {
      if(glyph_count>capacity-count)return NUSANTARA_ARM64_DESKTOP_TASKBAR_BUFFER_TOO_SMALL;
-     for(j=0u;j<glyph_count;j++)commands[count+j]=glyphs[j];count+=glyph_count;
+     for(j=0u;j<glyph_count;j++) { commands[count+j]=glyphs[j]; }\n     count+=glyph_count;
     }
    }
    if(w->id==m->active_id&&w->state!=NUSANTARA_ARM64_WINDOW_MINIMIZED)
@@ -96,19 +96,25 @@ nusantara_arm64_desktop_taskbar_status_t nusantara_arm64_desktop_taskbar_scroll_
  const nusantara_arm64_window_v1_t *items[NUSANTARA_ARM64_DESKTOP_WINDOW_CAPACITY];size_t total,visible,max_first;
  if(!s||!m||!m->screen_width)return NUSANTARA_ARM64_DESKTOP_TASKBAR_INVALID_ARGUMENT;
  total=kumpulkan(m,ws,items);visible=hitung_terlihat(m,total);max_first=total-visible;
- if(delta<0){size_t amount=(size_t)(-(int64_t)delta);s->first_visible=amount>s->first_visible?0u:s->first_visible-amount;}
- else {size_t amount=(size_t)delta;s->first_visible=amount>max_first-s->first_visible?max_first:s->first_visible+amount;}
- if(s->first_visible>max_first)s->first_visible=max_first;s->visible_count=visible;s->total_count=total;
+ if(s->first_visible>max_first)s->first_visible=max_first;
+ if(delta<0) {
+  size_t amount=(size_t)(-(int64_t)delta);
+  s->first_visible=amount>s->first_visible?0u:s->first_visible-amount;
+ } else {
+  size_t amount=(size_t)delta;
+  s->first_visible=amount>max_first-s->first_visible?max_first:s->first_visible+amount;
+ }
+ s->visible_count=visible;s->total_count=total;
  return NUSANTARA_ARM64_DESKTOP_TASKBAR_OK;
 }
 nusantara_arm64_desktop_taskbar_status_t nusantara_arm64_desktop_taskbar_build_scrolled_v1(const nusantara_arm64_window_manager_v1_t *m,uint32_t ws,const nusantara_arm64_desktop_taskbar_scroll_v1_t *state,nusantara_arm64_desktop_draw_command_t *commands,size_t capacity,size_t *out_count){
  nusantara_arm64_desktop_taskbar_scroll_v1_t s; nusantara_arm64_window_manager_v1_t view;const nusantara_arm64_window_v1_t *items[NUSANTARA_ARM64_DESKTOP_WINDOW_CAPACITY];nusantara_arm64_desktop_taskbar_status_t st;
- if(!state)return NUSANTARA_ARM64_DESKTOP_TASKBAR_INVALID_ARGUMENT;s=*state;st=siapkan_tampilan(m,ws,&s,&view,items);if(st!=NUSANTARA_ARM64_DESKTOP_TASKBAR_OK)return st;
+ if(!state)return NUSANTARA_ARM64_DESKTOP_TASKBAR_INVALID_ARGUMENT;\n s=*state;\n st=siapkan_tampilan(m,ws,&s,&view,items);\n if(st!=NUSANTARA_ARM64_DESKTOP_TASKBAR_OK)return st;
  return nusantara_arm64_desktop_taskbar_build_v1(&view,ws,commands,capacity,out_count);
 }
 nusantara_arm64_desktop_taskbar_status_t nusantara_arm64_desktop_taskbar_activate_scrolled_at_v1(nusantara_arm64_window_manager_v1_t *m,uint32_t ws,nusantara_arm64_desktop_taskbar_scroll_v1_t *state,int32_t x,int32_t y,uint32_t *out_id){
  nusantara_arm64_window_manager_v1_t view;const nusantara_arm64_window_v1_t *items[NUSANTARA_ARM64_DESKTOP_WINDOW_CAPACITY];nusantara_arm64_desktop_taskbar_status_t st;uint32_t id=0u;
- if(!state||!out_id)return NUSANTARA_ARM64_DESKTOP_TASKBAR_INVALID_ARGUMENT;st=siapkan_tampilan(m,ws,state,&view,items);if(st!=NUSANTARA_ARM64_DESKTOP_TASKBAR_OK)return st;
+ if(!state||!out_id)return NUSANTARA_ARM64_DESKTOP_TASKBAR_INVALID_ARGUMENT;\n st=siapkan_tampilan(m,ws,state,&view,items);\n if(st!=NUSANTARA_ARM64_DESKTOP_TASKBAR_OK)return st;
  st=nusantara_arm64_desktop_taskbar_activate_at_v1(&view,ws,x,y,&id);if(st!=NUSANTARA_ARM64_DESKTOP_TASKBAR_OK)return st;
  {const nusantara_arm64_window_v1_t *w=nusantara_arm64_window_get_v1(m,id);nusantara_arm64_window_status_t ws_status;if(!w)return NUSANTARA_ARM64_DESKTOP_TASKBAR_WINDOW_ERROR;ws_status=w->state==NUSANTARA_ARM64_WINDOW_MINIMIZED?nusantara_arm64_window_restore_v1(m,id):nusantara_arm64_window_focus_v1(m,id);if(ws_status!=NUSANTARA_ARM64_WINDOW_OK)return NUSANTARA_ARM64_DESKTOP_TASKBAR_WINDOW_ERROR;}
  *out_id=id;return NUSANTARA_ARM64_DESKTOP_TASKBAR_OK;
