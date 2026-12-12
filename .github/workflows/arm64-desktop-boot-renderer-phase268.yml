@@ -1,0 +1,36 @@
+name: ARM64 Desktop Boot Renderer Integration — Phase 268
+on:
+  pull_request:
+    paths:
+      - 'src/runtime/os/arch/arm64/boot-main.c'
+      - 'src/runtime/os/arch/arm64/desktop-window-renderer-v1.c'
+      - 'src/runtime/os/arch/arm64/desktop-runtime-renderer-v1.*'
+      - 'scripts/build-arm64-image.mjs'
+      - '.github/workflows/arm64-desktop-boot-renderer-phase268.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'src/runtime/os/arch/arm64/boot-main.c'
+      - 'src/runtime/os/arch/arm64/desktop-window-renderer-v1.c'
+      - 'src/runtime/os/arch/arm64/desktop-runtime-renderer-v1.*'
+      - 'scripts/build-arm64-image.mjs'
+      - '.github/workflows/arm64-desktop-boot-renderer-phase268.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  arm64-image:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install ARM64 freestanding toolchain
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y clang lld llvm
+      - name: Build and inspect bootable ARM64 image
+        run: |
+          node scripts/build-arm64-image.mjs /tmp/nusantara-arm64/Image
+          test -s /tmp/nusantara-arm64/Image
