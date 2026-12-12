@@ -1,7 +1,10 @@
 /* SPDX-License-Identifier: Apache-2.0 */
 #include "desktop-event-loop-v1.h"
+#include "file-manager-renderer-mount-v1.h"
 #include <assert.h>
 #include <string.h>
+/* The event-loop unit test uses an inactive lifecycle; provide the detach seam. */
+nusantara_arm64_fm_mount_gate_status_t nusantara_arm64_fm_renderer_mount_close_v1(nusantara_arm64_fm_renderer_mount_v1_t *runtime){(void)runtime;return NUSANTARA_ARM64_FM_MOUNT_GATE_OK;}
 int main(void){
  nusantara_arm64_desktop_event_loop_v1_t loop;
  nusantara_arm64_desktop_input_router_v1_t input;
