@@ -5,7 +5,7 @@
 #define WIRE_RECORD_SIZE NUSANTARA_ARM64_DESKTOP_WIRE_RECORD_SIZE
 static size_t panjang_label(const char *s) {
  size_t n=0u;
- while(s[n]!='\\0')++n;
+ while(s[n]!='\0')++n;
  return n;
 }
 static const char *judul_aplikasi(uint32_t app_id) {
