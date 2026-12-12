@@ -7,6 +7,7 @@ import { ArchiveBuilder } from '../build/archive-builder';
 import { safeFS, safePath } from '../compiler/llvm/node-compat';
 import { IzinNAS, ManifestNAS, TargetNAS } from './nas';
 import { MetadataTandaTanganNAS, verifikasiTandaTanganNAS } from './nas-signature';
+import { ambilKunciPublikTepercayaNAS } from './nas-trust-store';
 import { jalurRelatifAman as jalurAman, kunciJalurPortabel } from './nas-path';
 
 export interface KonteksRuntimeNAS {
@@ -21,7 +22,10 @@ export interface RuntimeHostNAS<T = unknown> {
   jalankan(konteks: KonteksRuntimeNAS): T | Promise<T>;
 }
 export interface OpsiJalankanNAS {
-  kunciPublikTepercayaPEM: string;
+  /** Jalur trust store lokal; identitas + fingerprint metadata harus terdaftar. */
+  lokasiTrustStoreNAS?: string;
+  /** Mode kompatibilitas: PEM diberikan secara eksplisit oleh host tepercaya. */
+  kunciPublikTepercayaPEM?: string;
   izinDisetujui?: readonly IzinNAS[];
 }
 export interface HasilJalankanNAS<T = unknown> {
@@ -60,7 +64,12 @@ export async function jalankanPaketNAS<T = unknown>(
   opsi: OpsiJalankanNAS,
 ): Promise<HasilJalankanNAS<T>> {
   try {
-    if (!opsi?.kunciPublikTepercayaPEM?.trim()) throw new Error('Runtime NAS wajib menerima kunci publik penerbit tepercaya.');
+    if (!opsi || (!opsi.lokasiTrustStoreNAS?.trim() && !opsi.kunciPublikTepercayaPEM?.trim())) {
+      throw new Error('Runtime NAS wajib menerima trust store atau kunci publik penerbit tepercaya.');
+    }
+    if (opsi.lokasiTrustStoreNAS?.trim() && opsi.kunciPublikTepercayaPEM?.trim()) {
+      throw new Error('Pilih satu sumber kepercayaan: trust store NAS atau PEM eksplisit, bukan keduanya.');
+    }
     if (!runtime || typeof runtime.jalankan !== 'function' || !runtime.abi) throw new Error('Runtime host NAS tidak lengkap.');
     const root = safePath.resolve(direktoriAplikasi);
     const rootStat = safeFS.lstatSync(root);
@@ -76,7 +85,20 @@ export async function jalankanPaketNAS<T = unknown>(
     const manifestText = safeFS.readFileSync(manifestPath);
     const manifest = JSON.parse(manifestText) as ManifestNAS;
     const metadata = JSON.parse(safeFS.readFileSync(signaturePath)) as MetadataTandaTanganNAS;
-    const verifikasi = verifikasiTandaTanganNAS(metadata, manifestText, opsi.kunciPublikTepercayaPEM);
+    let kunciVerifikasi = opsi.kunciPublikTepercayaPEM;
+    if (opsi.lokasiTrustStoreNAS) {
+      const hasilKepercayaan = ambilKunciPublikTepercayaNAS(
+        opsi.lokasiTrustStoreNAS, metadata.idPenerbit, metadata.sidikJariKunci,
+      );
+      if (!hasilKepercayaan.tepercaya || !hasilKepercayaan.kunciPublikPEM) {
+        throw new Error('Paket NAS ditolak oleh trust store: ' + hasilKepercayaan.pesan);
+      }
+      if (hasilKepercayaan.kunciPublikPEM !== metadata.kunciPublikPEM) {
+        throw new Error('Kunci pada metadata paket tidak sama dengan kunci penerbit yang terdaftar di trust store.');
+      }
+      kunciVerifikasi = hasilKepercayaan.kunciPublikPEM;
+    }
+    const verifikasi = verifikasiTandaTanganNAS(metadata, manifestText, kunciVerifikasi);
     if (!verifikasi.valid || !verifikasi.tepercaya) throw new Error('Paket NAS tidak dipercaya: ' + verifikasi.pesan);
     if (manifest.format !== 'NUSANTARA-APP' || manifest.versiFormat !== 1) throw new Error('Versi manifest NAS tidak didukung.');
     if (manifest.target !== runtime.target && manifest.target !== 'lintas-platform') {
