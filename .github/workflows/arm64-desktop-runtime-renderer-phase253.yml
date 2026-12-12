@@ -1,0 +1,46 @@
+name: ARM64 Desktop Runtime and Renderer Integration — Phase 253
+on:
+  pull_request:
+    paths:
+      - 'src/runtime/os/arch/arm64/desktop-runtime-v1.*'
+      - 'src/runtime/os/arch/arm64/desktop-input-router-v1.*'
+      - 'src/runtime/os/arch/arm64/desktop-pointer-controller-v1.*'
+      - 'src/runtime/os/arch/arm64/desktop-keyboard-controller-v1.*'
+      - 'src/runtime/os/arch/arm64/desktop-window-manager-v1.*'
+      - 'src/runtime/os/arch/arm64/desktop-window-renderer-v1.*'
+      - 'pengujian/os/uji_arm64_desktop_runtime_renderer_fase253.c'
+      - '.github/workflows/arm64-desktop-runtime-renderer-phase253.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'src/runtime/os/arch/arm64/desktop-runtime-v1.*'
+      - 'src/runtime/os/arch/arm64/desktop-input-router-v1.*'
+      - 'src/runtime/os/arch/arm64/desktop-pointer-controller-v1.*'
+      - 'src/runtime/os/arch/arm64/desktop-keyboard-controller-v1.*'
+      - 'src/runtime/os/arch/arm64/desktop-window-manager-v1.*'
+      - 'src/runtime/os/arch/arm64/desktop-window-renderer-v1.*'
+      - 'pengujian/os/uji_arm64_desktop_runtime_renderer_fase253.c'
+      - '.github/workflows/arm64-desktop-runtime-renderer-phase253.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  desktop-runtime-renderer:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compile and test desktop input-to-renderer integration
+        run: |
+          cc -std=c11 -O2 -Wall -Wextra -Werror -pedantic \
+            -ffunction-sections -fdata-sections \
+            -Isrc/runtime/os/arch/arm64 \
+            src/runtime/os/arch/arm64/desktop-window-manager-v1.c \
+            src/runtime/os/arch/arm64/desktop-pointer-controller-v1.c \
+            src/runtime/os/arch/arm64/desktop-keyboard-controller-v1.c \
+            src/runtime/os/arch/arm64/desktop-input-router-v1.c \
+            src/runtime/os/arch/arm64/desktop-runtime-v1.c \
+            src/runtime/os/arch/arm64/desktop-window-renderer-v1.c \
+            pengujian/os/uji_arm64_desktop_runtime_renderer_fase253.c \
+            -Wl,--gc-sections \
+            -o /tmp/nusantara-arm64-desktop-runtime-renderer-phase253
+          /tmp/nusantara-arm64-desktop-runtime-renderer-phase253
