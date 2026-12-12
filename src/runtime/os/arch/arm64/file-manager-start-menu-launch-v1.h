@@ -16,7 +16,8 @@ typedef struct nusantara_arm64_fm_start_menu_launch_v1 {
  nusantara_arm64_fm_interaction_t *interaction;
  nusantara_arm64_fm_scroll_state_t *scroll;
  uint32_t workspace,last_window_id,last_taskbar_window_id;
- uint64_t files_launches,other_launches,launch_failures;\n uint64_t taskbar_activations,taskbar_failures;
+ uint64_t files_launches,other_launches,launch_failures;
+ uint64_t taskbar_activations,taskbar_failures;
  int last_dispatch_status;
 } nusantara_arm64_fm_start_menu_launch_v1_t;
 /* Installs the concrete Files lifecycle callback behind the Start Menu action bridge. */
