@@ -17,7 +17,7 @@ assert.equal(snapshot[0].message, 'Kernel siap');
 // Mutasi objek entri hasil baca tidak boleh mengubah data internal.
 (snapshot[0] as { message: string }).message = 'riwayat dimanipulasi';
 // Mutasi struktur array hasil baca juga tidak boleh menghapus entri internal.
-(snapshot as { length: number }).length = 0;
+(snapshot as unknown as Array<{ message: string; timestampTicks: number; level: LogLevel; subsystem: string }>).pop();
 
 const afterMutation = logger.getEntries();
 assert.equal(afterMutation.length, 1);
