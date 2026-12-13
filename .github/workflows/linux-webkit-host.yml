@@ -12,6 +12,7 @@ on:
       - 'pengujian/desktop/uji_katalog_aplikasi_lintas_platform_fase402.ts'
       - 'docs/os/PHASE-402-UNIFIED-APP-CATALOG.md'
       - 'pengujian/desktop/uji_identitas_platform_manajemen_aplikasi_fase403.ts'
+      - 'pengujian/desktop/uji_filter_platform_aplikasi_fase404.ts'
       - 'docs/os/PHASE-403-APP-PLATFORM-MANAGEMENT-UI.md'
       - 'src/desktop/settings/layanan-operasi-nas.ts'
       - 'src/desktop/settings/kontrak-host-native.ts'
@@ -51,6 +52,8 @@ jobs:
         run: npm run test:unified-app-catalog-v402
       - name: Uji identitas platform Manajemen Aplikasi Fase 403
         run: npm run test:desktop-app-platform-ui-v403
+      - name: Uji filter platform aplikasi Fase 404
+        run: npm run test:desktop-app-platform-filters-v404
       - name: Pasang GTK, WebKitGTK, dan JSON-GLib
         run: |
           sudo apt-get update
