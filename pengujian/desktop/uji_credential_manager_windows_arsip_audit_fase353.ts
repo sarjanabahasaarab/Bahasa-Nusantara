@@ -60,7 +60,7 @@ async function utama() {
   ), /material kunci AES-256/);
   assert.ok(panggilan.some(x => x.includes('key/kunci-01')));
   assert.ok(panggilan.some(x => x.endsWith('/active')));
-  console.log('Fase 353: 11 pemeriksaan Windows Credential Manager lulus.');
+  console.log('Fase 353: 13 pemeriksaan Windows Credential Manager lulus.');
 }
 
 utama().catch(error => {
