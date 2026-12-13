@@ -48,8 +48,8 @@ function validasiBatas(batasByte: number, batasEntri: number): void {
 
 function hitungEntri(isi: string): number {
   if (!isi) return 0;
-  if (!isi.endsWith('\\n')) throw new Error('Jurnal belum lengkap: baris terakhir tidak utuh.');
-  return isi.split('\\n').length - 1;
+  if (!isi.endsWith('\n')) throw new Error('Jurnal belum lengkap: baris terakhir tidak utuh.');
+  return isi.split('\n').length - 1;
 }
 
 export function buatArsipJurnalAuditNAS(
@@ -112,11 +112,11 @@ export async function pulihkanEkorJurnalAuditNAS(
   verifikasiJurnal: (isi: string) => void | Promise<void>,
 ): Promise<{ isiPulih: string; fragmenDibuang: boolean }> {
   if (!isiJurnal) return { isiPulih: '', fragmenDibuang: false };
-  if (isiJurnal.endsWith('\\n')) {
+  if (isiJurnal.endsWith('\n')) {
     await verifikasiJurnal(isiJurnal);
     return { isiPulih: isiJurnal, fragmenDibuang: false };
   }
-  const batas = isiJurnal.lastIndexOf('\\n') + 1;
+  const batas = isiJurnal.lastIndexOf('\n') + 1;
   const utuh = isiJurnal.slice(0, batas);
   await verifikasiJurnal(utuh);
   return { isiPulih: utuh, fragmenDibuang: true };
