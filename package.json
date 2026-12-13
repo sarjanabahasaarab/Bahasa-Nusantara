@@ -195,7 +195,8 @@
     "test:ed25519-native-v410": "sh native/desktop/linux/uji_ed25519.sh",
     "test:package-manifest-native-v411": "sh native/desktop/linux/uji_manifest_paket.sh",
     "test:trust-store-manifest-v412": "sh native/desktop/linux/uji_manifest_paket.sh",
-    "test:key-lifecycle-policy-v413": "sh native/desktop/linux/uji_manifest_paket.sh"
+    "test:key-lifecycle-policy-v413": "sh native/desktop/linux/uji_manifest_paket.sh",
+    "test:root-metadata-signatures-v414": "sh native/desktop/linux/uji_manifest_paket.sh"
   },
   "dependencies": {
     "@google/genai": "^2.4.0",
