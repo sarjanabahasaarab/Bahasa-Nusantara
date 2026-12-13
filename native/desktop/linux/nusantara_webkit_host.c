@@ -328,12 +328,15 @@ static void inventaris_snap(JsonBuilder *builder, GHashTable *ids, guint *jumlah
   }
   gchar **baris = g_strsplit(out, "\\n", -1);
   for (guint i = 0; baris[i] && *jumlah < 2000; i++) {
-    gchar **kolom = g_strsplit_set(g_strstrip(baris[i]), " \\t", 6);
-    if (kolom[0] && *kolom[0] && kolom[1] && *kolom[1] &&
-        g_strcmp0(kolom[0], "Name") != 0) {
-      tambah_aplikasi(builder, ids, jumlah, "snap", kolom[0], kolom[0], kolom[1], -1);
+    gchar **bagian = g_strsplit_set(g_strstrip(baris[i]), " \\t", -1);
+    const gchar *kolom[3] = { NULL, NULL, NULL };
+    guint ditemukan = 0;
+    for (guint j = 0; bagian[j] && ditemukan < 3; j++) {
+      if (*bagian[j]) kolom[ditemukan++] = bagian[j];
     }
-    g_strfreev(kolom);
+    if (ditemukan >= 2 && g_strcmp0(kolom[0], "Name") != 0)
+      tambah_aplikasi(builder, ids, jumlah, "snap", kolom[0], kolom[0], kolom[1], -1);
+    g_strfreev(bagian);
   }
   g_strfreev(baris);
   g_free(out);
