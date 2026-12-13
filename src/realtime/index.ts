@@ -34,4 +34,6 @@ export * from './websocket/websocketReconnectManager';
 export * from './websocket/websocketClusterPresence';
 
 export * from './websocket/websocketDeviceSessionManager';
-\nexport * from './websocket/websocketSessionRecovery';\n
+export * from './websocket/websocketSessionRecovery';
+
+export * from './websocket/websocketNodeHealth';
