@@ -16,3 +16,5 @@ export * from './middleware/cors';
 export * from './middleware/keamanan';
 export * from './middleware/pencatat';
 export * from './middleware/pembatasLaju';
+
+export * from './ruteKeamananPerangkat';
