@@ -108,6 +108,10 @@ export function buatPenyimpananArsipAuditNASNode(direktoriArsip: string) {
       const jurnal = absolut(jalurJurnal);
       const parent = dirname(jurnal);
       await direktoriAman(parent);
+      const infoJurnal = await lstat(jurnal);
+      if (!infoJurnal.isFile() || infoJurnal.isSymbolicLink() || infoJurnal.uid !== uid() || (infoJurnal.mode & 0o077) !== 0) {
+        throw new Error('Jurnal aktif harus berupa file privat yang dimiliki host sebelum rotasi.');
+      }
       const tmp = await tulisTemp(parent, '');
       try { await rename(tmp, jurnal); await fsyncDirektori(parent); }
       finally { await unlink(tmp).catch(() => undefined); }
