@@ -21,6 +21,7 @@ interface JembatanAuditNAS {
   daftarArsipAudit?(): Promise<unknown>;
   rotasiAudit?(): Promise<unknown>;
   pulihkanArsipAudit?(input: { nama: string }): Promise<unknown>;
+  eksporArsipAudit?(input: { nama: string }): Promise<unknown>;
   statusRetensiAudit?(): Promise<unknown>;
   terapkanRetensiAudit?(): Promise<unknown>;
 }
@@ -143,4 +144,17 @@ export async function terapkanRetensiAuditNAS(): Promise<{ berhasil: boolean; pe
     const d = raw as Record<string, unknown>;
     return { berhasil: d.berhasil === true, pesan: typeof d.pesan === 'string' ? d.pesan.slice(0, 240) : d.berhasil === true ? 'Retensi selesai.' : 'Retensi ditolak host.' };
   } catch { return { berhasil: false, pesan: 'Host gagal menerapkan retensi arsip.' }; }
+}
+
+export async function eksporArsipAuditNAS(nama: string): Promise<{ berhasil: boolean; dibatalkan?: boolean; pesan: string }> {
+  const host = layanan();
+  if (!host?.eksporArsipAudit) return { berhasil: false, pesan: 'Host belum menyediakan ekspor arsip melalui dialog native.' };
+  if (!/^audit-[a-f0-9]{24}\.nas-archive\.json$/.test(nama)) return { berhasil: false, pesan: 'Nama arsip tidak valid.' };
+  try {
+    const raw = await host.eksporArsipAudit({ nama });
+    if (!raw || typeof raw !== 'object' || Array.isArray(raw)) throw new Error();
+    const d = raw as Record<string, unknown>;
+    return { berhasil: d.berhasil === true, dibatalkan: d.dibatalkan === true,
+      pesan: typeof d.pesan === 'string' ? d.pesan.slice(0, 240) : d.berhasil === true ? 'Ekspor berhasil.' : 'Ekspor ditolak host.' };
+  } catch { return { berhasil: false, pesan: 'Host gagal mengekspor arsip audit.' }; }
 }

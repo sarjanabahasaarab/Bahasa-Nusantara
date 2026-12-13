@@ -89,6 +89,37 @@ export function buatPenyimpananArsipAuditNASNode(direktoriArsip: string) {
       await direktoriAman(dir);
       return bacaAman(join(dir, nama));
     },
+    /**
+     * Ekspor salinan arsip ke jalur yang dipilih dialog native host.
+     * File baru dibuat eksklusif dengan mode 0600; file tujuan yang sudah ada ditolak.
+     */
+    async eksporArsipKeJalur(nama: string, tujuan: string, isi: string): Promise<{ jalur: string; ukuranByte: number }> {
+      if (!NAMA_ARSIP.test(nama) || Buffer.byteLength(isi, 'utf8') > BATAS_BERKAS) throw new Error('Nama atau ukuran ekspor tidak valid.');
+      const target = absolut(tujuan);
+      if (target.split(sep).pop() !== nama) throw new Error('Nama file tujuan ekspor tidak cocok dengan arsip.');
+      const parent = dirname(target);
+      await tanpaSymlink(parent);
+      const dirInfo = await lstat(parent);
+      if (!dirInfo.isDirectory() || dirInfo.uid !== uid()) throw new Error('Folder tujuan ekspor harus berupa direktori milik pengguna host.');
+      const handle = await open(target, c.O_WRONLY | c.O_CREAT | c.O_EXCL | (c.O_NOFOLLOW ?? 0), 0o600);
+      try {
+        await handle.writeFile(isi, 'utf8');
+        await handle.sync();
+        const info = await handle.stat();
+        if (!info.isFile() || info.uid !== uid() || (info.mode & 0o077) !== 0 || info.size !== Buffer.byteLength(isi, 'utf8')) {
+          throw new Error('File hasil ekspor tidak memenuhi pemeriksaan keamanan.');
+        }
+      } catch (error) {
+        await handle.close().catch(() => undefined);
+        await unlink(target).catch(() => undefined);
+        throw error;
+      }
+      await handle.close();
+      await fsyncDirektori(parent);
+      const hasil = await bacaAman(target);
+      if (hasil !== isi) { await unlink(target).catch(() => undefined); throw new Error('Verifikasi hasil ekspor tidak cocok.'); }
+      return { jalur: target, ukuranByte: Buffer.byteLength(hasil, 'utf8') };
+    },
     async hapusArsip(nama: string): Promise<void> {
       if (!NAMA_ARSIP.test(nama)) throw new Error('Nama arsip tidak valid.');
       await direktoriAman(dir);
