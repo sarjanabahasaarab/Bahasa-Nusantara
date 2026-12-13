@@ -50,7 +50,7 @@ assert.equal(eventCount, 1, 'Hanya peristiwa yang valid boleh diteruskan.');
 stop();
 assert.equal(perubahan, undefined);
 
-const versiTidakCocok = buatAdapterPengaturanNative({ ...host, versiApi: 2 });
+const versiTidakCocok = buatAdapterPengaturanNative({ ...host, versiApi: 2 } as unknown as HostNusantaraNative);
 assert.equal(versiTidakCocok, undefined, 'Versi API yang tidak dikenal harus ditolak.');
 
 const hostRusak = buatAdapterPengaturanNative({
