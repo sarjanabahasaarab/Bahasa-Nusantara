@@ -297,10 +297,10 @@ static gboolean navigasi_diizinkan(WebKitWebView *view, WebKitPolicyDecision *de
   return TRUE;
 }
 
-static void aktifkan(GtkApplication *app, gpointer user_data) {
-  HostState *state = (HostState *)user_data;
+static void aktifkan(HostState *state) {
   g_printerr("NUSANTARA_WEBKIT_HOST_ACTIVATE\\n");
-  state->window = gtk_application_window_new(app);
+  state->window = gtk_window_new(GTK_WINDOW_TOPLEVEL);
+  g_signal_connect(state->window, "destroy", G_CALLBACK(gtk_main_quit), NULL);
   gtk_window_set_title(GTK_WINDOW(state->window), "NUSANTARA OS");
   gtk_window_set_default_size(GTK_WINDOW(state->window), 1280, 800);
 
@@ -322,14 +322,15 @@ static void aktifkan(GtkApplication *app, gpointer user_data) {
 
 int main(int argc, char **argv) {
   if (argc != 2 || !uri_tepercaya(argv[1])) {
-    g_printerr("Pemakaian: nusantara-webkit-host <file:///.../dist/index.html atau http://127.0.0.1:port/>\n");
+    g_printerr("Pemakaian: nusantara-webkit-host <file:///.../dist/index.html atau http://127.0.0.1:port/>\\n");
     return 2;
   }
-  HostState state = { argv[1], NULL, NULL };
+  gchar *uri = g_strdup(argv[1]);
+  gtk_init(&argc, &argv);
+  HostState state = { uri, NULL, NULL };
   g_printerr("NUSANTARA_WEBKIT_HOST_MAIN\\n");
-  GtkApplication *app = gtk_application_new("id.nusantara.os.desktop", G_APPLICATION_NON_UNIQUE);
-  g_signal_connect(app, "activate", G_CALLBACK(aktifkan), &state);
-  int status = g_application_run(G_APPLICATION(app), 1, argv);
-  g_object_unref(app);
-  return status;
+  aktifkan(&state);
+  gtk_main();
+  g_free(uri);
+  return 0;
 }
