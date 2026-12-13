@@ -143,7 +143,8 @@
     "test:desktop-nas-host-bootstrap-v342": "tsx pengujian/desktop/uji_bootstrap_host_paket_nas_fase342.ts",
     "test:desktop-nas-audit-v343": "tsx pengujian/desktop/uji_audit_paket_nas_fase343.ts",
     "test:desktop-nas-audit-history-v344": "tsx pengujian/desktop/uji_riwayat_audit_nas_fase344.ts",
-    "test:desktop-nas-audit-native-v345": "tsx pengujian/desktop/uji_filesystem_audit_native_fase345.ts"
+    "test:desktop-nas-audit-native-v345": "tsx pengujian/desktop/uji_filesystem_audit_native_fase345.ts",
+    "test:desktop-nas-audit-rotation-v346": "tsx pengujian/desktop/uji_rotasi_audit_nas_fase346.ts"
   },
   "dependencies": {
     "@google/genai": "^2.4.0",
