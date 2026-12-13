@@ -20,7 +20,7 @@ function pastikanPOSIX(): void {
   }
 }
 
-function jalurAbsolut(jalur: string): string {
+function uidHost(): number {\n  const ambilUid = process.getuid;\n  if (typeof ambilUid !== 'function') throw new Error('Host tidak menyediakan UID proses.');\n  return ambilUid();\n}\n\nfunction jalurAbsolut(jalur: string): string {
   if (!isAbsolute(jalur) || jalur.includes('\0')) {
     throw new Error('Jalur audit native harus absolut dan valid.');
   }
@@ -30,7 +30,7 @@ function jalurAbsolut(jalur: string): string {
 async function periksaKomponenTanpaSymlink(jalur: string): Promise<void> {
   const absolut = jalurAbsolut(jalur);
   const bagian = absolut.split(sep).filter(Boolean);
-  let saatIni = sep;
+  let saatIni: string = sep;
   for (const nama of bagian) {
     saatIni = saatIni === sep ? sep + nama : saatIni + sep + nama;
     const info = await lstat(saatIni);
@@ -43,7 +43,7 @@ async function periksaDirektoriAman(jalur: string): Promise<void> {
   const direktori = jalurAbsolut(jalur);
   await periksaKomponenTanpaSymlink(direktori);
   const info = await lstat(direktori);
-  if (!info.isDirectory() || info.uid !== process.getuid() || (info.mode & 0o077) !== 0) {
+  if (!info.isDirectory() || info.uid !== uidHost() || (info.mode & 0o077) !== 0) {
     throw new Error('Direktori audit harus dimiliki proses host dan memiliki izin maksimal 0700.');
   }
 }
@@ -53,7 +53,7 @@ async function periksaBerkasAman(jalur: string): Promise<void> {
   const berkas = jalurAbsolut(jalur);
   await periksaKomponenTanpaSymlink(berkas);
   const info = await lstat(berkas);
-  if (!info.isFile() || info.isSymbolicLink() || info.uid !== process.getuid() || (info.mode & 0o077) !== 0) {
+  if (!info.isFile() || info.isSymbolicLink() || info.uid !== uidHost() || (info.mode & 0o077) !== 0) {
     throw new Error('Berkas audit harus reguler, dimiliki proses host, dan memiliki izin maksimal 0600.');
   }
 }
@@ -71,7 +71,7 @@ const fsAman: FSJurnalAuditNAS = {
     const handle = await open(berkas, fsConstants.O_RDONLY | (fsConstants.O_NOFOLLOW ?? 0));
     try {
       const info = await handle.stat();
-      if (!info.isFile() || info.uid !== process.getuid() || (info.mode & 0o077) !== 0) {
+      if (!info.isFile() || info.uid !== uidHost() || (info.mode & 0o077) !== 0) {
         throw new Error('Berkas audit berubah atau izin berkas tidak aman.');
       }
       return await handle.readFile({ encoding });
@@ -90,7 +90,7 @@ const fsAman: FSJurnalAuditNAS = {
     );
     try {
       const info = await handle.stat();
-      if (!info.isFile() || info.uid !== process.getuid() || (info.mode & 0o077) !== 0) {
+      if (!info.isFile() || info.uid !== uidHost() || (info.mode & 0o077) !== 0) {
         throw new Error('Berkas audit tidak memenuhi izin privat 0600.');
       }
       await handle.writeFile(isi, { encoding: opsi.encoding });
