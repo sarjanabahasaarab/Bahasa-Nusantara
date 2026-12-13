@@ -1,0 +1,44 @@
+#include "verifikasi_manifest_paket.h"
+#include <openssl/evp.h>
+#include <stdio.h>
+#include <string.h>
+#define CEK(x,n) do { checks++; if (!(x)) { fprintf(stderr, "GAGAL: %s\n", n); return 1; } } while (0)
+static int signer(EVP_PKEY *key, const unsigned char *msg, size_t len, unsigned char sig[64]) {
+  EVP_MD_CTX *ctx = EVP_MD_CTX_new(); size_t n = 64;
+  int ok = ctx && EVP_DigestSignInit(ctx, NULL, NULL, NULL, key) == 1 &&
+    EVP_DigestSign(ctx, sig, &n, msg, len) == 1 && n == 64;
+  EVP_MD_CTX_free(ctx); return ok;
+}
+int main(void) {
+  int checks = 0;
+  const unsigned char package[] = "contoh-paket-nusantara";
+  unsigned char digest[EVP_MAX_MD_SIZE]; unsigned int digest_len=0;
+  CEK(EVP_Digest(package,sizeof(package)-1,digest,&digest_len,EVP_sha256(),NULL)==1 && digest_len==32,"hitung hash paket uji");
+  char hex[65]; for (int i=0;i<32;i++) sprintf(hex+i*2,"%02x",digest[i]);
+  char manifest[512];
+  int n = snprintf(manifest,sizeof(manifest),
+    "{\"format\":\"NUSANTARA-PACKAGE-MANIFEST-V1\",\"sha256\":\"%s\",\"ukuranByte\":%zu,\"penerbitId\":\"nusantara-resmi\",\"kunciId\":\"rilis-utama-1\"}",hex,sizeof(package)-1);
+  EVP_PKEY_CTX *kg=EVP_PKEY_CTX_new_id(EVP_PKEY_ED25519,NULL);
+  EVP_PKEY *key=NULL; CEK(kg && EVP_PKEY_keygen_init(kg)==1 && EVP_PKEY_keygen(kg,&key)==1,"buat kunci uji");
+  EVP_PKEY_CTX_free(kg);
+  unsigned char pub[32],sig[64]; size_t pub_len=32;
+  CEK(EVP_PKEY_get_raw_public_key(key,pub,&pub_len)==1 && pub_len==32,"ambil kunci publik");
+  CEK(n>0 && signer(key,(unsigned char*)manifest,(size_t)n,sig),"tanda tangani manifest");
+  CEK(nusantara_manifest_paket_verifikasi((unsigned char*)manifest,n,sig,64,pub,32,package,sizeof(package)-1)==NUSANTARA_MANIFEST_VALID,"manifest dan paket valid");
+  CEK(nusantara_manifest_paket_verifikasi((unsigned char*)manifest,n,sig,64,pub,32,(unsigned char*)"paket-palsu",11)==NUSANTARA_MANIFEST_PACKAGE_MISMATCH,"paket berbeda ditolak");
+  char *publisher_field = strstr(manifest, "nusantara-resmi");
+  CEK(publisher_field != NULL,"temukan identitas penerbit");
+  publisher_field[0] = 'N';
+  CEK(nusantara_manifest_paket_verifikasi((unsigned char*)manifest,n,sig,64,pub,32,package,sizeof(package)-1)==NUSANTARA_MANIFEST_SIGNATURE_INVALID,"manifest yang diubah ditolak");
+  publisher_field[0] = 'n';
+  CEK(nusantara_manifest_paket_verifikasi((unsigned char*)manifest,n,sig,64,pub,32,package,sizeof(package)-1)==NUSANTARA_MANIFEST_VALID,"byte manifest asli kembali valid");
+  CEK(nusantara_manifest_paket_verifikasi((unsigned char*)manifest,n,sig,63,pub,32,package,sizeof(package)-1)==NUSANTARA_MANIFEST_INPUT_INVALID,"signature pendek ditolak");
+  CEK(nusantara_manifest_paket_verifikasi((unsigned char*)manifest,n,sig,64,pub,31,package,sizeof(package)-1)==NUSANTARA_MANIFEST_INPUT_INVALID,"kunci pendek ditolak");
+  const unsigned char malformed[]="{";
+  CEK(nusantara_manifest_paket_verifikasi(malformed,1,sig,64,pub,32,package,sizeof(package)-1)==NUSANTARA_MANIFEST_FORMAT_INVALID,"JSON rusak ditolak");
+  const unsigned char wrong_format[]="{\"format\":\"LAIN\",\"sha256\":\"0000000000000000000000000000000000000000000000000000000000000000\",\"ukuranByte\":1,\"penerbitId\":\"p\",\"kunciId\":\"k\"}";
+  CEK(nusantara_manifest_paket_verifikasi(wrong_format,sizeof(wrong_format)-1,sig,64,pub,32,package,sizeof(package)-1)==NUSANTARA_MANIFEST_FORMAT_INVALID,"format asing ditolak");
+  EVP_PKEY_free(key);
+  printf("Fase 411 — verifikasi manifest dan ikatan paket: LULUS (%d pemeriksaan).\n",checks);
+  return 0;
+}
