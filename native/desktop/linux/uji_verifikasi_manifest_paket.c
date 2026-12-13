@@ -1,6 +1,5 @@
 #include "verifikasi_manifest_paket.h"
 #include <openssl/evp.h>
-#include <openssl/sha.h>
 #include <stdio.h>
 #include <string.h>
 #define CEK(x,n) do { checks++; if (!(x)) { fprintf(stderr, "GAGAL: %s\n", n); return 1; } } while (0)
@@ -13,7 +12,8 @@ static int signer(EVP_PKEY *key, const unsigned char *msg, size_t len, unsigned 
 int main(void) {
   int checks = 0;
   const unsigned char package[] = "contoh-paket-nusantara";
-  unsigned char digest[32]; SHA256(package, sizeof(package)-1, digest);
+  unsigned char digest[EVP_MAX_MD_SIZE]; unsigned int digest_len=0;
+  CEK(EVP_Digest(package,sizeof(package)-1,digest,&digest_len,EVP_sha256(),NULL)==1 && digest_len==32,"hitung hash paket uji");
   char hex[65]; for (int i=0;i<32;i++) sprintf(hex+i*2,"%02x",digest[i]);
   char manifest[512];
   int n = snprintf(manifest,sizeof(manifest),
@@ -26,9 +26,11 @@ int main(void) {
   CEK(n>0 && signer(key,(unsigned char*)manifest,(size_t)n,sig),"tanda tangani manifest");
   CEK(nusantara_manifest_paket_verifikasi((unsigned char*)manifest,n,sig,64,pub,32,package,sizeof(package)-1)==NUSANTARA_MANIFEST_VALID,"manifest dan paket valid");
   CEK(nusantara_manifest_paket_verifikasi((unsigned char*)manifest,n,sig,64,pub,32,(unsigned char*)"paket-palsu",11)==NUSANTARA_MANIFEST_PACKAGE_MISMATCH,"paket berbeda ditolak");
-  manifest[n-2] = manifest[n-2]=='1'?'2':'1';
+  char *publisher_field = strstr(manifest, "nusantara-resmi");
+  CEK(publisher_field != NULL,"temukan identitas penerbit");
+  publisher_field[0] = 'N';
   CEK(nusantara_manifest_paket_verifikasi((unsigned char*)manifest,n,sig,64,pub,32,package,sizeof(package)-1)==NUSANTARA_MANIFEST_SIGNATURE_INVALID,"manifest yang diubah ditolak");
-  manifest[n-2] = manifest[n-2]=='1'?'2':'1';
+  publisher_field[0] = 'n';
   CEK(nusantara_manifest_paket_verifikasi((unsigned char*)manifest,n,sig,64,pub,32,package,sizeof(package)-1)==NUSANTARA_MANIFEST_VALID,"byte manifest asli kembali valid");
   CEK(nusantara_manifest_paket_verifikasi((unsigned char*)manifest,n,sig,63,pub,32,package,sizeof(package)-1)==NUSANTARA_MANIFEST_INPUT_INVALID,"signature pendek ditolak");
   CEK(nusantara_manifest_paket_verifikasi((unsigned char*)manifest,n,sig,64,pub,31,package,sizeof(package)-1)==NUSANTARA_MANIFEST_INPUT_INVALID,"kunci pendek ditolak");
