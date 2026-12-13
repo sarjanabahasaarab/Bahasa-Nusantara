@@ -32,9 +32,9 @@ export interface PenyimpanKehadiranWebSocket {
   rekonsiliasi(sekarang: number): Promise<HasilRekonsiliasiWebSocket>;
 }
 
-const validasiToken = (nilai: unknown, nama: string): asserts nilai is string => {
+const validasiToken: (nilai: unknown, nama: string) => asserts nilai is string = (nilai, nama) => {
   if (typeof nilai !== 'string' || nilai.length < 1 || nilai.length > 128 ||
-      !/^[a-zA-Z0-9._:-]+$/.test(nilai)) {
+      !/^[a-zA-Z0-9._-]+$/.test(nilai)) {
     throw new TypeError(`${nama} tidak valid.`);
   }
 };
