@@ -29,3 +29,4 @@ jobs:
       - run: npm run test:desktop-settings-capability-v333
       - run: npm run test:desktop-settings-bridge-v334
       - run: npm run test:desktop-settings-host-v335
+      - run: npm run test:desktop-settings-catalog-v336
