@@ -15,6 +15,8 @@ import { JembatanDesktopWebview } from './bridge';
 import { pengelolaTemaGlobal } from '../styling/theme';
 import { muatModulNode } from './node_bridge';
 import { izinkanKoneksiWebViewIPC } from './webview_ipc_security';
+import type { HostAPIv1 } from '../../host/host-api-v1';
+import { jalankanPermintaanHostAPIV1, statusHostAPIV1 } from '../../host/router-host-api-v1';
 
 export class AdaptorDesktopWebviewServer implements AdaptorPlatformGUI {
   public readonly jembatan = new JembatanDesktopWebview();
@@ -26,6 +28,7 @@ export class AdaptorDesktopWebviewServer implements AdaptorPlatformGUI {
   private portAktif: number = 0;
   private urlAktif: string = '';
   private tokenSesiIPC: string = '';
+  private hostAPIv1: HostAPIv1 | null = null;
 
   constructor(private readonly portDiminta: number = 0) {}
 
@@ -136,15 +139,23 @@ export class AdaptorDesktopWebviewServer implements AdaptorPlatformGUI {
         },
       });
       this.wss.on('connection', (socket: any) => {
+        socket.send(JSON.stringify({ tipe: 'host:tersedia', status: statusHostAPIV1(this.hostAPIv1) }));
         socket.on('message', async (raw: any) => {
           try {
             const msg = JSON.parse(String(raw));
             if (!msg || typeof msg !== 'object' || Array.isArray(msg)) {
               throw new Error('Format muatan IPC harus berupa objek JSON.');
             }
+            if (msg.tipe === 'host:permintaan') {
+              const respons = await jalankanPermintaanHostAPIV1(this.hostAPIv1, msg);
+              if (socket.readyState === 1) socket.send(JSON.stringify(respons));
+              return;
+            }
             await this.tanganiPesanKlien(msg);
-          } catch (err) {
-            this.jembatan.siarkan('desktop:error', { galat: String(err) });
+          } catch {
+            if (socket.readyState === 1) {
+              socket.send(JSON.stringify({ tipe: 'desktop:error', galat: 'Pesan IPC tidak valid.' }));
+            }
           }
         });
       });
