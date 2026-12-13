@@ -20,3 +20,5 @@ export * from './background/scheduler';
 export * from './websocket/websocketTicketStore';
 
 export * from './websocket/websocketRedisTicketStore';
+
+export * from './websocket/websocketSessionBridge';
