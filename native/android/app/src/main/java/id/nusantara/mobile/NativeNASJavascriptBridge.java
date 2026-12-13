@@ -508,6 +508,40 @@ public final class NativeNASJavascriptBridge {
         }
     }
 
+
+    /**
+     * Read-only aggregate for the unified NAS Security Center.
+     * Exposes counts and device capability status only; never package paths,
+     * publisher public keys, trust mutations, or installation authorization.
+     */
+    @JavascriptInterface
+    public String bacaRingkasanPusatKeamanan() {
+        try {
+            JSONObject catalogStatus = new JSONObject(bacaKatalog());
+            JSONObject installedStatus = new JSONObject(bacaAplikasiTerpasang());
+            JSONObject healthStatus = new JSONObject(periksaKesehatan());
+            JSONObject trustedStatus = new JSONObject()
+                .put("sukses", true)
+                .put("penerbit", readTrustedPublishers());
+            JSONObject summary = NativeNASSecuritySummary.summarize(
+                catalogStatus, installedStatus, healthStatus, trustedStatus);
+            if (!summary.optBoolean("sukses")) return summary.toString();
+
+            JSONObject device = new JSONObject(bacaStatusKeamananPerangkat());
+            if (!device.optBoolean("sukses")) {
+                summary.put("sukses", false);
+                summary.put("pesan", "Inventaris paket berhasil dibaca, tetapi status keamanan perangkat tidak dapat diverifikasi.");
+                return summary.toString();
+            }
+            summary.put("perangkat", device);
+            summary.put("mode", "READ_ONLY_INVENTORY");
+            summary.put("pesan", "Ringkasan keamanan NAS berhasil dibaca. Tidak ada keputusan instalasi atau kepercayaan yang diubah.");
+            return summary.toString();
+        } catch (Exception error) {
+            return errorResult("Ringkasan Pusat Keamanan tidak dapat diverifikasi.").toString();
+        }
+    }
+
     @JavascriptInterface
     public String platform() {
         String[] abis = android.os.Build.SUPPORTED_ABIS;
