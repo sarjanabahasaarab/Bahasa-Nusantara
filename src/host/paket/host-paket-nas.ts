@@ -206,8 +206,8 @@ export function buatHostPaketNAS(dependensi: DependensiHostPaketNAS) {
           const daftar = await penyimpananArsip.daftarArsip();
           let totalByte = 0;
           for (const item of daftar) {
-            const isi = await penyimpananArsip.bacaArsip(item.nama);
-            const data = verifikasiArsipJurnalAuditNAS(isi, 8 * 1024 * 1024, 50_000);
+            const isi = await bacaIsiArsipAudit(item.nama);
+            const data = verifikasiArsipJurnalAuditNAS(isi.plain, 8 * 1024 * 1024, 50_000);
             await jurnalAudit.verifikasiIsi(data.isi);
             totalByte += item.ukuranByte;
           }
