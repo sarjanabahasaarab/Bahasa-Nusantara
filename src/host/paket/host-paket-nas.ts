@@ -8,6 +8,8 @@
 import { randomBytes } from 'node:crypto';
 import { buatPencatatAuditNAS, type OpsiPencatatAuditNAS } from './audit-paket-nas';
 import { buatPenyimpananAuditNASNode } from './audit-paket-nas-node';
+import { buatPenyimpananArsipAuditNASNode } from './audit-paket-nas-archive-node';
+import { rotasiJurnalAuditNAS, verifikasiArsipJurnalAuditNAS } from './audit-paket-nas-rotasi';
 import {
   buatLayananHostNAS,
   type MesinPaketHostNAS,
@@ -31,6 +33,10 @@ export interface DependensiHostPaketNAS {
   penyimpananAudit?: OpsiPencatatAuditNAS;
   /** Jalur absolut tetap untuk adapter POSIX; jangan pernah diisi dari renderer. */
   lokasiJurnalAudit?: string;
+  /** Direktori arsip privat tetap dari konfigurasi executable host, bukan renderer. */
+  lokasiDirektoriArsipAudit?: string;
+  /** Izin admin khusus untuk melihat, memutar, atau memulihkan arsip audit; default ditolak. */
+  otorisasiKelolaAudit?: () => Promise<boolean>;
   /** Hanya untuk pengujian host; produksi memakai mesin paket konkret. */
   mesinUji?: MesinPaketHostNAS;
   /** Dapat dipakai host untuk melaporkan pemeriksaan direktori/ACL native. */
@@ -65,6 +71,10 @@ export function buatHostPaketNAS(dependensi: DependensiHostPaketNAS) {
     : undefined;
   const penyimpananAudit = dependensi.penyimpananAudit ?? penyimpananAuditNative;
   const jurnalAudit = penyimpananAudit ? buatPencatatAuditNAS(penyimpananAudit) : undefined;
+  const penyimpananArsip = dependensi.lokasiDirektoriArsipAudit
+    ? buatPenyimpananArsipAuditNASNode(dependensi.lokasiDirektoriArsipAudit)
+    : undefined;
+  const bolehKelolaAudit = dependensi.otorisasiKelolaAudit ?? (async () => false);
   const catatAudit = jurnalAudit ? jurnalAudit.catat : dependensi.catatAuditPersisten;
 
   const otorisasi: OtorisasiHostNAS = {
@@ -126,6 +136,47 @@ export function buatHostPaketNAS(dependensi: DependensiHostPaketNAS) {
     versiApi: 1 as const,
     nas: {
       ...layanan,
+      async daftarArsipAudit(): Promise<unknown> {
+        if (!penyimpananArsip || !jurnalAudit) return { berhasil: false, pesan: 'Penyimpanan arsip audit belum dikonfigurasi.' };
+        try {
+          if (!await bolehKelolaAudit()) return { berhasil: false, pesan: 'Izin administrator diperlukan untuk melihat arsip audit.' };
+          const daftar = await penyimpananArsip.daftarArsip();
+          const arsip = [];
+          for (const item of daftar) {
+            const isi = await penyimpananArsip.bacaArsip(item.nama);
+            const data = verifikasiArsipJurnalAuditNAS(isi, 8 * 1024 * 1024, 50_000);
+            await jurnalAudit.verifikasiIsi(data.isi);
+            arsip.push({ nama: item.nama, ukuranByte: item.ukuranByte, dibuatPada: data.dibuatPada, jumlahEntri: data.jumlahEntri, sha256: data.sha256 });
+          }
+          return { berhasil: true, arsip };
+        } catch { return { berhasil: false, pesan: 'Daftar arsip tidak dapat dibaca atau integritas salah satu arsip gagal.' }; }
+      },
+      async rotasiAudit(): Promise<unknown> {
+        if (!penyimpananArsip || !jurnalAudit || !penyimpananAudit) return { berhasil: false, pesan: 'Penyimpanan jurnal dan arsip native belum dikonfigurasi.' };
+        try {
+          if (!await bolehKelolaAudit()) return { berhasil: false, pesan: 'Izin administrator diperlukan untuk merotasi jurnal audit.' };
+          const isi = await jurnalAudit.isiTerverifikasi();
+          const hasil = await rotasiJurnalAuditNAS({
+            isiJurnal: isi, verifikasiJurnal: jurnalAudit.verifikasiIsi,
+            simpanArsipAtomik: penyimpananArsip.simpanArsipAtomik,
+            kosongkanJurnalAtomik: () => penyimpananArsip.kosongkanJurnalAtomik(penyimpananAudit.jalurBerkas),
+          });
+          return { berhasil: true, ...hasil };
+        } catch { return { berhasil: false, pesan: 'Rotasi gagal. Jurnal aktif dipertahankan; periksa izin dan ruang penyimpanan.' }; }
+      },
+      async pulihkanArsipAudit(input?: { nama?: string }): Promise<unknown> {
+        if (!penyimpananArsip || !jurnalAudit || !penyimpananAudit) return { berhasil: false, pesan: 'Penyimpanan jurnal dan arsip native belum dikonfigurasi.' };
+        try {
+          if (!await bolehKelolaAudit()) return { berhasil: false, pesan: 'Izin administrator diperlukan untuk memulihkan arsip audit.' };
+          if (typeof input?.nama !== 'string' || !/^audit-[a-f0-9]{24}\.nas-archive\.json$/.test(input.nama)) return { berhasil: false, pesan: 'Nama arsip tidak valid.' };
+          const isiArsip = await penyimpananArsip.bacaArsip(input.nama);
+          const arsip = verifikasiArsipJurnalAuditNAS(isiArsip, 8 * 1024 * 1024, 50_000);
+          await jurnalAudit.verifikasiIsi(arsip.isi);
+          await penyimpananArsip.pulihkanJurnalAtomik(penyimpananAudit.jalurBerkas, arsip.isi);
+          await jurnalAudit.verifikasi();
+          return { berhasil: true, pesan: 'Jurnal audit berhasil dipulihkan dari arsip terverifikasi.' };
+        } catch { return { berhasil: false, pesan: 'Pemulihan ditolak. Jurnal aktif harus kosong dan arsip harus utuh.' }; }
+      },
       async riwayatAudit(input?: { terakhir?: number }): Promise<unknown> {
         const terakhir = input?.terakhir ?? 100;
         if (!Number.isSafeInteger(terakhir) || terakhir < 1 || terakhir > 200) {
