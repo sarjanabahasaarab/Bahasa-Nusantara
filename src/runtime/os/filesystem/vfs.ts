@@ -118,6 +118,7 @@ export class VirtualFileSystem {
     if (!res) return -1;
 
     let meta = res.fs.lookup(res.relPath);
+    const alreadyExisted = meta !== null;
     if (!meta) {
       if (mode === 'w' || mode === 'rw' || mode === 'a') {
         const created = res.fs.create(res.relPath, 'regular');
@@ -133,7 +134,7 @@ export class VirtualFileSystem {
     if (!Number.isSafeInteger(fd) || fd < 3 || fd >= Number.MAX_SAFE_INTEGER) return -1;
     // Mode w memiliki semantik truncate: isi lama dikosongkan saat open,
     // bukan sekadar menimpa byte dari offset nol dan menyisakan ekor berkas.
-    if (mode === 'w' && !res.fs.truncate?.(res.relPath)) return -1;
+    if (mode === 'w' && alreadyExisted && !res.fs.truncate?.(res.relPath)) return -1;
     this.nextFd.set(processId, fd + 1);
     handles.set(fd, {
       ownerProcessId: processId,
