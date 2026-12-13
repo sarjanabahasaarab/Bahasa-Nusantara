@@ -255,6 +255,29 @@ export function buatHostPaketNAS(dependensi: DependensiHostPaketNAS) {
           return { berhasil: false, pesan: 'Ekspor ditolak. Arsip, izin, atau lokasi tujuan tidak lolos pemeriksaan keamanan.' };
         }
       },
+      async periksaKompatibilitasArsipAudit(): Promise<unknown> {
+        if (!penyimpananArsip || !jurnalAudit) return { berhasil: false, pesan: 'Penyimpanan arsip audit belum dikonfigurasi.' };
+        try {
+          if (!await bolehKelolaAudit()) return { berhasil: false, pesan: 'Izin administrator diperlukan untuk memeriksa kompatibilitas arsip.' };
+          const daftar = await penyimpananArsip.daftarArsip();
+          if (daftar.length > 200) return { berhasil: false, pesan: 'Jumlah arsip melebihi batas pemeriksaan aman (200).' };
+          const gagal: Array<{ nama: string; alasan: string }> = [];
+          let terverifikasi = 0;
+          for (const item of daftar) {
+            try {
+              const isi = await bacaIsiArsipAudit(item.nama);
+              const data = verifikasiArsipJurnalAuditNAS(isi.plain, 8 * 1024 * 1024, 50_000);
+              await jurnalAudit.verifikasiIsi(data.isi);
+              terverifikasi += 1;
+            } catch {
+              gagal.push({ nama: item.nama, alasan: 'Kunci arsip tidak tersedia atau integritas arsip gagal diverifikasi.' });
+            }
+          }
+          return { berhasil: true, kompatibel: gagal.length === 0, jumlahArsip: daftar.length,
+            jumlahTerverifikasi: terverifikasi, jumlahGagal: gagal.length, gagal,
+            pesan: gagal.length === 0 ? 'Semua arsip dapat dibuka dan lolos pemeriksaan integritas.' : 'Sebagian arsip tidak dapat dibuka atau gagal diverifikasi. Kunci aktif tidak diubah.' };
+        } catch { return { berhasil: false, pesan: 'Pemeriksaan kompatibilitas dibatalkan; tidak ada kunci atau arsip yang diubah.' }; }
+      },
       async daftarArsipAudit(): Promise<unknown> {
         if (!penyimpananArsip || !jurnalAudit) return { berhasil: false, pesan: 'Penyimpanan arsip audit belum dikonfigurasi.' };
         try {
