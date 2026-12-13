@@ -11,7 +11,7 @@ export interface PenyimpanRegistryNodeRealtime { perbaruiHeartbeat(node:Omit<Nod
 const validasiId=(id:string)=>{if(typeof id!=='string'||!/^[a-zA-Z0-9._-]{1,128}$/.test(id))throw new TypeError('ID node tidak valid.');};
 const validasiWaktu=(n:number)=>{if(!Number.isSafeInteger(n)||n<0)throw new RangeError('Waktu tidak valid.');};
 const LUA_TULIS=`-- NUSANTARA_NODE_REGISTRY_WRITE_V458
-local old=redis.call('HGET',KEYS[1],ARGV[1]); local item={}; if old then item=cjson.decode(old) end
+local old=redis.call('HGET',KEYS[1],ARGV[1]); local item={drainManual=false,drainOtomatis=false,alasanDrainOtomatis=cjson.null}; if old then item=cjson.decode(old) end
 local patch=cjson.decode(ARGV[2]); for k,v in pairs(patch) do item[k]=v end
 redis.call('HSET',KEYS[1],ARGV[1],cjson.encode(item)); if ARGV[3]~='' then redis.call('ZADD',KEYS[2],ARGV[3],ARGV[1]) end; return 1`;
 const LUA_BACA=`-- NUSANTARA_NODE_REGISTRY_READ_V458
