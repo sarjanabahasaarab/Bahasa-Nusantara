@@ -405,6 +405,34 @@ static gchar *inventaris_aplikasi_linux(void) {
   return json;
 }
 
+
+/*
+ * Fase 401: kontrak NAS Linux sudah dipublikasikan, tetapi operasi sistem
+ * tetap ditolak sampai verifikasi tanda tangan, trust store, staging,
+ * otorisasi administrator, jurnal, rollback, dan audit tersedia.
+ */
+static gchar *status_keamanan_nas_linux(void) {
+  return g_strdup(
+    "{\\"tersedia\\":false,\\"api\\":1,"
+    "\\"kemampuan\\":{"
+    "\\"pemilihBerkasNative\\":false,"
+    "\\"otorisasiAdministrator\\":false,"
+    "\\"auditPersisten\\":false,"
+    "\\"direktoriTerlindungi\\":false,"
+    "\\"trustStoreTerlindungi\\":false},"
+    "\\"alasan\\":["
+    "\\"Pemilih paket .NAS native belum diimplementasikan.\\","
+    "\\"Otorisasi administrator dan direktori aplikasi terlindungi belum tersedia.\\","
+    "\\"Verifikasi tanda tangan, trust store, transaksi, rollback, dan audit persisten belum tersedia.\\"]}");
+}
+
+static gchar *tolak_operasi_nas_linux(const gchar *operasi) {
+  (void)operasi;
+  return g_strdup(
+    "{\\"berhasil\\":false,"
+    "\\"pesan\\":\\"Operasi .NAS dikunci oleh host Linux: kontrol keamanan native belum siap. Tidak ada perubahan sistem yang dilakukan.\\"}");
+}
+
 static gboolean id_valid(const gchar *id) {
   if (!id || !*id || strlen(id) > 64) return FALSE;
   for (const gchar *p = id; *p; p++)
@@ -458,6 +486,14 @@ static void pesan_host(WebKitUserContentManager *manager,
   gboolean ok = TRUE;
   if (g_strcmp0(method, "aplikasiDaftar") == 0 && (!args || json_array_get_length(args) == 0)) {
     data = inventaris_aplikasi_linux();
+  } else if (g_strcmp0(method, "status") == 0 && (!args || json_array_get_length(args) == 0)) {
+    data = status_keamanan_nas_linux();
+  } else if (g_strcmp0(method, "nasPratinjau") == 0 && (!args || json_array_get_length(args) == 0)) {
+    data = tolak_operasi_nas_linux("pratinjau");
+  } else if (g_strcmp0(method, "nasPasang") == 0 && args && json_array_get_length(args) == 1) {
+    data = tolak_operasi_nas_linux("pasang");
+  } else if (g_strcmp0(method, "nasHapus") == 0 && args && json_array_get_length(args) == 1) {
+    data = tolak_operasi_nas_linux("hapus");
   } else if (g_strcmp0(method, "bacaKapabilitas") == 0 && (!args || json_array_get_length(args) == 0)) {
     data = kapabilitas();
   } else if (g_strcmp0(method, "baca") == 0 && args && json_array_get_length(args) == 1) {
@@ -489,9 +525,12 @@ static const gchar *skrip_bridge =
 "try{window.webkit.messageHandlers.nusantaraHost.postMessage(JSON.stringify({id,method,args}));}"
 "catch(e){clearTimeout(timer);pending.delete(id);reject(e);}});"
 "const aplikasi=Object.freeze({listar:()=>call('aplikasiDaftar')});"
+"const nas=Object.freeze({pratinjauPemasangan:()=>call('nasPratinjau'),"
+"pasang:(input)=>call('nasPasang',[input]),hapus:(input)=>call('nasHapus',[input])});"
+"const status=()=>call('status');"
 "const pengaturan=Object.freeze({bacaKapabilitas:()=>call('bacaKapabilitas'),"
 "baca:(k)=>call('baca',[k]),terapkan:(k,v)=>call('terapkan',[k,v])});"
-"Object.defineProperty(window,'nusantaraNative',{value:Object.freeze({versiApi:1,aplikasi,pengaturan}),"
+"Object.defineProperty(window,'nusantaraNative',{value:Object.freeze({versiApi:1,aplikasi,pengaturan,nas,status}),"
 "configurable:false,enumerable:true,writable:false});"
 "})();";
 
