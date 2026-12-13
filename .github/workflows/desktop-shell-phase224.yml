@@ -131,6 +131,7 @@ jobs:
       - run: npm run test:desktop-settings-host-v335
       - run: npm run test:desktop-settings-catalog-v336
       - run: npm run test:desktop-app-manager-v338
+      - run: npx tsx pengujian/desktop/uji_inventaris_aplikasi_ketahanan_fase377.ts
       - run: npm run test:desktop-nas-operations-v339
       - run: npm run test:desktop-nas-host-v340
       - run: npm run test:nas-host-runtime-v341
