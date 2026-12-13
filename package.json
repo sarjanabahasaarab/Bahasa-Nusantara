@@ -146,7 +146,7 @@
     "test:desktop-nas-audit-native-v345": "tsx pengujian/desktop/uji_filesystem_audit_native_fase345.ts",
     "test:desktop-nas-audit-rotation-v346": "tsx pengujian/desktop/uji_rotasi_audit_nas_fase346.ts",
     "test:desktop-nas-audit-archive-v347": "tsx pengujian/desktop/uji_penyimpanan_arsip_audit_fase347.ts && tsx pengujian/desktop/uji_host_arsip_audit_nas_fase347.ts",
-    "test:desktop-nas-audit-retention-v348": "tsx pengujian/desktop/uji_retensi_arsip_audit_nas_fase348.ts"
+    "test:desktop-nas-audit-retention-v348": "tsx pengujian/desktop/uji_retensi_arsip_audit_nas_fase348.ts && tsx pengujian/desktop/uji_host_retensi_arsip_audit_nas_fase348.ts"
   },
   "dependencies": {
     "@google/genai": "^2.4.0",
