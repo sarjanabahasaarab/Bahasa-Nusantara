@@ -316,7 +316,7 @@ static void aktifkan(GtkApplication *app, gpointer user_data) {
   gtk_container_add(GTK_CONTAINER(state->window), GTK_WIDGET(state->webview));
   webkit_web_view_load_uri(state->webview, state->uri);
   gtk_widget_show_all(state->window);
-  g_print("NUSANTARA_WEBKIT_HOST_READY\n");
+  g_printerr("NUSANTARA_WEBKIT_HOST_READY\n");
 }
 
 int main(int argc, char **argv) {
