@@ -154,3 +154,12 @@
 .nsp-app-platform-badge.platform-macos{background:#f2effa;color:#60468a;border-color:#e0d7f1}
 .nsp-app-platform-badge.platform-android{background:#edf8ef;color:#28663a;border-color:#cfe8d3}
 .nsp-app-platform-badge.platform-nusantara{background:#fff5e8;color:#86520c;border-color:#f0dfbd}
+
+/* Fase 404 — filter platform digabungkan dengan filter sumber dan pencarian. */
+.nsp-app-platform-filters{display:flex;gap:6px;flex-wrap:wrap;margin-top:7px}
+.nsp-app-platform-filter{display:inline-flex;align-items:center;gap:7px;border:1px solid #dce4ee;border-radius:20px;padding:6px 9px;background:#f8fafc;color:#526174;font:inherit;font-size:9px;cursor:pointer}
+.nsp-app-platform-filter b{min-width:15px;text-align:center;border-radius:10px;padding:2px 4px;background:#e8edf3;color:#344256;font-size:8px}
+.nsp-app-platform-filter.active{border-color:#278bc3;background:#eaf5fc;color:#075c96}
+.nsp-app-platform-filter.active b{background:#d3eaf8;color:#075c96}
+.nsp-app-platform-filter:focus-visible{outline:2px solid #278bc3;outline-offset:2px}
+@media(max-width:520px){.nsp-app-platform-filters{gap:5px}.nsp-app-platform-filter{padding:6px 8px}}

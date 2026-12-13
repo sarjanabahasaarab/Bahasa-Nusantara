@@ -3,7 +3,7 @@ import { RefreshCw, Package, ShieldCheck, AlertTriangle } from 'lucide-react';
 import { bacaInventarisAplikasiNative, type AplikasiTerpasangDesktop } from './settings/layanan-manajemen-aplikasi';
 import OperasiPaketNAS from './OperasiPaketNAS';
 import { bacaKesiapanHostNASDesktop, type KesiapanHostNASDesktop } from './settings/layanan-operasi-nas';
-import { klasifikasikanAplikasiLintasPlatform, labelPlatformAplikasi } from './settings/katalog-aplikasi-lintas-platform';
+import { klasifikasikanAplikasiLintasPlatform, labelPlatformAplikasi, type PlatformAsalAplikasi } from './settings/katalog-aplikasi-lintas-platform';
 
 function ukuran(byte: number | null): string {
   if (byte === null) return 'Tidak dilaporkan';
@@ -13,6 +13,16 @@ function ukuran(byte: number | null): string {
   return nilai.toLocaleString('id-ID', { maximumFractionDigits: 1 }) + ' ' + unit[indeks];
 }
 type SumberFilter = 'semua' | 'dpkg' | 'flatpak' | 'snap' | 'appimage' | 'lainnya';
+type PlatformFilter = 'semua' | PlatformAsalAplikasi;
+const PLATFORM_FILTER: Array<{ id: PlatformFilter; nama: string }> = [
+  { id: 'semua', nama: 'Semua platform' }, { id: 'linux', nama: 'Linux' },
+  { id: 'windows', nama: 'Windows' }, { id: 'macos', nama: 'macOS' },
+  { id: 'android', nama: 'Android' }, { id: 'nusantara', nama: 'NUSANTARA OS' },
+  { id: 'tidak-diketahui', nama: 'Tidak diketahui' },
+];
+function kelompokPlatform(item: AplikasiTerpasangDesktop): PlatformAsalAplikasi {
+  return klasifikasikanAplikasiLintasPlatform(item).platformAsal;
+}
 const SUMBER_FILTER: Array<{ id: SumberFilter; nama: string }> = [
   { id: 'semua', nama: 'Semua sumber' }, { id: 'dpkg', nama: 'Paket Debian' },
   { id: 'flatpak', nama: 'Flatpak' }, { id: 'snap', nama: 'Snap' },
@@ -34,6 +44,7 @@ export default function ManajemenAplikasiPengaturan() {
   const [memuat, setMemuat] = useState(false);
   const [pencarian, setPencarian] = useState('');
   const [sumberAktif, setSumberAktif] = useState<SumberFilter>('semua');
+  const [platformAktif, setPlatformAktif] = useState<PlatformFilter>('semua');
   const [kesiapanNAS, setKesiapanNAS] = useState<KesiapanHostNASDesktop>({ tersedia: false, pesan: 'Memeriksa kesiapan keamanan host…', alasan: [] });
   const permintaanTerbaru = useRef(0);
   const muat = useCallback(async () => {
@@ -53,10 +64,17 @@ export default function ManajemenAplikasiPengaturan() {
       : aplikasi.filter(item => kelompokSumber(item) === sumber.id).length;
     return hasil;
   }, {} as Record<SumberFilter, number>);
+  const hitungPlatform = PLATFORM_FILTER.reduce((hasil, platform) => {
+    hasil[platform.id] = platform.id === 'semua' ? aplikasi.length
+      : aplikasi.filter(item => kelompokPlatform(item) === platform.id).length;
+    return hasil;
+  }, {} as Record<PlatformFilter, number>);
   const terlihat = aplikasi.filter(item => {
     const cocokPencarian = [item.nama, item.id, item.versi, item.sumber].join(' ')
       .toLocaleLowerCase('id-ID').includes(pencarian.trim().toLocaleLowerCase('id-ID'));
-    return cocokPencarian && (sumberAktif === 'semua' || kelompokSumber(item) === sumberAktif);
+    return cocokPencarian
+      && (sumberAktif === 'semua' || kelompokSumber(item) === sumberAktif)
+      && (platformAktif === 'semua' || kelompokPlatform(item) === platformAktif);
   });
   return <section className="nsp-app-manager" aria-label="Manajemen aplikasi">
     <header className="nsp-app-toolbar">
@@ -71,10 +89,17 @@ export default function ManajemenAplikasiPengaturan() {
         <span>{sumber.nama}</span><b>{hitungSumber[sumber.id]}</b>
       </button>)}
     </div>}
+    {tersedia && <div className="nsp-app-platform-filters" role="group" aria-label="Saring berdasarkan platform asal">
+      {PLATFORM_FILTER.map(platform => <button key={platform.id} type="button"
+        className={'nsp-app-platform-filter' + (platformAktif === platform.id ? ' active' : '')}
+        aria-pressed={platformAktif === platform.id} onClick={() => setPlatformAktif(platform.id)}>
+        <span>{platform.nama}</span><b>{hitungPlatform[platform.id]}</b>
+      </button>)}
+    </div>}
     <div className={'nsp-app-status' + (tersedia ? ' ready' : '')} role="status">
       {tersedia ? <ShieldCheck size={17}/> : <AlertTriangle size={17}/>}<span>{pesan}</span>
     </div>
-    {tersedia && <div className="nsp-app-count" aria-live="polite">Menampilkan {terlihat.length} dari {aplikasi.length} aplikasi · {SUMBER_FILTER.find(item => item.id === sumberAktif)?.nama}</div>}
+    {tersedia && <div className="nsp-app-count" aria-live="polite">Menampilkan {terlihat.length} dari {aplikasi.length} aplikasi · {SUMBER_FILTER.find(item => item.id === sumberAktif)?.nama} · {PLATFORM_FILTER.find(item => item.id === platformAktif)?.nama}</div>}
     {tersedia && terlihat.length > 0 && <div className="nsp-app-list">{terlihat.map(item => <article className="nsp-app-item" key={item.id}>
       <span className="nsp-app-icon"><Package size={20}/></span>
       <div className="nsp-app-main"><b>{item.nama}</b><small>{item.id} · Versi {item.versi}</small><div className="nsp-app-platform-meta"><span className={'nsp-app-platform-badge platform-' + klasifikasikanAplikasiLintasPlatform(item).platformAsal}>{labelPlatformAplikasi(klasifikasikanAplikasiLintasPlatform(item).platformAsal)}</span><span>Format: {klasifikasikanAplikasiLintasPlatform(item).formatPaket.toUpperCase()}</span><span>{klasifikasikanAplikasiLintasPlatform(item).kesiapanRuntime === 'native-host' ? 'Runtime host' : klasifikasikanAplikasiLintasPlatform(item).kesiapanRuntime === 'runtime-kompatibilitas' ? 'Runtime kompatibilitas' : klasifikasikanAplikasiLintasPlatform(item).kesiapanRuntime === 'runtime-belum-tersedia' ? 'Runtime belum tersedia' : 'Runtime tidak diketahui'}</span></div><small>Sumber: {item.sumber} · Ukuran: {ukuran(item.ukuranByte)}</small>
