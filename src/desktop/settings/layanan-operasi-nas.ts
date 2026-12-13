@@ -31,15 +31,6 @@ export interface LayananOperasiNASDesktop {
   hapus(input: { idAplikasi: string; konfirmasiId: string }): Promise<unknown>;
 }
 
-declare global {
-  interface Window {
-    nusantaraNative?: {
-      versiApi: number;
-      nas?: LayananOperasiNASDesktop;
-    } & Record<string, unknown>;
-  }
-}
-
 const ID_VALID = /^[a-z0-9][a-z0-9._-]{0,119}$/i;
 const TOKEN_VALID = /^[a-zA-Z0-9_-]{16,160}$/;
 const IZIN_VALID = new Set(['berkas-baca','berkas-tulis','jaringan','kamera','mikrofon','lokasi','notifikasi']);
