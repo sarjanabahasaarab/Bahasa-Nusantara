@@ -213,6 +213,100 @@ static gchar *terapkan_pengaturan(const gchar *kunci, JsonNode *nilai_node) {
   return baca_pengaturan(kunci);
 }
 
+
+static gchar *id_paket_aman(const gchar *nama) {
+  GString *id = g_string_new("linux.");
+  for (const gchar *p = nama; p && *p && id->len < 120; p++) {
+    if (g_ascii_isalnum(*p) || *p == '.' || *p == '_' || *p == '-') {
+      g_string_append_c(id, g_ascii_tolower(*p));
+    } else {
+      g_string_append_c(id, '.');
+    }
+  }
+  while (id->len > 0 && id->str[id->len - 1] == '.') g_string_truncate(id, id->len - 1);
+  return g_string_free(id, FALSE);
+}
+
+static gchar *inventaris_aplikasi_linux(void) {
+  gint status = -1;
+  gchar *out = jalankan("dpkg-query", "-W", "-f=${binary:Package}\\t${Version}\\t${db:Status-Status}\\n", NULL, &status);
+  if (!out || status != 0) {
+    g_free(out);
+    return g_strdup("{\"berhasil\":false,\"aplikasi\":[],\"pesan\":\"Katalog paket dpkg tidak tersedia atau gagal dibaca.\"}");
+  }
+
+  if (strlen(out) > 12 * 1024 * 1024) {
+    g_free(out);
+    return g_strdup("{\"berhasil\":false,\"aplikasi\":[],\"pesan\":\"Keluaran katalog paket melewati batas aman.\"}");
+  }
+
+  JsonBuilder *builder = json_builder_new();
+  json_builder_begin_object(builder);
+  json_builder_set_member_name(builder, "berhasil");
+  json_builder_add_boolean_value(builder, TRUE);
+  json_builder_set_member_name(builder, "aplikasi");
+  json_builder_begin_array(builder);
+
+  gchar **baris = g_strsplit(out, "\n", -1);
+  guint jumlah = 0;
+  GHashTable *ids = g_hash_table_new_full(g_str_hash, g_str_equal, g_free, NULL);
+  for (guint i = 0; baris[i] && jumlah < 2000; i++) {
+    gchar **kolom = g_strsplit(baris[i], "\t", 4);
+    if (!kolom[0] || !*kolom[0] || !kolom[1] || !*kolom[1] ||
+        !kolom[2] || g_strcmp0(g_strstrip(kolom[2]), "installed") != 0) {
+      g_strfreev(kolom);
+      continue;
+    }
+    gchar *nama = g_strstrip(kolom[0]);
+    gchar *versi = g_strstrip(kolom[1]);
+    if (!*nama || strlen(nama) > 120 || strlen(versi) > 80) {
+      g_strfreev(kolom);
+      continue;
+    }
+    gchar *id = id_paket_aman(nama);
+    if (g_hash_table_contains(ids, id)) {
+      g_free(id);
+      g_strfreev(kolom);
+      continue;
+    }
+    g_hash_table_add(ids, g_strdup(id));
+    json_builder_begin_object(builder);
+    json_builder_set_member_name(builder, "id");
+    json_builder_add_string_value(builder, id);
+    json_builder_set_member_name(builder, "nama");
+    json_builder_add_string_value(builder, nama);
+    json_builder_set_member_name(builder, "versi");
+    json_builder_add_string_value(builder, versi);
+    json_builder_set_member_name(builder, "ukuranByte");
+    json_builder_add_null_value(builder);
+    json_builder_set_member_name(builder, "sumber");
+    json_builder_add_string_value(builder, "dpkg");
+    json_builder_set_member_name(builder, "status");
+    json_builder_add_string_value(builder, "tidak-diketahui");
+    json_builder_set_member_name(builder, "izin");
+    json_builder_begin_array(builder);
+    json_builder_end_array(builder);
+    json_builder_end_object(builder);
+    jumlah++;
+    g_free(id);
+    g_strfreev(kolom);
+  }
+  g_hash_table_unref(ids);
+  g_strfreev(baris);
+  g_free(out);
+
+  json_builder_end_array(builder);
+  json_builder_end_object(builder);
+  JsonGenerator *generator = json_generator_new();
+  JsonNode *root = json_builder_get_root(builder);
+  json_generator_set_root(generator, root);
+  gchar *json = json_generator_to_data(generator, NULL);
+  json_node_free(root);
+  g_object_unref(generator);
+  g_object_unref(builder);
+  return json;
+}
+
 static gboolean id_valid(const gchar *id) {
   if (!id || !*id || strlen(id) > 64) return FALSE;
   for (const gchar *p = id; *p; p++)
@@ -264,7 +358,9 @@ static void pesan_host(WebKitUserContentManager *manager,
 
   gchar *data = NULL;
   gboolean ok = TRUE;
-  if (g_strcmp0(method, "bacaKapabilitas") == 0 && (!args || json_array_get_length(args) == 0)) {
+  if (g_strcmp0(method, "aplikasiDaftar") == 0 && (!args || json_array_get_length(args) == 0)) {
+    data = inventaris_aplikasi_linux();
+  } else if (g_strcmp0(method, "bacaKapabilitas") == 0 && (!args || json_array_get_length(args) == 0)) {
     data = kapabilitas();
   } else if (g_strcmp0(method, "baca") == 0 && args && json_array_get_length(args) == 1) {
     JsonNode *key_node = json_array_get_element(args, 0);
@@ -294,9 +390,10 @@ static const gchar *skrip_bridge =
 "pending.set(id,{resolve,reject,timer});"
 "try{window.webkit.messageHandlers.nusantaraHost.postMessage(JSON.stringify({id,method,args}));}"
 "catch(e){clearTimeout(timer);pending.delete(id);reject(e);}});"
+"const aplikasi=Object.freeze({listar:()=>call('aplikasiDaftar')});"
 "const pengaturan=Object.freeze({bacaKapabilitas:()=>call('bacaKapabilitas'),"
 "baca:(k)=>call('baca',[k]),terapkan:(k,v)=>call('terapkan',[k,v])});"
-"Object.defineProperty(window,'nusantaraNative',{value:Object.freeze({versiApi:1,pengaturan}),"
+"Object.defineProperty(window,'nusantaraNative',{value:Object.freeze({versiApi:1,aplikasi,pengaturan}),"
 "configurable:false,enumerable:true,writable:false});"
 "})();";
 
