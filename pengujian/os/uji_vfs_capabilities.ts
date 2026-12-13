@@ -78,6 +78,8 @@ assert.equal(secure.open('/ruang/rahasia.txt', 'invalid' as never), -1,
   'mode yang tidak dikenal harus ditolak sebelum membuka descriptor');
 const writeFd = secure.open('/ruang/rahasia.txt', 'w');
 assert.ok(writeFd >= 3, 'descriptor tulis harus valid dan monotonik');
+assert.equal(vfs.stat('/ruang/rahasia.txt')?.size, 0,
+  'mode w harus memotong berkas lama saat dibuka');
 assert.equal(secure.write(writeFd, new TextEncoder().encode('baru')), 4);
 assert.equal(secure.read(writeFd, 4), null);
 assert.equal(secure.close(writeFd), true);
