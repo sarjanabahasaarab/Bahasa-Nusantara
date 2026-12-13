@@ -608,7 +608,13 @@ async function main() {
       const html = await resHtml.text();
       pastikan(resHtml.status === 200 && html.includes('Tekan WebSocket'), 'GET / harus menyajikan HTML antarmuka jendela');
 
-      const wsUrl = url.replace('http://', 'ws://') + '/ipc';
+      const wsMatch = html.match(/new WebSocket\(("ws:[^"]+")\)/);
+      pastikan(!!wsMatch, 'HTML harus menyediakan URL WebSocket dengan token sesi');
+      const wsUrl = JSON.parse(wsMatch![1]) as string;
+      const tokenSesi = new URL(wsUrl).searchParams.get('token') || '';
+      pastikan(tokenSesi.length === 64, 'Token IPC harus acak 256-bit dalam format hex');
+      const statusKesehatan = await (await fetch(`${url}/health`)).text();
+      pastikan(!statusKesehatan.includes(tokenSesi), 'Endpoint kesehatan tidak boleh membocorkan token sesi IPC');
       await new Promise<void>((resolve, reject) => {
         const client = new WebSocket(wsUrl);
         client.on('open', () => {
@@ -652,7 +658,10 @@ async function main() {
       pastikan(!html.includes('<title>Sec <script>'), 'Judul HTML wajib di-escape terhadap XSS');
 
       // Tolak Cross-Site WebSocket Hijacking dari Origin eksternal
-      const wsUrl = url.replace('http://', 'ws://') + '/ipc';
+      const wsMatch = html.match(/new WebSocket\(("ws:[^"]+")\)/);
+      pastikan(!!wsMatch, 'HTML harus menyediakan URL WebSocket dengan token sesi');
+      const wsUrl = JSON.parse(wsMatch![1]) as string;
+      pastikan(new URL(wsUrl).searchParams.get('token')?.length === 64, 'Token IPC harus acak 256-bit dalam format hex');
       await new Promise<void>((resolve, reject) => {
         const evilClient = new WebSocket(wsUrl, { headers: { Origin: 'https://evil.example' } });
         evilClient.on('open', () => {
