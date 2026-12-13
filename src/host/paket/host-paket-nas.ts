@@ -485,7 +485,7 @@ export function buatHostPaketNAS(dependensi: DependensiHostPaketNAS) {
         try {
           if (!await bolehKelolaAudit()) return { berhasil: false, pesan: 'Izin administrator diperlukan untuk memulihkan arsip audit.' };
           if (typeof input?.nama !== 'string' || !/^audit-[a-f0-9]{24}\.nas-archive\.json$/.test(input.nama)) return { berhasil: false, pesan: 'Nama arsip tidak valid.' };
-          if (typeof input.sha256 !== 'string' || !Number.isSafeInteger(input.ukuranByte)) {
+          if (typeof input.sha256 !== 'string' || typeof input.ukuranByte !== 'number' || !Number.isSafeInteger(input.ukuranByte)) {
             return { berhasil: false, pesan: 'Rencana pemulihan yang terikat hash dan ukuran arsip wajib disertakan.' };
           }
           const tersimpan = await penyimpananArsip.bacaArsip(input.nama);
