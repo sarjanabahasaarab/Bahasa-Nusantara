@@ -7,6 +7,7 @@
  */
 import { randomBytes } from 'node:crypto';
 import { buatPencatatAuditNAS, type OpsiPencatatAuditNAS } from './audit-paket-nas';
+import { buatPenyimpananAuditNASNode } from './audit-paket-nas-node';
 import {
   buatLayananHostNAS,
   type MesinPaketHostNAS,
@@ -28,6 +29,8 @@ export interface DependensiHostPaketNAS {
   otorisasiBacaAudit?: () => Promise<boolean>;
   /** Adapter penyimpanan audit dari executable host tepercaya; opsional selama host lama bermigrasi. */
   penyimpananAudit?: OpsiPencatatAuditNAS;
+  /** Jalur absolut tetap untuk adapter POSIX; jangan pernah diisi dari renderer. */
+  lokasiJurnalAudit?: string;
   /** Hanya untuk pengujian host; produksi memakai mesin paket konkret. */
   mesinUji?: MesinPaketHostNAS;
   /** Dapat dipakai host untuk melaporkan pemeriksaan direktori/ACL native. */
@@ -57,7 +60,11 @@ export function buatHostPaketNAS(dependensi: DependensiHostPaketNAS) {
     batasUkuranPaketByte: dependensi.batasUkuranPaketByte,
   });
 
-  const jurnalAudit = dependensi.penyimpananAudit ? buatPencatatAuditNAS(dependensi.penyimpananAudit) : undefined;
+  const penyimpananAuditNative = dependensi.lokasiJurnalAudit
+    ? buatPenyimpananAuditNASNode(dependensi.lokasiJurnalAudit)
+    : undefined;
+  const penyimpananAudit = dependensi.penyimpananAudit ?? penyimpananAuditNative;
+  const jurnalAudit = penyimpananAudit ? buatPencatatAuditNAS(penyimpananAudit) : undefined;
   const catatAudit = jurnalAudit ? jurnalAudit.catat : dependensi.catatAuditPersisten;
 
   const otorisasi: OtorisasiHostNAS = {
@@ -86,8 +93,17 @@ export function buatHostPaketNAS(dependensi: DependensiHostPaketNAS) {
       alasan.push('Pemeriksaan keamanan lingkungan native gagal.');
     }
     if (jurnalAudit) {
-      try { await jurnalAudit.verifikasi(); }
-      catch { lingkungan.auditPersisten = false; alasan.push('Jurnal audit persisten gagal diverifikasi.'); }
+      try {
+        await jurnalAudit.verifikasi();
+        if (penyimpananAuditNative) {
+          const pemeriksaan = await penyimpananAuditNative.periksaKeamanan();
+          lingkungan.auditPersisten = pemeriksaan.aman;
+          if (!pemeriksaan.aman) alasan.push(...pemeriksaan.alasan);
+        }
+      } catch {
+        lingkungan.auditPersisten = false;
+        alasan.push('Jurnal audit persisten gagal diverifikasi atau izin filesystem tidak aman.');
+      }
     }
     if (!lingkungan.direktoriTerlindungi) alasan.push('Direktori aplikasi belum terbukti dilindungi oleh izin OS.');
     if (!lingkungan.trustStoreTerlindungi) alasan.push('Trust store belum terbukti dilindungi oleh izin OS.');
