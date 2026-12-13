@@ -1,0 +1,22 @@
+import { strict as assert } from 'node:assert';
+import { readFileSync, existsSync } from 'node:fs';
+
+const source = readFileSync('native/desktop/linux/nusantara_webkit_host.c', 'utf8');
+const build = readFileSync('native/desktop/linux/build.sh', 'utf8');
+const workflow = readFileSync('.github/workflows/linux-webkit-host.yml', 'utf8');
+assert.match(source, /webkit_web_view_new_with_user_content_manager/);
+assert.match(source, /WEBKIT_USER_CONTENT_INJECT_TOP_FRAME/);
+assert.match(source, /window\.nusantaraNative/);
+assert.match(source, /bacaKapabilitas/);
+assert.match(source, /nmcli/);
+assert.match(source, /bluetoothctl/);
+assert.match(source, /wpctl/);
+assert.match(source, /g_spawn_sync/);
+assert.doesNotMatch(source, /system\s*\(/);
+assert.doesNotMatch(source, /popen\s*\(/);
+assert.match(source, /uri_tepercaya/);
+assert.match(source, /webkit_policy_decision_ignore/);
+assert.match(build, /webkit2gtk-4\.1/);
+assert.match(workflow, /libwebkit2gtk-4\.1-dev/);
+assert.ok(existsSync('native/desktop/linux/smoke.html'));
+console.log('Fase 391 — kontrak host Linux WebKitGTK: LULUS (15 pemeriksaan statis)');
