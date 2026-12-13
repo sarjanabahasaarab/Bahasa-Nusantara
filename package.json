@@ -134,7 +134,8 @@
     "test:desktop-settings-service-v332": "tsx pengujian/desktop/uji_layanan_pengaturan_fase332.ts",
     "test:desktop-settings-capability-v333": "tsx pengujian/desktop/uji_kapabilitas_pengaturan_fase333.ts",
     "test:desktop-settings-bridge-v334": "tsx pengujian/desktop/uji_adapter_pengaturan_native_fase334.ts",
-    "test:desktop-settings-host-v335": "tsx pengujian/desktop/uji_host_layanan_pengaturan_fase335.ts"
+    "test:desktop-settings-host-v335": "tsx pengujian/desktop/uji_host_layanan_pengaturan_fase335.ts",
+    "test:desktop-settings-catalog-v336": "tsx pengujian/desktop/uji_katalog_pengaturan_fase336.ts"
   },
   "dependencies": {
     "@google/genai": "^2.4.0",
