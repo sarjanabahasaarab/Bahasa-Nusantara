@@ -53,6 +53,8 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y redis-server
           redis-server --version
+      - name: Uji integrasi gateway dan registry Redis Fase 459
+        run: npm run test:realtime-gateway-registry-v459
       - name: Uji registry node realtime Redis Fase 458
         run: npm run test:realtime-node-registry-v458
       - name: Uji drain dan pengalihan node realtime Fase 457

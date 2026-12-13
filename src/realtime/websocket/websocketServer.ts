@@ -213,6 +213,11 @@ export class ServerWebSocketNUSANTARA {
   ): Promise<void> {
     const batasKoneksi = this.konfigurasi.batasKoneksiMaksimal || 1000;
     if (this.pengelolaKoneksi.hitung() >= batasKoneksi) { callback(false, 503, 'Batas koneksi server telah tercapai'); return; }
+    if (this.konfigurasi.pemeriksaPenerimaanKoneksi) {
+      try {
+        if (await this.konfigurasi.pemeriksaPenerimaanKoneksi() !== true) { callback(false, 503, 'Node realtime sedang tidak menerima koneksi baru'); return; }
+      } catch { callback(false, 503, 'Status kesiapan node realtime tidak dapat diverifikasi'); return; }
+    }
     if (this.konfigurasi.asalDiizinkan?.length) {
       const asal = info.origin || info.req.headers.origin;
       if (!asal || !this.konfigurasi.asalDiizinkan.some((a) => a === '*' || a.toLowerCase() === String(asal).toLowerCase())) {

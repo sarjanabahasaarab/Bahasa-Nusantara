@@ -7,7 +7,7 @@ import type { NodeRealtimeTerdaftar } from './websocketNodeRouting';
 import type { StatusKesehatanNodeRealtime } from './websocketNodeHealth';
 export interface NodeRealtimeTersimpan extends NodeRealtimeTerdaftar { drainOtomatis:boolean; alasanDrainOtomatis:string|null; diperbaruiPada:number; }
 export interface KlienRedisRegistryNode { eval(script:string, options:{keys:string[];arguments:string[]}):Promise<unknown>; }
-export interface PenyimpanRegistryNodeRealtime { perbaruiHeartbeat(node:Omit<NodeRealtimeTerdaftar,'drainManual'>,sekarang:number,ttlMs:number):Promise<void>; perbaruiKesehatan(idNode:string,status:StatusKesehatanNodeRealtime,sekarang:number):Promise<void>; aturDrainManual(idNode:string,drain:boolean,sekarang:number):Promise<void>; ambilSemua(sekarang:number):Promise<NodeRealtimeTersimpan[]>; }
+export interface PenyimpanRegistryNodeRealtime { perbaruiHeartbeat(node:Omit<NodeRealtimeTerdaftar,'drainManual'|'heartbeatPada'>,sekarang:number,ttlMs:number):Promise<void>; perbaruiKesehatan(idNode:string,status:StatusKesehatanNodeRealtime,sekarang:number):Promise<void>; aturDrainManual(idNode:string,drain:boolean,sekarang:number):Promise<void>; ambilSemua(sekarang:number):Promise<NodeRealtimeTersimpan[]>; }
 const validasiId=(id:string)=>{if(typeof id!=='string'||!/^[a-zA-Z0-9._-]{1,128}$/.test(id))throw new TypeError('ID node tidak valid.');};
 const validasiWaktu=(n:number)=>{if(!Number.isSafeInteger(n)||n<0)throw new RangeError('Waktu tidak valid.');};
 const LUA_TULIS=`-- NUSANTARA_NODE_REGISTRY_WRITE_V458
@@ -25,7 +25,7 @@ export class PenyimpanRegistryNodeRealtimeRedis implements PenyimpanRegistryNode
   this.dataKey=awalan+':data';this.expiryKey=awalan+':lease';
  }
  private async tulis(id:string,patch:Record<string,unknown>,expiry=''){validasiId(id);await this.redis.eval(LUA_TULIS,{keys:[this.dataKey,this.expiryKey],arguments:[id,JSON.stringify(patch),expiry]});}
- public async perbaruiHeartbeat(node:Omit<NodeRealtimeTerdaftar,'drainManual'>,sekarang:number,ttlMs:number):Promise<void>{
+ public async perbaruiHeartbeat(node:Omit<NodeRealtimeTerdaftar,'drainManual'|'heartbeatPada'>,sekarang:number,ttlMs:number):Promise<void>{
   validasiId(node?.idNode);validasiWaktu(sekarang);if(typeof node.alamat!=='string'||!node.alamat||node.alamat.length>2048)throw new TypeError('Alamat node tidak valid.');
   if(!Number.isSafeInteger(ttlMs)||ttlMs<1000||ttlMs>86400000)throw new RangeError('TTL harus 1 detik sampai 24 jam.');
   if(!['memulai','sehat','terdegradasi','tidak-sehat','berhenti'].includes(node.status))throw new TypeError('Status kesehatan tidak valid.');

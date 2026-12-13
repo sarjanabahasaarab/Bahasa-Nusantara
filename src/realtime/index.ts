@@ -41,3 +41,5 @@ export * from './websocket/websocketNodeHealth';
 export * from './websocket/websocketNodeRouting';
 
 export * from './websocket/websocketNodeRegistryRedis';
+
+export * from './websocket/websocketGatewayNodeRegistry';
