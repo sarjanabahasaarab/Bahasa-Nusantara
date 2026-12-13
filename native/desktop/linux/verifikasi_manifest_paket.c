@@ -43,7 +43,8 @@ static gboolean manifest_ids(const uint8_t *manifest, size_t length,
     const gchar *publisher = json_object_get_string_member_with_default(obj, "penerbitId", "");
     const gchar *key_id = json_object_get_string_member_with_default(obj, "kunciId", "");
     if (g_strcmp0(format, "NUSANTARA-PACKAGE-MANIFEST-V1") == 0 &&
-        id_valid(publisher) && id_valid(key_id)) {
+        id_valid(publisher) && id_valid(key_id) &&
+        strlen(publisher) + strlen(key_id) <= 249) {
       *publisher_out = g_strdup(publisher);
       *key_out = g_strdup(key_id);
       valid = TRUE;
