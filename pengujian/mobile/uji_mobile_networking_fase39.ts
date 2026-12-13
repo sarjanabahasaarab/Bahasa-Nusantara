@@ -276,6 +276,28 @@ async function jalankanSemuaUji() {
     samaDengan(res.status, 200);
   });
 
+  await ujiAsync('5.3 Klien REST menolak redirect HTTP secara default', async () => {
+    const fetchAsli = globalThis.fetch;
+    let opsiFetch: RequestInit | undefined;
+    try {
+      globalThis.fetch = (async (_input: RequestInfo | URL, init?: RequestInit) => {
+        opsiFetch = init;
+        return new Response(JSON.stringify({ aman: true }), {
+          status: 200,
+          headers: { 'content-type': 'application/json' },
+        });
+      }) as typeof fetch;
+
+      const klien = new KlienAPIMobile({ baseUrl: 'https://api.example.com' });
+      const hasil = await klien.dapatkan('/v1/status', { lewatiAntreanOffline: true });
+      samaDengan(hasil.status, 200);
+      samaDengan(opsiFetch?.redirect, 'error',
+        'Fetch harus menolak redirect agar origin tujuan tidak berubah diam-diam');
+    } finally {
+      globalThis.fetch = fetchAsli;
+    }
+  });
+
   // ---------------------------------------------------------------------------
   // [6] Klien Autentikasi & Penyimpanan Token Aman
   // ---------------------------------------------------------------------------
