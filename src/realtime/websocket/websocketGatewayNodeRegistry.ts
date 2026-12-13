@@ -39,7 +39,7 @@ export class PengendaliGatewayNodeRealtime {
  public async pilihTujuanKoneksiBaru():Promise<TujuanKoneksiRealtime>{return this.pengarah.pilihNode();}
 }
 /** Menghasilkan konfigurasi gateway dengan admission control registry yang fail-closed. */
-export function pasangPengendaliGatewayNodeRealtime<T extends KonfigurasiWebSocket>(konfigurasi:T,pengendali:PengendaliGatewayNodeRealtime):T{
+export function pasangPengendaliGatewayNodeRealtime<T extends KonfigurasiWebSocket>(konfigurasi:T,pengendali:PengendaliGatewayNodeRealtime):T & Pick<KonfigurasiWebSocket,'pemeriksaPenerimaanKoneksi'>{
  if(!konfigurasi||!pengendali)throw new TypeError('Konfigurasi dan pengendali gateway wajib tersedia.');
  return {...konfigurasi,pemeriksaPenerimaanKoneksi:pengendali.pemeriksaPenerimaanKoneksi};
 }
