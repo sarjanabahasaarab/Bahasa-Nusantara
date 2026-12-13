@@ -12,8 +12,8 @@ static int signer(EVP_PKEY *key, const unsigned char *msg, size_t len, unsigned 
 static int tulis_policy(const char *path, const char *key_id, const char *status, long long mulai, long long akhir, EVP_PKEY *root_key) {
   char json[512];
   int n = snprintf(json, sizeof(json),
-    "{\"format\":\"NUSANTARA-TRUST-KEY-POLICY-V1\",\"penerbitId\":\"nusantara-resmi\",\"kunciId\":\"rilis-utama-1\",\"status\":\"%s\",\"berlakuMulaiUnix\":%lld,\"berlakuSampaiUnix\":%lld}",
-    status, mulai, akhir);
+    "{\"format\":\"NUSANTARA-TRUST-KEY-POLICY-V1\",\"penerbitId\":\"nusantara-resmi\",\"kunciId\":\"%s\",\"status\":\"%s\",\"berlakuMulaiUnix\":%lld,\"berlakuSampaiUnix\":%lld}",
+    key_id, status, mulai, akhir);
   int fd = open(path, O_WRONLY|O_CREAT|O_TRUNC|O_CLOEXEC, 0600);
   if (fd < 0) return 0;
   ssize_t wrote = write(fd, json, (size_t)n);
