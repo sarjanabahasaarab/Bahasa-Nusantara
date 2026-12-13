@@ -15,7 +15,7 @@ export interface HasilRiwayatAuditNAS {
   entri: EntriRiwayatAuditNAS[];
   pesan: string;
 }
-export interface ArsipRiwayatAuditNAS { nama: string; ukuranByte: number; dibuatPada: string; jumlahEntri: number; sha256: string; }
+export interface ArsipRiwayatAuditNAS { nama: string; ukuranByte: number; dibuatPada: string; jumlahEntri: number; sha256: string; terenkripsi?: boolean; }
 interface JembatanAuditNAS {
   riwayatAudit(input?: { terakhir?: number }): Promise<unknown>;
   daftarArsipAudit?(): Promise<unknown>;
@@ -92,7 +92,8 @@ export async function daftarArsipAuditNAS(): Promise<{ tersedia: boolean; arsip:
       if (!item || typeof item !== 'object' || Array.isArray(item)) throw new Error();
       const e = item as Record<string, unknown>;
       if (typeof e.nama !== 'string' || !/^audit-[a-f0-9]{24}\.nas-archive\.json$/.test(e.nama) || !Number.isSafeInteger(e.ukuranByte) || (e.ukuranByte as number) < 0 || typeof e.dibuatPada !== 'string' || !Number.isFinite(Date.parse(e.dibuatPada)) || !Number.isSafeInteger(e.jumlahEntri) || (e.jumlahEntri as number) < 0 || typeof e.sha256 !== 'string' || !/^[a-f0-9]{64}$/.test(e.sha256)) throw new Error();
-      arsip.push({ nama: e.nama, ukuranByte: e.ukuranByte as number, dibuatPada: new Date(e.dibuatPada).toISOString(), jumlahEntri: e.jumlahEntri as number, sha256: e.sha256 });
+      if (e.terenkripsi !== undefined && typeof e.terenkripsi !== 'boolean') throw new Error();
+      arsip.push({ nama: e.nama, ukuranByte: e.ukuranByte as number, dibuatPada: new Date(e.dibuatPada).toISOString(), jumlahEntri: e.jumlahEntri as number, sha256: e.sha256, terenkripsi: e.terenkripsi === true });
     }
     return { tersedia: true, arsip, pesan: 'Arsip audit telah diverifikasi host.' };
   } catch { return { tersedia: false, arsip: [], pesan: 'Respons arsip audit tidak valid atau gagal diverifikasi.' }; }

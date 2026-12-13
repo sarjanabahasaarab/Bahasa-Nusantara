@@ -24,7 +24,8 @@ async function utama() {
    lokasiTrustStore:join(root,'trust.json'),lokasiJurnalAudit:join(root,'jurnal','nas.jsonl'),
    lokasiDirektoriArsipAudit:join(root,'arsip'),targetHost:'pc-x86_64',mesinUji:mesin,
    kebijakanRetensiAudit:{maksJumlahArsip:1,maksTotalByte:8*1024*1024},
-   periksaLingkunganNative:async()=>({direktoriTerlindungi:true,trustStoreTerlindungi:true,auditPersisten:true}),
+   ambilKunciEnkripsiArsipAudit: async (idKunci) => ({ id: idKunci ?? 'uji-v1', kunci: Buffer.alloc(32, 7) }),
+      periksaLingkunganNative:async()=>({direktoriTerlindungi:true,trustStoreTerlindungi:true,auditPersisten:true}),
   });
   await host.nas.pratinjauPemasangan();
   assert.equal((await host.nas.rotasiAudit() as {berhasil:boolean}).berhasil,true);
