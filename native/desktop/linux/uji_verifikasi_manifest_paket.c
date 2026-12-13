@@ -11,7 +11,7 @@
 static int tulis_policy(const char *path, const char *status, long long mulai, long long akhir) {
   char json[512];
   int n = snprintf(json, sizeof(json),
-    "{\\"format\\":\\"NUSANTARA-TRUST-KEY-POLICY-V1\\",\\"penerbitId\\":\\"nusantara-resmi\\",\\"kunciId\\":\\"rilis-utama-1\\",\\"status\\":\\"%s\\",\\"berlakuMulaiUnix\\":%lld,\\"berlakuSampaiUnix\\":%lld}",
+    "{\"format\":\"NUSANTARA-TRUST-KEY-POLICY-V1\",\"penerbitId\":\"nusantara-resmi\",\"kunciId\":\"rilis-utama-1\",\"status\":\"%s\",\"berlakuMulaiUnix\":%lld,\"berlakuSampaiUnix\":%lld}",
     status, mulai, akhir);
   int fd = open(path, O_WRONLY|O_CREAT|O_TRUNC|O_CLOEXEC, 0600);
   if (fd < 0) return 0;
@@ -73,15 +73,15 @@ int main(void) {
   char *key_field=strstr(manifest_kunci_hilang,"rilis-utama-1");
   CEK(key_field!=NULL,"temukan ID kunci dalam manifest");
   memcpy(key_field,"kunci-hilang1",13);
-  CEK(nusantara_manifest_paket_verifikasi_dengan_trust_store((unsigned char*)manifest_kunci_hilang,n,sig,64,package,sizeof(package)-1,direktori,getuid())==NUSANTARA_MANIFEST_TRUSTED_KEY_NOT_FOUND,"ID kunci yang tidak terdaftar ditolak");
+  CEK(nusantara_manifest_paket_verifikasi_dengan_trust_store((unsigned char*)manifest_kunci_hilang,n,sig,64,package,sizeof(package)-1,direktori,getuid(),150)==NUSANTARA_MANIFEST_TRUSTED_KEY_NOT_FOUND,"ID kunci yang tidak terdaftar ditolak");
   CEK(unlink(nama_kunci)==0 && symlink("/etc/passwd",nama_kunci)==0,"buat symlink uji");
-  CEK(nusantara_manifest_paket_verifikasi_dengan_trust_store((unsigned char*)manifest,n,sig,64,package,sizeof(package)-1,direktori,getuid())==NUSANTARA_MANIFEST_TRUST_STORE_INVALID,"symlink kunci ditolak");
+  CEK(nusantara_manifest_paket_verifikasi_dengan_trust_store((unsigned char*)manifest,n,sig,64,package,sizeof(package)-1,direktori,getuid(),150)==NUSANTARA_MANIFEST_TRUST_STORE_INVALID,"symlink kunci ditolak");
   CEK(unlink(nama_kunci)==0,"hapus symlink uji");
   key_fd=open(nama_kunci,O_WRONLY|O_CREAT|O_EXCL|O_CLOEXEC,0600);
   CEK(key_fd>=0,"buat kunci uji untuk izin");
   CEK(write(key_fd,pub,32)==32 && close(key_fd)==0,"isi kunci uji izin");
   CEK(chmod(nama_kunci,0666)==0,"atur izin kunci tidak aman");
-  CEK(nusantara_manifest_paket_verifikasi_dengan_trust_store((unsigned char*)manifest,n,sig,64,package,sizeof(package)-1,direktori,getuid())==NUSANTARA_MANIFEST_TRUST_STORE_INVALID,"kunci writable group/others ditolak");
+  CEK(nusantara_manifest_paket_verifikasi_dengan_trust_store((unsigned char*)manifest,n,sig,64,package,sizeof(package)-1,direktori,getuid(),150)==NUSANTARA_MANIFEST_TRUST_STORE_INVALID,"kunci writable group/others ditolak");
   unlink(nama_kunci); unlink(nama_policy); rmdir(direktori);
   EVP_PKEY_free(key);
   printf("Fase 413 — kebijakan siklus hidup kunci penerbit: LULUS (%d pemeriksaan).\n",checks);
