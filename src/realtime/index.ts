@@ -18,3 +18,5 @@ export * from './background/worker';
 export * from './background/scheduler';
 
 export * from './websocket/websocketTicketStore';
+
+export * from './websocket/websocketRedisTicketStore';
