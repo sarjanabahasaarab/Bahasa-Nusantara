@@ -27,8 +27,8 @@ const checks: Array<[string, RegExp]> = [
 for (const [description, pattern] of checks) {
   assert.match(source + '\\n' + build + '\\n' + workflow, pattern, description);
 }
-assert.doesNotMatch(source, /system\\s*\\(/, 'Tidak boleh menjalankan shell system()');
-assert.doesNotMatch(source, /popen\\s*\\(/, 'Tidak boleh membuka shell popen()');
+assert.doesNotMatch(source, /system\s*\(/, 'Tidak boleh menjalankan shell system()');
+assert.doesNotMatch(source, /popen\s*\(/, 'Tidak boleh membuka shell popen()');
 assert.ok(existsSync('native/desktop/linux/smoke.html'), 'Fixture smoke test harus tersedia');
 
 console.log(`Fase 391 — kontrak host Linux WebKitGTK: LULUS (${checks.length + 3} pemeriksaan)`);
