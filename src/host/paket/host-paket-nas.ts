@@ -9,7 +9,7 @@ import { createHash, randomBytes } from 'node:crypto';
 import { buatPencatatAuditNAS, type OpsiPencatatAuditNAS } from './audit-paket-nas';
 import { diagnosisPemulihanArsipNAS } from './audit-paket-nas-recovery';
 import { buatRencanaPemulihanArsipNAS, cocokkanArsipDenganRencanaNAS } from './audit-paket-nas-recovery-plan';
-import { buatKonfirmasiPemulihanArsipAuditOS } from './audit-paket-nas-native-confirmation-os';
+import { buatKonfirmasiPemulihanArsipAuditOS, periksaKesiapanDialogKonfirmasiArsipAuditOS } from './audit-paket-nas-native-confirmation-os';
 import { buatPenyimpananAuditNASNode } from './audit-paket-nas-node';
 import { buatPenyimpananArsipAuditNASNode } from './audit-paket-nas-archive-node';
 import { rotasiJurnalAuditNAS, verifikasiArsipJurnalAuditNAS } from './audit-paket-nas-rotasi';
@@ -222,6 +222,10 @@ export function buatHostPaketNAS(dependensi: DependensiHostPaketNAS) {
     versiApi: 1 as const,
     nas: {
       ...layanan,
+      async statusDialogKonfirmasiArsipAudit(): Promise<unknown> {
+        try { return { berhasil: true, ...(await periksaKesiapanDialogKonfirmasiArsipAuditOS()) }; }
+        catch { return { berhasil: false, tersedia: false, alasan: 'Status dialog native tidak dapat diperiksa.' }; }
+      },
       async statusSiklusKunciArsipAudit(): Promise<unknown> {
         if (!pengelolaSiklusKunci) return { berhasil: false, status: 'belum_dikonfigurasi', pesan: 'Binding lifecycle native keychain belum dikonfigurasi oleh executable host.' };
         try {

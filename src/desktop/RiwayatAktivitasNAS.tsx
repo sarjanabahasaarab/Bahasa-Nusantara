@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import PengelolaKunciAuditNAS from './PengelolaKunciAuditNAS';
 import { RefreshCw, ShieldCheck, AlertTriangle, Clock3, Package, Trash2, SearchCheck, HardDrive, Download } from 'lucide-react';
-import { bacaRiwayatAuditNAS, daftarArsipAuditNAS, rotasiAuditNAS, pulihkanArsipAuditNAS, eksporArsipAuditNAS, statusRetensiAuditNAS, terapkanRetensiAuditNAS, type ArsipRiwayatAuditNAS, type EntriRiwayatAuditNAS, type StatusRetensiAuditNAS } from './settings/layanan-riwayat-audit-nas';
+import { bacaRiwayatAuditNAS, daftarArsipAuditNAS, rotasiAuditNAS, pulihkanArsipAuditNAS, eksporArsipAuditNAS, statusRetensiAuditNAS, terapkanRetensiAuditNAS, statusDialogKonfirmasiArsipAuditNAS, type ArsipRiwayatAuditNAS, type EntriRiwayatAuditNAS, type StatusRetensiAuditNAS, type StatusDialogKonfirmasiArsipAuditNAS } from './settings/layanan-riwayat-audit-nas';
 
 function waktuLokal(nilai: string): string {
   return new Date(nilai).toLocaleString('id-ID', {
@@ -23,6 +23,7 @@ export default function RiwayatAktivitasNAS() {
   const [aksiArsip, setAksiArsip] = useState(false);
   const [retensi, setRetensi] = useState<StatusRetensiAuditNAS | null>(null);
   const [aksiRetensi, setAksiRetensi] = useState(false);
+  const [statusDialog, setStatusDialog] = useState<StatusDialogKonfirmasiArsipAuditNAS | null>(null);
 
   const muat = useCallback(async () => {
     setMemuat(true);
@@ -40,6 +41,7 @@ export default function RiwayatAktivitasNAS() {
   }, []);
 
   const muatRetensi = useCallback(async () => { setRetensi(await statusRetensiAuditNAS()); }, []);
+  const muatStatusDialog = useCallback(async () => { setStatusDialog(await statusDialogKonfirmasiArsipAuditNAS()); }, []);
 
   const jalankanRetensi = useCallback(async () => {
     if (!window.confirm('Terapkan kebijakan retensi? Arsip lama dapat dihapus permanen setelah seluruh arsip diverifikasi.')) return;
@@ -74,7 +76,7 @@ export default function RiwayatAktivitasNAS() {
     setAksiArsip(false);
   }, [muat, muatArsip]);
 
-  useEffect(() => { void muat(); void muatArsip(); void muatRetensi(); }, [muat, muatArsip, muatRetensi]);
+  useEffect(() => { void muat(); void muatArsip(); void muatRetensi(); void muatStatusDialog(); }, [muat, muatArsip, muatRetensi, muatStatusDialog]);
 
   return <section className="nsp-audit" aria-label="Riwayat aktivitas keamanan">
     <header className="nsp-audit-toolbar">
@@ -99,6 +101,20 @@ export default function RiwayatAktivitasNAS() {
     </ol>}
     {tersedia && entri.length === 0 && <p className="nsp-audit-empty">Belum ada aktivitas paket NAS yang tercatat.</p>}
     <p className="nsp-audit-note">Riwayat hanya dapat dibaca melalui host yang memberikan izin. Jika verifikasi jurnal gagal atau akses ditolak, daftar tidak ditampilkan. Catatan ini mencakup operasi paket NAS, bukan seluruh aktivitas sistem.</p>
+    <section className="nsp-audit-dialog-status" aria-label="Kesiapan dialog konfirmasi sistem">
+      <header className="nsp-audit-toolbar">
+        <div><h3>Dialog konfirmasi sistem</h3><p>Memeriksa fasilitas OS yang dipakai sebelum pemulihan arsip.</p></div>
+        <button type="button" onClick={() => void muatStatusDialog()}><RefreshCw size={14}/> Periksa ulang</button>
+      </header>
+      <div className={'nsp-audit-status' + (statusDialog?.tersedia ? ' ready' : '')} role="status">
+        {statusDialog?.tersedia ? <ShieldCheck size={16}/> : <AlertTriangle size={16}/>}
+        <span>{statusDialog?.pesan ?? 'Status dialog belum diperiksa.'}</span>
+      </div>
+      {statusDialog && <p className="nsp-audit-note">
+        Platform: {statusDialog.platform} · Metode: {statusDialog.metode} · Program: {statusDialog.executable ?? 'tidak diketahui'} · Sesi grafis: {statusDialog.sesiGrafis ? 'terdeteksi' : 'tidak terdeteksi'}.
+        Pemeriksaan ini hanya mendeteksi executable dan prasyarat sesi; bukan sertifikasi tampilan dialog.
+      </p>}
+    </section>
     <section className="nsp-audit-archives" aria-label="Arsip dan pemulihan jurnal audit">
       <header className="nsp-audit-toolbar">
         <div><h3>Arsip &amp; pemulihan jurnal</h3><p>Arsip disimpan privat oleh host. Pemulihan hanya diterima jika jurnal aktif kosong dan arsip lolos verifikasi.</p></div>

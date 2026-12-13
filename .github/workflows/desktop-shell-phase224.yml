@@ -54,6 +54,8 @@ on:
       - 'src/host/paket/audit-paket-nas-recovery-plan.ts'
       - 'src/host/paket/audit-paket-nas-native-confirmation.ts'
       - 'src/host/paket/audit-paket-nas-native-confirmation-os.ts'
+      - 'pengujian/desktop/uji_status_kesiapan_dialog_native_nas_fase374.ts'
+      - 'docs/os/PHASE-374-STATUS-KESIAPAN-DIALOG-NATIVE-PENGATURAN.md'
       - 'pengujian/desktop/uji_dialog_native_arsip_audit_nas_fase372.ts'
       - 'docs/os/PHASE-372-DIALOG-NATIVE-PEMULIHAN-ARSIP-AUDIT.md'
       - 'pengujian/desktop/uji_konfirmasi_native_arsip_audit_nas_fase371.ts'
@@ -161,3 +163,4 @@ jobs:
       - run: npm run test:desktop-nas-audit-recovery-plan-v368
       - run: npm run test:desktop-nas-native-confirmation-v371
       - run: npm run test:desktop-nas-native-os-confirmation-v372
+      - run: npm run test:desktop-nas-dialog-readiness-v374

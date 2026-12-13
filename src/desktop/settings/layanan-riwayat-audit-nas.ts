@@ -17,6 +17,7 @@ export interface HasilRiwayatAuditNAS {
 }
 export interface ArsipRiwayatAuditNAS { nama: string; ukuranByte: number; dibuatPada: string; jumlahEntri: number; sha256: string; terenkripsi?: boolean; }
 interface JembatanAuditNAS {
+  statusDialogKonfirmasiArsipAudit?(): Promise<unknown>;
   riwayatAudit(input?: { terakhir?: number }): Promise<unknown>;
   daftarArsipAudit?(): Promise<unknown>;
   rotasiAudit?(): Promise<unknown>;
@@ -329,4 +330,44 @@ export async function statusCadanganKunciAuditNAS(): Promise<StatusCadanganKunci
       ukuranByte: data.ukuranByte as number, integritas,
       pesan: typeof data.pesan === 'string' ? data.pesan.slice(0, 240) : 'Status integritas cadangan diterima dari host native.' };
   } catch { return gagal('Host gagal membaca status cadangan kunci.'); }
+}
+
+
+export interface StatusDialogKonfirmasiArsipAuditNAS {
+  tersedia: boolean;
+  platform: 'win32' | 'linux' | 'darwin' | 'tidak_dikenal';
+  metode: string;
+  executable: string | null;
+  sesiGrafis: boolean;
+  pesan: string;
+}
+export async function statusDialogKonfirmasiArsipAuditNAS(): Promise<StatusDialogKonfirmasiArsipAuditNAS> {
+  const gagal = (pesan: string): StatusDialogKonfirmasiArsipAuditNAS => ({
+    tersedia: false, platform: 'tidak_dikenal', metode: 'Tidak tersedia',
+    executable: null, sesiGrafis: false, pesan,
+  });
+  const host = layanan();
+  if (!host?.statusDialogKonfirmasiArsipAudit) return gagal('Host belum menyediakan pemeriksaan kesiapan dialog native.');
+  try {
+    const raw = await host.statusDialogKonfirmasiArsipAudit();
+    if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return gagal('Respons status dialog native tidak valid.');
+    const data = raw as Record<string, unknown>;
+    const platform = data.platform;
+    if (data.berhasil !== true ||
+        !['win32', 'linux', 'darwin', 'tidak_dikenal'].includes(String(platform)) ||
+        typeof data.metode !== 'string' || data.metode.length > 40 ||
+        !(data.executable === null || (typeof data.executable === 'string' && data.executable.length <= 80)) ||
+        typeof data.sesiGrafis !== 'boolean' || typeof data.tersedia !== 'boolean' ||
+        typeof data.alasan !== 'string' || data.alasan.length > 240) {
+      return gagal(typeof data.alasan === 'string' ? data.alasan.slice(0, 240) : 'Status dialog native tidak lolos validasi.');
+    }
+    return {
+      tersedia: data.tersedia,
+      platform: platform as StatusDialogKonfirmasiArsipAuditNAS['platform'],
+      metode: data.metode,
+      executable: data.executable as string | null,
+      sesiGrafis: data.sesiGrafis,
+      pesan: data.alasan,
+    };
+  } catch { return gagal('Host gagal memeriksa kesiapan dialog native.'); }
 }

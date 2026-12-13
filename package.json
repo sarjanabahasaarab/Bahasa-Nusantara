@@ -168,7 +168,8 @@
     "test:desktop-nas-audit-recovery-diagnosis-v367": "tsx pengujian/desktop/uji_diagnosis_pemulihan_arsip_nas_fase367.ts",
     "test:desktop-nas-audit-recovery-plan-v368": "tsx pengujian/desktop/uji_rencana_pemulihan_arsip_nas_fase368.ts",
     "test:desktop-nas-native-confirmation-v371": "tsx pengujian/desktop/uji_konfirmasi_native_arsip_audit_nas_fase371.ts",
-    "test:desktop-nas-native-os-confirmation-v372": "tsx pengujian/desktop/uji_dialog_native_arsip_audit_nas_fase372.ts"
+    "test:desktop-nas-native-os-confirmation-v372": "tsx pengujian/desktop/uji_dialog_native_arsip_audit_nas_fase372.ts",
+    "test:desktop-nas-dialog-readiness-v374": "tsx pengujian/desktop/uji_status_kesiapan_dialog_native_nas_fase374.ts"
   },
   "dependencies": {
     "@google/genai": "^2.4.0",
