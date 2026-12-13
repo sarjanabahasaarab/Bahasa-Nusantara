@@ -131,6 +131,9 @@ export class VirtualFileSystem {
 
     const fd = this.nextFd.get(processId) ?? 3;
     if (!Number.isSafeInteger(fd) || fd < 3 || fd >= Number.MAX_SAFE_INTEGER) return -1;
+    // Mode w memiliki semantik truncate: isi lama dikosongkan saat open,
+    // bukan sekadar menimpa byte dari offset nol dan menyisakan ekor berkas.
+    if (mode === 'w' && !res.fs.truncate?.(res.relPath)) return -1;
     this.nextFd.set(processId, fd + 1);
     handles.set(fd, {
       ownerProcessId: processId,
