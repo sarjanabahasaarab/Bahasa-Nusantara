@@ -3,6 +3,10 @@ on:
   pull_request:
     paths:
       - 'native/desktop/linux/**'
+      - 'src/desktop/ManajemenAplikasiPengaturan.tsx'
+      - 'src/desktop/PusatPengaturan.css'
+      - 'pengujian/desktop/uji_filter_sumber_aplikasi_fase399.ts'
+      - 'package.json'
       - '.github/workflows/linux-webkit-host.yml'
   push:
     branches: [main]
@@ -28,6 +32,8 @@ jobs:
         run: npm run test:linux-app-inventory-v396
       - name: Uji inventaris multi-sumber Linux Fase 398
         run: npm run test:linux-app-inventory-v398
+      - name: Uji filter sumber aplikasi di Pengaturan Fase 399
+        run: npm run test:desktop-app-source-filters-v399
       - name: Pasang GTK, WebKitGTK, dan JSON-GLib
         run: |
           sudo apt-get update
