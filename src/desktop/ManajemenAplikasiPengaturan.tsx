@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { RefreshCw, Package, ShieldCheck, AlertTriangle } from 'lucide-react';
 import { bacaInventarisAplikasiNative, type AplikasiTerpasangDesktop } from './settings/layanan-manajemen-aplikasi';
+import OperasiPaketNAS from './OperasiPaketNAS';
 
 function ukuran(byte: number | null): string {
   if (byte === null) return 'Tidak dilaporkan';
@@ -55,6 +56,7 @@ export default function ManajemenAplikasiPengaturan() {
       </article>)}
     </div>}
     {tersedia && terlihat.length === 0 && <p className="nsp-empty">Tidak ada aplikasi yang cocok dengan pencarian.</p>}
+    <OperasiPaketNAS aplikasi={aplikasi} onComplete={() => void muat()} />
     <div className="nsp-app-limits">
       <b>Operasi yang masih dikunci</b>
       <p>Pemasangan paket .NAS, uninstall, perbaikan, pembaruan, dan perubahan izin belum diaktifkan dari antarmuka ini. Operasi tersebut memerlukan layanan host khusus, verifikasi tanda tangan dan integritas paket, pemeriksaan dependensi, otorisasi administrator, konfirmasi, serta catatan audit. Tombol tindakan tidak ditampilkan sebelum seluruh prasyarat tersedia.</p>
