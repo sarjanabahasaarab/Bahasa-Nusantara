@@ -2,6 +2,7 @@
  * Fase 334 — adapter aman dari desktop web ke jembatan host NUSANTARA.
  * Host native harus menyediakan API yang tervalidasi; tanpa host adapter tidak dibuat.
  */
+import type { KontrakHostNativeV1, JembatanPengaturanNativeV1 } from './kontrak-host-native';
 import {
   type KapabilitasPengaturan,
   type NilaiPengaturan,
@@ -10,22 +11,10 @@ import {
   type StatusLayanan,
 } from './layanan-pengaturan';
 
-export interface JembatanPengaturanNative {
-  bacaKapabilitas(): Promise<unknown>;
-  baca(kunci: PengaturanKunci): Promise<unknown>;
-  terapkan(kunci: PengaturanKunci, nilai: NilaiPengaturan): Promise<unknown>;
-  berlangganan?(pendengar: (perubahan: unknown) => void): () => void;
-}
+export interface JembatanPengaturanNative extends JembatanPengaturanNativeV1 {}
 
-export interface HostNusantaraNative {
-  versiApi: 1;
+export interface HostNusantaraNative extends KontrakHostNativeV1 {
   pengaturan: JembatanPengaturanNative;
-}
-
-declare global {
-  interface Window {
-    nusantaraNative?: HostNusantaraNative;
-  }
 }
 
 const kunciValid: PengaturanKunci[] = [
@@ -101,9 +90,10 @@ export class AdapterPengaturanNative implements PengaturanAdapter {
 
 /** Mengembalikan undefined jika dijalankan di browser biasa atau versi host tidak cocok. */
 export function buatAdapterPengaturanNative(host?: HostNusantaraNative): AdapterPengaturanNative | undefined {
-  const kandidat = host ?? (typeof window !== 'undefined' ? window.nusantaraNative : undefined);
+  const kandidat: HostNusantaraNative | KontrakHostNativeV1 | undefined =
+    host ?? (typeof window !== 'undefined' ? window.nusantaraNative : undefined);
   if (!kandidat || kandidat.versiApi !== 1 || !kandidat.pengaturan) return undefined;
-  const api = kandidat.pengaturan;
+  const api = kandidat.pengaturan as JembatanPengaturanNative;
   if (typeof api.bacaKapabilitas !== 'function' || typeof api.baca !== 'function' || typeof api.terapkan !== 'function') {
     return undefined;
   }
