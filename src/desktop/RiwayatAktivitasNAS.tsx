@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
+import PengelolaKunciAuditNAS from './PengelolaKunciAuditNAS';
 import { RefreshCw, ShieldCheck, AlertTriangle, Clock3, Package, Trash2, SearchCheck, HardDrive, Download } from 'lucide-react';
 import { bacaRiwayatAuditNAS, daftarArsipAuditNAS, rotasiAuditNAS, pulihkanArsipAuditNAS, eksporArsipAuditNAS, statusRetensiAuditNAS, terapkanRetensiAuditNAS, type ArsipRiwayatAuditNAS, type EntriRiwayatAuditNAS, type StatusRetensiAuditNAS } from './settings/layanan-riwayat-audit-nas';
 
@@ -131,5 +132,6 @@ export default function RiwayatAktivitasNAS() {
         <p className="nsp-audit-note">Pemangkasan hanya berjalan setelah konfirmasi administrator dan verifikasi seluruh arsip. Arsip terbaru selalu dilindungi. Kuota ditetapkan oleh konfigurasi host, bukan dari antarmuka.</p>
       </section>
     </section>
+    <PengelolaKunciAuditNAS />
   </section>;
 }
