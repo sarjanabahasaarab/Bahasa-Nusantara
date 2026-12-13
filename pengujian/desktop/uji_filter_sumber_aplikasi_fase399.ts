@@ -16,7 +16,7 @@ const checks: Array<[string, RegExp]> = [
  ['Jumlah sumber dihitung dari inventaris', /aplikasi\.filter\(item => kelompokSumber\(item\) === sumber\.id\)\.length/],
  ['Pencarian tetap menjadi bagian filter gabungan', /cocokPencarian/],
  ['Kondisi filter sumber tetap ada', /sumberAktif === 'semua'/],
- ['Filter sumber membandingkan kelompok aplikasi', /kelompokSumber\\(item\\) === sumberAktif/],
+ ['Filter sumber membandingkan kelompok aplikasi', /kelompokSumber\(item\) === sumberAktif/],
  ['Tombol menyatakan status terpilih', /aria-pressed=\{sumberAktif === sumber\.id\}/],
  ['Jumlah hasil diumumkan', /aria-live="polite"/],
  ['Klik filter memperbarui pilihan', /setSumberAktif\(sumber\.id\)/],
