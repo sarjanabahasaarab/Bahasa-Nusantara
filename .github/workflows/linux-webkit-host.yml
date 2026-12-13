@@ -19,6 +19,8 @@ on:
       - 'pengujian/desktop/uji_adapter_pemasangan_linux_fase406.ts'
       - 'src/desktop/settings/verifikasi-integritas-paket-native.ts'
       - 'pengujian/desktop/uji_verifikasi_integritas_paket_native_fase407.ts'
+      - 'pengujian/desktop/uji_pemeriksa_paket_native_fase408.ts'
+      - 'docs/os/PHASE-408-NATIVE-PACKAGE-HASH.md'
       - 'docs/os/PHASE-407-NATIVE-PACKAGE-INTEGRITY.md'
       - 'docs/os/PHASE-406-LINUX-INSTALLER-PREVIEW.md'
       - 'docs/os/PHASE-405-UNIFIED-INSTALLER-SECURITY.md'
@@ -70,6 +72,8 @@ jobs:
         run: npm run test:linux-installer-preview-v406
       - name: Uji attestation integritas paket native Fase 407
         run: npm run test:native-package-integrity-v407
+      - name: Uji pemilih paket dan SHA-256 native Fase 408
+        run: npm run test:native-package-hash-v408
       - name: Pasang GTK, WebKitGTK, dan JSON-GLib
         run: |
           sudo apt-get update
