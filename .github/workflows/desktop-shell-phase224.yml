@@ -17,6 +17,9 @@ on:
       - 'src/host/paket/audit-paket-nas.ts'
       - 'src/host/paket/audit-paket-nas-node.ts'
       - 'pengujian/desktop/uji_filesystem_audit_native_fase345.ts'
+      - 'src/host/paket/audit-paket-nas-rotasi.ts'
+      - 'pengujian/desktop/uji_rotasi_audit_nas_fase346.ts'
+      - 'docs/os/PHASE-346-ROTASI-PEMULIHAN-ARSIP-AUDIT-NAS.md'
       - 'docs/os/PHASE-345-FILESYSTEM-AUDIT-NATIVE.md'
       - 'src/desktop/RiwayatAktivitasNAS.tsx'
       - 'src/desktop/settings/layanan-riwayat-audit-nas.ts'
@@ -60,3 +63,4 @@ jobs:
       - run: npm run test:desktop-nas-audit-v343
       - run: npm run test:desktop-nas-audit-history-v344
       - run: npm run test:desktop-nas-audit-native-v345
+      - run: npm run test:desktop-nas-audit-rotation-v346
