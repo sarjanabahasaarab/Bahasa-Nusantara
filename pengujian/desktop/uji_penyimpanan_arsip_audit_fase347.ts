@@ -35,11 +35,11 @@ async function utama() {
     await writeFile(journal, 'isi lama', { mode: 0o600 });
     await store.kosongkanJurnalAtomik(journal);
     assert.equal(await readFile(journal, 'utf8'), '');
-    await store.pulihkanJurnalAtomik(journal, 'jurnal pulih\\n');
-    assert.equal(await readFile(journal, 'utf8'), 'jurnal pulih\\n');
+    await store.pulihkanJurnalAtomik(journal, 'jurnal pulih\n');
+    assert.equal(await readFile(journal, 'utf8'), 'jurnal pulih\n');
     await assert.rejects(() => store.pulihkanJurnalAtomik(journal, 'tindih'), /kosong/);
     await assert.rejects(() => store.bacaArsip('../di-luar'), /Nama arsip/);
-    console.log('Fase 347: 10 pemeriksaan penyimpanan arsip native lulus.');
+    console.log('Fase 347: 11 pemeriksaan penyimpanan arsip native lulus.');
   } finally { await rm(root, { recursive: true, force: true }); }
 }
 void utama();
