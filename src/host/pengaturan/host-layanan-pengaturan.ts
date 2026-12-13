@@ -9,6 +9,7 @@ import type {
   StatusLayanan,
 } from '../../desktop/settings/layanan-pengaturan';
 import type { JembatanPengaturanNative } from '../../desktop/settings/adapter-pengaturan-native';
+import { buatPencatatPeristiwaKeamanan, type PenyimpanPeristiwaKeamanan } from '../keamanan/pencatat-peristiwa-keamanan';
 
 export type AksiPengaturan = 'baca' | 'terapkan';
 
@@ -51,11 +52,16 @@ const gagal = (): StatusLayanan<NilaiPengaturan> => ({
 export class HostLayananPengaturan implements JembatanPengaturanNative {
   private pendengar = new Set<(perubahan: unknown) => void>();
   private berhentiBackend?: () => void;
+  private readonly pencatatKeamanan?: ReturnType<typeof buatPencatatPeristiwaKeamanan>;
 
   constructor(
     private readonly backend?: BackendPengaturanNative,
     private readonly izinkan: PemeriksaIzinPengaturan = () => false,
+    penyimpanPeristiwaKeamanan?: PenyimpanPeristiwaKeamanan,
   ) {
+    this.pencatatKeamanan = penyimpanPeristiwaKeamanan
+      ? buatPencatatPeristiwaKeamanan(penyimpanPeristiwaKeamanan)
+      : undefined;
     if (backend?.berlangganan) {
       this.berhentiBackend = backend.berlangganan((kunci, nilai) => {
         if (!kunciDikenal.includes(kunci) || !nilaiValid(kunci, nilai)) return;
@@ -69,6 +75,26 @@ export class HostLayananPengaturan implements JembatanPengaturanNative {
       if (!await this.izinkan(kunci, 'baca')) return;
       for (const pendengar of this.pendengar) pendengar({ kunci, nilai });
     } catch { /* Perubahan tidak diteruskan jika pemeriksaan izin gagal. */ }
+  }
+
+  private async catatPeristiwaPengaturan(
+    kunci: PengaturanKunci,
+    hasil: 'berhasil' | 'gagal' | 'ditolak',
+  ): Promise<boolean> {
+    if (!this.pencatatKeamanan) return true;
+    const aksi: Record<PengaturanKunci, string> = {
+      wifi: 'ubah_wifi', bluetooth: 'ubah_bluetooth', volume: 'ubah_volume',
+      'kunci-layar': 'ubah_kunci_layar', notifikasi: 'ubah_notifikasi',
+      'skala-tampilan': 'ubah_skala_tampilan', 'nama-pengguna': 'ubah_nama_pengguna',
+    };
+    try {
+      await this.pencatatKeamanan.catat({
+        domain: 'layanan_sistem', sumber: 'pengaturan_host', aksi: aksi[kunci], hasil,
+        waktu: new Date().toISOString(),
+        ringkasan: `Operasi pengaturan ${kunci} ${hasil === 'berhasil' ? 'berhasil' : hasil === 'ditolak' ? 'ditolak' : 'gagal'}.`,
+      });
+      return true;
+    } catch { return false; }
   }
 
   async bacaKapabilitas(): Promise<KapabilitasPengaturan> {
@@ -106,12 +132,15 @@ export class HostLayananPengaturan implements JembatanPengaturanNative {
     }
     try {
       if (!await this.izinkan(kunci, 'terapkan')) {
-        return { berhasil: false, kode: 'TIDAK_DIDUKUNG', pesan: 'Izin mengubah pengaturan tidak diberikan.' };
+        const tercatat = await this.catatPeristiwaPengaturan(kunci, 'ditolak');
+        return { berhasil: false, kode: 'TIDAK_DIDUKUNG', pesan: 'Izin mengubah pengaturan tidak diberikan.', ...(tercatat ? {} : { peringatanAudit: 'Penolakan tidak berhasil disimpan ke jurnal keamanan.' }) };
       }
       if (!this.backend || (await this.bacaKapabilitas())[kunci] !== true) return tidakDidukung();
       const hasil = await this.backend.terapkan(kunci, nilai);
       if (hasil.berhasil && !nilaiValid(kunci, hasil.nilai)) return gagal();
-      return hasil;
+      if (hasil.kode === 'TIDAK_DIDUKUNG' || hasil.kode === 'NILAI_TIDAK_VALID') return hasil;
+      const tercatat = await this.catatPeristiwaPengaturan(kunci, hasil.berhasil ? 'berhasil' : 'gagal');
+      return tercatat ? hasil : { ...hasil, peringatanAudit: 'Operasi sistem sudah diproses, tetapi jurnal keamanan gagal diperbarui.' };
     } catch {
       return gagal();
     }
