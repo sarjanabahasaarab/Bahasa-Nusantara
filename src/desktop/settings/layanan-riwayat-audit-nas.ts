@@ -149,7 +149,7 @@ export async function terapkanRetensiAuditNAS(): Promise<{ berhasil: boolean; pe
 export async function eksporArsipAuditNAS(nama: string): Promise<{ berhasil: boolean; dibatalkan?: boolean; pesan: string }> {
   const host = layanan();
   if (!host?.eksporArsipAudit) return { berhasil: false, pesan: 'Host belum menyediakan ekspor arsip melalui dialog native.' };
-  if (!/^audit-[a-f0-9]{24}\\.nas-archive\\.json$/.test(nama)) return { berhasil: false, pesan: 'Nama arsip tidak valid.' };
+  if (!/^audit-[a-f0-9]{24}\.nas-archive\.json$/.test(nama)) return { berhasil: false, pesan: 'Nama arsip tidak valid.' };
   try {
     const raw = await host.eksporArsipAudit({ nama });
     if (!raw || typeof raw !== 'object' || Array.isArray(raw)) throw new Error();
