@@ -171,3 +171,23 @@ export function hitungCakupanPengaturan() {
     direncanakan: modul.filter(item => item.statusAwal === 'direncanakan').length,
   };
 }
+
+
+/** Hasil pencarian global mempertahankan kategori asal agar navigasi tidak kehilangan konteks. */
+export interface HasilPencarianModulPengaturan {
+  kategoriId: string;
+  kategoriNama: string;
+  modul: ModulPengaturan;
+}
+
+/** Mencari seluruh modul; semua kata kueri harus cocok pada teks modul atau kategorinya. */
+export function cariModulPengaturanGlobal(kueri: string): HasilPencarianModulPengaturan[] {
+  const kata = kueri.trim().toLocaleLowerCase('id-ID').split(/\s+/).filter(Boolean);
+  if (kata.length === 0) return [];
+  return KATALOG_PENGATURAN.flatMap(kategori => kategori.modul
+    .filter(modul => {
+      const teks = [kategori.nama, modul.nama, modul.ringkasan, ...modul.fitur].join(' ').toLocaleLowerCase('id-ID');
+      return kata.every(token => teks.includes(token));
+    })
+    .map(modul => ({ kategoriId: kategori.id, kategoriNama: kategori.nama, modul })));
+}

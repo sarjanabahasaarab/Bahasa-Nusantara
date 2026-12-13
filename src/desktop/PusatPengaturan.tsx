@@ -3,7 +3,7 @@ import {
   Activity, AppWindow, BatteryCharging, BookOpen, Cpu, Globe, HardDrive,
   Monitor, Palette, RefreshCw, Search, ShieldCheck, Users, Volume2, Wifi, Wrench,
 } from 'lucide-react';
-import { KATALOG_PENGATURAN, hitungCakupanPengaturan } from './settings/katalog-pengaturan';
+import { KATALOG_PENGATURAN, cariModulPengaturanGlobal, hitungCakupanPengaturan } from './settings/katalog-pengaturan';
 import ManajemenAplikasiPengaturan from './ManajemenAplikasiPengaturan';
 import RiwayatAktivitasNAS from './RiwayatAktivitasNAS';
 import './PusatPengaturan.css';
@@ -32,11 +32,14 @@ export default function PusatPengaturan({ nativeSettingsAvailable = false }: { n
   })).filter(kategori => !kata || kategori.nama.toLocaleLowerCase('id-ID').includes(kata) || kategori.modul.length > 0), [kata]);
 
   const kategori = KATALOG_PENGATURAN.find(item => item.id === kategoriAktif) ?? KATALOG_PENGATURAN[0];
+  const hasilGlobal = useMemo(() => cariModulPengaturanGlobal(pencarian), [pencarian]);
   const modulTerlihat = kata
-    ? kategoriTerlihat.find(item => item.id === kategoriAktif)?.modul ?? []
+    ? hasilGlobal.filter(hasil => hasil.kategoriId === kategoriAktif).map(hasil => hasil.modul)
     : kategori.modul;
-  const modul = [...kategori.modul, ...KATALOG_PENGATURAN.flatMap(item => item.modul)]
-    .find(item => item.id === modulAktif) ?? kategori.modul[0];
+  const modul = kata
+    ? hasilGlobal.find(hasil => hasil.modul.id === modulAktif)?.modul ?? hasilGlobal[0]?.modul
+    : [...kategori.modul, ...KATALOG_PENGATURAN.flatMap(item => item.modul)]
+      .find(item => item.id === modulAktif) ?? kategori.modul[0];
   const pilihKategori = (id: string) => {
     const tujuan = KATALOG_PENGATURAN.find(item => item.id === id);
     if (!tujuan) return;
@@ -44,6 +47,10 @@ export default function PusatPengaturan({ nativeSettingsAvailable = false }: { n
     setModulAktif(tujuan.modul[0]?.id ?? '');
   };
   const pilihModul = (id: string) => setModulAktif(id);
+  const pilihHasilGlobal = (kategoriId: string, modulId: string) => {
+    setKategoriAktif(kategoriId);
+    setModulAktif(modulId);
+  };
 
   return <div className="nsp-root">
     <header className="nsp-header">
@@ -69,11 +76,15 @@ export default function PusatPengaturan({ nativeSettingsAvailable = false }: { n
       <section className="nsp-content">
         <div className="nsp-category-heading"><div><h3>{kategori.nama}</h3><p>{kategori.ringkasan}</p></div><span>{kategori.modul.length} modul</span></div>
         <div className="nsp-modules">
-          {modulTerlihat.map(item => <button key={item.id} className={'nsp-module'+(modulAktif === item.id ? ' selected' : '')} onClick={() => pilihModul(item.id)}>
+          {kata ? hasilGlobal.map(hasil => <button key={hasil.modul.id} className={'nsp-module'+(modulAktif === hasil.modul.id ? ' selected' : '')} onClick={() => pilihHasilGlobal(hasil.kategoriId, hasil.modul.id)}>
+            <span className="nsp-module-copy"><b>{hasil.modul.nama}</b><small>{hasil.kategoriNama} · {hasil.modul.ringkasan}</small></span>
+            <span className={'nsp-status '+(hasil.modul.statusAwal === 'bertahap' ? 'partial' : 'planned')}>{hasil.modul.statusAwal === 'bertahap' ? 'Bertahap' : 'Roadmap'}</span>
+          </button>) : modulTerlihat.map(item => <button key={item.id} className={'nsp-module'+(modulAktif === item.id ? ' selected' : '')} onClick={() => pilihModul(item.id)}>
             <span className="nsp-module-copy"><b>{item.nama}</b><small>{item.ringkasan}</small></span>
             <span className={'nsp-status '+(item.statusAwal === 'bertahap' ? 'partial' : 'planned')}>{item.statusAwal === 'bertahap' ? 'Bertahap' : 'Roadmap'}</span>
           </button>)}
-          {modulTerlihat.length === 0 && <p className="nsp-empty">Tidak ada modul yang cocok di kategori ini.</p>}
+          {kata && hasilGlobal.length === 0 && <p className="nsp-empty">Tidak ada modul yang cocok di seluruh Pengaturan.</p>}
+          {!kata && modulTerlihat.length === 0 && <p className="nsp-empty">Tidak ada modul yang cocok di kategori ini.</p>}
         </div>
         {modul && modul.id === 'aplikasi-terpasang' ? <ManajemenAplikasiPengaturan /> : modul && modul.id === 'pusat-keamanan' ? <RiwayatAktivitasNAS /> : modul && <article className="nsp-detail">
           <div className="nsp-detail-title"><div><small>Rincian modul</small><h3>{modul.nama}</h3></div><span className={'nsp-status '+(modul.statusAwal === 'bertahap' ? 'partial' : 'planned')}>{modul.statusAwal === 'bertahap' ? 'Implementasi bertahap' : 'Belum tersedia'}</span></div>
