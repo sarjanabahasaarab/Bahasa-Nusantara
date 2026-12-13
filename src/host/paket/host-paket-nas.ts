@@ -25,6 +25,7 @@ import {
   type OtorisasiHostNAS,
 } from '../../paket/nas-host-service';
 import { buatMesinPaketNASHost, type OpsiMesinPaketNASHost } from '../../paket/nas-host-runtime';
+import { buatPencatatPeristiwaKeamanan, type PenyimpanPeristiwaKeamanan } from '../keamanan/pencatat-peristiwa-keamanan';
 
 export interface DependensiHostPaketNAS {
   pilihBerkasNative: OpsiMesinPaketNASHost['pilihBerkasNative'];
@@ -42,6 +43,8 @@ export interface DependensiHostPaketNAS {
   penyimpananAudit?: OpsiPencatatAuditNAS;
   /** Jalur absolut tetap untuk adapter POSIX; jangan pernah diisi dari renderer. */
   lokasiJurnalAudit?: string;
+  /** Penyimpan lintas-domain dari host tepercaya; bila dipasang, setiap operasi NAS juga dicatat di jurnal keamanan terpadu. */
+  penyimpanPeristiwaKeamanan?: PenyimpanPeristiwaKeamanan;
   /** Direktori arsip privat tetap dari konfigurasi executable host, bukan renderer. */
   lokasiDirektoriArsipAudit?: string;
   /** Izin admin khusus untuk melihat, memutar, atau memulihkan arsip audit; default ditolak. */
@@ -143,7 +146,26 @@ export function buatHostPaketNAS(dependensi: DependensiHostPaketNAS) {
   async function enkripsiAman(isi: string): Promise<string> {
     return denganKunciArsip(undefined, kunci => enkripsiArsipAuditNAS(isi, kunci));
   }
-  const catatAudit = jurnalAudit ? jurnalAudit.catat : dependensi.catatAuditPersisten;
+  const catatAuditNAS = jurnalAudit ? jurnalAudit.catat : dependensi.catatAuditPersisten;
+  const pencatatPeristiwaKeamanan = dependensi.penyimpanPeristiwaKeamanan
+    ? buatPencatatPeristiwaKeamanan(dependensi.penyimpanPeristiwaKeamanan)
+    : undefined;
+  const catatAudit = async (entri: Parameters<OtorisasiHostNAS['catatAudit']>[0]): Promise<void> => {
+    // Audit NAS lama tetap dipertahankan; jurnal keamanan terpadu menjadi lapisan tambahan.
+    await catatAuditNAS(entri);
+    if (!pencatatPeristiwaKeamanan) return;
+    const aksi = entri.tindakan === 'pratinjau'
+      ? 'pratinjau_paket'
+      : entri.tindakan === 'pasang' ? 'pasang_paket' : 'hapus_paket';
+    await pencatatPeristiwaKeamanan.catat({
+      domain: 'paket_nas',
+      sumber: 'host_paket_nas',
+      aksi,
+      hasil: entri.berhasil ? 'berhasil' : 'gagal',
+      waktu: entri.waktu,
+      ringkasan: `Operasi ${entri.tindakan} NAS untuk ${entri.idAplikasi ?? 'paket'}: ${entri.alasan}`,
+    });
+  };
   async function bacaIsiArsipAudit(nama: string): Promise<{ tersimpan: string; plain: string; terenkripsi: boolean }> {
     if (!penyimpananArsip) throw new Error('Penyimpanan arsip tidak tersedia.');
     const tersimpan = await penyimpananArsip.bacaArsip(nama);
