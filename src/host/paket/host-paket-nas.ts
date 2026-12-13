@@ -488,8 +488,12 @@ export function buatHostPaketNAS(dependensi: DependensiHostPaketNAS) {
           if (typeof input.sha256 !== 'string' || typeof input.ukuranByte !== 'number' || !Number.isSafeInteger(input.ukuranByte)) {
             return { berhasil: false, pesan: 'Rencana pemulihan yang terikat hash dan ukuran arsip wajib disertakan.' };
           }
-          const tersimpan = await penyimpananArsip.bacaArsip(input.nama);
-          const rencana = { nama: input.nama, sha256: input.sha256, ukuranByte: input.ukuranByte };
+          const namaArsip = input.nama;
+          const hashRencana = input.sha256;
+          const ukuranRencana = input.ukuranByte;
+          if (typeof hashRencana !== 'string' || typeof ukuranRencana !== 'number') return { berhasil: false, pesan: 'Hash atau ukuran rencana tidak valid.' };
+          const tersimpan = await penyimpananArsip.bacaArsip(namaArsip);
+          const rencana = { nama: namaArsip, sha256: hashRencana, ukuranByte: ukuranRencana };
           if (!cocokkanArsipDenganRencanaNAS(rencana, tersimpan)) {
             return { berhasil: false, pesan: 'Arsip berubah sejak rencana dibuat. Buat rencana baru sebelum mencoba lagi.' };
           }
@@ -500,11 +504,11 @@ export function buatHostPaketNAS(dependensi: DependensiHostPaketNAS) {
             if (isiAktif.length !== 0) throw new Error('Jurnal aktif tidak kosong.');
             if (!dependensi.konfirmasiPemulihanArsipAuditNative) throw new Error('Dialog konfirmasi native belum dikonfigurasi.');
             const disetujui = await dependensi.konfirmasiPemulihanArsipAuditNative({
-              nama: input.nama!, sha256: input.sha256!, ukuranByte: input.ukuranByte!,
+              nama: namaArsip, sha256: hashRencana, ukuranByte: ukuranRencana,
               terenkripsi: isiArsip.terenkripsi,
             });
             if (!disetujui) return { berhasil: false, dibatalkan: true, pesan: 'Pemulihan dibatalkan. Jurnal aktif dan arsip sumber tidak diubah.' };
-            const terbaru = await penyimpananArsip.bacaArsip(input.nama!);
+            const terbaru = await penyimpananArsip.bacaArsip(namaArsip);
             if (!cocokkanArsipDenganRencanaNAS(rencana, terbaru)) throw new Error('Arsip berubah setelah konfirmasi.');
             await penyimpananArsip.pulihkanJurnalAtomik(penyimpananAudit.jalurBerkas, arsip.isi);
             await jurnalAudit.verifikasi();
