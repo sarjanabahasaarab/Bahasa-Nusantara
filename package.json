@@ -189,7 +189,8 @@
     "test:desktop-app-platform-filters-v404": "tsx pengujian/desktop/uji_filter_platform_aplikasi_fase404.ts",
     "test:unified-installer-security-v405": "tsx pengujian/desktop/uji_mesin_pemasangan_terpadu_fase405.ts",
     "test:linux-installer-preview-v406": "tsx pengujian/desktop/uji_adapter_pemasangan_linux_fase406.ts",
-    "test:native-package-integrity-v407": "tsx pengujian/desktop/uji_verifikasi_integritas_paket_native_fase407.ts"
+    "test:native-package-integrity-v407": "tsx pengujian/desktop/uji_verifikasi_integritas_paket_native_fase407.ts",
+    "test:native-package-hash-v408": "tsx pengujian/desktop/uji_pemeriksa_paket_native_fase408.ts"
   },
   "dependencies": {
     "@google/genai": "^2.4.0",
