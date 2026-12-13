@@ -23,15 +23,6 @@ export interface JembatanAplikasiNative {
   listar(): Promise<unknown>;
 }
 
-declare global {
-  interface Window {
-    nusantaraNative?: {
-      versiApi: number;
-      aplikasi?: JembatanAplikasiNative;
-    } & Record<string, unknown>;
-  }
-}
-
 const ID_VALID = /^[a-z0-9][a-z0-9._-]{0,119}$/i;
 
 function normalisasiAplikasi(value: unknown): AplikasiTerpasangDesktop | undefined {
@@ -57,7 +48,7 @@ export async function bacaInventarisAplikasiNative(): Promise<HasilInventarisApl
   if (typeof window === 'undefined') {
     return { berhasil: false, aplikasi: [], pesan: 'Inventaris hanya tersedia pada host NUSANTARA.' };
   }
-  const host = window.nusantaraNative;
+  const host = (window as unknown as { nusantaraNative?: { versiApi: number; aplikasi?: JembatanAplikasiNative } }).nusantaraNative;
   if (!host || host.versiApi !== 1 || !host.aplikasi || typeof host.aplikasi.listar !== 'function') {
     return { berhasil: false, aplikasi: [], pesan: 'Host belum menyediakan layanan inventaris aplikasi. Daftar aplikasi belum dapat dibaca dari sistem.' };
   }
