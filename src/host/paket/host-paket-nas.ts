@@ -161,7 +161,7 @@ export function buatHostPaketNAS(dependensi: DependensiHostPaketNAS) {
               simpanArsipAtomik: penyimpananArsip.simpanArsipAtomik,
               kosongkanJurnalAtomik: () => penyimpananArsip.kosongkanJurnalAtomik(penyimpananAudit.jalurBerkas),
             });
-            return { berhasil: true, ...hasil };
+            return { berhasil: true, ...hasil, pesan: hasil.diputar ? 'Jurnal berhasil diarsipkan.' : 'Jurnal kosong; tidak ada yang perlu diarsipkan.' };
           });
         } catch { return { berhasil: false, pesan: 'Rotasi gagal. Jurnal aktif dipertahankan; periksa izin dan ruang penyimpanan.' }; }
       },
