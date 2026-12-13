@@ -27,6 +27,7 @@ interface JembatanAuditNAS {
   statusSiklusKunciArsipAudit?(): Promise<unknown>;
   buatKunciArsipAudit?(): Promise<unknown>;
   aktifkanKunciArsipAudit?(input: { id: string }): Promise<unknown>;
+  periksaKompatibilitasArsipAudit?(): Promise<unknown>;
 }
 const ID_VALID = /^[a-z0-9][a-z0-9._-]{0,119}$/i;
 const TINDAKAN = new Set<TindakanAuditNAS>(['pratinjau', 'pasang', 'hapus']);
@@ -204,4 +205,52 @@ export async function aktifkanKunciArsipAuditNAS(id: string): Promise<{ berhasil
     const data = validasiResponsHost(await host.aktifkanKunciArsipAudit({ id }));
     return { berhasil: data?.berhasil === true, pesan: typeof data?.pesan === 'string' ? data.pesan.slice(0, 240) : 'Aktivasi kunci ditolak host.' };
   } catch { return { berhasil: false, pesan: 'Host gagal mengaktifkan kunci tersimpan.' }; }
+}
+
+
+export interface HasilKompatibilitasArsipAuditNAS {
+  tersedia: boolean;
+  kompatibel: boolean;
+  jumlahArsip: number;
+  jumlahTerverifikasi: number;
+  jumlahGagal: number;
+  gagal: Array<{ nama: string; alasan: string }>;
+  pesan: string;
+}
+export async function periksaKompatibilitasArsipAuditNAS(): Promise<HasilKompatibilitasArsipAuditNAS> {
+  const gagal = (pesan: string): HasilKompatibilitasArsipAuditNAS => ({
+    tersedia: false, kompatibel: false, jumlahArsip: 0, jumlahTerverifikasi: 0, jumlahGagal: 0, gagal: [], pesan,
+  });
+  const host = layanan();
+  if (!host?.periksaKompatibilitasArsipAudit) return gagal('Host belum menyediakan pemeriksaan kompatibilitas arsip.');
+  try {
+    const raw = await host.periksaKompatibilitasArsipAudit();
+    if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return gagal('Respons pemeriksaan kompatibilitas tidak valid.');
+    const data = raw as Record<string, unknown>;
+    if (data.berhasil !== true || typeof data.kompatibel !== 'boolean' ||
+        !Number.isSafeInteger(data.jumlahArsip) || (data.jumlahArsip as number) < 0 || (data.jumlahArsip as number) > 200 ||
+        !Number.isSafeInteger(data.jumlahTerverifikasi) || (data.jumlahTerverifikasi as number) < 0 ||
+        !Number.isSafeInteger(data.jumlahGagal) || (data.jumlahGagal as number) < 0 ||
+        !Array.isArray(data.gagal) || data.gagal.length > 200 ||
+        (data.jumlahTerverifikasi as number) + (data.jumlahGagal as number) !== data.jumlahArsip ||
+        data.gagal.length !== data.jumlahGagal || data.kompatibel !== (data.jumlahGagal === 0)) {
+      return gagal(typeof data.pesan === 'string' ? data.pesan.slice(0, 240) : 'Hasil pemeriksaan tidak lolos validasi.');
+    }
+    const daftar: Array<{ nama: string; alasan: string }> = [];
+    for (const item of data.gagal) {
+      if (!item || typeof item !== 'object' || Array.isArray(item)) return gagal('Daftar arsip bermasalah tidak valid.');
+      const e = item as Record<string, unknown>;
+      if (typeof e.nama !== 'string' || !/^audit-[a-f0-9]{24}\.nas-archive\.json$/.test(e.nama) ||
+          typeof e.alasan !== 'string' || e.alasan.length > 240) return gagal('Data arsip bermasalah tidak lolos validasi.');
+      daftar.push({ nama: e.nama, alasan: e.alasan });
+    }
+    return {
+      tersedia: true, kompatibel: data.kompatibel,
+      jumlahArsip: data.jumlahArsip as number,
+      jumlahTerverifikasi: data.jumlahTerverifikasi as number,
+      jumlahGagal: data.jumlahGagal as number,
+      gagal: daftar,
+      pesan: typeof data.pesan === 'string' ? data.pesan.slice(0, 240) : 'Pemeriksaan kompatibilitas selesai.',
+    };
+  } catch { return gagal('Host gagal memeriksa kompatibilitas arsip audit.'); }
 }
