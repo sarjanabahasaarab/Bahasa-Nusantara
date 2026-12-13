@@ -229,10 +229,15 @@ static gchar *id_paket_aman(const gchar *nama) {
 
 static gchar *inventaris_aplikasi_linux(void) {
   gint status = -1;
-  gchar *out = jalankan("dpkg-query", "-W", "-f=${binary:Package}\\t${Version}\\n", NULL, &status);
+  gchar *out = jalankan("dpkg-query", "-W", "-f=${binary:Package}\\t${Version}\\t${db:Status-Status}\\n", NULL, &status);
   if (!out || status != 0) {
     g_free(out);
     return g_strdup("{\"berhasil\":false,\"aplikasi\":[],\"pesan\":\"Katalog paket dpkg tidak tersedia atau gagal dibaca.\"}");
+  }
+
+  if (strlen(out) > 12 * 1024 * 1024) {
+    g_free(out);
+    return g_strdup("{\"berhasil\":false,\"aplikasi\":[],\"pesan\":\"Keluaran katalog paket melewati batas aman.\"}");
   }
 
   JsonBuilder *builder = json_builder_new();
@@ -246,8 +251,9 @@ static gchar *inventaris_aplikasi_linux(void) {
   guint jumlah = 0;
   GHashTable *ids = g_hash_table_new_full(g_str_hash, g_str_equal, g_free, NULL);
   for (guint i = 0; baris[i] && jumlah < 2000; i++) {
-    gchar **kolom = g_strsplit(baris[i], "\t", 3);
-    if (!kolom[0] || !*kolom[0] || !kolom[1] || !*kolom[1]) {
+    gchar **kolom = g_strsplit(baris[i], "\t", 4);
+    if (!kolom[0] || !*kolom[0] || !kolom[1] || !*kolom[1] ||
+        !kolom[2] || g_strcmp0(g_strstrip(kolom[2]), "installed") != 0) {
       g_strfreev(kolom);
       continue;
     }
