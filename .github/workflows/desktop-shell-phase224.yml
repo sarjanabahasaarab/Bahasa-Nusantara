@@ -3,6 +3,8 @@ on:
   pull_request:
     paths:
       - 'src/desktop/**'
+      - 'pengujian/desktop/uji_kontrak_host_native_bersama_fase381.ts'
+      - 'src/desktop/settings/kontrak-host-native.ts'
       - 'src/host/**'
       - 'src/main.tsx'
       - 'pengujian/desktop/**'
@@ -142,6 +144,7 @@ jobs:
       - run: npx tsx pengujian/desktop/uji_inventaris_aplikasi_native_fase378.ts
       - run: npx tsx pengujian/desktop/uji_host_inventaris_aplikasi_fase379.ts
       - run: npx tsx pengujian/desktop/uji_komposisi_host_api_v1_fase380.ts
+      - run: npx tsx pengujian/desktop/uji_kontrak_host_native_bersama_fase381.ts
       - run: npm run test:desktop-nas-operations-v339
       - run: npm run test:desktop-nas-host-v340
       - run: npm run test:nas-host-runtime-v341
