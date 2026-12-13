@@ -52,6 +52,9 @@ on:
       - 'docs/os/PHASE-366-KONFIRMASI-PEMULIHAN-KUNCI-NAS.md'
       - 'src/host/paket/audit-paket-nas-recovery.ts'
       - 'src/host/paket/audit-paket-nas-recovery-plan.ts'
+      - 'src/host/paket/audit-paket-nas-native-confirmation.ts'
+      - 'pengujian/desktop/uji_konfirmasi_native_arsip_audit_nas_fase371.ts'
+      - 'docs/os/PHASE-371-KONTRAK-KONFIRMASI-NATIVE-ARSIP-AUDIT.md'
       - 'src/desktop/settings/layanan-riwayat-audit-nas.ts'
       - 'pengujian/desktop/uji_host_arsip_audit_nas_fase347.ts'
       - 'pengujian/desktop/uji_rencana_pemulihan_arsip_nas_fase368.ts'
@@ -153,3 +156,4 @@ jobs:
       - run: npm run test:desktop-nas-audit-key-restore-confirm-v366
       - run: npm run test:desktop-nas-audit-recovery-diagnosis-v367
       - run: npm run test:desktop-nas-audit-recovery-plan-v368
+      - run: npm run test:desktop-nas-native-confirmation-v371
