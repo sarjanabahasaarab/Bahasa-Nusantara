@@ -20,6 +20,8 @@ export class ServerWebSocketNUSANTARA {
   public readonly busPeristiwa: BusPeristiwa;
   private serverHttpEksternal: http.Server | null = null;
   private sedangBerjalan: boolean = false;
+  private readonly profilHandshake = new WeakMap<http.IncomingMessage, ProfilPenggunaWS>();
+  private static readonly AWALAN_TIKET_WS = 'nusantara-auth.';
 
   constructor(
     private readonly konfigurasi: KonfigurasiWebSocket = {},
@@ -57,8 +59,10 @@ export class ServerWebSocketNUSANTARA {
           host,
           path: this.konfigurasi.jalur || '/ws',
           maxPayload: batasUkuran,
-          verifyClient: (info, callback) => {
-            this.verifikasiKlien(info, callback);
+          verifyClient: (info, callback) => { void this.verifikasiKlien(info, callback); },
+          handleProtocols: (protokol) => {
+            const aplikasi = [...protokol].find((item) => !item.startsWith(ServerWebSocketNUSANTARA.AWALAN_TIKET_WS));
+            return aplikasi || false;
           },
         });
 
@@ -91,8 +95,10 @@ export class ServerWebSocketNUSANTARA {
       server: serverHttp,
       path: this.konfigurasi.jalur || '/ws',
       maxPayload: batasUkuran,
-      verifyClient: (info, callback) => {
-        this.verifikasiKlien(info, callback);
+      verifyClient: (info, callback) => { void this.verifikasiKlien(info, callback); },
+      handleProtocols: (protokol) => {
+        const aplikasi = [...protokol].find((item) => !item.startsWith(ServerWebSocketNUSANTARA.AWALAN_TIKET_WS));
+        return aplikasi || false;
       },
     });
 
@@ -166,34 +172,44 @@ export class ServerWebSocketNUSANTARA {
     return true;
   }
 
-  private verifikasiKlien(
+  private async verifikasiKlien(
     info: { origin: string; secure: boolean; req: http.IncomingMessage },
     callback: (res: boolean, code?: number, message?: string) => void
-  ): void {
-    // 1. Batas koneksi maksimal
+  ): Promise<void> {
     const batasKoneksi = this.konfigurasi.batasKoneksiMaksimal || 1000;
-    if (this.pengelolaKoneksi.hitung() >= batasKoneksi) {
-      callback(false, 503, 'Batas koneksi server telah tercapai');
-      return;
-    }
-
-    // 2. Verifikasi Origin jika didefinisikan
-    if (this.konfigurasi.asalDiizinkan && this.konfigurasi.asalDiizinkan.length > 0) {
-      const asal = info.origin || info.req.headers['origin'];
-      if (!asal) {
-        callback(false, 403, 'Tajuk Origin wajib disertakan');
-        return;
-      }
-      const cocok = this.konfigurasi.asalDiizinkan.some((a) => {
-        return a === '*' || a.toLowerCase() === (asal as string).toLowerCase();
-      });
-      if (!cocok) {
-        callback(false, 403, 'Origin tidak diizinkan oleh kebijakan keamanan');
-        return;
+    if (this.pengelolaKoneksi.hitung() >= batasKoneksi) { callback(false, 503, 'Batas koneksi server telah tercapai'); return; }
+    if (this.konfigurasi.asalDiizinkan?.length) {
+      const asal = info.origin || info.req.headers.origin;
+      if (!asal || !this.konfigurasi.asalDiizinkan.some((a) => a !== '*' && a.toLowerCase() === String(asal).toLowerCase())) {
+        callback(false, 403, 'Origin tidak diizinkan oleh kebijakan keamanan'); return;
       }
     }
-
+    if (this.konfigurasi.otentikasiWajib && !this.konfigurasi.autentikator) {
+      callback(false, 503, 'Autentikasi wajib tetapi autentikator server belum dikonfigurasi'); return;
+    }
+    if (this.konfigurasi.autentikator) {
+      const token = this.ambilTokenHandshake(info.req);
+      if (!token) { callback(false, 401, 'Tiket autentikasi WebSocket wajib disertakan'); return; }
+      try {
+        const headersRecord: Record<string, string> = {};
+        for (const [k, v] of Object.entries(info.req.headers)) if (v) headersRecord[k] = Array.isArray(v) ? v.join(', ') : v;
+        const profil = await this.konfigurasi.autentikator(token, headersRecord);
+        if (!profil || !profil.idPengguna) { callback(false, 401, 'Tiket autentikasi WebSocket tidak sah atau kedaluwarsa'); return; }
+        this.profilHandshake.set(info.req, profil);
+      } catch { callback(false, 401, 'Verifikasi tiket autentikasi WebSocket gagal'); return; }
+    }
     callback(true);
+  }
+
+  private ambilTokenHandshake(req: http.IncomingMessage): string | undefined {
+    const bearer = /^Bearer\\s+(.+)$/i.exec(req.headers.authorization || '');
+    if (bearer?.[1]) return bearer[1].trim();
+    const header = req.headers['sec-websocket-protocol'];
+    const daftar = (Array.isArray(header) ? header.join(',') : header || '').split(',').map((x) => x.trim());
+    const tiket = daftar.filter((x) => x.startsWith(ServerWebSocketNUSANTARA.AWALAN_TIKET_WS));
+    if (tiket.length !== 1) return undefined;
+    const token = tiket[0].slice(ServerWebSocketNUSANTARA.AWALAN_TIKET_WS.length);
+    return token.length >= 16 && token.length <= 4096 && /^[A-Za-z0-9._~-]+$/.test(token) ? token : undefined;
   }
 
   private siapkanPenanganSoket(): void {
@@ -202,28 +218,8 @@ export class ServerWebSocketNUSANTARA {
     this.wss.on('connection', async (rawSocket: WSSocket, req: http.IncomingMessage) => {
       const ip = (req.socket.remoteAddress || '127.0.0.1').replace(/^.*:/, '');
 
-      // Autentikasi koneksi jika autentikator dikonfigurasi
-      let profil: ProfilPenggunaWS | undefined;
-      if (this.konfigurasi.autentikator) {
-        try {
-          const authHeader = req.headers['authorization'] || '';
-          const token = authHeader.replace(/^Bearer\s+/i, '') || (req.headers['sec-websocket-protocol'] as string) || '';
-          const headersRecord: Record<string, string> = {};
-          for (const [k, v] of Object.entries(req.headers)) {
-            if (v) headersRecord[k] = Array.isArray(v) ? v.join(', ') : v;
-          }
-
-          const hasilAuth = await this.konfigurasi.autentikator(token, headersRecord);
-          if (!hasilAuth) {
-            rawSocket.close(4001, 'Autentikasi gagal atau token tidak sah');
-            return;
-          }
-          profil = hasilAuth;
-        } catch {
-          rawSocket.close(4001, 'Kesalahan pada proses autentikasi');
-          return;
-        }
-      }
+      // Profil sudah diverifikasi sebelum HTTP Upgrade.
+      const profil = this.profilHandshake.get(req);
 
       const koneksi = this.pengelolaKoneksi.daftarkan(rawSocket, ip, profil);
 
