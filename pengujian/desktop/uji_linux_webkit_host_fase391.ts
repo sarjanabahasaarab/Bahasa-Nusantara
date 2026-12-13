@@ -40,17 +40,17 @@ assert.doesNotMatch(source, /system\s*\(/, 'Tidak boleh menjalankan shell system
 assert.doesNotMatch(source, /popen\s*\(/, 'Tidak boleh membuka shell popen()');
 assert.ok(existsSync('native/desktop/linux/smoke.html'), 'Fixture smoke test harus tersedia');
 
-const pemeriksaanPengaturan: Array<[string, RegExp]> = [
-  ['Pusat Pengaturan membuka halaman Manajemen Aplikasi', /modul\\.id === 'aplikasi-terpasang' \\? <ManajemenAplikasiPengaturan \\/>/],
-  ['Halaman Manajemen Aplikasi membaca inventaris dari layanan native', /bacaInventarisAplikasiNative\\(\\)/],
-  ['Halaman menyediakan pemuatan ulang inventaris', /Muat ulang/],
-  ['Halaman menyediakan pencarian aplikasi', /setPencarian/],
-  ['Status berhasil hanya mengikuti hasil host yang tervalidasi', /setTersedia\\(hasil\\.berhasil\\)/],
-  ['Layanan membatasi inventaris hingga 2000 entri', /data\\.aplikasi\\.length > 2000/],
-  ['Layanan menolak ID aplikasi duplikat', /new Set\\(ids\\)\\.size !== ids\\.length/],
+const pemeriksaanPengaturan: Array<[string, boolean]> = [
+  ['Pusat Pengaturan membuka halaman Manajemen Aplikasi', pusatPengaturan.includes("modul.id === 'aplikasi-terpasang' ? <ManajemenAplikasiPengaturan />")],
+  ['Halaman membaca inventaris dari layanan native', manajemenAplikasi.includes('bacaInventarisAplikasiNative()')],
+  ['Halaman menyediakan pemuatan ulang inventaris', manajemenAplikasi.includes('Muat ulang')],
+  ['Halaman menyediakan pencarian aplikasi', manajemenAplikasi.includes('setPencarian')],
+  ['Status berhasil hanya mengikuti hasil host yang tervalidasi', manajemenAplikasi.includes('setTersedia(hasil.berhasil)')],
+  ['Layanan membatasi inventaris hingga 2000 entri', layananInventaris.includes('data.aplikasi.length > 2000')],
+  ['Layanan menolak ID aplikasi duplikat', layananInventaris.includes('new Set(ids).size !== ids.length')],
 ];
-for (const [description, pattern] of pemeriksaanPengaturan) {
-  assert.match(pusatPengaturan + '\\n' + manajemenAplikasi + '\\n' + layananInventaris, pattern, description);
+for (const [description, berhasil] of pemeriksaanPengaturan) {
+  assert.ok(berhasil, description);
 }
 
 console.log(`Fase 391/397 — host Linux WebKitGTK dan integrasi Manajemen Aplikasi: LULUS (${checks.length + pemeriksaanPengaturan.length + 5} pemeriksaan)`);
