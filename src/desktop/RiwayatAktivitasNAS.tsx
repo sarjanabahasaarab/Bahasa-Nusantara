@@ -108,7 +108,7 @@ export default function RiwayatAktivitasNAS() {
       {arsip.length > 0 ? <ol className="nsp-audit-list">{arsip.map(item => <li className="nsp-audit-item" key={item.nama}>
         <span className="nsp-audit-icon"><HardDrive size={17}/></span>
         <div className="nsp-audit-main">
-          <div className="nsp-audit-title"><b>{item.nama}</b><span className="nsp-audit-result success">Terverifikasi</span></div>
+          <div className="nsp-audit-title"><b>{item.nama}</b><span className="nsp-audit-result success">{item.terenkripsi ? 'Terenkripsi · Terverifikasi' : 'Arsip lama · Terverifikasi'}</span></div>
           <small>{item.jumlahEntri} rekaman · {Math.ceil(item.ukuranByte / 1024)} KB</small>
           <p>SHA-256: {item.sha256.slice(0, 24)}…</p>
           <time dateTime={item.dibuatPada}>{waktuLokal(item.dibuatPada)}</time>
