@@ -55,8 +55,10 @@ export interface DependensiHostPaketNAS {
   penyimpananSiklusKunciArsipAudit?: OpsiNativeKeyLifecycleNAS;
   simpanCadanganKunciNative?: (namaSaran: string, isi: string) => Promise<boolean>;
   bacaCadanganKunciNative?: () => Promise<string | null>;
+  /** Simpan metadata cadangan secara atomik di penyimpanan privat host setelah berkas benar-benar tersimpan. */
+  catatMetadataCadanganKunciNative?: (metadata: { terakhirDisimpanPada: string; idKunci: string; ukuranByte: number }) => Promise<boolean>;
   /** Metadata cadangan terakhir dari host native; tidak boleh berisi jalur filesystem. */
-  statusCadanganKunciNative?: () => Promise<{ tersedia: boolean; terakhirDisimpanPada?: string | null; idKunci?: string | null; ukuranByte?: number | null }>; 
+  statusCadanganKunciNative?: () => Promise<{ tersedia: boolean; terakhirDisimpanPada?: string | null; idKunci?: string | null; ukuranByte?: number | null }>;
   /** Hanya untuk pengujian host; produksi memakai mesin paket konkret. */
   mesinUji?: MesinPaketHostNAS;
   /** Dapat dipakai host untuk melaporkan pemeriksaan direktori/ACL native. */
@@ -232,7 +234,17 @@ export function buatHostPaketNAS(dependensi: DependensiHostPaketNAS) {
           if (typeof input?.id !== 'string' || typeof input.kataSandi !== 'string') return { berhasil: false, pesan: 'ID dan kata sandi cadangan wajib diisi.' };
           const bundle = await buatCadanganKunciArsipNAS(buatPenyimpananSiklusKunciNASNative(dependensi.penyimpananSiklusKunciArsipAudit), input.id, input.kataSandi);
           const disimpan = await dependensi.simpanCadanganKunciNative('nusantara-nas-key-backup.json', bundle);
-          return disimpan ? { berhasil: true, pesan: 'Cadangan kunci terenkripsi berhasil disimpan.' } : { berhasil: false, dibatalkan: true, pesan: 'Penyimpanan cadangan dibatalkan atau gagal.' };
+          if (!disimpan) return { berhasil: false, dibatalkan: true, pesan: 'Penyimpanan cadangan dibatalkan atau gagal.' };
+          const metadata = { terakhirDisimpanPada: new Date().toISOString(), idKunci: input.id, ukuranByte: Buffer.byteLength(bundle, 'utf8') };
+          let metadataTercatat = false;
+          try {
+            metadataTercatat = dependensi.catatMetadataCadanganKunciNative
+              ? await dependensi.catatMetadataCadanganKunciNative(metadata)
+              : false;
+          } catch { metadataTercatat = false; }
+          return metadataTercatat
+            ? { berhasil: true, metadataTercatat: true, pesan: 'Cadangan kunci terenkripsi berhasil disimpan dan metadata keberhasilannya dicatat oleh host.' }
+            : { berhasil: true, metadataTercatat: false, pesan: 'Berkas cadangan berhasil disimpan, tetapi metadata belum tercatat. Konfigurasikan penyimpanan metadata native agar status dapat diverifikasi.' };
         } catch { return { berhasil: false, pesan: 'Cadangan ditolak. Kunci, kata sandi, atau izin host tidak valid.' }; }
       },
       async statusCadanganKunciArsipAudit(): Promise<unknown> {
