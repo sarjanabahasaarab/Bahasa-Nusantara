@@ -550,7 +550,7 @@ async function jalankanSemuaUji() {
     samaDengan(ditolak, true);
   });
 
-  uji('9.6 Tiket WebSocket dikirim sebagai subprotokol khusus, bukan bagian URL', async () => {
+  await ujiAsync('9.6 Tiket WebSocket dikirim sebagai subprotokol khusus, bukan bagian URL', async () => {
     const WebSocketAsli = globalThis.WebSocket;
     let urlDibuka = '';
     let protokolDikirim: string[] = [];
