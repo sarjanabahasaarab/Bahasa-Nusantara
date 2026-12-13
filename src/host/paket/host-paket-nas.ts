@@ -13,6 +13,8 @@ import { rotasiJurnalAuditNAS, verifikasiArsipJurnalAuditNAS } from './audit-pak
 import { rencanakanRetensiAuditNAS, type KebijakanRetensiAuditNAS } from './audit-paket-nas-retention';
 import { adalahArsipAuditTerenkripsi, dekripsiArsipAuditNAS, enkripsiArsipAuditNAS, type KunciArsipAuditNAS } from './audit-paket-nas-crypto';
 import { buatProviderKunciArsipAuditLintasPlatform, type OpsiProviderKunciLintasPlatform, type StatusKesiapanKunciNAS } from './audit-paket-nas-key-provider-platform';
+import { buatPengelolaSiklusKunciNAS } from './audit-paket-nas-key-lifecycle';
+import { buatPenyimpananSiklusKunciNASNative, type OpsiNativeKeyLifecycleNAS } from './audit-paket-nas-key-lifecycle-native';
 import {
   buatLayananHostNAS,
   type MesinPaketHostNAS,
@@ -90,6 +92,9 @@ export function buatHostPaketNAS(dependensi: DependensiHostPaketNAS) {
   const bolehKelolaAudit = dependensi.otorisasiKelolaAudit ?? (async () => false);
   const providerKunci = dependensi.providerKunciArsipAudit
     ? buatProviderKunciArsipAuditLintasPlatform(dependensi.providerKunciArsipAudit)
+    : null;
+  const pengelolaSiklusKunci = dependensi.penyimpananSiklusKunciArsipAudit
+    ? buatPengelolaSiklusKunciNAS(buatPenyimpananSiklusKunciNASNative(dependensi.penyimpananSiklusKunciArsipAudit))
     : null;
   const ambilKunciAktif = providerKunci?.penyedia ?? dependensi.ambilKunciEnkripsiArsipAudit;
   async function periksaKesiapanKunci(): Promise<StatusKesiapanKunciNAS | 'belum_dikonfigurasi'> {
@@ -198,6 +203,30 @@ export function buatHostPaketNAS(dependensi: DependensiHostPaketNAS) {
     versiApi: 1 as const,
     nas: {
       ...layanan,
+      async statusSiklusKunciArsipAudit(): Promise<unknown> {
+        if (!pengelolaSiklusKunci) return { berhasil: false, status: 'belum_dikonfigurasi', pesan: 'Binding lifecycle native keychain belum dikonfigurasi oleh executable host.' };
+        try {
+          if (!await bolehKelolaAudit()) return { berhasil: false, pesan: 'Izin administrator diperlukan untuk melihat status siklus kunci.' };
+          return { berhasil: true, ...(await pengelolaSiklusKunci.status()) };
+        } catch { return { berhasil: false, pesan: 'Status kunci tidak dapat dibaca dari penyimpanan rahasia OS.' }; }
+      },
+      async buatKunciArsipAudit(): Promise<unknown> {
+        if (!pengelolaSiklusKunci) return { berhasil: false, pesan: 'Binding lifecycle native keychain belum dikonfigurasi.' };
+        try {
+          if (!await bolehKelolaAudit()) return { berhasil: false, pesan: 'Izin administrator diperlukan untuk membuat kunci arsip.' };
+          const hasil = await pengelolaSiklusKunci.buatDanAktifkan();
+          return { berhasil: true, id: hasil.id, pesan: 'Kunci baru dibuat dan diaktifkan di penyimpanan rahasia OS.' };
+        } catch { return { berhasil: false, pesan: 'Pembuatan kunci ditolak. Kunci lama tetap dipertahankan.' }; }
+      },
+      async aktifkanKunciArsipAudit(input?: { id?: string }): Promise<unknown> {
+        if (!pengelolaSiklusKunci) return { berhasil: false, pesan: 'Binding lifecycle native keychain belum dikonfigurasi.' };
+        try {
+          if (!await bolehKelolaAudit()) return { berhasil: false, pesan: 'Izin administrator diperlukan untuk mengganti kunci aktif.' };
+          if (typeof input?.id !== 'string') return { berhasil: false, pesan: 'ID kunci arsip wajib diisi.' };
+          const hasil = await pengelolaSiklusKunci.aktifkanKunciTersimpan(input.id);
+          return { berhasil: true, id: hasil.id, pesan: 'Kunci tersimpan berhasil diaktifkan kembali.' };
+        } catch { return { berhasil: false, pesan: 'Kunci tidak ditemukan atau tidak lolos validasi; kunci aktif tidak diubah.' }; }
+      },
       async eksporArsipAudit(input?: { nama?: string }): Promise<unknown> {
         if (!penyimpananArsip || !jurnalAudit || !dependensi.pilihLokasiEksporAuditNative) {
           return { berhasil: false, pesan: 'Penyimpanan arsip atau dialog ekspor native belum dikonfigurasi.' };
