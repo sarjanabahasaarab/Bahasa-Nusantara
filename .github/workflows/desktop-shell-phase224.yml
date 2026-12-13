@@ -16,6 +16,9 @@ on:
       - 'src/host/paket/host-paket-nas.ts'
       - 'src/host/aplikasi/inventaris-aplikasi-native.ts'
       - 'src/host/aplikasi/host-inventaris-aplikasi.ts'
+      - 'src/host/host-api-v1.ts'
+      - 'pengujian/desktop/uji_komposisi_host_api_v1_fase380.ts'
+      - 'docs/os/PHASE-380-KOMPOSISI-HOST-API-V1.md'
       - 'pengujian/desktop/uji_host_inventaris_aplikasi_fase379.ts'
       - 'docs/os/PHASE-379-JEMBATAN-HOST-INVENTARIS-APLIKASI.md'
       - 'src/host/paket/audit-paket-nas.ts'
@@ -137,6 +140,8 @@ jobs:
       - run: npm run test:desktop-app-manager-v338
       - run: npx tsx pengujian/desktop/uji_inventaris_aplikasi_ketahanan_fase377.ts
       - run: npx tsx pengujian/desktop/uji_inventaris_aplikasi_native_fase378.ts
+      - run: npx tsx pengujian/desktop/uji_host_inventaris_aplikasi_fase379.ts
+      - run: npx tsx pengujian/desktop/uji_komposisi_host_api_v1_fase380.ts
       - run: npm run test:desktop-nas-operations-v339
       - run: npm run test:desktop-nas-host-v340
       - run: npm run test:nas-host-runtime-v341
