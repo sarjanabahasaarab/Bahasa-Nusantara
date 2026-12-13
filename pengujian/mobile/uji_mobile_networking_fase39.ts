@@ -544,6 +544,35 @@ async function jalankanSemuaUji() {
     }
   });
 
+  uji('9.5 Autentikasi wajib menolak konfigurasi tanpa penyedia tiket', () => {
+    let ditolak = false;
+    try { new KlienWebSocketMobile({ url: 'wss://realtime.nusantara.internal/ws', autentikasiWajib: true }); } catch { ditolak = true; }
+    samaDengan(ditolak, true);
+  });
+
+  await ujiAsync('9.6 Tiket WebSocket dikirim sebagai subprotokol khusus, bukan bagian URL', async () => {
+    const WebSocketAsli = globalThis.WebSocket;
+    let urlDibuka = '';
+    let protokolDikirim: string[] = [];
+    class WebSocketPalsu {
+      static terakhir: WebSocketPalsu | undefined;
+      onopen: ((event: any) => void) | null = null; onmessage: ((event: any) => void) | null = null;
+      onclose: ((event: any) => void) | null = null; onerror: ((event: any) => void) | null = null;
+      constructor(url: string, protocols?: string[]) { urlDibuka = url; protokolDikirim = protocols || []; WebSocketPalsu.terakhir = this; }
+      send(_data: string) {} close() {}
+    }
+    try {
+      globalThis.WebSocket = WebSocketPalsu as unknown as typeof WebSocket;
+      const ws = new KlienWebSocketMobile({ url: 'wss://realtime.nusantara.internal/ws', autoReconnect: false,
+        autentikasiWajib: true, ambilTiketAutentikasi: async () => 'tiket-uji-aman-123456', protokol: ['nusantara-app-v1'] });
+      await ws.buka();
+      pastikan(protokolDikirim.includes('nusantara-auth.tiket-uji-aman-123456'));
+      pastikan(protokolDikirim.includes('nusantara-app-v1'));
+      pastikan(!urlDibuka.includes('tiket-uji-aman'));
+      ws.tutup();
+    } finally { globalThis.WebSocket = WebSocketAsli; }
+  });
+
   // ---------------------------------------------------------------------------
   // [10] Database Cloud REST Client
   // ---------------------------------------------------------------------------

@@ -58,6 +58,7 @@
     "test:mobile-networking-v39": "tsx pengujian/mobile/uji_mobile_networking_fase39.ts",
     "test:mobile-websocket-v437": "tsx pengujian/mobile/uji_mobile_networking_fase39.ts",
     "test:mobile-websocket-guard-v438": "tsx pengujian/mobile/uji_mobile_networking_fase39.ts",
+    "test:realtime-auth-v439": "tsx pengujian/realtime/uji_realtime_fase34.ts",
     "test:distribusi-v40": "tsx pengujian/mobile/uji_distribusi_fase40.ts",
     "test:publikasi-v41": "tsx pengujian/mobile/uji_publikasi_fase41.ts",
     "test:pembaruan-v42": "tsx pengujian/mobile/uji_pembaruan_fase42.ts",
