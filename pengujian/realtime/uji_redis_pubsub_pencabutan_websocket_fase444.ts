@@ -71,7 +71,7 @@ assert.deepEqual(kiriman, { versi: 1, jenis: 'cabut-sesi', idSesi: 'sesi-123' })
 subscriberA.kirimMentah('nusantara:ws:revocation:v1', '{rusak');
 subscriberA.kirimMentah('nusantara:ws:revocation:v1', JSON.stringify({ versi: 9, jenis: 'cabut-sesi', idSesi: 'lain' }));
 subscriberA.kirimMentah('saluran-lain', JSON.stringify({ versi: 1, jenis: 'cabut-sesi', idSesi: 'lain' }));
-subscriberA.kirimMentah('nusantara:ws:revocation:v1', JSON.stringify({ versi: 1, jenis: 'cabut-sesi', idSesi: 'bad\\nvalue' }));
+subscriberA.kirimMentah('nusantara:ws:revocation:v1', JSON.stringify({ versi: 1, jenis: 'cabut-sesi', idSesi: 'bad' + String.fromCharCode(10) + 'value' }));
 assert.deepEqual(diterimaA, ['sesi-123']);
 assert.deepEqual(diterimaB, ['sesi-123']);
 
