@@ -82,7 +82,6 @@ export function verifikasiArsipJurnalAuditNAS(
   isiArsip: string,
   batasByte = BATAS_ARSIP_DEFAULT,
   batasEntri = BATAS_ENTRI_DEFAULT,
-  verifikasiJurnal?: (isi: string) => void | Promise<void>,
 ): ArsipJurnalAuditNAS {
   validasiBatas(batasByte, batasEntri);
   if (hitungByte(isiArsip) > batasByte + 16_384) throw new Error('Berkas arsip melampaui batas ukuran.');
@@ -141,9 +140,8 @@ export async function rotasiJurnalAuditNAS(opsi: OpsiRotasiJurnalAuditNAS): Prom
   const namaArsip = `audit-${arsip.sha256.slice(0, 24)}.nas-archive.json`;
   const serial = JSON.stringify(arsip);
   const tersimpan = await opsi.simpanArsipAtomik(namaArsip, serial);
-  const terverifikasi = verifikasiArsipJurnalAuditNAS(
-    tersimpan, batasByte, batasEntri, opsi.verifikasiJurnal,
-  );
+  const terverifikasi = verifikasiArsipJurnalAuditNAS(tersimpan, batasByte, batasEntri);
+  await opsi.verifikasiJurnal(terverifikasi.isi);
   if (terverifikasi.sha256 !== arsip.sha256) {
     throw new Error('Arsip tersimpan berbeda dari jurnal sumber; jurnal aktif dipertahankan.');
   }
