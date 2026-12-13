@@ -1,0 +1,33 @@
+.nsp-root{height:100%;min-height:0;display:flex;flex-direction:column;gap:12px;padding:16px;color:var(--nd-text,#172033);overflow:hidden;background:var(--nd-panel,#fff)}
+.nsp-header{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap}
+.nsp-heading{display:flex;align-items:center;gap:11px;min-width:210px}
+.nsp-logo{width:38px;height:38px;border-radius:12px;display:grid;place-items:center;background:linear-gradient(145deg,#0b79bd,#24b9a5);color:white;font-weight:800;font-size:20px}
+.nsp-heading h2,.nsp-heading p,.nsp-category-heading h3,.nsp-category-heading p,.nsp-detail h3,.nsp-detail p{margin:0}
+.nsp-heading h2{font-size:20px}.nsp-heading p{font-size:11px;opacity:.68;margin-top:3px}
+.nsp-search{height:36px;display:flex;align-items:center;gap:8px;padding:0 11px;border:1px solid #d6deea;border-radius:10px;min-width:220px;flex:1;max-width:420px;color:#65748a;background:#f7f9fc}
+.nsp-search input{border:0;outline:0;background:transparent;width:100%;min-width:0;color:inherit;font:inherit;font-size:12px}
+.nsp-summary{display:flex;gap:8px;flex-wrap:wrap}
+.nsp-summary span{background:#f1f5f9;border-radius:8px;padding:6px 9px;font-size:10px;color:#536174}.nsp-summary b{color:#14253c}
+.nsp-layout{display:grid;grid-template-columns:minmax(170px,220px) minmax(0,1fr);gap:12px;min-height:0;flex:1}
+.nsp-categories{overflow:auto;min-height:0;border:1px solid #e0e6ef;border-radius:12px;padding:6px;display:flex;flex-direction:column;gap:3px}
+.nsp-categories button{border:0;background:transparent;border-radius:8px;padding:8px;display:flex;align-items:center;gap:8px;text-align:left;color:inherit;cursor:pointer;font:inherit;min-width:0}
+.nsp-categories button.active{background:#e8f2fb;color:#075c96}
+.nsp-category-icon{display:flex;flex-shrink:0}.nsp-category-icon svg{width:17px;height:17px}
+.nsp-category-name{font-size:11px;flex:1;min-width:0}.nsp-categories button small{font-size:9px;opacity:.6}
+.nsp-content{overflow:auto;min-height:0;display:flex;flex-direction:column;gap:10px;padding-right:2px}
+.nsp-category-heading{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.nsp-category-heading h3{font-size:17px}.nsp-category-heading p{font-size:10px;opacity:.65;margin-top:4px}.nsp-category-heading>span{font-size:10px;opacity:.6;white-space:nowrap}
+.nsp-modules{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+.nsp-module{display:flex;align-items:center;justify-content:space-between;gap:8px;min-width:0;padding:10px;border:1px solid #e1e7ef;border-radius:10px;background:#fff;color:inherit;text-align:left;cursor:pointer}
+.nsp-module.selected{border-color:#2994ce;background:#f0f8fd;box-shadow:0 0 0 1px #2994ce inset}
+.nsp-module-copy{display:flex;flex-direction:column;gap:4px;min-width:0}.nsp-module-copy b{font-size:11px}.nsp-module-copy small{font-size:9px;line-height:1.4;opacity:.65}
+.nsp-status{font-size:8px;white-space:nowrap;border-radius:20px;padding:4px 6px;align-self:flex-start}
+.nsp-status.partial{background:#e4f5ec;color:#177347}.nsp-status.planned{background:#fff3dd;color:#95610c}
+.nsp-detail{border:1px solid #e1e7ef;border-radius:12px;padding:12px;background:#fbfcfe}
+.nsp-detail-title{display:flex;align-items:center;justify-content:space-between;gap:10px}.nsp-detail-title small{font-size:9px;opacity:.6}.nsp-detail h3{font-size:15px;margin-top:3px}
+.nsp-detail>p{font-size:10px;line-height:1.5;margin-top:8px;opacity:.75}
+.nsp-detail h4{font-size:10px;margin:12px 0 5px}.nsp-detail ul{margin:0;padding-left:17px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 12px}
+.nsp-detail li{font-size:10px;line-height:1.4}
+.nsp-notice{margin-top:10px;padding:9px;border-radius:8px;background:#f0f4f8;color:#526176;font-size:9px;line-height:1.5}
+.nsp-empty{font-size:11px;opacity:.65;padding:12px}
+@media(max-width:620px){.nsp-root{padding:10px;gap:9px}.nsp-layout{grid-template-columns:118px minmax(0,1fr);gap:8px}.nsp-category-name{font-size:9px}.nsp-categories button{gap:5px;padding:7px 5px}.nsp-modules{grid-template-columns:1fr}.nsp-module{padding:8px}.nsp-detail ul{grid-template-columns:1fr}.nsp-summary span{font-size:9px;padding:5px 7px}.nsp-search{max-width:none;min-width:100%}}
