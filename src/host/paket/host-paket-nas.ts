@@ -194,7 +194,7 @@ export function buatHostPaketNAS(dependensi: DependensiHostPaketNAS) {
             const isi = await bacaIsiArsipAudit(item.nama);
             const data = verifikasiArsipJurnalAuditNAS(isi.plain, 8 * 1024 * 1024, 50_000);
             await jurnalAudit.verifikasiIsi(data.isi);
-            arsip.push({ nama: item.nama, ukuranByte: item.ukuranByte, dibuatPada: data.dibuatPada, jumlahEntri: data.jumlahEntri, sha256: data.sha256 });
+            arsip.push({ nama: item.nama, ukuranByte: item.ukuranByte, dibuatPada: data.dibuatPada, jumlahEntri: data.jumlahEntri, sha256: data.sha256, terenkripsi: isi.terenkripsi });
           }
           return { berhasil: true, arsip };
         } catch { return { berhasil: false, pesan: 'Daftar arsip tidak dapat dibaca atau integritas salah satu arsip gagal.' }; }
