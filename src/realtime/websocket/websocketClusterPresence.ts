@@ -108,6 +108,13 @@ export interface KlienRedisKehadiranWebSocket {
 
 const LUA_HEARTBEAT = `
 -- NUSANTARA_WS_PRESENCE_HEARTBEAT_V1
+local members = redis.call('ZRANGE', KEYS[1], 0, -1)
+local prefix = ARGV[3] .. ':'
+for _, member in ipairs(members) do
+  if string.sub(member, 1, string.len(prefix)) == prefix and member ~= ARGV[1] then
+    redis.call('ZREM', KEYS[1], member)
+  end
+end
 redis.call('ZADD', KEYS[1], ARGV[2], ARGV[1])
 return 1
 `;
