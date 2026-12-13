@@ -157,7 +157,8 @@
     "test:desktop-nas-audit-host-key-provider-v356": "tsx pengujian/desktop/uji_host_key_provider_arsip_audit_nas_fase356.ts",
     "test:desktop-nas-audit-key-lifecycle-v357": "tsx pengujian/desktop/uji_siklus_kunci_arsip_audit_nas_fase357.ts",
     "test:desktop-nas-audit-key-lifecycle-native-v358": "tsx pengujian/desktop/uji_bridge_native_siklus_kunci_nas_fase358.ts",
-    "test:desktop-nas-audit-key-settings-v359": "tsx pengujian/desktop/uji_pengaturan_siklus_kunci_nas_fase359.ts"
+    "test:desktop-nas-audit-key-settings-v359": "tsx pengujian/desktop/uji_pengaturan_siklus_kunci_nas_fase359.ts",
+    "test:desktop-nas-audit-compatibility-v360": "tsx pengujian/desktop/uji_kompatibilitas_arsip_audit_nas_fase360.ts"
   },
   "dependencies": {
     "@google/genai": "^2.4.0",
