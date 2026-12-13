@@ -117,7 +117,7 @@ export async function rotasiAuditNAS(): Promise<{ berhasil: boolean; pesan: stri
 export async function pulihkanArsipAuditNAS(nama: string): Promise<{ berhasil: boolean; dibatalkan?: boolean; pesan: string }> {
   const host = layanan();
   if (!host?.buatRencanaPemulihanArsipAudit || !host.pulihkanArsipAudit) return { berhasil: false, pesan: 'Host belum menyediakan rencana dan pemulihan arsip yang aman.' };
-  if (!/^audit-[a-f0-9]{24}\\.nas-archive\\.json$/.test(nama)) return { berhasil: false, pesan: 'Nama arsip tidak valid.' };
+  if (!/^audit-[a-f0-9]{24}\.nas-archive\.json$/.test(nama)) return { berhasil: false, pesan: 'Nama arsip tidak valid.' };
   try {
     const rawPlan = await host.buatRencanaPemulihanArsipAudit({ nama });
     if (!rawPlan || typeof rawPlan !== 'object' || Array.isArray(rawPlan)) throw new Error();
