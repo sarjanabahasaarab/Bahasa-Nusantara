@@ -41,6 +41,6 @@ async function jalankan() {
   } finally {
     if (old === undefined) delete g.window; else g.window = old;
   }
-  console.log('Fase 339 — gerbang operasi paket NAS: LULUS (7 skenario).');
+  console.log('Fase 339 — gerbang operasi paket NAS: LULUS (8 skenario).');
 }
 void jalankan();
