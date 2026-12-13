@@ -138,7 +138,8 @@
     "test:desktop-settings-catalog-v336": "tsx pengujian/desktop/uji_katalog_pengaturan_fase336.ts",
     "test:desktop-app-manager-v338": "tsx pengujian/desktop/uji_manajemen_aplikasi_fase338.ts",
     "test:desktop-nas-operations-v339": "tsx pengujian/desktop/uji_operasi_paket_nas_fase339.ts",
-    "test:desktop-nas-host-v340": "tsx pengujian/desktop/uji_layanan_host_nas_fase340.ts"
+    "test:desktop-nas-host-v340": "tsx pengujian/desktop/uji_layanan_host_nas_fase340.ts",
+    "test:nas-host-runtime-v341": "tsx pengujian/paket/uji_nas_host_runtime_fase341.ts"
   },
   "dependencies": {
     "@google/genai": "^2.4.0",
