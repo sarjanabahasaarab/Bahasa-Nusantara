@@ -131,7 +131,8 @@
     "test:nas-recovery-journal": "tsx pengujian/paket/uji_nas_recovery_journal.ts",
     "test:nas-history": "tsx pengujian/paket/uji_nas_history.ts",
     "test:nas-catalog": "tsx pengujian/paket/uji_nas_catalog.ts",
-    "test:desktop-settings-service-v332": "tsx pengujian/desktop/uji_layanan_pengaturan_fase332.ts"
+    "test:desktop-settings-service-v332": "tsx pengujian/desktop/uji_layanan_pengaturan_fase332.ts",
+    "test:desktop-settings-capability-v333": "tsx pengujian/desktop/uji_kapabilitas_pengaturan_fase333.ts"
   },
   "dependencies": {
     "@google/genai": "^2.4.0",

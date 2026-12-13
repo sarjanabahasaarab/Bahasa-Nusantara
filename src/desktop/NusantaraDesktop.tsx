@@ -6,6 +6,7 @@ import {
   Calculator, Image as ImageIcon, CalendarDays, UserRound, Menu
 } from 'lucide-react';
 import './NusantaraDesktop.css';
+import { LayananPengaturanDesktop, type KapabilitasPengaturan } from './settings/layanan-pengaturan';
 
 type AppId = 'berkas' | 'peramban' | 'editor' | 'terminal' | 'pengaturan' | 'tentang' | 'kalkulator' | 'foto';
 type DesktopWindow = { id: AppId; title: string; x: number; y: number; width: number; height: number; minimized?: boolean; maximized?: boolean };
@@ -42,6 +43,17 @@ export default function NusantaraDesktop() {
   const [displayScale, setDisplayScale] = useState('100%');
   const [userName, setUserName] = useState('Pengguna NUSANTARA');
   const [settingsLoaded, setSettingsLoaded] = useState(false);
+  const [nativeCapabilities, setNativeCapabilities] = useState<KapabilitasPengaturan>({});
+  const settingsService = useRef(new LayananPengaturanDesktop()).current;
+  const nativeSettingsAvailable = Object.values(nativeCapabilities).some(Boolean);
+
+  useEffect(() => {
+    let aktif = true;
+    settingsService.kapabilitas().then(kapabilitas => {
+      if (aktif) setNativeCapabilities(kapabilitas);
+    });
+    return () => { aktif = false; };
+  }, [settingsService]);
 
   useEffect(() => {
     try {
@@ -124,10 +136,11 @@ export default function NusantaraDesktop() {
           <button className={settingsSection==='akun'?'selected':''} onClick={()=>setSettingsSection('akun')}><UserRound/> Akun</button>
         </aside>
         <section className="nd-settings-page">
+          <div className={'nd-native-status'+(nativeSettingsAvailable?' available':'')} role="status"><b>{nativeSettingsAvailable?'Layanan sistem tersedia':'Layanan sistem native belum tersedia'}</b><span>{nativeSettingsAvailable?'Sebagian fitur memiliki penghubung sistem.':'Kontrol di bawah menyimpan preferensi antarmuka saja; perangkat keras belum dikendalikan.'}</span></div>
           {settingsSection==='tampilan'&&<><h2>Tampilan</h2><p>Atur wallpaper dan preferensi skala antarmuka.</p><h3>Wallpaper</h3><div className="nd-wallpapers">{(['malam','senja','laut'] as const).map(w=><button key={w} className={'nd-wallpaper nd-wall-'+w+(wallpaper===w?' selected':'')} onClick={()=>setWallpaper(w)}>{w==='malam'?'Malam Nusantara':w==='senja'?'Senja':'Laut tropis'}</button>)}</div><label className="nd-setting-row"><span><b>Skala tampilan</b><small>Ukuran elemen antarmuka desktop</small></span><select value={displayScale} onChange={e=>setDisplayScale(e.target.value)}><option>90%</option><option>100%</option><option>110%</option><option>125%</option></select></label></>}
-          {settingsSection==='jaringan'&&<><h2>Jaringan</h2><p>Kontrol konektivitas perangkat.</p><div className="nd-setting-row"><span><b>Wi-Fi</b><small>{wifiEnabled?'Wi-Fi diaktifkan pada antarmuka':'Wi-Fi dinonaktifkan pada antarmuka'}</small></span><button className={'nd-switch'+(wifiEnabled?' on':'')} role="switch" aria-checked={wifiEnabled} onClick={()=>setWifiEnabled(v=>!v)}>{wifiEnabled?'Aktif':'Mati'}</button></div><div className="nd-setting-row"><span><b>Bluetooth</b><small>Pengaturan antarmuka Bluetooth</small></span><button className={'nd-switch'+(bluetoothEnabled?' on':'')} role="switch" aria-checked={bluetoothEnabled} onClick={()=>setBluetoothEnabled(v=>!v)}>{bluetoothEnabled?'Aktif':'Mati'}</button></div><p className="nd-notice">Kontrol ini menyimpan preferensi desktop. Pemindaian jaringan dan radio perangkat memerlukan layanan sistem native yang belum terhubung.</p></>}
-          {settingsSection==='suara'&&<><h2>Suara</h2><p>Atur tingkat volume antarmuka.</p><label className="nd-volume"><span>Volume <b>{soundVolume}%</b></span><input type="range" min="0" max="100" value={soundVolume} onChange={e=>setSoundVolume(Number(e.target.value))}/></label><p className="nd-notice">Penggeser volume menyimpan preferensi. Pengaturan perangkat audio fisik memerlukan layanan audio native.</p></>}
-          {settingsSection==='keamanan'&&<><h2>Keamanan dan privasi</h2><p>Kelola perlindungan dasar sesi desktop.</p><div className="nd-setting-row"><span><b>Kunci layar</b><small>Minta penguncian saat sesi ditinggalkan</small></span><button className={'nd-switch'+(screenLockEnabled?' on':'')} role="switch" aria-checked={screenLockEnabled} onClick={()=>setScreenLockEnabled(v=>!v)}>{screenLockEnabled?'Aktif':'Mati'}</button></div><div className="nd-setting-row"><span><b>Notifikasi</b><small>Izinkan pemberitahuan pada desktop</small></span><button className={'nd-switch'+(notificationsEnabled?' on':'')} role="switch" aria-checked={notificationsEnabled} onClick={()=>setNotificationsEnabled(v=>!v)}>{notificationsEnabled?'Aktif':'Mati'}</button></div><p className="nd-notice">Kebijakan keamanan sistem, autentikasi, dan izin aplikasi belum terhubung ke kernel.</p></>}
+          {settingsSection==='jaringan'&&<><h2>Jaringan</h2><p>Preferensi tampilan konektivitas. Status radio perangkat akan muncul setelah layanan native tersedia.</p><div className="nd-setting-row"><span><b>Preferensi Wi-Fi</b><small>{wifiEnabled?'Tanda pilihan Wi-Fi aktif':'Tanda pilihan Wi-Fi mati'}{nativeCapabilities.wifi?' · layanan tersedia':' · perangkat belum terhubung'}</small></span><button className={'nd-switch'+(wifiEnabled?' on':'')} role="switch" aria-checked={wifiEnabled} onClick={()=>setWifiEnabled(v=>!v)}>{wifiEnabled?'Aktif':'Mati'}</button></div><div className="nd-setting-row"><span><b>Preferensi Bluetooth</b><small>{nativeCapabilities.bluetooth?'Layanan tersedia':'Belum terhubung ke radio perangkat'}</small></span><button className={'nd-switch'+(bluetoothEnabled?' on':'')} role="switch" aria-checked={bluetoothEnabled} onClick={()=>setBluetoothEnabled(v=>!v)}>{bluetoothEnabled?'Aktif':'Mati'}</button></div><p className="nd-notice">Kontrol ini menyimpan preferensi desktop. Pemindaian jaringan dan radio perangkat memerlukan layanan sistem native yang belum terhubung.</p></>}
+          {settingsSection==='suara'&&<><h2>Suara</h2><p>Atur preferensi tingkat volume antarmuka desktop.</p><label className="nd-volume"><span>Preferensi volume <b>{soundVolume}%</b></span><input type="range" min="0" max="100" value={soundVolume} onChange={e=>setSoundVolume(Number(e.target.value))}/></label><p className="nd-notice">Penggeser volume menyimpan preferensi. Pengaturan perangkat audio fisik memerlukan layanan audio native.</p></>}
+          {settingsSection==='keamanan'&&<><h2>Keamanan dan privasi</h2><p>Kelola perlindungan dasar sesi desktop.</p><div className="nd-setting-row"><span><b>Preferensi kunci layar</b><small>Pengingat antarmuka; belum mengunci sesi sistem</small></span><button className={'nd-switch'+(screenLockEnabled?' on':'')} role="switch" aria-checked={screenLockEnabled} onClick={()=>setScreenLockEnabled(v=>!v)}>{screenLockEnabled?'Aktif':'Mati'}</button></div><div className="nd-setting-row"><span><b>Preferensi notifikasi</b><small>Pengaturan tampilan notifikasi pratinjau</small></span><button className={'nd-switch'+(notificationsEnabled?' on':'')} role="switch" aria-checked={notificationsEnabled} onClick={()=>setNotificationsEnabled(v=>!v)}>{notificationsEnabled?'Aktif':'Mati'}</button></div><p className="nd-notice">Kebijakan keamanan sistem, autentikasi, dan izin aplikasi belum terhubung ke kernel.</p></>}
           {settingsSection==='akun'&&<><h2>Akun pengguna</h2><p>Identitas yang ditampilkan pada menu utama desktop.</p><label className="nd-account-field">Nama pengguna<input maxLength={40} value={userName} onChange={e=>setUserName(e.target.value)} placeholder="Nama pengguna"/></label><div className="nd-account-preview"><span className="nd-user-avatar">N</span><div><b>{userName||'Pengguna NUSANTARA'}</b><small>Akun lokal pratinjau</small></div></div><p className="nd-notice">Penggantian nama ini hanya mengubah profil pada antarmuka pratinjau, bukan akun sistem native.</p></>}
         </section>
       </div>;

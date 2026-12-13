@@ -45,3 +45,8 @@
 .nd-account-preview{display:flex;align-items:center;gap:12px;padding:14px;border:1px solid #e0e6ee;border-radius:10px}
 .nd-account-preview b,.nd-account-preview small{display:block;font-size:12px;color:#344258}
 .nd-account-preview small{margin-top:4px;font-size:10px;color:#8290a2}
+
+
+/* Phase 333 — status integrasi layanan native. */
+.nd-native-status{display:flex;flex-direction:column;gap:5px;margin:0 0 18px;padding:12px 13px;border:1px solid #e7d6ad;border-radius:9px;background:#fff8e8;color:#72551c;font-size:11px;line-height:1.5}
+.nd-native-status b{font-size:12px}.nd-native-status span{color:#806f4e}.nd-native-status.available{border-color:#b8dfca;background:#effaf3;color:#236243}.nd-native-status.available span{color:#547762}
