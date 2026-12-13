@@ -11,6 +11,9 @@ on:
       - 'docs/os/PHASE-337-ANTARMUKA-PUSAT-PENGATURAN-TERPADU.md'
       - 'docs/os/PHASE-338-MANAJEMEN-APLIKASI-PENGATURAN.md'
       - 'docs/os/PHASE-339-ALUR-INSTALASI-PENGHAPUSAN-NAS.md'
+      - 'src/paket/nas-host-service.ts'
+      - 'pengujian/desktop/uji_layanan_host_nas_fase340.ts'
+      - 'docs/os/PHASE-340-LAYANAN-HOST-NAS.md'
       - '.github/workflows/desktop-shell-phase224.yml'
   workflow_dispatch:
 permissions:
@@ -35,3 +38,4 @@ jobs:
       - run: npm run test:desktop-settings-catalog-v336
       - run: npm run test:desktop-app-manager-v338
       - run: npm run test:desktop-nas-operations-v339
+      - run: npm run test:desktop-nas-host-v340
