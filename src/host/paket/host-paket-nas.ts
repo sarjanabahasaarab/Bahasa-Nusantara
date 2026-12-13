@@ -147,7 +147,7 @@ export function buatHostPaketNAS(dependensi: DependensiHostPaketNAS) {
         }
         try {
           if (!await bolehKelolaAudit()) return { berhasil: false, pesan: 'Izin administrator diperlukan untuk mengekspor arsip audit.' };
-          if (typeof input?.nama !== 'string' || !/^audit-[a-f0-9]{24}\\.nas-archive\\.json$/.test(input.nama)) {
+          if (typeof input?.nama !== 'string' || !/^audit-[a-f0-9]{24}\.nas-archive\.json$/.test(input.nama)) {
             return { berhasil: false, pesan: 'Nama arsip tidak valid.' };
           }
           const isi = await penyimpananArsip.bacaArsip(input.nama);
