@@ -227,7 +227,8 @@
     "test:realtime-subscription-recovery-v455": "tsx pengujian/realtime/uji_pemulihan_subscription_redis_fase455.ts",
     "test:realtime-node-health-v456": "tsx pengujian/realtime/uji_kesehatan_node_realtime_fase456.ts",
     "test:realtime-node-routing-v457": "tsx pengujian/realtime/uji_pengarah_node_realtime_fase457.ts",
-    "test:realtime-node-registry-v458": "tsx pengujian/realtime/uji_registry_node_realtime_fase458.ts"
+    "test:realtime-node-registry-v458": "tsx pengujian/realtime/uji_registry_node_realtime_fase458.ts",
+    "test:realtime-gateway-registry-v459": "tsx pengujian/realtime/uji_integrasi_gateway_registry_fase459.ts"
   },
   "dependencies": {
     "@google/genai": "^2.4.0",
