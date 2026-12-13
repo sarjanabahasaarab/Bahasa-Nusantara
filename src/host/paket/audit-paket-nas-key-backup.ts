@@ -15,6 +15,10 @@ const BATAS_BUNDLE = 16 * 1024;
 const AAD_PREFIX = Buffer.from('NUSANTARA-NAS-KEY-BACKUP:v1:', 'utf8');
 const PARAM = { N: 32768, r: 8, p: 1, maxmem: 64 * 1024 * 1024 };
 
+export class PemulihanKunciDibatalkanError extends Error {
+  constructor() { super('Pemulihan dibatalkan sebelum kunci disimpan.'); this.name = 'PemulihanKunciDibatalkanError'; }
+}
+
 interface AmplopCadanganKunciNAS {
   format: typeof FORMAT;
   versi: 1;
@@ -88,6 +92,7 @@ export async function pulihkanCadanganKunciArsipNAS(
   penyimpanan: PenyimpananSiklusKunciNAS,
   bundle: string,
   kataSandi: string,
+  konfirmasiSebelumSimpan?: (id: string) => Promise<boolean>,
 ): Promise<{ berhasil: true; id: string; aktif: false }> {
   if (typeof bundle !== 'string' || Buffer.byteLength(bundle, 'utf8') > BATAS_BUNDLE) {
     throw new Error('Berkas cadangan kosong atau melampaui batas ukuran.');
@@ -112,6 +117,8 @@ export async function pulihkanCadanganKunciArsipNAS(
     decipher.setAuthTag(tag);
     material = Buffer.concat([decipher.update(data), decipher.final()]);
     if (material.length !== 32) throw new Error('Material kunci hasil pemulihan tidak valid.');
+    // Konfirmasi tepercaya dilakukan setelah autentikasi AEAD berhasil, tetapi sebelum ada perubahan penyimpanan.
+    if (konfirmasiSebelumSimpan && !await konfirmasiSebelumSimpan(v.idKunci)) throw new PemulihanKunciDibatalkanError();
     await penyimpanan.simpanKunciBaru(v.idKunci, material);
     const verifikasi = await penyimpanan.ambilKunci(v.idKunci);
     try {
