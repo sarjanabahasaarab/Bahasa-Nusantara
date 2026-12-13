@@ -17,7 +17,7 @@ async function main(): Promise<void> {
     aplikasi: {
       async listar() {
         daftarDipanggil++;
-        return { berhasil: true, aplikasi: [{ id: 'editor', nama: 'Editor' }] };
+        return { berhasil: true, aplikasi: [{ id: 'editor', nama: 'Editor', versi: '1.0.0', ukuranByte: null, sumber: 'uji', status: 'tidak-diketahui' as const, izin: [] }] };
       },
     },
     pengaturan: {
