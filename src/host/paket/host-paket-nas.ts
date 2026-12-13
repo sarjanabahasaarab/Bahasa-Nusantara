@@ -25,7 +25,9 @@ import {
   type OtorisasiHostNAS,
 } from '../../paket/nas-host-service';
 import { buatMesinPaketNASHost, type OpsiMesinPaketNASHost } from '../../paket/nas-host-runtime';
+import { isAbsolute } from 'node:path';
 import { buatPencatatPeristiwaKeamanan, type PenyimpanPeristiwaKeamanan } from '../keamanan/pencatat-peristiwa-keamanan';
+import { buatPenyimpanPeristiwaKeamananNode } from '../keamanan/penyimpan-peristiwa-keamanan-node';
 
 export interface DependensiHostPaketNAS {
   pilihBerkasNative: OpsiMesinPaketNASHost['pilihBerkasNative'];
@@ -45,6 +47,8 @@ export interface DependensiHostPaketNAS {
   lokasiJurnalAudit?: string;
   /** Penyimpan lintas-domain dari host tepercaya; bila dipasang, setiap operasi NAS juga dicatat di jurnal keamanan terpadu. */
   penyimpanPeristiwaKeamanan?: PenyimpanPeristiwaKeamanan;
+  /** Jalur absolut jurnal keamanan persisten milik executable host; tidak boleh berasal dari renderer. */
+  lokasiJurnalPeristiwaKeamanan?: string;
   /** Direktori arsip privat tetap dari konfigurasi executable host, bukan renderer. */
   lokasiDirektoriArsipAudit?: string;
   /** Izin admin khusus untuk melihat, memutar, atau memulihkan arsip audit; default ditolak. */
@@ -147,8 +151,16 @@ export function buatHostPaketNAS(dependensi: DependensiHostPaketNAS) {
     return denganKunciArsip(undefined, kunci => enkripsiArsipAuditNAS(isi, kunci));
   }
   const catatAuditNAS = jurnalAudit ? jurnalAudit.catat : dependensi.catatAuditPersisten;
-  const pencatatPeristiwaKeamanan = dependensi.penyimpanPeristiwaKeamanan
-    ? buatPencatatPeristiwaKeamanan(dependensi.penyimpanPeristiwaKeamanan)
+  if (dependensi.lokasiJurnalPeristiwaKeamanan !== undefined &&
+      (!isAbsolute(dependensi.lokasiJurnalPeristiwaKeamanan) || dependensi.lokasiJurnalPeristiwaKeamanan.trim() !== dependensi.lokasiJurnalPeristiwaKeamanan)) {
+    throw new Error('Lokasi jurnal peristiwa keamanan harus berupa jalur absolut tetap dari executable host.');
+  }
+  const penyimpanPeristiwaKeamananNative = dependensi.lokasiJurnalPeristiwaKeamanan
+    ? buatPenyimpanPeristiwaKeamananNode(dependensi.lokasiJurnalPeristiwaKeamanan)
+    : undefined;
+  const penyimpanPeristiwaKeamanan = dependensi.penyimpanPeristiwaKeamanan ?? penyimpanPeristiwaKeamananNative?.api;
+  const pencatatPeristiwaKeamanan = penyimpanPeristiwaKeamanan
+    ? buatPencatatPeristiwaKeamanan(penyimpanPeristiwaKeamanan)
     : undefined;
   const catatAudit = async (entri: Parameters<OtorisasiHostNAS['catatAudit']>[0]): Promise<void> => {
     // Audit NAS lama tetap dipertahankan; jurnal keamanan terpadu menjadi lapisan tambahan.
