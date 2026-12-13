@@ -40,6 +40,8 @@ export interface DependensiHostPaketNAS {
   otorisasiKelolaAudit?: () => Promise<boolean>;
   /** Kuota retensi dari konfigurasi executable host tepercaya; tidak aktif bila tidak diisi. */
   kebijakanRetensiAudit?: KebijakanRetensiAuditNAS;
+  /** Dialog simpan native milik executable host; renderer tidak pernah memasok jalur tujuan. */
+  pilihLokasiEksporAuditNative?: (namaSaran: string) => Promise<string | null>;
   /** Hanya untuk pengujian host; produksi memakai mesin paket konkret. */
   mesinUji?: MesinPaketHostNAS;
   /** Dapat dipakai host untuk melaporkan pemeriksaan direktori/ACL native. */
@@ -139,6 +141,31 @@ export function buatHostPaketNAS(dependensi: DependensiHostPaketNAS) {
     versiApi: 1 as const,
     nas: {
       ...layanan,
+      async eksporArsipAudit(input?: { nama?: string }): Promise<unknown> {
+        if (!penyimpananArsip || !jurnalAudit || !dependensi.pilihLokasiEksporAuditNative) {
+          return { berhasil: false, pesan: 'Penyimpanan arsip atau dialog ekspor native belum dikonfigurasi.' };
+        }
+        try {
+          if (!await bolehKelolaAudit()) return { berhasil: false, pesan: 'Izin administrator diperlukan untuk mengekspor arsip audit.' };
+          if (typeof input?.nama !== 'string' || !/^audit-[a-f0-9]{24}\\.nas-archive\\.json$/.test(input.nama)) {
+            return { berhasil: false, pesan: 'Nama arsip tidak valid.' };
+          }
+          const isi = await penyimpananArsip.bacaArsip(input.nama);
+          const data = verifikasiArsipJurnalAuditNAS(isi, 8 * 1024 * 1024, 50_000);
+          await jurnalAudit.verifikasiIsi(data.isi);
+          const tujuan = await dependensi.pilihLokasiEksporAuditNative(input.nama);
+          if (tujuan === null) return { berhasil: false, dibatalkan: true, pesan: 'Ekspor dibatalkan oleh pengguna.' };
+          if (typeof tujuan !== 'string' || tujuan.length > 2048) throw new Error('Jalur tujuan native tidak valid.');
+          const hasil = await penyimpananArsip.eksporArsipKeJalur(input.nama, tujuan, isi);
+          const salinan = await import('node:fs/promises').then(fs => fs.readFile(hasil.jalur, 'utf8'));
+          const hasilVerifikasi = verifikasiArsipJurnalAuditNAS(salinan, 8 * 1024 * 1024, 50_000);
+          if (hasilVerifikasi.sha256 !== data.sha256 || salinan !== isi) throw new Error('Verifikasi salinan ekspor gagal.');
+          return { berhasil: true, nama: input.nama, ukuranByte: hasil.ukuranByte, sha256: data.sha256,
+            pesan: 'Salinan arsip berhasil diekspor dan diverifikasi ulang.' };
+        } catch {
+          return { berhasil: false, pesan: 'Ekspor ditolak. Arsip, izin, atau lokasi tujuan tidak lolos pemeriksaan keamanan.' };
+        }
+      },
       async daftarArsipAudit(): Promise<unknown> {
         if (!penyimpananArsip || !jurnalAudit) return { berhasil: false, pesan: 'Penyimpanan arsip audit belum dikonfigurasi.' };
         try {
