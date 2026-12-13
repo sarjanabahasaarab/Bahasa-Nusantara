@@ -46,12 +46,12 @@ export interface OpsiPengelolaPerangkatSesiWebSocket {
   masaBerlakuMs?: number;
 }
 
-const token = (v: unknown, nama: string): asserts v is string => {
+const token: (v: unknown, nama: string) => asserts v is string = (v, nama) => {
   if (typeof v !== 'string' || !v.trim() || v.length > 128 || !/^[a-zA-Z0-9._-]+$/.test(v)) {
     throw new TypeError(`${nama} tidak valid.`);
   }
 };
-const teks = (v: unknown, nama: string, maksimum: number): asserts v is string => {
+const teks: (v: unknown, nama: string, maksimum: number) => asserts v is string = (v, nama, maksimum) => {
   if (typeof v !== 'string' || !v.trim() || v.length > maksimum || /[\u0000-\u001f\u007f]/.test(v)) {
     throw new TypeError(`${nama} tidak valid.`);
   }
@@ -184,7 +184,7 @@ export class PengelolaPerangkatSesiWebSocket {
     const daftar = await this.opsi.penyimpan.daftar(sesi.idPengguna);
     return daftar.filter(x => x.kedaluwarsaPada > sekarang)
       .sort((a, b) => b.terakhirAktifPada - a.terakhirAktifPada)
-      .map(x => ({ ...x, idSesi: x.idSesi === sesi.idSesi ? x.idSesi : x.idSesi }));
+      .map(x => ({ ...x }));
   }
 
   public async cabutPerangkat(sesi: IdentitasSesiTerverifikasiWebSocket, idPerangkat: string): Promise<{ dicabut: number; gagal: number }> {
