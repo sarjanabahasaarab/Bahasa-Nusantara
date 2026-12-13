@@ -16,6 +16,18 @@ public final class NativeNASJavascriptBridgeTest {
             .getAnnotation(JavascriptInterface.class) == null);
     }
 
+    @Test public void exposesUnifiedSecuritySummaryAsReadOnlyEndpoint() throws Exception {
+        assertTrue(NativeNASJavascriptBridge.class
+            .getMethod("bacaRingkasanPusatKeamanan")
+            .getAnnotation(JavascriptInterface.class) != null);
+        assertTrue(NativeNASJavascriptBridge.class
+            .getMethod("trustPublisher", String.class, String.class)
+            .getAnnotation(JavascriptInterface.class) == null);
+        assertTrue(NativeNASJavascriptBridge.class
+            .getMethod("pasangPaket", String.class, String.class, boolean.class)
+            .getAnnotation(JavascriptInterface.class) == null);
+    }
+
     @Test public void acceptsSafeRelativePackagePaths() {
         assertTrue(NativeNASJavascriptBridge.isSafeRelativePath("utama.nusantara"));
         assertTrue(NativeNASJavascriptBridge.isSafeRelativePath("aset/gambar/logo.png"));
