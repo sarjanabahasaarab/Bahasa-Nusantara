@@ -45,5 +45,7 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y redis-server
           redis-server --version
+      - name: Uji pemantauan sesi WebSocket berkala
+        run: npm run test:realtime-session-monitor-v446
       - name: Uji Pub/Sub Redis nyata dan restart
         run: npm run test:realtime-redis-live-v445
