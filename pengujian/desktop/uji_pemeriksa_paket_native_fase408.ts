@@ -1,0 +1,14 @@
+import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
+const source = await readFile('native/desktop/linux/nusantara_webkit_host.c', 'utf8');
+const start = source.indexOf('static gchar *verifikasi_paket_native');
+const end = source.indexOf('static gboolean id_valid', start);
+assert.ok(start >= 0 && end > start);
+const fn = source.slice(start, end);
+for (const token of ['gtk_file_chooser_dialog_new','O_NOFOLLOW','O_CLOEXEC','fstat(fd, &awal)','S_ISREG(awal.st_mode)','g_checksum_new(G_CHECKSUM_SHA256)','g_checksum_update','awal.st_ino != akhir.st_ino','total != (guint64)awal.st_size','berkasDipilihNative','ukuranByte','sha256']) assert.ok(fn.includes(token), token);
+assert.ok(!fn.includes('system(') && !fn.includes('g_spawn_sync'));
+const dispatch = source.slice(source.indexOf('static void pesan_host'), source.indexOf('static const gchar *skrip_bridge'));
+assert.ok(dispatch.includes('"nasVerifikasiPaket"'));
+const bridge = source.slice(source.indexOf('static const gchar *skrip_bridge'), source.indexOf('static gboolean navigasi_diizinkan'));
+assert.ok(bridge.includes("verifikasiPaket:()=>call('nasVerifikasiPaket')"));
+console.log('Fase 408 — pemeriksaan hash paket native: LULUS (18 pemeriksaan statis).');
