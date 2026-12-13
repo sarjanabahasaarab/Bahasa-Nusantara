@@ -6,7 +6,7 @@ import {
 } from '../../src/desktop/settings/katalog-pengaturan';
 
 const ringkasan = hitungCakupanPengaturan();
-assert.equal(ringkasan.kategori, 14);
+assert.equal(ringkasan.kategori, 15);
 assert.ok(ringkasan.modul >= 30);
 assert.equal(ringkasan.modul, ringkasan.bertahap + ringkasan.direncanakan);
 
