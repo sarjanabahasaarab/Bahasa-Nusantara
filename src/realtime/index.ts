@@ -28,3 +28,5 @@ export * from './websocket/websocketSessionRevocation';
 export { SaluranPencabutanSesiRedis } from './websocket/websocketSessionRevocation';
 
 export * from './websocket/websocketSessionMonitor';
+
+export * from './websocket/websocketReconnectManager';
