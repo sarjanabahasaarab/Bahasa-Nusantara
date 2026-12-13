@@ -19,7 +19,7 @@ const keepNewest=rencanakanRetensiAuditNAS(arsip.slice(2),{maksJumlahArsip:1,mak
 assert.deepEqual(keepNewest.hapus,[]);
 assert.throws(()=>rencanakanRetensiAuditNAS(arsip.slice(2),{maksJumlahArsip:1,maksTotalByte:10}),/terbaru sendiri/);
 assert.throws(()=>rencanakanRetensiAuditNAS(arsip,{maksJumlahArsip:0,maksTotalByte:100}),/batas aman/);
-assert.throws(()=>rencanakanRetensiAuditNAS([{...arsip[0],ukuranByte:-1}],{maksJumlahArsip:1,maksTotalByte:100}),/metadata/);
+assert.throws(()=>rencanakanRetensiAuditNAS([{...arsip[0],ukuranByte:-1}],{maksJumlahArsip:1,maksTotalByte:100}),/Metadata/);
 if (process.platform === 'linux' || process.platform === 'darwin') {
  const root=await mkdtemp(join(tmpdir(),'nusantara-retention-v348-'));
  await chmod(root,0o700);
