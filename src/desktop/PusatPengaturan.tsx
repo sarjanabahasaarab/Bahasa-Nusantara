@@ -14,7 +14,7 @@ const ikonKategori: Record<string, React.ReactNode> = {
   'volume-2': <Volume2 />, 'book-open': <BookOpen />,
 };
 
-export default function PusatPengaturan() {
+export default function PusatPengaturan({ nativeSettingsAvailable = false }: { nativeSettingsAvailable?: boolean }) {
   const [kategoriAktif, setKategoriAktif] = useState(KATALOG_PENGATURAN[0].id);
   const [modulAktif, setModulAktif] = useState(KATALOG_PENGATURAN[0].modul[0].id);
   const [pencarian, setPencarian] = useState('');
@@ -48,6 +48,7 @@ export default function PusatPengaturan() {
       <div className="nsp-heading"><span className="nsp-logo">N</span><div><h2>Pengaturan</h2><p>Pusat kendali seluruh sistem NUSANTARA OS</p></div></div>
       <label className="nsp-search"><Search size={17}/><input value={pencarian} onChange={e => setPencarian(e.target.value)} placeholder="Cari aplikasi, DNS, driver, keamanan..." aria-label="Cari pengaturan"/></label>
     </header>
+    <div className={'nsp-native-banner'+(nativeSettingsAvailable ? ' available' : '')} role="status"><b>{nativeSettingsAvailable ? 'Layanan native terdeteksi' : 'Layanan native belum tersedia'}</b><span>{nativeSettingsAvailable ? 'Kapabilitas layanan terdeteksi; dukungan tiap modul tetap diperiksa secara terpisah.' : 'Halaman ini menampilkan katalog dan status implementasi. Kontrol perangkat keras belum diaktifkan tanpa backend yang sesuai.'}</span></div>
     <div className="nsp-summary">
       <span><b>{ringkasan.kategori}</b> kategori</span>
       <span><b>{ringkasan.modul}</b> modul terdaftar</span>
