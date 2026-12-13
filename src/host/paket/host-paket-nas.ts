@@ -55,6 +55,8 @@ export interface DependensiHostPaketNAS {
   penyimpananSiklusKunciArsipAudit?: OpsiNativeKeyLifecycleNAS;
   simpanCadanganKunciNative?: (namaSaran: string, isi: string) => Promise<boolean>;
   bacaCadanganKunciNative?: () => Promise<string | null>;
+  /** Metadata cadangan terakhir dari host native; tidak boleh berisi jalur filesystem. */
+  statusCadanganKunciNative?: () => Promise<{ tersedia: boolean; terakhirDisimpanPada?: string | null; idKunci?: string | null; ukuranByte?: number | null }>; 
   /** Hanya untuk pengujian host; produksi memakai mesin paket konkret. */
   mesinUji?: MesinPaketHostNAS;
   /** Dapat dipakai host untuk melaporkan pemeriksaan direktori/ACL native. */
@@ -232,6 +234,23 @@ export function buatHostPaketNAS(dependensi: DependensiHostPaketNAS) {
           const disimpan = await dependensi.simpanCadanganKunciNative('nusantara-nas-key-backup.json', bundle);
           return disimpan ? { berhasil: true, pesan: 'Cadangan kunci terenkripsi berhasil disimpan.' } : { berhasil: false, dibatalkan: true, pesan: 'Penyimpanan cadangan dibatalkan atau gagal.' };
         } catch { return { berhasil: false, pesan: 'Cadangan ditolak. Kunci, kata sandi, atau izin host tidak valid.' }; }
+      },
+      async statusCadanganKunciArsipAudit(): Promise<unknown> {
+        if (!dependensi.statusCadanganKunciNative) return { berhasil: false, tersedia: false, pesan: 'Host native belum menyediakan metadata cadangan.' };
+        try {
+          if (!await bolehKelolaAudit()) return { berhasil: false, tersedia: false, pesan: 'Izin administrator diperlukan untuk melihat status cadangan.' };
+          const status = await dependensi.statusCadanganKunciNative();
+          if (!status || typeof status.tersedia !== 'boolean') throw new Error('Metadata cadangan tidak valid.');
+          if (!status.tersedia) return { berhasil: true, tersedia: false, terakhirDisimpanPada: null, idKunci: null, ukuranByte: null, pesan: 'Belum ada cadangan kunci yang tercatat oleh host.' };
+          const waktu = typeof status.terakhirDisimpanPada === 'string' ? new Date(status.terakhirDisimpanPada) : null;
+          if (!waktu || !Number.isFinite(waktu.getTime()) || waktu.toISOString() !== status.terakhirDisimpanPada ||
+              typeof status.idKunci !== 'string' || !/^[a-zA-Z0-9._-]{1,80}$/.test(status.idKunci) ||
+              !Number.isSafeInteger(status.ukuranByte) || (status.ukuranByte as number) < 1 || (status.ukuranByte as number) > 16 * 1024) {
+            throw new Error('Metadata cadangan tidak lolos validasi.');
+          }
+          return { berhasil: true, tersedia: true, terakhirDisimpanPada: waktu.toISOString(), idKunci: status.idKunci,
+            ukuranByte: status.ukuranByte, pesan: 'Metadata cadangan terakhir diverifikasi oleh host native.' };
+        } catch { return { berhasil: false, tersedia: false, pesan: 'Status cadangan tidak dapat diverifikasi oleh host native.' }; }
       },
       async pulihkanCadanganKunciArsipAudit(input?: { kataSandi?: string }): Promise<unknown> {
         if (!dependensi.penyimpananSiklusKunciArsipAudit || !dependensi.bacaCadanganKunciNative) return { berhasil: false, pesan: 'Penyimpanan kunci atau dialog buka native belum dikonfigurasi.' };
