@@ -28,6 +28,7 @@ async function utama() {
       lokasiTrustStore: join(root, 'trust.json'), lokasiJurnalAudit: journalPath,
       lokasiDirektoriArsipAudit: join(root, 'arsip'), targetHost: 'pc-x86_64', mesinUji: mesin,
       ambilKunciEnkripsiArsipAudit: async (idKunci) => { if (!kunciTersedia) throw new Error('Kunci tidak tersedia'); return { id: idKunci ?? 'uji-v1', kunci: Buffer.alloc(32, 7) }; },
+      konfirmasiPemulihanArsipAuditNative: async detail => { assert.match(detail.sha256, /^[a-f0-9]{64}$/); assert.ok(detail.ukuranByte > 0); return true; },
       periksaLingkunganNative: async () => ({ direktoriTerlindungi: true, trustStoreTerlindungi: true, auditPersisten: true }),
     });
     await host.nas.pratinjauPemasangan();
