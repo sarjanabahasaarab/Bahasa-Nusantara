@@ -1,5 +1,7 @@
 package id.nusantara.mobile;
 
+import org.json.JSONObject;
+
 /**
  * Read-only aggregation of Android security capability signals.
  *
@@ -32,6 +34,20 @@ final class AndroidSecurityCapabilityService {
             this.antiRollbackReady = false;
             this.status = "INVENTORY_ONLY_ANTI_ROLLBACK_NOT_VERIFIED";
         }
+    }
+
+    static JSONObject toJson(Report report) throws Exception {
+        if (report == null) throw new IllegalArgumentException("Laporan keamanan tidak tersedia.");
+        JSONObject result = new JSONObject();
+        result.put("sukses", true);
+        result.put("strongBoxFeatureAdvertised", report.strongBoxFeatureAdvertised);
+        result.put("counterReadSuccessful", report.counterReadSuccessful);
+        result.put("observedGeneration", report.counterReadSuccessful
+            ? report.observedGeneration : JSONObject.NULL);
+        result.put("counterStatus", report.counterStatus);
+        result.put("antiRollbackReady", false);
+        result.put("status", report.status);
+        return result;
     }
 
     static Report inspect(android.content.Context context, RootGenerationCounter counter) {

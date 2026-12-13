@@ -39,6 +39,7 @@ public final class NativeNASJavascriptBridge {
     private static final long MAX_PACKAGE_BYTES = 257L * 1024L * 1024L;
     private static final long MAX_UNPACKED_BYTES = 256L * 1024L * 1024L;
     private static final int MAX_ENTRIES = 5001;
+    private final Context applicationContext;
     private final File root;
     private final File catalog;
     private final File apps;
@@ -47,7 +48,10 @@ public final class NativeNASJavascriptBridge {
     private final File trustedPublishersFile;
 
     public NativeNASJavascriptBridge(Context context) {
-        root = new File(context.getApplicationContext().getFilesDir(), "nusantara-nas");
+        if (context == null) throw new IllegalArgumentException("Konteks Android wajib tersedia.");
+        Context appContext = context.getApplicationContext();
+        applicationContext = appContext == null ? context : appContext;
+        root = new File(applicationContext.getFilesDir(), "nusantara-nas");
         catalog = new File(root, "catalog");
         apps = new File(root, "apps");
         history = new File(root, ".nusantara-nas-history");
@@ -486,6 +490,22 @@ public final class NativeNASJavascriptBridge {
             result.put("pesan", message);
         } catch (Exception ignored) { }
         return result;
+    }
+
+    /**
+     * Read-only status endpoint for the NAS Security Center. This endpoint
+     * never authorizes installation, publisher trust, or root-key rotation.
+     */
+    @JavascriptInterface
+    public String bacaStatusKeamananPerangkat() {
+        try {
+            AndroidSecurityCapabilityService.Report report =
+                AndroidSecurityCapabilityService.inspect(
+                    applicationContext, new UnavailableRootGenerationCounter());
+            return AndroidSecurityCapabilityService.toJson(report).toString();
+        } catch (Exception error) {
+            return errorResult("Status keamanan perangkat tidak dapat diverifikasi.").toString();
+        }
     }
 
     @JavascriptInterface

@@ -5,6 +5,7 @@ import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 
 import org.junit.Test;
+import org.json.JSONObject;
 
 /** Tests that the read-only service never converts observations into trust. */
 public final class AndroidSecurityCapabilityServiceTest {
@@ -53,6 +54,31 @@ public final class AndroidSecurityCapabilityServiceTest {
         assertEquals(-1L, report.observedGeneration);
         assertEquals("IO_ERROR", report.counterStatus);
         assertFalse(report.antiRollbackReady);
+    }
+
+    @Test public void jsonHidesGenerationWhenCounterIsUnavailable() throws Exception {
+        AndroidSecurityCapabilityService.Report report =
+            AndroidSecurityCapabilityService.summarize(
+                AndroidSecureHardwareCapabilities.fromStrongBoxFeature(true), null);
+        JSONObject json = AndroidSecurityCapabilityService.toJson(report);
+
+        assertTrue(json.getBoolean("sukses"));
+        assertTrue(json.isNull("observedGeneration"));
+        assertFalse(json.getBoolean("counterReadSuccessful"));
+        assertFalse(json.getBoolean("antiRollbackReady"));
+        assertEquals("UNAVAILABLE", json.getString("counterStatus"));
+    }
+
+    @Test public void jsonShowsObservedGenerationWithoutGrantingTrust() throws Exception {
+        AndroidSecurityCapabilityService.Report report =
+            AndroidSecurityCapabilityService.summarize(
+                AndroidSecureHardwareCapabilities.fromStrongBoxFeature(false),
+                new Counter(RootGenerationCounter.ReadResult.success(9L)));
+        JSONObject json = AndroidSecurityCapabilityService.toJson(report);
+
+        assertEquals(9L, json.getLong("observedGeneration"));
+        assertTrue(json.getBoolean("counterReadSuccessful"));
+        assertFalse(json.getBoolean("antiRollbackReady"));
     }
 
     @Test public void providerExceptionFailsClosed() {
