@@ -99,4 +99,25 @@ await uji('jeda maksimum dan jitter tervalidasi', async () => {
   } catch { gagal = true; }
   pastikan(gagal, 'jitter di luar rentang ditolak');
 });
-console.log(`Fase 447: ${jumlah}/6 pengujian lulus.`);
+
+await uji('mulai ulang saat permintaan tiket lama masih tertunda tetap tersambung', async () => {
+  let lepaskan!: (t: { tiket: string; kedaluwarsaPada: number }) => void;
+  let panggilan = 0; let koneksi = 0;
+  const pemulih = new PengelolaPemulihanWebSocket({
+    terbitkanTiket: () => {
+      panggilan++;
+      if (panggilan === 1) return new Promise(resolve => { lepaskan = resolve; });
+      return Promise.resolve({ tiket: 'tiket-generasi-baru', kedaluwarsaPada: Date.now() + 60_000 });
+    },
+    bukaKoneksi: async () => { koneksi++; return new SoketPalsu(); },
+    jitter: 0,
+  });
+  pemulih.mulai(); pemulih.hentikan(); pemulih.mulai();
+  lepaskan({ tiket: 'tiket-generasi-lama', kedaluwarsaPada: Date.now() + 60_000 });
+  await mikro(); await mikro();
+  sama(panggilan, 2, 'generasi terbaru meminta tiket sendiri');
+  sama(koneksi, 1, 'koneksi generasi terbaru berhasil dibuat');
+  pemulih.hentikan();
+});
+
+console.log(`Fase 447: ${jumlah}/7 pengujian lulus.`);
