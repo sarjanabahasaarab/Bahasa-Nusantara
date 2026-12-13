@@ -20,7 +20,13 @@ function pastikanPOSIX(): void {
   }
 }
 
-function uidHost(): number {\n  const ambilUid = process.getuid;\n  if (typeof ambilUid !== 'function') throw new Error('Host tidak menyediakan UID proses.');\n  return ambilUid();\n}\n\nfunction jalurAbsolut(jalur: string): string {
+function uidHost(): number {
+  const ambilUid = process.getuid;
+  if (typeof ambilUid !== 'function') throw new Error('Host tidak menyediakan UID proses.');
+  return ambilUid();
+}
+
+function jalurAbsolut(jalur: string): string {
   if (!isAbsolute(jalur) || jalur.includes('\0')) {
     throw new Error('Jalur audit native harus absolut dan valid.');
   }
