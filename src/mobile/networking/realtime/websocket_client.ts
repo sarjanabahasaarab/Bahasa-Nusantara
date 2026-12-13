@@ -18,6 +18,10 @@ export interface KonfigurasiWebSocketMobile {
   wajibWssEksternal?: boolean;
   /** Batas pesan masuk dan keluar dalam byte UTF-8. Default 1 MiB, maksimum 16 MiB. */
   maxUkuranPesanByte?: number;
+  /** Mengambil tiket WebSocket sekali pakai/berumur pendek dari backend tepercaya. Jangan gunakan refresh token. */
+  ambilTiketAutentikasi?: () => Promise<string | undefined>;
+  /** Wajibkan tiket dari penyedia di atas sebelum membuka koneksi. */
+  autentikasiWajib?: boolean;
 }
 
 export type StatusKoneksiWS = 'terputus' | 'menghubungkan' | 'terbuka' | 'ditutup';
@@ -44,6 +48,9 @@ export class KlienWebSocketMobile {
   private readonly intervalHeartbeatMs: number;
   private readonly wajibWssEksternal: boolean;
   private readonly maxUkuranPesanByte: number;
+  private readonly ambilTiketAutentikasi?: () => Promise<string | undefined>;
+  private readonly autentikasiWajib: boolean;
+  private generasiBuka = 0;
   private pengaturHeartbeat?: any;
   private timerReconnect?: any;
   private pendengarPesan: Array<(data: any) => void> = [];
@@ -65,6 +72,9 @@ export class KlienWebSocketMobile {
     this.intervalHeartbeatMs = konfigurasi.intervalHeartbeatMs ?? 25000;
     this.wajibWssEksternal = konfigurasi.wajibWssEksternal ?? false;
     this.maxUkuranPesanByte = konfigurasi.maxUkuranPesanByte ?? 1024 * 1024;
+    this.ambilTiketAutentikasi = konfigurasi.ambilTiketAutentikasi;
+    this.autentikasiWajib = konfigurasi.autentikasiWajib ?? false;
+    if (this.autentikasiWajib && !this.ambilTiketAutentikasi) throw new Error('Autentikasi WebSocket wajib memerlukan penyedia tiket koneksi.');
     if (!Number.isSafeInteger(this.maxUkuranPesanByte) || this.maxUkuranPesanByte < 1 || this.maxUkuranPesanByte > 16 * 1024 * 1024) {
       throw new Error('Batas ukuran pesan WebSocket harus berupa bilangan bulat 1 byte hingga 16 MiB.');
     }
@@ -74,57 +84,47 @@ export class KlienWebSocketMobile {
     return this.status;
   }
 
-  public buka(): void {
+  public async buka(): Promise<void> {
     if (this.status === 'terbuka' || this.status === 'menghubungkan') return;
-
+    const generasi = ++this.generasiBuka;
     const cek = LapisanKeamananMobile.validasiUrlWebSocketAman(this.url, this.wajibWssEksternal);
-    if (!cek.valid) {
-      this.ubahStatus('terputus');
-      return;
-    }
-
-    // Host .test/.internal/mock tidak boleh dianggap tersambung tanpa socket nyata.
-    // Status 'terbuka' hanya ditetapkan oleh callback onopen dari WebSocket.
-    if (typeof WebSocket === 'undefined') {
-      this.ubahStatus('terputus');
-      return;
-    }
-
+    if (!cek.valid || typeof WebSocket === 'undefined') { this.ubahStatus('terputus'); return; }
     this.ubahStatus('menghubungkan');
-
     try {
-      this.socket = this.protokol ? new WebSocket(this.url, this.protokol) : new WebSocket(this.url);
-      this.socket.onopen = () => {
-        this.ubahStatus('terbuka');
-        this.jedaReconnectMs = 1000;
-        this.mulaiHeartbeat();
+      const protokol = [...(this.protokol || [])];
+      if (protokol.some((item) => item.startsWith('nusantara-auth.'))) throw new Error('Subprotokol autentikasi tidak boleh ditentukan langsung.');
+      if (this.ambilTiketAutentikasi) {
+        const tiket = await this.ambilTiketAutentikasi();
+        if (generasi !== this.generasiBuka || this.status !== 'menghubungkan') return;
+        if (!tiket || tiket.length < 16 || tiket.length > 4096 || !/^[A-Za-z0-9._~-]+$/.test(tiket)) throw new Error('Tiket WebSocket tidak tersedia atau formatnya tidak valid.');
+        protokol.push('nusantara-auth.' + tiket);
+      } else if (this.autentikasiWajib) throw new Error('Tiket autentikasi WebSocket wajib tersedia.');
+      // Tiket singkat dikirim pada handshake subprotocol, bukan query URL.
+      this.socket = protokol.length ? new WebSocket(this.url, protokol) : new WebSocket(this.url);
+      const socketAktif = this.socket;
+      socketAktif.onopen = () => {
+        if (generasi !== this.generasiBuka) { socketAktif.close(); return; }
+        this.ubahStatus('terbuka'); this.jedaReconnectMs = 1000; this.mulaiHeartbeat();
       };
-
-      this.socket.onmessage = (event: any) => {
-        this.tanganiPesan(event.data);
+      socketAktif.onmessage = (event: any) => this.tanganiPesan(event.data);
+      socketAktif.onclose = () => {
+        if (socketAktif !== this.socket) return;
+        this.ubahStatus('ditutup'); this.hentikanHeartbeat();
+        if (this.autoReconnect) this.jadwalkanReconnect();
       };
-
-      this.socket.onclose = () => {
-        this.ubahStatus('ditutup');
-        this.hentikanHeartbeat();
-        if (this.autoReconnect) {
-          this.jadwalkanReconnect();
-        }
-      };
-
-      this.socket.onerror = () => {
-        this.ubahStatus('terputus');
-        this.hentikanHeartbeat();
+      socketAktif.onerror = () => {
+        if (socketAktif !== this.socket) return;
+        this.ubahStatus('terputus'); this.hentikanHeartbeat();
       };
     } catch {
+      if (generasi !== this.generasiBuka) return;
       this.ubahStatus('terputus');
-      if (this.autoReconnect) {
-        this.jadwalkanReconnect();
-      }
+      if (this.autoReconnect) this.jadwalkanReconnect();
     }
   }
 
   public tutup(): void {
+    this.generasiBuka++;
     this.autoReconnect = false;
     this.hentikanHeartbeat();
     if (this.timerReconnect) {
