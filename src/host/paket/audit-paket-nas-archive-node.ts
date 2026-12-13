@@ -22,7 +22,7 @@ function absolut(jalur: string): string {
 }
 async function tanpaSymlink(jalur: string): Promise<void> {
   const p = absolut(jalur);
-  let current = sep;
+  let current: string = sep;
   for (const part of p.split(sep).filter(Boolean)) {
     current = current === sep ? sep + part : current + sep + part;
     const info = await lstat(current);
