@@ -553,6 +553,8 @@ static void pesan_host(WebKitUserContentManager *manager,
     data = tolak_operasi_nas_linux("pasang");
   } else if (g_strcmp0(method, "nasHapus") == 0 && args && json_array_get_length(args) == 1) {
     data = tolak_operasi_nas_linux("hapus");
+  } else if (g_strcmp0(method, "nasVerifikasiPaket") == 0 && (!args || json_array_get_length(args) == 0)) {
+    data = verifikasi_paket_native(state);
   } else if (g_strcmp0(method, "bacaKapabilitas") == 0 && (!args || json_array_get_length(args) == 0)) {
     data = kapabilitas();
   } else if (g_strcmp0(method, "baca") == 0 && args && json_array_get_length(args) == 1) {
@@ -585,6 +587,7 @@ static const gchar *skrip_bridge =
 "catch(e){clearTimeout(timer);pending.delete(id);reject(e);}});"
 "const aplikasi=Object.freeze({listar:()=>call('aplikasiDaftar')});"
 "const nas=Object.freeze({pratinjauPemasangan:()=>call('nasPratinjau'),"
+"verifikasiPaket:()=>call('nasVerifikasiPaket'),"
 "pasang:(input)=>call('nasPasang',[input]),hapus:(input)=>call('nasHapus',[input])});"
 "const status=()=>call('status');"
 "const pengaturan=Object.freeze({bacaKapabilitas:()=>call('bacaKapabilitas'),"
