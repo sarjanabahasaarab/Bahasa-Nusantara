@@ -30,4 +30,4 @@ for (const token of [
 assert.ok(styles.includes('.nsp-native-banner'), 'Missing native service status styling.');
 assert.ok(styles.includes('.nsp-native-banner.available'), 'Missing available state styling.');
 
-console.log('Phase 333 — status kapabilitas Pengaturan native: LULUS (10 pemeriksaan)');
+console.log('Phase 333 — status kapabilitas Pengaturan native: LULUS (13 pemeriksaan)');
