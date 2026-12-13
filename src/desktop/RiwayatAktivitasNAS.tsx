@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { RefreshCw, ShieldCheck, AlertTriangle, Clock3, Package, Trash2, SearchCheck, HardDrive } from 'lucide-react';
-import { bacaRiwayatAuditNAS, daftarArsipAuditNAS, rotasiAuditNAS, pulihkanArsipAuditNAS, type ArsipRiwayatAuditNAS, type EntriRiwayatAuditNAS } from './settings/layanan-riwayat-audit-nas';
+import { bacaRiwayatAuditNAS, daftarArsipAuditNAS, rotasiAuditNAS, pulihkanArsipAuditNAS, statusRetensiAuditNAS, terapkanRetensiAuditNAS, type ArsipRiwayatAuditNAS, type EntriRiwayatAuditNAS, type StatusRetensiAuditNAS } from './settings/layanan-riwayat-audit-nas';
 
 function waktuLokal(nilai: string): string {
   return new Date(nilai).toLocaleString('id-ID', {
@@ -20,6 +20,8 @@ export default function RiwayatAktivitasNAS() {
   const [arsip, setArsip] = useState<ArsipRiwayatAuditNAS[]>([]);
   const [pesanArsip, setPesanArsip] = useState('Arsip belum dimuat.');
   const [aksiArsip, setAksiArsip] = useState(false);
+  const [retensi, setRetensi] = useState<StatusRetensiAuditNAS | null>(null);
+  const [aksiRetensi, setAksiRetensi] = useState(false);
 
   const muat = useCallback(async () => {
     setMemuat(true);
@@ -35,6 +37,17 @@ export default function RiwayatAktivitasNAS() {
     setArsip(hasil.tersedia ? hasil.arsip : []);
     setPesanArsip(hasil.pesan);
   }, []);
+
+  const muatRetensi = useCallback(async () => { setRetensi(await statusRetensiAuditNAS()); }, []);
+
+  const jalankanRetensi = useCallback(async () => {
+    if (!window.confirm('Terapkan kebijakan retensi? Arsip lama dapat dihapus permanen setelah seluruh arsip diverifikasi.')) return;
+    setAksiRetensi(true);
+    const hasil = await terapkanRetensiAuditNAS();
+    setPesanArsip(hasil.pesan);
+    await Promise.all([muatArsip(), muatRetensi()]);
+    setAksiRetensi(false);
+  }, [muatArsip, muatRetensi]);
 
   const putarJurnal = useCallback(async () => {
     setAksiArsip(true);
@@ -53,7 +66,7 @@ export default function RiwayatAktivitasNAS() {
     setAksiArsip(false);
   }, [muat, muatArsip]);
 
-  useEffect(() => { void muat(); void muatArsip(); }, [muat, muatArsip]);
+  useEffect(() => { void muat(); void muatArsip(); void muatRetensi(); }, [muat, muatArsip, muatRetensi]);
 
   return <section className="nsp-audit" aria-label="Riwayat aktivitas keamanan">
     <header className="nsp-audit-toolbar">
@@ -96,6 +109,19 @@ export default function RiwayatAktivitasNAS() {
         </div>
       </li>)}</ol> : <p className="nsp-audit-empty">Belum ada arsip terverifikasi atau layanan arsip host belum dikonfigurasi.</p>}
       <p className="nsp-audit-note">Pemulihan tidak menimpa jurnal yang masih berisi data. Windows memerlukan adapter ACL NTFS sebelum penyimpanan arsip native dapat diaktifkan.</p>
+      <section className="nsp-audit-retention" aria-label="Kuota dan retensi arsip">
+        <header className="nsp-audit-toolbar">
+          <div><h3>Kuota &amp; retensi penyimpanan</h3><p>{retensi?.pesan ?? 'Status kuota belum dimuat.'}</p></div>
+          <button type="button" onClick={() => void jalankanRetensi()} disabled={aksiRetensi || !retensi?.tersedia || !retensi.aktif}>
+            <Trash2 size={15}/> {aksiRetensi ? 'Memproses…' : 'Terapkan retensi'}
+          </button>
+        </header>
+        {retensi?.tersedia && <p className="nsp-audit-note">
+          Pemakaian: {retensi.jumlahArsip} arsip · {Math.ceil(retensi.totalByte / 1024)} KB
+          {retensi.aktif ? ` · Batas: ${retensi.maksJumlahArsip} arsip / ${Math.ceil((retensi.maksTotalByte ?? 0) / 1024)} KB` : ' · Retensi nonaktif'}
+        </p>}
+        <p className="nsp-audit-note">Pemangkasan hanya berjalan setelah konfirmasi administrator dan verifikasi seluruh arsip. Arsip terbaru selalu dilindungi. Kuota ditetapkan oleh konfigurasi host, bukan dari antarmuka.</p>
+      </section>
     </section>
   </section>;
 }
