@@ -47,6 +47,13 @@ const hasilBersaing = await Promise.all([
 ]);
 assert.equal(hasilBersaing.filter(Boolean).length, 1, 'hanya satu konsumsi boleh berhasil');
 
+const tiketAdapter = store.terbitkan({ idPengguna: 'user-adapter', idSesi: 'session-adapter', cakupan: 'ws:connect' });
+const autentikator = store.buatAutentikator();
+assert.deepEqual(autentikator(tiketAdapter.tiket, {}), {
+  idPengguna: 'user-adapter', peran: 'pengguna', metadata: { idSesi: 'session-adapter' },
+});
+assert.equal(autentikator(tiketAdapter.tiket, {}), null, 'adapter autentikator juga mengonsumsi tiket sekali pakai');
+
 const internal = (store as any).tiket as Map<string, unknown>;
 for (const hash of internal.keys()) assert.equal(hash.length, 64);
 assert.equal([...internal.keys()].includes(bersaing.tiket), false, 'rahasia mentah tidak boleh disimpan sebagai key');
