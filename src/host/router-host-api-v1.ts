@@ -22,6 +22,12 @@ export interface ResponsHostAPIV1 {
   galat?: string;
 }
 
+interface LayananKeamananPerangkatTerbatas {
+  daftar?: () => Promise<unknown>;
+  cabutPerangkat?: (idPerangkat: string) => Promise<unknown>;
+  cabutPerangkatLain?: () => Promise<unknown>;
+}
+
 interface LayananPengaturanTerbatas {
   bacaKapabilitas?: () => Promise<unknown>;
   baca?: (kunci: string) => Promise<unknown>;
@@ -36,6 +42,10 @@ function kunciValid(kunci: unknown): kunci is string {
   return typeof kunci === 'string' && /^[A-Za-z0-9._:-]{1,120}$/.test(kunci);
 }
 
+function tokenPerangkatValid(value: unknown): value is string {
+  return typeof value === 'string' && /^[A-Za-z0-9._-]{1,128}$/.test(value);
+}
+
 function nilaiValid(nilai: unknown): nilai is boolean | number | string {
   return typeof nilai === 'boolean' ||
     (typeof nilai === 'number' && Number.isFinite(nilai)) ||
@@ -46,8 +56,10 @@ export function statusHostAPIV1(api?: HostAPIv1 | null): {
   tersedia: boolean;
   aplikasi: boolean;
   pengaturan: { bacaKapabilitas: boolean; baca: boolean; terapkan: boolean };
+  keamanan: { daftarPerangkat: boolean; cabutPerangkat: boolean; cabutPerangkatLain: boolean };
 } {
   const pengaturan = (api?.pengaturan || {}) as LayananPengaturanTerbatas;
+  const keamanan = (api?.keamanan || {}) as LayananKeamananPerangkatTerbatas;
   return {
     tersedia: !!api && api.versiApi === 1,
     aplikasi: !!api && api.versiApi === 1 && typeof api.aplikasi?.listar === 'function',
@@ -55,6 +67,11 @@ export function statusHostAPIV1(api?: HostAPIv1 | null): {
       bacaKapabilitas: typeof pengaturan.bacaKapabilitas === 'function',
       baca: typeof pengaturan.baca === 'function',
       terapkan: typeof pengaturan.terapkan === 'function',
+    },
+    keamanan: {
+      daftarPerangkat: typeof keamanan.daftar === 'function',
+      cabutPerangkat: typeof keamanan.cabutPerangkat === 'function',
+      cabutPerangkatLain: typeof keamanan.cabutPerangkatLain === 'function',
     },
   };
 }
@@ -77,6 +94,21 @@ export async function jalankanPermintaanHostAPIV1(
   try {
     if (calon.layanan === 'aplikasi' && calon.metode === 'listar' && args.length === 0) {
       return { tipe: 'host:respons', id, berhasil: true, data: await api.aplikasi.listar() };
+    }
+
+    if (calon.layanan === 'keamanan') {
+      const keamanan = (api.keamanan || {}) as LayananKeamananPerangkatTerbatas;
+      if (calon.metode === 'daftarPerangkat' && args.length === 0 && typeof keamanan.daftar === 'function') {
+        return { tipo: 'host:respons', id, berhasil: true, data: await keamanan.daftar() };
+      }
+      if (calon.metode === 'cabutPerangkat' && args.length === 1 && tokenPerangkatValid(args[0]) &&
+          typeof keamanan.cabutPerangkat === 'function') {
+        return { tipo: 'host:respons', id, berhasil: true, data: await keamanan.cabutPerangkat(args[0]) };
+      }
+      if (calon.metode === 'cabutPerangkatLain' && args.length === 0 &&
+          typeof keamanan.cabutPerangkatLain === 'function') {
+        return { tipo: 'host:respons', id, berhasil: true, data: await keamanan.cabutPerangkatLain() };
+      }
     }
 
     if (calon.layanan === 'pengaturan') {
