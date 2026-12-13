@@ -46,7 +46,7 @@ await uji('perangkat didaftarkan dari identitas sesi terverifikasi dan waktu ser
 await uji('daftar perangkat hanya menampilkan perangkat milik pengguna dan lease aktif', async () => {
   const store = new PenyimpanPerangkatSesiMemori();
   await store.simpan(perangkat('dev-a', 'sesi-a'));
-  await store.simpan({ ...perangkat('dev-expired', 'sesi-x'), kedaluwarsaPada: waktu });
+  await store.simpan({ ...perangkat('dev-expired', 'sesi-x', waktu - 120_000), kedaluwarsaPada: waktu });
   await store.simpan({ ...perangkat('dev-b', 'sesi-b'), idPengguna: 'pengguna-lain' });
   const manager = new PengelolaPerangkatSesiWebSocket({ penyimpan: store, cabutSesi: async () => {}, sekarang: () => waktu });
   const hasil = await manager.daftarPerangkat(sesiA);
