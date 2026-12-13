@@ -1,3 +1,4 @@
+#define _GNU_SOURCE
 #include "verifikasi_manifest_paket.h"
 #include <openssl/evp.h>
 #include <stdio.h>
