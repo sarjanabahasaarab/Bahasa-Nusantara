@@ -34,4 +34,5 @@ jobs:
             echo "Host native keluar dengan kode $code"
             exit 1
           fi
-          grep -q 'NUSANTARA_WEBKIT_HOST_READY' /tmp/nusantara-webkit.log
+          grep -q 'NUSANTARA_WEBKIT_HOST_MAIN' /tmp/nusantara-webkit.log
+          grep -q 'NUSANTARA_WEBKIT_HOST_ACTIVATE' /tmp/nusantara-webkit.log
