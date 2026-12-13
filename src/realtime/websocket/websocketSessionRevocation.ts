@@ -7,7 +7,7 @@
 /** Adapter Redis Pub/Sub atau bus pesan bersama dapat memenuhi kontrak ini. */
 export interface SaluranPencabutanSesiWebSocket {
   terbitkan(idSesi: string): Promise<void>;
-  berlangganan(penangan: (idSesi: string) => void | Promise<void>): () => void;
+  berlangganan(penangan: (idSesi: string) => void | Promise<void>): (() => void) | Promise<() => void>;
 }
 
 /** Validasi fail-closed untuk profil hasil autentikasi tiket. */
