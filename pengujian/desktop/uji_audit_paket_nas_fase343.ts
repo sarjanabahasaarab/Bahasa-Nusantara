@@ -6,7 +6,6 @@ class FSIngatan implements FSJurnalAuditNAS {
   async mkdir() {}
   async readFile() { if (!this.data) throw Object.assign(new Error('not found'), { code: 'ENOENT' }); return this.data; }
   async appendFile(_jalur: string, isi: string) { this.data += isi; }
-  async stat() { return { size: Buffer.byteLength(this.data) }; }
 }
 
 async function utama() {
