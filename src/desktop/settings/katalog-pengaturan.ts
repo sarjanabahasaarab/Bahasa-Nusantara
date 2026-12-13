@@ -84,7 +84,7 @@ export const KATALOG_PENGATURAN: readonly KategoriPengaturan[] = [
     id: 'keamanan', nama: 'Keamanan & Privasi', ikon: 'shield-check', ringkasan: 'Perlindungan host, aplikasi, data, dan sesi pengguna.',
     modul: [
       bertahap('sesi-keamanan', 'Keamanan sesi', 'Preferensi dasar sesi dan notifikasi.', 'Kunci layar', 'Notifikasi'),
-      rencana('pusat-keamanan', 'Pusat keamanan', 'Status perlindungan dan rekomendasi keamanan.', 'Status keamanan host', 'Audit konfigurasi', 'Riwayat kejadian'),
+      bertahap('pusat-keamanan', 'Pusat keamanan', 'Status perlindungan dan rekomendasi keamanan.', 'Status keamanan perangkat Android', 'Inventaris StrongBox dan counter generasi', 'Riwayat aktivitas paket NAS'),
       rencana('antivirus', 'Antivirus dan perlindungan ancaman', 'Mesin pemindaian, karantina, dan pembaruan definisi.', 'Pemindaian berkas', 'Karantina', 'Perlindungan waktu nyata', 'Pembaruan definisi'),
       rencana('firewall', 'Firewall', 'Aturan lalu lintas masuk dan keluar.', 'Profil jaringan', 'Aturan aplikasi', 'Log firewall'),
       rencana('host-security', 'Keamanan host', 'Penguatan sistem, izin istimewa, dan isolasi.', 'Hak administrator', 'Sandbox aplikasi', 'Audit host'),
