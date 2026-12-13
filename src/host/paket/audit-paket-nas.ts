@@ -51,8 +51,7 @@ function aman(teks: string): string {
     .replace(/(?:Bearer|token|secret|password)\s*[:= ]\s*[^\s,;]+/gi, '[RAHASIA-DISENSOR]')
     .replace(/(?:[A-Za-z]:\\|\/)(?:[^\s,;]+[\\/])*[^\s,;]*/g, '[JALUR-DISENSOR]')
     .replace(/\b[A-Za-z0-9_-]{32,}\b/g, '[TOKEN-DISENSOR]')
-    .replace(/[\r
-\t]+/g, ' ')
+    .replace(/[\r\n\t]+/g, ' ')
     .slice(0, 240);
 }
 
@@ -74,8 +73,7 @@ function hashPayload(nilai: ReturnType<typeof payload>): string {
 
 function parseDanVerifikasi(isi: string): RekamanAuditNAS[] {
   if (!isi) return [];
-  const baris = isi.split('
-').filter(Boolean);
+  const baris = isi.split('\n').filter(Boolean);
   const hasil: RekamanAuditNAS[] = [];
   let sebelumnya = HASH_AWAL;
   for (const barisAudit of baris) {
@@ -136,8 +134,7 @@ export function buatPencatatAuditNAS(opsi: OpsiPencatatAuditNAS) {
       const sebelumnya = rekaman.at(-1)?.hash ?? HASH_AWAL;
       const inti = payload(entri, sebelumnya);
       const lengkap: RekamanAuditNAS = { ...inti, hash: hashPayload(inti) };
-      const baris = JSON.stringify(lengkap) + '
-';
+      const baris = JSON.stringify(lengkap) + '\n';
       if (ukuran + new TextEncoder().encode(baris).byteLength > batasByte) {
         throw new Error('Jurnal audit mencapai batas ukuran; operasi dihentikan sampai rotasi aman dilakukan host.');
       }
@@ -157,7 +154,6 @@ export function buatPencatatAuditNAS(opsi: OpsiPencatatAuditNAS) {
     await verifikasiIsi(isi);
     return isi;
   }
-
   async function baca(terakhir = 100): Promise<EntriAuditNAS[]> {
     if (!Number.isSafeInteger(terakhir) || terakhir < 1 || terakhir > 500) {
       throw new Error('Jumlah rekaman audit yang diminta tidak valid.');
