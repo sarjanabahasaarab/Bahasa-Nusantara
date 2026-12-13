@@ -2,6 +2,7 @@ import { strict as assert } from 'node:assert';
 import { readFileSync } from 'node:fs';
 const ui = readFileSync('src/desktop/ManajemenAplikasiPengaturan.tsx', 'utf8');
 const css = readFileSync('src/desktop/PusatPengaturan.css', 'utf8');
+const catalog = readFileSync('src/desktop/settings/katalog-aplikasi-lintas-platform.ts', 'utf8');
 const checks: Array<[string, string]> = [
   ['Filter semua platform tersedia', "id: 'semua', nama: 'Semua platform'"],
   ['Filter Linux tersedia', "id: 'linux', nama: 'Linux'"],
