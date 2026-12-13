@@ -29,8 +29,12 @@ class BrokerRedisUji {
   }
 }
 class PublisherUji implements KlienRedisPenerbitWebSocket {
+  public pesanTerakhir = '';
   constructor(private readonly broker: BrokerRedisUji) {}
-  public async publish(nama: string, pesan: string): Promise<number> { return this.broker.publish(nama, pesan); }
+  public async publish(nama: string, pesan: string): Promise<number> {
+    this.pesanTerakhir = pesan;
+    return this.broker.publish(nama, pesan);
+  }
 }
 class SubscriberUji implements KlienRedisPelangganWebSocket {
   private readonly callbacks = new Map<string, (pesan: string, saluran: string) => void>();
@@ -61,9 +65,7 @@ const berhentiB = await busB.berlangganan(id => { diterimaB.push(id); });
 await busA.terbitkan('sesi-123');
 assert.deepEqual(diterimaA, ['sesi-123']);
 assert.deepEqual(diterimaB, ['sesi-123']);
-const kiriman = JSON.parse((await publisher.publish('nusantara:ws:revocation:v1', JSON.stringify({
-  versi: 1, jenis: 'cabut-sesi', idSesi: 'sesi-uji',
-}))).toString() === '' ? '{}' : '{"versi":1,"jenis":"cabut-sesi","idSesi":"sesi-123"}');
+const kiriman = JSON.parse(publisher.pesanTerakhir);
 assert.deepEqual(kiriman, { versi: 1, jenis: 'cabut-sesi', idSesi: 'sesi-123' });
 
 subscriberA.kirimMentah('nusantara:ws:revocation:v1', '{rusak');
