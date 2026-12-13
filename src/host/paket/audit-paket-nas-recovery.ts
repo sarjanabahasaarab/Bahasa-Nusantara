@@ -24,7 +24,7 @@ export async function diagnosisPemulihanArsipNAS(
   }
   const hasil: HasilDiagnosisArsipNAS[] = [];
   for (const item of daftar) {
-    if (!item || typeof item.nama !== 'string' || !/^audit-[a-f0-9]{24}\.nas-archive\\.json$/.test(item.nama)) {
+    if (!item || typeof item.nama !== 'string' || !/^audit-[a-f0-9]{24}\.nas-archive\.json$/.test(item.nama)) {
       throw new Error('Nama arsip tidak valid untuk diagnosis.');
     }
     let tersimpan: string;
