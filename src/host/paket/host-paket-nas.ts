@@ -1,0 +1,102 @@
+/**
+ * Fase 342 — komposisi host native untuk layanan paket NAS.
+ *
+ * Modul ini menjadi titik sambung tunggal proses host. Seluruh kemampuan OS
+ * (dialog berkas, otorisasi administrator, dan audit persisten) wajib diinjeksi
+ * oleh executable host; renderer tidak dapat memasok implementasi tersebut.
+ */
+import { randomBytes } from 'node:crypto';
+import {
+  buatLayananHostNAS,
+  type MesinPaketHostNAS,
+  type OtorisasiHostNAS,
+} from '../../paket/nas-host-service';
+import { buatMesinPaketNASHost, type OpsiMesinPaketNASHost } from '../../paket/nas-host-runtime';
+
+export interface DependensiHostPaketNAS {
+  pilihBerkasNative: OpsiMesinPaketNASHost['pilihBerkasNative'];
+  otorisasiAdministrator: OtorisasiHostNAS['autorisasiAdministrator'];
+  /** Harus menulis ke log yang persisten dan dilindungi oleh OS. */
+  catatAuditPersisten: OtorisasiHostNAS['catatAudit'];
+  direktoriAplikasi: string;
+  lokasiTrustStore: string;
+  targetHost: OpsiMesinPaketNASHost['targetHost'];
+  abiHost?: string;
+  batasUkuranPaketByte?: number;
+  /** Hanya untuk pengujian host; produksi memakai mesin paket konkret. */
+  mesinUji?: MesinPaketHostNAS;
+  /** Dapat dipakai host untuk melaporkan pemeriksaan direktori/ACL native. */
+  periksaLingkunganNative?: () => Promise<{ direktoriTerlindungi: boolean; trustStoreTerlindungi: boolean; auditPersisten: boolean }>;
+}
+
+export interface StatusHostPaketNAS {
+  tersedia: boolean;
+  api: 1;
+  kemampuan: {
+    pemilihBerkasNative: boolean;
+    otorisasiAdministrator: boolean;
+    auditPersisten: boolean;
+    direktoriTerlindungi: boolean;
+    trustStoreTerlindungi: boolean;
+  };
+  alasan: string[];
+}
+
+export function buatHostPaketNAS(dependensi: DependensiHostPaketNAS) {
+  const mesin = dependensi.mesinUji ?? buatMesinPaketNASHost({
+    direktoriAplikasi: dependensi.direktoriAplikasi,
+    lokasiTrustStore: dependensi.lokasiTrustStore,
+    pilihBerkasNative: dependensi.pilihBerkasNative,
+    targetHost: dependensi.targetHost,
+    abiHost: dependensi.abiHost,
+    batasUkuranPaketByte: dependensi.batasUkuranPaketByte,
+  });
+
+  const otorisasi: OtorisasiHostNAS = {
+    autorisasiAdministrator: dependensi.otorisasiAdministrator,
+    catatAudit: dependensi.catatAuditPersisten,
+    buatTokenAman: () => randomBytes(32).toString('base64url'),
+    sekarang: () => Date.now(),
+  };
+
+  const layanan = buatLayananHostNAS({ mesin, otorisasi });
+
+  async function bacaStatus(): Promise<StatusHostPaketNAS> {
+    const alasan: string[] = [];
+    let lingkungan = {
+      direktoriTerlindungi: false,
+      trustStoreTerlindungi: false,
+      auditPersisten: false,
+    };
+    try {
+      if (dependensi.periksaLingkunganNative) {
+        lingkungan = await dependensi.periksaLingkunganNative();
+      } else {
+        alasan.push('Host belum menyediakan pemeriksaan ACL direktori dan trust store.');
+      }
+    } catch {
+      alasan.push('Pemeriksaan keamanan lingkungan native gagal.');
+    }
+    if (!lingkungan.direktoriTerlindungi) alasan.push('Direktori aplikasi belum terbukti dilindungi oleh izin OS.');
+    if (!lingkungan.trustStoreTerlindungi) alasan.push('Trust store belum terbukti dilindungi oleh izin OS.');
+    if (!lingkungan.auditPersisten) alasan.push('Audit persisten belum dikonfirmasi oleh host.');
+    return {
+      tersedia: alasan.length === 0,
+      api: 1,
+      kemampuan: {
+        pemilihBerkasNative: true,
+        otorisasiAdministrator: true,
+        auditPersisten: lingkungan.auditPersisten,
+        direktoriTerlindungi: lingkungan.direktoriTerlindungi,
+        trustStoreTerlindungi: lingkungan.trustStoreTerlindungi,
+      },
+      alasan,
+    };
+  }
+
+  return {
+    versiApi: 1 as const,
+    nas: layanan,
+    status: bacaStatus,
+  };
+}
