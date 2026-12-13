@@ -42,6 +42,10 @@ on:
       - 'docs/os/PHASE-360-KOMPATIBILITAS-PEMULIHAN-ARSIP-AUDIT.md'
       - 'src/host/paket/audit-paket-nas-key-backup.ts'
       - 'pengujian/desktop/uji_cadangan_pemulihan_kunci_nas_fase361.ts'
+      - 'src/desktop/PengelolaKunciAuditNAS.tsx'
+      - 'src/desktop/settings/layanan-riwayat-audit-nas.ts'
+      - 'pengujian/desktop/uji_pengaturan_cadangan_kunci_nas_fase362.ts'
+      - 'docs/os/PHASE-362-PENGATURAN-CADANGAN-PEMULIHAN-KUNCI-NAS.md'
       - 'docs/os/PHASE-361-CADANGAN-PEMULIHAN-KUNCI-ARSIP-NAS.md'
       - 'docs/os/PHASE-359-PENGELOLAAN-KUNCI-ARSIP-AUDIT-PENGATURAN.md'
       - 'docs/os/PHASE-358-INTEGRASI-NATIVE-SIKLUS-KUNCI-NAS.md'
@@ -126,3 +130,4 @@ jobs:
       - run: npm run test:desktop-nas-audit-key-settings-v359
       - run: npm run test:desktop-nas-audit-compatibility-v360
       - run: npm run test:desktop-nas-audit-key-backup-v361
+      - run: npm run test:desktop-nas-audit-key-settings-backup-v362
