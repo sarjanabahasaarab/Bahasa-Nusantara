@@ -116,12 +116,74 @@ static gboolean stat_sama(const struct stat *a, const struct stat *b) {
     a->st_mtim.tv_nsec == b->st_mtim.tv_nsec &&
     a->st_ctim.tv_sec == b->st_ctim.tv_sec && a->st_ctim.tv_nsec == b->st_ctim.tv_nsec;
 }
-NusantaraManifestResult nusantara_manifest_paket_verifikasi_dengan_trust_store(
+
+static NusantaraManifestResult baca_kebijakan_kunci(
+  gint dfd, const gchar *nama_policy, const gchar *publisher,
+  const gchar *key_id, uid_t owner, time_t now) {
+  gint fd = openat(dfd, nama_policy, O_RDONLY | O_CLOEXEC | O_NOFOLLOW | O_NONBLOCK);
+  if (fd < 0) return NUSANTARA_MANIFEST_KEY_POLICY_INVALID;
+  struct stat before, after;
+  gchar data[4097];
+  ssize_t n = -1;
+  gboolean safe = fstat(fd, &before) == 0 && S_ISREG(before.st_mode) &&
+    before.st_uid == owner && (before.st_mode & 0022) == 0 &&
+    before.st_size > 0 && before.st_size <= 4096;
+  if (safe) {
+    do { n = read(fd, data, sizeof(data)); } while (n < 0 && errno == EINTR);
+  }
+  safe = safe && n > 0 && n <= 4096 && fstat(fd, &after) == 0 &&
+    stat_sama(&before, &after);
+  close(fd);
+  if (!safe) return NUSANTARA_MANIFEST_KEY_POLICY_INVALID;
+  JsonParser *parser = json_parser_new();
+  GError *error = NULL;
+  gboolean parsed = json_parser_load_from_data(parser, data, n, &error);
+  if (!parsed) {
+    if (error) g_error_free(error);
+    g_object_unref(parser);
+    return NUSANTARA_MANIFEST_KEY_POLICY_INVALID;
+  }
+  JsonNode *root = json_parser_get_root(parser);
+  if (!root || !JSON_NODE_HOLDS_OBJECT(root)) {
+    g_object_unref(parser);
+    return NUSANTARA_MANIFEST_KEY_POLICY_INVALID;
+  }
+  JsonObject *obj = json_node_get_object(root);
+  const gchar *format = json_object_get_string_member_with_default(obj, "format", "");
+  const gchar *p = json_object_get_string_member_with_default(obj, "penerbitId", "");
+  const gchar *k = json_object_get_string_member_with_default(obj, "kunciId", "");
+  const gchar *status = json_object_get_string_member_with_default(obj, "status", "");
+  gboolean numeric = json_object_has_member(obj, "berlakuMulaiUnix") &&
+    json_object_has_member(obj, "berlakuSampaiUnix") &&
+    json_node_get_value_type(json_object_get_member(obj, "berlakuMulaiUnix")) == G_TYPE_INT64 &&
+    json_node_get_value_type(json_object_get_member(obj, "berlakuSampaiUnix")) == G_TYPE_INT64;
+  gint64 begins = numeric ? json_object_get_int_member(obj, "berlakuMulaiUnix") : 0;
+  gint64 ends = numeric ? json_object_get_int_member(obj, "berlakuSampaiUnix") : 0;
+  gboolean valid = g_strcmp0(format, "NUSANTARA-TRUST-KEY-POLICY-V1") == 0 &&
+    g_strcmp0(p, publisher) == 0 && g_strcmp0(k, key_id) == 0 &&
+    numeric && begins >= 0 && ends > begins;
+  NusantaraManifestResult result = NUSANTARA_MANIFEST_KEY_POLICY_INVALID;
+  if (valid) {
+    if (g_strcmp0(status, "dicabut") == 0)
+      result = NUSANTARA_MANIFEST_KEY_REVOKED;
+    else if (g_strcmp0(status, "aktif") != 0)
+      result = NUSANTARA_MANIFEST_KEY_POLICY_INVALID;
+    else if ((guint64)now < (guint64)begins)
+      result = NUSANTARA_MANIFEST_KEY_NOT_YET_VALID;
+    else if ((guint64)now >= (guint64)ends)
+      result = NUSANTARA_MANIFEST_KEY_EXPIRED;
+    else
+      result = NUSANTARA_MANIFEST_VALID;
+  }
+  g_object_unref(parser);
+  return result;
+}
+NusantaraManifestResult nusantara_manifest_paket_verifikasi_dengan_trust_store_pada_waktu(
   const uint8_t *manifest, size_t panjang_manifest,
   const uint8_t *signature, size_t panjang_signature,
   const uint8_t *paket, size_t ukuran_paket,
-  const char *direktori_trust, uid_t pemilik_diharapkan) {
-  if (!direktori_trust || !*direktori_trust)
+  const char *direktori_trust, uid_t pemilik_diharapkan, time_t waktu_sekarang) {
+  if (!direktori_trust || !*direktori_trust || waktu_sekarang < 0)
     return NUSANTARA_MANIFEST_INPUT_INVALID;
   gchar *publisher = NULL, *key_id = NULL;
   if (!manifest_ids(manifest, panjang_manifest, &publisher, &key_id)) {
@@ -129,17 +191,27 @@ NusantaraManifestResult nusantara_manifest_paket_verifikasi_dengan_trust_store(
     return NUSANTARA_MANIFEST_FORMAT_INVALID;
   }
   gchar *nama = g_strdup_printf("%s--%s.pub", publisher, key_id);
-  g_free(publisher); g_free(key_id);
+  gchar *nama_policy = g_strdup_printf("%s--%s.policy", publisher, key_id);
   gint dfd = open(direktori_trust, O_RDONLY | O_CLOEXEC | O_DIRECTORY | O_NOFOLLOW);
-  if (dfd < 0) { g_free(nama); return NUSANTARA_MANIFEST_TRUST_STORE_INVALID; }
+  if (dfd < 0) {
+    g_free(nama); g_free(nama_policy); g_free(publisher); g_free(key_id);
+    return NUSANTARA_MANIFEST_TRUST_STORE_INVALID;
+  }
   struct stat ds;
   if (fstat(dfd, &ds) != 0 || !S_ISDIR(ds.st_mode) ||
       ds.st_uid != pemilik_diharapkan || (ds.st_mode & 0022) != 0) {
-    close(dfd); g_free(nama);
+    close(dfd); g_free(nama); g_free(nama_policy); g_free(publisher); g_free(key_id);
     return NUSANTARA_MANIFEST_TRUST_STORE_INVALID;
   }
+  NusantaraManifestResult policy_result = baca_kebijakan_kunci(
+    dfd, nama_policy, publisher, key_id, pemilik_diharapkan, waktu_sekarang);
+  g_free(nama_policy);
+  if (policy_result != NUSANTARA_MANIFEST_VALID) {
+    close(dfd); g_free(nama); g_free(publisher); g_free(key_id);
+    return policy_result;
+  }
   gint fd = openat(dfd, nama, O_RDONLY | O_CLOEXEC | O_NOFOLLOW | O_NONBLOCK);
-  close(dfd); g_free(nama);
+  close(dfd); g_free(nama); g_free(publisher); g_free(key_id);
   if (fd < 0) return errno == ENOENT ? NUSANTARA_MANIFEST_TRUSTED_KEY_NOT_FOUND
                                      : NUSANTARA_MANIFEST_TRUST_STORE_INVALID;
   struct stat before, after;
@@ -161,6 +233,17 @@ NusantaraManifestResult nusantara_manifest_paket_verifikasi_dengan_trust_store(
     manifest, panjang_manifest, signature, panjang_signature, key, 32, paket, ukuran_paket);
   OPENSSL_cleanse(key, sizeof(key));
   return result;
+}
+NusantaraManifestResult nusantara_manifest_paket_verifikasi_dengan_trust_store(
+  const uint8_t *manifest, size_t panjang_manifest,
+  const uint8_t *signature, size_t panjang_signature,
+  const uint8_t *paket, size_t ukuran_paket,
+  const char *direktori_trust, uid_t pemilik_diharapkan) {
+  time_t now = time(NULL);
+  if (now < 0) return NUSANTARA_MANIFEST_INPUT_INVALID;
+  return nusantara_manifest_paket_verifikasi_dengan_trust_store_pada_waktu(
+    manifest, panjang_manifest, signature, panjang_signature, paket, ukuran_paket,
+    direktori_trust, pemilik_diharapkan, now);
 }
 NusantaraManifestResult nusantara_manifest_paket_verifikasi_linux(
   const uint8_t *manifest, size_t panjang_manifest,
