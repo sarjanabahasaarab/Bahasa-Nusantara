@@ -138,7 +138,7 @@ export class VirtualFileSystem {
       path: this.normalize(path),
       mode,
       fs: res.fs,
-      offset: mode === 'a' ? meta.size : 0,
+      offset: 0,
     });
     return fd;
   }
@@ -190,6 +190,12 @@ export class VirtualFileSystem {
     if (handle.mode === 'r') return -1;
     const res = this.resolve(handle.path);
     if (!res || res.fs !== handle.fs) return -1;
+    // Mode append selalu menulis di EOF, meskipun descriptor telah dipakai membaca atau seek.
+    if (handle.mode === 'a') {
+      const meta = res.fs.lookup(res.relPath);
+      if (!meta) return -1;
+      handle.offset = meta.size;
+    }
     const written = res.fs.write(res.relPath, handle.offset, data);
     if (written > 0) handle.offset += written;
     return written;
