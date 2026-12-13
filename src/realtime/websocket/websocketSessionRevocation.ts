@@ -112,3 +112,36 @@ export class SaluranPencabutanSesiRedis implements SaluranPencabutanSesiWebSocke
     };
   }
 }
+
+
+/**
+ * Fase 454 — penghubung pencabutan sesi perangkat ke seluruh node WebSocket.
+ * Setiap node membuat adaptor sendiri dengan publisher/subscriber Redis bersama.
+ * Callback pemutusan lokal hanya menutup socket pada proses yang menerima pesan.
+ */
+export interface OpsiJembatanPencabutanPerangkatLintasNode {
+  saluran: SaluranPencabutanSesiWebSocket;
+  cabutSesiPusat: (idSesi: string) => Promise<void>;
+  putusSesiLokal: (idSesi: string) => void | Promise<void>;
+}
+
+export function buatJembatanPencabutanPerangkatLintasNode(opsi: OpsiJembatanPencabutanPerangkatLintasNode) {
+  if (!opsi?.saluran || typeof opsi.saluran.terbitkan !== 'function' ||
+      typeof opsi.saluran.berlangganan !== 'function' ||
+      typeof opsi.cabutSesiPusat !== 'function' || typeof opsi.putusSesiLokal !== 'function') {
+    throw new TypeError('Saluran, pencabut sesi pusat, dan pemutus socket lokal wajib tersedia.');
+  }
+  return {
+    /** Cabut sumber autentikasi lebih dahulu; jika gagal, jangan terbitkan pesan. */
+    cabutSesi: async (idSesi: string): Promise<void> => {
+      if (!validasiIdSesiRedis(idSesi)) throw new TypeError('ID sesi perangkat tidak valid.');
+      await opsi.cabutSesiPusat(idSesi);
+      await opsi.saluran.terbitkan(idSesi);
+    },
+    /** Dipanggil sekali saat bootstrap node; kembalikan fungsi untuk shutdown bersih. */
+    mulai: (): Promise<() => void> => opsi.saluran.berlangganan(async idSesi => {
+      if (!validasiIdSesiRedis(idSesi)) return;
+      await opsi.putusSesiLokal(idSesi);
+    }),
+  };
+}
