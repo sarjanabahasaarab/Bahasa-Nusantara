@@ -6,6 +6,7 @@
  * oleh executable host; renderer tidak dapat memasok implementasi tersebut.
  */
 import { randomBytes } from 'node:crypto';
+import { buatPencatatAuditNAS, type OpsiPencatatAuditNAS } from './audit-paket-nas';
 import {
   buatLayananHostNAS,
   type MesinPaketHostNAS,
@@ -23,6 +24,8 @@ export interface DependensiHostPaketNAS {
   targetHost: OpsiMesinPaketNASHost['targetHost'];
   abiHost?: string;
   batasUkuranPaketByte?: number;
+  /** Adapter penyimpanan audit dari executable host tepercaya; opsional selama host lama bermigrasi. */
+  penyimpananAudit?: OpsiPencatatAuditNAS;
   /** Hanya untuk pengujian host; produksi memakai mesin paket konkret. */
   mesinUji?: MesinPaketHostNAS;
   /** Dapat dipakai host untuk melaporkan pemeriksaan direktori/ACL native. */
@@ -52,9 +55,12 @@ export function buatHostPaketNAS(dependensi: DependensiHostPaketNAS) {
     batasUkuranPaketByte: dependensi.batasUkuranPaketByte,
   });
 
+  const jurnalAudit = dependensi.penyimpananAudit ? buatPencatatAuditNAS(dependensi.penyimpananAudit) : undefined;
+  const catatAudit = jurnalAudit ? jurnalAudit.catat : dependensi.catatAuditPersisten;
+
   const otorisasi: OtorisasiHostNAS = {
     autorisasiAdministrator: dependensi.otorisasiAdministrator,
-    catatAudit: dependensi.catatAuditPersisten,
+    catatAudit,
     buatTokenAman: () => randomBytes(32).toString('base64url'),
     sekarang: () => Date.now(),
   };
@@ -76,6 +82,10 @@ export function buatHostPaketNAS(dependensi: DependensiHostPaketNAS) {
       }
     } catch {
       alasan.push('Pemeriksaan keamanan lingkungan native gagal.');
+    }
+    if (jurnalAudit) {
+      try { await jurnalAudit.verifikasi(); }
+      catch { lingkungan.auditPersisten = false; alasan.push('Jurnal audit persisten gagal diverifikasi.'); }
     }
     if (!lingkungan.direktoriTerlindungi) alasan.push('Direktori aplikasi belum terbukti dilindungi oleh izin OS.');
     if (!lingkungan.trustStoreTerlindungi) alasan.push('Trust store belum terbukti dilindungi oleh izin OS.');

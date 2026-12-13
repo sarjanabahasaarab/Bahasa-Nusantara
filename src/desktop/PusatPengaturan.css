@@ -67,3 +67,9 @@
 .nsp-nas-danger{background:#fff1f0!important;color:#a32d2d!important;border-color:#f0ceca!important;align-self:flex-start}
 .nsp-nas-operation-status{display:flex;gap:7px;align-items:flex-start;padding:8px;border-radius:8px;background:#eef6fb;color:#31566d;font-size:9px;line-height:1.5}.nsp-nas-operation-status svg{flex-shrink:0}
 .nsp-nas-safety{font-size:8px;line-height:1.5;opacity:.65;margin:0}
+
+/* Status kemampuan backend native Pengaturan. */
+.nsp-native-banner{display:flex;flex-direction:column;gap:3px;padding:9px 11px;border:1px solid #e2e8f0;border-radius:9px;background:#f7f9fc;color:#526176;font-size:10px;line-height:1.45}
+.nsp-native-banner b{font-size:11px;color:#344256}
+.nsp-native-banner.available{border-color:#b9e4cf;background:#effaf4;color:#246344}
+.nsp-native-banner.available b{color:#17613c}
