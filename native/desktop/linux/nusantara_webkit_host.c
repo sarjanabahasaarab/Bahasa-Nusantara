@@ -11,6 +11,9 @@
 #include <stdio.h>
 #include <math.h>
 #include <sys/stat.h>
+#include <fcntl.h>
+#include <unistd.h>
+#include <errno.h>
 
 typedef struct {
   const gchar *uri;
