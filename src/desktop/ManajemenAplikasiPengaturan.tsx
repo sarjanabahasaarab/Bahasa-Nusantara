@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { RefreshCw, Package, ShieldCheck, AlertTriangle } from 'lucide-react';
 import { bacaInventarisAplikasiNative, type AplikasiTerpasangDesktop } from './settings/layanan-manajemen-aplikasi';
 import OperasiPaketNAS from './OperasiPaketNAS';
+import { bacaKesiapanHostNASDesktop, type KesiapanHostNASDesktop } from './settings/layanan-operasi-nas';
 
 function ukuran(byte: number | null): string {
   if (byte === null) return 'Tidak dilaporkan';
@@ -32,6 +33,7 @@ export default function ManajemenAplikasiPengaturan() {
   const [memuat, setMemuat] = useState(false);
   const [pencarian, setPencarian] = useState('');
   const [sumberAktif, setSumberAktif] = useState<SumberFilter>('semua');
+  const [kesiapanNAS, setKesiapanNAS] = useState<KesiapanHostNASDesktop>({ tersedia: false, pesan: 'Memeriksa kesiapan keamanan host…', alasan: [] });
   const permintaanTerbaru = useRef(0);
   const muat = useCallback(async () => {
     const nomorPermintaan = ++permintaanTerbaru.current;
@@ -44,6 +46,7 @@ export default function ManajemenAplikasiPengaturan() {
     setMemuat(false);
   }, []);
   useEffect(() => { void muat(); return () => { permintaanTerbaru.current++; }; }, [muat]);
+  useEffect(() => { let aktif = true; void bacaKesiapanHostNASDesktop().then(hasil => { if (aktif) setKesiapanNAS(hasil); }); return () => { aktif = false; }; }, []);
   const hitungSumber = SUMBER_FILTER.reduce((hasil, sumber) => {
     hasil[sumber.id] = sumber.id === 'semua' ? aplikasi.length
       : aplikasi.filter(item => kelompokSumber(item) === sumber.id).length;
@@ -78,9 +81,12 @@ export default function ManajemenAplikasiPengaturan() {
       <span className={'nsp-app-health ' + item.status}>{item.status === 'sehat' ? 'Sehat' : item.status === 'perlu-perhatian' ? 'Perlu perhatian' : 'Tidak diketahui'}</span>
     </article>)}</div>}
     {tersedia && terlihat.length === 0 && <p className="nsp-empty">Tidak ada aplikasi yang cocok dengan pencarian.</p>}
-    <OperasiPaketNAS aplikasi={aplikasi} onComplete={() => void muat()} />
-    <div className="nsp-app-limits"><b>Operasi yang masih dikunci</b>
-      <p>Alur pemilihan dan pratinjau .NAS serta konfirmasi pemasangan/penghapusan sudah tersedia di atas. Operasi sistem baru berjalan jika host native mengimplementasikan API NAS v1; backend tersebut belum terhubung. Host tetap wajib memverifikasi ulang tanda tangan, trust store, integritas, dependensi, otorisasi, transaksi, rollback, dan audit. Pembaruan, perbaikan, dan perubahan izin masih dalam tahap berikutnya.</p>
-    </div>
+    {kesiapanNAS.tersedia
+      ? <OperasiPaketNAS aplikasi={aplikasi} onComplete={() => void muat()} />
+      : <section className="nsp-nas-locked" aria-labelledby="nsp-nas-locked-title">
+          <header><ShieldCheck size={18}/><div><b id="nsp-nas-locked-title">Pemasangan dan penghapusan .NAS dikunci</b><p>{kesiapanNAS.pesan}</p></div></header>
+          {kesiapanNAS.alasan.length > 0 && <ul>{kesiapanNAS.alasan.map((alasan, indeks) => <li key={indeks}>{alasan}</li>)}</ul>}
+          <small>Fitur akan dibuka hanya setelah host native menyediakan mesin paket, dialog pemilih tepercaya, otorisasi administrator, direktori aplikasi dan trust store terlindungi, serta audit persisten yang lolos pemeriksaan.</small>
+        </section>}
   </section>;
 }

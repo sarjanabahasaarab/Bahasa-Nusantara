@@ -25,6 +25,23 @@ export interface HasilOperasiNASDesktop {
   versi?: string;
 }
 
+export interface KesiapanHostNASDesktop {
+  tersedia: boolean;
+  pesan: string;
+  alasan: string[];
+}
+interface StatusHostNASDesktop {
+  tersedia: boolean;
+  api: number;
+  kemampuan: {
+    pemilihBerkasNative: boolean;
+    otorisasiAdministrator: boolean;
+    auditPersisten: boolean;
+    direktoriTerlindungi: boolean;
+    trustStoreTerlindungi: boolean;
+  };
+  alasan: string[];
+}
 export interface LayananOperasiNASDesktop {
   pratinjauPemasangan(): Promise<unknown>;
   pasang(input: { idPratinjau: string; izinDisetujui: string[] }): Promise<unknown>;
@@ -43,6 +60,71 @@ function layanan(): LayananOperasiNASDesktop | undefined {
       typeof host.nas.pasang !== 'function' ||
       typeof host.nas.hapus !== 'function') return undefined;
   return host.nas;
+}
+
+
+/**
+ * Fase 400 — operasi NAS hanya boleh ditampilkan jika proses host melaporkan
+ * seluruh kontrol keamanan wajib. Ketiadaan status selalu berarti ditolak.
+ */
+export async function bacaKesiapanHostNASDesktop(): Promise<KesiapanHostNASDesktop> {
+  if (typeof window === 'undefined') {
+    return { tersedia: false, pesan: 'Pemasangan .NAS hanya tersedia melalui host desktop tepercaya.', alasan: [] };
+  }
+  const host = window.nusantaraNative as (typeof window.nusantaraNative & {
+    status?: () => Promise<unknown>;
+    nas?: LayananOperasiNASDesktop;
+  }) | undefined;
+  if (!host || host.versiApi !== 1 || typeof host.status !== 'function' ||
+      !host.nas || typeof host.nas.pratinjauPemasangan !== 'function' ||
+      typeof host.nas.pasang !== 'function' || typeof host.nas.hapus !== 'function') {
+    return {
+      tersedia: false,
+      pesan: 'Host desktop belum menghubungkan mesin NAS dan pemeriksaan keamanan native. Pemasangan serta penghapusan tetap dikunci.',
+      alasan: ['API NAS atau pemeriksaan kesiapan host belum tersedia.'],
+    };
+  }
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  try {
+    const raw = await Promise.race([
+      host.status(),
+      new Promise<never>((_, reject) => { timer = setTimeout(() => reject(new Error('batas-waktu')), 5000); }),
+    ]);
+    if (!raw || typeof raw !== 'object' || Array.isArray(raw)) {
+      return { tersedia: false, pesan: 'Status keamanan host tidak valid. Operasi NAS dikunci.', alasan: ['Respons status host tidak sesuai kontrak.'] };
+    }
+    const status = raw as Partial<StatusHostNASDesktop>;
+    const kemampuan = status.kemampuan;
+    const wajib: Array<keyof StatusHostNASDesktop['kemampuan']> = [
+      'pemilihBerkasNative', 'otorisasiAdministrator', 'auditPersisten',
+      'direktoriTerlindungi', 'trustStoreTerlindungi',
+    ];
+    if (status.api !== 1 || typeof status.tersedia !== 'boolean' || !kemampuan ||
+        wajib.some(item => typeof kemampuan[item] !== 'boolean') ||
+        !Array.isArray(status.alasan) ||
+        !status.alasan.every(item => typeof item === 'string' && item.length <= 240)) {
+      return { tersedia: false, pesan: 'Status keamanan host tidak lengkap. Operasi NAS dikunci.', alasan: ['Metadata kesiapan host tidak lolos validasi.'] };
+    }
+    const belumSiap = wajib.filter(item => kemampuan[item] !== true);
+    const alasan = [...status.alasan];
+    for (const item of belumSiap) alasan.push('Kontrol wajib belum siap: ' + item + '.');
+    const tersedia = status.tersedia === true && belumSiap.length === 0;
+    return {
+      tersedia,
+      pesan: tersedia
+        ? 'Host mengonfirmasi pemilih native, otorisasi administrator, direktori, trust store, dan audit persisten siap.'
+        : 'Pemasangan dan penghapusan .NAS dikunci sampai seluruh pemeriksaan keamanan host lulus.',
+      alasan,
+    };
+  } catch {
+    return {
+      tersedia: false,
+      pesan: 'Pemeriksaan keamanan host gagal atau melewati batas waktu. Tidak ada operasi sistem yang diizinkan.',
+      alasan: ['Status host tidak dapat diverifikasi.'],
+    };
+  } finally {
+    if (timer !== undefined) clearTimeout(timer);
+  }
 }
 
 function hasilOperasi(value: unknown): HasilOperasiNASDesktop {

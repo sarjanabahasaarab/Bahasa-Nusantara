@@ -6,6 +6,9 @@ on:
       - 'src/desktop/ManajemenAplikasiPengaturan.tsx'
       - 'src/desktop/PusatPengaturan.css'
       - 'pengujian/desktop/uji_filter_sumber_aplikasi_fase399.ts'
+      - 'pengujian/desktop/uji_kesiapan_operasi_nas_fase400.ts'
+      - 'src/desktop/settings/layanan-operasi-nas.ts'
+      - 'src/desktop/settings/kontrak-host-native.ts'
       - 'package.json'
       - '.github/workflows/linux-webkit-host.yml'
   push:
@@ -34,6 +37,8 @@ jobs:
         run: npm run test:linux-app-inventory-v398
       - name: Uji filter sumber aplikasi di Pengaturan Fase 399
         run: npm run test:desktop-app-source-filters-v399
+      - name: Uji gerbang kesiapan operasi NAS Fase 400
+        run: npm run test:desktop-nas-readiness-v400
       - name: Pasang GTK, WebKitGTK, dan JSON-GLib
         run: |
           sudo apt-get update

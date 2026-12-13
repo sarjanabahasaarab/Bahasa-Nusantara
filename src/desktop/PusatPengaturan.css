@@ -135,3 +135,12 @@
 .nsp-app-source.active b{background:#d3eaf8;color:#075c96}
 .nsp-app-source:focus-visible{outline:2px solid #278bc3;outline-offset:2px}
 @media(max-width:520px){.nsp-app-sources{gap:5px}.nsp-app-source{padding:6px 8px}}
+
+/* Fase 400 — operasi paket tetap tersembunyi sampai kesiapan host terverifikasi. */
+.nsp-nas-locked{display:grid;gap:9px;margin-top:14px;padding:13px;border:1px solid #e5c98c;border-radius:12px;background:#fffaf0;color:#664b16}
+.nsp-nas-locked header{display:flex;align-items:flex-start;gap:9px}
+.nsp-nas-locked header svg{flex:0 0 auto;margin-top:2px}
+.nsp-nas-locked header b{font-size:12px}
+.nsp-nas-locked p{margin:4px 0 0;font-size:10px;line-height:1.5}
+.nsp-nas-locked ul{margin:0;padding-left:20px;font-size:10px;line-height:1.5}
+.nsp-nas-locked small{font-size:9px;line-height:1.5;color:#79622e}
