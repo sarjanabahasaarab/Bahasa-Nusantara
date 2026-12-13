@@ -154,6 +154,14 @@ export function buatPencatatAuditNAS(opsi: OpsiPencatatAuditNAS) {
     await verifikasiIsi(isi);
     return isi;
   }
+  async function denganJurnalTerverifikasi<T>(operasiHost: (isi: string) => Promise<T>): Promise<T> {
+    const operasi = antrean.then(async () => {
+      const isi = await isiTerverifikasi();
+      return operasiHost(isi);
+    });
+    antrean = operasi.then(() => undefined, () => undefined);
+    return operasi;
+  }
   async function baca(terakhir = 100): Promise<EntriAuditNAS[]> {
     if (!Number.isSafeInteger(terakhir) || terakhir < 1 || terakhir > 500) {
       throw new Error('Jumlah rekaman audit yang diminta tidak valid.');
@@ -165,5 +173,5 @@ export function buatPencatatAuditNAS(opsi: OpsiPencatatAuditNAS) {
     }));
   }
 
-  return { catat, verifikasi, baca, verifikasiIsi, isiTerverifikasi };
+  return { catat, verifikasi, baca, verifikasiIsi, isiTerverifikasi, denganJurnalTerverifikasi };
 }
