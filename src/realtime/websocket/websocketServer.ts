@@ -180,7 +180,7 @@ export class ServerWebSocketNUSANTARA {
     if (this.pengelolaKoneksi.hitung() >= batasKoneksi) { callback(false, 503, 'Batas koneksi server telah tercapai'); return; }
     if (this.konfigurasi.asalDiizinkan?.length) {
       const asal = info.origin || info.req.headers.origin;
-      if (!asal || !this.konfigurasi.asalDiizinkan.some((a) => a !== '*' && a.toLowerCase() === String(asal).toLowerCase())) {
+      if (!asal || !this.konfigurasi.asalDiizinkan.some((a) => a === '*' || a.toLowerCase() === String(asal).toLowerCase())) {
         callback(false, 403, 'Origin tidak diizinkan oleh kebijakan keamanan'); return;
       }
     }
