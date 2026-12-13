@@ -1,4 +1,8 @@
 import assert from 'node:assert/strict';
+import { mkdtemp, chmod, rm, access } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { buatPenyimpananArsipAuditNASNode } from '../../src/host/paket/audit-paket-nas-archive-node';
 import { rencanakanRetensiAuditNAS } from '../../src/host/paket/audit-paket-nas-retention';
 
 const nama=(n:string)=>'audit-'+n.repeat(24)+'.nas-archive.json';
@@ -16,4 +20,17 @@ assert.deepEqual(keepNewest.hapus,[]);
 assert.throws(()=>rencanakanRetensiAuditNAS(arsip.slice(2),{maksJumlahArsip:1,maksTotalByte:10}),/terbaru sendiri/);
 assert.throws(()=>rencanakanRetensiAuditNAS(arsip,{maksJumlahArsip:0,maksTotalByte:100}),/batas aman/);
 assert.throws(()=>rencanakanRetensiAuditNAS([{...arsip[0],ukuranByte:-1}],{maksJumlahArsip:1,maksTotalByte:100}),/metadata/);
-console.log('Fase 348: 6 pemeriksaan perencana retensi lulus.');
+if (process.platform === 'linux' || process.platform === 'darwin') {
+ const root=await mkdtemp(join(tmpdir(),'nusantara-retention-v348-'));
+ await chmod(root,0o700);
+ try {
+  const store=buatPenyimpananArsipAuditNASNode(join(root,'arsip'));
+  const n=nama('d');
+  await store.simpanArsipAtomik(n,'{"uji":true}');
+  await store.hapusArsip(n);
+  await assert.rejects(()=>access(join(root,'arsip',n)));
+ } finally { await rm(root,{recursive:true,force:true}); }
+} else {
+ console.log('Fase 348: uji filesystem dilewati pada platform non-POSIX.');
+}
+console.log('Fase 348: 7 pemeriksaan retensi dan penghapusan arsip lulus.');
