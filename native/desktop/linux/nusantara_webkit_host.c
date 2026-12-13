@@ -126,7 +126,7 @@ static gchar *kapabilitas(void) {
   gboolean wifi = FALSE, bt = FALSE;
   gint volume = 0;
   return g_strdup_printf("{\"wifi\":%s,\"bluetooth\":%s,\"volume\":%s}",
-    baca_wifi(&wifi) ? (wifi || !wifi ? (wifi ? "true" : "true") : "false") : "false",
+    baca_wifi(&wifi) ? "true" : "false",
     baca_bluetooth(&bt) ? "true" : "false",
     baca_volume(&volume) ? "true" : "false");
 }
@@ -146,8 +146,8 @@ static gchar *terapkan_pengaturan(const gchar *kunci, JsonNode *nilai_node) {
       out = jalankan("bluetoothctl", "power", nilai_bool ? "on" : "off", NULL, &status);
   } else if (g_strcmp0(kunci, "volume") == 0) {
     if (!nilai_node || !JSON_NODE_HOLDS_VALUE(nilai_node) ||
-        json_node_get_value_type(nilai_node) != G_TYPE_INT64 &&
-        json_node_get_value_type(nilai_node) != G_TYPE_DOUBLE)
+        (json_node_get_value_type(nilai_node) != G_TYPE_INT64 &&
+         json_node_get_value_type(nilai_node) != G_TYPE_DOUBLE))
       return status_nilai(FALSE, NULL, "NILAI_TIDAK_VALID", "Volume harus berupa angka.");
     gdouble v = json_node_get_double(nilai_node);
     if (!isfinite(v) || v < 0 || v > 100)
@@ -187,10 +187,6 @@ static void pesan_host(WebKitUserContentManager *manager,
                        WebKitJavascriptResult *result, gpointer user_data) {
   (void)manager;
   HostState *state = (HostState *)user_data;
-  JSValueRef_unused:
-  ;
-  JSContextRef_unused:
-  ;
   JSCValue *js = webkit_javascript_result_get_js_value(result);
   gchar *raw = jsc_value_to_string(js);
   JsonParser *parser = json_parser_new();
@@ -261,7 +257,7 @@ static void aktifkan(GtkApplication *app, gpointer user_data) {
   webkit_user_content_manager_register_script_message_handler(manager, "nusantaraHost");
   g_signal_connect(manager, "script-message-received::nusantaraHost", G_CALLBACK(pesan_host), state);
   WebKitUserScript *script = webkit_user_script_new(skrip_bridge,
-    WEBKIT_USER_CONTENT_INJECT_TOP_FRAME, WEBKIT_USER_SCRIPT世界_WORLD_ID_DEFAULT, NULL, NULL);
+    WEBKIT_USER_CONTENT_INJECT_TOP_FRAME, WEBKIT_USER_SCRIPT_INJECT_AT_DOCUMENT_START, NULL, NULL, NULL);
   webkit_user_content_manager_add_script(manager, script);
   webkit_user_script_unref(script);
 
