@@ -11,6 +11,7 @@ import { buatPenyimpananAuditNASNode } from './audit-paket-nas-node';
 import { buatPenyimpananArsipAuditNASNode } from './audit-paket-nas-archive-node';
 import { rotasiJurnalAuditNAS, verifikasiArsipJurnalAuditNAS } from './audit-paket-nas-rotasi';
 import { rencanakanRetensiAuditNAS, type KebijakanRetensiAuditNAS } from './audit-paket-nas-retention';
+import { adalahArsipAuditTerenkripsi, dekripsiArsipAuditNAS, enkripsiArsipAuditNAS, type KunciArsipAuditNAS } from './audit-paket-nas-crypto';
 import {
   buatLayananHostNAS,
   type MesinPaketHostNAS,
@@ -42,6 +43,8 @@ export interface DependensiHostPaketNAS {
   kebijakanRetensiAudit?: KebijakanRetensiAuditNAS;
   /** Dialog simpan native milik executable host; renderer tidak pernah memasok jalur tujuan. */
   pilihLokasiEksporAuditNative?: (namaSaran: string) => Promise<string | null>;
+  /** Keychain/secret-store OS. Tanpa provider, arsip baru tidak boleh dibuat. Argumen ID dipakai mengambil kunci lama saat dekripsi. */
+  ambilKunciEnkripsiArsipAudit?: (idKunci?: string) => Promise<KunciArsipAuditNAS>;
   /** Hanya untuk pengujian host; produksi memakai mesin paket konkret. */
   mesinUji?: MesinPaketHostNAS;
   /** Dapat dipakai host untuk melaporkan pemeriksaan direktori/ACL native. */
@@ -81,6 +84,20 @@ export function buatHostPaketNAS(dependensi: DependensiHostPaketNAS) {
     : undefined;
   const bolehKelolaAudit = dependensi.otorisasiKelolaAudit ?? (async () => false);
   const catatAudit = jurnalAudit ? jurnalAudit.catat : dependensi.catatAuditPersisten;
+  async function bacaIsiArsipAudit(nama: string): Promise<{ tersimpan: string; plain: string; terenkripsi: boolean }> {
+    if (!penyimpananArsip) throw new Error('Penyimpanan arsip tidak tersedia.');
+    const tersimpan = await penyimpananArsip.bacaArsip(nama);
+    if (!adalahArsipAuditTerenkripsi(tersimpan)) return { tersimpan, plain: tersimpan, terenkripsi: false };
+    if (!dependensi.ambilKunciEnkripsiArsipAudit) throw new Error('Keychain arsip audit belum dikonfigurasi.');
+    const envelope = JSON.parse(tersimpan) as { idKunci?: unknown };
+    if (typeof envelope.idKunci !== 'string') throw new Error('ID kunci arsip tidak valid.');
+    const kunci = await dependensi.ambilKunciEnkripsiArsipAudit(envelope.idKunci);
+    return { tersimpan, plain: dekripsiArsipAuditNAS(tersimpan, kunci), terenkripsi: true };
+  }
+  async function bungkusArsipAudit(plain: string): Promise<string> {
+    if (!dependensi.ambilKunciEnkripsiArsipAudit) throw new Error('Penyimpanan kunci OS belum dikonfigurasi; arsip baru ditolak agar tidak tersimpan tanpa enkripsi.');
+    return enkripsiArsipAuditNAS(plain, await dependensi.ambilKunciEnkripsiArsipAudit());
+  }
 
   const otorisasi: OtorisasiHostNAS = {
     autorisasiAdministrator: dependensi.otorisasiAdministrator,
@@ -150,16 +167,17 @@ export function buatHostPaketNAS(dependensi: DependensiHostPaketNAS) {
           if (typeof input?.nama !== 'string' || !/^audit-[a-f0-9]{24}\.nas-archive\.json$/.test(input.nama)) {
             return { berhasil: false, pesan: 'Nama arsip tidak valid.' };
           }
-          const isi = await penyimpananArsip.bacaArsip(input.nama);
-          const data = verifikasiArsipJurnalAuditNAS(isi, 8 * 1024 * 1024, 50_000);
+          const isi = await bacaIsiArsipAudit(input.nama);
+          const data = verifikasiArsipJurnalAuditNAS(isi.plain, 8 * 1024 * 1024, 50_000);
           await jurnalAudit.verifikasiIsi(data.isi);
           const tujuan = await dependensi.pilihLokasiEksporAuditNative(input.nama);
           if (tujuan === null) return { berhasil: false, dibatalkan: true, pesan: 'Ekspor dibatalkan oleh pengguna.' };
           if (typeof tujuan !== 'string' || tujuan.length > 2048) throw new Error('Jalur tujuan native tidak valid.');
-          const hasil = await penyimpananArsip.eksporArsipKeJalur(input.nama, tujuan, isi);
+          const hasil = await penyimpananArsip.eksporArsipKeJalur(input.nama, tujuan, isi.tersimpan);
           const salinan = await import('node:fs/promises').then(fs => fs.readFile(hasil.jalur, 'utf8'));
-          const hasilVerifikasi = verifikasiArsipJurnalAuditNAS(salinan, 8 * 1024 * 1024, 50_000);
-          if (hasilVerifikasi.sha256 !== data.sha256 || salinan !== isi) throw new Error('Verifikasi salinan ekspor gagal.');
+          const plainSalinan = isi.terenkripsi ? dekripsiArsipAuditNAS(salinan, await dependensi.ambilKunciEnkripsiArsipAudit!((JSON.parse(salinan) as { idKunci: string }).idKunci)) : salinan;
+          const hasilVerifikasi = verifikasiArsipJurnalAuditNAS(plainSalinan, 8 * 1024 * 1024, 50_000);
+          if (hasilVerifikasi.sha256 !== data.sha256 || salinan !== isi.tersimpan) throw new Error('Verifikasi salinan ekspor gagal.');
           return { berhasil: true, nama: input.nama, ukuranByte: hasil.ukuranByte, sha256: data.sha256,
             pesan: 'Salinan arsip berhasil diekspor dan diverifikasi ulang.' };
         } catch {
@@ -173,8 +191,8 @@ export function buatHostPaketNAS(dependensi: DependensiHostPaketNAS) {
           const daftar = await penyimpananArsip.daftarArsip();
           const arsip = [];
           for (const item of daftar) {
-            const isi = await penyimpananArsip.bacaArsip(item.nama);
-            const data = verifikasiArsipJurnalAuditNAS(isi, 8 * 1024 * 1024, 50_000);
+            const isi = await bacaIsiArsipAudit(item.nama);
+            const data = verifikasiArsipJurnalAuditNAS(isi.plain, 8 * 1024 * 1024, 50_000);
             await jurnalAudit.verifikasiIsi(data.isi);
             arsip.push({ nama: item.nama, ukuranByte: item.ukuranByte, dibuatPada: data.dibuatPada, jumlahEntri: data.jumlahEntri, sha256: data.sha256 });
           }
@@ -226,7 +244,13 @@ export function buatHostPaketNAS(dependensi: DependensiHostPaketNAS) {
           return await jurnalAudit.denganJurnalTerverifikasi(async isi => {
             const hasil = await rotasiJurnalAuditNAS({
               isiJurnal: isi, verifikasiJurnal: jurnalAudit.verifikasiIsi,
-              simpanArsipAtomik: penyimpananArsip.simpanArsipAtomik,
+              simpanArsipAtomik: async (nama, plain) => {
+                const tersimpan = await bungkusArsipAudit(plain);
+                const hasil = await penyimpananArsip.simpanArsipAtomik(nama, tersimpan);
+                const hasilPlain = dekripsiArsipAuditNAS(hasil, await dependensi.ambilKunciEnkripsiArsipAudit!((JSON.parse(hasil) as { idKunci: string }).idKunci));
+                if (hasilPlain !== plain) throw new Error('Verifikasi arsip terenkripsi tidak cocok.');
+                return hasilPlain;
+              },
               kosongkanJurnalAtomik: () => penyimpananArsip.kosongkanJurnalAtomik(penyimpananAudit.jalurBerkas),
             });
             return { berhasil: true, ...hasil, pesan: hasil.diputar ? 'Jurnal berhasil diarsipkan.' : 'Jurnal kosong; tidak ada yang perlu diarsipkan.' };
@@ -238,8 +262,8 @@ export function buatHostPaketNAS(dependensi: DependensiHostPaketNAS) {
         try {
           if (!await bolehKelolaAudit()) return { berhasil: false, pesan: 'Izin administrator diperlukan untuk memulihkan arsip audit.' };
           if (typeof input?.nama !== 'string' || !/^audit-[a-f0-9]{24}\.nas-archive\.json$/.test(input.nama)) return { berhasil: false, pesan: 'Nama arsip tidak valid.' };
-          const isiArsip = await penyimpananArsip.bacaArsip(input.nama);
-          const arsip = verifikasiArsipJurnalAuditNAS(isiArsip, 8 * 1024 * 1024, 50_000);
+          const isiArsip = await bacaIsiArsipAudit(input.nama);
+          const arsip = verifikasiArsipJurnalAuditNAS(isiArsip.plain, 8 * 1024 * 1024, 50_000);
           await jurnalAudit.verifikasiIsi(arsip.isi);
           return await jurnalAudit.denganJurnalTerverifikasi(async isiAktif => {
             if (isiAktif.length !== 0) throw new Error('Jurnal aktif tidak kosong.');
