@@ -17,12 +17,60 @@ typedef struct {
   WebKitWebView *webview;
 } HostState;
 
+static GUri *urai_uri(const gchar *uri) {
+  GError *error = NULL;
+  GUri *parsed = g_uri_parse(uri, G_URI_FLAGS_NONE, &error);
+  if (error) g_error_free(error);
+  return parsed;
+}
+
 static gboolean uri_tepercaya(const gchar *uri) {
   if (!uri) return FALSE;
-  if (g_str_has_prefix(uri, "file:///")) return TRUE;
-  if (g_str_has_prefix(uri, "http://127.0.0.1:") ||
-      g_str_has_prefix(uri, "http://localhost:")) return TRUE;
-  return FALSE;
+  GUri *parsed = urai_uri(uri);
+  if (!parsed) return FALSE;
+  const gchar *scheme = g_uri_get_scheme(parsed);
+  const gchar *host = g_uri_get_host(parsed);
+  const gchar *path = g_uri_get_path(parsed);
+  gboolean file_ok = scheme && g_ascii_strcasecmp(scheme, "file") == 0 &&
+    path && g_path_is_absolute(path) &&
+    (!host || !*host || g_ascii_strcasecmp(host, "localhost") == 0);
+  gint port = g_uri_get_port(parsed);
+  gboolean loopback_ok = scheme && g_ascii_strcasecmp(scheme, "http") == 0 &&
+    host && (g_ascii_strcasecmp(host, "127.0.0.1") == 0 ||
+             g_ascii_strcasecmp(host, "localhost") == 0) &&
+    port > 0 && port <= 65535;
+  g_uri_unref(parsed);
+  return file_ok || loopback_ok;
+}
+
+static gboolean navigasi_dalam_origin_tepercaya(const gchar *awal, const gchar *tujuan) {
+  GUri *a = urai_uri(awal);
+  GUri *b = urai_uri(tujuan);
+  if (!a || !b) { if (a) g_uri_unref(a); if (b) g_uri_unref(b); return FALSE; }
+  const gchar *as = g_uri_get_scheme(a), *bs = g_uri_get_scheme(b);
+  gboolean sama = as && bs && g_ascii_strcasecmp(as, bs) == 0;
+  if (sama && g_ascii_strcasecmp(as, "http") == 0) {
+    sama = g_strcmp0(g_uri_get_host(a), g_uri_get_host(b)) == 0 &&
+      g_uri_get_port(a) == g_uri_get_port(b);
+  } else if (sama && g_ascii_strcasecmp(as, "file") == 0) {
+    GError *error = NULL;
+    gchar *awal_path = g_filename_from_uri(awal, NULL, &error);
+    if (error) { g_error_free(error); error = NULL; }
+    gchar *tujuan_path = g_filename_from_uri(tujuan, NULL, &error);
+    if (error) { g_error_free(error); error = NULL; }
+    if (!awal_path || !tujuan_path) sama = FALSE;
+    else {
+      gchar *akar = g_path_get_dirname(awal_path);
+      gchar *akar_real = g_canonicalize_filename(akar, NULL);
+      gchar *tujuan_real = g_canonicalize_filename(tujuan_path, NULL);
+      gchar *prefix = g_strconcat(akar_real, G_DIR_SEPARATOR_S, NULL);
+      sama = g_str_has_prefix(tujuan_real, prefix) || g_strcmp0(tujuan_real, akar_real) == 0;
+      g_free(prefix); g_free(akar_real); g_free(tujuan_real); g_free(akar);
+    }
+    g_free(awal_path); g_free(tujuan_path);
+  } else sama = FALSE;
+  g_uri_unref(a); g_uri_unref(b);
+  return sama;
 }
 
 static gchar *jalankan(const gchar *program, const gchar *arg1,
@@ -149,7 +197,8 @@ static gchar *terapkan_pengaturan(const gchar *kunci, JsonNode *nilai_node) {
         (json_node_get_value_type(nilai_node) != G_TYPE_INT64 &&
          json_node_get_value_type(nilai_node) != G_TYPE_DOUBLE))
       return status_nilai(FALSE, NULL, "NILAI_TIDAK_VALID", "Volume harus berupa angka.");
-    gdouble v = json_node_get_double(nilai_node);
+    GType tipe = json_node_get_value_type(nilai_node);
+    gdouble v = tipe == G_TYPE_INT64 ? (gdouble)json_node_get_int(nilai_node) : json_node_get_double(nilai_node);
     if (!isfinite(v) || v < 0 || v > 100)
       return status_nilai(FALSE, NULL, "NILAI_TIDAK_VALID", "Volume harus antara 0 sampai 100.");
     gchar *fraksi = g_strdup_printf("%.2f", v / 100.0);
@@ -236,13 +285,14 @@ static const gchar *skrip_bridge =
 
 static gboolean navigasi_diizinkan(WebKitWebView *view, WebKitPolicyDecision *decision,
                                     WebKitPolicyDecisionType type, gpointer data) {
-  (void)view; (void)data;
+  (void)view;
   if (type != WEBKIT_POLICY_DECISION_TYPE_NAVIGATION_ACTION) return FALSE;
+  HostState *state = (HostState *)data;
   WebKitNavigationPolicyDecision *nav = WEBKIT_NAVIGATION_POLICY_DECISION(decision);
   WebKitNavigationAction *action = webkit_navigation_policy_decision_get_navigation_action(nav);
   WebKitURIRequest *request = webkit_navigation_action_get_request(action);
   const gchar *uri = webkit_uri_request_get_uri(request);
-  if (uri_tepercaya(uri)) return FALSE;
+  if (uri_tepercaya(uri) && navigasi_dalam_origin_tepercaya(state->uri, uri)) return FALSE;
   webkit_policy_decision_ignore(decision);
   return TRUE;
 }
