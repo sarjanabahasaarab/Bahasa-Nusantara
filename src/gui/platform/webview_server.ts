@@ -14,6 +14,7 @@ import { PengelolaInputGUI } from '../events/input_router';
 import { JembatanDesktopWebview } from './bridge';
 import { pengelolaTemaGlobal } from '../styling/theme';
 import { muatModulNode } from './node_bridge';
+import { izinkanKoneksiWebViewIPC } from './webview_ipc_security';
 
 export class AdaptorDesktopWebviewServer implements AdaptorPlatformGUI {
   public readonly jembatan = new JembatanDesktopWebview();
@@ -24,6 +25,7 @@ export class AdaptorDesktopWebviewServer implements AdaptorPlatformGUI {
   private wss: any = null;
   private portAktif: number = 0;
   private urlAktif: string = '';
+  private tokenSesiIPC: string = '';
 
   constructor(private readonly portDiminta: number = 0) {}
 
@@ -50,6 +52,12 @@ export class AdaptorDesktopWebviewServer implements AdaptorPlatformGUI {
     if (!http) {
       throw new Error('Modul Node.js http tidak tersedia pada lingkungan saat ini.');
     }
+
+    const crypto = muatModulNode<any>('crypto');
+    if (!crypto || typeof crypto.randomBytes !== 'function' || typeof crypto.timingSafeEqual !== 'function') {
+      throw new Error('Sumber acak kriptografis tidak tersedia; server IPC dihentikan demi keamanan.');
+    }
+    this.tokenSesiIPC = crypto.randomBytes(32).toString('hex');
 
     let wsMod = muatModulNode<any>('ws');
     if (!wsMod) {
@@ -87,7 +95,7 @@ export class AdaptorDesktopWebviewServer implements AdaptorPlatformGUI {
         return;
       }
 
-      const wsUrl = `ws://127.0.0.1:${this.portAktif}/ipc`;
+      const wsUrl = `ws://127.0.0.1:${this.portAktif}/ipc?token=${this.tokenSesiIPC}`;
       const html = this.perender.renderKeHTML(jendela, wsUrl, {
         skemaWarna: pengelolaTemaGlobal.dapatkanSkema(),
       });
@@ -112,12 +120,19 @@ export class AdaptorDesktopWebviewServer implements AdaptorPlatformGUI {
         path: '/ipc',
         maxPayload: 256 * 1024,
         verifyClient: (info: any) => {
-          const origin = info?.origin || info?.req?.headers?.origin;
-          if (!origin) return true; // Non-browser native/Node client
-          return (
-            origin === `http://127.0.0.1:${this.portAktif}` ||
-            origin === `http://localhost:${this.portAktif}`
-          );
+          const req = info?.req;
+          const cryptoMod = muatModulNode<any>('crypto');
+          if (!req || !cryptoMod || !this.tokenSesiIPC) return false;
+          const tokenAman = (a: string, b: string): boolean => {
+            const aa = Buffer.from(a);
+            const bb = Buffer.from(b);
+            return aa.length === bb.length && cryptoMod.timingSafeEqual(aa, bb);
+          };
+          return izinkanKoneksiWebViewIPC({
+            origin: info?.origin || req.headers?.origin,
+            url: req.url,
+            host: req.headers?.host,
+          }, this.tokenSesiIPC, tokenAman, this.portAktif);
         },
       });
       this.wss.on('connection', (socket: any) => {
@@ -231,6 +246,7 @@ export class AdaptorDesktopWebviewServer implements AdaptorPlatformGUI {
       });
       this.httpServer = null;
     }
+    this.tokenSesiIPC = '';
     this.jendelaMap.clear();
     this.inputMap.clear();
     this.jembatan.bersihkan();
