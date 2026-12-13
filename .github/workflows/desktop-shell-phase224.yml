@@ -12,6 +12,9 @@ on:
       - 'docs/os/PHASE-338-MANAJEMEN-APLIKASI-PENGATURAN.md'
       - 'docs/os/PHASE-339-ALUR-INSTALASI-PENGHAPUSAN-NAS.md'
       - 'src/paket/nas-host-service.ts'
+      - 'src/paket/nas-host-runtime.ts'
+      - 'pengujian/paket/uji_nas_host_runtime_fase341.ts'
+      - 'docs/os/PHASE-341-ADAPTOR-MESIN-PAKET-NAS.md'
       - 'pengujian/desktop/uji_layanan_host_nas_fase340.ts'
       - 'docs/os/PHASE-340-LAYANAN-HOST-NAS.md'
       - '.github/workflows/desktop-shell-phase224.yml'
@@ -39,3 +42,4 @@ jobs:
       - run: npm run test:desktop-app-manager-v338
       - run: npm run test:desktop-nas-operations-v339
       - run: npm run test:desktop-nas-host-v340
+      - run: npm run test:nas-host-runtime-v341
