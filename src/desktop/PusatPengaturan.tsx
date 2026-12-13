@@ -36,8 +36,10 @@ export default function PusatPengaturan({ nativeSettingsAvailable = false }: { n
   const modulTerlihat = kata
     ? hasilGlobal.filter(hasil => hasil.kategoriId === kategoriAktif).map(hasil => hasil.modul)
     : kategori.modul;
-  const modul = [...kategori.modul, ...KATALOG_PENGATURAN.flatMap(item => item.modul)]
-    .find(item => item.id === modulAktif) ?? kategori.modul[0];
+  const modul = kata
+    ? hasilGlobal.find(hasil => hasil.modul.id === modulAktif)?.modul ?? hasilGlobal[0]?.modul
+    : [...kategori.modul, ...KATALOG_PENGATURAN.flatMap(item => item.modul)]
+      .find(item => item.id === modulAktif) ?? kategori.modul[0];
   const pilihKategori = (id: string) => {
     const tujuan = KATALOG_PENGATURAN.find(item => item.id === id);
     if (!tujuan) return;
