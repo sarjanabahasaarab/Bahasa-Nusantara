@@ -24,6 +24,9 @@ interface JembatanAuditNAS {
   eksporArsipAudit?(input: { nama: string }): Promise<unknown>;
   statusRetensiAudit?(): Promise<unknown>;
   terapkanRetensiAudit?(): Promise<unknown>;
+  statusSiklusKunciArsipAudit?(): Promise<unknown>;
+  buatKunciArsipAudit?(): Promise<unknown>;
+  aktifkanKunciArsipAudit?(input: { id: string }): Promise<unknown>;
 }
 const ID_VALID = /^[a-z0-9][a-z0-9._-]{0,119}$/i;
 const TINDAKAN = new Set<TindakanAuditNAS>(['pratinjau', 'pasang', 'hapus']);
@@ -158,4 +161,47 @@ export async function eksporArsipAuditNAS(nama: string): Promise<{ berhasil: boo
     return { berhasil: d.berhasil === true, dibatalkan: d.dibatalkan === true,
       pesan: typeof d.pesan === 'string' ? d.pesan.slice(0, 240) : d.berhasil === true ? 'Ekspor berhasil.' : 'Ekspor ditolak host.' };
   } catch { return { berhasil: false, pesan: 'Host gagal mengekspor arsip audit.' }; }
+}
+
+
+export interface StatusSiklusKunciAuditNAS {
+  tersedia: boolean;
+  status: string;
+  idAktif?: string;
+  pesan: string;
+}
+function validasiResponsHost(raw: unknown): Record<string, unknown> | null {
+  return raw && typeof raw === 'object' && !Array.isArray(raw) ? raw as Record<string, unknown> : null;
+}
+export async function statusSiklusKunciAuditNAS(): Promise<StatusSiklusKunciAuditNAS> {
+  const host = layanan();
+  if (!host?.statusSiklusKunciArsipAudit) return { tersedia: false, status: 'belum_dikonfigurasi', pesan: 'Host belum menyediakan pengelolaan siklus kunci.' };
+  try {
+    const data = validasiResponsHost(await host.statusSiklusKunciArsipAudit());
+    if (!data || data.berhasil !== true || typeof data.idAktif !== 'string' || !/^[a-zA-Z0-9._-]{1,80}$/.test(data.idAktif)) {
+      return { tersedia: false, status: typeof data?.status === 'string' ? data.status.slice(0, 64) : 'tidak_tersedia',
+        pesan: typeof data?.pesan === 'string' ? data.pesan.slice(0, 240) : 'Status kunci tidak lolos validasi atau akses administrator ditolak.' };
+    }
+    return { tersedia: true, status: 'siap', idAktif: data.idAktif, pesan: 'Kunci aktif dibaca dari penyimpanan rahasia OS.' };
+  } catch { return { tersedia: false, status: 'gagal', pesan: 'Host gagal membaca status siklus kunci.' }; }
+}
+export async function buatKunciArsipAuditNAS(): Promise<{ berhasil: boolean; id?: string; pesan: string }> {
+  const host = layanan();
+  if (!host?.buatKunciArsipAudit) return { berhasil: false, pesan: 'Host belum menyediakan pembuatan kunci native.' };
+  try {
+    const data = validasiResponsHost(await host.buatKunciArsipAudit());
+    if (!data) throw new Error();
+    const id = typeof data.id === 'string' && /^[a-zA-Z0-9._-]{1,80}$/.test(data.id) ? data.id : undefined;
+    return { berhasil: data.berhasil === true && Boolean(id), ...(id ? { id } : {}),
+      pesan: typeof data.pesan === 'string' ? data.pesan.slice(0, 240) : 'Pembuatan kunci ditolak host.' };
+  } catch { return { berhasil: false, pesan: 'Host gagal membuat kunci arsip.' }; }
+}
+export async function aktifkanKunciArsipAuditNAS(id: string): Promise<{ berhasil: boolean; pesan: string }> {
+  const host = layanan();
+  if (!host?.aktifkanKunciArsipAudit) return { berhasil: false, pesan: 'Host belum menyediakan aktivasi kunci native.' };
+  if (typeof id !== 'string' || !/^[a-zA-Z0-9._-]{1,80}$/.test(id)) return { berhasil: false, pesan: 'ID kunci tidak valid.' };
+  try {
+    const data = validasiResponsHost(await host.aktifkanKunciArsipAudit({ id }));
+    return { berhasil: data?.berhasil === true, pesan: typeof data?.pesan === 'string' ? data.pesan.slice(0, 240) : 'Aktivasi kunci ditolak host.' };
+  } catch { return { berhasil: false, pesan: 'Host gagal mengaktifkan kunci tersimpan.' }; }
 }
