@@ -30,3 +30,5 @@ export { SaluranPencabutanSesiRedis } from './websocket/websocketSessionRevocati
 export * from './websocket/websocketSessionMonitor';
 
 export * from './websocket/websocketReconnectManager';
+
+export * from './websocket/websocketClusterPresence';

@@ -216,7 +216,8 @@
     "test:realtime-redis-pubsub-v444": "tsx pengujian/realtime/uji_redis_pubsub_pencabutan_websocket_fase444.ts",
     "test:realtime-redis-live-v445": "tsx pengujian/realtime/uji_redis_sungguhan_pencabutan_websocket_fase445.ts",
     "test:realtime-session-monitor-v446": "tsx pengujian/realtime/uji_pemantau_sesi_websocket_fase446.ts",
-    "test:realtime-reconnect-v447": "tsx pengujian/realtime/uji_pemulihan_websocket_fase447.ts"
+    "test:realtime-reconnect-v447": "tsx pengujian/realtime/uji_pemulihan_websocket_fase447.ts",
+    "test:realtime-cluster-presence-v448": "tsx pengujian/realtime/uji_kehadiran_cluster_websocket_fase448.ts"
   },
   "dependencies": {
     "@google/genai": "^2.4.0",
