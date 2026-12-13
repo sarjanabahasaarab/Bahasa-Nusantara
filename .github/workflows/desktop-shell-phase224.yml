@@ -48,6 +48,7 @@ on:
       - 'pengujian/desktop/uji_status_cadangan_kunci_nas_fase363.ts'
       - 'pengujian/desktop/uji_metadata_cadangan_native_nas_fase364.ts'
       - 'pengujian/desktop/uji_integritas_cadangan_kunci_nas_fase365.ts'
+      - 'docs/os/PHASE-365-VERIFIKASI-INTEGRITAS-CADANGAN-NAS.md'
       - 'docs/os/PHASE-364-METADATA-CADANGAN-NATIVE-NAS.md'
       - 'docs/os/PHASE-363-STATUS-CADANGAN-KUNCI-NAS.md'
       - 'docs/os/PHASE-362-PENGATURAN-CADANGAN-PEMULIHAN-KUNCI-NAS.md'
