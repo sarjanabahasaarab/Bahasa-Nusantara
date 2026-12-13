@@ -93,8 +93,17 @@ export function buatHostPaketNAS(dependensi: DependensiHostPaketNAS) {
       alasan.push('Pemeriksaan keamanan lingkungan native gagal.');
     }
     if (jurnalAudit) {
-      try { await jurnalAudit.verifikasi(); }
-      catch { lingkungan.auditPersisten = false; alasan.push('Jurnal audit persisten gagal diverifikasi.'); }
+      try {
+        await jurnalAudit.verifikasi();
+        if (penyimpananAuditNative) {
+          const pemeriksaan = await penyimpananAuditNative.periksaKeamanan();
+          lingkungan.auditPersisten = pemeriksaan.aman;
+          if (!pemeriksaan.aman) alasan.push(...pemeriksaan.alasan);
+        }
+      } catch {
+        lingkungan.auditPersisten = false;
+        alasan.push('Jurnal audit persisten gagal diverifikasi atau izin filesystem tidak aman.');
+      }
     }
     if (!lingkungan.direktoriTerlindungi) alasan.push('Direktori aplikasi belum terbukti dilindungi oleh izin OS.');
     if (!lingkungan.trustStoreTerlindungi) alasan.push('Trust store belum terbukti dilindungi oleh izin OS.');
