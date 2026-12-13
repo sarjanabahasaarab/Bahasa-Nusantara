@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { RefreshCw, ShieldCheck, AlertTriangle, Clock3, Package, Trash2, SearchCheck, HardDrive } from 'lucide-react';
-import { bacaRiwayatAuditNAS, daftarArsipAuditNAS, rotasiAuditNAS, pulihkanArsipAuditNAS, statusRetensiAuditNAS, terapkanRetensiAuditNAS, type ArsipRiwayatAuditNAS, type EntriRiwayatAuditNAS, type StatusRetensiAuditNAS } from './settings/layanan-riwayat-audit-nas';
+import { RefreshCw, ShieldCheck, AlertTriangle, Clock3, Package, Trash2, SearchCheck, HardDrive, Download } from 'lucide-react';
+import { bacaRiwayatAuditNAS, daftarArsipAuditNAS, rotasiAuditNAS, pulihkanArsipAuditNAS, eksporArsipAuditNAS, statusRetensiAuditNAS, terapkanRetensiAuditNAS, type ArsipRiwayatAuditNAS, type EntriRiwayatAuditNAS, type StatusRetensiAuditNAS } from './settings/layanan-riwayat-audit-nas';
 
 function waktuLokal(nilai: string): string {
   return new Date(nilai).toLocaleString('id-ID', {
@@ -57,6 +57,13 @@ export default function RiwayatAktivitasNAS() {
     setAksiArsip(false);
   }, [muat, muatArsip]);
 
+  const ekspor = useCallback(async (nama: string) => {
+    setAksiArsip(true);
+    const hasil = await eksporArsipAuditNAS(nama);
+    setPesanArsip(hasil.pesan);
+    setAksiArsip(false);
+  }, []);
+
   const pulihkan = useCallback(async (nama: string) => {
     if (!window.confirm('Pulihkan jurnal dari arsip ini? Jurnal aktif harus kosong.')) return;
     setAksiArsip(true);
@@ -106,6 +113,7 @@ export default function RiwayatAktivitasNAS() {
           <p>SHA-256: {item.sha256.slice(0, 24)}…</p>
           <time dateTime={item.dibuatPada}>{waktuLokal(item.dibuatPada)}</time>
           <button type="button" disabled={aksiArsip} onClick={() => void pulihkan(item.nama)}>Pulihkan ke jurnal aktif</button>
+          <button type="button" disabled={aksiArsip} onClick={() => void ekspor(item.nama)}><Download size={14}/> Ekspor salinan terverifikasi</button>
         </div>
       </li>)}</ol> : <p className="nsp-audit-empty">Belum ada arsip terverifikasi atau layanan arsip host belum dikonfigurasi.</p>}
       <p className="nsp-audit-note">Pemulihan tidak menimpa jurnal yang masih berisi data. Windows memerlukan adapter ACL NTFS sebelum penyimpanan arsip native dapat diaktifkan.</p>
