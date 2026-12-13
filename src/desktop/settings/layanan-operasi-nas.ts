@@ -67,7 +67,8 @@ export async function pratinjauPaketNASDesktop(): Promise<{ tersedia: boolean; p
     if (!value || typeof value !== 'object' || Array.isArray(value)) return { tersedia: true, pesan: 'Pratinjau paket dari host tidak valid.' };
     const p = value as Record<string, unknown>;
     const izinValid = Array.isArray(p.izin) && p.izin.length <= 128 &&
-      p.izin.every(x => typeof x === 'string' && IZIN_VALID.has(x));
+      p.izin.every(x => typeof x === 'string' && IZIN_VALID.has(x)) &&
+      new Set(p.izin).size === p.izin.length;
     if (typeof p.idPratinjau !== 'string' || !TOKEN_VALID.test(p.idPratinjau) ||
         typeof p.idAplikasi !== 'string' || !ID_VALID.test(p.idAplikasi) ||
         typeof p.nama !== 'string' || !p.nama.trim() || p.nama.length > 120 ||
