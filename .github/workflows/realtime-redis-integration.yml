@@ -18,6 +18,8 @@ on:
       - 'src/realtime/websocket/**'
       - 'src/web/**'
       - 'pengujian/web/**'
+      - 'src/desktop/**'
+      - 'pengujian/desktop/**'
       - 'pengujian/realtime/**'
       - '.github/workflows/realtime-redis-integration.yml'
       - 'package.json'
