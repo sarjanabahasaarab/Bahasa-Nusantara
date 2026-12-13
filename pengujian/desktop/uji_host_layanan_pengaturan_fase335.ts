@@ -40,7 +40,7 @@ assert.equal((await izinDitolak.baca('wifi')).berhasil, false);
 assert.equal((await izinDitolak.terapkan('wifi', true)).berhasil, false);
 izinDitolak.tutup();
 
-const host = new HostLayananPengaturan(backend, (kunci, aksi) => aksi === 'baca' || kunci === 'wifi');
+const host = new HostLayananPengaturan(backend, (kunci) => kunci === 'wifi');
 assert.deepEqual(await host.baca('wifi'), { berhasil: true, nilai: false });
 assert.deepEqual(await host.terapkan('wifi', true), { berhasil: true, nilai: true });
 assert.equal((await host.terapkan('volume', 101)).berhasil, false);
