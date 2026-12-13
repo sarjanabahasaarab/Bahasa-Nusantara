@@ -20,7 +20,8 @@ interface JembatanAuditNAS {
   riwayatAudit(input?: { terakhir?: number }): Promise<unknown>;
   daftarArsipAudit?(): Promise<unknown>;
   rotasiAudit?(): Promise<unknown>;
-  pulihkanArsipAudit?(input: { nama: string }): Promise<unknown>;
+  buatRencanaPemulihanArsipAudit?(input: { nama: string }): Promise<unknown>;
+  pulihkanArsipAudit?(input: { nama: string; sha256: string; ukuranByte: number }): Promise<unknown>;
   eksporArsipAudit?(input: { nama: string }): Promise<unknown>;
   statusRetensiAudit?(): Promise<unknown>;
   terapkanRetensiAudit?(): Promise<unknown>;
@@ -113,13 +114,30 @@ export async function rotasiAuditNAS(): Promise<{ berhasil: boolean; pesan: stri
   catch { return { berhasil: false, pesan: 'Host gagal menjalankan rotasi jurnal audit.' }; }
 }
 
-export async function pulihkanArsipAuditNAS(nama: string): Promise<{ berhasil: boolean; pesan: string }> {
+export async function pulihkanArsipAuditNAS(nama: string): Promise<{ berhasil: boolean; dibatalkan?: boolean; pesan: string }> {
   const host = layanan();
-  if (!host?.pulihkanArsipAudit) return { berhasil: false, pesan: 'Host belum menyediakan pemulihan arsip audit.' };
-  if (!/^audit-[a-f0-9]{24}\.nas-archive\.json$/.test(nama)) return { berhasil: false, pesan: 'Nama arsip tidak valid.' };
-  try { const raw = await host.pulihkanArsipAudit({ nama }); if (!raw || typeof raw !== 'object' || Array.isArray(raw)) throw new Error(); const data = raw as Record<string, unknown>; return { berhasil: data.berhasil === true, pesan: typeof data.pesan === 'string' ? data.pesan.slice(0, 240) : data.berhasil === true ? 'Arsip berhasil dipulihkan.' : 'Pemulihan ditolak host.' }; }
-  catch { return { berhasil: false, pesan: 'Host gagal memulihkan arsip audit.' }; }
+  if (!host?.buatRencanaPemulihanArsipAudit || !host.pulihkanArsipAudit) return { berhasil: false, pesan: 'Host belum menyediakan rencana dan pemulihan arsip yang aman.' };
+  if (!/^audit-[a-f0-9]{24}\\.nas-archive\\.json$/.test(nama)) return { berhasil: false, pesan: 'Nama arsip tidak valid.' };
+  try {
+    const rawPlan = await host.buatRencanaPemulihanArsipAudit({ nama });
+    if (!rawPlan || typeof rawPlan !== 'object' || Array.isArray(rawPlan)) throw new Error();
+    const plan = rawPlan as Record<string, unknown>;
+    if (plan.berhasil !== true || !plan.rencana || typeof plan.rencana !== 'object' || Array.isArray(plan.rencana)) {
+      return { berhasil: false, pesan: typeof plan.pesan === 'string' ? plan.pesan.slice(0, 240) : 'Rencana pemulihan tidak dapat dibuat.' };
+    }
+    const rencana = plan.rencana as Record<string, unknown>;
+    if (rencana.nama !== nama || typeof rencana.sha256 !== 'string' || !/^[a-f0-9]{64}$/.test(rencana.sha256) ||
+        !Number.isSafeInteger(rencana.ukuranByte) || (rencana.ukuranByte as number) < 1) {
+      return { berhasil: false, pesan: 'Rencana pemulihan dari host tidak memenuhi kontrak keamanan.' };
+    }
+    const raw = await host.pulihkanArsipAudit({ nama, sha256: rencana.sha256, ukuranByte: rencana.ukuranByte as number });
+    if (!raw || typeof raw !== 'object' || Array.isArray(raw)) throw new Error();
+    const data = raw as Record<string, unknown>;
+    return { berhasil: data.berhasil === true, dibatalkan: data.dibatalkan === true,
+      pesan: typeof data.pesan === 'string' ? data.pesan.slice(0, 240) : data.berhasil === true ? 'Arsip berhasil dipulihkan.' : 'Pemulihan ditolak host.' };
+  } catch { return { berhasil: false, pesan: 'Host gagal membuat rencana atau memulihkan arsip audit.' }; }
 }
+
 export interface StatusRetensiAuditNAS {
   tersedia: boolean; aktif: boolean; jumlahArsip: number; totalByte: number;
   maksJumlahArsip: number | null; maksTotalByte: number | null; pesan: string;
