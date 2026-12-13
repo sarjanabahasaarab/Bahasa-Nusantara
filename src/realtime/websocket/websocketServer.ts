@@ -32,6 +32,10 @@ export class ServerWebSocketNUSANTARA {
     private readonly konfigurasi: KonfigurasiWebSocket = {},
     busPeristiwa?: BusPeristiwa
   ) {
+    const intervalVerifikasi = konfigurasi.intervalVerifikasiSesiAktifMs;
+    if (intervalVerifikasi !== undefined && (!Number.isFinite(intervalVerifikasi) || intervalVerifikasi < 0)) {
+      throw new RangeError('Interval verifikasi sesi harus berupa angka nol atau positif.');
+    }
     this.busPeristiwa = busPeristiwa || new BusPeristiwa();
     this.pengelolaRuang = new PengelolaRuang({
       otorisasi: konfigurasi.otorisasiRuang,
