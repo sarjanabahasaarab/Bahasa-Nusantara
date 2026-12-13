@@ -125,6 +125,22 @@ export class PenyimpananTiketWebSocketSekaliPakai {
     return { ...catatan.klaim };
   }
 
+  /** Adapter langsung untuk KonfigurasiWebSocket.autentikator. */
+  public buatAutentikator(cakupan = 'ws:connect'): (
+    token: string,
+    tajuk: Record<string, string>
+  ) => { idPengguna: string; peran: string; metadata: { idSesi: string } } | null {
+    return (token: string) => {
+      const klaim = this.validasiDanKonsumsi(token, { cakupan });
+      if (!klaim) return null;
+      return {
+        idPengguna: klaim.idPengguna,
+        peran: 'pengguna',
+        metadata: { idSesi: klaim.idSesi },
+      };
+    };
+  }
+
   /** Cabut semua tiket sesi dan blokir penerbitan ulang sampai batas TTL maksimum berlalu. */
   public cabutSesi(idSesi: string): number {
     validasiIdentitas(idSesi, 'idSesi');
