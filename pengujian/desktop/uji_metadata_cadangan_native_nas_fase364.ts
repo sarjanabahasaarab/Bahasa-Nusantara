@@ -5,7 +5,7 @@ import type { KunciArsipAuditNAS } from '../../src/host/paket/audit-paket-nas-cr
 
 async function utama() {
   const records = new Map<string, Uint8Array>([['kunci-uji-364', new Uint8Array(32).fill(64)]]);
-  const metadata: { value: { terakhirDisimpanPada: string; idKunci: string; ukuranByte: number } | null } = { value: null };
+  const metadata: { value: { terakhirDisimpanPada: string; idKunci: string; ukuranByte: number; sha256: string } | null } = { value: null };
   let bundleDisimpan = '';
   let catatBerhasil = true;
   const native = {
