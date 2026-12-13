@@ -40,7 +40,7 @@ const IDENTITAS_VALID = /^[a-z][a-z0-9._-]{0,63}$/;
 const WAKTU_DENGAN_ZONA = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,3})?(?:Z|[+-]\d{2}:\d{2})$/;
 
 function waktuValid(waktu: string): boolean {
-  const bagian = /^(\\d{4})-(\\d{2})-(\\d{2})T(\\d{2}):(\\d{2}):(\\d{2})(?:\\.\\d{1,3})?(Z|[+-](\\d{2}):(\\d{2}))$/.exec(waktu);
+  const bagian = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2}):(\d{2})(?:\.\d{1,3})?(Z|[+-](\d{2}):(\d{2}))$/.exec(waktu);
   if (!bagian) return false;
   const tahun = Number(bagian[1]);
   const bulan = Number(bagian[2]);
