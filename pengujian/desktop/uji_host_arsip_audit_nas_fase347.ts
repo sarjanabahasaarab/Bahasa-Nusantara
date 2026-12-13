@@ -12,6 +12,7 @@ async function utama() {
   await chmod(root, 0o700);
   try {
     let izin = true;
+    let konfirmasiPemulihan = 0;
     const mesin: MesinPaketHostNAS = {
       async pilihPaketNAS() { return '/staging/demo.nas'; },
       async periksaPaketNAS() { return { idAplikasi: 'demo.app', nama: 'Demo', versi: '1.0.0', penerbit: 'uji', ditandatangani: true, penerbitTepercaya: true, targetKompatibel: true, ukuranByte: 100, izin: [], dapatDipasang: true, alasan: [] }; },
@@ -27,6 +28,7 @@ async function utama() {
       lokasiTrustStore: join(root, 'trust.json'), lokasiJurnalAudit: journalPath,
       lokasiDirektoriArsipAudit: join(root, 'arsip'), targetHost: 'pc-x86_64', mesinUji: mesin,
       ambilKunciEnkripsiArsipAudit: async (idKunci) => ({ id: idKunci ?? 'uji-v1', kunci: Buffer.alloc(32, 7) }),
+      konfirmasiPemulihanArsipAuditNative: async detail => { konfirmasiPemulihan += 1; assert.match(detail.sha256, /^[a-f0-9]{64}$/); assert.ok(detail.ukuranByte > 0); return true; },
       periksaLingkunganNative: async () => ({ direktoriTerlindungi: true, trustStoreTerlindungi: true, auditPersisten: true }),
     });
     await host.nas.pratinjauPemasangan();
@@ -42,6 +44,7 @@ async function utama() {
     assert.equal(uiList.tersedia, true);
     const restored = await pulihkanArsipAuditNAS(listed.arsip[0].nama);
     assert.equal(restored.berhasil, true);
+    assert.equal(konfirmasiPemulihan, 1, 'Pemulihan wajib melewati dialog konfirmasi native.');
     assert.ok((await readFile(journalPath, 'utf8')).includes('pratinjau'));
     const secondRestore = await host.nas.pulihkanArsipAudit({ nama: listed.arsip[0].nama }) as { berhasil: boolean };
     assert.equal(secondRestore.berhasil, false, 'Pemulihan tidak boleh menimpa jurnal yang telah berisi data.');
