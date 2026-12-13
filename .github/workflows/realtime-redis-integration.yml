@@ -6,6 +6,8 @@ on:
       - 'src/realtime/websocket/**'
       - 'src/web/**'
       - 'pengujian/web/**'
+      - 'src/desktop/**'
+      - 'pengujian/desktop/**'
       - 'pengujian/realtime/**'
       - '.github/workflows/realtime-redis-integration.yml'
       - 'package.json'
@@ -16,6 +18,8 @@ on:
       - 'src/realtime/websocket/**'
       - 'src/web/**'
       - 'pengujian/web/**'
+      - 'src/desktop/**'
+      - 'pengujian/desktop/**'
       - 'pengujian/realtime/**'
       - '.github/workflows/realtime-redis-integration.yml'
       - 'package.json'
@@ -49,6 +53,8 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y redis-server
           redis-server --version
+      - name: Uji antarmuka pengelolaan perangkat akun
+        run: npm run test:account-device-settings-v451
       - name: Uji API pusat keamanan perangkat
         run: npm run test:security-devices-api-v450
       - name: Uji manajemen perangkat dan sesi WebSocket lintas perangkat
