@@ -52,7 +52,9 @@ int main(void) {
   CEK(EVP_PKEY_get_raw_public_key(key,pub,&pub_len)==1 && pub_len==32,"ambil kunci publik");
   CEK(n>0 && signer(key,(unsigned char*)manifest,(size_t)n,sig),"tanda tangani manifest");
   CEK(nusantara_manifest_paket_verifikasi((unsigned char*)manifest,n,sig,64,pub,32,package,sizeof(package)-1)==NUSANTARA_MANIFEST_VALID,"manifest dan paket valid");
-  CEK(nusantara_manifest_paket_verifikasi((unsigned char*)manifest,n,sig,64,pub,32,(unsigned char*)"paket-palsu",11)==NUSANTARA_MANIFEST_PACKAGE_MISMATCH,"paket berbeda ditolak");
+  const unsigned char package_palsu[] = "contoh-paket-nusantarb";
+  CEK(sizeof(package_palsu)-1 == sizeof(package)-1,"fixture paket palsu berukuran sama");
+  CEK(nusantara_manifest_paket_verifikasi((unsigned char*)manifest,n,sig,64,pub,32,package_palsu,sizeof(package_palsu)-1)==NUSANTARA_MANIFEST_PACKAGE_MISMATCH,"paket berbeda dengan ukuran sama ditolak");
   char *publisher_field = strstr(manifest, "nusantara-resmi");
   CEK(publisher_field != NULL,"temukan identitas penerbit");
   publisher_field[0] = 'N';
