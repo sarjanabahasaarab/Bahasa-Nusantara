@@ -9,9 +9,9 @@ export interface PerangkatAkun {
   namaPerangkat: string;
   platform: PlatformPerangkat;
   versiAplikasi: string | null;
-  dibuatPada: string;
-  terakhirAktifPada: string;
-  kedaluwarsaPada: string;
+  dibuatPada: number;
+  terakhirAktifPada: number;
+  kedaluwarsaPada: number;
   perangkatSaatIni: boolean;
 }
 export interface HasilDaftarPerangkat { sukses: boolean; perangkat: PerangkatAkun[]; pesan?: string }
