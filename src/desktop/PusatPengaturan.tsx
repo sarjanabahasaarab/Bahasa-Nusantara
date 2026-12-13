@@ -5,6 +5,7 @@ import {
 } from 'lucide-react';
 import { KATALOG_PENGATURAN, hitungCakupanPengaturan } from './settings/katalog-pengaturan';
 import ManajemenAplikasiPengaturan from './ManajemenAplikasiPengaturan';
+import RiwayatAktivitasNAS from './RiwayatAktivitasNAS';
 import './PusatPengaturan.css';
 
 const ikonKategori: Record<string, React.ReactNode> = {
@@ -74,7 +75,7 @@ export default function PusatPengaturan({ nativeSettingsAvailable = false }: { n
           </button>)}
           {modulTerlihat.length === 0 && <p className="nsp-empty">Tidak ada modul yang cocok di kategori ini.</p>}
         </div>
-        {modul && modul.id === 'aplikasi-terpasang' ? <ManajemenAplikasiPengaturan /> : modul && <article className="nsp-detail">
+        {modul && modul.id === 'aplikasi-terpasang' ? <ManajemenAplikasiPengaturan /> : modul && modul.id === 'pusat-keamanan' ? <RiwayatAktivitasNAS /> : modul && <article className="nsp-detail">
           <div className="nsp-detail-title"><div><small>Rincian modul</small><h3>{modul.nama}</h3></div><span className={'nsp-status '+(modul.statusAwal === 'bertahap' ? 'partial' : 'planned')}>{modul.statusAwal === 'bertahap' ? 'Implementasi bertahap' : 'Belum tersedia'}</span></div>
           <p>{modul.ringkasan}</p>
           <h4>Cakupan fitur</h4>
