@@ -9,7 +9,7 @@
 #include <sys/stat.h>
 #define CEK(x,n) do { checks++; if (!(x)) { fprintf(stderr, "GAGAL: %s\n", n); return 1; } } while (0)
 static int signer(EVP_PKEY *key, const unsigned char *msg, size_t len, unsigned char sig[64]);
-static int tulis_policy(const char *path, const char *status, long long mulai, long long akhir, EVP_PKEY *root_key) {
+static int tulis_policy(const char *path, const char *key_id, const char *status, long long mulai, long long akhir, EVP_PKEY *root_key) {
   char json[512];
   int n = snprintf(json, sizeof(json),
     "{\"format\":\"NUSANTARA-TRUST-KEY-POLICY-V1\",\"penerbitId\":\"nusantara-resmi\",\"kunciId\":\"rilis-utama-1\",\"status\":\"%s\",\"berlakuMulaiUnix\":%lld,\"berlakuSampaiUnix\":%lld}",
@@ -84,7 +84,7 @@ int main(void) {
   int root_fd=open(root_path,O_WRONLY|O_CREAT|O_EXCL|O_CLOEXEC,0600);
   CEK(root_fd>=0 && write(root_fd,root_pub,32)==32 && close(root_fd)==0,"pasang root metadata public key");
   char nama_policy[512]; snprintf(nama_policy,sizeof(nama_policy),"%s/nusantara-resmi--rilis-utama-1.policy",direktori);
-  CEK(tulis_policy(nama_policy,"aktif",100,200,root_key),"buat kebijakan kunci aktif");
+  CEK(tulis_policy(nama_policy,"rilis-utama-1","aktif",100,200,root_key),"buat kebijakan kunci aktif");
   CEK(nusantara_manifest_paket_verifikasi_dengan_trust_store_pada_waktu((unsigned char*)manifest,n,sig,64,package,sizeof(package)-1,direktori,getuid(),150)==NUSANTARA_MANIFEST_VALID,"kunci aktif dengan kebijakan bertanda tangan diterima");
   char sigpath[1024]; snprintf(sigpath,sizeof(sigpath),"%s.sig",nama_policy);
   int sig_fd=open(sigpath,O_RDWR|O_CLOEXEC);
@@ -93,16 +93,18 @@ int main(void) {
   memcpy(changed_sig,original_sig,64); changed_sig[0]^=0x01;
   CEK(lseek(sig_fd,0,SEEK_SET)==0 && write(sig_fd,changed_sig,64)==64 && close(sig_fd)==0,"ubah tanda tangan kebijakan untuk uji");
   CEK(nusantara_manifest_paket_verifikasi_dengan_trust_store_pada_waktu((unsigned char*)manifest,n,sig,64,package,sizeof(package)-1,direktori,getuid(),150)==NUSANTARA_MANIFEST_KEY_POLICY_INVALID,"tanda tangan kebijakan palsu ditolak");
-  CEK(tulis_policy(nama_policy,"aktif",100,200,root_key),"pulihkan kebijakan bertanda tangan");
+  CEK(tulis_policy(nama_policy,"rilis-utama-1","aktif",100,200,root_key),"pulihkan kebijakan bertanda tangan");
   CEK(nusantara_manifest_paket_verifikasi_dengan_trust_store_pada_waktu((unsigned char*)manifest,n,sig,64,package,sizeof(package)-1,direktori,getuid(),99)==NUSANTARA_MANIFEST_KEY_NOT_YET_VALID,"kunci sebelum masa berlaku ditolak");
   CEK(nusantara_manifest_paket_verifikasi_dengan_trust_store_pada_waktu((unsigned char*)manifest,n,sig,64,package,sizeof(package)-1,direktori,getuid(),200)==NUSANTARA_MANIFEST_KEY_EXPIRED,"kunci setelah masa berlaku ditolak");
-  CEK(tulis_policy(nama_policy,"dicabut",100,300,root_key),"ubah kebijakan menjadi dicabut");
+  CEK(tulis_policy(nama_policy,"rilis-utama-1","dicabut",100,300,root_key),"ubah kebijakan menjadi dicabut");
   CEK(nusantara_manifest_paket_verifikasi_dengan_trust_store_pada_waktu((unsigned char*)manifest,n,sig,64,package,sizeof(package)-1,direktori,getuid(),150)==NUSANTARA_MANIFEST_KEY_REVOKED,"kunci dicabut selalu ditolak");
-  CEK(tulis_policy(nama_policy,"aktif",100,200,root_key),"aktifkan kembali kunci untuk pengujian berikutnya");
+  CEK(tulis_policy(nama_policy,"rilis-utama-1","aktif",100,200,root_key),"aktifkan kembali kunci untuk pengujian berikutnya");
   char manifest_kunci_hilang[512]; memcpy(manifest_kunci_hilang,manifest,(size_t)n+1);
   char *key_field=strstr(manifest_kunci_hilang,"rilis-utama-1");
   CEK(key_field!=NULL,"temukan ID kunci dalam manifest");
   memcpy(key_field,"kunci-hilang1",13);
+  char policy_kunci_hilang[512]; snprintf(policy_kunci_hilang,sizeof(policy_kunci_hilang),"%s/nusantara-resmi--kunci-hilang1.policy",direktori);
+  CEK(tulis_policy(policy_kunci_hilang,"kunci-hilang1","aktif",100,200,root_key),"buat kebijakan bertanda tangan untuk ID kunci yang tidak memiliki kunci publik");
   CEK(nusantara_manifest_paket_verifikasi_dengan_trust_store_pada_waktu((unsigned char*)manifest_kunci_hilang,n,sig,64,package,sizeof(package)-1,direktori,getuid(),150)==NUSANTARA_MANIFEST_TRUSTED_KEY_NOT_FOUND,"ID kunci yang tidak terdaftar ditolak");
   CEK(unlink(nama_kunci)==0 && symlink("/etc/passwd",nama_kunci)==0,"buat symlink uji");
   CEK(nusantara_manifest_paket_verifikasi_dengan_trust_store_pada_waktu((unsigned char*)manifest,n,sig,64,package,sizeof(package)-1,direktori,getuid(),150)==NUSANTARA_MANIFEST_TRUST_STORE_INVALID,"symlink kunci ditolak");
@@ -112,7 +114,8 @@ int main(void) {
   CEK(write(key_fd,pub,32)==32 && close(key_fd)==0,"isi kunci uji izin");
   CEK(chmod(nama_kunci,0666)==0,"atur izin kunci tidak aman");
   CEK(nusantara_manifest_paket_verifikasi_dengan_trust_store_pada_waktu((unsigned char*)manifest,n,sig,64,package,sizeof(package)-1,direktori,getuid(),150)==NUSANTARA_MANIFEST_TRUST_STORE_INVALID,"kunci writable group/others ditolak");
-  unlink(nama_kunci); unlink(nama_policy); unlink(sigpath); unlink(root_path); rmdir(direktori);
+  char missing_policy_sig[1024]; snprintf(missing_policy_sig,sizeof(missing_policy_sig),"%s.sig",policy_kunci_hilang);
+  unlink(nama_kunci); unlink(nama_policy); unlink(sigpath); unlink(policy_kunci_hilang); unlink(missing_policy_sig); unlink(root_path); rmdir(direktori);
   EVP_PKEY_free(root_key);
   EVP_PKEY_free(key);
   printf("Fase 414 — tanda tangan root metadata kebijakan trust store: LULUS (%d pemeriksaan).\n",checks);
