@@ -66,7 +66,7 @@ async function main(): Promise<void> {
   pastikan(!volumeTidakValid.berhasil && volumeTidakValid.kode === 'NILAI_TIDAK_VALID', 'Nilai di luar rentang harus ditolak sebelum backend.');
   pastikan(jumlahTerapkan === 1, 'Backend hanya boleh menerima satu perubahan yang valid.');
 
-  console.log('Fase 389: 7 pemeriksaan integrasi panel Pengaturan native lulus.');
+  console.log('Fase 389: 8 pemeriksaan integrasi panel Pengaturan native lulus.');
 }
 
 main().catch(error => {
