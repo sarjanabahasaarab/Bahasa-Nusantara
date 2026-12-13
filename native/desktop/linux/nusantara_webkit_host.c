@@ -1,3 +1,4 @@
+#define _GNU_SOURCE
 /*
  * NUSANTARA OS — Linux native desktop host (Phase 391)
  * WebKitGTK 4.1 + GTK3. Only loopback or packaged file:// UI origins are trusted.
@@ -11,6 +12,9 @@
 #include <stdio.h>
 #include <math.h>
 #include <sys/stat.h>
+#include <fcntl.h>
+#include <unistd.h>
+#include <errno.h>
 
 typedef struct {
   const gchar *uri;
@@ -433,6 +437,63 @@ static gchar *tolak_operasi_nas_linux(const gchar *operasi) {
     "\"pesan\":\"Operasi .NAS dikunci oleh host Linux: kontrol keamanan native belum siap. Tidak ada perubahan sistem yang dilakukan.\"}");
 }
 
+
+static gchar *verifikasi_paket_native(HostState *state) {
+  GtkWidget *dialog = gtk_file_chooser_dialog_new("Pilih paket untuk pemeriksaan integritas",
+    state && state->window ? GTK_WINDOW(state->window) : NULL,
+    GTK_FILE_CHOOSER_ACTION_OPEN, "_Batal", GTK_RESPONSE_CANCEL,
+    "_Periksa", GTK_RESPONSE_ACCEPT, NULL);
+  GtkFileFilter *filter = gtk_file_filter_new();
+  gtk_file_filter_set_name(filter, "Paket aplikasi NUSANTARA");
+  gtk_file_filter_add_pattern(filter, "*.deb");
+  gtk_file_filter_add_pattern(filter, "*.rpm");
+  gtk_file_filter_add_pattern(filter, "*.flatpak");
+  gtk_file_filter_add_pattern(filter, "*.snap");
+  gtk_file_filter_add_pattern(filter, "*.AppImage");
+  gtk_file_filter_add_pattern(filter, "*.appimage");
+  gtk_file_filter_add_pattern(filter, "*.NAS");
+  gtk_file_chooser_add_filter(GTK_FILE_CHOOSER(dialog), filter);
+  gtk_file_chooser_set_local_only(GTK_FILE_CHOOSER(dialog), TRUE);
+  gint pilihan = gtk_dialog_run(GTK_DIALOG(dialog));
+  gchar *path = pilihan == GTK_RESPONSE_ACCEPT ? gtk_file_chooser_get_filename(GTK_FILE_CHOOSER(dialog)) : NULL;
+  gtk_widget_destroy(dialog);
+  if (!path) return g_strdup("{\"berhasil\":false,\"kode\":\"DIBATALKAN\"}");
+  gint fd = open(path, O_RDONLY | O_CLOEXEC | O_NOFOLLOW | O_NONBLOCK);
+  g_free(path);
+  if (fd < 0) return g_strdup("{\"berhasil\":false,\"kode\":\"BERKAS_TIDAK_DAPAT_DIBUKA\"}");
+  struct stat awal, akhir;
+  const guint64 batas = G_GUINT64_CONSTANT(4294967296);
+  if (fstat(fd, &awal) != 0 || !S_ISREG(awal.st_mode) || awal.st_size <= 0 || (guint64)awal.st_size > batas) {
+    close(fd);
+    return g_strdup("{\"berhasil\":false,\"kode\":\"BERKAS_TIDAK_VALID\"}");
+  }
+  GChecksum *checksum = g_checksum_new(G_CHECKSUM_SHA256);
+  guint8 buffer[65536];
+  guint64 total = 0;
+  gboolean berhasil = TRUE;
+  for (;;) {
+    ssize_t n = read(fd, buffer, sizeof(buffer));
+    if (n == 0) break;
+    if (n < 0) { if (errno == EINTR) continue; berhasil = FALSE; break; }
+    total += (guint64)n;
+    if (total > batas) { berhasil = FALSE; break; }
+    g_checksum_update(checksum, buffer, (gsize)n);
+  }
+  if (fstat(fd, &akhir) != 0 || awal.st_dev != akhir.st_dev || awal.st_ino != akhir.st_ino ||
+      awal.st_size != akhir.st_size || awal.st_mtim.tv_sec != akhir.st_mtim.tv_sec ||
+      awal.st_mtim.tv_nsec != akhir.st_mtim.tv_nsec || awal.st_ctim.tv_sec != akhir.st_ctim.tv_sec ||
+      awal.st_ctim.tv_nsec != akhir.st_ctim.tv_nsec || total != (guint64)awal.st_size) berhasil = FALSE;
+  close(fd);
+  if (!berhasil) {
+    g_checksum_free(checksum);
+    return g_strdup("{\"berhasil\":false,\"kode\":\"BERKAS_BERUBAH_SAAT_DIBACA\"}");
+  }
+  gchar *hasil = g_strdup_printf("{\"berhasil\":true,\"sumber\":\"host-native\",\"berkasDipilihNative\":true,\"ukuranByte\":%llu,\"sha256\":\"%s\"}",
+    (unsigned long long)total, g_checksum_get_string(checksum));
+  g_checksum_free(checksum);
+  return hasil;
+}
+
 static gboolean id_valid(const gchar *id) {
   if (!id || !*id || strlen(id) > 64) return FALSE;
   for (const gchar *p = id; *p; p++)
@@ -494,6 +555,8 @@ static void pesan_host(WebKitUserContentManager *manager,
     data = tolak_operasi_nas_linux("pasang");
   } else if (g_strcmp0(method, "nasHapus") == 0 && args && json_array_get_length(args) == 1) {
     data = tolak_operasi_nas_linux("hapus");
+  } else if (g_strcmp0(method, "nasVerifikasiPaket") == 0 && (!args || json_array_get_length(args) == 0)) {
+    data = verifikasi_paket_native(state);
   } else if (g_strcmp0(method, "bacaKapabilitas") == 0 && (!args || json_array_get_length(args) == 0)) {
     data = kapabilitas();
   } else if (g_strcmp0(method, "baca") == 0 && args && json_array_get_length(args) == 1) {
@@ -526,6 +589,7 @@ static const gchar *skrip_bridge =
 "catch(e){clearTimeout(timer);pending.delete(id);reject(e);}});"
 "const aplikasi=Object.freeze({listar:()=>call('aplikasiDaftar')});"
 "const nas=Object.freeze({pratinjauPemasangan:()=>call('nasPratinjau'),"
+"verifikasiPaket:()=>call('nasVerifikasiPaket'),"
 "pasang:(input)=>call('nasPasang',[input]),hapus:(input)=>call('nasHapus',[input])});"
 "const status=()=>call('status');"
 "const pengaturan=Object.freeze({bacaKapabilitas:()=>call('bacaKapabilitas'),"
