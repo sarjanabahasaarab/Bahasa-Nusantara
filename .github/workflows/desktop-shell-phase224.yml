@@ -3,9 +3,11 @@ on:
   pull_request:
     paths:
       - 'src/desktop/**'
+      - 'src/host/**'
       - 'src/main.tsx'
       - 'pengujian/desktop/**'
       - 'docs/os/PHASE-224-DESKTOP-SHELL-PREVIEW.md'
+      - 'docs/os/PHASE-335-HOST-LAYANAN-PENGATURAN-NATIVE.md'
       - '.github/workflows/desktop-shell-phase224.yml'
   workflow_dispatch:
 permissions:
@@ -26,3 +28,4 @@ jobs:
       - run: npm run test:desktop-settings-service-v332
       - run: npm run test:desktop-settings-capability-v333
       - run: npm run test:desktop-settings-bridge-v334
+      - run: npm run test:desktop-settings-host-v335
