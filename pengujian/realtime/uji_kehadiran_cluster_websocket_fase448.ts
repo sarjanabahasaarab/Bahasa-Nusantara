@@ -29,7 +29,9 @@ class RedisPalsu implements KlienRedisKehadiranWebSocket {
       this.data.set(key, nilai); return nilai;
     };
     if (script.includes('NUSANTARA_WS_PRESENCE_HEARTBEAT_V1')) {
-      set(opsi.keys[0]).set(opsi.arguments[0], Number(opsi.arguments[1])); return 1;
+      const nodes = set(opsi.keys[0]);
+      for (const key of [...nodes.keys()]) if (key.startsWith(opsi.arguments[2] + ':') && key !== opsi.arguments[0]) nodes.delete(key);
+      nodes.set(opsi.arguments[0], Number(opsi.arguments[1])); return 1;
     }
     if (script.includes('NUSANTARA_WS_PRESENCE_REGISTER_V1')) {
       set(opsi.keys[0]).set(opsi.arguments[0], Number(opsi.arguments[1])); return 1;
