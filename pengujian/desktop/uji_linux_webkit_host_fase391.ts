@@ -4,6 +4,9 @@ import { readFileSync, existsSync } from 'node:fs';
 const source = readFileSync('native/desktop/linux/nusantara_webkit_host.c', 'utf8');
 const build = readFileSync('native/desktop/linux/build.sh', 'utf8');
 const workflow = readFileSync('.github/workflows/linux-webkit-host.yml', 'utf8');
+const pusatPengaturan = readFileSync('src/desktop/PusatPengaturan.tsx', 'utf8');
+const manajemenAplikasi = readFileSync('src/desktop/ManajemenAplikasiPengaturan.tsx', 'utf8');
+const layananInventaris = readFileSync('src/desktop/settings/layanan-manajemen-aplikasi.ts', 'utf8');
 
 const checks: Array<[string, RegExp]> = [
   ['WebKit view menggunakan content manager', /webkit_web_view_new_with_user_content_manager/],
@@ -37,4 +40,17 @@ assert.doesNotMatch(source, /system\s*\(/, 'Tidak boleh menjalankan shell system
 assert.doesNotMatch(source, /popen\s*\(/, 'Tidak boleh membuka shell popen()');
 assert.ok(existsSync('native/desktop/linux/smoke.html'), 'Fixture smoke test harus tersedia');
 
-console.log(`Fase 391 — kontrak host Linux WebKitGTK: LULUS (${checks.length + 3} pemeriksaan)`);
+const pemeriksaanPengaturan: Array<[string, RegExp]> = [
+  ['Pusat Pengaturan membuka halaman Manajemen Aplikasi', /modul\\.id === 'aplikasi-terpasang' \\? <ManajemenAplikasiPengaturan \\/>/],
+  ['Halaman Manajemen Aplikasi membaca inventaris dari layanan native', /bacaInventarisAplikasiNative\\(\\)/],
+  ['Halaman menyediakan pemuatan ulang inventaris', /Muat ulang/],
+  ['Halaman menyediakan pencarian aplikasi', /setPencarian/],
+  ['Status berhasil hanya mengikuti hasil host yang tervalidasi', /setTersedia\\(hasil\\.berhasil\\)/],
+  ['Layanan membatasi inventaris hingga 2000 entri', /data\\.aplikasi\\.length > 2000/],
+  ['Layanan menolak ID aplikasi duplikat', /new Set\\(ids\\)\\.size !== ids\\.length/],
+];
+for (const [description, pattern] of pemeriksaanPengaturan) {
+  assert.match(pusatPengaturan + '\\n' + manajemenAplikasi + '\\n' + layananInventaris, pattern, description);
+}
+
+console.log(`Fase 391/397 — host Linux WebKitGTK dan integrasi Manajemen Aplikasi: LULUS (${checks.length + pemeriksaanPengaturan.length + 5} pemeriksaan)`);
