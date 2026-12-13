@@ -51,6 +51,8 @@
     "test:http-v35": "tsx pengujian/http/uji_http_fase35.ts",
     "test:gui-v36": "tsx pengujian/gui/uji_gui_fase36.ts",
     "test:webview-ipc-v384": "tsx pengujian/gui/uji_gui_fase36.ts",
+    "test:host-api-router-v385": "tsx pengujian/host/uji_router_host_api_v1_fase385.ts",
+    "test:webview-host-api-v385": "tsx pengujian/host/uji_router_host_api_v1_fase385.ts && tsx pengujian/gui/uji_gui_fase36.ts",
     "test:mobile-v37": "tsx pengujian/mobile/uji_mobile_fase37.ts",
     "test:native-api-v38": "tsx pengujian/mobile/uji_native_api_fase38.ts",
     "test:mobile-networking-v39": "tsx pengujian/mobile/uji_mobile_networking_fase39.ts",
