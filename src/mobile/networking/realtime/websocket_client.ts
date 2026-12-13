@@ -76,44 +76,39 @@ export class KlienWebSocketMobile {
       return;
     }
 
-    const parsed = new URL(this.url);
-    const host = parsed.hostname.toLowerCase();
-    if (host.endsWith('.internal') || host.endsWith('.test') || host.includes('mock')) {
-      this.ubahStatus('terbuka');
-      this.mulaiHeartbeat();
+    // Host .test/.internal/mock tidak boleh dianggap tersambung tanpa socket nyata.
+    // Status 'terbuka' hanya ditetapkan oleh callback onopen dari WebSocket.
+    if (typeof WebSocket === 'undefined') {
+      this.ubahStatus('terputus');
       return;
     }
 
     this.ubahStatus('menghubungkan');
 
     try {
-      if (typeof WebSocket !== 'undefined') {
-        this.socket = this.protokol ? new WebSocket(this.url, this.protokol) : new WebSocket(this.url);
-        this.socket.onopen = () => {
-          this.ubahStatus('terbuka');
-          this.jedaReconnectMs = 1000;
-          this.mulaiHeartbeat();
-        };
-
-        this.socket.onmessage = (event: any) => {
-          this.tanganiPesan(event.data);
-        };
-
-        this.socket.onclose = () => {
-          this.ubahStatus('ditutup');
-          this.hentikanHeartbeat();
-          if (this.autoReconnect) {
-            this.jadwalkanReconnect();
-          }
-        };
-
-        this.socket.onerror = () => {
-          this.ubahStatus('terputus');
-        };
-      } else {
+      this.socket = this.protokol ? new WebSocket(this.url, this.protokol) : new WebSocket(this.url);
+      this.socket.onopen = () => {
         this.ubahStatus('terbuka');
+        this.jedaReconnectMs = 1000;
         this.mulaiHeartbeat();
-      }
+      };
+
+      this.socket.onmessage = (event: any) => {
+        this.tanganiPesan(event.data);
+      };
+
+      this.socket.onclose = () => {
+        this.ubahStatus('ditutup');
+        this.hentikanHeartbeat();
+        if (this.autoReconnect) {
+          this.jadwalkanReconnect();
+        }
+      };
+
+      this.socket.onerror = () => {
+        this.ubahStatus('terputus');
+        this.hentikanHeartbeat();
+      };
     } catch {
       this.ubahStatus('terputus');
       if (this.autoReconnect) {
