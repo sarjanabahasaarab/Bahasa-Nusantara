@@ -62,7 +62,7 @@ async function main(): Promise<void> {
   const gagal = await tanpaSesi.daftar();
   pastikan(!gagal.berhasil && gagal.perangkat.length === 0, 'Tanpa identitas terverifikasi harus gagal tertutup');
 
-  console.log('Fase 450: 8 pemeriksaan manajemen perangkat Host API lulus.');
+  console.log('Fase 450: 10 pemeriksaan manajemen perangkat Host API lulus.');
 }
 
 main().catch(error => { console.error(error); process.exitCode = 1; });
