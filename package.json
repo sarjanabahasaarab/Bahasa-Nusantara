@@ -224,7 +224,8 @@
     "test:device-session-auth-v452": "tsx pengujian/web/uji_pemeriksa_sesi_perangkat_fase452.ts",
     "test:device-auth-session-bridge-v453": "tsx pengujian/autentikasi/uji_adaptor_perangkat_fase453.ts",
     "test:device-revocation-cluster-v454": "tsx pengujian/realtime/uji_pencabutan_perangkat_lintas_node_fase454.ts",
-    "test:realtime-subscription-recovery-v455": "tsx pengujian/realtime/uji_pemulihan_subscription_redis_fase455.ts"
+    "test:realtime-subscription-recovery-v455": "tsx pengujian/realtime/uji_pemulihan_subscription_redis_fase455.ts",
+    "test:realtime-node-health-v456": "tsx pengujian/realtime/uji_kesehatan_node_realtime_fase456.ts"
   },
   "dependencies": {
     "@google/genai": "^2.4.0",
@@ -252,4 +253,4 @@
     "tsx": "^4.21.0",
     "typescript": "^7.0.2"
   }
-}\n
+}
