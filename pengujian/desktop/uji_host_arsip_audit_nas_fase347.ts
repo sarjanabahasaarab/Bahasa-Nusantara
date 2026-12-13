@@ -26,6 +26,7 @@ async function utama() {
       catatAuditPersisten: async () => undefined, direktoriAplikasi: join(root, 'apps'),
       lokasiTrustStore: join(root, 'trust.json'), lokasiJurnalAudit: journalPath,
       lokasiDirektoriArsipAudit: join(root, 'arsip'), targetHost: 'pc-x86_64', mesinUji: mesin,
+      ambilKunciEnkripsiArsipAudit: async (idKunci) => ({ id: idKunci ?? 'uji-v1', kunci: Buffer.alloc(32, 7) }),
       periksaLingkunganNative: async () => ({ direktoriTerlindungi: true, trustStoreTerlindungi: true, auditPersisten: true }),
     });
     await host.nas.pratinjauPemasangan();
