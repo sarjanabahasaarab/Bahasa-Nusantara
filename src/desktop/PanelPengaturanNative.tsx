@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import {
   AdapterPengaturanNative,
   buatAdapterPengaturanNative,
@@ -47,8 +47,7 @@ function buatLayanan(): LayananPengaturanDesktop {
  * preferensi palsu di browser.
  */
 export default function PanelPengaturanNative({ modulId }: { modulId: ModulNative }) {
-  const layanan = useMemo(buatLayanan, []);
-  const kunci = KUNCI_MODUL[modulId];
+    const kunci = KUNCI_MODUL[modulId];
   const [kapabilitas, setKapabilitas] = useState<Partial<Record<PengaturanKunci, boolean>>>({});
   const [nilai, setNilai] = useState<NilaiTersimpan>({});
   const [pesan, setPesan] = useState('Memeriksa layanan native…');
@@ -59,6 +58,7 @@ export default function PanelPengaturanNative({ modulId }: { modulId: ModulNativ
   const muat = useCallback(async () => {
     setMemuat(true);
     setGalat({});
+    const layanan = buatLayanan();
     const tersedia = await layanan.kapabilitas();
     setKapabilitas(tersedia);
     const hasil = await Promise.all(kunci.map(async item => ({
@@ -77,7 +77,7 @@ export default function PanelPengaturanNative({ modulId }: { modulId: ModulNativ
       ? 'Kapabilitas dibaca dari host native. Perubahan hanya dilakukan setelah diterapkan.'
       : 'Host belum menyediakan backend native untuk pengaturan pada bagian ini.');
     setMemuat(false);
-  }, [kunci, layanan]);
+  }, [kunci]);
 
   useEffect(() => { void muat(); }, [muat]);
 
@@ -90,7 +90,7 @@ export default function PanelPengaturanNative({ modulId }: { modulId: ModulNativ
     if (value === undefined) return;
     setMenyimpan(item);
     setGalat(current => ({ ...current, [item]: '' }));
-    const hasil = await layanan.terapkan(item, value);
+    const hasil = await buatLayanan().terapkan(item, value);
     if (hasil.berhasil) {
       setNilai(current => ({ ...current, [item]: hasil.nilai }));
       setGalat(current => ({ ...current, [item]: '' }));
