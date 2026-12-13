@@ -113,13 +113,13 @@ export class ServerWebSocketNUSANTARA {
    * Menghentikan server WebSocket dan memutus seluruh koneksi aktif secara bersih.
    */
   public async tutup(): Promise<void> {
-    if (!this.sedangBerjalan || !this.wss) {
-      return;
+    if (this.berhentiBerlanggananPencabutan) {
+      await this.berhentiBerlanggananPencabutan();
+      this.berhentiBerlanggananPencabutan = undefined;
     }
+    if (!this.sedangBerjalan || !this.wss) return;
 
     return new Promise((resolve) => {
-      void this.berhentiBerlanggananPencabutan?.();
-      this.berhentiBerlanggananPencabutan = undefined;
       this.pengelolaKoneksi.bersihkan();
 
       this.wss!.close(() => {
