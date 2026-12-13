@@ -14,7 +14,7 @@ const checks: Array<[string, RegExp]> = [
   ['Bridge dipasang sebelum dokumen berjalan', /WEBKIT_USER_SCRIPT_INJECT_AT_DOCUMENT_START/],
   ['API native didaftarkan dengan descriptor window', /Object\.defineProperty\(window,\s*['"]nusantaraNative['"]/],
   ['API native bersifat tidak dapat ditulis', /writable:false/],
-  ['API native dibekukan dan memuat inventaris, pengaturan, NAS, keamanan, serta status', /Object\\.freeze\\(\\{versiApi:1,aplikasi,pengaturan,nas,keamanan,status\\}\\)/],
+  ['API native dibekukan dan memuat inventaris, pengaturan, NAS, keamanan, serta status', /Object\.freeze\(\{versiApi:1,aplikasi,pengaturan,nas,keamanan,status\}\)/],
   ['Bridge menggunakan kanal pesan WebKit khusus', /messageHandlers\.nusantaraHost\.postMessage/],
   ['Parser menolak akar JSON selain objek', /JSON_NODE_HOLDS_OBJECT\(root\)/],
   ['Parser memvalidasi tipe string ID dan metode', /json_node_get_value_type\(id_node\) == G_TYPE_STRING/],
