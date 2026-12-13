@@ -27,6 +27,6 @@ async function utama() {
   }
   assert.ok(bridge.includes('Object.freeze({pratinjauPemasangan'), 'Objek NAS harus dibekukan');
   assert.ok(bridge.includes('Object.freeze({versiApi:1'), 'Objek API host harus dibekukan');
-  console.log('Fase 401 — kontrak bridge NAS Linux aman: LULUS (16 pemeriksaan).');
+  console.log('Fase 401 — kontrak bridge NAS Linux aman: LULUS (23 pemeriksaan).');
 }
 void utama();
