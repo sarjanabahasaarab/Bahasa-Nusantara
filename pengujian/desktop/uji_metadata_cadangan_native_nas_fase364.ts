@@ -5,7 +5,7 @@ import type { KunciArsipAuditNAS } from '../../src/host/paket/audit-paket-nas-cr
 
 async function utama() {
   const records = new Map<string, Uint8Array>([['kunci-uji-364', new Uint8Array(32).fill(64)]]);
-  let metadata: { terakhirDisimpanPada: string; idKunci: string; ukuranByte: number } | null = null;
+  const metadata: { value: { terakhirDisimpanPada: string; idKunci: string; ukuranByte: number } | null } = { value: null };
   let bundleDisimpan = '';
   let catatBerhasil = true;
   const native = {
@@ -46,20 +46,20 @@ async function utama() {
     simpanCadanganKunciNative: async (_nama, isi) => { bundleDisimpan = isi; return true; },
     catatMetadataCadanganKunciNative: async nilai => {
       if (!catatBerhasil) return false;
-      metadata = nilai;
+      metadata.value = nilai;
       return true;
     },
-    statusCadanganKunciNative: async () => metadata
-      ? { tersedia: true, ...metadata }
+    statusCadanganKunciNative: async () => metadata.value
+      ? { tersedia: true, ...metadata.value }
       : { tersedia: false },
   });
   const hasil = await host.nas.cadangkanKunciArsipAudit({ id: 'kunci-uji-364', kataSandi: 'KataSandi-Uji-Phase364!' }) as { berhasil: boolean; metadataTercatat: boolean };
   assert.equal(hasil.berhasil, true);
   assert.equal(hasil.metadataTercatat, true);
   assert.ok(bundleDisimpan.includes('nusantara-nas-key-backup'));
-  assert.ok(metadata);
-  assert.equal(metadata?.idKunci, 'kunci-uji-364');
-  assert.equal(metadata?.ukuranByte, Buffer.byteLength(bundleDisimpan, 'utf8'));
+  assert.ok(metadata.value);
+  assert.equal(metadata.value.idKunci, 'kunci-uji-364');
+  assert.equal(metadata.value.ukuranByte, Buffer.byteLength(bundleDisimpan, 'utf8'));
   const status = await host.nas.statusCadanganKunciArsipAudit() as { berhasil: boolean; tersedia: boolean; idKunci: string };
   assert.equal(status.berhasil, true);
   assert.equal(status.tersedia, true);
