@@ -53,6 +53,8 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y redis-server
           redis-server --version
+      - name: Uji pencabutan sesi perangkat lintas node Fase 454
+        run: npm run test:device-revocation-cluster-v454
       - name: Uji adaptor sesi autentikasi perangkat Fase 453
         run: npm run test:device-auth-session-bridge-v453
       - name: Uji antarmuka pengelolaan perangkat akun
