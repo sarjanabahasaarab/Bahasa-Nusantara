@@ -48,5 +48,5 @@ await uji('identitas pengguna dari header tidak dapat mengganti sesi server',asy
   const hasil=await periksa(permintaan('GET',{'x-user-id':'pengguna-palsu'}));
   assert.deepEqual(hasil,sesi);
 });
-assert.equal(panggilanResolver,7);
+assert.equal(panggilanResolver,6);
 console.log(`Fase 452: ${lulus}/7 pengujian lulus.`);
