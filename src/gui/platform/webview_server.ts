@@ -156,6 +156,7 @@ export class AdaptorDesktopWebviewServer implements AdaptorPlatformGUI {
         },
       });
       this.wss.on('connection', (socket: any) => {
+        let permintaanHostAktif = 0;
         socket.send(JSON.stringify({ tipe: 'host:tersedia', status: statusHostAPIV1(this.hostAPIv1) }));
         socket.on('message', async (raw: any) => {
           try {
@@ -164,8 +165,20 @@ export class AdaptorDesktopWebviewServer implements AdaptorPlatformGUI {
               throw new Error('Format muatan IPC harus berupa objek JSON.');
             }
             if (msg.tipe === 'host:permintaan') {
-              const respons = await jalankanPermintaanHostAPIV1(this.hostAPIv1, msg);
-              if (socket.readyState === 1) socket.send(JSON.stringify(respons));
+              if (permintaanHostAktif >= 16) {
+                if (socket.readyState === 1) socket.send(JSON.stringify({
+                  tipe: 'host:respons', id: typeof msg.id === 'string' ? msg.id.slice(0, 64) : 'permintaan-tidak-valid',
+                  berhasil: false, galat: 'Terlalu banyak permintaan host yang sedang diproses.',
+                }));
+                return;
+              }
+              permintaanHostAktif++;
+              try {
+                const respons = await jalankanPermintaanHostAPIV1(this.hostAPIv1, msg);
+                if (socket.readyState === 1) socket.send(JSON.stringify(respons));
+              } finally {
+                permintaanHostAktif--;
+              }
               return;
             }
             await this.tanganiPesanKlien(msg);
