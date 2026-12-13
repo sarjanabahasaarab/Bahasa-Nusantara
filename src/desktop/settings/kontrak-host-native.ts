@@ -16,6 +16,8 @@ export interface KontrakHostNativeV1 {
   readonly aplikasi?: JembatanAplikasiNativeV1;
   readonly pengaturan?: JembatanPengaturanNativeV1;
   readonly nas?: object;
+  /** Status keamanan dari proses host; tanpa status operasi sensitif harus dikunci. */
+  readonly status?: () => Promise<unknown>;
 }
 declare global {
   interface Window {
