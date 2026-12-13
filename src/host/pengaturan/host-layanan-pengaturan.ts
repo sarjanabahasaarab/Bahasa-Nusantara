@@ -138,7 +138,7 @@ export class HostLayananPengaturan implements JembatanPengaturanNative {
       if (!this.backend || (await this.bacaKapabilitas())[kunci] !== true) return tidakDidukung();
       const hasil = await this.backend.terapkan(kunci, nilai);
       if (hasil.berhasil && !nilaiValid(kunci, hasil.nilai)) return gagal();
-      if (hasil.kode === 'TIDAK_DIDUKUNG' || hasil.kode === 'NILAI_TIDAK_VALID') return hasil;
+      if (!hasil.berhasil && (hasil.kode === 'TIDAK_DIDUKUNG' || hasil.kode === 'NILAI_TIDAK_VALID')) return hasil;
       const tercatat = await this.catatPeristiwaPengaturan(kunci, hasil.berhasil ? 'berhasil' : 'gagal');
       return tercatat ? hasil : { ...hasil, peringatanAudit: 'Operasi sistem sudah diproses, tetapi jurnal keamanan gagal diperbarui.' };
     } catch {
