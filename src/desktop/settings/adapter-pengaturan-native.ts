@@ -2,7 +2,7 @@
  * Fase 334 — adapter aman dari desktop web ke jembatan host NUSANTARA.
  * Host native harus menyediakan API yang tervalidasi; tanpa host adapter tidak dibuat.
  */
-import type { KontrakHostNativeV1 } from './kontrak-host-native';
+import type { KontrakHostNativeV1, JembatanPengaturanNativeV1 } from './kontrak-host-native';
 import {
   type KapabilitasPengaturan,
   type NilaiPengaturan,
@@ -11,12 +11,7 @@ import {
   type StatusLayanan,
 } from './layanan-pengaturan';
 
-export interface JembatanPengaturanNative {
-  bacaKapabilitas(): Promise<unknown>;
-  baca(kunci: PengaturanKunci): Promise<unknown>;
-  terapkan(kunci: PengaturanKunci, nilai: NilaiPengaturan): Promise<unknown>;
-  berlangganan?(pendengar: (perubahan: unknown) => void): () => void;
-}
+export interface JembatanPengaturanNative extends JembatanPengaturanNativeV1 {}
 
 export interface HostNusantaraNative extends KontrakHostNativeV1 {
   pengaturan: JembatanPengaturanNative;
