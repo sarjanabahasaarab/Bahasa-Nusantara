@@ -89,9 +89,22 @@ export function buatPenyimpananArsipAuditNASNode(direktoriArsip: string) {
       await direktoriAman(dir);
       return bacaAman(join(dir, nama));
     },
+    async hapusArsip(nama: string): Promise<void> {
+      if (!NAMA_ARSIP.test(nama)) throw new Error('Nama arsip tidak valid.');
+      await direktoriAman(dir);
+      const target = join(dir, nama);
+      await bacaAman(target);
+      const info = await lstat(target);
+      if (!info.isFile() || info.isSymbolicLink() || info.uid !== uid() || (info.mode & 0o077) !== 0) {
+        throw new Error('Penghapusan arsip menolak file yang tidak aman.');
+      }
+      await unlink(target);
+      await fsyncDirektori(dir);
+    },
     async daftarArsip(): Promise<Array<{ nama: string; ukuranByte: number; diubahPada: string }>> {
       await direktoriAman(dir, true);
-      const nama = (await readdir(dir)).filter(n => NAMA_ARSIP.test(n)).sort().reverse().slice(0, 200);
+      const nama = (await readdir(dir)).filter(n => NAMA_ARSIP.test(n)).sort().reverse();
+      if (nama.length > 200) throw new Error('Jumlah arsip melampaui batas pemeriksaan aman; retensi dibatalkan.');
       const hasil = [];
       for (const file of nama) {
         const path = join(dir, file);

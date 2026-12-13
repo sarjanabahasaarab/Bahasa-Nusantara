@@ -21,6 +21,8 @@ interface JembatanAuditNAS {
   daftarArsipAudit?(): Promise<unknown>;
   rotasiAudit?(): Promise<unknown>;
   pulihkanArsipAudit?(input: { nama: string }): Promise<unknown>;
+  statusRetensiAudit?(): Promise<unknown>;
+  terapkanRetensiAudit?(): Promise<unknown>;
 }
 const ID_VALID = /^[a-z0-9][a-z0-9._-]{0,119}$/i;
 const TINDAKAN = new Set<TindakanAuditNAS>(['pratinjau', 'pasang', 'hapus']);
@@ -108,4 +110,37 @@ export async function pulihkanArsipAuditNAS(nama: string): Promise<{ berhasil: b
   if (!/^audit-[a-f0-9]{24}\.nas-archive\.json$/.test(nama)) return { berhasil: false, pesan: 'Nama arsip tidak valid.' };
   try { const raw = await host.pulihkanArsipAudit({ nama }); if (!raw || typeof raw !== 'object' || Array.isArray(raw)) throw new Error(); const data = raw as Record<string, unknown>; return { berhasil: data.berhasil === true, pesan: typeof data.pesan === 'string' ? data.pesan.slice(0, 240) : data.berhasil === true ? 'Arsip berhasil dipulihkan.' : 'Pemulihan ditolak host.' }; }
   catch { return { berhasil: false, pesan: 'Host gagal memulihkan arsip audit.' }; }
+}
+export interface StatusRetensiAuditNAS {
+  tersedia: boolean; aktif: boolean; jumlahArsip: number; totalByte: number;
+  maksJumlahArsip: number | null; maksTotalByte: number | null; pesan: string;
+}
+export async function statusRetensiAuditNAS(): Promise<StatusRetensiAuditNAS> {
+  const host = layanan();
+  const gagal = (pesan: string): StatusRetensiAuditNAS => ({ tersedia: false, aktif: false, jumlahArsip: 0, totalByte: 0, maksJumlahArsip: null, maksTotalByte: null, pesan });
+  if (!host?.statusRetensiAudit) return gagal('Host belum menyediakan status retensi arsip.');
+  try {
+    const raw = await host.statusRetensiAudit();
+    if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return gagal('Respons retensi host tidak valid.');
+    const d = raw as Record<string, unknown>;
+    if (d.berhasil !== true || typeof d.aktif !== 'boolean' || !Number.isSafeInteger(d.jumlahArsip) || (d.jumlahArsip as number) < 0 ||
+        !Number.isSafeInteger(d.totalByte) || (d.totalByte as number) < 0 ||
+        (d.maksJumlahArsip !== null && (!Number.isSafeInteger(d.maksJumlahArsip) || (d.maksJumlahArsip as number) < 1)) ||
+        (d.maksTotalByte !== null && (!Number.isSafeInteger(d.maksTotalByte) || (d.maksTotalByte as number) < 1))) {
+      return gagal(typeof d.pesan === 'string' ? d.pesan.slice(0, 240) : 'Status retensi tidak lolos validasi.');
+    }
+    return { tersedia: true, aktif: d.aktif, jumlahArsip: d.jumlahArsip as number, totalByte: d.totalByte as number,
+      maksJumlahArsip: d.maksJumlahArsip as number | null, maksTotalByte: d.maksTotalByte as number | null,
+      pesan: typeof d.pesan === 'string' ? d.pesan.slice(0, 240) : 'Status retensi diverifikasi.' };
+  } catch { return gagal('Host gagal membaca status retensi arsip.'); }
+}
+export async function terapkanRetensiAuditNAS(): Promise<{ berhasil: boolean; pesan: string }> {
+  const host = layanan();
+  if (!host?.terapkanRetensiAudit) return { berhasil: false, pesan: 'Host belum menyediakan penerapan retensi arsip.' };
+  try {
+    const raw = await host.terapkanRetensiAudit();
+    if (!raw || typeof raw !== 'object' || Array.isArray(raw)) throw new Error();
+    const d = raw as Record<string, unknown>;
+    return { berhasil: d.berhasil === true, pesan: typeof d.pesan === 'string' ? d.pesan.slice(0, 240) : d.berhasil === true ? 'Retensi selesai.' : 'Retensi ditolak host.' };
+  } catch { return { berhasil: false, pesan: 'Host gagal menerapkan retensi arsip.' }; }
 }

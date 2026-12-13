@@ -10,6 +10,7 @@ import { buatPencatatAuditNAS, type OpsiPencatatAuditNAS } from './audit-paket-n
 import { buatPenyimpananAuditNASNode } from './audit-paket-nas-node';
 import { buatPenyimpananArsipAuditNASNode } from './audit-paket-nas-archive-node';
 import { rotasiJurnalAuditNAS, verifikasiArsipJurnalAuditNAS } from './audit-paket-nas-rotasi';
+import { rencanakanRetensiAuditNAS, type KebijakanRetensiAuditNAS } from './audit-paket-nas-retention';
 import {
   buatLayananHostNAS,
   type MesinPaketHostNAS,
@@ -37,6 +38,8 @@ export interface DependensiHostPaketNAS {
   lokasiDirektoriArsipAudit?: string;
   /** Izin admin khusus untuk melihat, memutar, atau memulihkan arsip audit; default ditolak. */
   otorisasiKelolaAudit?: () => Promise<boolean>;
+  /** Kuota retensi dari konfigurasi executable host tepercaya; tidak aktif bila tidak diisi. */
+  kebijakanRetensiAudit?: KebijakanRetensiAuditNAS;
   /** Hanya untuk pengujian host; produksi memakai mesin paket konkret. */
   mesinUji?: MesinPaketHostNAS;
   /** Dapat dipakai host untuk melaporkan pemeriksaan direktori/ACL native. */
@@ -150,6 +153,44 @@ export function buatHostPaketNAS(dependensi: DependensiHostPaketNAS) {
           }
           return { berhasil: true, arsip };
         } catch { return { berhasil: false, pesan: 'Daftar arsip tidak dapat dibaca atau integritas salah satu arsip gagal.' }; }
+      },
+      async statusRetensiAudit(): Promise<unknown> {
+        if (!penyimpananArsip || !jurnalAudit) return { berhasil: false, pesan: 'Penyimpanan arsip audit belum dikonfigurasi.' };
+        try {
+          if (!await bolehKelolaAudit()) return { berhasil: false, pesan: 'Izin administrator diperlukan untuk melihat kuota arsip.' };
+          const daftar = await penyimpananArsip.daftarArsip();
+          let totalByte = 0;
+          for (const item of daftar) {
+            const isi = await penyimpananArsip.bacaArsip(item.nama);
+            const data = verifikasiArsipJurnalAuditNAS(isi, 8 * 1024 * 1024, 50_000);
+            await jurnalAudit.verifikasiIsi(data.isi);
+            totalByte += item.ukuranByte;
+          }
+          const kebijakan = dependensi.kebijakanRetensiAudit;
+          return { berhasil: true, aktif: Boolean(kebijakan), jumlahArsip: daftar.length, totalByte,
+            maksJumlahArsip: kebijakan?.maksJumlahArsip ?? null, maksTotalByte: kebijakan?.maksTotalByte ?? null,
+            pesan: kebijakan ? 'Kuota retensi diverifikasi oleh host.' : 'Retensi belum dikonfigurasi; tidak ada arsip yang akan dihapus.' };
+        } catch { return { berhasil: false, pesan: 'Status kuota gagal diverifikasi; tidak ada penghapusan yang diizinkan.' }; }
+      },
+      async terapkanRetensiAudit(): Promise<unknown> {
+        if (!penyimpananArsip || !jurnalAudit) return { berhasil: false, pesan: 'Penyimpanan arsip audit belum dikonfigurasi.' };
+        try {
+          if (!await bolehKelolaAudit()) return { berhasil: false, pesan: 'Izin administrator diperlukan untuk menerapkan retensi.' };
+          const kebijakan = dependensi.kebijakanRetensiAudit;
+          if (!kebijakan) return { berhasil: false, pesan: 'Kebijakan retensi belum dikonfigurasi oleh executable host.' };
+          const daftar = await penyimpananArsip.daftarArsip();
+          const terverifikasi = [];
+          for (const item of daftar) {
+            const isi = await penyimpananArsip.bacaArsip(item.nama);
+            const data = verifikasiArsipJurnalAuditNAS(isi, 8 * 1024 * 1024, 50_000);
+            await jurnalAudit.verifikasiIsi(data.isi);
+            terverifikasi.push({ nama: item.nama, ukuranByte: item.ukuranByte, dibuatPada: data.dibuatPada });
+          }
+          const rencana = rencanakanRetensiAuditNAS(terverifikasi, kebijakan);
+          for (const nama of rencana.hapus) await penyimpananArsip.hapusArsip(nama);
+          return { berhasil: true, dihapus: rencana.hapus.length, ...rencana,
+            pesan: rencana.hapus.length ? 'Arsip tertua yang melewati kuota berhasil dipangkas.' : 'Kuota arsip masih terpenuhi; tidak ada arsip dihapus.' };
+        } catch { return { berhasil: false, pesan: 'Retensi dibatalkan. Integritas, izin, atau batas kuota tidak aman; arsip tidak dipangkas.' }; }
       },
       async rotasiAudit(): Promise<unknown> {
         if (!penyimpananArsip || !jurnalAudit || !penyimpananAudit) return { berhasil: false, pesan: 'Penyimpanan jurnal dan arsip native belum dikonfigurasi.' };
