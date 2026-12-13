@@ -1,0 +1,49 @@
+name: NUSANTARA Redis WebSocket Integration
+
+on:
+  pull_request:
+    paths:
+      - 'src/realtime/websocket/**'
+      - 'pengujian/realtime/**'
+      - '.github/workflows/realtime-redis-integration.yml'
+      - 'package.json'
+      - 'package-lock.json'
+  push:
+    branches: [main]
+    paths:
+      - 'src/realtime/websocket/**'
+      - 'pengujian/realtime/**'
+      - '.github/workflows/realtime-redis-integration.yml'
+      - 'package.json'
+      - 'package-lock.json'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: realtime-redis-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  redis-live-integration:
+    name: Redis nyata dan pemulihan subscription
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: Pasang dependensi proyek dan klien Redis untuk uji
+        run: |
+          npm ci
+          npm install --no-save --package-lock=false redis@^5
+      - name: Pasang server Redis
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y redis-server
+          redis-server --version
+      - name: Uji Pub/Sub Redis nyata dan restart
+        run: npm run test:realtime-redis-live-v445
