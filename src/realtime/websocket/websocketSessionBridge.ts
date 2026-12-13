@@ -17,6 +17,7 @@ export interface OpsiPenghubungSesiWebSocket {
   penyimpananTiket: PenyimpananTiketWebSocketSesi;
   cakupan?: string;
   putusKoneksiSesi?: (idSesi: string) => number | Promise<number>;
+  siarkanPencabutanSesi?: (idSesi: string) => void | Promise<void>;
 }
 
 /** Identitas selalu diturunkan dari token sesi terverifikasi, bukan masukan klien. */
@@ -25,6 +26,7 @@ export class PenghubungSesiTiketWebSocket {
   private readonly penyimpanan: PenyimpananTiketWebSocketSesi;
   private readonly cakupan: string;
   private readonly putusKoneksiSesi?: (idSesi: string) => number | Promise<number>;
+  private readonly siarkanPencabutanSesi?: (idSesi: string) => void | Promise<void>;
 
   constructor(opsi: OpsiPenghubungSesiWebSocket) {
     if (!opsi?.layananAutentikasi || !opsi?.penyimpananTiket) {
@@ -34,6 +36,7 @@ export class PenghubungSesiTiketWebSocket {
     this.penyimpanan = opsi.penyimpananTiket;
     this.cakupan = opsi.cakupan || 'ws:connect';
     this.putusKoneksiSesi = opsi.putusKoneksiSesi;
+    this.siarkanPencabutanSesi = opsi.siarkanPencabutanSesi;
   }
 
   public async terbitkan(tokenSesi: string, masaBerlakuMs?: number): Promise<{ tiket: string; kedaluwarsaPada: number }> {
@@ -55,6 +58,7 @@ export class PenghubungSesiTiketWebSocket {
     const sesi = this.layanan.validasiSesi(tokenSesi);
     if (!sesi) return this.layanan.logout(tokenSesi, respons);
     await this.penyimpanan.cabutSesi(sesi.id);
+    await this.siarkanPencabutanSesi?.(sesi.id);
     await this.putusKoneksiSesi?.(sesi.id);
     return this.layanan.logout(tokenSesi, respons);
   }

@@ -12,6 +12,8 @@ import { KonfigurasiWebSocket, PesanWebSocket, ProfilPenggunaWS } from '../types
 import { PengelolaKoneksiWebSocket, KoneksiKlienImpl } from './connectionManager';
 import { PengelolaRuang } from '../channels/roomManager';
 import { BusPeristiwa } from '../event/eventBus';
+import type { SaluranPencabutanSesiWebSocket } from './websocketSessionRevocation';
+import { verifikasiSesiWebSocket } from './websocketSessionRevocation';
 
 export class ServerWebSocketNUSANTARA {
   private wss: WebSocketServer | null = null;
@@ -22,6 +24,7 @@ export class ServerWebSocketNUSANTARA {
   private sedangBerjalan: boolean = false;
   private readonly profilHandshake = new WeakMap<http.IncomingMessage, ProfilPenggunaWS>();
   private static readonly AWALAN_TIKET_WS = 'nusantara-auth.';
+  private berhentiBerlanggananPencabutan?: () => void;
 
   constructor(
     private readonly konfigurasi: KonfigurasiWebSocket = {},
@@ -115,6 +118,8 @@ export class ServerWebSocketNUSANTARA {
     }
 
     return new Promise((resolve) => {
+      this.berhentiBerlanggananPencabutan?.();
+      this.berhentiBerlanggananPencabutan = undefined;
       this.pengelolaKoneksi.bersihkan();
 
       this.wss!.close(() => {
@@ -122,6 +127,17 @@ export class ServerWebSocketNUSANTARA {
         this.wss = null;
         resolve();
       });
+    });
+  }
+
+  /**
+   * Mengikuti pencabutan sesi dari bus bersama. Setiap instance server harus
+   * memasang langganan sendiri agar koneksi di seluruh instance ikut diputus.
+   */
+  public ikutiPencabutanSesi(saluran: SaluranPencabutanSesiWebSocket): void {
+    if (this.berhentiBerlanggananPencabutan) this.berhentiBerlanggananPencabutan();
+    this.berhentiBerlanggananPencabutan = saluran.berlangganan(async idSesi => {
+      try { this.putusSesi(idSesi); } catch { /* pesan invalid tidak memutus layanan */ }
     });
   }
 
@@ -197,8 +213,8 @@ export class ServerWebSocketNUSANTARA {
         callback(false, 403, 'Origin tidak diizinkan oleh kebijakan keamanan'); return;
       }
     }
-    if (this.konfigurasi.otentikasiWajib && !this.konfigurasi.autentikator) {
-      callback(false, 503, 'Autentikasi wajib tetapi autentikator server belum dikonfigurasi'); return;
+    if ((this.konfigurasi.otentikasiWajib || this.konfigurasi.pemeriksaSesiAktif) && !this.konfigurasi.autentikator) {
+      callback(false, 503, 'Autentikator wajib dikonfigurasi untuk pemeriksaan sesi utama'); return;
     }
     if (this.konfigurasi.autentikator) {
       const token = this.ambilTokenHandshake(info.req);
@@ -208,6 +224,12 @@ export class ServerWebSocketNUSANTARA {
         for (const [k, v] of Object.entries(info.req.headers)) if (v) headersRecord[k] = Array.isArray(v) ? v.join(', ') : v;
         const profil = await this.konfigurasi.autentikator(token, headersRecord);
         if (!profil || !profil.idPengguna) { callback(false, 401, 'Tiket autentikasi WebSocket tidak sah atau kedaluwarsa'); return; }
+        const sesiAktif = await verifikasiSesiWebSocket(
+          profil,
+          this.konfigurasi.pemeriksaSesiAktif,
+          headersRecord
+        );
+        if (!sesiAktif) { callback(false, 401, 'Sesi utama telah dicabut atau tidak aktif'); return; }
         this.profilHandshake.set(info.req, profil);
       } catch { callback(false, 401, 'Verifikasi tiket autentikasi WebSocket gagal'); return; }
     }

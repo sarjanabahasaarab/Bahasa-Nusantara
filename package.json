@@ -211,7 +211,8 @@
     "test:nas-security-event-integration-v431": "tsx pengujian/desktop/uji_integrasi_nas_peristiwa_keamanan_fase431.ts",
     "test:realtime-ticket-v440": "tsx pengujian/realtime/uji_tiket_websocket_fase440.ts",
     "test:realtime-redis-ticket-v441": "tsx pengujian/realtime/uji_tiket_websocket_redis_fase441.ts",
-    "test:realtime-session-bridge-v442": "tsx pengujian/realtime/uji_jembatan_sesi_websocket_fase442.ts"
+    "test:realtime-session-bridge-v442": "tsx pengujian/realtime/uji_jembatan_sesi_websocket_fase442.ts",
+    "test:realtime-session-live-revocation-v443": "tsx pengujian/realtime/uji_pencabutan_sesi_websocket_fase443.ts"
   },
   "dependencies": {
     "@google/genai": "^2.4.0",
