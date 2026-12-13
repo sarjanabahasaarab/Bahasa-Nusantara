@@ -228,7 +228,7 @@ export class KlienWebSocketMobile {
       diproses = bersihkanObjekJsonAman(JSON.parse(teks));
     } catch {
       // Teks biasa tetap didukung, tetapi JSON yang tampak terpotong/rusak ditolak.
-      if (/^\\s*[\\[{]/.test(teks)) return;
+      if (/^\s*[\[{]/.test(teks)) return;
     }
 
     if (diproses && typeof diproses === 'object' && diproses.tipe === 'pong') return;
