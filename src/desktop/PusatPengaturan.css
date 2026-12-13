@@ -202,3 +202,22 @@
 .nsp-unified-security-device dd{font-size:10px;font-weight:650;margin:4px 0 0;overflow-wrap:anywhere}
 .nsp-unified-security-note{margin:0;padding:9px;border-radius:8px;background:#f6f8fb;color:#68768a;font-size:9px;line-height:1.55}
 @media(max-width:600px){.nsp-unified-security-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.nsp-unified-security-device{grid-template-columns:1fr}}
+
+/* Fase 427 — pratinjau riwayat audit NAS pada Pusat Keamanan terpadu. */
+.nsp-unified-audit{display:flex;flex-direction:column;gap:8px;padding-top:10px;border-top:1px solid #e5eaf0}
+.nsp-unified-audit>header{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.nsp-unified-audit>header h4{display:flex;align-items:center;gap:6px;margin:0;font-size:11px}
+.nsp-unified-audit>header p{font-size:9px;line-height:1.45;color:#64748b;margin:4px 0 0}
+.nsp-unified-audit-count{font-size:9px;padding:4px 7px;border:1px solid #dce4ee;border-radius:20px;color:#526174}
+.nsp-unified-audit-status{font-size:9px;line-height:1.45;padding:7px 9px;border-radius:7px;border:1px solid #efcf9b;background:#fff8e9;color:#805716}
+.nsp-unified-audit-status.ready{border-color:#b9e4cf;background:#effaf4;color:#246344}
+.nsp-unified-audit-list{display:flex;flex-direction:column;gap:7px;list-style:none;padding:0;margin:0}
+.nsp-unified-audit-list>li{display:flex;gap:8px;padding:8px;border:1px solid #e5eaf0;border-radius:8px;min-width:0}
+.nsp-unified-audit-icon{display:flex;align-items:center;justify-content:center;flex:none;width:26px;height:26px;border-radius:7px;background:#f1f5f9;color:#526174}
+.nsp-unified-audit-list>li>div{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:3px 8px;min-width:0;flex:1}
+.nsp-unified-audit-list b{font-size:10px}
+.nsp-unified-audit-list span.success,.nsp-unified-audit-list span.failure{font-size:9px;font-weight:700}
+.nsp-unified-audit-list span.success{color:#247348}
+.nsp-unified-audit-list span.failure{color:#b42318}
+.nsp-unified-audit-list small,.nsp-unified-audit-list p{grid-column:1/-1;font-size:9px;line-height:1.45;color:#64748b;margin:0;overflow-wrap:anywhere}
+.nsp-unified-audit-empty{font-size:9px;color:#64748b;margin:0;padding:8px}
