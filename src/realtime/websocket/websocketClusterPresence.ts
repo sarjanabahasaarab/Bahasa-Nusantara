@@ -64,6 +64,10 @@ export class PenyimpanKehadiranWebSocketMemori implements PenyimpanKehadiranWebS
   public async perbaruiNode(identitas: IdentitasNodeWebSocket, sekarang: number, ttlMs: number): Promise<void> {
     validasiIdentitas(identitas); validasiWaktu(sekarang, 'Waktu sekarang');
     if (!Number.isSafeInteger(ttlMs) || ttlMs < 1000 || ttlMs > 86_400_000) throw new RangeError('TTL node harus 1 detik sampai 24 jam.');
+    // ID node yang sama dengan generasi proses baru menggantikan heartbeat lama.
+    for (const [key, value] of this.node) {
+      if (value.identitas.idNode === identitas.idNode && key !== kunciNode(identitas)) this.node.delete(key);
+    }
     this.node.set(kunciNode(identitas), { identitas: { ...identitas }, kedaluwarsaPada: sekarang + ttlMs });
   }
 
@@ -120,9 +124,8 @@ const LUA_RECONCILE = `
 -- NUSANTARA_WS_PRESENCE_RECONCILE_V1
 local now = tonumber(ARGV[1])
 redis.call('ZREMRANGEBYSCORE', KEYS[1], '-inf', now)
-redis.call('ZREMRANGEBYSCORE', KEYS[2], '-inf', now)
+local removed = redis.call('ZREMRANGEBYSCORE', KEYS[2], '-inf', now)
 local entries = redis.call('ZRANGE', KEYS[2], 0, -1)
-local removed = 0
 for _, raw in ipairs(entries) do
   local item = cjson.decode(raw)
   local nodeKey = item.idNode .. ':' .. item.idInstans
@@ -154,7 +157,7 @@ export class PenyimpanKehadiranWebSocketRedis implements PenyimpanKehadiranWebSo
   public async perbaruiNode(identitas: IdentitasNodeWebSocket, sekarang: number, ttlMs: number): Promise<void> {
     validasiIdentitas(identitas); validasiWaktu(sekarang, 'Waktu sekarang');
     if (!Number.isSafeInteger(ttlMs) || ttlMs < 1000 || ttlMs > 86_400_000) throw new RangeError('TTL node harus 1 detik sampai 24 jam.');
-    await this.redis.eval(LUA_HEARTBEAT, { keys: [this.nodeKey], arguments: [kunciNode(identitas), String(sekarang + ttlMs)] });
+    await this.redis.eval(LUA_HEARTBEAT, { keys: [this.nodeKey], arguments: [kunciNode(identitas), String(sekarang + ttlMs), identitas.idNode] });
   }
 
   public async daftarkanKoneksi(koneksi: KoneksiWebSocketTerdaftar, sekarang: number): Promise<void> {
