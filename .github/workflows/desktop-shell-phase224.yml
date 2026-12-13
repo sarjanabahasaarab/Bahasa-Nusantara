@@ -28,6 +28,9 @@ on:
       - 'src/host/paket/audit-paket-nas-credential-manager-windows.ts'
       - 'src/host/paket/audit-paket-nas-keychain-macos.ts'
       - 'src/host/paket/audit-paket-nas-key-provider-platform.ts'
+      - 'pengujian/desktop/uji_host_key_provider_arsip_audit_nas_fase356.ts'
+      - 'docs/os/PHASE-356-INTEGRASI-PROVIDER-KUNCI-HOST-NAS.md'
+      - 'src/host/paket/host-paket-nas.ts'
       - 'pengujian/desktop/uji_key_provider_platform_arsip_audit_nas_fase355.ts'
       - 'docs/os/PHASE-355-PROVIDER-KUNCI-AUDIT-LINTAS-PLATFORM.md'
       - 'pengujian/desktop/uji_secret_service_linux_arsip_audit_fase352.ts'
@@ -102,3 +105,4 @@ jobs:
       - run: npm run test:desktop-nas-audit-credential-manager-windows-v353
       - run: npm run test:desktop-nas-audit-keychain-macos-v354
       - run: npm run test:desktop-nas-audit-key-provider-platform-v355
+      - run: npm run test:desktop-nas-audit-host-key-provider-v356
