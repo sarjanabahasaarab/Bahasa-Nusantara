@@ -1,3 +1,5 @@
+import type { JembatanAplikasiNativeV1 } from './kontrak-host-native';
+
 /**
  * Fase 338 — kontrak inventaris aplikasi untuk Pusat Pengaturan.
  * Kontrak ini hanya membaca metadata. Operasi install/uninstall tetap terkunci
@@ -8,7 +10,7 @@ export interface AplikasiTerpasangDesktop {
   status: 'sehat' | 'perlu-perhatian' | 'tidak-diketahui'; izin: string[];
 }
 export interface HasilInventarisAplikasi { berhasil: boolean; aplikasi: AplikasiTerpasangDesktop[]; pesan?: string; }
-export interface JembatanAplikasiNative { listar(): Promise<unknown>; }
+export interface JembatanAplikasiNative extends JembatanAplikasiNativeV1 {}
 
 const ID_VALID = /^[a-z0-9][a-z0-9._-]{0,119}$/i;
 export const BATAS_WAKTU_INVENTARIS_APLIKASI_MS = 15_000;
@@ -36,7 +38,7 @@ export async function bacaInventarisAplikasiNative(
     return { berhasil: false, aplikasi: [], pesan: 'Batas waktu inventaris tidak valid.' };
   }
   if (typeof window === 'undefined') return { berhasil: false, aplikasi: [], pesan: 'Inventaris hanya tersedia pada host NUSANTARA.' };
-  const host = (window as unknown as { nusantaraNative?: { versiApi: number; aplikasi?: JembatanAplikasiNative } }).nusantaraNative;
+  const host = window.nusantaraNative;
   if (!host || host.versiApi !== 1 || !host.aplikasi || typeof host.aplikasi.listar !== 'function') {
     return { berhasil: false, aplikasi: [], pesan: 'Host belum menyediakan layanan inventaris aplikasi. Daftar aplikasi belum dapat dibaca dari sistem.' };
   }
