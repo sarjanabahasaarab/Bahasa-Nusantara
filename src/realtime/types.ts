@@ -99,6 +99,8 @@ export interface KonfigurasiWebSocket {
   intervalDetakJantungMs?: number; // ping interval (default 30000ms)
   batasWaktuDetakJantungMs?: number; // pong timeout (default 10000ms)
   autentikator?: (token: string, tajuk: Record<string, string>) => Promise<ProfilPenggunaWS | null> | ProfilPenggunaWS | null;
+  /** Pemeriksaan sesi utama setelah tiket sekali pakai dikonsumsi; kegagalan menolak handshake. */
+  pemeriksaSesiAktif?: (profil: ProfilPenggunaWS, tajuk: Record<string, string>) => Promise<boolean> | boolean;
   otorisasiRuang?: (profil: ProfilPenggunaWS | undefined, namaRuang: string) => Promise<boolean> | boolean;
 }
 
