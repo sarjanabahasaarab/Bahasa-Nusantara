@@ -23,7 +23,7 @@ export default function OperasiPaketNAS({ aplikasi, onComplete }: {
     setPesan(hasil.pesan);
     if (hasil.pratinjau) {
       setPratinjau(hasil.pratinjau);
-      setIzin(hasil.pratinjau.izin.length ? [] : []);
+      setIzin([]);
     }
     setMemproses(false);
   }
