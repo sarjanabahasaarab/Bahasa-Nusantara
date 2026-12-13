@@ -216,7 +216,7 @@ static gchar *terapkan_pengaturan(const gchar *kunci, JsonNode *nilai_node) {
 
 
 static gchar *id_paket_aman(const gchar *nama) {
-  GString *id = g_string_new("linux.");
+  GString *id = g_string_new("linux.dpkg.");
   for (const gchar *p = nama; p && *p && id->len < 120; p++) {
     if (g_ascii_isalnum(*p) || *p == '.' || *p == '_' || *p == '-') {
       g_string_append_c(id, g_ascii_tolower(*p));
@@ -248,7 +248,7 @@ static void tambah_aplikasi(JsonBuilder *builder, GHashTable *ids, guint *jumlah
                             const gchar *nama, const gchar *versi, gint64 ukuran) {
   if (*jumlah >= 2000 || !nama || !*nama || strlen(nama) > 120 ||
       (versi && strlen(versi) > 80) || !id_asal || !*id_asal) return;
-  gchar *id = id_aplikasi_sumber_aman(sumber, id_asal);
+  gchar *id = g_strcmp0(sumber, "dpkg") == 0 ? id_paket_aman(id_asal) : id_aplikasi_sumber_aman(sumber, id_asal);
   if (g_hash_table_contains(ids, id)) { g_free(id); return; }
   g_hash_table_add(ids, g_strdup(id));
   json_builder_begin_object(builder);
