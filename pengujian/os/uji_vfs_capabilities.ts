@@ -93,8 +93,15 @@ assert.equal(secure.close(rwFd), true);
 const appendFd = secure.open('/ruang/rahasia.txt', 'a');
 assert.ok(appendFd >= 3, 'mode append yang readable membutuhkan hak baca dan tulis');
 assert.equal(secure.read(appendFd, 4)?.length, 4);
-assert.equal(secure.write(appendFd, new TextEncoder().encode('!')), 1);
+assert.equal(secure.seek(appendFd, 0, 'set'), 0, 'descriptor append tetap dapat mengatur posisi baca');
+assert.equal(secure.write(appendFd, new TextEncoder().encode('!')), 1,
+  'penulisan append harus tetap menuju EOF walau posisi descriptor dipindah');
 assert.equal(secure.close(appendFd), true);
+const verifikasiAppendFd = secure.open('/ruang/rahasia.txt', 'r');
+assert.ok(verifikasiAppendFd >= 3);
+assert.equal(new TextDecoder().decode(secure.read(verifikasiAppendFd, 8)!), 'baru!',
+  'mode append tidak boleh menimpa byte awal berkas');
+assert.equal(secure.close(verifikasiAppendFd), true);
 
 assert.equal(scheduler.schedule()?.pid, 0);
 assert.equal(manager.process_terminate(app.pid), true);
