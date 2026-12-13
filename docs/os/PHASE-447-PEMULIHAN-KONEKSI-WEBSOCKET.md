@@ -19,7 +19,7 @@ Implementasi klien menyediakan adaptor `bukaKoneksi(tiket)` yang menyelesaikan P
 npm run test:realtime-reconnect-v447
 ```
 
-Uji deterministik mencakup restart dan tiket baru, pencabutan autentikasi, kegagalan penyimpanan tiket, backoff eksponensial, penghentian bersih, dan validasi jitter.
+Tujuh uji deterministik mencakup restart dan tiket baru, pencabutan autentikasi, kegagalan penyimpanan tiket, backoff eksponensial, penghentian bersih, validasi jitter, dan race ketika pengelola dimulai ulang saat permintaan tiket sebelumnya belum selesai.
 
 ## Batas keamanan
 Modul ini tidak memulihkan soket TCP lama atau menghidupkan kembali sesi yang telah dicabut. Ia hanya mencoba membuat koneksi baru dengan bukti autentikasi baru. Otoritas sesi tetap berada pada layanan autentikasi dan penyimpanan tiket server.
