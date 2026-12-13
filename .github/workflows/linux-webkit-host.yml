@@ -11,6 +11,8 @@ on:
       - 'src/desktop/settings/katalog-aplikasi-lintas-platform.ts'
       - 'pengujian/desktop/uji_katalog_aplikasi_lintas_platform_fase402.ts'
       - 'docs/os/PHASE-402-UNIFIED-APP-CATALOG.md'
+      - 'pengujian/desktop/uji_identitas_platform_manajemen_aplikasi_fase403.ts'
+      - 'docs/os/PHASE-403-APP-PLATFORM-MANAGEMENT-UI.md'
       - 'src/desktop/settings/layanan-operasi-nas.ts'
       - 'src/desktop/settings/kontrak-host-native.ts'
       - 'package.json'
@@ -47,6 +49,8 @@ jobs:
         run: npm run test:linux-nas-bridge-v401
       - name: Uji katalog identitas aplikasi lintas platform Fase 402
         run: npm run test:unified-app-catalog-v402
+      - name: Uji identitas platform Manajemen Aplikasi Fase 403
+        run: npm run test:desktop-app-platform-ui-v403
       - name: Pasang GTK, WebKitGTK, dan JSON-GLib
         run: |
           sudo apt-get update
