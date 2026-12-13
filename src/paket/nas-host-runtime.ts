@@ -19,7 +19,7 @@ export interface OpsiMesinPaketNASHost {
 const ID_VALID = /^[a-z0-9][a-z0-9._-]{0,119}$/i;
 
 function kompatibel(target: TargetNAS, targetHost: TargetNAS, abi?: string, abiHost?: string): boolean {
-  return (target === targetHost || target === 'lintas-platform') && (!abi || !abiHost || abi === abiHost);
+  return (target === targetHost || target === 'lintas-platform') && (!abi || (typeof abiHost === 'string' && abi === abiHost));
 }
 
 function verifikasiTepercaya(jalur: string, lokasi: string) {
