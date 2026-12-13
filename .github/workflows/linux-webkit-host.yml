@@ -13,6 +13,7 @@ on:
       - 'docs/os/PHASE-402-UNIFIED-APP-CATALOG.md'
       - 'pengujian/desktop/uji_identitas_platform_manajemen_aplikasi_fase403.ts'
       - 'pengujian/desktop/uji_filter_platform_aplikasi_fase404.ts'
+      - 'docs/os/PHASE-404-APP-PLATFORM-FILTERS.md'
       - 'docs/os/PHASE-403-APP-PLATFORM-MANAGEMENT-UI.md'
       - 'src/desktop/settings/layanan-operasi-nas.ts'
       - 'src/desktop/settings/kontrak-host-native.ts'
