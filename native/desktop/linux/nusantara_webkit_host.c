@@ -307,7 +307,7 @@ static void aktifkan(GtkApplication *app, gpointer user_data) {
   webkit_user_content_manager_register_script_message_handler(manager, "nusantaraHost");
   g_signal_connect(manager, "script-message-received::nusantaraHost", G_CALLBACK(pesan_host), state);
   WebKitUserScript *script = webkit_user_script_new(skrip_bridge,
-    WEBKIT_USER_CONTENT_INJECT_TOP_FRAME, WEBKIT_USER_SCRIPT_INJECT_AT_DOCUMENT_START, NULL, NULL, NULL);
+    WEBKIT_USER_CONTENT_INJECT_TOP_FRAME, WEBKIT_USER_SCRIPT_INJECT_AT_DOCUMENT_START, NULL, NULL);
   webkit_user_content_manager_add_script(manager, script);
   webkit_user_script_unref(script);
 
