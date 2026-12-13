@@ -83,7 +83,7 @@ export async function jalankanPermintaanHostAPIV1(
       const pengaturan = (api.pengaturan || {}) as LayananPengaturanTerbatas;
       if (calon.metode === 'bacaKapabilitas' && args.length === 0 &&
           typeof pengaturan.bacaKapabilitas === 'function') {
-        return { tipo: 'host:respons', id, berhasil: true, data: await pengaturan.bacaKapabilitas() } as ResponsHostAPIV1;
+        return { tipe: 'host:respons', id, berhasil: true, data: await pengaturan.bacaKapabilitas() };
       }
       if (calon.metode === 'baca' && args.length === 1 && kunciValid(args[0]) &&
           typeof pengaturan.baca === 'function') {
