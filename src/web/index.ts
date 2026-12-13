@@ -18,3 +18,4 @@ export * from './middleware/pencatat';
 export * from './middleware/pembatasLaju';
 
 export * from './ruteKeamananPerangkat';
+export * from './pemeriksaSesiPerangkat';
