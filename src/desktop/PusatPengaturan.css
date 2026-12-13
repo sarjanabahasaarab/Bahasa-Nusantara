@@ -144,3 +144,13 @@
 .nsp-nas-locked p{margin:4px 0 0;font-size:10px;line-height:1.5}
 .nsp-nas-locked ul{margin:0;padding-left:20px;font-size:10px;line-height:1.5}
 .nsp-nas-locked small{font-size:9px;line-height:1.5;color:#79622e}
+
+/* Fase 403 — identitas asal platform pada daftar aplikasi. */
+.nsp-app-platform-meta{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:6px}
+.nsp-app-platform-meta>span{font-size:8px;line-height:1.4;color:#64748b}
+.nsp-app-platform-meta .nsp-app-platform-badge{padding:3px 7px;border:1px solid #d7e1eb;border-radius:20px;background:#f1f5f9;color:#334155;font-weight:700}
+.nsp-app-platform-badge.platform-linux{background:#eaf5fc;color:#075c96;border-color:#c5e2f4}
+.nsp-app-platform-badge.platform-windows{background:#edf2ff;color:#344d9a;border-color:#d4ddfb}
+.nsp-app-platform-badge.platform-macos{background:#f2effa;color:#60468a;border-color:#e0d7f1}
+.nsp-app-platform-badge.platform-android{background:#edf8ef;color:#28663a;border-color:#cfe8d3}
+.nsp-app-platform-badge.platform-nusantara{background:#fff5e8;color:#86520c;border-color:#f0dfbd}
