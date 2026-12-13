@@ -6,6 +6,10 @@
 import { PemantauSesiWebSocket, type JadwalkanPemeriksaanSesi } from '../../src/realtime/websocket/websocketSessionMonitor';
 import type { ProfilPenggunaWS } from '../../src/realtime/types';
 
+import * as http from 'node:http';
+import { WebSocket } from 'ws';
+import { ServerWebSocketNUSANTARA } from '../../src/realtime/websocket/websocketServer';
+
 const profil: ProfilPenggunaWS = { idPengguna: 'pengguna-uji', peran: 'pengguna', metadata: { idSesi: 'sesi-uji' } };
 let total = 0;
 function pastikan(k: unknown, pesan: string): asserts k { if (!k) throw new Error(pesan); }
@@ -70,4 +74,34 @@ await uji('interval nol menonaktifkan pemantauan tanpa timer', async () => {
     pemeriksa: () => { panggilan++; return true; }, putus: () => {} });
   monitor.mulai(); pastikan(!timer.ada(), 'tidak menjadwalkan timer'); sama(panggilan, 0, 'pemeriksa tidak berjalan');
 });
-console.log(`Fase 446: ${total}/6 pengujian lulus.`);
+
+await uji('server WebSocket memutus koneksi saat sesi utama dicabut', async () => {
+  const httpServer = http.createServer();
+  let sesiAktif = true;
+  const server = new ServerWebSocketNUSANTARA({
+    otentikasiWajib: true,
+    autentikator: () => profil,
+    pemeriksaSesiAktif: () => sesiAktif,
+    intervalVerifikasiSesiAktifMs: 15,
+  });
+  server.pasangKeServerHTTP(httpServer);
+  await new Promise<void>(resolve => httpServer.listen(0, '127.0.0.1', resolve));
+  const alamat = httpServer.address() as import('node:net').AddressInfo;
+  try {
+    const klien = new WebSocket(`ws://127.0.0.1:${alamat.port}`, 'nusantara-auth.tiket-integrasi-fase446-123456');
+    await new Promise<void>((resolve, reject) => {
+      klien.once('open', () => { sesiAktif = false; });
+      klien.once('close', (kode) => {
+        try { sama(kode, 4001, 'server menutup dengan kode sesi dicabut'); resolve(); }
+        catch (err) { reject(err); }
+      });
+      klien.once('error', reject);
+      setTimeout(() => reject(new Error('server tidak memutus sesi yang dicabut')), 1500).unref();
+    });
+  } finally {
+    await server.tutup();
+    await new Promise<void>(resolve => httpServer.close(() => resolve()));
+  }
+});
+
+console.log(`Fase 446: ${total}/7 pengujian lulus.`);
