@@ -5,7 +5,7 @@
  * (dialog berkas, otorisasi administrator, dan audit persisten) wajib diinjeksi
  * oleh executable host; renderer tidak dapat memasok implementasi tersebut.
  */
-import { randomBytes } from 'node:crypto';
+import { createHash, randomBytes } from 'node:crypto';
 import { buatPencatatAuditNAS, type OpsiPencatatAuditNAS } from './audit-paket-nas';
 import { buatPenyimpananAuditNASNode } from './audit-paket-nas-node';
 import { buatPenyimpananArsipAuditNASNode } from './audit-paket-nas-archive-node';
@@ -56,9 +56,11 @@ export interface DependensiHostPaketNAS {
   simpanCadanganKunciNative?: (namaSaran: string, isi: string) => Promise<boolean>;
   bacaCadanganKunciNative?: () => Promise<string | null>;
   /** Simpan metadata cadangan secara atomik di penyimpanan privat host setelah berkas benar-benar tersimpan. */
-  catatMetadataCadanganKunciNative?: (metadata: { terakhirDisimpanPada: string; idKunci: string; ukuranByte: number }) => Promise<boolean>;
+  catatMetadataCadanganKunciNative?: (metadata: { terakhirDisimpanPada: string; idKunci: string; ukuranByte: number; sha256: string }) => Promise<boolean>;
   /** Metadata cadangan terakhir dari host native; tidak boleh berisi jalur filesystem. */
-  statusCadanganKunciNative?: () => Promise<{ tersedia: boolean; terakhirDisimpanPada?: string | null; idKunci?: string | null; ukuranByte?: number | null }>;
+  statusCadanganKunciNative?: () => Promise<{ tersedia: boolean; terakhirDisimpanPada?: string | null; idKunci?: string | null; ukuranByte?: number | null; sha256?: string | null }>;
+  /** Memeriksa berkas cadangan aktual terhadap SHA-256 metadata privat host; tanpa callback status tidak pernah dianggap terverifikasi. */
+  verifikasiCadanganKunciNative?: () => Promise<'terverifikasi' | 'hilang' | 'berubah' | 'tidak_dapat_diperiksa'>;
   /** Hanya untuk pengujian host; produksi memakai mesin paket konkret. */
   mesinUji?: MesinPaketHostNAS;
   /** Dapat dipakai host untuk melaporkan pemeriksaan direktori/ACL native. */
@@ -235,7 +237,7 @@ export function buatHostPaketNAS(dependensi: DependensiHostPaketNAS) {
           const bundle = await buatCadanganKunciArsipNAS(buatPenyimpananSiklusKunciNASNative(dependensi.penyimpananSiklusKunciArsipAudit), input.id, input.kataSandi);
           const disimpan = await dependensi.simpanCadanganKunciNative('nusantara-nas-key-backup.json', bundle);
           if (!disimpan) return { berhasil: false, dibatalkan: true, pesan: 'Penyimpanan cadangan dibatalkan atau gagal.' };
-          const metadata = { terakhirDisimpanPada: new Date().toISOString(), idKunci: input.id, ukuranByte: Buffer.byteLength(bundle, 'utf8') };
+          const metadata = { terakhirDisimpanPada: new Date().toISOString(), idKunci: input.id, ukuranByte: Buffer.byteLength(bundle, 'utf8'), sha256: createHash('sha256').update(bundle, 'utf8').digest('hex') };
           let metadataTercatat = false;
           try {
             metadataTercatat = dependensi.catatMetadataCadanganKunciNative
@@ -257,11 +259,18 @@ export function buatHostPaketNAS(dependensi: DependensiHostPaketNAS) {
           const waktu = typeof status.terakhirDisimpanPada === 'string' ? new Date(status.terakhirDisimpanPada) : null;
           if (!waktu || !Number.isFinite(waktu.getTime()) || waktu.toISOString() !== status.terakhirDisimpanPada ||
               typeof status.idKunci !== 'string' || !/^[a-zA-Z0-9._-]{1,80}$/.test(status.idKunci) ||
-              !Number.isSafeInteger(status.ukuranByte) || (status.ukuranByte as number) < 1 || (status.ukuranByte as number) > 16 * 1024) {
+              !Number.isSafeInteger(status.ukuranByte) || (status.ukuranByte as number) < 1 || (status.ukuranByte as number) > 16 * 1024 ||
+              (status.sha256 !== undefined && status.sha256 !== null && (typeof status.sha256 !== 'string' || !/^[a-f0-9]{64}$/.test(status.sha256)))) {
             throw new Error('Metadata cadangan tidak lolos validasi.');
           }
+          let integritas: 'terverifikasi' | 'hilang' | 'berubah' | 'tidak_dapat_diperiksa' = 'tidak_dapat_diperiksa';
+          if (typeof status.sha256 === 'string' && dependensi.verifikasiCadanganKunciNative) {
+            try { integritas = await dependensi.verifikasiCadanganKunciNative(); } catch { integritas = 'tidak_dapat_diperiksa'; }
+          }
+          if (!['terverifikasi', 'hilang', 'berubah', 'tidak_dapat_diperiksa'].includes(integritas)) integritas = 'tidak_dapat_diperiksa';
           return { berhasil: true, tersedia: true, terakhirDisimpanPada: waktu.toISOString(), idKunci: status.idKunci,
-            ukuranByte: status.ukuranByte, pesan: 'Metadata cadangan terakhir diverifikasi oleh host native.' };
+            ukuranByte: status.ukuranByte, integritas, pesan: integritas === 'terverifikasi' ? 'Berkas cadangan cocok dengan sidik SHA-256 yang disimpan host.' :
+              integritas === 'hilang' ? 'Berkas cadangan tidak ditemukan.' : integritas === 'berubah' ? 'Berkas cadangan berubah dan tidak cocok dengan metadata.' : 'Integritas belum dapat diperiksa; host native belum menyediakan verifikasi berkas.' };
         } catch { return { berhasil: false, tersedia: false, pesan: 'Status cadangan tidak dapat diverifikasi oleh host native.' }; }
       },
       async pulihkanCadanganKunciArsipAudit(input?: { kataSandi?: string }): Promise<unknown> {
