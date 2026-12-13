@@ -10,6 +10,7 @@ on:
       - 'docs/os/PHASE-335-HOST-LAYANAN-PENGATURAN-NATIVE.md'
       - 'docs/os/PHASE-337-ANTARMUKA-PUSAT-PENGATURAN-TERPADU.md'
       - 'docs/os/PHASE-338-MANAJEMEN-APLIKASI-PENGATURAN.md'
+      - 'docs/os/PHASE-339-ALUR-INSTALASI-PENGHAPUSAN-NAS.md'
       - '.github/workflows/desktop-shell-phase224.yml'
   workflow_dispatch:
 permissions:
@@ -33,3 +34,4 @@ jobs:
       - run: npm run test:desktop-settings-host-v335
       - run: npm run test:desktop-settings-catalog-v336
       - run: npm run test:desktop-app-manager-v338
+      - run: npm run test:desktop-nas-operations-v339
