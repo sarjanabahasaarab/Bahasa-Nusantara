@@ -19,11 +19,11 @@ const checks: Array<[string, string]> = [
   ['Pencarian dan filter sumber tetap digabung', 'cocokPencarian'],
   ['Filter platform digabung dengan sumber', "platformAktif === 'semua' || kelompokPlatform(item) === platformAktif"],
   ['Jumlah hasil menampilkan platform aktif', 'PLATFORM_FILTER.find(item => item.id === platformAktif)?.nama'],
-  ['Inventaris tidak mengubah hak pengelolaan', 'dapatDikelola'],
 ];
 for (const [description, needle] of checks) assert.ok(ui.includes(needle), description);
+assert.ok(catalog.includes('dapatDikelola: false'), 'Katalog tidak memberi hak pengelolaan');
 assert.ok(ui.includes('role="group" aria-label="Saring berdasarkan platform asal"'));
 assert.ok(css.includes('.nsp-app-platform-filters'));
 assert.ok(css.includes('.nsp-app-platform-filter:focus-visible'));
 assert.ok(css.includes('.nsp-app-platform-filter.active'));
-console.log('Fase 404 — filter platform Manajemen Aplikasi: LULUS (' + (checks.length + 3) + ' pemeriksaan statis).');
+console.log('Fase 404 — filter platform Manajemen Aplikasi: LULUS (' + (checks.length + 4) + ' pemeriksaan statis).');
