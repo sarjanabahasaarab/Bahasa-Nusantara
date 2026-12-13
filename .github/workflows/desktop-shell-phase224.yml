@@ -33,6 +33,9 @@ on:
       - 'src/host/paket/audit-paket-nas-key-lifecycle.ts'
       - 'pengujian/desktop/uji_siklus_kunci_arsip_audit_nas_fase357.ts'
       - 'docs/os/PHASE-357-SIKLUS-HIDUP-KUNCI-ARSIP-AUDIT-NAS.md'
+      - 'src/host/paket/audit-paket-nas-key-lifecycle-native.ts'
+      - 'pengujian/desktop/uji_bridge_native_siklus_kunci_nas_fase358.ts'
+      - 'docs/os/PHASE-358-INTEGRASI-NATIVE-SIKLUS-KUNCI-NAS.md'
       - 'src/host/paket/host-paket-nas.ts'
       - 'pengujian/desktop/uji_key_provider_platform_arsip_audit_nas_fase355.ts'
       - 'docs/os/PHASE-355-PROVIDER-KUNCI-AUDIT-LINTAS-PLATFORM.md'
@@ -110,3 +113,4 @@ jobs:
       - run: npm run test:desktop-nas-audit-key-provider-platform-v355
       - run: npm run test:desktop-nas-audit-host-key-provider-v356
       - run: npm run test:desktop-nas-audit-key-lifecycle-v357
+      - run: npm run test:desktop-nas-audit-key-lifecycle-native-v358
