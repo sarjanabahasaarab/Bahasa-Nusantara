@@ -1,0 +1,37 @@
+name: NUSANTARA Linux WebKit Native Host — Phase 391
+on:
+  pull_request:
+    paths:
+      - 'native/desktop/linux/**'
+      - '.github/workflows/linux-webkit-host.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'native/desktop/linux/**'
+      - '.github/workflows/linux-webkit-host.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  linux-webkit-native-host:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Pasang GTK, WebKitGTK, dan JSON-GLib
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y build-essential pkg-config libgtk-3-dev libwebkit2gtk-4.1-dev libjson-glib-dev xvfb
+      - name: Kompilasi executable native
+        run: sh native/desktop/linux/build.sh
+      - name: Uji startup host pada display virtual
+        run: |
+          set +e
+          timeout 12s xvfb-run -a env LIBGL_ALWAYS_SOFTWARE=1 WEBKIT_DISABLE_COMPOSITING_MODE=1 build/linux-webkit/nusantara-webkit-host "file://$PWD/native/desktop/linux/smoke.html" > /tmp/nusantara-webkit.log 2>&1
+          code=$?
+          set -e
+          cat /tmp/nusantara-webkit.log
+          if [ "$code" -ne 124 ] && [ "$code" -ne 0 ]; then
+            echo "Host native keluar dengan kode $code"
+            exit 1
+          fi
+          grep -q 'NUSANTARA_WEBKIT_HOST_READY' /tmp/nusantara-webkit.log
