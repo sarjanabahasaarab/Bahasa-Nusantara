@@ -50,6 +50,8 @@ export interface DependensiHostPaketNAS {
   ambilKunciEnkripsiArsipAudit?: (idKunci?: string) => Promise<KunciArsipAuditNAS>;
   /** Konfigurasi provider keychain lintas platform dari executable host tepercaya. */
   providerKunciArsipAudit?: OpsiProviderKunciLintasPlatform;
+  /** Binding native lifecycle kunci dari executable host; tidak boleh berasal dari renderer. */
+  penyimpananSiklusKunciArsipAudit?: OpsiNativeKeyLifecycleNAS;
   /** Hanya untuk pengujian host; produksi memakai mesin paket konkret. */
   mesinUji?: MesinPaketHostNAS;
   /** Dapat dipakai host untuk melaporkan pemeriksaan direktori/ACL native. */
