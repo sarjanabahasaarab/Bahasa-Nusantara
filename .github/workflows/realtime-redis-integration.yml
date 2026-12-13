@@ -53,6 +53,8 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y redis-server
           redis-server --version
+      - name: Uji registry node realtime Redis Fase 458
+        run: npm run test:realtime-node-registry-v458
       - name: Uji drain dan pengalihan node realtime Fase 457
         run: npm run test:realtime-node-routing-v457
       - name: Uji pemantauan kesehatan node realtime Fase 456
