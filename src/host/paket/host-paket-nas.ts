@@ -7,6 +7,7 @@
  */
 import { createHash, randomBytes } from 'node:crypto';
 import { buatPencatatAuditNAS, type OpsiPencatatAuditNAS } from './audit-paket-nas';
+import { diagnosisPemulihanArsipNAS } from './audit-paket-nas-recovery';
 import { buatPenyimpananAuditNASNode } from './audit-paket-nas-node';
 import { buatPenyimpananArsipAuditNASNode } from './audit-paket-nas-archive-node';
 import { rotasiJurnalAuditNAS, verifikasiArsipJurnalAuditNAS } from './audit-paket-nas-rotasi';
@@ -326,6 +327,40 @@ export function buatHostPaketNAS(dependensi: DependensiHostPaketNAS) {
             pesan: 'Salinan arsip berhasil diekspor dan diverifikasi ulang.' };
         } catch {
           return { berhasil: false, pesan: 'Ekspor ditolak. Arsip, izin, atau lokasi tujuan tidak lolos pemeriksaan keamanan.' };
+        }
+      },
+      async diagnosisPemulihanArsipAudit(): Promise<unknown> {
+        if (!penyimpananArsip || !jurnalAudit) return { berhasil: false, pesan: 'Penyimpanan arsip audit belum dikonfigurasi.' };
+        try {
+          if (!await bolehKelolaAudit()) return { berhasil: false, pesan: 'Izin administrator diperlukan untuk mendiagnosis pemulihan arsip.' };
+          const daftar = await penyimpananArsip.daftarArsip();
+          const hasil = await diagnosisPemulihanArsipNAS(daftar, {
+            baca: nama => penyimpananArsip!.bacaArsip(nama),
+            periksaKunci: async id => {
+              try { await denganKunciArsip(id, () => true); return true; } catch { return false; }
+            },
+            verifikasi: async (tersimpan, terenkripsi) => {
+              let plain = tersimpan;
+              if (terenkripsi) {
+                const amplop = JSON.parse(tersimpan) as { idKunci: string };
+                plain = await dekripsiAman(tersimpan, amplop.idKunci);
+              }
+              const data = verifikasiArsipJurnalAuditNAS(plain, 8 * 1024 * 1024, 50_000);
+              await jurnalAudit!.verifikasiIsi(data.isi);
+            },
+          });
+          return {
+            berhasil: true,
+            jumlahArsip: hasil.length,
+            jumlahSiapDipulihkan: hasil.filter(item => item.status === 'siap_dipulihkan').length,
+            jumlahKunciTidakTersedia: hasil.filter(item => item.status === 'kunci_tidak_tersedia').length,
+            jumlahIntegritasGagal: hasil.filter(item => item.status === 'integritas_gagal').length,
+            jumlahTidakDapatDiperiksa: hasil.filter(item => item.status === 'tidak_dapat_diperiksa').length,
+            arsip: hasil,
+            pesan: 'Diagnosis selesai tanpa mengubah arsip, jurnal, atau kunci aktif.',
+          };
+        } catch {
+          return { berhasil: false, pesan: 'Diagnosis ditolak atau gagal. Tidak ada arsip maupun kunci yang diubah.' };
         }
       },
       async periksaKompatibilitasArsipAudit(): Promise<unknown> {
