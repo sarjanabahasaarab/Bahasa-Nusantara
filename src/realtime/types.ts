@@ -101,6 +101,8 @@ export interface KonfigurasiWebSocket {
   autentikator?: (token: string, tajuk: Record<string, string>) => Promise<ProfilPenggunaWS | null> | ProfilPenggunaWS | null;
   /** Pemeriksaan sesi utama setelah tiket sekali pakai dikonsumsi; kegagalan menolak handshake. */
   pemeriksaSesiAktif?: (profil: ProfilPenggunaWS, tajuk: Record<string, string>) => Promise<boolean> | boolean;
+  /** Interval pemeriksaan ulang sesi koneksi aktif; default 30 detik, 0 menonaktifkan pemantauan berkala. */
+  intervalVerifikasiSesiAktifMs?: number;
   otorisasiRuang?: (profil: ProfilPenggunaWS | undefined, namaRuang: string) => Promise<boolean> | boolean;
 }
 
