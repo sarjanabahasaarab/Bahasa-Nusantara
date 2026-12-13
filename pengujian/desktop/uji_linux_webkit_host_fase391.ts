@@ -14,7 +14,7 @@ const checks: Array<[string, RegExp]> = [
   ['Bridge dipasang sebelum dokumen berjalan', /WEBKIT_USER_SCRIPT_INJECT_AT_DOCUMENT_START/],
   ['API native didaftarkan dengan descriptor window', /Object\.defineProperty\(window,\s*['"]nusantaraNative['"]/],
   ['API native bersifat tidak dapat ditulis', /writable:false/],
-  ['API native dibekukan', /Object\.freeze\(\{versiApi:1,pengaturan\}\)/],
+  ['API native dibekukan dan memuat inventaris aplikasi serta pengaturan', /Object\.freeze\(\{versiApi:1,aplikasi,pengaturan\}\)/],
   ['Bridge menggunakan kanal pesan WebKit khusus', /messageHandlers\.nusantaraHost\.postMessage/],
   ['Parser menolak akar JSON selain objek', /JSON_NODE_HOLDS_OBJECT\(root\)/],
   ['Parser memvalidasi tipe string ID dan metode', /json_node_get_value_type\(id_node\) == G_TYPE_STRING/],
@@ -31,6 +31,7 @@ const checks: Array<[string, RegExp]> = [
   ['Navigasi eksternal ditolak', /webkit_policy_decision_ignore/],
   ['Build memakai WebKitGTK 4.1', /webkit2gtk-4\.1/],
   ['CI memasang header WebKitGTK 4.1', /libwebkit2gtk-4\.1-dev/],
+  ['Host menyediakan API daftar aplikasi baca-saja', /aplikasi=Object\.freeze\(\{listar:\(\)=>call\('aplikasiDaftar'\)\}\)/],
 ];
 
 for (const [description, pattern] of checks) {
