@@ -8,6 +8,7 @@
 import { createHash, randomBytes } from 'node:crypto';
 import { buatPencatatAuditNAS, type OpsiPencatatAuditNAS } from './audit-paket-nas';
 import { diagnosisPemulihanArsipNAS } from './audit-paket-nas-recovery';
+import { buatRencanaPemulihanArsipNAS, cocokkanArsipDenganRencanaNAS } from './audit-paket-nas-recovery-plan';
 import { buatPenyimpananAuditNASNode } from './audit-paket-nas-node';
 import { buatPenyimpananArsipAuditNASNode } from './audit-paket-nas-archive-node';
 import { rotasiJurnalAuditNAS, verifikasiArsipJurnalAuditNAS } from './audit-paket-nas-rotasi';
@@ -60,6 +61,8 @@ export interface DependensiHostPaketNAS {
   konfirmasiPemulihanKunciNative?: (idKunci: string) => Promise<boolean>;
   /** Simpan metadata cadangan secara atomik di penyimpanan privat host setelah berkas benar-benar tersimpan. */
   catatMetadataCadanganKunciNative?: (metadata: { terakhirDisimpanPada: string; idKunci: string; ukuranByte: number; sha256: string }) => Promise<boolean>;
+  /** Konfirmasi native sebelum arsip audit ditulis kembali ke jurnal aktif. Tanpa callback, pemulihan ditolak. */
+  konfirmasiPemulihanArsipAuditNative?: (detail: { nama: string; sha256: string; ukuranByte: number; terenkripsi: boolean }) => Promise<boolean>;
   /** Metadata cadangan terakhir dari host native; tidak boleh berisi jalur filesystem. */
   statusCadanganKunciNative?: () => Promise<{ tersedia: boolean; terakhirDisimpanPada?: string | null; idKunci?: string | null; ukuranByte?: number | null; sha256?: string | null }>;
   /** Memeriksa berkas cadangan aktual terhadap SHA-256 metadata privat host; tanpa callback status tidak pernah dianggap terverifikasi. */
@@ -329,6 +332,24 @@ export function buatHostPaketNAS(dependensi: DependensiHostPaketNAS) {
           return { berhasil: false, pesan: 'Ekspor ditolak. Arsip, izin, atau lokasi tujuan tidak lolos pemeriksaan keamanan.' };
         }
       },
+      async buatRencanaPemulihanArsipAudit(input?: { nama?: string }): Promise<unknown> {
+        if (!penyimpananArsip || !jurnalAudit) return { berhasil: false, pesan: 'Penyimpanan arsip audit belum dikonfigurasi.' };
+        try {
+          if (!await bolehKelolaAudit()) return { berhasil: false, pesan: 'Izin administrator diperlukan untuk membuat rencana pemulihan.' };
+          if (typeof input?.nama !== 'string') return { berhasil: false, pesan: 'Nama arsip wajib dipilih.' };
+          const tersimpan = await penyimpananArsip.bacaArsip(input.nama);
+          const terenkripsi = adalahArsipAuditTerenkripsi(tersimpan);
+          const plain = terenkripsi
+            ? await dekripsiAman(tersimpan, (JSON.parse(tersimpan) as { idKunci: string }).idKunci)
+            : tersimpan;
+          const data = verifikasiArsipJurnalAuditNAS(plain, 8 * 1024 * 1024, 50_000);
+          await jurnalAudit.verifikasiIsi(data.isi);
+          const rencana = buatRencanaPemulihanArsipNAS(input.nama, tersimpan);
+          return { berhasil: true, rencana, terenkripsi, pesan: 'Rencana dibuat. Pemulihan tetap memerlukan pemeriksaan ulang dan persetujuan native.' };
+        } catch {
+          return { berhasil: false, pesan: 'Rencana ditolak. Arsip, kunci, atau integritas tidak lolos pemeriksaan.' };
+        }
+      },
       async diagnosisPemulihanArsipAudit(): Promise<unknown> {
         if (!penyimpananArsip || !jurnalAudit) return { berhasil: false, pesan: 'Penyimpanan arsip audit belum dikonfigurasi.' };
         try {
@@ -459,19 +480,35 @@ export function buatHostPaketNAS(dependensi: DependensiHostPaketNAS) {
           });
         } catch { return { berhasil: false, pesan: 'Rotasi gagal. Jurnal aktif dipertahankan; periksa izin dan ruang penyimpanan.' }; }
       },
-      async pulihkanArsipAudit(input?: { nama?: string }): Promise<unknown> {
+      async pulihkanArsipAudit(input?: { nama?: string; sha256?: string; ukuranByte?: number }): Promise<unknown> {
         if (!penyimpananArsip || !jurnalAudit || !penyimpananAudit) return { berhasil: false, pesan: 'Penyimpanan jurnal dan arsip native belum dikonfigurasi.' };
         try {
           if (!await bolehKelolaAudit()) return { berhasil: false, pesan: 'Izin administrator diperlukan untuk memulihkan arsip audit.' };
           if (typeof input?.nama !== 'string' || !/^audit-[a-f0-9]{24}\.nas-archive\.json$/.test(input.nama)) return { berhasil: false, pesan: 'Nama arsip tidak valid.' };
+          if (typeof input.sha256 !== 'string' || !Number.isSafeInteger(input.ukuranByte)) {
+            return { berhasil: false, pesan: 'Rencana pemulihan yang terikat hash dan ukuran arsip wajib disertakan.' };
+          }
+          const tersimpan = await penyimpananArsip.bacaArsip(input.nama);
+          const rencana = { nama: input.nama, sha256: input.sha256, ukuranByte: input.ukuranByte };
+          if (!cocokkanArsipDenganRencanaNAS(rencana, tersimpan)) {
+            return { berhasil: false, pesan: 'Arsip berubah sejak rencana dibuat. Buat rencana baru sebelum mencoba lagi.' };
+          }
           const isiArsip = await bacaIsiArsipAudit(input.nama);
           const arsip = verifikasiArsipJurnalAuditNAS(isiArsip.plain, 8 * 1024 * 1024, 50_000);
           await jurnalAudit.verifikasiIsi(arsip.isi);
           return await jurnalAudit.denganJurnalTerverifikasi(async isiAktif => {
             if (isiAktif.length !== 0) throw new Error('Jurnal aktif tidak kosong.');
+            if (!dependensi.konfirmasiPemulihanArsipAuditNative) throw new Error('Dialog konfirmasi native belum dikonfigurasi.');
+            const disetujui = await dependensi.konfirmasiPemulihanArsipAuditNative({
+              nama: input.nama!, sha256: input.sha256!, ukuranByte: input.ukuranByte!,
+              terenkripsi: isiArsip.terenkripsi,
+            });
+            if (!disetujui) return { berhasil: false, dibatalkan: true, pesan: 'Pemulihan dibatalkan. Jurnal aktif dan arsip sumber tidak diubah.' };
+            const terbaru = await penyimpananArsip.bacaArsip(input.nama!);
+            if (!cocokkanArsipDenganRencanaNAS(rencana, terbaru)) throw new Error('Arsip berubah setelah konfirmasi.');
             await penyimpananArsip.pulihkanJurnalAtomik(penyimpananAudit.jalurBerkas, arsip.isi);
             await jurnalAudit.verifikasi();
-            return { berhasil: true, pesan: 'Jurnal audit berhasil dipulihkan dari arsip terverifikasi.' };
+            return { berhasil: true, pesan: 'Jurnal audit berhasil dipulihkan setelah verifikasi hash dan persetujuan native.' };
           });
         } catch { return { berhasil: false, pesan: 'Pemulihan ditolak. Jurnal aktif harus kosong dan arsip harus utuh.' }; }
       },
