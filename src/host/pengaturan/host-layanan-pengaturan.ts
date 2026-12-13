@@ -59,9 +59,16 @@ export class HostLayananPengaturan implements JembatanPengaturanNative {
     if (backend?.berlangganan) {
       this.berhentiBackend = backend.berlangganan((kunci, nilai) => {
         if (!kunciDikenal.includes(kunci) || !nilaiValid(kunci, nilai)) return;
-        for (const pendengar of this.pendengar) pendengar({ kunci, nilai });
+        void this.teruskanPerubahan(kunci, nilai);
       });
     }
+  }
+
+  private async teruskanPerubahan(kunci: PengaturanKunci, nilai: NilaiPengaturan): Promise<void> {
+    try {
+      if (!await this.izinkan(kunci, 'baca')) return;
+      for (const pendengar of this.pendengar) pendengar({ kunci, nilai });
+    } catch { /* Perubahan tidak diteruskan jika pemeriksaan izin gagal. */ }
   }
 
   async bacaKapabilitas(): Promise<KapabilitasPengaturan> {
