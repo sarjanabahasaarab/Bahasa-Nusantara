@@ -164,7 +164,8 @@
     "test:desktop-nas-audit-key-backup-status-v363": "tsx pengujian/desktop/uji_status_cadangan_kunci_nas_fase363.ts",
     "test:desktop-nas-audit-native-metadata-v364": "tsx pengujian/desktop/uji_metadata_cadangan_native_nas_fase364.ts",
     "test:desktop-nas-audit-backup-integrity-v365": "tsx pengujian/desktop/uji_integritas_cadangan_kunci_nas_fase365.ts",
-    "test:desktop-nas-audit-key-restore-confirm-v366": "tsx pengujian/desktop/uji_konfirmasi_pemulihan_kunci_nas_fase366.ts"
+    "test:desktop-nas-audit-key-restore-confirm-v366": "tsx pengujian/desktop/uji_konfirmasi_pemulihan_kunci_nas_fase366.ts",
+    "test:desktop-nas-audit-recovery-diagnosis-v367": "tsx pengujian/desktop/uji_diagnosis_pemulihan_arsip_nas_fase367.ts"
   },
   "dependencies": {
     "@google/genai": "^2.4.0",
