@@ -14,6 +14,7 @@ import { rencanakanRetensiAuditNAS, type KebijakanRetensiAuditNAS } from './audi
 import { adalahArsipAuditTerenkripsi, dekripsiArsipAuditNAS, enkripsiArsipAuditNAS, type KunciArsipAuditNAS } from './audit-paket-nas-crypto';
 import { buatProviderKunciArsipAuditLintasPlatform, type OpsiProviderKunciLintasPlatform, type StatusKesiapanKunciNAS } from './audit-paket-nas-key-provider-platform';
 import { buatPengelolaSiklusKunciNAS } from './audit-paket-nas-key-lifecycle';
+import { buatCadanganKunciArsipNAS, pulihkanCadanganKunciArsipNAS } from './audit-paket-nas-key-backup';
 import { buatPenyimpananSiklusKunciNASNative, type OpsiNativeKeyLifecycleNAS } from './audit-paket-nas-key-lifecycle-native';
 import {
   buatLayananHostNAS,
@@ -52,6 +53,8 @@ export interface DependensiHostPaketNAS {
   providerKunciArsipAudit?: OpsiProviderKunciLintasPlatform;
   /** Binding native lifecycle kunci dari executable host; tidak boleh berasal dari renderer. */
   penyimpananSiklusKunciArsipAudit?: OpsiNativeKeyLifecycleNAS;
+  simpanCadanganKunciNative?: (namaSaran: string, isi: string) => Promise<boolean>;
+  bacaCadanganKunciNative?: () => Promise<string | null>;
   /** Hanya untuk pengujian host; produksi memakai mesin paket konkret. */
   mesinUji?: MesinPaketHostNAS;
   /** Dapat dipakai host untuk melaporkan pemeriksaan direktori/ACL native. */
@@ -219,6 +222,28 @@ export function buatHostPaketNAS(dependensi: DependensiHostPaketNAS) {
           const hasil = await pengelolaSiklusKunci.buatDanAktifkan();
           return { berhasil: true, id: hasil.id, pesan: 'Kunci baru dibuat dan diaktifkan di penyimpanan rahasia OS.' };
         } catch { return { berhasil: false, pesan: 'Pembuatan kunci ditolak. Kunci lama tetap dipertahankan.' }; }
+      },
+      async cadangkanKunciArsipAudit(input?: { id?: string; kataSandi?: string }): Promise<unknown> {
+        if (!dependensi.penyimpananSiklusKunciArsipAudit || !dependensi.simpanCadanganKunciNative) return { berhasil: false, pesan: 'Penyimpanan kunci atau dialog simpan native belum dikonfigurasi.' };
+        try {
+          if (!await bolehKelolaAudit()) return { berhasil: false, pesan: 'Izin administrator diperlukan untuk mencadangkan kunci.' };
+          if (typeof input?.id !== 'string' || typeof input.kataSandi !== 'string') return { berhasil: false, pesan: 'ID dan kata sandi cadangan wajib diisi.' };
+          const bundle = await buatCadanganKunciArsipNAS(buatPenyimpananSiklusKunciNASNative(dependensi.penyimpananSiklusKunciArsipAudit), input.id, input.kataSandi);
+          const disimpan = await dependensi.simpanCadanganKunciNative('nusantara-nas-key-backup.json', bundle);
+          return disimpan ? { berhasil: true, pesan: 'Cadangan kunci terenkripsi berhasil disimpan.' } : { berhasil: false, dibatalkan: true, pesan: 'Penyimpanan cadangan dibatalkan atau gagal.' };
+        } catch { return { berhasil: false, pesan: 'Cadangan ditolak. Kunci, kata sandi, atau izin host tidak valid.' }; }
+      },
+      async pulihkanCadanganKunciArsipAudit(input?: { kataSandi?: string }): Promise<unknown> {
+        if (!dependensi.penyimpananSiklusKunciArsipAudit || !dependensi.bacaCadanganKunciNative) return { berhasil: false, pesan: 'Penyimpanan kunci atau dialog buka native belum dikonfigurasi.' };
+        try {
+          if (!await bolehKelolaAudit()) return { berhasil: false, pesan: 'Izin administrator diperlukan untuk memulihkan kunci.' };
+          if (typeof input?.kataSandi !== 'string') return { berhasil: false, pesan: 'Kata sandi pemulihan wajib diisi.' };
+          const bundle = await dependensi.bacaCadanganKunciNative();
+          if (bundle === null) return { berhasil: false, dibatalkan: true, pesan: 'Pemulihan dibatalkan.' };
+          if (typeof bundle !== 'string' || Buffer.byteLength(bundle, 'utf8') > 16 * 1024) return { berhasil: false, pesan: 'Berkas cadangan tidak valid atau terlalu besar.' };
+          const hasil = await pulihkanCadanganKunciArsipNAS(buatPenyimpananSiklusKunciNASNative(dependensi.penyimpananSiklusKunciArsipAudit), bundle, input.kataSandi);
+          return { berhasil: true, id: hasil.id, aktif: false, pesan: 'Kunci berhasil dipulihkan sebagai kunci nonaktif. Aktifkan secara terpisah setelah pemeriksaan.' };
+        } catch { return { berhasil: false, pesan: 'Pemulihan gagal. Kata sandi salah, cadangan rusak, atau ID kunci sudah ada.' }; }
       },
       async aktifkanKunciArsipAudit(input?: { id?: string }): Promise<unknown> {
         if (!pengelolaSiklusKunci) return { berhasil: false, pesan: 'Binding lifecycle native keychain belum dikonfigurasi.' };

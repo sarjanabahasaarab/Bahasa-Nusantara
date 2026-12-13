@@ -28,6 +28,8 @@ interface JembatanAuditNAS {
   buatKunciArsipAudit?(): Promise<unknown>;
   aktifkanKunciArsipAudit?(input: { id: string }): Promise<unknown>;
   periksaKompatibilitasArsipAudit?(): Promise<unknown>;
+  cadangkanKunciArsipAudit?(input: { id: string; kataSandi: string }): Promise<unknown>;
+  pulihkanCadanganKunciArsipAudit?(input: { kataSandi: string }): Promise<unknown>;
 }
 const ID_VALID = /^[a-z0-9][a-z0-9._-]{0,119}$/i;
 const TINDAKAN = new Set<TindakanAuditNAS>(['pratinjau', 'pasang', 'hapus']);
@@ -253,4 +255,24 @@ export async function periksaKompatibilitasArsipAuditNAS(): Promise<HasilKompati
       pesan: typeof data.pesan === 'string' ? data.pesan.slice(0, 240) : 'Pemeriksaan kompatibilitas selesai.',
     };
   } catch { return gagal('Host gagal memeriksa kompatibilitas arsip audit.'); }
+}
+
+export async function cadangkanKunciAuditNAS(id: string, kataSandi: string): Promise<{ berhasil: boolean; pesan: string }> {
+  const host = layanan();
+  if (!host?.cadangkanKunciArsipAudit) return { berhasil: false, pesan: 'Host belum menyediakan dialog cadangan kunci native.' };
+  if (typeof id !== 'string' || !/^[a-zA-Z0-9._-]{1,80}$/.test(id) || typeof kataSandi !== 'string' || kataSandi.length < 12 || new TextEncoder().encode(kataSandi).length > 1024) return { berhasil: false, pesan: 'ID atau kata sandi cadangan tidak memenuhi ketentuan.' };
+  try {
+    const data = validasiResponsHost(await host.cadangkanKunciArsipAudit({ id, kataSandi }));
+    return { berhasil: data?.berhasil === true, pesan: typeof data?.pesan === 'string' ? data.pesan.slice(0, 240) : 'Cadangan kunci ditolak host.' };
+  } catch { return { berhasil: false, pesan: 'Host gagal membuat cadangan kunci.' }; }
+}
+export async function pulihkanCadanganKunciAuditNAS(kataSandi: string): Promise<{ berhasil: boolean; id?: string; aktif: false; pesan: string }> {
+  const host = layanan();
+  if (!host?.pulihkanCadanganKunciArsipAudit) return { berhasil: false, aktif: false, pesan: 'Host belum menyediakan dialog pemulihan kunci native.' };
+  if (typeof kataSandi !== 'string' || kataSandi.length < 12 || new TextEncoder().encode(kataSandi).length > 1024) return { berhasil: false, aktif: false, pesan: 'Kata sandi pemulihan tidak memenuhi ketentuan.' };
+  try {
+    const data = validasiResponsHost(await host.pulihkanCadanganKunciArsipAudit({ kataSandi }));
+    const id = typeof data?.id === 'string' && /^[a-zA-Z0-9._-]{1,80}$/.test(data.id) ? data.id : undefined;
+    return { berhasil: data?.berhasil === true && Boolean(id) && data.aktif === false, ...(id ? { id } : {}), aktif: false, pesan: typeof data?.pesan === 'string' ? data.pesan.slice(0, 240) : 'Pemulihan kunci ditolak host.' };
+  } catch { return { berhasil: false, aktif: false, pesan: 'Host gagal memulihkan cadangan kunci.' }; }
 }
