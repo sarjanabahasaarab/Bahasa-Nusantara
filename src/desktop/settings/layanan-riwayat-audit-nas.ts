@@ -30,6 +30,7 @@ interface JembatanAuditNAS {
   periksaKompatibilitasArsipAudit?(): Promise<unknown>;
   cadangkanKunciArsipAudit?(input: { id: string; kataSandi: string }): Promise<unknown>;
   pulihkanCadanganKunciArsipAudit?(input: { kataSandi: string }): Promise<unknown>;
+  statusCadanganKunciArsipAudit?(): Promise<unknown>;
 }
 const ID_VALID = /^[a-z0-9][a-z0-9._-]{0,119}$/i;
 const TINDAKAN = new Set<TindakanAuditNAS>(['pratinjau', 'pasang', 'hapus']);
@@ -275,4 +276,36 @@ export async function pulihkanCadanganKunciAuditNAS(kataSandi: string): Promise<
     const id = typeof data?.id === 'string' && /^[a-zA-Z0-9._-]{1,80}$/.test(data.id) ? data.id : undefined;
     return { berhasil: data?.berhasil === true && Boolean(id) && data.aktif === false, ...(id ? { id } : {}), aktif: false, pesan: typeof data?.pesan === 'string' ? data.pesan.slice(0, 240) : 'Pemulihan kunci ditolak host.' };
   } catch { return { berhasil: false, aktif: false, pesan: 'Host gagal memulihkan cadangan kunci.' }; }
+}
+
+export interface StatusCadanganKunciAuditNAS {
+  tersedia: boolean;
+  terakhirDisimpanPada: string | null;
+  idKunci: string | null;
+  ukuranByte: number | null;
+  pesan: string;
+}
+export async function statusCadanganKunciAuditNAS(): Promise<StatusCadanganKunciAuditNAS> {
+  const gagal = (pesan: string): StatusCadanganKunciAuditNAS => ({
+    tersedia: false, terakhirDisimpanPada: null, idKunci: null, ukuranByte: null, pesan,
+  });
+  const host = layanan();
+  if (!host?.statusCadanganKunciArsipAudit) return gagal('Host belum menyediakan status cadangan native.');
+  try {
+    const data = validasiResponsHost(await host.statusCadanganKunciArsipAudit());
+    if (!data || data.berhasil !== true || typeof data.tersedia !== 'boolean') return gagal(
+      typeof data?.pesan === 'string' ? data.pesan.slice(0, 240) : 'Status cadangan tidak lolos validasi.',
+    );
+    if (!data.tersedia) return { tersedia: false, terakhirDisimpanPada: null, idKunci: null, ukuranByte: null,
+      pesan: typeof data.pesan === 'string' ? data.pesan.slice(0, 240) : 'Belum ada cadangan yang tercatat.' };
+    const waktu = typeof data.terakhirDisimpanPada === 'string' ? new Date(data.terakhirDisimpanPada) : null;
+    if (!waktu || !Number.isFinite(waktu.getTime()) || waktu.toISOString() !== data.terakhirDisimpanPada ||
+        typeof data.idKunci !== 'string' || !/^[a-zA-Z0-9._-]{1,80}$/.test(data.idKunci) ||
+        !Number.isSafeInteger(data.ukuranByte) || (data.ukuranByte as number) < 1 || (data.ukuranByte as number) > 16 * 1024) {
+      return gagal('Metadata cadangan tidak valid atau tidak lengkap.');
+    }
+    return { tersedia: true, terakhirDisimpanPada: waktu.toISOString(), idKunci: data.idKunci,
+      ukuranByte: data.ukuranByte as number,
+      pesan: typeof data.pesan === 'string' ? data.pesan.slice(0, 240) : 'Cadangan terakhir tercatat oleh host native.' };
+  } catch { return gagal('Host gagal membaca status cadangan kunci.'); }
 }
