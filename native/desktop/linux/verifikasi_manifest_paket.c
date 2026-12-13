@@ -117,6 +117,23 @@ static gboolean stat_sama(const struct stat *a, const struct stat *b) {
     a->st_ctim.tv_sec == b->st_ctim.tv_sec && a->st_ctim.tv_nsec == b->st_ctim.tv_nsec;
 }
 
+static gboolean baca_berkas_trust_terlindungi(
+  gint dfd, const gchar *nama, uid_t owner, guint8 *out, gsize expected) {
+  gint fd = openat(dfd, nama, O_RDONLY | O_CLOEXEC | O_NOFOLLOW | O_NONBLOCK);
+  if (fd < 0) return FALSE;
+  struct stat before, after;
+  gboolean safe = fstat(fd, &before) == 0 && S_ISREG(before.st_mode) &&
+    before.st_uid == owner && (before.st_mode & 0022) == 0 &&
+    before.st_size == (off_t)expected;
+  ssize_t got = -1;
+  if (safe) {
+    do { got = read(fd, out, expected); } while (got < 0 && errno == EINTR);
+  }
+  safe = safe && got == (ssize_t)expected && fstat(fd, &after) == 0 &&
+    stat_sama(&before, &after);
+  close(fd);
+  return safe;
+}
 static NusantaraManifestResult baca_kebijakan_kunci(
   gint dfd, const gchar *nama_policy, const gchar *publisher,
   const gchar *key_id, uid_t owner, time_t now) {
@@ -135,6 +152,19 @@ static NusantaraManifestResult baca_kebijakan_kunci(
     stat_sama(&before, &after);
   close(fd);
   if (!safe) return NUSANTARA_MANIFEST_KEY_POLICY_INVALID;
+  guint8 root_key[32], policy_signature[64];
+  gchar *nama_signature = g_strdup_printf("%s.sig", nama_policy);
+  gboolean root_ok = baca_berkas_trust_terlindungi(
+    dfd, "root-metadata.pub", owner, root_key, sizeof(root_key));
+  gboolean signature_ok = baca_berkas_trust_terlindungi(
+    dfd, nama_signature, owner, policy_signature, sizeof(policy_signature));
+  g_free(nama_signature);
+  gboolean signed_ok = root_ok && signature_ok &&
+    nusantara_ed25519_verifikasi(root_key, sizeof(root_key),
+      (const uint8_t *)data, (size_t)n, policy_signature, sizeof(policy_signature));
+  OPENSSL_cleanse(root_key, sizeof(root_key));
+  OPENSSL_cleanse(policy_signature, sizeof(policy_signature));
+  if (!signed_ok) return NUSANTARA_MANIFEST_KEY_POLICY_INVALID;
   JsonParser *parser = json_parser_new();
   GError *error = NULL;
   gboolean parsed = json_parser_load_from_data(parser, data, n, &error);
