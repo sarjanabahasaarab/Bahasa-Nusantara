@@ -299,6 +299,48 @@ async function jalankanSemuaPengujian() {
     pastikan(!serverWs.validasiUkuranPesan(2048), 'Ukuran 2048 byte harus melebihi batas 1024');
   });
 
+  await ujiAsync('Handshake menolak koneksi tanpa tiket ketika autentikasi diwajibkan', async () => {
+    const http = await import('node:http');
+    const { WebSocket } = await import('ws');
+    const httpServer = http.createServer();
+    const wsServer = new ServerWebSocketNUSANTARA({ otentikasiWajib: true });
+    wsServer.pasangKeServerHTTP(httpServer);
+    await new Promise<void>((resolve) => httpServer.listen(0, '127.0.0.1', resolve));
+    const alamat = httpServer.address() as any;
+    try {
+      const ditolak = await new Promise<boolean>((resolve) => {
+        const klien = new WebSocket(`ws://127.0.0.1:${alamat.port}`);
+        klien.once('open', () => { klien.close(); resolve(false); });
+        klien.once('unexpected-response', (_req, res) => { res.resume(); resolve(res.statusCode === 503); });
+        klien.once('error', () => resolve(true));
+      });
+      pastikan(ditolak, 'Server tanpa autentikator harus menolak handshake saat otentikasiWajib aktif');
+    } finally { await wsServer.tutup(); await new Promise<void>((resolve) => httpServer.close(() => resolve())); }
+  });
+
+  await ujiAsync('Tiket diverifikasi sebelum koneksi dan tidak diecho sebagai subprotokol', async () => {
+    const http = await import('node:http');
+    const { WebSocket } = await import('ws');
+    const httpServer = http.createServer();
+    const tokenDiterima: string[] = [];
+    const wsServer = new ServerWebSocketNUSANTARA({
+      otentikasiWajib: true,
+      autentikator: (token) => { tokenDiterima.push(token); return token === 'tiket-satu-kali-123456' ? { idPengguna: 'pengguna-uji', peran: 'pengguna' } : null; },
+    });
+    wsServer.pasangKeServerHTTP(httpServer);
+    await new Promise<void>((resolve) => httpServer.listen(0, '127.0.0.1', resolve));
+    const alamat = httpServer.address() as any;
+    try {
+      const hasil = await new Promise<{ protocol: string }>((resolve, reject) => {
+        const klien = new WebSocket(`ws://127.0.0.1:${alamat.port}`, ['nusantara-auth.tiket-satu-kali-123456', 'nusantara-app-v1']);
+        klien.once('open', () => { const protocol = klien.protocol; klien.close(); resolve({ protocol }); });
+        klien.once('error', reject);
+      });
+      samaDengan(tokenDiterima[0], 'tiket-satu-kali-123456');
+      samaDengan(hasil.protocol, 'nusantara-app-v1', 'Tiket rahasia tidak boleh diecho sebagai subprotokol');
+    } finally { await wsServer.tutup(); await new Promise<void>((resolve) => httpServer.close(() => resolve())); }
+  });
+
   // ---------------------------------------------------------------------------
   // 4. BACKGROUND TASK & QUEUE (AntreanTugas, KebijakanPercobaanUlang)
   // ---------------------------------------------------------------------------
