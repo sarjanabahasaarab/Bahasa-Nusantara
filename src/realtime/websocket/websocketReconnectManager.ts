@@ -137,6 +137,9 @@ export class PengelolaPemulihanWebSocket {
       if (this.aktif && generasi === this.generasi) this.jadwalkanUlang(generasi, 'Handshake/tiket gagal');
     } finally {
       this.berjalan = false;
+      // Jika mulai() dipanggil kembali ketika penerbitan tiket lama masih berjalan,
+      // jalankan generasi terbaru setelah operasi lama benar-benar selesai.
+      if (this.aktif && generasi !== this.generasi) void this.hubungkan(this.generasi);
     }
   }
 
@@ -148,7 +151,8 @@ export class PengelolaPemulihanWebSocket {
       return;
     }
     const dasar = Math.min(this.opsi.jedaMaksimumMs, this.opsi.jedaAwalMs * (2 ** this.percobaan));
-    const acak = Math.min(1, Math.max(0, (this.opsi.acak || Math.random)()));
+    const nilaiAcak = (this.opsi.acak || Math.random)();
+    const acak = Number.isFinite(nilaiAcak) ? Math.min(1, Math.max(0, nilaiAcak)) : 0.5;
     const faktor = 1 - this.opsi.jitter + (2 * this.opsi.jitter * acak);
     const jeda = Math.max(1, Math.round(dasar * faktor));
     this.percobaan++;
