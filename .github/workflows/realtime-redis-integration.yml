@@ -4,6 +4,8 @@ on:
   pull_request:
     paths:
       - 'src/realtime/websocket/**'
+      - 'src/web/**'
+      - 'pengujian/web/**'
       - 'pengujian/realtime/**'
       - '.github/workflows/realtime-redis-integration.yml'
       - 'package.json'
@@ -45,6 +47,8 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y redis-server
           redis-server --version
+      - name: Uji API pusat keamanan perangkat
+        run: npm run test:security-devices-api-v450
       - name: Uji manajemen perangkat dan sesi WebSocket lintas perangkat
         run: npm run test:realtime-device-sessions-v449
       - name: Uji kehadiran cluster dan rekonsiliasi koneksi WebSocket
