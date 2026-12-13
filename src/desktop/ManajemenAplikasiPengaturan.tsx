@@ -10,12 +10,28 @@ function ukuran(byte: number | null): string {
   while (nilai >= 1024 && indeks < unit.length - 1) { nilai /= 1024; indeks++; }
   return nilai.toLocaleString('id-ID', { maximumFractionDigits: 1 }) + ' ' + unit[indeks];
 }
+type SumberFilter = 'semua' | 'dpkg' | 'flatpak' | 'snap' | 'appimage' | 'lainnya';
+const SUMBER_FILTER: Array<{ id: SumberFilter; nama: string }> = [
+  { id: 'semua', nama: 'Semua sumber' }, { id: 'dpkg', nama: 'Paket Debian' },
+  { id: 'flatpak', nama: 'Flatpak' }, { id: 'snap', nama: 'Snap' },
+  { id: 'appimage', nama: 'AppImage' }, { id: 'lainnya', nama: 'Lainnya' },
+];
+function kelompokSumber(item: AplikasiTerpasangDesktop): Exclude<SumberFilter, 'semua'> {
+  const id = item.id.toLocaleLowerCase('en-US');
+  const sumber = item.sumber.toLocaleLowerCase('id-ID');
+  if (id.startsWith('linux.dpkg.') || sumber.includes('dpkg') || sumber.includes('debian')) return 'dpkg';
+  if (id.startsWith('linux.flatpak.') || sumber.includes('flatpak')) return 'flatpak';
+  if (id.startsWith('linux.snap.') || sumber.includes('snap')) return 'snap';
+  if (id.startsWith('linux.appimage.') || sumber.includes('appimage')) return 'appimage';
+  return 'lainnya';
+}
 export default function ManajemenAplikasiPengaturan() {
   const [aplikasi, setAplikasi] = useState<AplikasiTerpasangDesktop[]>([]);
   const [pesan, setPesan] = useState('Inventaris belum dimuat.');
   const [tersedia, setTersedia] = useState(false);
   const [memuat, setMemuat] = useState(false);
   const [pencarian, setPencarian] = useState('');
+  const [sumberAktif, setSumberAktif] = useState<SumberFilter>('semua');
   const permintaanTerbaru = useRef(0);
   const muat = useCallback(async () => {
     const nomorPermintaan = ++permintaanTerbaru.current;
@@ -28,20 +44,33 @@ export default function ManajemenAplikasiPengaturan() {
     setMemuat(false);
   }, []);
   useEffect(() => { void muat(); return () => { permintaanTerbaru.current++; }; }, [muat]);
-  const terlihat = aplikasi.filter(item =>
-    [item.nama, item.id, item.versi, item.sumber].join(' ').toLocaleLowerCase('id-ID')
-      .includes(pencarian.trim().toLocaleLowerCase('id-ID'))
-  );
+  const hitungSumber = SUMBER_FILTER.reduce((hasil, sumber) => {
+    hasil[sumber.id] = sumber.id === 'semua' ? aplikasi.length
+      : aplikasi.filter(item => kelompokSumber(item) === sumber.id).length;
+    return hasil;
+  }, {} as Record<SumberFilter, number>);
+  const terlihat = aplikasi.filter(item => {
+    const cocokPencarian = [item.nama, item.id, item.versi, item.sumber].join(' ')
+      .toLocaleLowerCase('id-ID').includes(pencarian.trim().toLocaleLowerCase('id-ID'));
+    return cocokPencarian && (sumberAktif === 'semua' || kelompokSumber(item) === sumberAktif);
+  });
   return <section className="nsp-app-manager" aria-label="Manajemen aplikasi">
     <header className="nsp-app-toolbar">
       <div><h3>Aplikasi terpasang</h3><p>Inventaris hanya ditampilkan jika dibaca dari layanan host yang tervalidasi.</p></div>
       <button type="button" onClick={() => void muat()} disabled={memuat}><RefreshCw size={15}/> {memuat ? 'Memuat…' : 'Muat ulang'}</button>
     </header>
     <input className="nsp-app-filter" value={pencarian} onChange={event => setPencarian(event.target.value)} placeholder="Cari nama, ID, versi, atau sumber aplikasi" aria-label="Cari aplikasi terpasang"/>
+    {tersedia && <div className="nsp-app-sources" role="group" aria-label="Saring berdasarkan sumber aplikasi">
+      {SUMBER_FILTER.map(sumber => <button key={sumber.id} type="button"
+        className={'nsp-app-source' + (sumberAktif === sumber.id ? ' active' : '')}
+        aria-pressed={sumberAktif === sumber.id} onClick={() => setSumberAktif(sumber.id)}>
+        <span>{sumber.nama}</span><b>{hitungSumber[sumber.id]}</b>
+      </button>)}
+    </div>}
     <div className={'nsp-app-status' + (tersedia ? ' ready' : '')} role="status">
       {tersedia ? <ShieldCheck size={17}/> : <AlertTriangle size={17}/>}<span>{pesan}</span>
     </div>
-    {tersedia && <div className="nsp-app-count">{terlihat.length} dari {aplikasi.length} aplikasi terdaftar</div>}
+    {tersedia && <div className="nsp-app-count" aria-live="polite">Menampilkan {terlihat.length} dari {aplikasi.length} aplikasi · {SUMBER_FILTER.find(item => item.id === sumberAktif)?.nama}</div>}
     {tersedia && terlihat.length > 0 && <div className="nsp-app-list">{terlihat.map(item => <article className="nsp-app-item" key={item.id}>
       <span className="nsp-app-icon"><Package size={20}/></span>
       <div className="nsp-app-main"><b>{item.nama}</b><small>{item.id} · Versi {item.versi}</small><small>Sumber: {item.sumber} · Ukuran: {ukuran(item.ukuranByte)}</small>
