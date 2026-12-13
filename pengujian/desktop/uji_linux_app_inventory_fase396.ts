@@ -8,7 +8,7 @@ const contract = readFileSync('src/desktop/settings/layanan-manajemen-aplikasi.t
 const checks: Array<[string, RegExp]> = [
   ['Bridge hanya menerbitkan metode daftar aplikasi', /aplikasi=Object\.freeze\(\{listar:\(\)=>call\('aplikasiDaftar'\)\}\)/],
   ['Router native hanya menerima metode aplikasiDaftar tanpa argumen', /g_strcmp0\(method, "aplikasiDaftar"\).*json_array_get_length\(args\) == 0/s],
-  ['Inventaris memakai dpkg-query tetap', /jalankan\("dpkg-query", "-W", "-f=/],
+  ['Inventaris memakai dpkg-query tetap', /jalankan\("dpkg-query", "-W",\\s*"-f=/],
   ['Inventaris tidak menjalankan shell', /g_spawn_sync/],
   ['Inventaris dibatasi maksimal 2000 entri', /jumlah < 2000/],
   ['Inventaris hanya memasukkan paket berstatus installed', /Status-Status.*installed|installed.*Status-Status/s],
