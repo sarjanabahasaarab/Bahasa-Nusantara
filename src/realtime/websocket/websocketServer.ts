@@ -213,8 +213,8 @@ export class ServerWebSocketNUSANTARA {
         callback(false, 403, 'Origin tidak diizinkan oleh kebijakan keamanan'); return;
       }
     }
-    if (this.konfigurasi.otentikasiWajib && !this.konfigurasi.autentikator) {
-      callback(false, 503, 'Autentikasi wajib tetapi autentikator server belum dikonfigurasi'); return;
+    if ((this.konfigurasi.otentikasiWajib || this.konfigurasi.pemeriksaSesiAktif) && !this.konfigurasi.autentikator) {
+      callback(false, 503, 'Autentikator wajib dikonfigurasi untuk pemeriksaan sesi utama'); return;
     }
     if (this.konfigurasi.autentikator) {
       const token = this.ambilTokenHandshake(info.req);
