@@ -52,6 +52,8 @@ on:
       - 'docs/os/PHASE-366-KONFIRMASI-PEMULIHAN-KUNCI-NAS.md'
       - 'src/host/paket/audit-paket-nas-recovery.ts'
       - 'src/host/paket/audit-paket-nas-recovery-plan.ts'
+      - 'src/desktop/settings/layanan-riwayat-audit-nas.ts'
+      - 'pengujian/desktop/uji_host_arsip_audit_nas_fase347.ts'
       - 'pengujian/desktop/uji_rencana_pemulihan_arsip_nas_fase368.ts'
       - 'docs/os/PHASE-368-RENCANA-PEMULIHAN-ARSIP-AUDIT-NAS.md'
       - 'pengujian/desktop/uji_diagnosis_pemulihan_arsip_nas_fase367.ts'
