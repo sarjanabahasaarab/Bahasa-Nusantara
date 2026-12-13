@@ -39,7 +39,7 @@ async function jalankan() {
     } } } as never;
     assert.match((await pratinjauPaketNASDesktop()).pesan, /ditolak/i);
   } finally {
-    if (old === undefined) delete g.window; else g.window = old;
+    if (old === undefined) Reflect.deleteProperty(g, 'window'); else g.window = old;
   }
   console.log('Fase 339 — gerbang operasi paket NAS: LULUS (8 skenario).');
 }
