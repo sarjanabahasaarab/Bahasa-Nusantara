@@ -84,7 +84,7 @@ int main(void) {
   char nama_policy[512]; snprintf(nama_policy,sizeof(nama_policy),"%s/nusantara-resmi--rilis-utama-1.policy",direktori);
   CEK(tulis_policy(nama_policy,"aktif",100,200,root_key),"buat kebijakan kunci aktif");
   CEK(nusantara_manifest_paket_verifikasi_dengan_trust_store_pada_waktu((unsigned char*)manifest,n,sig,64,package,sizeof(package)-1,direktori,getuid(),150)==NUSANTARA_MANIFEST_VALID,"kunci aktif dengan kebijakan bertanda tangan diterima");
-  char sigpath[512]; snprintf(sigpath,sizeof(sigpath),"%s.sig",nama_policy);
+  char sigpath[1024]; snprintf(sigpath,sizeof(sigpath),"%s.sig",nama_policy);
   int sig_fd=open(sigpath,O_RDWR|O_CLOEXEC);
   unsigned char original_sig[64], changed_sig[64];
   CEK(sig_fd>=0 && read(sig_fd,original_sig,64)==64,"baca tanda tangan kebijakan");
