@@ -221,3 +221,19 @@
 .nsp-unified-audit-list span.failure{color:#b42318}
 .nsp-unified-audit-list small,.nsp-unified-audit-list p{grid-column:1/-1;font-size:9px;line-height:1.45;color:#64748b;margin:0;overflow-wrap:anywhere}
 .nsp-unified-audit-empty{font-size:9px;color:#64748b;margin:0;padding:8px}
+
+/* Fase 428 — transparansi cakupan penyedia audit per domain. */
+.nsp-audit-coverage{display:flex;flex-direction:column;gap:9px;padding:12px;border:1px solid #e1e7ef;border-radius:12px;background:#fff;min-width:0}
+.nsp-audit-coverage>header{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;flex-wrap:wrap}
+.nsp-audit-coverage h4{font-size:12px;margin:0}
+.nsp-audit-coverage header p,.nsp-audit-coverage>p{font-size:9px;line-height:1.5;opacity:.68;margin:4px 0 0}
+.nsp-audit-coverage header>span{font-size:9px;color:#526176;white-space:nowrap}
+.nsp-audit-coverage ul{list-style:none;padding:0;margin:0;display:grid;gap:6px}
+.nsp-audit-coverage li{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;padding:8px;border:1px solid #e7ebf1;border-radius:8px}
+.nsp-audit-coverage li>div{display:grid;gap:3px;min-width:0}
+.nsp-audit-coverage li b{font-size:10px}
+.nsp-audit-coverage li small{font-size:9px;line-height:1.45;opacity:.68}
+.nsp-audit-coverage li>span{flex:none;font-size:8px;padding:4px 6px;border-radius:20px;white-space:nowrap}
+.nsp-audit-coverage li>span.available{background:#e4f5ec;color:#177347}
+.nsp-audit-coverage li>span.unavailable{background:#fff3dd;color:#95610c}
+@media(max-width:560px){.nsp-audit-coverage li{flex-direction:column;gap:6px}}
