@@ -178,6 +178,7 @@
     "test:desktop-settings-native-v389": "tsx pengujian/desktop/uji_panel_pengaturan_native_fase389.ts",
     "test:linux-settings-backend-v390": "tsx pengujian/desktop/uji_backend_linux_pengaturan_fase390.ts",
     "test:linux-app-inventory-v396": "tsx pengujian/desktop/uji_linux_app_inventory_fase396.ts",
+    "test:linux-app-inventory-v398": "tsx pengujian/desktop/uji_linux_app_inventory_fase398.ts",
     "test:linux-desktop-launcher-v395": "tsx pengujian/desktop/uji_linux_desktop_launcher_fase395.ts",
     "test:linux-webkit-host-v391": "tsx pengujian/desktop/uji_linux_webkit_host_fase391.ts"
   },
