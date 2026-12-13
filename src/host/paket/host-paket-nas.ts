@@ -107,7 +107,8 @@ export function buatHostPaketNAS(dependensi: DependensiHostPaketNAS) {
   const penyimpananArsip = dependensi.lokasiDirektoriArsipAudit
     ? buatPenyimpananArsipAuditNASNode(dependensi.lokasiDirektoriArsipAudit)
     : undefined;
-  const bolehKelolaAudit = dependensi.otorisasiKelolaAudit ?? (async () => false);\n  const konfirmasiPemulihanArsipNative = dependensi.konfirmasiPemulihanArsipAuditNative ?? buatKonfirmasiPemulihanArsipAuditOS();
+  const bolehKelolaAudit = dependensi.otorisasiKelolaAudit ?? (async () => false);
+  const konfirmasiPemulihanArsipNative = dependensi.konfirmasiPemulihanArsipAuditNative ?? buatKonfirmasiPemulihanArsipAuditOS();
   const providerKunci = dependensi.providerKunciArsipAudit
     ? buatProviderKunciArsipAuditLintasPlatform(dependensi.providerKunciArsipAudit)
     : null;
