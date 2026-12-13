@@ -31,11 +31,11 @@ pastikan(hasilKedaluwarsa.berhasil===false&&Number(pasangDipanggil)===1,'Token k
 const salahIzin=await layanan.pasang({idPratinjau:'token_salah_0000000',izinDisetujui:['root']}) as Record<string,unknown>;
 pastikan(salahIzin.berhasil===false,'Izin di luar allowlist ditolak.');
 const salahKonfirmasi=await layanan.hapus({idAplikasi:pratinjau.idAplikasi,konfirmasiId:'lain'}) as Record<string,unknown>;
-pastikan(salahKonfirmasi.berhasil===false&&hapusDipanggil===0,'Konfirmasi penghapusan wajib cocok.');
+pastikan(salahKonfirmasi.berhasil===false&&Number(hapusDipanggil)===0,'Konfirmasi penghapusan wajib cocok.');
 adminDiizinkan=false;const hapusTanpaAdmin=await layanan.hapus({idAplikasi:pratinjau.idAplikasi,konfirmasiId:pratinjau.idAplikasi}) as Record<string,unknown>;
 pastikan(hapusTanpaAdmin.berhasil===false&&hapusDipanggil===0,'Penghapusan tanpa admin ditolak.');
 adminDiizinkan=true;const hapusBerhasil=await layanan.hapus({idAplikasi:pratinjau.idAplikasi,konfirmasiId:pratinjau.idAplikasi}) as Record<string,unknown>;
-pastikan(hapusBerhasil.berhasil===true&&hapusDipanggil===1,'Penghapusan memakai inventaris host.');
+pastikan(hapusBerhasil.berhasil===true&&Number(hapusDipanggil)===1,'Penghapusan memakai inventaris host.');
 pilihan=null;const batal=await layanan.pratinjauPemasangan() as Record<string,unknown>;
 pastikan(batal.pesan==='Pemilihan paket dibatalkan.','Pembatalan dialog tidak mengubah sistem.');
 pastikan(audit.some(item=>item.tindakan==='pasang'&&item.berhasil),'Operasi pemasangan tercatat dalam audit.');
