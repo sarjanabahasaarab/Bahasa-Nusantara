@@ -303,9 +303,9 @@ static void inventaris_flatpak(JsonBuilder *builder, GHashTable *ids, guint *jum
     g_free(out);
     return;
   }
-  gchar **baris = g_strsplit(out, "\\n", -1);
+  gchar **baris = g_strsplit(out, "\n", -1);
   for (guint i = 0; baris[i] && *jumlah < 2000; i++) {
-    gchar **kolom = g_strsplit(baris[i], "\\t", 4);
+    gchar **kolom = g_strsplit(baris[i], "\t", 4);
     if (kolom[0] && *kolom[0] && kolom[1] && *kolom[1]) {
       gchar *app_id = g_strstrip(kolom[0]);
       gchar *nama = g_strstrip(kolom[1]);
@@ -326,7 +326,7 @@ static void inventaris_snap(JsonBuilder *builder, GHashTable *ids, guint *jumlah
     g_free(out);
     return;
   }
-  gchar **baris = g_strsplit(out, "\\n", -1);
+  gchar **baris = g_strsplit(out, "\n", -1);
   for (guint i = 0; baris[i] && *jumlah < 2000; i++) {
     gchar **bagian = g_strsplit_set(g_strstrip(baris[i]), " \t", -1);
     const gchar *kolom[3] = { NULL, NULL, NULL };
