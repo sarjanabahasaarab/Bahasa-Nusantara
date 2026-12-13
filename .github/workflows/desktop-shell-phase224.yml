@@ -15,6 +15,9 @@ on:
       - 'src/paket/nas-host-runtime.ts'
       - 'src/host/paket/host-paket-nas.ts'
       - 'src/host/paket/audit-paket-nas.ts'
+      - 'src/host/paket/audit-paket-nas-node.ts'
+      - 'pengujian/desktop/uji_filesystem_audit_native_fase345.ts'
+      - 'docs/os/PHASE-345-FILESYSTEM-AUDIT-NATIVE.md'
       - 'src/desktop/RiwayatAktivitasNAS.tsx'
       - 'src/desktop/settings/layanan-riwayat-audit-nas.ts'
       - 'pengujian/desktop/uji_riwayat_audit_nas_fase344.ts'
@@ -56,3 +59,4 @@ jobs:
       - run: npm run test:desktop-nas-host-bootstrap-v342
       - run: npm run test:desktop-nas-audit-v343
       - run: npm run test:desktop-nas-audit-history-v344
+      - run: npm run test:desktop-nas-audit-native-v345
