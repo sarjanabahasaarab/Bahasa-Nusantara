@@ -12,6 +12,7 @@ import { buatPenyimpananArsipAuditNASNode } from './audit-paket-nas-archive-node
 import { rotasiJurnalAuditNAS, verifikasiArsipJurnalAuditNAS } from './audit-paket-nas-rotasi';
 import { rencanakanRetensiAuditNAS, type KebijakanRetensiAuditNAS } from './audit-paket-nas-retention';
 import { adalahArsipAuditTerenkripsi, dekripsiArsipAuditNAS, enkripsiArsipAuditNAS, type KunciArsipAuditNAS } from './audit-paket-nas-crypto';
+import { buatProviderKunciArsipAuditLintasPlatform, type OpsiProviderKunciLintasPlatform, type StatusKesiapanKunciNAS } from './audit-paket-nas-key-provider-platform';
 import {
   buatLayananHostNAS,
   type MesinPaketHostNAS,
@@ -45,6 +46,8 @@ export interface DependensiHostPaketNAS {
   pilihLokasiEksporAuditNative?: (namaSaran: string) => Promise<string | null>;
   /** Keychain/secret-store OS. Tanpa provider, arsip baru tidak boleh dibuat. Argumen ID dipakai mengambil kunci lama saat dekripsi. */
   ambilKunciEnkripsiArsipAudit?: (idKunci?: string) => Promise<KunciArsipAuditNAS>;
+  /** Konfigurasi provider keychain lintas platform dari executable host tepercaya. */
+  providerKunciArsipAudit?: OpsiProviderKunciLintasPlatform;
   /** Hanya untuk pengujian host; produksi memakai mesin paket konkret. */
   mesinUji?: MesinPaketHostNAS;
   /** Dapat dipakai host untuk melaporkan pemeriksaan direktori/ACL native. */
@@ -60,7 +63,9 @@ export interface StatusHostPaketNAS {
     auditPersisten: boolean;
     direktoriTerlindungi: boolean;
     trustStoreTerlindungi: boolean;
+    enkripsiArsipAudit: boolean;
   };
+  statusKunciArsipAudit: StatusKesiapanKunciNAS | 'belum_dikonfigurasi';
   alasan: string[];
 }
 
@@ -83,20 +88,50 @@ export function buatHostPaketNAS(dependensi: DependensiHostPaketNAS) {
     ? buatPenyimpananArsipAuditNASNode(dependensi.lokasiDirektoriArsipAudit)
     : undefined;
   const bolehKelolaAudit = dependensi.otorisasiKelolaAudit ?? (async () => false);
+  const providerKunci = dependensi.providerKunciArsipAudit
+    ? buatProviderKunciArsipAuditLintasPlatform(dependensi.providerKunciArsipAudit)
+    : null;
+  const ambilKunciAktif = providerKunci?.penyedia ?? dependensi.ambilKunciEnkripsiArsipAudit;
+  async function periksaKesiapanKunci(): Promise<StatusKesiapanKunciNAS | 'belum_dikonfigurasi'> {
+    if (providerKunci) return providerKunci.periksaKesiapan();
+    if (!dependensi.ambilKunciEnkripsiArsipAudit) return 'belum_dikonfigurasi';
+    let hasil: KunciArsipAuditNAS | null = null;
+    try {
+      hasil = await dependensi.ambilKunciEnkripsiArsipAudit();
+      return hasil && typeof hasil.id === 'string' && hasil.kunci instanceof Uint8Array && hasil.kunci.byteLength === 32
+        ? 'siap' : 'keychain_tidak_dapat_diakses';
+    } catch { return 'keychain_tidak_dapat_diakses'; }
+    finally { hasil?.kunci?.fill(0); }
+  }
+  async function denganKunciArsip<T>(id: string | undefined, aksi: (kunci: KunciArsipAuditNAS) => T): Promise<T> {
+    if (!ambilKunciAktif) throw new Error('Provider kunci OS belum dikonfigurasi.');
+    const kunci = await ambilKunciAktif(id);
+    try {
+      if (!kunci || typeof kunci.id !== 'string' || !(kunci.kunci instanceof Uint8Array) || kunci.kunci.byteLength !== 32) {
+        throw new Error('Material kunci arsip tidak valid.');
+      }
+      return aksi(kunci);
+    } finally { kunci?.kunci?.fill(0); }
+  }
+  async function dekripsiAman(isi: string, id: string): Promise<string> {
+    return denganKunciArsip(id, kunci => dekripsiArsipAuditNAS(isi, kunci));
+  }
+  async function enkripsiAman(isi: string): Promise<string> {
+    return denganKunciArsip(undefined, kunci => enkripsiArsipAuditNAS(isi, kunci));
+  }
   const catatAudit = jurnalAudit ? jurnalAudit.catat : dependensi.catatAuditPersisten;
   async function bacaIsiArsipAudit(nama: string): Promise<{ tersimpan: string; plain: string; terenkripsi: boolean }> {
     if (!penyimpananArsip) throw new Error('Penyimpanan arsip tidak tersedia.');
     const tersimpan = await penyimpananArsip.bacaArsip(nama);
     if (!adalahArsipAuditTerenkripsi(tersimpan)) return { tersimpan, plain: tersimpan, terenkripsi: false };
-    if (!dependensi.ambilKunciEnkripsiArsipAudit) throw new Error('Keychain arsip audit belum dikonfigurasi.');
+    if (!ambilKunciAktif) throw new Error('Keychain arsip audit belum dikonfigurasi.');
     const envelope = JSON.parse(tersimpan) as { idKunci?: unknown };
     if (typeof envelope.idKunci !== 'string') throw new Error('ID kunci arsip tidak valid.');
-    const kunci = await dependensi.ambilKunciEnkripsiArsipAudit(envelope.idKunci);
-    return { tersimpan, plain: dekripsiArsipAuditNAS(tersimpan, kunci), terenkripsi: true };
+    return { tersimpan, plain: await dekripsiAman(tersimpan, envelope.idKunci), terenkripsi: true };
   }
   async function bungkusArsipAudit(plain: string): Promise<string> {
-    if (!dependensi.ambilKunciEnkripsiArsipAudit) throw new Error('Penyimpanan kunci OS belum dikonfigurasi; arsip baru ditolak agar tidak tersimpan tanpa enkripsi.');
-    return enkripsiArsipAuditNAS(plain, await dependensi.ambilKunciEnkripsiArsipAudit());
+    if (!ambilKunciAktif) throw new Error('Penyimpanan kunci OS belum dikonfigurasi; arsip baru ditolak agar tidak tersimpan tanpa enkripsi.');
+    return enkripsiAman(plain);
   }
 
   const otorisasi: OtorisasiHostNAS = {
@@ -110,6 +145,9 @@ export function buatHostPaketNAS(dependensi: DependensiHostPaketNAS) {
 
   async function bacaStatus(): Promise<StatusHostPaketNAS> {
     const alasan: string[] = [];
+    const statusKunciArsipAudit = await periksaKesiapanKunci();
+    const enkripsiArsipAudit = statusKunciArsipAudit === 'siap';
+    if (penyimpananArsip && !enkripsiArsipAudit) alasan.push('Keychain arsip audit belum siap; pembuatan dan pemulihan arsip terenkripsi akan ditolak.');
     let lingkungan = {
       direktoriTerlindungi: false,
       trustStoreTerlindungi: false,
@@ -149,7 +187,9 @@ export function buatHostPaketNAS(dependensi: DependensiHostPaketNAS) {
         auditPersisten: lingkungan.auditPersisten,
         direktoriTerlindungi: lingkungan.direktoriTerlindungi,
         trustStoreTerlindungi: lingkungan.trustStoreTerlindungi,
+        enkripsiArsipAudit,
       },
+      statusKunciArsipAudit,
       alasan,
     };
   }
@@ -175,7 +215,7 @@ export function buatHostPaketNAS(dependensi: DependensiHostPaketNAS) {
           if (typeof tujuan !== 'string' || tujuan.length > 2048) throw new Error('Jalur tujuan native tidak valid.');
           const hasil = await penyimpananArsip.eksporArsipKeJalur(input.nama, tujuan, isi.tersimpan);
           const salinan = await import('node:fs/promises').then(fs => fs.readFile(hasil.jalur, 'utf8'));
-          const plainSalinan = isi.terenkripsi ? dekripsiArsipAuditNAS(salinan, await dependensi.ambilKunciEnkripsiArsipAudit!((JSON.parse(salinan) as { idKunci: string }).idKunci)) : salinan;
+          const plainSalinan = isi.terenkripsi ? await dekripsiAman(salinan, (JSON.parse(salinan) as { idKunci: string }).idKunci) : salinan;
           const hasilVerifikasi = verifikasiArsipJurnalAuditNAS(plainSalinan, 8 * 1024 * 1024, 50_000);
           if (hasilVerifikasi.sha256 !== data.sha256 || salinan !== isi.tersimpan) throw new Error('Verifikasi salinan ekspor gagal.');
           return { berhasil: true, nama: input.nama, ukuranByte: hasil.ukuranByte, sha256: data.sha256,
@@ -247,7 +287,7 @@ export function buatHostPaketNAS(dependensi: DependensiHostPaketNAS) {
               simpanArsipAtomik: async (nama, plain) => {
                 const tersimpan = await bungkusArsipAudit(plain);
                 const hasil = await penyimpananArsip.simpanArsipAtomik(nama, tersimpan);
-                const hasilPlain = dekripsiArsipAuditNAS(hasil, await dependensi.ambilKunciEnkripsiArsipAudit!((JSON.parse(hasil) as { idKunci: string }).idKunci));
+                const hasilPlain = await dekripsiAman(hasil, (JSON.parse(hasil) as { idKunci: string }).idKunci);
                 if (hasilPlain !== plain) throw new Error('Verifikasi arsip terenkripsi tidak cocok.');
                 return hasilPlain;
               },
