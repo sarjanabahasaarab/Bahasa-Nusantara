@@ -24,7 +24,7 @@ export class ServerWebSocketNUSANTARA {
   private sedangBerjalan: boolean = false;
   private readonly profilHandshake = new WeakMap<http.IncomingMessage, ProfilPenggunaWS>();
   private static readonly AWALAN_TIKET_WS = 'nusantara-auth.';
-  private berhentiBerlanggananPencabutan?: () => void;
+  private berhentiBerlanggananPencabutan?: () => void | Promise<void>;
 
   constructor(
     private readonly konfigurasi: KonfigurasiWebSocket = {},
@@ -113,13 +113,13 @@ export class ServerWebSocketNUSANTARA {
    * Menghentikan server WebSocket dan memutus seluruh koneksi aktif secara bersih.
    */
   public async tutup(): Promise<void> {
-    if (!this.sedangBerjalan || !this.wss) {
-      return;
+    if (this.berhentiBerlanggananPencabutan) {
+      await this.berhentiBerlanggananPencabutan();
+      this.berhentiBerlanggananPencabutan = undefined;
     }
+    if (!this.sedangBerjalan || !this.wss) return;
 
     return new Promise((resolve) => {
-      this.berhentiBerlanggananPencabutan?.();
-      this.berhentiBerlanggananPencabutan = undefined;
       this.pengelolaKoneksi.bersihkan();
 
       this.wss!.close(() => {
@@ -134,9 +134,9 @@ export class ServerWebSocketNUSANTARA {
    * Mengikuti pencabutan sesi dari bus bersama. Setiap instance server harus
    * memasang langganan sendiri agar koneksi di seluruh instance ikut diputus.
    */
-  public ikutiPencabutanSesi(saluran: SaluranPencabutanSesiWebSocket): void {
-    if (this.berhentiBerlanggananPencabutan) this.berhentiBerlanggananPencabutan();
-    this.berhentiBerlanggananPencabutan = saluran.berlangganan(async idSesi => {
+  public async ikutiPencabutanSesi(saluran: SaluranPencabutanSesiWebSocket): Promise<void> {
+    if (this.berhentiBerlanggananPencabutan) await this.berhentiBerlanggananPencabutan();
+    this.berhentiBerlanggananPencabutan = await saluran.berlangganan(async idSesi => {
       try { this.putusSesi(idSesi); } catch { /* pesan invalid tidak memutus layanan */ }
     });
   }

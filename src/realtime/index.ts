@@ -24,3 +24,5 @@ export * from './websocket/websocketRedisTicketStore';
 export * from './websocket/websocketSessionBridge';
 
 export * from './websocket/websocketSessionRevocation';
+
+export { SaluranPencabutanSesiRedis } from './websocket/websocketSessionRevocation';
