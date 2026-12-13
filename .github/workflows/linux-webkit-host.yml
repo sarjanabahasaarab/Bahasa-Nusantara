@@ -7,6 +7,7 @@ on:
       - 'src/desktop/PusatPengaturan.css'
       - 'pengujian/desktop/uji_filter_sumber_aplikasi_fase399.ts'
       - 'pengujian/desktop/uji_kesiapan_operasi_nas_fase400.ts'
+      - 'pengujian/desktop/uji_bridge_nas_linux_fase401.ts'
       - 'src/desktop/settings/layanan-operasi-nas.ts'
       - 'src/desktop/settings/kontrak-host-native.ts'
       - 'package.json'
@@ -39,6 +40,8 @@ jobs:
         run: npm run test:desktop-app-source-filters-v399
       - name: Uji gerbang kesiapan operasi NAS Fase 400
         run: npm run test:desktop-nas-readiness-v400
+      - name: Uji kontrak bridge NAS Linux Fase 401
+        run: npm run test:linux-nas-bridge-v401
       - name: Pasang GTK, WebKitGTK, dan JSON-GLib
         run: |
           sudo apt-get update
