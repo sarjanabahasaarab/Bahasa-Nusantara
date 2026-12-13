@@ -120,13 +120,21 @@ export class PenyimpananTiketWebSocketRedis {
       cakupan: opsi.cakupan, kedaluwarsaPada,
     };
     const sesi = this.kunciSesi(opsi.idSesi);
+    const kunciTiket = `${sesi}:tiket:${hash}`;
     const hasil = await this.jalankanRedis([
       'EVAL', LUA_TERBITKAN, '3',
-      `${this.awalan}:tiket:${hash}`, `${sesi}:indeks`, `${sesi}:dicabut`,
+      kunciTiket, `${sesi}:indeks`, `${sesi}:dicabut`,
       JSON.stringify(klaim), String(ttl), hash, String(this.masaBerlakuMaksimumMs),
     ]);
     if (Number(hasil) === -1) throw new Error('Sesi telah dicabut.');
     if (Number(hasil) !== 1) throw new Error('Tiket tidak dapat diterbitkan (benturan atau kegagalan Redis).');
+    try {
+      await this.jalankanRedis(['SET', `${this.awalan}:meta:${hash}`, sesi, 'PX', String(ttl)]);
+    } catch (error) {
+      await this.jalankanRedis(['DEL', kunciTiket]);
+      await this.jalankanRedis(['SREM', `${sesi}:indeks`, hash]);
+      throw error;
+    }
     return { tiket: rahasia, kedaluwarsaPada };
   }
 
@@ -142,11 +150,11 @@ export class PenyimpananTiketWebSocketRedis {
     const metadata = await this.jalankanRedis(['GET', `${this.awalan}:meta:${hash}`]);
     const sesiId = keTeks(metadata);
     if (!sesiId) return null;
-    const sesi = this.kunciSesi(sesiId);
+    const sesi = sesiId;
     const sekarang = Date.now();
     const hasil = await this.jalankanRedis([
       'EVAL', LUA_KONSUMSI, '3',
-      `${this.awalan}:tiket:${hash}`, `${sesi}:indeks`, `${sesi}:dicabut`,
+      `${sesi}:tiket:${hash}`, `${sesi}:indeks`, `${sesi}:dicabut`,
       hash, String(sekarang), konteks.cakupan, konteks.idSesi || '',
     ]);
     // Hapus metadata sekalipun tiket salah cakupan/sesi atau sudah dikonsumsi.
@@ -168,7 +176,7 @@ export class PenyimpananTiketWebSocketRedis {
     const hasil = await this.jalankanRedis([
       'EVAL', LUA_CABUT_SESI, '2',
       `${sesi}:indeks`, `${sesi}:dicabut`,
-      `${this.awalan}:tiket", String(this.masaBerlakuMaksimumMs),
+      `${sesi}:tiket:`, String(this.masaBerlakuMaksimumMs),
     ]);
     return Number(hasil) || 0;
   }
