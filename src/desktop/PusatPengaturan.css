@@ -237,3 +237,25 @@
 .nsp-audit-coverage li>span.available{background:#e4f5ec;color:#177347}
 .nsp-audit-coverage li>span.unavailable{background:#fff3dd;color:#95610c}
 @media(max-width:560px){.nsp-audit-coverage li{flex-direction:column;gap:6px}}
+
+
+/* Fase 451 — daftar perangkat dan sesi akun. */
+.nsp-account-devices{display:flex;flex-direction:column;gap:10px;border:1px solid #dbe4ef;border-radius:11px;padding:12px;background:#fff;min-width:0}
+.nsp-account-devices>header{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.nsp-account-devices h3{display:flex;align-items:center;gap:7px;font-size:13px;margin:0}
+.nsp-account-devices header p{font-size:9px;opacity:.65;margin:4px 0 0}
+.nsp-device-actions{display:flex;gap:6px;flex-wrap:wrap}
+.nsp-device-actions button,.nsp-device-revoke{display:inline-flex;align-items:center;justify-content:center;gap:5px;border:1px solid #d5dfeb;border-radius:8px;padding:7px 9px;background:#f5f8fc;color:inherit;font:inherit;font-size:9px;cursor:pointer}
+.nsp-device-actions button:disabled,.nsp-device-revoke:disabled{opacity:.45;cursor:not-allowed}
+.nsp-device-actions .danger,.nsp-device-revoke{color:#a32d2d;border-color:#f0ceca;background:#fff5f4}
+.nsp-device-feedback{display:flex;align-items:flex-start;gap:7px;padding:9px;border-radius:8px;background:#eaf7ef;color:#17633d;font-size:9px;line-height:1.5}
+.nsp-device-feedback.error{background:#fff3e8;color:#8a4c12}
+.nsp-account-device-list{display:flex;flex-direction:column;gap:7px;max-height:250px;overflow:auto}
+.nsp-account-device{display:flex;align-items:center;gap:9px;padding:9px;border:1px solid #e1e7ef;border-radius:9px;min-width:0}
+.nsp-account-device-icon{width:34px;height:34px;display:grid;place-items:center;flex-shrink:0;border-radius:9px;background:#eaf3fb;color:#17699d}
+.nsp-account-device-main{display:flex;flex:1;min-width:0;flex-direction:column;gap:3px}
+.nsp-account-device-main b{font-size:10px;overflow-wrap:anywhere}
+.nsp-account-device-main small{font-size:8px;line-height:1.4;opacity:.68;overflow-wrap:anywhere}
+.nsp-device-current{font-size:8px;white-space:nowrap;border-radius:20px;padding:5px 7px;background:#e5f5eb;color:#17633d}
+.nsp-device-disclaimer{font-size:8px;line-height:1.5;opacity:.65;margin:0}
+@media(max-width:620px){.nsp-account-device{align-items:flex-start;flex-wrap:wrap}.nsp-account-device-main{min-width:calc(100% - 50px)}.nsp-device-current,.nsp-device-revoke{margin-left:43px}}
