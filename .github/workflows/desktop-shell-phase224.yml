@@ -45,6 +45,8 @@ on:
       - 'src/desktop/PengelolaKunciAuditNAS.tsx'
       - 'src/desktop/settings/layanan-riwayat-audit-nas.ts'
       - 'pengujian/desktop/uji_pengaturan_cadangan_kunci_nas_fase362.ts'
+      - 'pengujian/desktop/uji_status_cadangan_kunci_nas_fase363.ts'
+      - 'docs/os/PHASE-363-STATUS-CADANGAN-KUNCI-NAS.md'
       - 'docs/os/PHASE-362-PENGATURAN-CADANGAN-PEMULIHAN-KUNCI-NAS.md'
       - 'docs/os/PHASE-361-CADANGAN-PEMULIHAN-KUNCI-ARSIP-NAS.md'
       - 'docs/os/PHASE-359-PENGELOLAAN-KUNCI-ARSIP-AUDIT-PENGATURAN.md'
@@ -131,3 +133,4 @@ jobs:
       - run: npm run test:desktop-nas-audit-compatibility-v360
       - run: npm run test:desktop-nas-audit-key-backup-v361
       - run: npm run test:desktop-nas-audit-key-settings-backup-v362
+      - run: npm run test:desktop-nas-audit-key-backup-status-v363
