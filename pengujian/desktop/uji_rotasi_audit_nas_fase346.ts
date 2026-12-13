@@ -7,9 +7,9 @@ import {
 } from '../../src/host/paket/audit-paket-nas-rotasi';
 
 async function utama() {
-  const jurnal = '{"versi":1,"hash":"a"}\\n{"versi":1,"hash":"b"}\\n';
+  const jurnal = '{"versi":1,"hash":"a"}\n{"versi":1,"hash":"b"}\n';
   const verifikasi = (isi: string) => {
-    if (isi && (!isi.endsWith('\\n') || isi.includes('RUSAK'))) throw new Error('Jurnal tidak valid');
+    if (isi && (!isi.endsWith('\n') || isi.includes('RUSAK'))) throw new Error('Jurnal tidak valid');
   };
   const arsip = buatArsipJurnalAuditNAS(jurnal, new Date('2026-12-13T00:00:00.000Z'));
   assert.equal(arsip.jumlahEntri, 2);
@@ -21,7 +21,7 @@ async function utama() {
   const pulih = await pulihkanEkorJurnalAuditNAS(jurnal + '{"versi":1', verifikasi);
   assert.equal(pulih.isiPulih, jurnal);
   assert.equal(pulih.fragmenDibuang, true);
-  await assert.rejects(() => pulihkanEkorJurnalAuditNAS(jurnal + 'RUSAK\\n', verifikasi));
+  await assert.rejects(() => pulihkanEkorJurnalAuditNAS(jurnal + 'RUSAK\n', verifikasi));
 
   let arsipTersimpan = '';
   let jurnalKosong = false;
