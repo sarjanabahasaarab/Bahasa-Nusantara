@@ -1,3 +1,4 @@
+#define _GNU_SOURCE
 #include "verifikasi_manifest_paket.h"
 #include "verifikasi_ed25519.h"
 #include <json-glib/json-glib.h>
