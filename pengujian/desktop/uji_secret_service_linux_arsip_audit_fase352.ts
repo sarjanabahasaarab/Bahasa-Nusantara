@@ -28,8 +28,8 @@ async function utama() {
   const bad = buatPenyimpananRahasiaLinuxSecretService({ platform:'linux', jalankan: args =>
     ({status:0,stdout: args.includes('nas-audit-active') ? 'malformed' : 'bukan-base64'}) });
   await assert.rejects(() => bad.ambilKunciAktif(), /Base64/);
-  const short = buatPenyimpananRahasiaLinuxSecretService({ platform:'linux', jalankan: () =>
-    ({status:0,stdout:Buffer.alloc(16).toString('base64')}) });
+  const short = buatPenyimpananRahasiaLinuxSecretService({ platform:'linux', jalankan: args =>
+    ({status:0,stdout: args.includes('nas-audit-active') ? 'short' : Buffer.alloc(16).toString('base64')}) });
   await assert.rejects(() => short.ambilKunci('short'), /32-byte/);
   const unavailable = buatPenyimpananRahasiaLinuxSecretService({ platform:'linux', jalankan: () =>
     ({status:127,stdout:'',stderr:'detail rahasia'}) });
