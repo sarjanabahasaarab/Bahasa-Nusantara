@@ -8,7 +8,7 @@ import assert from 'node:assert/strict';
 import { spawn, type ChildProcess } from 'node:child_process';
 import { setTimeout as jeda } from 'node:timers/promises';
 import { createClient } from 'redis';
-import { SaluranPencabutanSesiRedis } from '../../src/realtime/websocket/websocketSessionRevocation';
+import { SaluranPencabutanSesiRedis, verifikasiSesiWebSocket } from '../../src/realtime/websocket/websocketSessionRevocation';
 
 const port = Number(process.env.NUSANTARA_REDIS_TEST_PORT ?? 16379);
 const url = `redis://127.0.0.1:${port}`;
@@ -36,6 +36,7 @@ const subscriber = createClient({ url, socket: { reconnectStrategy: retries => M
 publisher.on('error', () => {});
 subscriber.on('error', () => {});
 const diterima: string[] = [];
+const diterimaSaatOffline: string[] = [];
 let berhenti: (() => void) | undefined;
 
 try {
@@ -64,7 +65,29 @@ try {
   await tungguPesan(diterima, 'sesi-setelah-restart');
 
   assert.deepEqual(diterima, ['sesi-sebelum-restart', 'sesi-setelah-restart']);
-  console.log('Fase 445: Redis nyata, publish/subscribe lintas koneksi, restart Redis, reconnect, dan pemulihan subscription berhasil.');
+
+  // Simulasikan satu node aplikasi tidak berlangganan ketika sesi dicabut.
+  const subscriberOffline = createClient({ url });
+  subscriberOffline.on('error', () => {});
+  await subscriberOffline.connect();
+  const busOffline = new SaluranPencabutanSesiRedis({ penerbit: publisher, pelanggan: subscriberOffline });
+  const berhentiAwal = await busOffline.berlangganan(id => { diterimaSaatOffline.push(id); });
+  await subscriberOffline.unsubscribe('nusantara:ws:revocation:v1');
+  await saluran.terbitkan('sesi-dicabut-saat-node-offline');
+  const berhentiBaru = await busOffline.berlangganan(id => { diterimaSaatOffline.push(id); });
+  assert.deepEqual(diterimaSaatOffline, [], 'Pub/Sub tidak boleh mengirim ulang pesan yang terbit saat subscriber offline');
+
+  const handshakeDiNodeOffline = await verifikasiSesiWebSocket(
+    { idPengguna: 'pengguna-uji', metadata: { idSesi: 'sesi-dicabut-saat-node-offline' } },
+    async profil => profil.metadata?.idSesi !== 'sesi-dicabut-saat-node-offline',
+    {},
+  );
+  assert.equal(handshakeDiNodeOffline, false, 'otoritas sesi harus menolak handshake walau event Pub/Sub terlewat');
+  berhentiAwal();
+  berhentiBaru();
+  if (subscriberOffline.isOpen) await subscriberOffline.quit();
+
+  console.log('Fase 445: Redis nyata, multi-koneksi, restart/reconnect, pemulihan subscription, kehilangan event saat offline, dan penolakan handshake otoritatif berhasil.');
 } finally {
   berhenti?.();
   if (subscriber.isOpen) await subscriber.quit();
