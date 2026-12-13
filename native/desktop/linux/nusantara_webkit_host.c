@@ -276,14 +276,14 @@ static void tambah_aplikasi(JsonBuilder *builder, GHashTable *ids, guint *jumlah
 static void inventaris_dpkg(JsonBuilder *builder, GHashTable *ids, guint *jumlah) {
   gint status = -1;
   gchar *out = jalankan("dpkg-query", "-W",
-    "-f=\${binary:Package}\\\\t\${Version}\\\\t\${db:Status-Status}\\\\n", NULL, &status);
+    "-f=${binary:Package}\\t${Version}\\t${db:Status-Status}\\n", NULL, &status);
   if (!out || status != 0 || strlen(out) > 12 * 1024 * 1024) {
     g_free(out);
     return;
   }
-  gchar **baris = g_strsplit(out, "\\n", -1);
+  gchar **baris = g_strsplit(out, "\n", -1);
   for (guint i = 0; baris[i] && *jumlah < 2000; i++) {
-    gchar **kolom = g_strsplit(baris[i], "\\t", 4);
+    gchar **kolom = g_strsplit(baris[i], "\t", 4);
     if (kolom[0] && *kolom[0] && kolom[1] && *kolom[1] && kolom[2] &&
         g_strcmp0(g_strstrip(kolom[2]), "installed") == 0) {
       gchar *nama = g_strstrip(kolom[0]);
@@ -328,7 +328,7 @@ static void inventaris_snap(JsonBuilder *builder, GHashTable *ids, guint *jumlah
   }
   gchar **baris = g_strsplit(out, "\\n", -1);
   for (guint i = 0; baris[i] && *jumlah < 2000; i++) {
-    gchar **bagian = g_strsplit_set(g_strstrip(baris[i]), " \\t", -1);
+    gchar **bagian = g_strsplit_set(g_strstrip(baris[i]), " \t", -1);
     const gchar *kolom[3] = { NULL, NULL, NULL };
     guint ditemukan = 0;
     for (guint j = 0; bagian[j] && ditemukan < 3; j++) {
@@ -397,7 +397,7 @@ static gchar *inventaris_aplikasi_linux(void) {
   gchar *json = json_generator_to_data(generator, NULL);
   if (json && strlen(json) > 12 * 1024 * 1024) {
     g_free(json);
-    json = g_strdup("{\\"berhasil\\":false,\\"aplikasi\\":[],\\"pesan\\":\\"Katalog aplikasi melewati batas keluaran aman.\\"}");
+    json = g_strdup("{\"berhasil\":false,\"aplikasi\":[],\"pesan\":\"Katalog aplikasi melewati batas keluaran aman.\"}");
   }
   json_node_free(root);
   g_object_unref(generator);
