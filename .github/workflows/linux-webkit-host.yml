@@ -17,6 +17,13 @@ jobs:
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Pasang dependensi JavaScript
+        run: npm ci
+      - name: Uji kontrak launcher desktop Linux
+        run: npm run test:linux-desktop-launcher-v395
       - name: Pasang GTK, WebKitGTK, dan JSON-GLib
         run: |
           sudo apt-get update
