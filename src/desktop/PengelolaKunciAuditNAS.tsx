@@ -100,7 +100,7 @@ export default function PengelolaKunciAuditNAS() {
     </div>}
     <section className="nsp-audit-key-backup" aria-label="Cadangan dan pemulihan kunci">
       <h4>Cadangan &amp; pemulihan kunci</h4>
-      <div className={'nsp-audit-status' + (statusCadangan.tersedia ? ' ready' : '')} role="status">
+      <div className={'nsp-audit-status' + (statusCadangan.tersedia && statusCadangan.integritas === 'terverifikasi' ? ' ready' : '')} role="status">
         <span>{statusCadangan.pesan}</span>
       </div>
       {statusCadangan.tersedia && <p className="nsp-audit-note">
