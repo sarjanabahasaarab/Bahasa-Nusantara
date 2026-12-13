@@ -2,6 +2,9 @@
 #include <openssl/evp.h>
 #include <stdio.h>
 #include <string.h>
+#include <fcntl.h>
+#include <unistd.h>
+#include <sys/stat.h>
 #define CEK(x,n) do { checks++; if (!(x)) { fprintf(stderr, "GAGAL: %s\n", n); return 1; } } while (0)
 static int signer(EVP_PKEY *key, const unsigned char *msg, size_t len, unsigned char sig[64]) {
   EVP_MD_CTX *ctx = EVP_MD_CTX_new(); size_t n = 64;
