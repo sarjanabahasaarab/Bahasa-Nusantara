@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { mkdtemp, chmod, mkdir, rm, readFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { dekripsiArsipAuditNAS } from '../../src/host/paket/audit-paket-nas-crypto';
 import { buatHostPaketNAS } from '../../src/host/paket/host-paket-nas';
 import type { MesinPaketHostNAS } from '../../src/paket/nas-host-service';
 
@@ -25,7 +26,8 @@ async function utama() {
    lokasiTrustStore:join(root,'trust.json'),lokasiJurnalAudit:join(root,'jurnal','nas.jsonl'),
    lokasiDirektoriArsipAudit:join(root,'arsip'),targetHost:'pc-x86_64',mesinUji:mesin,
    pilihLokasiEksporAuditNative:async nama=>batalkan?null:join(exportDir,nama),
-   periksaLingkunganNative:async()=>({direktoriTerlindungi:true,trustStoreTerlindungi:true,auditPersisten:true}),
+   ambilKunciEnkripsiArsipAudit: async (idKunci) => ({ id: idKunci ?? 'uji-v1', kunci: Buffer.alloc(32, 7) }),
+      periksaLingkunganNative:async()=>({direktoriTerlindungi:true,trustStoreTerlindungi:true,auditPersisten:true}),
   });
   await host.nas.pratinjauPemasangan();
   const rotasi=await host.nas.rotasiAudit() as {berhasil:boolean;namaArsip:string};
@@ -33,7 +35,8 @@ async function utama() {
   const ekspor=await host.nas.eksporArsipAudit({nama:rotasi.namaArsip}) as {berhasil:boolean;sha256:string};
   assert.equal(ekspor.berhasil,true,'Host harus mengekspor arsip yang lolos verifikasi.');
   const file=await readFile(join(exportDir,rotasi.namaArsip),'utf8');
-  assert.ok(file.includes(ekspor.sha256),'Respons host dan salinan harus memiliki hash yang sama.');
+  const plainExport = dekripsiArsipAuditNAS(file, { id: 'uji-v1', kunci: Buffer.alloc(32, 7) });
+  assert.ok(plainExport.includes(ekspor.sha256),'Ciphertext ekspor harus dapat dibuka dengan kunci host dan berisi hash yang cocok.');
   const existsBefore=await readFile(join(exportDir,rotasi.namaArsip),'utf8');
   const duplicate=await host.nas.eksporArsipAudit({nama:rotasi.namaArsip}) as {berhasil:boolean};
   assert.equal(duplicate.berhasil,false,'Ekspor tidak boleh menimpa file yang sudah ada.');
