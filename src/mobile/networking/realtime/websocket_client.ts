@@ -16,6 +16,8 @@ export interface KonfigurasiWebSocketMobile {
   jedaReconnectMaksMs?: number;
   intervalHeartbeatMs?: number;
   wajibWssEksternal?: boolean;
+  /** Batas pesan masuk dan keluar dalam byte UTF-8. Default 1 MiB, maksimum 16 MiB. */
+  maxUkuranPesanByte?: number;
 }
 
 export type StatusKoneksiWS = 'terputus' | 'menghubungkan' | 'terbuka' | 'ditutup';
@@ -41,6 +43,7 @@ export class KlienWebSocketMobile {
   private readonly jedaReconnectMaksMs: number;
   private readonly intervalHeartbeatMs: number;
   private readonly wajibWssEksternal: boolean;
+  private readonly maxUkuranPesanByte: number;
   private pengaturHeartbeat?: any;
   private timerReconnect?: any;
   private pendengarPesan: Array<(data: any) => void> = [];
@@ -61,6 +64,10 @@ export class KlienWebSocketMobile {
     this.jedaReconnectMaksMs = konfigurasi.jedaReconnectMaksMs ?? 30000;
     this.intervalHeartbeatMs = konfigurasi.intervalHeartbeatMs ?? 25000;
     this.wajibWssEksternal = konfigurasi.wajibWssEksternal ?? false;
+    this.maxUkuranPesanByte = konfigurasi.maxUkuranPesanByte ?? 1024 * 1024;
+    if (!Number.isSafeInteger(this.maxUkuranPesanByte) || this.maxUkuranPesanByte < 1 || this.maxUkuranPesanByte > 16 * 1024 * 1024) {
+      throw new Error('Batas ukuran pesan WebSocket harus berupa bilangan bulat 1 byte hingga 16 MiB.');
+    }
   }
 
   public dapatkanStatus(): StatusKoneksiWS {
@@ -142,16 +149,22 @@ export class KlienWebSocketMobile {
   public kirim(pesan: string | object): boolean {
     if (this.status !== 'terbuka') return false;
 
-    const dataTeks = typeof pesan === 'string' ? pesan : JSON.stringify(pesan);
-    if (this.socket && typeof this.socket.send === 'function') {
-      try {
-        this.socket.send(dataTeks);
-        return true;
-      } catch {
-        return false;
-      }
+    let dataTeks: string;
+    try {
+      dataTeks = typeof pesan === 'string' ? pesan : JSON.stringify(pesan);
+    } catch {
+      return false;
     }
-    return true;
+    if (typeof dataTeks !== 'string' || new TextEncoder().encode(dataTeks).byteLength > this.maxUkuranPesanByte) {
+      return false;
+    }
+    if (!this.socket || typeof this.socket.send !== 'function') return false;
+    try {
+      this.socket.send(dataTeks);
+      return true;
+    } catch {
+      return false;
+    }
   }
 
   public padaPesan(callback: (data: any) => void): () => void {
@@ -190,24 +203,35 @@ export class KlienWebSocketMobile {
   }
 
   private tanganiPesan(raw: any): void {
-    let teks = raw;
-    if (raw instanceof ArrayBuffer) {
-      teks = new TextDecoder().decode(new Uint8Array(raw));
-    } else if (ArrayBuffer.isView(raw)) {
-      teks = new TextDecoder().decode(new Uint8Array(raw.buffer, raw.byteOffset, raw.byteLength));
-    }
-    let diproses = teks;
-    if (typeof teks === 'string') {
-      try {
-        diproses = bersihkanObjekJsonAman(JSON.parse(teks));
-      } catch {
-        // Biarkan berupa teks murni
+    let teks: string;
+    try {
+      if (typeof raw === 'string') {
+        teks = raw;
+      } else if (raw instanceof ArrayBuffer) {
+        teks = new TextDecoder('utf-8', { fatal: true }).decode(new Uint8Array(raw));
+      } else if (ArrayBuffer.isView(raw)) {
+        teks = new TextDecoder('utf-8', { fatal: true }).decode(
+          new Uint8Array(raw.buffer, raw.byteOffset, raw.byteLength)
+        );
+      } else {
+        // Blob dan tipe payload lain ditolak; pemrosesan tidak boleh diam-diam melewati validasi.
+        return;
       }
-    }
-
-    if (diproses && typeof diproses === 'object' && diproses.tipe === 'pong') {
+      if (new TextEncoder().encode(teks).byteLength > this.maxUkuranPesanByte) return;
+    } catch {
+      // UTF-8 tidak valid atau payload tidak dapat diukur: jangan teruskan ke aplikasi.
       return;
     }
+
+    let diproses: any = teks;
+    try {
+      diproses = bersihkanObjekJsonAman(JSON.parse(teks));
+    } catch {
+      // Teks biasa tetap didukung, tetapi JSON yang tampak terpotong/rusak ditolak.
+      if (/^\\s*[\\[{]/.test(teks)) return;
+    }
+
+    if (diproses && typeof diproses === 'object' && diproses.tipe === 'pong') return;
 
     for (const p of this.pendengarPesan) {
       try {
