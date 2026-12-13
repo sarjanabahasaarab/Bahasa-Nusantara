@@ -102,3 +102,10 @@
 .nsp-audit-key-actions button{display:inline-flex;align-items:center;gap:7px;min-height:36px;padding:7px 11px;border:1px solid var(--nsp-border,#cbd5e1);border-radius:8px;background:var(--nsp-button,#f8fafc);color:inherit;cursor:pointer}
 .nsp-audit-key-actions button:disabled{opacity:.55;cursor:not-allowed}
 .nsp-audit-key code{overflow-wrap:anywhere}
+
+.nsp-audit-compat{margin-top:12px;padding:12px;border:1px solid var(--nsp-border,#cbd5e1);border-radius:9px}
+.nsp-audit-compat.ready{border-color:var(--nsp-success-border,#86b99b)}
+.nsp-audit-compat.warning{border-color:var(--nsp-warning-border,#d7a34b)}
+.nsp-audit-compat p{margin:6px 0}
+.nsp-audit-compat ul{margin:8px 0 0;padding-left:20px}
+.nsp-audit-compat li{overflow-wrap:anywhere;margin:5px 0}
