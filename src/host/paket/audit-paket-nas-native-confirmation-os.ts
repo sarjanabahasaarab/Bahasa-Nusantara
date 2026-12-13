@@ -108,3 +108,62 @@ export function buatKonfirmasiPemulihanArsipAuditOS(
   };
   return buatKonfirmasiPemulihanArsipAuditNative(tampilkan);
 }
+
+
+export interface StatusKesiapanDialogKonfirmasiOS {
+  platform: PlatformDialogNAS | 'tidak_dikenal';
+  metode: 'Windows Forms' | 'Zenity' | 'AppleScript' | 'tidak_dikenal';
+  tersedia: boolean;
+  executable: string | null;
+  sesiGrafis: boolean;
+  alasan: string;
+}
+
+/**
+ * Pemeriksaan baca-saja. Tidak membuka dialog dan tidak menjamin interaksi UI
+ * berhasil; hanya memeriksa executable dan prasyarat sesi grafis.
+ */
+export async function periksaKesiapanDialogKonfirmasiArsipAuditOS(opsi: {
+  platform?: string;
+  jalankan?: JalankanDialogNAS;
+  env?: Record<string, string | undefined>;
+  timeoutMs?: number;
+} = {}): Promise<StatusKesiapanDialogKonfirmasiOS> {
+  const platform = opsi.platform ?? process.platform;
+  const env = opsi.env ?? process.env;
+  const jalankan = opsi.jalankan ?? jalankanDialogOS;
+  const timeout = opsi.timeoutMs ?? 5_000;
+  const konfigurasi = platform === 'win32'
+    ? { platform: 'win32' as const, metode: 'Windows Forms' as const, executable: 'powershell.exe' }
+    : platform === 'linux'
+      ? { platform: 'linux' as const, metode: 'Zenity' as const, executable: 'zenity' }
+      : platform === 'darwin'
+        ? { platform: 'darwin' as const, metode: 'AppleScript' as const, executable: 'osascript' }
+        : null;
+  if (!konfigurasi) return {
+    platform: 'tidak_dikenal', metode: 'tidak_dikenal', tersedia: false,
+    executable: null, sesiGrafis: false, alasan: 'Platform tidak didukung oleh adapter dialog konfirmasi.',
+  };
+  const sesiGrafis = konfigurasi.platform !== 'linux' || Boolean(env.DISPLAY || env.WAYLAND_DISPLAY);
+  if (!sesiGrafis) return {
+    platform: konfigurasi.platform, metode: konfigurasi.metode, tersedia: false,
+    executable: konfigurasi.executable, sesiGrafis: false,
+    alasan: 'Sesi grafis Linux tidak terdeteksi; pemulihan akan ditolak dengan aman.',
+  };
+  try {
+    const pemeriksa = konfigurasi.platform === 'win32' ? 'where.exe' : 'which';
+    const hasil = await jalankan(pemeriksa, [konfigurasi.executable], timeout);
+    if (!hasil.stdout.trim()) throw new Error('Executable tidak ditemukan.');
+    return {
+      platform: konfigurasi.platform, metode: konfigurasi.metode, tersedia: true,
+      executable: konfigurasi.executable, sesiGrafis: true,
+      alasan: 'Executable dialog ditemukan dan prasyarat sesi grafis terpenuhi. Dialog belum diuji dengan interaksi nyata.',
+    };
+  } catch {
+    return {
+      platform: konfigurasi.platform, metode: konfigurasi.metode, tersedia: false,
+      executable: konfigurasi.executable, sesiGrafis,
+      alasan: 'Executable dialog OS tidak ditemukan atau pemeriksaan gagal; pemulihan akan ditolak dengan aman.',
+    };
+  }
+}
