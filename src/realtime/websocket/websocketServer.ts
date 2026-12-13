@@ -14,6 +14,7 @@ import { PengelolaRuang } from '../channels/roomManager';
 import { BusPeristiwa } from '../event/eventBus';
 import type { SaluranPencabutanSesiWebSocket } from './websocketSessionRevocation';
 import { verifikasiSesiWebSocket } from './websocketSessionRevocation';
+import { PemantauSesiWebSocket } from './websocketSessionMonitor';
 
 export class ServerWebSocketNUSANTARA {
   private wss: WebSocketServer | null = null;
@@ -23,6 +24,7 @@ export class ServerWebSocketNUSANTARA {
   private serverHttpEksternal: http.Server | null = null;
   private sedangBerjalan: boolean = false;
   private readonly profilHandshake = new WeakMap<http.IncomingMessage, ProfilPenggunaWS>();
+  private readonly tajukHandshake = new WeakMap<http.IncomingMessage, Record<string, string>>();
   private static readonly AWALAN_TIKET_WS = 'nusantara-auth.';
   private berhentiBerlanggananPencabutan?: () => void | Promise<void>;
 
@@ -30,6 +32,10 @@ export class ServerWebSocketNUSANTARA {
     private readonly konfigurasi: KonfigurasiWebSocket = {},
     busPeristiwa?: BusPeristiwa
   ) {
+    const intervalVerifikasi = konfigurasi.intervalVerifikasiSesiAktifMs;
+    if (intervalVerifikasi !== undefined && (!Number.isFinite(intervalVerifikasi) || intervalVerifikasi < 0)) {
+      throw new RangeError('Interval verifikasi sesi harus berupa angka nol atau positif.');
+    }
     this.busPeristiwa = busPeristiwa || new BusPeristiwa();
     this.pengelolaRuang = new PengelolaRuang({
       otorisasi: konfigurasi.otorisasiRuang,
@@ -231,6 +237,7 @@ export class ServerWebSocketNUSANTARA {
         );
         if (!sesiAktif) { callback(false, 401, 'Sesi utama telah dicabut atau tidak aktif'); return; }
         this.profilHandshake.set(info.req, profil);
+        this.tajukHandshake.set(info.req, headersRecord);
       } catch { callback(false, 401, 'Verifikasi tiket autentikasi WebSocket gagal'); return; }
     }
     callback(true);
@@ -255,8 +262,22 @@ export class ServerWebSocketNUSANTARA {
 
       // Profil sudah diverifikasi sebelum HTTP Upgrade.
       const profil = this.profilHandshake.get(req);
+      const tajuk = this.tajukHandshake.get(req) || {};
 
       const koneksi = this.pengelolaKoneksi.daftarkan(rawSocket, ip, profil);
+      let hentikanPemantauan: (() => void) | undefined;
+      if (profil && this.konfigurasi.pemeriksaSesiAktif) {
+        const interval = this.konfigurasi.intervalVerifikasiSesiAktifMs ?? 30000;
+        if (interval > 0) {
+          const pemantau = new PemantauSesiWebSocket({
+            profil, tajuk,
+            pemeriksa: this.konfigurasi.pemeriksaSesiAktif,
+            intervalMs: interval,
+            putus: () => koneksi.putus(4001, 'Sesi autentikasi tidak lagi aktif'),
+          });
+          hentikanPemantauan = pemantau.mulai();
+        }
+      }
 
       // Terbitkan event lokal
       this.busPeristiwa.terbitkan('ws:koneksi_baru', {
@@ -336,6 +357,7 @@ export class ServerWebSocketNUSANTARA {
 
       // Tangani Tutup
       rawSocket.on('close', () => {
+        hentikanPemantauan?.();
         this.pengelolaRuang.keluarDariSemuaRuang(koneksi);
         this.pengelolaKoneksi.hapus(koneksi.id);
         this.busPeristiwa.terbitkan('ws:koneksi_putus', {
