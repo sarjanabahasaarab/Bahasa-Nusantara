@@ -222,7 +222,8 @@
     "test:security-devices-api-v450": "tsx pengujian/web/uji_keamanan_perangkat_fase450.ts",
     "test:account-device-settings-v451": "tsx pengujian/desktop/uji_pengelolaan_perangkat_akun_fase451.ts",
     "test:device-session-auth-v452": "tsx pengujian/web/uji_pemeriksa_sesi_perangkat_fase452.ts",
-    "test:device-auth-session-bridge-v453": "tsx pengujian/autentikasi/uji_adaptor_perangkat_fase453.ts"
+    "test:device-auth-session-bridge-v453": "tsx pengujian/autentikasi/uji_adaptor_perangkat_fase453.ts",
+    "test:device-revocation-cluster-v454": "tsx pengujian/realtime/uji_pencabutan_perangkat_lintas_node_fase454.ts"
   },
   "dependencies": {
     "@google/genai": "^2.4.0",
