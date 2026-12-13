@@ -24,6 +24,8 @@ export interface DependensiHostPaketNAS {
   targetHost: OpsiMesinPaketNASHost['targetHost'];
   abiHost?: string;
   batasUkuranPaketByte?: number;
+  /** Pemeriksaan izin khusus untuk membaca riwayat audit; default ditolak. */
+  otorisasiBacaAudit?: () => Promise<boolean>;
   /** Adapter penyimpanan audit dari executable host tepercaya; opsional selama host lama bermigrasi. */
   penyimpananAudit?: OpsiPencatatAuditNAS;
   /** Hanya untuk pengujian host; produksi memakai mesin paket konkret. */
@@ -106,7 +108,27 @@ export function buatHostPaketNAS(dependensi: DependensiHostPaketNAS) {
 
   return {
     versiApi: 1 as const,
-    nas: layanan,
+    nas: {
+      ...layanan,
+      async riwayatAudit(input?: { terakhir?: number }): Promise<unknown> {
+        const terakhir = input?.terakhir ?? 100;
+        if (!Number.isSafeInteger(terakhir) || terakhir < 1 || terakhir > 200) {
+          return { berhasil: false, pesan: 'Jumlah riwayat audit tidak valid.' };
+        }
+        if (!jurnalAudit || !dependensi.otorisasiBacaAudit) {
+          return { berhasil: false, pesan: 'Riwayat audit belum tersedia pada host.' };
+        }
+        try {
+          if (!await dependensi.otorisasiBacaAudit()) {
+            return { berhasil: false, pesan: 'Izin administrator diperlukan untuk membaca riwayat audit.' };
+          }
+          const hasil = await jurnalAudit.baca(terakhir);
+          return { berhasil: true, entri: hasil };
+        } catch {
+          return { berhasil: false, pesan: 'Riwayat audit tidak dapat dibaca atau gagal diverifikasi.' };
+        }
+      },
+    },
     status: bacaStatus,
   };
 }
