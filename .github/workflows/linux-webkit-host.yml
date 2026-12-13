@@ -26,6 +26,8 @@ jobs:
         run: npm run test:linux-desktop-launcher-v395
       - name: Uji inventaris aplikasi Linux hanya-baca
         run: npm run test:linux-app-inventory-v396
+      - name: Uji inventaris multi-sumber Linux Fase 398
+        run: npm run test:linux-app-inventory-v398
       - name: Pasang GTK, WebKitGTK, dan JSON-GLib
         run: |
           sudo apt-get update

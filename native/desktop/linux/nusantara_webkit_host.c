@@ -10,6 +10,7 @@
 #include <stdlib.h>
 #include <stdio.h>
 #include <math.h>
+#include <sys/stat.h>
 
 typedef struct {
   const gchar *uri;
@@ -215,7 +216,7 @@ static gchar *terapkan_pengaturan(const gchar *kunci, JsonNode *nilai_node) {
 
 
 static gchar *id_paket_aman(const gchar *nama) {
-  GString *id = g_string_new("linux.");
+  GString *id = g_string_new("linux.dpkg.");
   for (const gchar *p = nama; p && *p && id->len < 120; p++) {
     if (g_ascii_isalnum(*p) || *p == '.' || *p == '_' || *p == '-') {
       g_string_append_c(id, g_ascii_tolower(*p));
@@ -227,19 +228,152 @@ static gchar *id_paket_aman(const gchar *nama) {
   return g_string_free(id, FALSE);
 }
 
-static gchar *inventaris_aplikasi_linux(void) {
+static gchar *id_aplikasi_sumber_aman(const gchar *sumber, const gchar *nama) {
+  GString *id = g_string_new("linux.");
+  for (const gchar *p = sumber; p && *p && id->len < 32; p++)
+    if (g_ascii_isalnum(*p) || *p == '-') g_string_append_c(id, g_ascii_tolower(*p));
+  g_string_append_c(id, '.');
+  for (const gchar *p = nama; p && *p && id->len < 120; p++) {
+    if (g_ascii_isalnum(*p) || *p == '.' || *p == '_' || *p == '-')
+      g_string_append_c(id, g_ascii_tolower(*p));
+    else
+      g_string_append_c(id, '.');
+  }
+  while (id->len && id->str[id->len - 1] == '.') g_string_truncate(id, id->len - 1);
+  return g_string_free(id, FALSE);
+}
+
+static void tambah_aplikasi(JsonBuilder *builder, GHashTable *ids, guint *jumlah,
+                            const gchar *sumber, const gchar *id_asal,
+                            const gchar *nama, const gchar *versi, gint64 ukuran) {
+  if (*jumlah >= 2000 || !nama || !*nama || strlen(nama) > 120 ||
+      (versi && strlen(versi) > 80) || !id_asal || !*id_asal) return;
+  gchar *id = g_strcmp0(sumber, "dpkg") == 0 ? id_paket_aman(id_asal) : id_aplikasi_sumber_aman(sumber, id_asal);
+  if (g_hash_table_contains(ids, id)) { g_free(id); return; }
+  g_hash_table_add(ids, g_strdup(id));
+  json_builder_begin_object(builder);
+  json_builder_set_member_name(builder, "id");
+  json_builder_add_string_value(builder, id);
+  json_builder_set_member_name(builder, "nama");
+  json_builder_add_string_value(builder, nama);
+  json_builder_set_member_name(builder, "versi");
+  json_builder_add_string_value(builder, versi ? versi : "");
+  json_builder_set_member_name(builder, "ukuranByte");
+  if (ukuran >= 0) json_builder_add_int_value(builder, ukuran);
+  else json_builder_add_null_value(builder);
+  json_builder_set_member_name(builder, "sumber");
+  json_builder_add_string_value(builder, sumber);
+  json_builder_set_member_name(builder, "status");
+  json_builder_add_string_value(builder, "tidak-diketahui");
+  json_builder_set_member_name(builder, "izin");
+  json_builder_begin_array(builder);
+  json_builder_end_array(builder);
+  json_builder_end_object(builder);
+  (*jumlah)++;
+  g_free(id);
+}
+
+static void inventaris_dpkg(JsonBuilder *builder, GHashTable *ids, guint *jumlah) {
   gint status = -1;
-  gchar *out = jalankan("dpkg-query", "-W", "-f=${binary:Package}\\t${Version}\\t${db:Status-Status}\\n", NULL, &status);
-  if (!out || status != 0) {
+  gchar *out = jalankan("dpkg-query", "-W",
+    "-f=${binary:Package}\\t${Version}\\t${db:Status-Status}\\n", NULL, &status);
+  if (!out || status != 0 || strlen(out) > 12 * 1024 * 1024) {
     g_free(out);
-    return g_strdup("{\"berhasil\":false,\"aplikasi\":[],\"pesan\":\"Katalog paket dpkg tidak tersedia atau gagal dibaca.\"}");
+    return;
   }
+  gchar **baris = g_strsplit(out, "\n", -1);
+  for (guint i = 0; baris[i] && *jumlah < 2000; i++) {
+    gchar **kolom = g_strsplit(baris[i], "\t", 4);
+    if (kolom[0] && *kolom[0] && kolom[1] && *kolom[1] && kolom[2] &&
+        g_strcmp0(g_strstrip(kolom[2]), "installed") == 0) {
+      gchar *nama = g_strstrip(kolom[0]);
+      gchar *versi = g_strstrip(kolom[1]);
+      tambah_aplikasi(builder, ids, jumlah, "dpkg", nama, nama, versi, -1);
+    }
+    g_strfreev(kolom);
+  }
+  g_strfreev(baris);
+  g_free(out);
+}
 
-  if (strlen(out) > 12 * 1024 * 1024) {
+static void inventaris_flatpak(JsonBuilder *builder, GHashTable *ids, guint *jumlah) {
+  gint status = -1;
+  gchar *out = jalankan("flatpak", "list", "--app", "--columns=application,name,version", &status);
+  if (!out || status != 0 || strlen(out) > 12 * 1024 * 1024) {
     g_free(out);
-    return g_strdup("{\"berhasil\":false,\"aplikasi\":[],\"pesan\":\"Keluaran katalog paket melewati batas aman.\"}");
+    return;
   }
+  gchar **baris = g_strsplit(out, "\n", -1);
+  for (guint i = 0; baris[i] && *jumlah < 2000; i++) {
+    gchar **kolom = g_strsplit(baris[i], "\t", 4);
+    if (kolom[0] && *kolom[0] && kolom[1] && *kolom[1]) {
+      gchar *app_id = g_strstrip(kolom[0]);
+      gchar *nama = g_strstrip(kolom[1]);
+      gchar *versi = kolom[2] ? g_strstrip(kolom[2]) : "";
+      if (g_strcmp0(app_id, "Application") != 0)
+        tambah_aplikasi(builder, ids, jumlah, "flatpak", app_id, nama, versi, -1);
+    }
+    g_strfreev(kolom);
+  }
+  g_strfreev(baris);
+  g_free(out);
+}
 
+static void inventaris_snap(JsonBuilder *builder, GHashTable *ids, guint *jumlah) {
+  gint status = -1;
+  gchar *out = jalankan("snap", "list", NULL, NULL, &status);
+  if (!out || status != 0 || strlen(out) > 12 * 1024 * 1024) {
+    g_free(out);
+    return;
+  }
+  gchar **baris = g_strsplit(out, "\n", -1);
+  for (guint i = 0; baris[i] && *jumlah < 2000; i++) {
+    gchar **bagian = g_strsplit_set(g_strstrip(baris[i]), " \t", -1);
+    const gchar *kolom[3] = { NULL, NULL, NULL };
+    guint ditemukan = 0;
+    for (guint j = 0; bagian[j] && ditemukan < 3; j++) {
+      if (*bagian[j]) kolom[ditemukan++] = bagian[j];
+    }
+    if (ditemukan >= 2 && g_strcmp0(kolom[0], "Name") != 0)
+      tambah_aplikasi(builder, ids, jumlah, "snap", kolom[0], kolom[0], kolom[1], -1);
+    g_strfreev(bagian);
+  }
+  g_strfreev(baris);
+  g_free(out);
+}
+
+static void inventaris_appimage_direktori(JsonBuilder *builder, GHashTable *ids,
+                                           guint *jumlah, const gchar *direktori) {
+  GError *error = NULL;
+  GDir *dir = g_dir_open(direktori, 0, &error);
+  if (!dir) { if (error) g_error_free(error); return; }
+  const gchar *nama_file = NULL;
+  while (*jumlah < 2000 && (nama_file = g_dir_read_name(dir)) != NULL) {
+    gsize panjang = strlen(nama_file);
+    if (panjang <= 9 || g_ascii_strcasecmp(nama_file + panjang - 9, ".appimage") != 0)
+      continue;
+    gchar *path = g_build_filename(direktori, nama_file, NULL);
+    struct stat info;
+    if (stat(path, &info) == 0 && S_ISREG(info.st_mode) &&
+        (info.st_mode & (S_IXUSR | S_IXGRP | S_IXOTH))) {
+      gchar *label = g_strndup(nama_file, panjang - 9);
+      tambah_aplikasi(builder, ids, jumlah, "appimage", nama_file, label, "", (gint64)info.st_size);
+      g_free(label);
+    }
+    g_free(path);
+  }
+  g_dir_close(dir);
+}
+
+static void inventaris_appimage(JsonBuilder *builder, GHashTable *ids, guint *jumlah) {
+  gchar *lokasi_pengguna = g_build_filename(g_get_home_dir(), "Applications", NULL);
+  inventaris_appimage_direktori(builder, ids, jumlah, lokasi_pengguna);
+  inventaris_appimage_direktori(builder, ids, jumlah, "/opt/appimages");
+  inventaris_appimage_direktori(builder, ids, jumlah, "/usr/local/share/appimages");
+  g_free(lokasi_pengguna);
+}
+
+static gchar *inventaris_aplikasi_linux(void) {
   JsonBuilder *builder = json_builder_new();
   json_builder_begin_object(builder);
   json_builder_set_member_name(builder, "berhasil");
@@ -247,53 +381,13 @@ static gchar *inventaris_aplikasi_linux(void) {
   json_builder_set_member_name(builder, "aplikasi");
   json_builder_begin_array(builder);
 
-  gchar **baris = g_strsplit(out, "\n", -1);
   guint jumlah = 0;
   GHashTable *ids = g_hash_table_new_full(g_str_hash, g_str_equal, g_free, NULL);
-  for (guint i = 0; baris[i] && jumlah < 2000; i++) {
-    gchar **kolom = g_strsplit(baris[i], "\t", 4);
-    if (!kolom[0] || !*kolom[0] || !kolom[1] || !*kolom[1] ||
-        !kolom[2] || g_strcmp0(g_strstrip(kolom[2]), "installed") != 0) {
-      g_strfreev(kolom);
-      continue;
-    }
-    gchar *nama = g_strstrip(kolom[0]);
-    gchar *versi = g_strstrip(kolom[1]);
-    if (!*nama || strlen(nama) > 120 || strlen(versi) > 80) {
-      g_strfreev(kolom);
-      continue;
-    }
-    gchar *id = id_paket_aman(nama);
-    if (g_hash_table_contains(ids, id)) {
-      g_free(id);
-      g_strfreev(kolom);
-      continue;
-    }
-    g_hash_table_add(ids, g_strdup(id));
-    json_builder_begin_object(builder);
-    json_builder_set_member_name(builder, "id");
-    json_builder_add_string_value(builder, id);
-    json_builder_set_member_name(builder, "nama");
-    json_builder_add_string_value(builder, nama);
-    json_builder_set_member_name(builder, "versi");
-    json_builder_add_string_value(builder, versi);
-    json_builder_set_member_name(builder, "ukuranByte");
-    json_builder_add_null_value(builder);
-    json_builder_set_member_name(builder, "sumber");
-    json_builder_add_string_value(builder, "dpkg");
-    json_builder_set_member_name(builder, "status");
-    json_builder_add_string_value(builder, "tidak-diketahui");
-    json_builder_set_member_name(builder, "izin");
-    json_builder_begin_array(builder);
-    json_builder_end_array(builder);
-    json_builder_end_object(builder);
-    jumlah++;
-    g_free(id);
-    g_strfreev(kolom);
-  }
+  inventaris_dpkg(builder, ids, &jumlah);
+  inventaris_flatpak(builder, ids, &jumlah);
+  inventaris_snap(builder, ids, &jumlah);
+  inventaris_appimage(builder, ids, &jumlah);
   g_hash_table_unref(ids);
-  g_strfreev(baris);
-  g_free(out);
 
   json_builder_end_array(builder);
   json_builder_end_object(builder);
@@ -301,6 +395,10 @@ static gchar *inventaris_aplikasi_linux(void) {
   JsonNode *root = json_builder_get_root(builder);
   json_generator_set_root(generator, root);
   gchar *json = json_generator_to_data(generator, NULL);
+  if (json && strlen(json) > 12 * 1024 * 1024) {
+    g_free(json);
+    json = g_strdup("{\"berhasil\":false,\"aplikasi\":[],\"pesan\":\"Katalog aplikasi melewati batas keluaran aman.\"}");
+  }
   json_node_free(root);
   g_object_unref(generator);
   g_object_unref(builder);
