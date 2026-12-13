@@ -37,5 +37,3 @@ export * from './websocket/websocketDeviceSessionManager';
 export * from './websocket/websocketSessionRecovery';
 
 export * from './websocket/websocketNodeHealth';
-
-export * from './websocket/websocketNodeRouting';
