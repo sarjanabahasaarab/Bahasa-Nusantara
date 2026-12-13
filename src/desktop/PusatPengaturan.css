@@ -109,3 +109,20 @@
 .nsp-audit-compat p{margin:6px 0}
 .nsp-audit-compat ul{margin:8px 0 0;padding-left:20px}
 .nsp-audit-compat li{overflow-wrap:anywhere;margin:5px 0}
+
+
+/* Fase 389 — kontrol Pengaturan native yang mengikuti kapabilitas host. */
+.nsp-native-controls { display: grid; gap: 14px; margin-top: 18px; }
+.nsp-native-controls-status, .nsp-native-control { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 14px 16px; border: 1px solid var(--nsp-border, #d8dee8); border-radius: 12px; background: var(--nsp-surface, #fff); }
+.nsp-native-controls-status { flex-wrap: wrap; }
+.nsp-native-controls-status span { flex: 1 1 240px; color: var(--nsp-muted, #64748b); font-size: .9rem; }
+.nsp-native-control-copy { display: grid; gap: 4px; min-width: 0; }
+.nsp-native-control-copy small, .nsp-native-controls-note { color: var(--nsp-muted, #64748b); font-size: .82rem; }
+.nsp-native-control-input { display: flex; align-items: center; justify-content: flex-end; gap: 12px; flex-wrap: wrap; }
+.nsp-native-control-input label { display: flex; align-items: center; gap: 8px; }
+.nsp-native-control-input input[type="range"] { width: 130px; }
+.nsp-native-control-input input[type="text"], .nsp-native-control-input select { max-width: 180px; min-height: 34px; padding: 6px 9px; border: 1px solid var(--nsp-border, #d8dee8); border-radius: 7px; background: var(--nsp-surface, #fff); color: inherit; }
+.nsp-native-control-input button, .nsp-native-controls-status button { border: 1px solid var(--nsp-border, #d8dee8); border-radius: 8px; padding: 7px 12px; background: var(--nsp-surface, #fff); color: inherit; cursor: pointer; }
+.nsp-native-control-input button:disabled, .nsp-native-controls-status button:disabled { opacity: .5; cursor: not-allowed; }
+.nsp-native-controls-note { margin: 0; }
+@media (max-width: 640px) { .nsp-native-control { align-items: flex-start; flex-direction: column; } .nsp-native-control-input { width: 100%; justify-content: space-between; } }
