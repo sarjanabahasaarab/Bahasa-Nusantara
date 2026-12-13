@@ -12,8 +12,8 @@ const bukti = { sumber: 'host-native' as const, berkasDipilihNative: true as con
 assert.equal(verifikasiBuktiIntegritasNative(manifest, bukti).valid, true);
 assert.equal(verifikasiBuktiIntegritasNative(manifest, { ...bukti, sha256: 'b'.repeat(64) }).valid, false);
 assert.equal(verifikasiBuktiIntegritasNative(manifest, { ...bukti, ukuranByte: 2048 }).valid, false);
-assert.equal(verifikasiBuktiIntegritasNative(manifest, { ...bukti, sumber: 'renderer' as 'host-native' }).valid, false);
-assert.equal(verifikasiBuktiIntegritasNative(manifest, { ...bukti, berkasDipilihNative: false as true }).valid, false);
+assert.equal(verifikasiBuktiIntegritasNative(manifest, { ...bukti, sumber: 'renderer' as unknown as 'host-native' }).valid, false);
+assert.equal(verifikasiBuktiIntegritasNative(manifest, { ...bukti, berkasDipilihNative: false as unknown as true }).valid, false);
 assert.equal(verifikasiBuktiIntegritasNative(manifest, { ...bukti, sha256: 'xyz' }).valid, false);
 assert.equal(verifikasiBuktiIntegritasNative(manifest, { ...bukti, ukuranByte: 0 }).valid, false);
 assert.equal(verifikasiBuktiIntegritasNative(manifest, { ...bukti, ukuranByte: 4 * 1024 * 1024 * 1024 + 1 }).valid, false);
