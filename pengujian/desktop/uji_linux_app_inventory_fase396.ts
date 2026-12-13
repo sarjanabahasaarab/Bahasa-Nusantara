@@ -11,6 +11,8 @@ const checks: Array<[string, RegExp]> = [
   ['Inventaris memakai dpkg-query tetap', /jalankan\("dpkg-query", "-W", "-f=/],
   ['Inventaris tidak menjalankan shell', /g_spawn_sync/],
   ['Inventaris dibatasi maksimal 2000 entri', /jumlah < 2000/],
+  ['Inventaris hanya memasukkan paket berstatus installed', /Status-Status.*installed|installed.*Status-Status/s],
+  ['Keluaran katalog dibatasi 12 MiB', /12 \* 1024 \* 1024/],
   ['ID paket dinormalisasi', /id_paket_aman/],
   ['ID inventaris diawali namespace Linux', /g_string_new\("linux\."/],
   ['Metadata inventaris mengikuti kontrak ukuran null', /"ukuranByte".*json_builder_add_null_value/s],
