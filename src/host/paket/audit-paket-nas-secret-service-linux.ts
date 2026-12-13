@@ -3,7 +3,7 @@
  * Rahasia tidak pernah menjadi argumen proses; tidak ada shell atau fallback plaintext.
  */
 import { spawnSync } from 'node:child_process';
-import type { PenyimpananRahasiaOS } from './audit-paket-nas-key-provider';
+import { buatPenyediaKunciArsipAuditOS, type PenyimpananRahasiaOS } from './audit-paket-nas-key-provider';
 import type { KunciArsipAuditNAS } from './audit-paket-nas-crypto';
 
 export interface HasilPerintahSecretTool {
@@ -99,4 +99,9 @@ export function buatPenyimpananRahasiaLinuxSecretService(
     },
     ambilKunci,
   };
+}
+
+/** Provider siap-injeksi untuk DependensiHostPaketNAS. */
+export function buatProviderKunciArsipAuditLinux(opsi: OpsiSecretServiceLinux = {}) {
+  return buatPenyediaKunciArsipAuditOS(buatPenyimpananRahasiaLinuxSecretService(opsi));
 }
