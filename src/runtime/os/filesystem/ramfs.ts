@@ -176,6 +176,15 @@ export class RamFS implements IFileSystem {
     return data.byteLength;
   }
 
+  /** Kosongkan isi berkas reguler tanpa mengganti inode atau metadata pembuatannya. */
+  truncate(path: string): boolean {
+    const node = this.findNode(path);
+    if (!node || node.type !== 'regular') return false;
+    node.data = new Uint8Array(0);
+    node.modifiedAt = Date.now();
+    return true;
+  }
+
   /** Rename atomik pada struktur Map RamFS; tidak menimpa entri yang telah ada. */
   rename(sourcePath: string, destinationPath: string): boolean {
     const source = this.findParentNode(sourcePath);
