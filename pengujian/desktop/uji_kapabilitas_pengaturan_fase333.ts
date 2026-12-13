@@ -3,7 +3,8 @@ import { readFileSync } from 'node:fs';
 import { LayananPengaturanDesktop } from '../../src/desktop/settings/layanan-pengaturan';
 
 const component = readFileSync('src/desktop/NusantaraDesktop.tsx', 'utf8');
-const styles = readFileSync('src/desktop/NusantaraDesktop.css', 'utf8');
+const settingsComponent = readFileSync('src/desktop/PusatPengaturan.tsx', 'utf8');
+const styles = readFileSync('src/desktop/PusatPengaturan.css', 'utf8');
 
 const service = new LayananPengaturanDesktop();
 const capabilities = await service.kapabilitas();
@@ -16,16 +17,17 @@ for (const token of [
   "LayananPengaturanDesktop",
   "settingsService.kapabilitas()",
   "nativeCapabilities",
-  "Layanan sistem native belum tersedia",
-  "Kontrol di bawah menyimpan preferensi antarmuka saja",
-  "Preferensi Wi-Fi",
-  "Preferensi Bluetooth",
-  "Preferensi volume",
-  "Preferensi kunci layar",
-  "Preferensi notifikasi"
-]) assert.ok(component.includes(token), `Missing native capability UI behavior: ${token}`);
+  "nativeSettingsAvailable"
+]) assert.ok(component.includes(token), `Missing native capability service wiring: ${token}`);
 
-assert.ok(styles.includes('.nd-native-status'), 'Missing native service status styling.');
-assert.ok(styles.includes('.nd-native-status.available'), 'Missing available state styling.');
+for (const token of [
+  "Layanan native belum tersedia",
+  "Kontrol perangkat keras belum diaktifkan",
+  "Kapabilitas layanan terdeteksi",
+  "Pusat kendali seluruh sistem NUSANTARA OS"
+]) assert.ok(settingsComponent.includes(token), `Missing unified Settings capability UI: ${token}`);
+
+assert.ok(styles.includes('.nsp-native-banner'), 'Missing native service status styling.');
+assert.ok(styles.includes('.nsp-native-banner.available'), 'Missing available state styling.');
 
 console.log('Phase 333 — status kapabilitas Pengaturan native: LULUS (10 pemeriksaan)');
