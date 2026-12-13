@@ -49,6 +49,23 @@ export class AdaptorDesktopWebviewServer implements AdaptorPlatformGUI {
     return this.portAktif;
   }
 
+  /** Hanya bootstrap host tepercaya yang boleh memasang API ini. */
+  public pasangHostAPIv1(api: HostAPIv1 | null): void {
+    if (api && (api.versiApi !== 1 || !api.aplikasi || typeof api.aplikasi.listar !== 'function')) {
+      throw new Error('Host API v1 tidak valid; pemasangan ditolak.');
+    }
+    this.hostAPIv1 = api;
+    this.siarkanStatusHostAPIv1();
+  }
+
+  private siarkanStatusHostAPIv1(): void {
+    if (!this.wss) return;
+    const payload = JSON.stringify({ tipe: 'host:tersedia', status: statusHostAPIV1(this.hostAPIv1) });
+    for (const klien of this.wss.clients) {
+      if (klien.readyState === 1) klien.send(payload);
+    }
+  }
+
   public async inisialisasi(_konfig: KonfigurasiAplikasiGUI): Promise<void> {
     if (this.httpServer) return;
     const http = muatModulNode<any>('http');
@@ -258,6 +275,7 @@ export class AdaptorDesktopWebviewServer implements AdaptorPlatformGUI {
       this.httpServer = null;
     }
     this.tokenSesiIPC = '';
+    this.hostAPIv1 = null;
     this.jendelaMap.clear();
     this.inputMap.clear();
     this.jembatan.bersihkan();
