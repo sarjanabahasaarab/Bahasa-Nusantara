@@ -11,7 +11,7 @@ export default function PengelolaKunciAuditNAS() {
   const [sibuk, setSibuk] = useState(false);
   const [pesan, setPesan] = useState('Pengelolaan kunci hanya tersedia jika executable host menyediakan binding native dan otorisasi administrator.');
   const [kataSandiCadangan, setKataSandiCadangan] = useState('');
-  const [statusCadangan, setStatusCadangan] = useState<StatusCadanganKunciAuditNAS>({ tersedia: false, terakhirDisimpanPada: null, idKunci: null, ukuranByte: null, pesan: 'Status cadangan sedang diperiksa.' });
+  const [statusCadangan, setStatusCadangan] = useState<StatusCadanganKunciAuditNAS>({ tersedia: false, terakhirDisimpanPada: null, idKunci: null, ukuranByte: null, integritas: 'tidak_dapat_diperiksa', pesan: 'Status cadangan sedang diperiksa.' });
   const [kataSandiPemulihan, setKataSandiPemulihan] = useState('');
 
   const muat = useCallback(async () => {
@@ -106,7 +106,7 @@ export default function PengelolaKunciAuditNAS() {
       {statusCadangan.tersedia && <p className="nsp-audit-note">
         Cadangan terakhir: <strong>{new Date(statusCadangan.terakhirDisimpanPada as string).toLocaleString('id-ID')}</strong>
         {' · '}ID kunci: <code>{statusCadangan.idKunci}</code>
-        {' · '}{statusCadangan.ukuranByte?.toLocaleString('id-ID')} byte
+        {' · '}{statusCadangan.ukuranByte?.toLocaleString('id-ID')} byte{' · '}Integritas: <strong>{statusCadangan.integritas === 'terverifikasi' ? 'Terverifikasi' : statusCadangan.integritas === 'hilang' ? 'Berkas hilang' : statusCadangan.integritas === 'berubah' ? 'Berkas berubah' : 'Belum dapat diperiksa'}</strong>
       </p>}
 
       <label>Kata sandi cadangan (minimal 12 karakter)
