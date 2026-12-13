@@ -103,11 +103,11 @@ export async function jalankanPermintaanHostAPIV1(
       }
       if (calon.metode === 'cabutPerangkat' && args.length === 1 && tokenPerangkatValid(args[0]) &&
           typeof keamanan.cabutPerangkat === 'function') {
-        return { tipo: 'host:respons', id, berhasil: true, data: await keamanan.cabutPerangkat(args[0]) };
+        return { tipe: 'host:respons', id, berhasil: true, data: await keamanan.cabutPerangkat(args[0]) };
       }
       if (calon.metode === 'cabutPerangkatLain' && args.length === 0 &&
           typeof keamanan.cabutPerangkatLain === 'function') {
-        return { tipo: 'host:respons', id, berhasil: true, data: await keamanan.cabutPerangkatLain() };
+        return { tipe: 'host:respons', id, berhasil: true, data: await keamanan.cabutPerangkatLain() };
       }
     }
 
