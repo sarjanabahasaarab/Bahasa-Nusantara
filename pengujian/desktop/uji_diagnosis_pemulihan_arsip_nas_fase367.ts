@@ -6,12 +6,12 @@ async function utama() {
   const arsip = new Map<string, string>([
     [nama('1'), JSON.stringify({ format: 'nusantara-nas-audit-encrypted', idKunci: 'kunci-lama' })],
     [nama('2'), JSON.stringify({ format: 'nusantara-nas-audit-encrypted', idKunci: 'kunci-hilang' })],
-    [nama('3'), 'arsip-plain-valid'],
+    [nama('3'), JSON.stringify({ format: 'arsip-audit-plain', versi: 1 })],
     [nama('4'), JSON.stringify({ format: 'nusantara-nas-audit-encrypted', idKunci: '!!!' })],
     [nama('5'), 'arsip-rusak'],
   ]);
-  let penulisan = 0;
-  let kunciAktif = 'kunci-aktif';
+  const penulisan = 0;
+  const kunciAktif = 'kunci-aktif';
   const hasil = await diagnosisPemulihanArsipNAS(
     [...arsip.keys()].map(n => ({ nama: n })),
     {
