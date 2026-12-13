@@ -53,6 +53,8 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y redis-server
           redis-server --version
+      - name: Uji adaptor sesi autentikasi perangkat Fase 453
+        run: npm run test:device-auth-session-bridge-v453
       - name: Uji antarmuka pengelolaan perangkat akun
         run: npm run test:account-device-settings-v451
       - name: Uji API pusat keamanan perangkat
