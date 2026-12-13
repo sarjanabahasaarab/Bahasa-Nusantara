@@ -229,7 +229,7 @@ static gchar *id_paket_aman(const gchar *nama) {
 
 static gchar *inventaris_aplikasi_linux(void) {
   gint status = -1;
-  gchar *out = jalankan("dpkg-query", "-W", "-f=\${binary:Package}\\t\${Version}\\n", NULL, &status);
+  gchar *out = jalankan("dpkg-query", "-W", "-f=${binary:Package}\\t${Version}\\n", NULL, &status);
   if (!out || status != 0) {
     g_free(out);
     return g_strdup("{\"berhasil\":false,\"aplikasi\":[],\"pesan\":\"Katalog paket dpkg tidak tersedia atau gagal dibaca.\"}");
@@ -242,11 +242,11 @@ static gchar *inventaris_aplikasi_linux(void) {
   json_builder_set_member_name(builder, "aplikasi");
   json_builder_begin_array(builder);
 
-  gchar **baris = g_strsplit(out, "\\n", -1);
+  gchar **baris = g_strsplit(out, "\n", -1);
   guint jumlah = 0;
   GHashTable *ids = g_hash_table_new_full(g_str_hash, g_str_equal, g_free, NULL);
   for (guint i = 0; baris[i] && jumlah < 2000; i++) {
-    gchar **kolom = g_strsplit(baris[i], "\\t", 3);
+    gchar **kolom = g_strsplit(baris[i], "\t", 3);
     if (!kolom[0] || !*kolom[0] || !kolom[1] || !*kolom[1]) {
       g_strfreev(kolom);
       continue;
