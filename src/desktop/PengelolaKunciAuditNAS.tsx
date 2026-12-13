@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { KeyRound, RefreshCw, ShieldCheck, AlertTriangle, RotateCw } from 'lucide-react';
-import { aktifkanKunciArsipAuditNAS, buatKunciArsipAuditNAS, statusSiklusKunciAuditNAS, periksaKompatibilitasArsipAuditNAS, type StatusSiklusKunciAuditNAS, type HasilKompatibilitasArsipAuditNAS } from './settings/layanan-riwayat-audit-nas';
+import { aktifkanKunciArsipAuditNAS, buatKunciArsipAuditNAS, statusSiklusKunciAuditNAS, periksaKompatibilitasArsipAuditNAS, cadangkanKunciAuditNAS, pulihkanCadanganKunciAuditNAS, type StatusSiklusKunciAuditNAS, type HasilKompatibilitasArsipAuditNAS } from './settings/layanan-riwayat-audit-nas';
 
 export default function PengelolaKunciAuditNAS() {
   const [status, setStatus] = useState<StatusSiklusKunciAuditNAS>({
@@ -10,6 +10,8 @@ export default function PengelolaKunciAuditNAS() {
   const [kompatibilitas, setKompatibilitas] = useState<HasilKompatibilitasArsipAuditNAS | null>(null);
   const [sibuk, setSibuk] = useState(false);
   const [pesan, setPesan] = useState('Pengelolaan kunci hanya tersedia jika executable host menyediakan binding native dan otorisasi administrator.');
+  const [kataSandiCadangan, setKataSandiCadangan] = useState('');
+  const [kataSandiPemulihan, setKataSandiPemulihan] = useState('');
 
   const muat = useCallback(async () => {
     setSibuk(true);
@@ -35,6 +37,25 @@ export default function PengelolaKunciAuditNAS() {
     setPesan(hasil.pesan);
     setSibuk(false);
   }, []);
+
+  const cadangkan = useCallback(async () => {
+    if (!status.idAktif || !window.confirm('Simpan cadangan terenkripsi kunci aktif melalui dialog berkas sistem? Simpan kata sandinya di tempat aman terpisah.')) return;
+    setSibuk(true);
+    const hasil = await cadangkanKunciAuditNAS(status.idAktif, kataSandiCadangan);
+    setPesan(hasil.pesan);
+    setKataSandiCadangan('');
+    setSibuk(false);
+  }, [status.idAktif, kataSandiCadangan]);
+
+  const pulihkanCadangan = useCallback(async () => {
+    if (!window.confirm('Pilih berkas cadangan melalui dialog sistem dan pulihkan sebagai kunci nonaktif? Kunci aktif tidak akan berubah.')) return;
+    setSibuk(true);
+    const hasil = await pulihkanCadanganKunciAuditNAS(kataSandiPemulihan);
+    setPesan(hasil.pesan);
+    setKataSandiPemulihan('');
+    if (hasil.berhasil && hasil.id) setIdLama(hasil.id);
+    setSibuk(false);
+  }, [kataSandiPemulihan]);
 
   const aktifkan = useCallback(async () => {
     if (!window.confirm('Aktifkan kembali ID kunci ini? Arsip lama yang menggunakan kunci tersebut dapat dibaca kembali.')) return;
@@ -70,6 +91,18 @@ export default function PengelolaKunciAuditNAS() {
       <p>{kompatibilitas.jumlahTerverifikasi} dari {kompatibilitas.jumlahArsip} arsip berhasil dibuka dan diverifikasi; {kompatibilitas.jumlahGagal} gagal.</p>
       {kompatibilitas.gagal.length > 0 && <ul>{kompatibilitas.gagal.map(item => <li key={item.nama}><code>{item.nama}</code> — {item.alasan}</li>)}</ul>}
     </div>}
+    <section className="nsp-audit-key-backup" aria-label="Cadangan dan pemulihan kunci">
+      <h4>Cadangan &amp; pemulihan kunci</h4>
+      <label>Kata sandi cadangan (minimal 12 karakter)
+        <input type="password" autoComplete="new-password" value={kataSandiCadangan} onChange={e => setKataSandiCadangan(e.target.value)} maxLength={1024} />
+      </label>
+      <button type="button" onClick={() => void cadangkan()} disabled={sibuk || !status.tersedia || kataSandiCadangan.length < 12}>Simpan cadangan kunci aktif</button>
+      <label>Kata sandi untuk membuka cadangan
+        <input type="password" autoComplete="current-password" value={kataSandiPemulihan} onChange={e => setKataSandiPemulihan(e.target.value)} maxLength={1024} />
+      </label>
+      <button type="button" onClick={() => void pulihkanCadangan()} disabled={sibuk || kataSandiPemulihan.length < 12}>Pilih berkas &amp; pulihkan kunci</button>
+      <p className="nsp-audit-note">Berkas dipilih/disimpan melalui dialog native host. Renderer tidak menerima jalur berkas. Kunci hasil pemulihan tetap nonaktif sampai administrator mengaktifkannya secara terpisah.</p>
+    </section>
     <p className="nsp-audit-note">Kunci lama tidak dihapus. Jangan mengaktifkan kunci lain sebelum memastikan arsip yang sudah ada tetap dapat didekripsi. Jika binding native atau izin administrator tidak tersedia, semua tindakan akan ditolak oleh host.</p>
   </section>;
 }
