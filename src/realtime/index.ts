@@ -32,3 +32,5 @@ export * from './websocket/websocketSessionMonitor';
 export * from './websocket/websocketReconnectManager';
 
 export * from './websocket/websocketClusterPresence';
+
+export * from './websocket/websocketDeviceSessionManager';
