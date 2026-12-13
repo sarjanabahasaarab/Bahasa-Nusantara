@@ -1,83 +1,15 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { RefreshCw, ShieldAlert, ShieldCheck } from 'lucide-react';
-
-type Ringkasan = {
-  sukses: boolean;
-  pesan?: string;
-  mode?: string;
-  jumlahPaket?: number;
-  ditandatanganiTepercaya?: number;
-  ditandatanganiBelumTepercaya?: number;
-  tanpaTandaTangan?: number;
-  temuanKatalog?: number;
-  jumlahPenerbit?: number;
-  jumlahTerpasang?: number;
-  instalasiSehat?: number;
-  instalasiBermasalah?: number;
-  instalasiDitandatanganiTepercaya?: number;
-  instalasiDitandatanganiBelumTepercaya?: number;
-  instalasiTanpaTandaTangan?: number;
-  instalasiTandaTanganTidakValid?: number;
-  instalasiTrustStoreTidakTersedia?: number;
-  perangkat?: {
-    strongBoxFeatureAdvertised: boolean;
-    counterReadSuccessful: boolean;
-    counterStatus: string;
-    observedGeneration: number | null;
-    antiRollbackReady: false;
-  };
-};
-
-type Bridge = { bacaRingkasanPusatKeamanan?: () => unknown };
-
-function baca(): Ringkasan {
-  try {
-    const bridge = typeof window !== 'undefined'
-      ? (window as Window & { NusantaraNASBridge?: Bridge }).NusantaraNASBridge
-      : undefined;
-    if (!bridge || typeof bridge.bacaRingkasanPusatKeamanan !== 'function') {
-      return { sukses: false, pesan: 'Host Android belum menyediakan ringkasan keamanan terpadu.' };
-    }
-    const raw = bridge.bacaRingkasanPusatKeamanan();
-    const value = (typeof raw === 'string' ? JSON.parse(raw) : raw) as Ringkasan;
-    if (!value || value.sukses !== true || value.mode !== 'READ_ONLY_INVENTORY' ||
-        !value.perangkat || value.perangkat.antiRollbackReady !== false) {
-      return { sukses: false, pesan: value?.pesan || 'Ringkasan keamanan tidak memenuhi kontrak fail-closed.' };
-    }
-    const fields: (keyof Ringkasan)[] = [
-      'jumlahPaket','ditandatanganiTepercaya','ditandatanganiBelumTepercaya',
-      'tanpaTandaTangan','temuanKatalog','jumlahPenerbit','jumlahTerpasang',
-      'instalasiSehat','instalasiBermasalah','instalasiDitandatanganiTepercaya',
-      'instalasiDitandatanganiBelumTepercaya','instalasiTanpaTandaTangan',
-      'instalasiTandaTanganTidakValid','instalasiTrustStoreTidakTersedia',
-    ];
-    for (const key of fields) {
-      const count = value[key];
-      if (!Number.isSafeInteger(count) || (count as number) < 0) {
-        return { sukses: false, pesan: 'Ringkasan keamanan berisi jumlah yang tidak valid.' };
-      }
-    }
-    if (typeof value.perangkat.strongBoxFeatureAdvertised !== 'boolean' ||
-        typeof value.perangkat.counterReadSuccessful !== 'boolean' ||
-        typeof value.perangkat.counterStatus !== 'string' ||
-        (value.perangkat.observedGeneration !== null &&
-          (!Number.isSafeInteger(value.perangkat.observedGeneration) || value.perangkat.observedGeneration < 0))) {
-      return { sukses: false, pesan: 'Inventaris perangkat tidak memenuhi kontrak keamanan.' };
-    }
-    return value;
-  } catch {
-    return { sukses: false, pesan: 'Ringkasan keamanan gagal dibaca; status tidak diasumsikan aman.' };
-  }
-}
+import { bacaRingkasanKeamananNAS, type RingkasanKeamananNAS } from './settings/layanan-pusat-keamanan-terpadu';
 
 const jumlah = (value?: number) => Number.isSafeInteger(value) ? String(value) : 'Tidak diketahui';
 
 export default function PusatKeamananTerpaduPanel() {
-  const [data, setData] = useState<Ringkasan>({ sukses: false, pesan: 'Menyiapkan pemeriksaan keamanan…' });
+  const [data, setData] = useState<RingkasanKeamananNAS>({ sukses: false, pesan: 'Menyiapkan pemeriksaan keamanan…' });
   const [memuat, setMemuat] = useState(false);
   const muat = useCallback(() => {
     setMemuat(true);
-    setData(baca());
+    setData(bacaRingkasanKeamananNAS());
     setMemuat(false);
   }, []);
   useEffect(() => { muat(); }, [muat]);
