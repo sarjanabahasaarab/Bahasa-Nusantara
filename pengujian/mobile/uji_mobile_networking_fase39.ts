@@ -411,22 +411,63 @@ async function jalankanSemuaUji() {
   // [9] WebSocket & Realtime Mobile
   // ---------------------------------------------------------------------------
   console.log('\n[9] WebSocket Mobile & Penanganan Status Latar Belakang');
-  uji('9.1 Siklus hidup WebSocket, heartbeat, dan penangguhan latar belakang', () => {
-    const ws = new KlienWebSocketMobile({
-      url: 'wss://realtime.nusantara.internal/ws',
-      intervalHeartbeatMs: 10000,
-    });
+  uji('9.1 Status terbuka hanya setelah WebSocket benar-benar membuka koneksi', () => {
+    const WebSocketAsli = globalThis.WebSocket;
+    class WebSocketPalsu {
+      static terakhir: WebSocketPalsu | undefined;
+      onopen: ((event: any) => void) | null = null;
+      onmessage: ((event: any) => void) | null = null;
+      onclose: ((event: any) => void) | null = null;
+      onerror: ((event: any) => void) | null = null;
+      pesan: string[] = [];
+      constructor(_url: string, _protokol?: string | string[]) {
+        WebSocketPalsu.terakhir = this;
+      }
+      send(data: string) { this.pesan.push(data); }
+      close() {}
+      bukaNyataUntukUji() { this.onopen?.({}); }
+    }
+    try {
+      globalThis.WebSocket = WebSocketPalsu as unknown as typeof WebSocket;
+      const ws = new KlienWebSocketMobile({
+        url: 'wss://realtime.nusantara.internal/ws',
+        intervalHeartbeatMs: 10000,
+        autoReconnect: false,
+      });
 
-    ws.buka();
-    samaDengan(ws.dapatkanStatus(), 'terbuka');
+      ws.buka();
+      samaDengan(ws.dapatkanStatus(), 'menghubungkan',
+        'Host .internal tidak boleh otomatis dianggap tersambung');
+      pastikan(Boolean(WebSocketPalsu.terakhir), 'Konstruktor WebSocket harus dipanggil');
+      WebSocketPalsu.terakhir!.bukaNyataUntukUji();
+      samaDengan(ws.dapatkanStatus(), 'terbuka',
+        'Status terbuka hanya boleh muncul setelah onopen');
 
-    // Uji penangguhan saat aplikasi ke background
-    ws.tanganiAplikasiKeLatarBelakang();
-    // Uji pemulihan saat aplikasi kembali ke foreground
-    ws.tanganiAplikasiKeLatarDepan();
+      ws.tanganiAplikasiKeLatarBelakang();
+      ws.tanganiAplikasiKeLatarDepan();
+      pastikan(WebSocketPalsu.terakhir!.pesan.length > 0,
+        'Pemulihan foreground harus mengirim ping melalui socket aktif');
 
-    ws.tutup();
-    samaDengan(ws.dapatkanStatus(), 'ditutup');
+      ws.tutup();
+      samaDengan(ws.dapatkanStatus(), 'ditutup');
+    } finally {
+      globalThis.WebSocket = WebSocketAsli;
+    }
+  });
+
+  uji('9.2 Tanpa implementasi WebSocket, klien tidak boleh melaporkan koneksi palsu', () => {
+    const WebSocketAsli = globalThis.WebSocket;
+    try {
+      globalThis.WebSocket = undefined as unknown as typeof WebSocket;
+      const ws = new KlienWebSocketMobile({
+        url: 'wss://realtime.nusantara.internal/ws',
+        autoReconnect: false,
+      });
+      ws.buka();
+      samaDengan(ws.dapatkanStatus(), 'terputus');
+    } finally {
+      globalThis.WebSocket = WebSocketAsli;
+    }
   });
 
   // ---------------------------------------------------------------------------
