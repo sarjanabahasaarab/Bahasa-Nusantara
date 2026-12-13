@@ -149,7 +149,8 @@
     "test:desktop-nas-audit-retention-v348": "tsx pengujian/desktop/uji_retensi_arsip_audit_nas_fase348.ts && tsx pengujian/desktop/uji_host_retensi_arsip_audit_nas_fase348.ts",
     "test:desktop-nas-audit-export-v349": "tsx pengujian/desktop/uji_ekspor_arsip_audit_nas_fase349.ts && tsx pengujian/desktop/uji_host_ekspor_arsip_audit_nas_fase349.ts",
     "test:desktop-nas-audit-crypto-v350": "tsx pengujian/desktop/uji_enkripsi_arsip_audit_nas_fase350.ts",
-    "test:desktop-nas-audit-keychain-v351": "tsx pengujian/desktop/uji_keychain_arsip_audit_nas_fase351.ts"
+    "test:desktop-nas-audit-keychain-v351": "tsx pengujian/desktop/uji_keychain_arsip_audit_nas_fase351.ts",
+    "test:desktop-nas-audit-secret-service-linux-v352": "tsx pengujian/desktop/uji_secret_service_linux_arsip_audit_fase352.ts"
   },
   "dependencies": {
     "@google/genai": "^2.4.0",

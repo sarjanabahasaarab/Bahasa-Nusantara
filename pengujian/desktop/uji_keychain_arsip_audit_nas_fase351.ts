@@ -17,7 +17,7 @@ async function utama() {
   assert.equal(lama.id, 'audit-key-v1');
   await assert.rejects(() => provider('tidak-ada'), /tidak ditemukan/);
   await assert.rejects(() => provider('../rahasia'), /ID kunci/);
-  await assert.rejects(() => Promise.resolve(buatPenyediaKunciArsipAuditOS({} as never)), /Adapter keychain/);
+  assert.throws(() => buatPenyediaKunciArsipAuditOS({} as never), /Adapter keychain/);
   const rusak = buatPenyediaKunciArsipAuditOS({
     async ambilKunciAktif() { return { id: 'rusak', kunci: Buffer.alloc(16) }; },
     async ambilKunci() { return null; },

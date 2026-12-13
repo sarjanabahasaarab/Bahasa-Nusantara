@@ -24,6 +24,9 @@ on:
       - 'docs/os/PHASE-347-PENYIMPANAN-ARSIP-AUDIT-NATIVE.md'
       - 'src/host/paket/audit-paket-nas-retention.ts'
       - 'src/host/paket/audit-paket-nas-crypto.ts'
+      - 'src/host/paket/audit-paket-nas-secret-service-linux.ts'
+      - 'pengujian/desktop/uji_secret_service_linux_arsip_audit_fase352.ts'
+      - 'docs/os/PHASE-352-ADAPTER-LINUX-SECRET-SERVICE-ARSIP-AUDIT.md'
       - 'src/host/paket/audit-paket-nas-key-provider.ts'
       - 'pengujian/desktop/uji_keychain_arsip_audit_nas_fase351.ts'
       - 'docs/os/PHASE-351-KONTRAK-KEYCHAIN-ARSIP-AUDIT-NAS.md'
@@ -86,3 +89,4 @@ jobs:
       - run: npm run test:desktop-nas-audit-export-v349
       - run: npm run test:desktop-nas-audit-crypto-v350
       - run: npm run test:desktop-nas-audit-keychain-v351
+      - run: npm run test:desktop-nas-audit-secret-service-linux-v352
