@@ -208,7 +208,8 @@
     "test:security-audit-coverage-v428": "tsx pengujian/desktop/uji_cakupan_audit_keamanan_fase428.ts",
     "test:security-event-contract-v429": "tsx pengujian/desktop/uji_kontrak_peristiwa_keamanan_fase429.ts",
     "test:security-event-store-v430": "tsx pengujian/desktop/uji_penyimpan_peristiwa_keamanan_fase430.ts",
-    "test:nas-security-event-integration-v431": "tsx pengujian/desktop/uji_integrasi_nas_peristiwa_keamanan_fase431.ts"
+    "test:nas-security-event-integration-v431": "tsx pengujian/desktop/uji_integrasi_nas_peristiwa_keamanan_fase431.ts",
+    "test:realtime-ticket-v440": "tsx pengujian/realtime/uji_tiket_websocket_fase440.ts"
   },
   "dependencies": {
     "@google/genai": "^2.4.0",

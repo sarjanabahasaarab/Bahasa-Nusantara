@@ -16,3 +16,5 @@ export * from './background/retryPolicy';
 export * from './background/taskQueue';
 export * from './background/worker';
 export * from './background/scheduler';
+
+export * from './websocket/websocketTicketStore';
