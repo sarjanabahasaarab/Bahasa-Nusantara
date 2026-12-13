@@ -8,7 +8,7 @@ import org.junit.Test;
 
 /** Tests that the read-only service never converts observations into trust. */
 public final class AndroidSecurityCapabilityServiceTest {
-    private static final class Counter implements RootGenerationCounter {
+    private static class Counter implements RootGenerationCounter {
         private final ReadResult result;
         Counter(ReadResult result) { this.result = result; }
         @Override public ReadResult read() { return result; }
