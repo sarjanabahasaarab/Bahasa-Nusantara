@@ -4,14 +4,14 @@ import { readFile } from 'node:fs/promises';
 async function utama() {
   const sumber = await readFile('native/desktop/linux/nusantara_webkit_host.c', 'utf8');
   const status = sumber.match(/static gchar \*status_keamanan_nas_linux\(void\) \{([\s\S]*?)\n\}/)?.[1] ?? '';
-  assert.ok(status.includes('"tersedia":false'), 'Host Linux harus menyatakan operasi NAS belum tersedia');
-  assert.ok(status.includes('"api":1'), 'Status keamanan harus memiliki versi kontrak');
+  assert.ok(status.includes('\\"tersedia\\":false'), 'Host Linux harus menyatakan operasi NAS belum tersedia');
+  assert.ok(status.includes('\\"api\\":1'), 'Status keamanan harus memiliki versi kontrak');
   for (const kontrol of ['pemilihBerkasNative','otorisasiAdministrator','auditPersisten','direktoriTerlindungi','trustStoreTerlindungi']) {
-    assert.ok(status.includes('"' + kontrol + '":false'), kontrol + ' harus gagal tertutup');
+    assert.ok(status.includes('\\"' + kontrol + '\\":false'), kontrol + ' harus gagal tertutup');
   }
 
   const tolak = sumber.match(/static gchar \*tolak_operasi_nas_linux\(const gchar \*operasi\) \{([\s\S]*?)\n\}/)?.[1] ?? '';
-  assert.ok(tolak.includes('"berhasil":false'), 'Operasi NAS harus ditolak oleh host');
+  assert.ok(tolak.includes('\\"berhasil\\":false'), 'Operasi NAS harus ditolak oleh host');
   assert.ok(tolak.includes('Tidak ada perubahan sistem'), 'Penolakan harus menjelaskan tidak ada perubahan sistem');
   assert.ok(!/jalankan\s*\(|g_spawn_sync|system\s*\(|exec[lvpe]*\s*\(/.test(tolak), 'Penolakan NAS tidak boleh menjalankan perintah');
 
