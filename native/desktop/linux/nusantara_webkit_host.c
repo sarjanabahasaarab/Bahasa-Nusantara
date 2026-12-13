@@ -327,7 +327,7 @@ int main(int argc, char **argv) {
   }
   HostState state = { argv[1], NULL, NULL };
   g_printerr("NUSANTARA_WEBKIT_HOST_MAIN\\n");
-  GtkApplication *app = gtk_application_new("id.nusantara.os.desktop", G_APPLICATION_DEFAULT_FLAGS);
+  GtkApplication *app = gtk_application_new("id.nusantara.os.desktop", G_APPLICATION_NON_UNIQUE);
   g_signal_connect(app, "activate", G_CALLBACK(aktifkan), &state);
   int status = g_application_run(G_APPLICATION(app), 1, argv);
   g_object_unref(app);
