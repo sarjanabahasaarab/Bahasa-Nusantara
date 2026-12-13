@@ -59,7 +59,7 @@ export default function ManajemenAplikasiPengaturan() {
     <OperasiPaketNAS aplikasi={aplikasi} onComplete={() => void muat()} />
     <div className="nsp-app-limits">
       <b>Operasi yang masih dikunci</b>
-      <p>Pemasangan paket .NAS, uninstall, perbaikan, pembaruan, dan perubahan izin belum diaktifkan dari antarmuka ini. Operasi tersebut memerlukan layanan host khusus, verifikasi tanda tangan dan integritas paket, pemeriksaan dependensi, otorisasi administrator, konfirmasi, serta catatan audit. Tombol tindakan tidak ditampilkan sebelum seluruh prasyarat tersedia.</p>
+      <p>Alur pemilihan dan pratinjau .NAS serta konfirmasi pemasangan/penghapusan sudah tersedia di atas. Operasi sistem baru berjalan jika host native mengimplementasikan API NAS v1; backend tersebut belum terhubung. Host tetap wajib memverifikasi ulang tanda tangan, trust store, integritas, dependensi, otorisasi, transaksi, rollback, dan audit. Pembaruan, perbaikan, dan perubahan izin masih dalam tahap berikutnya.</p>
     </div>
   </section>;
 }
