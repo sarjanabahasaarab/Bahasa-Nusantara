@@ -299,6 +299,7 @@ static gboolean navigasi_diizinkan(WebKitWebView *view, WebKitPolicyDecision *de
 
 static void aktifkan(GtkApplication *app, gpointer user_data) {
   HostState *state = (HostState *)user_data;
+  g_printerr("NUSANTARA_WEBKIT_HOST_ACTIVATE\\n");
   state->window = gtk_application_window_new(app);
   gtk_window_set_title(GTK_WINDOW(state->window), "NUSANTARA OS");
   gtk_window_set_default_size(GTK_WINDOW(state->window), 1280, 800);
@@ -325,6 +326,7 @@ int main(int argc, char **argv) {
     return 2;
   }
   HostState state = { argv[1], NULL, NULL };
+  g_printerr("NUSANTARA_WEBKIT_HOST_MAIN\\n");
   GtkApplication *app = gtk_application_new("id.nusantara.os.desktop", G_APPLICATION_DEFAULT_FLAGS);
   g_signal_connect(app, "activate", G_CALLBACK(aktifkan), &state);
   int status = g_application_run(G_APPLICATION(app), 1, argv);
