@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { RefreshCw, ShieldCheck, AlertTriangle, Clock3, Package, Trash2, SearchCheck } from 'lucide-react';
-import { bacaRiwayatAuditNAS, type EntriRiwayatAuditNAS } from './settings/layanan-riwayat-audit-nas';
+import { RefreshCw, ShieldCheck, AlertTriangle, Clock3, Package, Trash2, SearchCheck, HardDrive } from 'lucide-react';
+import { bacaRiwayatAuditNAS, daftarArsipAuditNAS, rotasiAuditNAS, pulihkanArsipAuditNAS, type ArsipRiwayatAuditNAS, type EntriRiwayatAuditNAS } from './settings/layanan-riwayat-audit-nas';
 
 function waktuLokal(nilai: string): string {
   return new Date(nilai).toLocaleString('id-ID', {
@@ -17,6 +17,9 @@ export default function RiwayatAktivitasNAS() {
   const [pesan, setPesan] = useState('Riwayat aktivitas belum dimuat.');
   const [tersedia, setTersedia] = useState(false);
   const [memuat, setMemuat] = useState(false);
+  const [arsip, setArsip] = useState<ArsipRiwayatAuditNAS[]>([]);
+  const [pesanArsip, setPesanArsip] = useState('Arsip belum dimuat.');
+  const [aksiArsip, setAksiArsip] = useState(false);
 
   const muat = useCallback(async () => {
     setMemuat(true);
@@ -27,7 +30,30 @@ export default function RiwayatAktivitasNAS() {
     setMemuat(false);
   }, []);
 
-  useEffect(() => { void muat(); }, [muat]);
+  const muatArsip = useCallback(async () => {
+    const hasil = await daftarArsipAuditNAS();
+    setArsip(hasil.tersedia ? hasil.arsip : []);
+    setPesanArsip(hasil.pesan);
+  }, []);
+
+  const putarJurnal = useCallback(async () => {
+    setAksiArsip(true);
+    const hasil = await rotasiAuditNAS();
+    setPesanArsip(hasil.pesan);
+    await Promise.all([muat(), muatArsip()]);
+    setAksiArsip(false);
+  }, [muat, muatArsip]);
+
+  const pulihkan = useCallback(async (nama: string) => {
+    if (!window.confirm('Pulihkan jurnal dari arsip ini? Jurnal aktif harus kosong.')) return;
+    setAksiArsip(true);
+    const hasil = await pulihkanArsipAuditNAS(nama);
+    setPesanArsip(hasil.pesan);
+    await Promise.all([muat(), muatArsip()]);
+    setAksiArsip(false);
+  }, [muat, muatArsip]);
+
+  useEffect(() => { void muat(); void muatArsip(); }, [muat, muatArsip]);
 
   return <section className="nsp-audit" aria-label="Riwayat aktivitas keamanan">
     <header className="nsp-audit-toolbar">
@@ -52,5 +78,24 @@ export default function RiwayatAktivitasNAS() {
     </ol>}
     {tersedia && entri.length === 0 && <p className="nsp-audit-empty">Belum ada aktivitas paket NAS yang tercatat.</p>}
     <p className="nsp-audit-note">Riwayat hanya dapat dibaca melalui host yang memberikan izin. Jika verifikasi jurnal gagal atau akses ditolak, daftar tidak ditampilkan. Catatan ini mencakup operasi paket NAS, bukan seluruh aktivitas sistem.</p>
+    <section className="nsp-audit-archives" aria-label="Arsip dan pemulihan jurnal audit">
+      <header className="nsp-audit-toolbar">
+        <div><h3>Arsip &amp; pemulihan jurnal</h3><p>Arsip disimpan privat oleh host. Pemulihan hanya diterima jika jurnal aktif kosong dan arsip lolos verifikasi.</p></div>
+        <button type="button" onClick={() => void putarJurnal()} disabled={aksiArsip || !tersedia}><Package size={15}/> {aksiArsip ? 'Memproses…' : 'Arsipkan jurnal'}</button>
+      </header>
+      <div className="nsp-audit-status" role="status"><ShieldCheck size={16}/><span>{pesanArsip}</span></div>
+      <button type="button" onClick={() => void muatArsip()} disabled={aksiArsip}><RefreshCw size={14}/> Muat arsip</button>
+      {arsip.length > 0 ? <ol className="nsp-audit-list">{arsip.map(item => <li className="nsp-audit-item" key={item.nama}>
+        <span className="nsp-audit-icon"><HardDrive size={17}/></span>
+        <div className="nsp-audit-main">
+          <div className="nsp-audit-title"><b>{item.nama}</b><span className="nsp-audit-result success">Terverifikasi</span></div>
+          <small>{item.jumlahEntri} rekaman · {Math.ceil(item.ukuranByte / 1024)} KB</small>
+          <p>SHA-256: {item.sha256.slice(0, 24)}…</p>
+          <time dateTime={item.dibuatPada}>{waktuLokal(item.dibuatPada)}</time>
+          <button type="button" disabled={aksiArsip} onClick={() => void pulihkan(item.nama)}>Pulihkan ke jurnal aktif</button>
+        </div>
+      </li>)}</ol> : <p className="nsp-audit-empty">Belum ada arsip terverifikasi atau layanan arsip host belum dikonfigurasi.</p>}
+      <p className="nsp-audit-note">Pemulihan tidak menimpa jurnal yang masih berisi data. Windows memerlukan adapter ACL NTFS sebelum penyimpanan arsip native dapat diaktifkan.</p>
+    </section>
   </section>;
 }
