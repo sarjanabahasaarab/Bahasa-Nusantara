@@ -413,24 +413,24 @@ static gchar *inventaris_aplikasi_linux(void) {
  */
 static gchar *status_keamanan_nas_linux(void) {
   return g_strdup(
-    "{\\"tersedia\\":false,\\"api\\":1,"
-    "\\"kemampuan\\":{"
-    "\\"pemilihBerkasNative\\":false,"
-    "\\"otorisasiAdministrator\\":false,"
-    "\\"auditPersisten\\":false,"
-    "\\"direktoriTerlindungi\\":false,"
-    "\\"trustStoreTerlindungi\\":false},"
-    "\\"alasan\\":["
-    "\\"Pemilih paket .NAS native belum diimplementasikan.\\","
-    "\\"Otorisasi administrator dan direktori aplikasi terlindungi belum tersedia.\\","
-    "\\"Verifikasi tanda tangan, trust store, transaksi, rollback, dan audit persisten belum tersedia.\\"]}");
+    "{\"tersedia\":false,\"api\":1,"
+    "\"kemampuan\":{"
+    "\"pemilihBerkasNative\":false,"
+    "\"otorisasiAdministrator\":false,"
+    "\"auditPersisten\":false,"
+    "\"direktoriTerlindungi\":false,"
+    "\"trustStoreTerlindungi\":false},"
+    "\"alasan\":["
+    "\"Pemilih paket .NAS native belum diimplementasikan.\","
+    "\"Otorisasi administrator dan direktori aplikasi terlindungi belum tersedia.\","
+    "\"Verifikasi tanda tangan, trust store, transaksi, rollback, dan audit persisten belum tersedia.\"]}");
 }
 
 static gchar *tolak_operasi_nas_linux(const gchar *operasi) {
   (void)operasi;
   return g_strdup(
-    "{\\"berhasil\\":false,"
-    "\\"pesan\\":\\"Operasi .NAS dikunci oleh host Linux: kontrol keamanan native belum siap. Tidak ada perubahan sistem yang dilakukan.\\"}");
+    "{\"berhasil\":false,"
+    "\"pesan\":\"Operasi .NAS dikunci oleh host Linux: kontrol keamanan native belum siap. Tidak ada perubahan sistem yang dilakukan.\"}");
 }
 
 static gboolean id_valid(const gchar *id) {
