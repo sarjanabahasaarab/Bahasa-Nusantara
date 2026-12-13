@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { bacaKesiapanHostNASDesktop } from '../../src/desktop/settings/layanan-operasi-nas';
-type LingkunganUji = typeof globalThis & { window?: unknown };
-const lingkungan = globalThis as LingkunganUji;
+type LingkunganUji = { window?: unknown };
+const lingkungan = globalThis as unknown as LingkunganUji;
 const lama = lingkungan.window;
 const fungsiNAS = { pratinjauPemasangan: async () => ({}), pasang: async () => ({}), hapus: async () => ({}) };
 const kemampuanLengkap = { pemilihBerkasNative: true, otorisasiAdministrator: true, auditPersisten: true, direktoriTerlindungi: true, trustStoreTerlindungi: true };
