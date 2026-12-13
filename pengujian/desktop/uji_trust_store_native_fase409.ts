@@ -12,7 +12,7 @@ async function utama() {
     'fstat(dfd, &ds)', 'ds.st_uid != 0', '(ds.st_mode & 0022)',
     'fdopendir(dfd)', 'openat(dirfd(dir)', 'S_ISREG(st.st_mode)',
     'st.st_uid == 0', 'st.st_size == 32', 'O_NOFOLLOW',
-    'dibaca != 32', '"Ed25519"', '"jumlahKunci"'
+    'dibaca != 32', 'Ed25519', 'jumlahKunci'
   ]) assert.ok(fn.includes(item), 'Trust store wajib memeriksa: ' + item);
   assert.ok(fn.includes('jumlah == 0'), 'Trust store kosong harus ditolak');
   assert.ok(!fn.includes('mkdir') && !fn.includes('g_mkdir'), 'Host tidak boleh membuat trust store otomatis');

@@ -1,7 +1,12 @@
+#define _GNU_SOURCE
 #include "verifikasi_manifest_paket.h"
 #include <openssl/evp.h>
 #include <stdio.h>
 #include <string.h>
+#include <stdlib.h>
+#include <fcntl.h>
+#include <unistd.h>
+#include <sys/stat.h>
 #define CEK(x,n) do { checks++; if (!(x)) { fprintf(stderr, "GAGAL: %s\n", n); return 1; } } while (0)
 static int signer(EVP_PKEY *key, const unsigned char *msg, size_t len, unsigned char sig[64]) {
   EVP_MD_CTX *ctx = EVP_MD_CTX_new(); size_t n = 64;
@@ -38,7 +43,29 @@ int main(void) {
   CEK(nusantara_manifest_paket_verifikasi(malformed,1,sig,64,pub,32,package,sizeof(package)-1)==NUSANTARA_MANIFEST_FORMAT_INVALID,"JSON rusak ditolak");
   const unsigned char wrong_format[]="{\"format\":\"LAIN\",\"sha256\":\"0000000000000000000000000000000000000000000000000000000000000000\",\"ukuranByte\":1,\"penerbitId\":\"p\",\"kunciId\":\"k\"}";
   CEK(nusantara_manifest_paket_verifikasi(wrong_format,sizeof(wrong_format)-1,sig,64,pub,32,package,sizeof(package)-1)==NUSANTARA_MANIFEST_FORMAT_INVALID,"format asing ditolak");
+  char direktori[]="/tmp/nusantara-trust-XXXXXX";
+  CEK(mkdtemp(direktori)!=NULL,"buat direktori trust store sementara");
+  char nama_kunci[512]; snprintf(nama_kunci,sizeof(nama_kunci),"%s/nusantara-resmi--rilis-utama-1.pub",direktori);
+  int key_fd=open(nama_kunci,O_WRONLY|O_CREAT|O_EXCL|O_CLOEXEC,0600);
+  CEK(key_fd>=0,"buat berkas kunci penerbit");
+  CEK(write(key_fd,pub,32)==32,"tulis kunci publik mentah");
+  CEK(close(key_fd)==0,"tutup berkas kunci publik");
+  CEK(nusantara_manifest_paket_verifikasi_dengan_trust_store((unsigned char*)manifest,n,sig,64,package,sizeof(package)-1,direktori,getuid())==NUSANTARA_MANIFEST_VALID,"manifest cocok dengan identitas kunci trust store");
+  char manifest_kunci_hilang[512]; memcpy(manifest_kunci_hilang,manifest,(size_t)n+1);
+  char *key_field=strstr(manifest_kunci_hilang,"rilis-utama-1");
+  CEK(key_field!=NULL,"temukan ID kunci dalam manifest");
+  memcpy(key_field,"kunci-hilang1",13);
+  CEK(nusantara_manifest_paket_verifikasi_dengan_trust_store((unsigned char*)manifest_kunci_hilang,n,sig,64,package,sizeof(package)-1,direktori,getuid())==NUSANTARA_MANIFEST_TRUSTED_KEY_NOT_FOUND,"ID kunci yang tidak terdaftar ditolak");
+  CEK(unlink(nama_kunci)==0 && symlink("/etc/passwd",nama_kunci)==0,"buat symlink uji");
+  CEK(nusantara_manifest_paket_verifikasi_dengan_trust_store((unsigned char*)manifest,n,sig,64,package,sizeof(package)-1,direktori,getuid())==NUSANTARA_MANIFEST_TRUST_STORE_INVALID,"symlink kunci ditolak");
+  CEK(unlink(nama_kunci)==0,"hapus symlink uji");
+  key_fd=open(nama_kunci,O_WRONLY|O_CREAT|O_EXCL|O_CLOEXEC,0600);
+  CEK(key_fd>=0,"buat kunci uji untuk izin");
+  CEK(write(key_fd,pub,32)==32 && close(key_fd)==0,"isi kunci uji izin");
+  CEK(chmod(nama_kunci,0666)==0,"atur izin kunci tidak aman");
+  CEK(nusantara_manifest_paket_verifikasi_dengan_trust_store((unsigned char*)manifest,n,sig,64,package,sizeof(package)-1,direktori,getuid())==NUSANTARA_MANIFEST_TRUST_STORE_INVALID,"kunci writable group/others ditolak");
+  unlink(nama_kunci); rmdir(direktori);
   EVP_PKEY_free(key);
-  printf("Fase 411 — verifikasi manifest dan ikatan paket: LULUS (%d pemeriksaan).\n",checks);
+  printf("Fase 412 — ikatan identitas kunci trust store: LULUS (%d pemeriksaan).\n",checks);
   return 0;
 }
