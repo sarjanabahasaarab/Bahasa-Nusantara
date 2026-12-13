@@ -190,7 +190,8 @@
     "test:unified-installer-security-v405": "tsx pengujian/desktop/uji_mesin_pemasangan_terpadu_fase405.ts",
     "test:linux-installer-preview-v406": "tsx pengujian/desktop/uji_adapter_pemasangan_linux_fase406.ts",
     "test:native-package-integrity-v407": "tsx pengujian/desktop/uji_verifikasi_integritas_paket_native_fase407.ts",
-    "test:native-package-hash-v408": "tsx pengujian/desktop/uji_pemeriksa_paket_native_fase408.ts"
+    "test:native-package-hash-v408": "tsx pengujian/desktop/uji_pemeriksa_paket_native_fase408.ts",
+    "test:linux-trust-store-v409": "tsx pengujian/desktop/uji_trust_store_native_fase409.ts"
   },
   "dependencies": {
     "@google/genai": "^2.4.0",
