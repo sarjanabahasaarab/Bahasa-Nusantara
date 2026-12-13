@@ -32,7 +32,7 @@ async function jalankan() {
     assert.equal(gagal.berhasil, false);
     assert.doesNotMatch(gagal.pesan ?? '', /rahasia host/);
   } finally {
-    if (sebelumnya === undefined) delete global.window;
+    if (sebelumnya === undefined) Reflect.deleteProperty(global, 'window');
     else global.window = sebelumnya;
   }
   console.log('Fase 338 — inventaris aplikasi native: LULUS (6 skenario).');
