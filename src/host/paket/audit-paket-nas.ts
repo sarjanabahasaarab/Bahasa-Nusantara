@@ -11,7 +11,6 @@ export interface FSJurnalAuditNAS {
   mkdir(jalur: string, opsi: { recursive: true; mode: number }): Promise<unknown>;
   readFile(jalur: string, encoding: 'utf8'): Promise<string>;
   appendFile(jalur: string, isi: string, opsi: { encoding: 'utf8'; mode: number }): Promise<void>;
-  stat(jalur: string): Promise<{ size: number }>;
 }
 
 export interface EntriAuditNAS {
@@ -127,7 +126,7 @@ export function buatPencatatAuditNAS(opsi: OpsiPencatatAuditNAS) {
           (entri.idAplikasi !== undefined && !ID_VALID.test(entri.idAplikasi))) {
         throw new Error('Entri audit NAS tidak valid.');
       }
-      await opsi.fs.mkdir(opsi.jalurBerkas.slice(0, Math.max(opsi.jalurBerkas.lastIndexOf('/'), opsi.jalurBerkas.lastIndexOf('\\'))), { recursive: true, mode: 0o700 });
+      await opsi.fs.mkdir((opsi.jalurBerkas.slice(0, Math.max(opsi.jalurBerkas.lastIndexOf('/'), opsi.jalurBerkas.lastIndexOf('\\'))) || '/'), { recursive: true, mode: 0o700 });
       const isi = await bacaSemua();
       const ukuran = new TextEncoder().encode(isi).byteLength;
       if (ukuran > batasByte) throw new Error('Jurnal audit melewati batas ukuran.');
@@ -149,7 +148,7 @@ export function buatPencatatAuditNAS(opsi: OpsiPencatatAuditNAS) {
     if (!Number.isSafeInteger(terakhir) || terakhir < 1 || terakhir > 500) {
       throw new Error('Jumlah rekaman audit yang diminta tidak valid.');
     }
-    const status = await verifikasi();
+    await verifikasi();
     const rekaman = parseDanVerifikasi(await bacaSemua());
     return rekaman.slice(-terakhir).map(({ tindakan, idAplikasi, berhasil, alasan, waktu }) => ({
       tindakan, ...(idAplikasi ? { idAplikasi } : {}), berhasil, alasan, waktu,
