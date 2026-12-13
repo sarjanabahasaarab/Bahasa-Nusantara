@@ -21,6 +21,7 @@ const siap = new EventSiap(), pelanggan = new Pelanggan(), pesan: string[] = [],
 const pemulih = buatPemulihSubscriptionRedis({ kesiapan: siap, pelanggan, saatPesan: x => { pesan.push(x); }, saatGagal: e => gagal.push(e) });
 const stop = await pemulih.mulai();
 assert.equal(pelanggan.jumlahPasang, 1);
+await assert.rejects(() => pemulih.mulai(), /sudah berjalan/);
 await siap.pulih();
 assert.equal(pelanggan.jumlahPasang, 2);
 await pelanggan.callback?.('setelah-pulih');
@@ -29,7 +30,6 @@ await stop(); await stop();
 assert.equal(pelanggan.jumlahLepas, 1);
 assert.equal(pemulih.aktif, false);
 assert.equal(gagal.length, 0);
-await assert.rejects(() => pemulih.mulai(), /sudah berjalan/).catch(() => {});
 
 const penyimpan = new PenyimpanKehadiranWebSocketMemori();
 await penyimpan.perbaruiNode({ idNode: 'node-a', idInstans: 'lama' }, 1000, 5000);
