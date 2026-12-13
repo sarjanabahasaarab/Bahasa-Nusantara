@@ -3,6 +3,7 @@ import {
   aktifkanKunciArsipAuditNAS,
   buatKunciArsipAuditNAS,
   statusSiklusKunciAuditNAS,
+  periksaKompatibilitasArsipAuditNAS,
 } from '../../src/desktop/settings/layanan-riwayat-audit-nas';
 
 async function utama() {
@@ -13,6 +14,7 @@ async function utama() {
     versiApi: 1,
     nas: {
       async riwayatAudit() { return { berhasil: true, entri: [] }; },
+      async periksaKompatibilitasArsipAudit() { return { berhasil: true, kompatibel: true, jumlahArsip: 2, jumlahTerverifikasi: 2, jumlahGagal: 0, gagal: [], pesan: 'Semua arsip kompatibel.' }; },
       async statusSiklusKunciArsipAudit() {
         return izin ? { berhasil: true, idAktif: aktif } : { berhasil: false, pesan: 'Izin administrator ditolak.' };
       },
@@ -30,6 +32,11 @@ async function utama() {
     },
   };
   Object.defineProperty(globalThis, 'window', { configurable: true, value: { nusantaraNative: host } });
+
+  const cekArsip = await periksaKompatibilitasArsipAuditNAS();
+  assert.equal(cekArsip.tersedia, true);
+  assert.equal(cekArsip.kompatibel, true);
+  assert.equal(cekArsip.jumlahTerverifikasi, 2);
 
   const awal = await statusSiklusKunciAuditNAS();
   assert.equal(awal.tersedia, true);
@@ -51,6 +58,6 @@ async function utama() {
 
   Object.defineProperty(globalThis, 'window', { configurable: true, value: { nusantaraNative: { versiApi: 2, nas: host.nas } } });
   assert.equal((await statusSiklusKunciAuditNAS()).tersedia, false);
-  console.log('Fase 359: 10 pemeriksaan UI siklus kunci dan validasi host lulus.');
+  console.log('Fase 359/360: 13 pemeriksaan UI siklus kunci dan kompatibilitas arsip lulus.');
 }
 void utama();
