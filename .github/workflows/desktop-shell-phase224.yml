@@ -24,6 +24,7 @@ on:
       - 'docs/os/PHASE-347-PENYIMPANAN-ARSIP-AUDIT-NATIVE.md'
       - 'src/host/paket/audit-paket-nas-retention.ts'
       - 'pengujian/desktop/uji_retensi_arsip_audit_nas_fase348.ts'
+      - 'pengujian/desktop/uji_host_retensi_arsip_audit_nas_fase348.ts'
       - 'docs/os/PHASE-348-RETENSI-KUOTA-ARSIP-AUDIT-NAS.md'
       - 'pengujian/desktop/uji_rotasi_audit_nas_fase346.ts'
       - 'docs/os/PHASE-346-ROTASI-PEMULIHAN-ARSIP-AUDIT-NAS.md'
