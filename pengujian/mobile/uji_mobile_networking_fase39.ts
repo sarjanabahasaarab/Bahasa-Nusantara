@@ -488,7 +488,7 @@ async function jalankanSemuaUji() {
       const ws = new KlienWebSocketMobile({
         url: 'wss://realtime.nusantara.internal/ws',
         autoReconnect: false,
-        maxUkuranPesanByte: 8,
+        maxUkuranPesanByte: 16,
       });
       const diterima: any[] = [];
       ws.padaPesan((data) => diterima.push(data));
@@ -496,15 +496,15 @@ async function jalankanSemuaUji() {
       const socket = WebSocketPalsu.terakhir!;
       socket.onopen?.({});
 
-      samaDengan(ws.kirim('12345678'), true, 'Pesan tepat pada batas harus diterima');
-      samaDengan(ws.kirim('123456789'), false, 'Pesan keluar di atas batas harus ditolak');
+      samaDengan(ws.kirim('1234567890123456'), true, 'Pesan tepat pada batas harus diterima');
+      samaDengan(ws.kirim('12345678901234567'), false, 'Pesan keluar di atas batas harus ditolak');
       samaDengan(ws.kirim({ siklus: undefined, toJSON: () => { throw new Error('gagal serialisasi'); } }), false,
         'Kegagalan serialisasi tidak boleh dianggap berhasil');
       samaDengan(socket.pesan.length, 1, 'Hanya satu pesan valid yang boleh dikirim');
 
       socket.onmessage?.({ data: '{"ok":true}' });
       socket.onmessage?.({ data: '{json-rusak' });
-      socket.onmessage?.({ data: '123456789' });
+      socket.onmessage?.({ data: '12345678901234567' });
       socket.onmessage?.({ data: 'teks biasa' });
       samaDengan(diterima.length, 2, 'JSON rusak dan pesan terlalu besar tidak boleh diteruskan');
       samaDengan(diterima[0].ok, true);
