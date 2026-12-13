@@ -39,7 +39,7 @@ await uji('permintaan tanpa sesi ditolak', async () => {
 await uji('daftar hanya berisi perangkat pengguna dan tidak membocorkan ID sesi', async () => {
   const r = await request('GET', '/api/akun/keamanan/perangkat', 'user-a');
   assert.equal(r.status, 200);
-  const body = JSON.parse(r.body);
+  const body = r.json();
   assert.deepEqual(body.perangkat.map((x: any) => x.idPerangkat), ['phone-a', 'laptop-a']);
   assert.equal(JSON.stringify(body).includes('session-current'), false);
   assert.equal(body.perangkat[0].perangkatSaatIni, true);
