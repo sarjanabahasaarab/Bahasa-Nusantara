@@ -56,7 +56,11 @@ export function buatPenyimpananRahasiaWindowsCredentialManager(
     if (!item || item.jenis !== 'generic') {
       throw new Error('Jenis kredensial Windows tidak sesuai.');
     }
-    return salinBlob(item.blob);
+    try {
+      return salinBlob(item.blob);
+    } finally {
+      item.blob.fill(0);
+    }
   }
 
   async function ambilKunci(id: string): Promise<KunciArsipAuditNAS | null> {
