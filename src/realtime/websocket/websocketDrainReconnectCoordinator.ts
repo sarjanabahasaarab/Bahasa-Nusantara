@@ -36,7 +36,7 @@ export interface HasilTungguDrainWebSocket {
   waktuTungguMs: number;
 }
 const tidurBawaan = (ms: number) => new Promise<void>(resolve => setTimeout(resolve, ms));
-const teksWajib = (nilai: unknown, nama: string): asserts nilai is string => {
+const teksWajib = (nilai: unknown, nama: string): void => {
   if (typeof nilai !== 'string' || !nilai.trim() || nilai.length > 256) {
     throw new TypeError(`${nama} wajib berupa teks 1–256 karakter.`);
   }
