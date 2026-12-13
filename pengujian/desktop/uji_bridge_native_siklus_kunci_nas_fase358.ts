@@ -47,7 +47,7 @@ async function main() {
     await manager.aktifkanKunciTersimpan(first.id);
     assert.equal((await manager.status()).idAktif, first.id);
     assert.equal(native.items.size, 2);
-    await assert.rejects(() => factory(native, platform === 'linux' ? 'darwin' : 'linux'));
+    await assert.rejects(async () => await factory(native, platform === 'linux' ? 'darwin' : 'linux'));
   }
 
   const native = new NativeUji();
