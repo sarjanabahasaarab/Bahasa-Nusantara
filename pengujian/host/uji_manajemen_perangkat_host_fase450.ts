@@ -1,4 +1,5 @@
 import { HostManajemenPerangkat } from '../../src/host/keamanan/host-manajemen-perangkat';
+import { jalankanPermintaanHostAPIV1, statusHostAPIV1 } from '../../src/host/router-host-api-v1';
 import {
   PengelolaPerangkatSesiWebSocket,
   PenyimpanPerangkatSesiMemori,
@@ -30,6 +31,17 @@ async function main(): Promise<void> {
   const host = new HostManajemenPerangkat({
     pengelola, identitasTerverifikasi: () => identitas,
   });
+  const statusApi = statusHostAPIV1({ versiApi: 1, aplikasi: { async listar() { return []; } }, keamanan: host });
+  pastikan(statusApi.keamanan.daftarPerangkat && statusApi.keamanan.cabutPerangkat && statusApi.keamanan.cabutPerangkatLain, 'Kapabilitas keamanan muncul pada Host API');
+  const responsApi = await jalankanPermintaanHostAPIV1({ versiApi: 1, aplikasi: { async listar() { return []; } }, keamanan: host }, {
+    tipe: 'host:permintaan', id: 'uji_keamanan', layanan: 'keamanan', metode: 'daftarPerangkat', argumen: [],
+  });
+  pastikan(responsApi.berhasil, 'Router Host API meneruskan daftar perangkat');
+  const metodeTidakDiizinkan = await jalankanPermintaanHostAPIV1({ versiApi: 1, aplikasi: { async listar() { return []; } }, keamanan: host }, {
+    tipe: 'host:permintaan', id: 'uji_keamanan_bebas', layanan: 'keamanan', metode: 'hapusSemua', argumen: [],
+  });
+  pastikan(!metodeTidakDiizinkan.berhasil, 'Metode keamanan bebas tidak boleh dieksekusi');
+
   const daftar = await host.daftar();
   pastikan(daftar.berhasil && daftar.perangkat.length === 2, 'Daftar hanya memuat perangkat milik akun terautentikasi');
   pastikan(daftar.perangkat.some(p => p.perangkatSaatIni), 'Sesi saat ini ditandai');
