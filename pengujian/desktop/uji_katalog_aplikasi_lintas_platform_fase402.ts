@@ -38,4 +38,4 @@ for (const item of [linux, flatpak, win, mac, android, nas, unknown]) {
   assert.ok(item.keterangan.length > 0);
 }
 assert.equal(labelPlatformAplikasi('nusantara'), 'NUSANTARA OS');
-console.log('Fase 402 — katalog identitas aplikasi lintas platform: LULUS (24 pemeriksaan).');
+console.log('Fase 402 — katalog identitas aplikasi lintas platform: LULUS (40 pemeriksaan).');
