@@ -9,6 +9,7 @@ import { createHash, randomBytes } from 'node:crypto';
 import { buatPencatatAuditNAS, type OpsiPencatatAuditNAS } from './audit-paket-nas';
 import { diagnosisPemulihanArsipNAS } from './audit-paket-nas-recovery';
 import { buatRencanaPemulihanArsipNAS, cocokkanArsipDenganRencanaNAS } from './audit-paket-nas-recovery-plan';
+import { buatKonfirmasiPemulihanArsipAuditOS } from './audit-paket-nas-native-confirmation-os';
 import { buatPenyimpananAuditNASNode } from './audit-paket-nas-node';
 import { buatPenyimpananArsipAuditNASNode } from './audit-paket-nas-archive-node';
 import { rotasiJurnalAuditNAS, verifikasiArsipJurnalAuditNAS } from './audit-paket-nas-rotasi';
@@ -106,7 +107,7 @@ export function buatHostPaketNAS(dependensi: DependensiHostPaketNAS) {
   const penyimpananArsip = dependensi.lokasiDirektoriArsipAudit
     ? buatPenyimpananArsipAuditNASNode(dependensi.lokasiDirektoriArsipAudit)
     : undefined;
-  const bolehKelolaAudit = dependensi.otorisasiKelolaAudit ?? (async () => false);
+  const bolehKelolaAudit = dependensi.otorisasiKelolaAudit ?? (async () => false);\n  const konfirmasiPemulihanArsipNative = dependensi.konfirmasiPemulihanArsipAuditNative ?? buatKonfirmasiPemulihanArsipAuditOS();
   const providerKunci = dependensi.providerKunciArsipAudit
     ? buatProviderKunciArsipAuditLintasPlatform(dependensi.providerKunciArsipAudit)
     : null;
