@@ -3,6 +3,7 @@ import { RefreshCw, Package, ShieldCheck, AlertTriangle } from 'lucide-react';
 import { bacaInventarisAplikasiNative, type AplikasiTerpasangDesktop } from './settings/layanan-manajemen-aplikasi';
 import OperasiPaketNAS from './OperasiPaketNAS';
 import { bacaKesiapanHostNASDesktop, type KesiapanHostNASDesktop } from './settings/layanan-operasi-nas';
+import { klasifikasikanAplikasiLintasPlatform, labelPlatformAplikasi } from './settings/katalog-aplikasi-lintas-platform';
 
 function ukuran(byte: number | null): string {
   if (byte === null) return 'Tidak dilaporkan';
@@ -76,7 +77,7 @@ export default function ManajemenAplikasiPengaturan() {
     {tersedia && <div className="nsp-app-count" aria-live="polite">Menampilkan {terlihat.length} dari {aplikasi.length} aplikasi · {SUMBER_FILTER.find(item => item.id === sumberAktif)?.nama}</div>}
     {tersedia && terlihat.length > 0 && <div className="nsp-app-list">{terlihat.map(item => <article className="nsp-app-item" key={item.id}>
       <span className="nsp-app-icon"><Package size={20}/></span>
-      <div className="nsp-app-main"><b>{item.nama}</b><small>{item.id} · Versi {item.versi}</small><small>Sumber: {item.sumber} · Ukuran: {ukuran(item.ukuranByte)}</small>
+      <div className="nsp-app-main"><b>{item.nama}</b><small>{item.id} · Versi {item.versi}</small><div className="nsp-app-platform-meta"><span className={'nsp-app-platform-badge platform-' + klasifikasikanAplikasiLintasPlatform(item).platformAsal}>{labelPlatformAplikasi(klasifikasikanAplikasiLintasPlatform(item).platformAsal)}</span><span>Format: {klasifikasikanAplikasiLintasPlatform(item).formatPaket.toUpperCase()}</span><span>{klasifikasikanAplikasiLintasPlatform(item).kesiapanRuntime === 'native-host' ? 'Runtime host' : klasifikasikanAplikasiLintasPlatform(item).kesiapanRuntime === 'runtime-kompatibilitas' ? 'Runtime kompatibilitas' : klasifikasikanAplikasiLintasPlatform(item).kesiapanRuntime === 'runtime-belum-tersedia' ? 'Runtime belum tersedia' : 'Runtime tidak diketahui'}</span></div><small>Sumber: {item.sumber} · Ukuran: {ukuran(item.ukuranByte)}</small>
         {item.izin.length > 0 && <small>Izin: {item.izin.join(', ')}</small>}</div>
       <span className={'nsp-app-health ' + item.status}>{item.status === 'sehat' ? 'Sehat' : item.status === 'perlu-perhatian' ? 'Perlu perhatian' : 'Tidak diketahui'}</span>
     </article>)}</div>}
