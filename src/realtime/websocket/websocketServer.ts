@@ -125,6 +125,19 @@ export class ServerWebSocketNUSANTARA {
     });
   }
 
+  /** Memutus koneksi pada instance ini yang terikat ke sesi autentikasi tertentu. */
+  public putusSesi(idSesi: string): number {
+    if (typeof idSesi !== 'string' || !idSesi.trim()) throw new TypeError('idSesi wajib diisi.');
+    let jumlah = 0;
+    for (const koneksi of this.pengelolaKoneksi.dapatkanSemua()) {
+      if (koneksi.profil?.metadata?.idSesi === idSesi) {
+        koneksi.putus(4001, 'Sesi autentikasi telah dicabut');
+        jumlah++;
+      }
+    }
+    return jumlah;
+  }
+
   /**
    * Menyiarkan pesan ke seluruh klien aktif yang tersambung.
    */
