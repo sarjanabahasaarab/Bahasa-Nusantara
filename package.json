@@ -180,7 +180,8 @@
     "test:linux-app-inventory-v396": "tsx pengujian/desktop/uji_linux_app_inventory_fase396.ts",
     "test:linux-app-inventory-v398": "tsx pengujian/desktop/uji_linux_app_inventory_fase398.ts",
     "test:linux-desktop-launcher-v395": "tsx pengujian/desktop/uji_linux_desktop_launcher_fase395.ts",
-    "test:linux-webkit-host-v391": "tsx pengujian/desktop/uji_linux_webkit_host_fase391.ts"
+    "test:linux-webkit-host-v391": "tsx pengujian/desktop/uji_linux_webkit_host_fase391.ts",
+    "test:desktop-app-source-filters-v399": "tsx pengujian/desktop/uji_filter_sumber_aplikasi_fase399.ts"
   },
   "dependencies": {
     "@google/genai": "^2.4.0",
