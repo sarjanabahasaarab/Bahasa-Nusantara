@@ -99,7 +99,7 @@ export async function jalankanPermintaanHostAPIV1(
     if (calon.layanan === 'keamanan') {
       const keamanan = (api.keamanan || {}) as LayananKeamananPerangkatTerbatas;
       if (calon.metode === 'daftarPerangkat' && args.length === 0 && typeof keamanan.daftar === 'function') {
-        return { tipo: 'host:respons', id, berhasil: true, data: await keamanan.daftar() };
+        return { tipe: 'host:respons', id, berhasil: true, data: await keamanan.daftar() };
       }
       if (calon.metode === 'cabutPerangkat' && args.length === 1 && tokenPerangkatValid(args[0]) &&
           typeof keamanan.cabutPerangkat === 'function') {
