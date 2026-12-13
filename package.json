@@ -57,6 +57,7 @@
     "test:native-api-v38": "tsx pengujian/mobile/uji_native_api_fase38.ts",
     "test:mobile-networking-v39": "tsx pengujian/mobile/uji_mobile_networking_fase39.ts",
     "test:mobile-websocket-v437": "tsx pengujian/mobile/uji_mobile_networking_fase39.ts",
+    "test:mobile-websocket-guard-v438": "tsx pengujian/mobile/uji_mobile_networking_fase39.ts",
     "test:distribusi-v40": "tsx pengujian/mobile/uji_distribusi_fase40.ts",
     "test:publikasi-v41": "tsx pengujian/mobile/uji_publikasi_fase41.ts",
     "test:pembaruan-v42": "tsx pengujian/mobile/uji_pembaruan_fase42.ts",
