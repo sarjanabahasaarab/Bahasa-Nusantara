@@ -45,6 +45,8 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y redis-server
           redis-server --version
+      - name: Uji manajemen perangkat dan sesi WebSocket lintas perangkat
+        run: npm run test:realtime-device-sessions-v449
       - name: Uji kehadiran cluster dan rekonsiliasi koneksi WebSocket
         run: npm run test:realtime-cluster-presence-v448
       - name: Uji pemulihan koneksi dan tiket WebSocket
