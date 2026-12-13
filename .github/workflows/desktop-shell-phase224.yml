@@ -23,6 +23,9 @@ on:
       - 'pengujian/desktop/uji_host_arsip_audit_nas_fase347.ts'
       - 'docs/os/PHASE-347-PENYIMPANAN-ARSIP-AUDIT-NATIVE.md'
       - 'src/host/paket/audit-paket-nas-retention.ts'
+      - 'src/host/paket/audit-paket-nas-crypto.ts'
+      - 'pengujian/desktop/uji_enkripsi_arsip_audit_nas_fase350.ts'
+      - 'docs/os/PHASE-350-ENKRIPSI-PERLINDUNGAN-ARSIP-AUDIT-NAS.md'
       - 'pengujian/desktop/uji_ekspor_arsip_audit_nas_fase349.ts'
       - 'pengujian/desktop/uji_host_ekspor_arsip_audit_nas_fase349.ts'
       - 'docs/os/PHASE-349-EKSPOR-PENCADANGAN-ARSIP-AUDIT-NAS.md'
@@ -78,3 +81,4 @@ jobs:
       - run: npm run test:desktop-nas-audit-archive-v347
       - run: npm run test:desktop-nas-audit-retention-v348
       - run: npm run test:desktop-nas-audit-export-v349
+      - run: npm run test:desktop-nas-audit-crypto-v350
