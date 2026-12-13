@@ -244,24 +244,38 @@ static void pesan_host(WebKitUserContentManager *manager,
     if (error) g_error_free(error);
     g_free(raw); g_object_unref(parser); return;
   }
-  JsonObject *obj = json_node_get_object(json_parser_get_root(parser));
-  const gchar *id = json_object_get_string_member_with_default(obj, "id", NULL);
-  const gchar *method = json_object_get_string_member_with_default(obj, "method", NULL);
-  JsonArray *args = json_object_get_array_member(obj, "args");
+  JsonNode *root = json_parser_get_root(parser);
+  if (!root || !JSON_NODE_HOLDS_OBJECT(root)) {
+    g_free(raw); g_object_unref(parser); return;
+  }
+  JsonObject *obj = json_node_get_object(root);
+  JsonNode *id_node = json_object_get_member(obj, "id");
+  JsonNode *method_node = json_object_get_member(obj, "method");
+  JsonNode *args_node = json_object_get_member(obj, "args");
+  const gchar *id = (id_node && JSON_NODE_HOLDS_VALUE(id_node) &&
+    json_node_get_value_type(id_node) == G_TYPE_STRING) ? json_node_get_string(id_node) : NULL;
+  const gchar *method = (method_node && JSON_NODE_HOLDS_VALUE(method_node) &&
+    json_node_get_value_type(method_node) == G_TYPE_STRING) ? json_node_get_string(method_node) : NULL;
+  JsonArray *args = (args_node && JSON_NODE_HOLDS_ARRAY(args_node))
+    ? json_node_get_array(args_node) : NULL;
   if (!id_valid(id) || !method) {
     g_free(raw); g_object_unref(parser); return;
   }
 
   gchar *data = NULL;
   gboolean ok = TRUE;
-  if (g_strcmp0(method, "bacaKapabilitas") == 0) {
+  if (g_strcmp0(method, "bacaKapabilitas") == 0 && (!args || json_array_get_length(args) == 0)) {
     data = kapabilitas();
   } else if (g_strcmp0(method, "baca") == 0 && args && json_array_get_length(args) == 1) {
-    const gchar *key = json_array_get_string_element(args, 0);
-    data = baca_pengaturan(key);
+    JsonNode *key_node = json_array_get_element(args, 0);
+    const gchar *key = (key_node && JSON_NODE_HOLDS_VALUE(key_node) &&
+      json_node_get_value_type(key_node) == G_TYPE_STRING) ? json_node_get_string(key_node) : NULL;
+    if (key) data = baca_pengaturan(key); else ok = FALSE;
   } else if (g_strcmp0(method, "terapkan") == 0 && args && json_array_get_length(args) == 2) {
-    const gchar *key = json_array_get_string_element(args, 0);
-    data = terapkan_pengaturan(key, json_array_get_element(args, 1));
+    JsonNode *key_node = json_array_get_element(args, 0);
+    const gchar *key = (key_node && JSON_NODE_HOLDS_VALUE(key_node) &&
+      json_node_get_value_type(key_node) == G_TYPE_STRING) ? json_node_get_string(key_node) : NULL;
+    if (key) data = terapkan_pengaturan(key, json_array_get_element(args, 1)); else ok = FALSE;
   } else {
     ok = FALSE;
   }
@@ -272,11 +286,14 @@ static void pesan_host(WebKitUserContentManager *manager,
 static const gchar *skrip_bridge =
 "(()=>{"
 "const pending=new Map();let seq=0;"
-"window.__nusantaraHostSelesaikan=(r)=>{const p=pending.get(r.id);if(!p)return;pending.delete(r.id);"
-"r.berhasil?p.resolve(r.data):p.reject(new Error(r.galat||'Host native gagal'));};"
+"Object.defineProperty(window,'__nusantaraHostSelesaikan',{configurable:false,writable:false,enumerable:false,"
+"value:(r)=>{const p=pending.get(r.id);if(!p)return;pending.delete(r.id);clearTimeout(p.timer);"
+"r.berhasil?p.resolve(r.data):p.reject(new Error(r.galat||'Host native gagal'));}});"
 "const call=(method,args=[])=>new Promise((resolve,reject)=>{"
-"const id='linux_'+(++seq).toString(36);pending.set(id,{resolve,reject});"
-"window.webkit.messageHandlers.nusantaraHost.postMessage(JSON.stringify({id,method,args}));});"
+"const id='linux_'+(++seq).toString(36);const timer=setTimeout(()=>{if(pending.delete(id))reject(new Error('Waktu tunggu host native habis'));},10000);"
+"pending.set(id,{resolve,reject,timer});"
+"try{window.webkit.messageHandlers.nusantaraHost.postMessage(JSON.stringify({id,method,args}));}"
+"catch(e){clearTimeout(timer);pending.delete(id);reject(e);}});"
 "const pengaturan=Object.freeze({bacaKapabilitas:()=>call('bacaKapabilitas'),"
 "baca:(k)=>call('baca',[k]),terapkan:(k,v)=>call('terapkan',[k,v])});"
 "Object.defineProperty(window,'nusantaraNative',{value:Object.freeze({versiApi:1,pengaturan}),"
