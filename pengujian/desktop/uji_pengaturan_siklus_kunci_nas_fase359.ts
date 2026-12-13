@@ -12,6 +12,7 @@ async function utama() {
   const host = {
     versiApi: 1,
     nas: {
+      async riwayatAudit() { return { berhasil: true, entri: [] }; },
       async statusSiklusKunciArsipAudit() {
         return izin ? { berhasil: true, idAktif: aktif } : { berhasil: false, pesan: 'Izin administrator ditolak.' };
       },
