@@ -88,7 +88,7 @@ await uji('server WebSocket memutus koneksi saat sesi utama dicabut', async () =
   await new Promise<void>(resolve => httpServer.listen(0, '127.0.0.1', resolve));
   const alamat = httpServer.address() as import('node:net').AddressInfo;
   try {
-    const klien = new WebSocket(`ws://127.0.0.1:${alamat.port}`, 'nusantara-auth.tiket-integrasi-fase446-123456');
+    const klien = new WebSocket(`ws://127.0.0.1:${alamat.port}`, ['nusantara-auth.tiket-integrasi-fase446-123456', 'nusantara-app-v1']);
     await new Promise<void>((resolve, reject) => {
       klien.once('open', () => { sesiAktif = false; });
       klien.once('close', (kode) => {
