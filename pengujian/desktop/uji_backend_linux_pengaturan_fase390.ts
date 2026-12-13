@@ -64,4 +64,4 @@ const keluaranRusak = new BackendPengaturanLinux({
 assert.deepEqual(await keluaranRusak.kapabilitas(), {});
 assert.equal((await keluaranRusak.baca('bluetooth')).berhasil, false);
 
-console.log('Fase 390 — backend Pengaturan Linux: LULUS (17 pemeriksaan)');
+console.log('Fase 390 — backend Pengaturan Linux: LULUS (19 pemeriksaan)');
