@@ -1,0 +1,287 @@
+/*
+ * NUSANTARA OS — Linux native desktop host (Phase 391)
+ * WebKitGTK 4.1 + GTK3. Only loopback or packaged file:// UI origins are trusted.
+ * SPDX-License-Identifier: Apache-2.0
+ */
+#include <gtk/gtk.h>
+#include <webkit2/webkit2.h>
+#include <json-glib/json-glib.h>
+#include <string.h>
+#include <stdlib.h>
+#include <stdio.h>
+#include <math.h>
+
+typedef struct {
+  const gchar *uri;
+  GtkWidget *window;
+  WebKitWebView *webview;
+} HostState;
+
+static gboolean uri_tepercaya(const gchar *uri) {
+  if (!uri) return FALSE;
+  if (g_str_has_prefix(uri, "file:///")) return TRUE;
+  if (g_str_has_prefix(uri, "http://127.0.0.1:") ||
+      g_str_has_prefix(uri, "http://localhost:")) return TRUE;
+  return FALSE;
+}
+
+static gchar *jalankan(const gchar *program, const gchar *arg1,
+                       const gchar *arg2, const gchar *arg3,
+                       gint *status) {
+  gchar *argv[5] = { (gchar *)program, (gchar *)arg1,
+                     (gchar *)arg2, (gchar *)arg3, NULL };
+  gchar *stdout_text = NULL;
+  gchar *stderr_text = NULL;
+  GError *error = NULL;
+  gboolean ok = g_spawn_sync(NULL, argv, NULL, G_SPAWN_SEARCH_PATH,
+                             NULL, NULL, &stdout_text, &stderr_text,
+                             status, &error);
+  if (!ok) {
+    if (error) g_error_free(error);
+    g_free(stdout_text);
+    g_free(stderr_text);
+    *status = -1;
+    return NULL;
+  }
+  g_free(stderr_text);
+  return stdout_text ? stdout_text : g_strdup("");
+}
+
+static gboolean baca_wifi(gboolean *nilai) {
+  gint status = -1;
+  gchar *out = jalankan("nmcli", "radio", "wifi", NULL, &status);
+  if (!out || status != 0) { g_free(out); return FALSE; }
+  g_strstrip(out);
+  if (g_ascii_strcasecmp(out, "enabled") == 0) *nilai = TRUE;
+  else if (g_ascii_strcasecmp(out, "disabled") == 0) *nilai = FALSE;
+  else { g_free(out); return FALSE; }
+  g_free(out);
+  return TRUE;
+}
+
+static gboolean baca_bluetooth(gboolean *nilai) {
+  gint status = -1;
+  gchar *out = jalankan("bluetoothctl", "show", NULL, NULL, &status);
+  if (!out || status != 0) { g_free(out); return FALSE; }
+  gchar **baris = g_strsplit(out, "\n", -1);
+  gboolean ditemukan = FALSE;
+  for (guint i = 0; baris[i]; i++) {
+    gchar *line = g_strstrip(baris[i]);
+    if (g_str_has_prefix(line, "Powered:")) {
+      gchar *v = g_strstrip(line + strlen("Powered:"));
+      if (g_ascii_strcasecmp(v, "yes") == 0) { *nilai = TRUE; ditemukan = TRUE; }
+      else if (g_ascii_strcasecmp(v, "no") == 0) { *nilai = FALSE; ditemukan = TRUE; }
+      break;
+    }
+  }
+  g_strfreev(baris);
+  g_free(out);
+  return ditemukan;
+}
+
+static gboolean baca_volume(gint *nilai) {
+  gint status = -1;
+  gchar *out = jalankan("wpctl", "get-volume", "@DEFAULT_AUDIO_SINK@", NULL, &status);
+  if (!out || status != 0) { g_free(out); return FALSE; }
+  gchar *p = strstr(out, "Volume:");
+  if (!p) { g_free(out); return FALSE; }
+  p += strlen("Volume:");
+  while (g_ascii_isspace(*p)) p++;
+  gchar *akhir = NULL;
+  gdouble f = g_ascii_strtod(p, &akhir);
+  gboolean ok = akhir != p && isfinite(f) && f >= 0.0 && f <= 1.0;
+  if (ok) *nilai = (gint)llround(f * 100.0);
+  g_free(out);
+  return ok;
+}
+
+static gchar *status_nilai(gboolean berhasil, const gchar *nilai_json,
+                           const gchar *kode, const gchar *pesan) {
+  if (berhasil) return g_strdup_printf("{\"berhasil\":true,\"nilai\":%s}", nilai_json);
+  return g_strdup_printf("{\"berhasil\":false,\"kode\":\"%s\",\"pesan\":\"%s\"}",
+                         kode ? kode : "LAYANAN_GAGAL",
+                         pesan ? pesan : "Layanan sistem gagal.");
+}
+
+static gchar *baca_pengaturan(const gchar *kunci) {
+  gboolean b = FALSE;
+  gint n = 0;
+  if (g_strcmp0(kunci, "wifi") == 0 && baca_wifi(&b))
+    return status_nilai(TRUE, b ? "true" : "false", NULL, NULL);
+  if (g_strcmp0(kunci, "bluetooth") == 0 && baca_bluetooth(&b))
+    return status_nilai(TRUE, b ? "true" : "false", NULL, NULL);
+  if (g_strcmp0(kunci, "volume") == 0 && baca_volume(&n)) {
+    gchar *v = g_strdup_printf("%d", n);
+    gchar *r = status_nilai(TRUE, v, NULL, NULL);
+    g_free(v);
+    return r;
+  }
+  if (g_strcmp0(kunci, "wifi") && g_strcmp0(kunci, "bluetooth") &&
+      g_strcmp0(kunci, "volume"))
+    return status_nilai(FALSE, NULL, "TIDAK_DIDUKUNG", "Pengaturan belum didukung host Linux.");
+  return status_nilai(FALSE, NULL, "LAYANAN_GAGAL", "Perangkat atau layanan sistem tidak tersedia.");
+}
+
+static gchar *kapabilitas(void) {
+  gboolean wifi = FALSE, bt = FALSE;
+  gint volume = 0;
+  return g_strdup_printf("{\"wifi\":%s,\"bluetooth\":%s,\"volume\":%s}",
+    baca_wifi(&wifi) ? (wifi || !wifi ? (wifi ? "true" : "true") : "false") : "false",
+    baca_bluetooth(&bt) ? "true" : "false",
+    baca_volume(&volume) ? "true" : "false");
+}
+
+static gchar *terapkan_pengaturan(const gchar *kunci, JsonNode *nilai_node) {
+  gint status = -1;
+  gchar *out = NULL;
+  gboolean nilai_bool = FALSE;
+  if (g_strcmp0(kunci, "wifi") == 0 || g_strcmp0(kunci, "bluetooth") == 0) {
+    if (!nilai_node || !JSON_NODE_HOLDS_VALUE(nilai_node) ||
+        json_node_get_value_type(nilai_node) != G_TYPE_BOOLEAN)
+      return status_nilai(FALSE, NULL, "NILAI_TIDAK_VALID", "Nilai harus berupa boolean.");
+    nilai_bool = json_node_get_boolean(nilai_node);
+    if (g_strcmp0(kunci, "wifi") == 0)
+      out = jalankan("nmcli", "radio", "wifi", nilai_bool ? "on" : "off", &status);
+    else
+      out = jalankan("bluetoothctl", "power", nilai_bool ? "on" : "off", NULL, &status);
+  } else if (g_strcmp0(kunci, "volume") == 0) {
+    if (!nilai_node || !JSON_NODE_HOLDS_VALUE(nilai_node) ||
+        json_node_get_value_type(nilai_node) != G_TYPE_INT64 &&
+        json_node_get_value_type(nilai_node) != G_TYPE_DOUBLE)
+      return status_nilai(FALSE, NULL, "NILAI_TIDAK_VALID", "Volume harus berupa angka.");
+    gdouble v = json_node_get_double(nilai_node);
+    if (!isfinite(v) || v < 0 || v > 100)
+      return status_nilai(FALSE, NULL, "NILAI_TIDAK_VALID", "Volume harus antara 0 sampai 100.");
+    gchar *fraksi = g_strdup_printf("%.2f", v / 100.0);
+    out = jalankan("wpctl", "set-volume", "@DEFAULT_AUDIO_SINK@", fraksi, &status);
+    g_free(fraksi);
+  } else {
+    return status_nilai(FALSE, NULL, "TIDAK_DIDUKUNG", "Pengaturan belum didukung host Linux.");
+  }
+  g_free(out);
+  if (status != 0)
+    return status_nilai(FALSE, NULL, "LAYANAN_GAGAL", "Perintah sistem ditolak atau gagal.");
+  return baca_pengaturan(kunci);
+}
+
+static gboolean id_valid(const gchar *id) {
+  if (!id || !*id || strlen(id) > 64) return FALSE;
+  for (const gchar *p = id; *p; p++)
+    if (!(g_ascii_isalnum(*p) || *p == '_' || *p == '-')) return FALSE;
+  return TRUE;
+}
+
+static void kirim_balasan(WebKitWebView *view, const gchar *id,
+                          gboolean ok, const gchar *data_json) {
+  gchar *id_json = g_strescape(id ? id : "", NULL);
+  gchar *payload = ok
+    ? g_strdup_printf("{\"id\":\"%s\",\"berhasil\":true,\"data\":%s}", id_json, data_json ? data_json : "null")
+    : g_strdup_printf("{\"id\":\"%s\",\"berhasil\":false,\"galat\":\"Permintaan native tidak valid atau gagal.\"}", id_json);
+  gchar *payload_json = g_strescape(payload, NULL);
+  gchar *script = g_strdup_printf("window.__nusantaraHostSelesaikan(JSON.parse(\"%s\"));", payload_json);
+  webkit_web_view_run_javascript(view, script, NULL, NULL, NULL);
+  g_free(script); g_free(payload_json); g_free(payload); g_free(id_json);
+}
+
+static void pesan_host(WebKitUserContentManager *manager,
+                       WebKitJavascriptResult *result, gpointer user_data) {
+  (void)manager;
+  HostState *state = (HostState *)user_data;
+  JSValueRef_unused:
+  ;
+  JSContextRef_unused:
+  ;
+  JSCValue *js = webkit_javascript_result_get_js_value(result);
+  gchar *raw = jsc_value_to_string(js);
+  JsonParser *parser = json_parser_new();
+  GError *error = NULL;
+  if (!json_parser_load_from_data(parser, raw, -1, &error)) {
+    if (error) g_error_free(error);
+    g_free(raw); g_object_unref(parser); return;
+  }
+  JsonObject *obj = json_node_get_object(json_parser_get_root(parser));
+  const gchar *id = json_object_get_string_member_with_default(obj, "id", NULL);
+  const gchar *method = json_object_get_string_member_with_default(obj, "method", NULL);
+  JsonArray *args = json_object_get_array_member(obj, "args");
+  if (!id_valid(id) || !method) {
+    g_free(raw); g_object_unref(parser); return;
+  }
+
+  gchar *data = NULL;
+  gboolean ok = TRUE;
+  if (g_strcmp0(method, "bacaKapabilitas") == 0) {
+    data = kapabilitas();
+  } else if (g_strcmp0(method, "baca") == 0 && args && json_array_get_length(args) == 1) {
+    const gchar *key = json_array_get_string_element(args, 0);
+    data = baca_pengaturan(key);
+  } else if (g_strcmp0(method, "terapkan") == 0 && args && json_array_get_length(args) == 2) {
+    const gchar *key = json_array_get_string_element(args, 0);
+    data = terapkan_pengaturan(key, json_array_get_element(args, 1));
+  } else {
+    ok = FALSE;
+  }
+  kirim_balasan(state->webview, id, ok, data);
+  g_free(data); g_free(raw); g_object_unref(parser);
+}
+
+static const gchar *skrip_bridge =
+"(()=>{"
+"const pending=new Map();let seq=0;"
+"window.__nusantaraHostSelesaikan=(r)=>{const p=pending.get(r.id);if(!p)return;pending.delete(r.id);"
+"r.berhasil?p.resolve(r.data):p.reject(new Error(r.galat||'Host native gagal'));};"
+"const call=(method,args=[])=>new Promise((resolve,reject)=>{"
+"const id='linux_'+(++seq).toString(36);pending.set(id,{resolve,reject});"
+"window.webkit.messageHandlers.nusantaraHost.postMessage(JSON.stringify({id,method,args}));});"
+"const pengaturan=Object.freeze({bacaKapabilitas:()=>call('bacaKapabilitas'),"
+"baca:(k)=>call('baca',[k]),terapkan:(k,v)=>call('terapkan',[k,v])});"
+"Object.defineProperty(window,'nusantaraNative',{value:Object.freeze({versiApi:1,pengaturan}),"
+"configurable:false,enumerable:true,writable:false});"
+"})();";
+
+static gboolean navigasi_diizinkan(WebKitWebView *view, WebKitPolicyDecision *decision,
+                                    WebKitPolicyDecisionType type, gpointer data) {
+  (void)view; (void)data;
+  if (type != WEBKIT_POLICY_DECISION_TYPE_NAVIGATION_ACTION) return FALSE;
+  WebKitNavigationPolicyDecision *nav = WEBKIT_NAVIGATION_POLICY_DECISION(decision);
+  WebKitNavigationAction *action = webkit_navigation_policy_decision_get_navigation_action(nav);
+  WebKitURIRequest *request = webkit_navigation_action_get_request(action);
+  const gchar *uri = webkit_uri_request_get_uri(request);
+  if (uri_tepercaya(uri)) return FALSE;
+  webkit_policy_decision_ignore(decision);
+  return TRUE;
+}
+
+static void aktifkan(GtkApplication *app, gpointer user_data) {
+  HostState *state = (HostState *)user_data;
+  state->window = gtk_application_window_new(app);
+  gtk_window_set_title(GTK_WINDOW(state->window), "NUSANTARA OS");
+  gtk_window_set_default_size(GTK_WINDOW(state->window), 1280, 800);
+
+  WebKitUserContentManager *manager = webkit_user_content_manager_new();
+  webkit_user_content_manager_register_script_message_handler(manager, "nusantaraHost");
+  g_signal_connect(manager, "script-message-received::nusantaraHost", G_CALLBACK(pesan_host), state);
+  WebKitUserScript *script = webkit_user_script_new(skrip_bridge,
+    WEBKIT_USER_CONTENT_INJECT_TOP_FRAME, WEBKIT_USER_SCRIPT世界_WORLD_ID_DEFAULT, NULL, NULL);
+  webkit_user_content_manager_add_script(manager, script);
+  webkit_user_script_unref(script);
+
+  state->webview = WEBKIT_WEB_VIEW(webkit_web_view_new_with_user_content_manager(manager));
+  g_signal_connect(state->webview, "decide-policy", G_CALLBACK(navigasi_diizinkan), state);
+  gtk_container_add(GTK_CONTAINER(state->window), GTK_WIDGET(state->webview));
+  webkit_web_view_load_uri(state->webview, state->uri);
+  gtk_widget_show_all(state->window);
+  g_print("NUSANTARA_WEBKIT_HOST_READY\n");
+}
+
+int main(int argc, char **argv) {
+  if (argc != 2 || !uri_tepercaya(argv[1])) {
+    g_printerr("Pemakaian: nusantara-webkit-host <file:///.../dist/index.html atau http://127.0.0.1:port/>\n");
+    return 2;
+  }
+  HostState state = { argv[1], NULL, NULL };
+  GtkApplication *app = gtk_application_new("id.nusantara.os.desktop", G_APPLICATION_DEFAULT_FLAGS);
+  g_signal_connect(app, "activate", G_CALLBACK(aktifkan), &state);
+  int status = g_application_run(G_APPLICATION(app), 1, argv);
+  g_object_unref(app);
+  return status;
+}
