@@ -470,6 +470,80 @@ async function jalankanSemuaUji() {
     }
   });
 
+  uji('9.3 Batas ukuran pesan masuk/keluar dan penolakan JSON rusak', () => {
+    const WebSocketAsli = globalThis.WebSocket;
+    class WebSocketPalsu {
+      static terakhir: WebSocketPalsu | undefined;
+      onopen: ((event: any) => void) | null = null;
+      onmessage: ((event: any) => void) | null = null;
+      onclose: ((event: any) => void) | null = null;
+      onerror: ((event: any) => void) | null = null;
+      pesan: string[] = [];
+      constructor() { WebSocketPalsu.terakhir = this; }
+      send(data: string) { this.pesan.push(data); }
+      close() {}
+    }
+    try {
+      globalThis.WebSocket = WebSocketPalsu as unknown as typeof WebSocket;
+      const ws = new KlienWebSocketMobile({
+        url: 'wss://realtime.nusantara.internal/ws',
+        autoReconnect: false,
+        maxUkuranPesanByte: 8,
+      });
+      const diterima: any[] = [];
+      ws.padaPesan((data) => diterima.push(data));
+      ws.buka();
+      const socket = WebSocketPalsu.terakhir!;
+      socket.onopen?.({});
+
+      samaDengan(ws.kirim('12345678'), true, 'Pesan tepat pada batas harus diterima');
+      samaDengan(ws.kirim('123456789'), false, 'Pesan keluar di atas batas harus ditolak');
+      samaDengan(ws.kirim({ siklus: undefined, toJSON: () => { throw new Error('gagal serialisasi'); } }), false,
+        'Kegagalan serialisasi tidak boleh dianggap berhasil');
+      samaDengan(socket.pesan.length, 1, 'Hanya satu pesan valid yang boleh dikirim');
+
+      socket.onmessage?.({ data: '{"ok":true}' });
+      socket.onmessage?.({ data: '{json-rusak' });
+      socket.onmessage?.({ data: '123456789' });
+      socket.onmessage?.({ data: 'teks biasa' });
+      samaDengan(diterima.length, 2, 'JSON rusak dan pesan terlalu besar tidak boleh diteruskan');
+      samaDengan(diterima[0].ok, true);
+      samaDengan(diterima[1], 'teks biasa');
+      ws.tutup();
+    } finally {
+      globalThis.WebSocket = WebSocketAsli;
+    }
+  });
+
+  uji('9.4 Payload biner dengan UTF-8 tidak valid dan tipe tak didukung ditolak', () => {
+    const WebSocketAsli = globalThis.WebSocket;
+    class WebSocketPalsu {
+      static terakhir: WebSocketPalsu | undefined;
+      onopen: ((event: any) => void) | null = null;
+      onmessage: ((event: any) => void) | null = null;
+      onclose: ((event: any) => void) | null = null;
+      onerror: ((event: any) => void) | null = null;
+      constructor() { WebSocketPalsu.terakhir = this; }
+      send(_data: string) {}
+      close() {}
+    }
+    try {
+      globalThis.WebSocket = WebSocketPalsu as unknown as typeof WebSocket;
+      const ws = new KlienWebSocketMobile({ url: 'wss://realtime.nusantara.internal/ws', autoReconnect: false });
+      const diterima: any[] = [];
+      ws.padaPesan((data) => diterima.push(data));
+      ws.buka();
+      const socket = WebSocketPalsu.terakhir!;
+      socket.onopen?.({});
+      socket.onmessage?.({ data: new Uint8Array([0xff, 0xfe]).buffer });
+      socket.onmessage?.({ data: new Blob(['payload']) });
+      samaDengan(diterima.length, 0, 'Payload biner rusak dan Blob tidak boleh diteruskan');
+      ws.tutup();
+    } finally {
+      globalThis.WebSocket = WebSocketAsli;
+    }
+  });
+
   // ---------------------------------------------------------------------------
   // [10] Database Cloud REST Client
   // ---------------------------------------------------------------------------
