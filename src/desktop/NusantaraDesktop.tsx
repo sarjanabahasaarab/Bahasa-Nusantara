@@ -7,6 +7,7 @@ import {
 } from 'lucide-react';
 import './NusantaraDesktop.css';
 import { LayananPengaturanDesktop, type KapabilitasPengaturan } from './settings/layanan-pengaturan';
+import { buatAdapterPengaturanNative } from './settings/adapter-pengaturan-native';
 
 type AppId = 'berkas' | 'peramban' | 'editor' | 'terminal' | 'pengaturan' | 'tentang' | 'kalkulator' | 'foto';
 type DesktopWindow = { id: AppId; title: string; x: number; y: number; width: number; height: number; minimized?: boolean; maximized?: boolean };
@@ -44,7 +45,7 @@ export default function NusantaraDesktop() {
   const [userName, setUserName] = useState('Pengguna NUSANTARA');
   const [settingsLoaded, setSettingsLoaded] = useState(false);
   const [nativeCapabilities, setNativeCapabilities] = useState<KapabilitasPengaturan>({});
-  const settingsService = useRef(new LayananPengaturanDesktop()).current;
+  const settingsService = useRef(new LayananPengaturanDesktop(buatAdapterPengaturanNative())).current;
   const nativeSettingsAvailable = Object.values(nativeCapabilities).some(Boolean);
 
   useEffect(() => {
