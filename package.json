@@ -213,7 +213,8 @@
     "test:realtime-redis-ticket-v441": "tsx pengujian/realtime/uji_tiket_websocket_redis_fase441.ts",
     "test:realtime-session-bridge-v442": "tsx pengujian/realtime/uji_jembatan_sesi_websocket_fase442.ts",
     "test:realtime-session-live-revocation-v443": "tsx pengujian/realtime/uji_pencabutan_sesi_websocket_fase443.ts",
-    "test:realtime-redis-pubsub-v444": "tsx pengujian/realtime/uji_redis_pubsub_pencabutan_websocket_fase444.ts"
+    "test:realtime-redis-pubsub-v444": "tsx pengujian/realtime/uji_redis_pubsub_pencabutan_websocket_fase444.ts",
+    "test:realtime-redis-live-v445": "tsx pengujian/realtime/uji_redis_sungguhan_pencabutan_websocket_fase445.ts"
   },
   "dependencies": {
     "@google/genai": "^2.4.0",
