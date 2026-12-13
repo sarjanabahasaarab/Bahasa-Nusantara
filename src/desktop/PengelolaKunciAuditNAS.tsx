@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { KeyRound, RefreshCw, ShieldCheck, AlertTriangle, RotateCw } from 'lucide-react';
-import { aktifkanKunciArsipAuditNAS, buatKunciArsipAuditNAS, statusSiklusKunciAuditNAS, periksaKompatibilitasArsipAuditNAS, cadangkanKunciAuditNAS, pulihkanCadanganKunciAuditNAS, type StatusSiklusKunciAuditNAS, type HasilKompatibilitasArsipAuditNAS } from './settings/layanan-riwayat-audit-nas';
+import { aktifkanKunciArsipAuditNAS, buatKunciArsipAuditNAS, statusSiklusKunciAuditNAS, periksaKompatibilitasArsipAuditNAS, cadangkanKunciAuditNAS, pulihkanCadanganKunciAuditNAS, statusCadanganKunciAuditNAS, type StatusCadanganKunciAuditNAS, type StatusSiklusKunciAuditNAS, type HasilKompatibilitasArsipAuditNAS } from './settings/layanan-riwayat-audit-nas';
 
 export default function PengelolaKunciAuditNAS() {
   const [status, setStatus] = useState<StatusSiklusKunciAuditNAS>({
@@ -11,6 +11,7 @@ export default function PengelolaKunciAuditNAS() {
   const [sibuk, setSibuk] = useState(false);
   const [pesan, setPesan] = useState('Pengelolaan kunci hanya tersedia jika executable host menyediakan binding native dan otorisasi administrator.');
   const [kataSandiCadangan, setKataSandiCadangan] = useState('');
+  const [statusCadangan, setStatusCadangan] = useState<StatusCadanganKunciAuditNAS>({ tersedia: false, terakhirDisimpanPada: null, idKunci: null, ukuranByte: null, pesan: 'Status cadangan sedang diperiksa.' });
   const [kataSandiPemulihan, setKataSandiPemulihan] = useState('');
 
   const muat = useCallback(async () => {
@@ -19,6 +20,11 @@ export default function PengelolaKunciAuditNAS() {
     setStatus(hasil);
     setPesan(hasil.pesan);
     setSibuk(false);
+  }, []);
+
+  const muatCadangan = useCallback(async () => {
+    const hasil = await statusCadanganKunciAuditNAS();
+    setStatusCadangan(hasil);
   }, []);
 
   const buat = useCallback(async () => {
@@ -44,8 +50,9 @@ export default function PengelolaKunciAuditNAS() {
     const hasil = await cadangkanKunciAuditNAS(status.idAktif, kataSandiCadangan);
     setPesan(hasil.pesan);
     setKataSandiCadangan('');
+    await muatCadangan();
     setSibuk(false);
-  }, [status.idAktif, kataSandiCadangan]);
+  }, [status.idAktif, kataSandiCadangan, muatCadangan]);
 
   const pulihkanCadangan = useCallback(async () => {
     if (!window.confirm('Pilih berkas cadangan melalui dialog sistem dan pulihkan sebagai kunci nonaktif? Kunci aktif tidak akan berubah.')) return;
@@ -66,7 +73,7 @@ export default function PengelolaKunciAuditNAS() {
     setSibuk(false);
   }, [idLama, muat]);
 
-  useEffect(() => { void muat(); }, [muat]);
+  useEffect(() => { void muat(); void muatCadangan(); }, [muat, muatCadangan]);
 
   return <section className="nsp-audit-key" aria-label="Pengelolaan kunci enkripsi arsip audit">
     <header className="nsp-audit-toolbar">
@@ -93,6 +100,15 @@ export default function PengelolaKunciAuditNAS() {
     </div>}
     <section className="nsp-audit-key-backup" aria-label="Cadangan dan pemulihan kunci">
       <h4>Cadangan &amp; pemulihan kunci</h4>
+      <div className={'nsp-audit-status' + (statusCadangan.tersedia ? ' ready' : '')} role="status">
+        <span>{statusCadangan.pesan}</span>
+      </div>
+      {statusCadangan.tersedia && <p className="nsp-audit-note">
+        Cadangan terakhir: <strong>{new Date(statusCadangan.terakhirDisimpanPada as string).toLocaleString('id-ID')}</strong>
+        {' · '}ID kunci: <code>{statusCadangan.idKunci}</code>
+        {' · '}{statusCadangan.ukuranByte?.toLocaleString('id-ID')} byte
+      </p>}
+
       <label>Kata sandi cadangan (minimal 12 karakter)
         <input type="password" autoComplete="new-password" value={kataSandiCadangan} onChange={e => setKataSandiCadangan(e.target.value)} maxLength={1024} />
       </label>
