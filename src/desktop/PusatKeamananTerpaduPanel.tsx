@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { RefreshCw, ShieldAlert, ShieldCheck, Clock3, Package, Trash2, SearchCheck } from 'lucide-react';
 import { bacaRingkasanKeamananNAS, type RingkasanKeamananNAS } from './settings/layanan-pusat-keamanan-terpadu';
 import { bacaRiwayatAuditNAS, type HasilRiwayatAuditNAS, type EntriRiwayatAuditNAS } from './settings/layanan-riwayat-audit-nas';
+import { bacaCakupanAuditKeamanan } from './settings/layanan-cakupan-audit-keamanan';
 
 const jumlah = (value?: number) => Number.isSafeInteger(value) ? String(value) : 'Tidak diketahui';
 const waktuLokal = (value: string) => new Date(value).toLocaleString('id-ID', { dateStyle: 'medium', timeStyle: 'short' });
@@ -12,6 +13,7 @@ export default function PusatKeamananTerpaduPanel() {
   const [data, setData] = useState<RingkasanKeamananNAS>({ sukses: false, pesan: 'Menyiapkan pemeriksaan keamanan…' });
   const [audit, setAudit] = useState<HasilRiwayatAuditNAS>({ tersedia: false, entri: [], pesan: 'Riwayat audit belum dimuat.' });
   const [memuat, setMemuat] = useState(false);
+  const cakupanAudit = bacaCakupanAuditKeamanan();
   const muat = useCallback(async () => {
     setMemuat(true);
     setData(bacaRingkasanKeamananNAS());
@@ -62,6 +64,19 @@ export default function PusatKeamananTerpaduPanel() {
         </li>)}
       </ol>}
       {audit.tersedia && audit.entri.length===0 && <p className="nsp-unified-audit-empty">Belum ada aktivitas paket NAS yang tercatat.</p>}
+    </section>
+    <section className="nsp-audit-coverage" aria-label="Cakupan sumber audit keamanan">
+      <header><div><h4>Cakupan sumber audit keamanan</h4>
+        <p>Ketersediaan penyedia audit per domain pada host ini.</p></div>
+        <span>{cakupanAudit.filter(item => item.status === 'api_tersedia').length} dari {cakupanAudit.length} API tersedia</span>
+      </header>
+      <ul>{cakupanAudit.map(item => <li key={item.id}>
+        <div><b>{item.nama}</b><small>{item.keterangan}</small></div>
+        <span className={item.status === 'api_tersedia' ? 'available' : 'unavailable'}>
+          {item.status === 'api_tersedia' ? 'API tersedia' : 'Belum tersedia'}
+        </span>
+      </li>)}</ul>
+      <p>Label API tersedia tidak menjamin seluruh aktivitas domain telah direkam. Domain tanpa penyedia audit tidak ditampilkan sebagai terlacak.</p>
     </section>
     <p className="nsp-unified-security-note">Ringkasan dan aktivitas ini hanya inventaris baca-saja. Penerbit terdaftar tidak berarti semua paketnya aman. Integritas dan tanda tangan dinilai terpisah. Riwayat ini mencakup operasi paket NAS, bukan seluruh aktivitas sistem. Status tidak memberikan izin instalasi atau penghapusan.</p>
   </section>;
