@@ -21,6 +21,10 @@ on:
       - 'pengujian/desktop/uji_verifikasi_integritas_paket_native_fase407.ts'
       - 'pengujian/desktop/uji_pemeriksa_paket_native_fase408.ts'
       - 'pengujian/desktop/uji_trust_store_native_fase409.ts'
+      - 'native/desktop/linux/verifikasi_ed25519.*'
+      - 'native/desktop/linux/uji_verifikasi_ed25519.c'
+      - 'native/desktop/linux/uji_ed25519.sh'
+      - 'docs/os/PHASE-410-ED25519-SIGNATURE-CORE.md'
       - 'docs/os/PHASE-408-NATIVE-PACKAGE-HASH.md'
       - 'docs/os/PHASE-409-PROTECTED-LINUX-TRUST-STORE.md'
       - 'docs/os/PHASE-407-NATIVE-PACKAGE-INTEGRITY.md'
@@ -78,10 +82,12 @@ jobs:
         run: npm run test:native-package-hash-v408
       - name: Uji trust store Linux terlindungi Fase 409
         run: npm run test:linux-trust-store-v409
-      - name: Pasang GTK, WebKitGTK, dan JSON-GLib
+      - name: Pasang dependensi native termasuk OpenSSL
         run: |
           sudo apt-get update
-          sudo apt-get install -y build-essential pkg-config libgtk-3-dev libwebkit2gtk-4.1-dev libjson-glib-dev xvfb
+          sudo apt-get install -y build-essential pkg-config libgtk-3-dev libwebkit2gtk-4.1-dev libjson-glib-dev libssl-dev xvfb
+      - name: Uji kriptografi Ed25519 Fase 410
+        run: sh native/desktop/linux/uji_ed25519.sh
       - name: Kompilasi executable native
         run: sh native/desktop/linux/build.sh
       - name: Uji startup host pada display virtual
