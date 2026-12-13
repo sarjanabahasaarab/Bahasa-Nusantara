@@ -155,13 +155,14 @@ export function buatHostPaketNAS(dependensi: DependensiHostPaketNAS) {
         if (!penyimpananArsip || !jurnalAudit || !penyimpananAudit) return { berhasil: false, pesan: 'Penyimpanan jurnal dan arsip native belum dikonfigurasi.' };
         try {
           if (!await bolehKelolaAudit()) return { berhasil: false, pesan: 'Izin administrator diperlukan untuk merotasi jurnal audit.' };
-          const isi = await jurnalAudit.isiTerverifikasi();
-          const hasil = await rotasiJurnalAuditNAS({
-            isiJurnal: isi, verifikasiJurnal: jurnalAudit.verifikasiIsi,
-            simpanArsipAtomik: penyimpananArsip.simpanArsipAtomik,
-            kosongkanJurnalAtomik: () => penyimpananArsip.kosongkanJurnalAtomik(penyimpananAudit.jalurBerkas),
+          return await jurnalAudit.denganJurnalTerverifikasi(async isi => {
+            const hasil = await rotasiJurnalAuditNAS({
+              isiJurnal: isi, verifikasiJurnal: jurnalAudit.verifikasiIsi,
+              simpanArsipAtomik: penyimpananArsip.simpanArsipAtomik,
+              kosongkanJurnalAtomik: () => penyimpananArsip.kosongkanJurnalAtomik(penyimpananAudit.jalurBerkas),
+            });
+            return { berhasil: true, ...hasil };
           });
-          return { berhasil: true, ...hasil };
         } catch { return { berhasil: false, pesan: 'Rotasi gagal. Jurnal aktif dipertahankan; periksa izin dan ruang penyimpanan.' }; }
       },
       async pulihkanArsipAudit(input?: { nama?: string }): Promise<unknown> {
@@ -172,9 +173,12 @@ export function buatHostPaketNAS(dependensi: DependensiHostPaketNAS) {
           const isiArsip = await penyimpananArsip.bacaArsip(input.nama);
           const arsip = verifikasiArsipJurnalAuditNAS(isiArsip, 8 * 1024 * 1024, 50_000);
           await jurnalAudit.verifikasiIsi(arsip.isi);
-          await penyimpananArsip.pulihkanJurnalAtomik(penyimpananAudit.jalurBerkas, arsip.isi);
-          await jurnalAudit.verifikasi();
-          return { berhasil: true, pesan: 'Jurnal audit berhasil dipulihkan dari arsip terverifikasi.' };
+          return await jurnalAudit.denganJurnalTerverifikasi(async isiAktif => {
+            if (isiAktif.length !== 0) throw new Error('Jurnal aktif tidak kosong.');
+            await penyimpananArsip.pulihkanJurnalAtomik(penyimpananAudit.jalurBerkas, arsip.isi);
+            await jurnalAudit.verifikasi();
+            return { berhasil: true, pesan: 'Jurnal audit berhasil dipulihkan dari arsip terverifikasi.' };
+          });
         } catch { return { berhasil: false, pesan: 'Pemulihan ditolak. Jurnal aktif harus kosong dan arsip harus utuh.' }; }
       },
       async riwayatAudit(input?: { terakhir?: number }): Promise<unknown> {
