@@ -258,13 +258,13 @@ export async function periksaKompatibilitasArsipAuditNAS(): Promise<HasilKompati
   } catch { return gagal('Host gagal memeriksa kompatibilitas arsip audit.'); }
 }
 
-export async function cadangkanKunciAuditNAS(id: string, kataSandi: string): Promise<{ berhasil: boolean; pesan: string }> {
+export async function cadangkanKunciAuditNAS(id: string, kataSandi: string): Promise<{ berhasil: boolean; metadataTercatat?: boolean; pesan: string }> {
   const host = layanan();
   if (!host?.cadangkanKunciArsipAudit) return { berhasil: false, pesan: 'Host belum menyediakan dialog cadangan kunci native.' };
   if (typeof id !== 'string' || !/^[a-zA-Z0-9._-]{1,80}$/.test(id) || typeof kataSandi !== 'string' || kataSandi.length < 12 || new TextEncoder().encode(kataSandi).length > 1024) return { berhasil: false, pesan: 'ID atau kata sandi cadangan tidak memenuhi ketentuan.' };
   try {
     const data = validasiResponsHost(await host.cadangkanKunciArsipAudit({ id, kataSandi }));
-    return { berhasil: data?.berhasil === true, pesan: typeof data?.pesan === 'string' ? data.pesan.slice(0, 240) : 'Cadangan kunci ditolak host.' };
+    return { berhasil: data?.berhasil === true, ...(typeof data?.metadataTercatat === 'boolean' ? { metadataTercatat: data.metadataTercatat } : {}), pesan: typeof data?.pesan === 'string' ? data.pesan.slice(0, 240) : 'Cadangan kunci ditolak host.' };
   } catch { return { berhasil: false, pesan: 'Host gagal membuat cadangan kunci.' }; }
 }
 export async function pulihkanCadanganKunciAuditNAS(kataSandi: string): Promise<{ berhasil: boolean; id?: string; aktif: false; pesan: string }> {
