@@ -91,6 +91,8 @@ export interface KonfigurasiWebSocket {
   batasUkuranPesanBytes?: number; // default 1MB (1048576 bytes)
   maksUkuranPesanByte?: number; // alias
   batasKoneksiMaksimal?: number; // default 1000
+  /** Admission control node gateway; false/galat menolak handshake baru. */
+  pemeriksaPenerimaanKoneksi?: () => Promise<boolean> | boolean
   maksPesanPerMenit?: number;
   maksPesanPerDetik?: number;
   port?: number;
