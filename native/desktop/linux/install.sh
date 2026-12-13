@@ -1,7 +1,7 @@
 #!/bin/sh
 set -eu
 ROOT="$(CDPATH= cd -- "$(dirname -- "$0")/../../.." && pwd)"
-PREFIX="${PREFIX:-/usr}"
+PREFIX="/usr"
 HOST="$ROOT/build/linux-webkit/nusantara-webkit-host"
 UI="$ROOT/dist"
 if [ "$(id -u)" -ne 0 ]; then
