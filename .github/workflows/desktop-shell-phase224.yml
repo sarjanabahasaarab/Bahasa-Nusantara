@@ -85,3 +85,4 @@ jobs:
       - run: npm run test:desktop-nas-audit-retention-v348
       - run: npm run test:desktop-nas-audit-export-v349
       - run: npm run test:desktop-nas-audit-crypto-v350
+      - run: npm run test:desktop-nas-audit-keychain-v351
