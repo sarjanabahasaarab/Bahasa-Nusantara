@@ -3,6 +3,17 @@ const TINGKAT = Object.freeze({
 });
 const hasil = (errors = [], data = {}) => ({ valid: errors.length === 0, errors, ...data });
 const objek = value => value !== null && typeof value === 'object' && !Array.isArray(value);
+const memiliki = (object, key) => Object.prototype.hasOwnProperty.call(object, key);
+function bekukan(value) {
+  if (value && typeof value === 'object' && !Object.isFrozen(value)) {
+    for (const child of Object.values(value)) bekukan(child);
+    Object.freeze(value);
+  }
+  return value;
+}
+function salinEvent(event) {
+  return { ...event, konteks: normalisasi(event.konteks) };
+}
 
 function normalisasi(value, seen = new WeakSet(), depth = 0) {
   if (value === null || value === undefined) return null;
@@ -53,9 +64,14 @@ export function buatLayananLogKernel({
   let urutanTersimpan = 0;
   let flushAktif = false;
 
+  function rekamAudit(entry) {
+    audit.push(entry);
+    if (audit.length > kapasitas * 2) audit.shift();
+  }
+
   function catat(level, pesan, konteks = {}) {
     const tingkat = typeof level === 'string' ? level.toUpperCase() : '';
-    if (!(tingkat in TINGKAT)) return hasil(['Tingkat log tidak dikenal.']);
+    if (!memiliki(TINGKAT, tingkat)) return hasil(['Tingkat log tidak dikenal.']);
     if (typeof pesan !== 'string' || pesan.trim().length === 0) {
       return hasil(['Pesan log harus berupa teks yang tidak kosong.']);
     }
@@ -78,7 +94,7 @@ export function buatLayananLogKernel({
       tingkat,
       nilaiTingkat: TINGKAT[tingkat],
       pesan: pesan.trim().slice(0, 4096),
-      konteks: normalisasi(konteks)
+      konteks: bekukan(normalisasi(konteks))
     });
 
     if (buffer.length >= kapasitas) {
@@ -87,8 +103,7 @@ export function buatLayananLogKernel({
     }
     buffer.push(event);
     statistik.dibuat++;
-    audit.push({ aksi: 'LOG_DICATAT', id: event.id, tingkat });
-    if (audit.length > kapasitas * 2) audit.shift();
+    rekamAudit({ aksi: 'LOG_DICATAT', id: event.id, tingkat });
 
     for (const callback of [...pelanggan]) {
       try { callback(event); }
@@ -98,10 +113,10 @@ export function buatLayananLogKernel({
   }
 
   function ambil({ level = null, minLevel = null, setelahUrutan = 0, limit = kapasitas } = {}) {
-    if (level !== null && !(String(level).toUpperCase() in TINGKAT)) {
+    if (level !== null && !memiliki(TINGKAT, String(level).toUpperCase())) {
       return hasil(['Filter tingkat log tidak dikenal.']);
     }
-    if (minLevel !== null && !(String(minLevel).toUpperCase() in TINGKAT)) {
+    if (minLevel !== null && !memiliki(TINGKAT, String(minLevel).toUpperCase())) {
       return hasil(['Filter minimum tingkat log tidak dikenal.']);
     }
     if (!Number.isSafeInteger(setelahUrutan) || setelahUrutan < 0) {
@@ -117,7 +132,7 @@ export function buatLayananLogKernel({
       (exact === null || event.tingkat === exact) &&
       (minimum === null || event.nilaiTingkat >= minimum)
     ).slice(-limit);
-    return hasil([], { jumlah: events.length, events: events.map(e => ({ ...e, konteks: normalisasi(e.konteks) })) });
+    return hasil([], { jumlah: events.length, events: events.map(salinEvent) });
   }
 
   function cari(teks, { limit = kapasitas } = {}) {
@@ -128,7 +143,7 @@ export function buatLayananLogKernel({
       event.pesan.toLocaleLowerCase().includes(needle) ||
       JSON.stringify(event.konteks).toLocaleLowerCase().includes(needle)
     ).slice(-limit);
-    return hasil([], { jumlah: events.length, events });
+    return hasil([], { jumlah: events.length, events: events.map(salinEvent) });
   }
 
   function berlangganan(callback) {
@@ -155,12 +170,12 @@ export function buatLayananLogKernel({
       const response = await sink(batch.map(event => ({ ...event, konteks: normalisasi(event.konteks) })));
       if (response === false || response?.valid === false) {
         statistik.flushGagal++;
-        audit.push({ aksi: 'LOG_FLUSH_GAGAL', jumlah: batch.length });
+        rekamAudit({ aksi: 'LOG_FLUSH_GAGAL', jumlah: batch.length });
         return hasil(response?.errors ?? ['Sink menolak batch log.'], { status: 'GAGAL', jumlah: batch.length });
       }
       urutanTersimpan = batch[batch.length - 1].urutan;
       statistik.flushBerhasil++;
-      audit.push({ aksi: 'LOG_FLUSH_BERHASIL', jumlah: batch.length });
+      rekamAudit({ aksi: 'LOG_FLUSH_BERHASIL', jumlah: batch.length });
       return hasil([], { status: 'TERSIMPAN', jumlah: batch.length, sampaiUrutan: urutanTersimpan });
     } catch (error) {
       statistik.flushGagal++;
@@ -193,7 +208,7 @@ export function buatLayananLogKernel({
     for (let i = 1; i < buffer.length; i++) {
       if (buffer[i - 1].urutan >= buffer[i].urutan) errors.push('Urutan log tidak monotonik.');
     }
-    if (buffer.some(event => !event.id || !event.waktu || !(event.tingkat in TINGKAT))) {
+    if (buffer.some(event => !event.id || !event.waktu || !memiliki(TINGKAT, event.tingkat))) {
       errors.push('Ditemukan event log dengan metadata tidak valid.');
     }
     if (urutanTersimpan > urutan) errors.push('Cursor sink melampaui urutan log.');
