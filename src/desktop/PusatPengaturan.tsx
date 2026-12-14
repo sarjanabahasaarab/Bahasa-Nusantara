@@ -4,7 +4,7 @@ import {
   Monitor, Palette, RefreshCw, Search, ShieldCheck, Users, Volume2, Wifi, Wrench,
 } from 'lucide-react';
 import { KATALOG_PENGATURAN, cariModulPengaturanGlobal, hitungCakupanPengaturan } from './settings/katalog-pengaturan';
-import ManajemenAplikasiPengaturan from './ManajemenAplikasiPengaturan';
+import ManajemenAplikasiPengaturan from './ManajemenAplikasiPengaturan';\nimport PengaturanTentangSistem from './PengaturanTentangSistem';
 import PanelPengaturanNative from './PanelPengaturanNative';
 import RiwayatAktivitasNAS from './RiwayatAktivitasNAS';
 import StatusKeamananPerangkatPanel from './StatusKeamananPerangkatPanel';
@@ -89,7 +89,7 @@ export default function PusatPengaturan({ nativeSettingsAvailable = false }: { n
           {kata && hasilGlobal.length === 0 && <p className="nsp-empty">Tidak ada modul yang cocok di seluruh Pengaturan.</p>}
           {!kata && modulTerlihat.length === 0 && <p className="nsp-empty">Tidak ada modul yang cocok di kategori ini.</p>}
         </div>
-        {modul && modul.id === 'aplikasi-terpasang' ? <ManajemenAplikasiPengaturan /> : modul && modul.id === 'pusat-keamanan' ? <><PusatKeamananTerpaduPanel /><StatusKeamananPerangkatPanel /><RiwayatAktivitasNAS /></> : modul && ['koneksi', 'sesi-keamanan', 'profil', 'volume-ui', 'skala-layar'].includes(modul.id) ? <PanelPengaturanNative modulId={modul.id as 'koneksi' | 'sesi-keamanan' | 'profil' | 'volume-ui' | 'skala-layar'} /> : modul && <article className="nsp-detail">
+        {modul && modul.id === 'tentang-sistem' ? <PengaturanTentangSistem /> : modul && modul.id === 'aplikasi-terpasang' ? <ManajemenAplikasiPengaturan /> : modul && modul.id === 'pusat-keamanan' ? <><PusatKeamananTerpaduPanel /><StatusKeamananPerangkatPanel /><RiwayatAktivitasNAS /></> : modul && ['koneksi', 'sesi-keamanan', 'profil', 'volume-ui', 'skala-layar'].includes(modul.id) ? <PanelPengaturanNative modulId={modul.id as 'koneksi' | 'sesi-keamanan' | 'profil' | 'volume-ui' | 'skala-layar'} /> : modul && <article className="nsp-detail">
           <div className="nsp-detail-title"><div><small>Rincian modul</small><h3>{modul.nama}</h3></div><span className={'nsp-status '+(modul.statusAwal === 'bertahap' ? 'partial' : 'planned')}>{modul.statusAwal === 'bertahap' ? 'Implementasi bertahap' : 'Belum tersedia'}</span></div>
           <p>{modul.ringkasan}</p>
           <h4>Cakupan fitur</h4>
