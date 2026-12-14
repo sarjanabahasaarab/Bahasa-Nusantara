@@ -49,7 +49,7 @@ assert.throws(() => buatPenyimpananOutbox({ platform: 'browser', jembatanNative:
 const fakeFactory = { open: () => { throw new Error('factory tidak boleh membuka IndexedDB pada konstruksi'); } } as unknown as IDBFactory;
 assert.equal(typeof buatPenyimpananOutbox({ platform: 'browser', indexedDB: fakeFactory }).simpan, 'function');
 assert.deepEqual(panggilan, [
-  'outbox.simpan','outbox.daftar','outbox.daftar','outbox.hapus','outbox.daftar',
-  'outbox.simpan','outbox.daftar','outbox.daftar','outbox.hapus','outbox.daftar',
+  'outbox.simpan','outbox.daftar','outbox.daftar','outbox.hapus','outbox.hapus','outbox.daftar',
+  'outbox.simpan','outbox.daftar','outbox.daftar','outbox.hapus','outbox.hapus','outbox.daftar',
 ]);
 console.log('Fase 485: 16 pemeriksaan factory dan bridge outbox lintas platform lulus.');
