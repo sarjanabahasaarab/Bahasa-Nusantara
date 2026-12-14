@@ -951,11 +951,50 @@ async function jalankanSemuaPengujianFase41() {
     const tokenEs = ascJwtClient.buatDanTandaTanganiJWT();
     const vEsOk = AppStoreConnectClient.verifikasiJWTES256(tokenEs, ecPub, 'appstoreconnect-v1');
     pastikan(vEsOk.valid, 'Verifikasi JWT ES256 sah wajib lulus');
-    const statusBuildBelumDiperiksa = await ascJwtClient.periksaStatusBuild('1.0.0', 42);
-    pastikan(
-      statusBuildBelumDiperiksa.status === 'processing' && !statusBuildBelumDiperiksa.siapTestFlight,
-      'Status build Apple tidak boleh dianggap siap TestFlight tanpa pemeriksaan API'
-    );
+    const statusServer = http.createServer((req, res) => {
+      const auth = String(req.headers.authorization || '');
+      const url = new URL(req.url || '/', 'http://127.0.0.1');
+      res.setHeader('Content-Type', 'application/json');
+      if (auth !== `Bearer ${tokenEs}` || url.pathname !== '/v1/builds' ||
+          url.searchParams.get('filter[app]') !== 'app-123' ||
+          url.searchParams.get('filter[version]') !== '1.0.0' ||
+          ![ '42', '43' ].includes(url.searchParams.get('filter[build]') || '')) {
+        res.statusCode = 401;
+        res.end(JSON.stringify({ errors: [{ title: 'Unauthorized or invalid build filter' }] }));
+        return;
+      }
+      res.end(JSON.stringify({ data: url.searchParams.get('filter[build]') === '42' ? [{
+        type: 'builds', id: 'build-42',
+        attributes: { version: '1.0.0', buildNumber: '42', processingState: 'VALID' }
+      }] : [] }));
+    });
+    await new Promise<void>((resolve) => statusServer.listen(0, '127.0.0.1', resolve));
+    const statusAddr = statusServer.address() as any;
+    try {
+      const ascStatusLive = new AppStoreConnectClient({
+        bundleId: 'id.nusantara.test',
+        appStoreConnectAppId: 'app-123',
+        defaultChannel: 'testflight',
+        endpointApi: `http://127.0.0.1:${statusAddr.port}/v1`,
+        kunciPrivatPem: ecPriv,
+        issuerId: '57246542-96fe-1a63-e053-0824d011072a',
+        keyId: '2X9R4HXF34',
+      });
+      const statusValid = await ascStatusLive.periksaStatusBuild('1.0.0', 42);
+      pastikan(statusValid.status === 'processed' && statusValid.siapTestFlight,
+        'Status build TestFlight harus berasal dari respons App Store Connect yang cocok');
+      let buildTidakDitemukanDitolak = false;
+      try { await ascStatusLive.periksaStatusBuild('1.0.0', 43); }
+      catch { buildTidakDitemukanDitolak = true; }
+      pastikan(buildTidakDitemukanDitolak,
+        'Build yang tidak ditemukan tidak boleh dilaporkan processing atau siap TestFlight');
+    } finally {
+      await new Promise<void>((resolve, reject) => statusServer.close((err) => err ? reject(err) : resolve()));
+    }
+    let appIdWajib = false;
+    try { await ascJwtClient.periksaStatusBuild('1.0.0', 42); }
+    catch { appIdWajib = true; }
+    pastikan(appIdWajib, 'Status build live wajib menolak konfigurasi tanpa App Store Connect App ID');
 
     let placeholderAscDitolak = false;
     try {
