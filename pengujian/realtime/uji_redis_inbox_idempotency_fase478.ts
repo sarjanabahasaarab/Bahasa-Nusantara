@@ -5,7 +5,9 @@ import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { setTimeout as jeda } from 'node:timers/promises';
-import { createClient } from 'redis';
+import { createRequire } from 'node:module';
+interface RedisClient { on(event:'error',listener:(error:Error)=>void):this; connect():Promise<void>; ping():Promise<string>; sendCommand(args:string[]):Promise<unknown>; isOpen:boolean; quit():Promise<unknown>; }
+const {createClient}=createRequire(import.meta.url)('redis') as {createClient:(options:{url:string;socket:{connectTimeout:number;reconnectStrategy:false}})=>RedisClient};
 import { KotakMasukIdempotenRealtimeRedis } from '../../src/realtime/websocket/websocketRedisInboxIdempotency';
 
 const port=Number(process.env.NUSANTARA_REDIS_INBOX_TEST_PORT??16478);
