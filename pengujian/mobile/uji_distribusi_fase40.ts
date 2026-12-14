@@ -200,6 +200,25 @@ async function jalankanSemuaUji(): Promise<void> {
     samaDengan(hasil.valid, false, 'Konfigurasi tanpa identitas signing tidak boleh dianggap valid');
   });
 
+  uji('3.6 Pencocokan Bundle ID provisioning harus ketat', () => {
+    pastikan(
+      CodeSigningManager.cocokkanBundleIdentifier('TEAM123.com.nusantara.app', 'com.nusantara.app'),
+      'Application ID dengan Bundle ID yang sama harus diterima'
+    );
+    pastikan(
+      !CodeSigningManager.cocokkanBundleIdentifier('TEAM123.com.nusantara.*', 'com.nusantara.app'),
+      'Wildcard provisioning tidak boleh diterima untuk rilis App Store'
+    );
+    pastikan(
+      CodeSigningManager.cocokkanBundleIdentifier('TEAM123.com.nusantara.*', 'com.nusantara.app', true),
+      'Wildcard terbatas hanya boleh cocok pada prefix yang benar untuk build non-rilis'
+    );
+    pastikan(
+      !CodeSigningManager.cocokkanBundleIdentifier('TEAM123.com.lain.*', 'com.nusantara.app', true),
+      'Wildcard dari prefix aplikasi lain harus ditolak'
+    );
+  });
+
   // ---------------------------------------------------------------------------
   // [4] Android Build (APK & AAB Builders)
   // ---------------------------------------------------------------------------

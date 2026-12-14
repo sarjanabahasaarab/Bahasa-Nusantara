@@ -57,8 +57,11 @@ export class CodeSigningManager {
         daftarGalat.push(hasilProfil.pesan);
       } else if (hasilProfil.info) {
         const appIdProfil = hasilProfil.info.appId;
-        const bundleCocok = appIdProfil.endsWith('.' + konfig.bundleIdentifier) ||
-          appIdProfil.endsWith('.*');
+        const bundleCocok = CodeSigningManager.cocokkanBundleIdentifier(
+          appIdProfil,
+          konfig.bundleIdentifier,
+          !apakahRilisAppStore
+        );
         if (!bundleCocok) daftarGalat.push('Bundle ID aplikasi tidak cocok dengan provisioning profile.');
       }
     } else if (apakahRilisAppStore) {
@@ -79,6 +82,32 @@ export class CodeSigningManager {
       pesanPeringatan,
       daftarGalat,
     };
+  }
+
+  /**
+   * Memastikan application-identifier dari profil benar-benar sesuai.
+   * Rilis App Store wajib exact match; wildcard hanya boleh untuk build non-rilis
+   * dan harus membatasi prefix Bundle ID, bukan sekadar berakhiran .*.
+   */
+  public static cocokkanBundleIdentifier(
+    applicationIdentifier: string,
+    bundleIdentifier: string,
+    izinkanWildcard: boolean = false
+  ): boolean {
+    if (!IOSDistributionConfig.validasiBundleIdentifier(bundleIdentifier).valid) return false;
+    const pemisah = applicationIdentifier.indexOf('.');
+    if (pemisah <= 0 || pemisah === applicationIdentifier.length - 1) return false;
+
+    const pola = applicationIdentifier.slice(pemisah + 1);
+    if (pola === bundleIdentifier) return true;
+    if (!izinkanWildcard || !pola.endsWith('.*')) return false;
+
+    const awalan = pola.slice(0, -2);
+    if (!awalan || awalan.includes('*')) return false;
+    const prefiks = awalan + '.';
+    return bundleIdentifier.startsWith(prefiks) &&
+      bundleIdentifier.length > prefiks.length &&
+      !bundleIdentifier.slice(prefiks.length).includes('*');
   }
 
   public static buatExportOptionsPlist(konfig: KonfigurasiSigningIOS): string {
