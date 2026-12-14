@@ -15,6 +15,7 @@ import {
 import { CredentialManager } from '../credentials/CredentialManager';
 import { SecretProvider } from '../credentials/SecretProvider';
 import { muatModulNode } from '../../../gui/platform/node_bridge';
+import { jalankanAppleTransporter } from './AppleTransporterRunner';
 
 function encodeBase64UrlASC(input: string | Uint8Array): string {
   const bytes = typeof input === 'string' ? new TextEncoder().encode(input) : input;
@@ -230,84 +231,7 @@ export class AppStoreConnectClient {
     sha256: string,
     modeSimulasi: boolean = true
   ): Promise<HasilUploadASC> {
-    const isMac = typeof process !== 'undefined' && process.platform === 'darwin';
-
-    if (!modeSimulasi) {
-      return {
-        sukses: false,
-        bundleId: this.konfig.bundleId,
-        versi,
-        buildNumber,
-        ukuranBytes,
-        sha256,
-        uploadTool: 'transporter',
-        pesan: 'Upload live ditolak karena klien belum menjalankan Apple Transporter/Xcode secara nyata. Endpoint REST /builds bukan mekanisme upload binary IPA/xcarchive.',
-        waktuUpload: new Date().toISOString(),
-        modeSandbox: false,
-      };
-    }
-
-    if (!modeSimulasi && this.konfig.endpointApi) {
-      try {
-        const headers: Record<string, string> = { 'Content-Type': 'application/json' };
-        if (this.konfig.kunciPrivatPem) {
-          headers.Authorization = `Bearer ${this.buatDanTandaTanganiJWT()}`;
-        }
-        const res = await fetch(`${this.baseUrl}/builds`, {
-          method: 'POST',
-          headers,
-          body: JSON.stringify({
-            bundleId: this.konfig.bundleId,
-            versi,
-            buildNumber,
-            ukuranBytes,
-            sha256,
-            jalurArchiveAtauIpa,
-          }),
-        });
-        if (!res.ok) {
-          return {
-            sukses: false,
-            bundleId: this.konfig.bundleId,
-            versi,
-            buildNumber,
-            ukuranBytes,
-            sha256,
-            uploadTool: 'transporter',
-            pesan: `Gagal mengunggah build via REST API (HTTP ${res.status}).`,
-            waktuUpload: new Date().toISOString(),
-            modeSandbox: false,
-          };
-        }
-        return {
-          sukses: true,
-          bundleId: this.konfig.bundleId,
-          versi,
-          buildNumber,
-          ukuranBytes,
-          sha256,
-          uploadTool: 'transporter',
-          pesan: `Build v${versi} (#${buildNumber}) berhasil dikirim ke App Store Connect API (${this.baseUrl}).`,
-          waktuUpload: new Date().toISOString(),
-          modeSandbox: false,
-        };
-      } catch (err: any) {
-        return {
-          sukses: false,
-          bundleId: this.konfig.bundleId,
-          versi,
-          buildNumber,
-          ukuranBytes,
-          sha256,
-          uploadTool: 'transporter',
-          pesan: `Galat koneksi App Store Connect API: ${err.message}`,
-          waktuUpload: new Date().toISOString(),
-          modeSandbox: false,
-        };
-      }
-    }
-
-    if (modeSimulasi || !isMac) {
+    if (modeSimulasi) {
       return {
         sukses: true,
         bundleId: this.konfig.bundleId,
@@ -316,27 +240,50 @@ export class AppStoreConnectClient {
         ukuranBytes,
         sha256,
         uploadTool: 'simulator_bridge',
-        pesan: isMac
-          ? `[SIMULASI] Build ${this.konfig.bundleId} (v${versi}#${buildNumber}) siap diunggah ke App Store Connect.`
-          : `[STANDALONE BRIDGE] Paket iOS divalidasi. Upload binary resmi ke Apple Store mewajibkan macOS dengan Apple Transporter/altool.`,
+        pesan: `[SIMULASI] Build ${this.konfig.bundleId} (v${versi}#${buildNumber}) divalidasi untuk alur unggah; tidak ada berkas yang dikirim ke Apple.`,
         waktuUpload: new Date().toISOString(),
         modeSandbox: true,
       };
     }
 
-    // Tidak ada klaim upload sukses tanpa menjalankan Apple Transporter/altool dan memverifikasi hasilnya.
-    return {
-      sukses: false,
-      bundleId: this.konfig.bundleId,
-      versi,
-      buildNumber,
-      ukuranBytes,
-      sha256,
-      uploadTool: 'transporter',
-      pesan: 'Upload iOS live belum dijalankan: integrasi Apple Transporter belum tersedia pada klien ini. Gunakan Transporter/Xcode secara eksplisit; status tidak boleh dilaporkan sukses.',
-      waktuUpload: new Date().toISOString(),
-      modeSandbox: false,
-    };
+    try {
+      const cred = CredentialManager.dapatkanInstance().ambilKredensialAppStoreConnect(this.konfig);
+      if (!cred.ditemukan || !cred.validasi.valid || !cred.keyId || !cred.issuerId) {
+        throw new Error('Kredensial App Store Connect (Issuer ID, Key ID, dan private key .p8) belum lengkap atau tidak valid.');
+      }
+      const hasil = await jalankanAppleTransporter({
+        jalurIpa: jalurArchiveAtauIpa,
+        keyId: cred.keyId,
+        issuerId: cred.issuerId,
+        ukuranBytesDiharapkan: ukuranBytes,
+        sha256Diharapkan: sha256,
+      });
+      return {
+        sukses: hasil.sukses,
+        bundleId: this.konfig.bundleId,
+        versi,
+        buildNumber,
+        ukuranBytes: hasil.ukuranBytes,
+        sha256: hasil.sha256,
+        uploadTool: 'transporter',
+        pesan: hasil.pesan,
+        waktuUpload: new Date().toISOString(),
+        modeSandbox: false,
+      };
+    } catch (err: any) {
+      return {
+        sukses: false,
+        bundleId: this.konfig.bundleId,
+        versi,
+        buildNumber,
+        ukuranBytes,
+        sha256,
+        uploadTool: 'transporter',
+        pesan: `Upload IPA melalui Apple Transporter gagal tertutup: ${err?.message || String(err)}`,
+        waktuUpload: new Date().toISOString(),
+        modeSandbox: false,
+      };
+    }
   }
 
   /**
