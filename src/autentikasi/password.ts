@@ -99,17 +99,29 @@ export class PengelolaPassword {
       return false;
     }
 
-    const bagian = hashTersimpan.split('
-      const hashKandidatHex = scryptHash(password, saltHex, keyLength, {
+    const bagian = hashTersimpan.split('$');
+    // Hanya format parameter yang diterbitkan modul ini yang diterima.
+    // Ini mencegah hash database yang dimodifikasi memaksa biaya Scrypt ekstrem.
+    if (
+      bagian.length !== 5 ||
+      bagian[1] !== 'scrypt' ||
+      bagian[2] !== `N=${DEFAULT_SCRYPT_N},r=${DEFAULT_SCRYPT_R},p=${DEFAULT_SCRYPT_P}`
+    ) {
+      return false;
+    }
+
+    const saltHex = bagian[3];
+    const hashHexAsli = bagian[4];
+    if (!/^[a-f0-9]{32}$/i.test(saltHex) || !/^[a-f0-9]{128}$/i.test(hashHexAsli)) {
+      return false;
+    }
+
+    try {
+      const hashKandidatHex = scryptHash(password, saltHex, KEY_LENGTH, {
         N: DEFAULT_SCRYPT_N,
         r: DEFAULT_SCRYPT_R,
         p: DEFAULT_SCRYPT_P,
       });
-
-      if (hashHexAsli.length !== hashKandidatHex.length) {
-        return false;
-      }
-
       return waktuKonstanSama(hashHexAsli, hashKandidatHex);
     } catch {
       return false;
