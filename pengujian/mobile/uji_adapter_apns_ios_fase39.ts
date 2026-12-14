@@ -6,7 +6,7 @@ async function main(): Promise<void> {
  try {
   const adapter=new AdaptorIOSMobile();
   host.NusantaraPushBridge={daftarkan:(id)=>host.__nusantaraIOSPushResult?.(id,{sukses:true,provider:'apns',token:'apns-device-token-real-test'}),hapusPendaftaran:(id)=>host.__nusantaraIOSPushResult?.(id,{sukses:false,kodeGalat:'APNS_SERVER_REVOCATION_REQUIRED',pesan:'Server harus menonaktifkan token.'})};
-  const ok=await adapter.daftarkanPush(); pastikan(ok.sukses && ok.data?.provider==='apns' && ok.data.token==='apns-device-token-real-test','Token APNs valid harus diteruskan.');
+  const ok=await adapter.daftarkanPush(); pastikan(ok.sukses === true && ok.data?.provider==='apns' && ok.data.token==='apns-device-token-real-test','Token APNs valid harus diteruskan.');
   host.NusantaraPushBridge.daftarkan=(id)=>host.__nusantaraIOSPushResult?.(id,{sukses:true,provider:'fcm',token:'wrong-provider'});
   const wrong=await adapter.daftarkanPush(); pastikan(!wrong.sukses && wrong.status==='kesalahan_konfigurasi','Adapter iOS harus menolak provider FCM.');
   host.NusantaraPushBridge.daftarkan=(id)=>host.__nusantaraIOSPushResult?.(id,{sukses:false,kodeGalat:'OPERASI_GAGAL',pesan:'izin ditolak'});
