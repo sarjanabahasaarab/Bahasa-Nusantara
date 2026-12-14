@@ -1,0 +1,101 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+#include "secondary-boot.h"
+#include <stddef.h>
+#include <stdint.h>
+
+#define UART0 ((uintptr_t)0x09000000u)
+#define UART_FR ((uintptr_t)0x18u)
+#define UART_TXFF (1u << 5)
+#define SECONDARY_STACK_BYTES 16384u
+#define ONLINE_POLL_LIMIT 100000000u
+
+static _Alignas(64) nusantara_arm64_secondary_boot_t secondary_boot;
+static _Alignas(16) nusantara_arm64_percpu_t secondary_percpu;
+static _Alignas(16) uint8_t secondary_stack[SECONDARY_STACK_BYTES];
+static int exception_router_storage;
+static int irq_scheduler_storage;
+static int syscall_service_storage;
+
+static void uart_putc(char value)
+{
+    volatile uint32_t *flags = (volatile uint32_t *)(UART0 + UART_FR);
+    volatile uint32_t *data = (volatile uint32_t *)UART0;
+    while ((*flags & UART_TXFF) != 0u) { }
+    *data = (uint32_t)(uint8_t)value;
+}
+
+static void uart_puts(const char *message)
+{
+    while (*message != '\0')
+        uart_putc(*message++);
+}
+
+static int publish_descriptor(
+    void *context, const nusantara_arm64_secondary_boot_t *boot)
+{
+    uintptr_t start = (uintptr_t)boot;
+    uintptr_t end = start + sizeof(*boot);
+    uintptr_t line;
+    (void)context;
+    for (line = start & ~(uintptr_t)63u; line < end; line += 64u)
+        __asm__ volatile("dc cvac, %0" :: "r"(line) : "memory");
+    __asm__ volatile("dsb sy" ::: "memory");
+    return 1;
+}
+
+int nusantara_phase524_main(void)
+{
+    int64_t psci_result = INT64_MIN;
+    nusantara_arm64_secondary_start_status_t start_status;
+    nusantara_arm64_secondary_start_wait_status_t wait_status;
+    const uintptr_t stack_top =
+        (uintptr_t)secondary_stack + sizeof(secondary_stack);
+
+    uart_puts("NUSANTARA_ARM64_SMP_PRIMARY_ONLINE\r\n");
+
+    if (nusantara_arm64_percpu_prepare(&secondary_percpu, 1u) !=
+            NUSANTARA_ARM64_PERCPU_OK ||
+        nusantara_arm64_percpu_bind(
+            &secondary_percpu, &exception_router_storage,
+            &irq_scheduler_storage, &syscall_service_storage, stack_top) !=
+            NUSANTARA_ARM64_PERCPU_OK ||
+        nusantara_arm64_percpu_mark_ready(&secondary_percpu) !=
+            NUSANTARA_ARM64_PERCPU_OK) {
+        uart_puts("NUSANTARA_ARM64_SMP_FAIL: PERCPU_SETUP\r\n");
+        return 1;
+    }
+
+    if (nusantara_arm64_secondary_prepare(
+            &secondary_boot, 1u, 1u, stack_top, &secondary_percpu) !=
+        NUSANTARA_ARM64_SECONDARY_PREPARED) {
+        uart_puts("NUSANTARA_ARM64_SMP_FAIL: DESCRIPTOR_SETUP\r\n");
+        return 2;
+    }
+
+    start_status = nusantara_arm64_secondary_start(
+        &secondary_boot, (uintptr_t)&secondary_boot,
+        (uintptr_t)&nusantara_arm64_secondary_entry,
+        NUSANTARA_ARM64_PSCI_CONDUIT_HVC, publish_descriptor, 0,
+        &psci_result);
+    if (start_status != NUSANTARA_ARM64_SECONDARY_START_OK ||
+        psci_result != 0) {
+        uart_puts("NUSANTARA_ARM64_SMP_FAIL: PSCI_CPU_ON\r\n");
+        return 3;
+    }
+
+    wait_status = nusantara_arm64_secondary_wait_online(
+        &secondary_boot, ONLINE_POLL_LIMIT);
+    if (wait_status != NUSANTARA_ARM64_SECONDARY_WAIT_ONLINE) {
+        uart_puts("NUSANTARA_ARM64_SMP_FAIL: SECONDARY_NOT_ONLINE\r\n");
+        return 4;
+    }
+
+    if (nusantara_arm64_secondary_percpu_current_placeholder) {
+        /* Deliberately unreachable placeholder removed by source generation. */
+        return 5;
+    }
+
+    uart_puts("NUSANTARA_ARM64_SMP_SECONDARY_ONLINE\r\n");
+    uart_puts("NUSANTARA_ARM64_SMP_TWO_CPUS_ONLINE\r\n");
+    return 0;
+}
