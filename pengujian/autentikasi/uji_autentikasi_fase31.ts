@@ -154,7 +154,8 @@ async function jalankanSemuaPengujian() {
   layanan.inisialisasiSkema();
 
   await uji('Registrasi pengguna baru berhasil dan menyimpan hash ke database', () => {
-    const resReg = layanan.registrasi('budi_wicaksono', 'budi@nusantara.id', 'PasswordSuper123');
+    // Simulasikan klien jahat yang mencoba menyisipkan role admin/status nonaktif.
+    const resReg = (layanan.registrasi as any)('budi_wicaksono', 'budi@nusantara.id', 'PasswordSuper123', 'admin', 'nonaktif');
     pastikan(resReg.sukses, 'Registrasi harus sukses');
     pastikanSama(resReg.pengguna?.username, 'budi_wicaksono');
     pastikanSama(resReg.pengguna?.email, 'budi@nusantara.id');
@@ -347,6 +348,7 @@ async function jalankanSemuaPengujian() {
     pastikan(rbac.apakahMemilikiIzin('admin', 'artikel.hapus'));
     pastikan(rbac.apakahMemilikiIzin('admin', 'pengaturan.ubah'));
     pastikan(rbac.apakahMemilikiIzin('admin', 'izin_apapun_bebas'));
+    pastikan(rbac.apakahCocokPeran('ADMIN', 'editor'), 'Pemeriksaan peran admin harus konsisten tanpa membedakan kapitalisasi');
   });
 
   // ----------------------------------------------------------------------------
