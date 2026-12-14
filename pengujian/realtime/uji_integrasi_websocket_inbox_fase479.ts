@@ -56,6 +56,7 @@ try{
  socketB=await sambung(port,'token-user-a-1234567890');
  const pesan={tipe:'event',acara:'pesan_baru',idPesan:'pesan-unik-1',ruang:'ruang-obrolan',data:{teks:'halo'},stempelWaktu:Date.now()};
  const pertama=await kirimDanTunggu(socketA,pesan,'pesan_diakui');
+ assert.equal(pertama.acara,'pesan_diakui',JSON.stringify(pertama));
  assert.equal(pertama.status,'diterima');
  assert.equal(jumlahDiproses,1);
  const duplikat=await kirimDanTunggu(socketB,pesan,'pesan_diakui');
