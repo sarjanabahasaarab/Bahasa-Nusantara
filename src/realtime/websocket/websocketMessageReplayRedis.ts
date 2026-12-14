@@ -2,7 +2,7 @@
  * @license
  * SPDX-License-Identifier: Apache-2.0
  *
- * Fase 463 — jurnal pesan Redis berurutan untuk replay gap setelah handoff.
+ * Fase 463/467 — jurnal replay dan outbox atomik Redis untuk pemulihan gap/publikasi.
  */
 import { sha256Hex } from '../../autentikasi/kriptoAman';
 
@@ -37,7 +37,10 @@ for _,raw in ipairs(rows) do
 end
 local seq=redis.call('INCR',KEYS[2])
 local item={id=ARGV[1],ruang=ARGV[2],urutan=seq,dibuatPada=tonumber(ARGV[3]),muatan=cjson.decode(ARGV[4])}
-redis.call('RPUSH',KEYS[1],cjson.encode(item))
+local encoded=cjson.encode(item)
+redis.call('RPUSH',KEYS[1],encoded)
+-- Jurnal dan outbox ditulis dalam satu transaksi Lua; relay dapat retry setelah crash.
+redis.call('XADD',KEYS[3],'*','id',item.id,'ruang',item.ruang,'urutan',tostring(item.urutan),'pesan',encoded)
 redis.call('LTRIM',KEYS[1],-tonumber(ARGV[5]),-1)
 redis.call('PEXPIRE',KEYS[1],ARGV[6]); redis.call('PEXPIRE',KEYS[2],ARGV[6])
 return cjson.encode({duplikat=false,pesan=item})
@@ -86,7 +89,8 @@ export class JurnalReplayPesanRealtimeRedis {
     let json:string;try{const hasilSerialisasi=JSON.stringify(input.muatan);if(typeof hasilSerialisasi!=='string')throw new Error();json=hasilSerialisasi;}catch{throw new TypeError('Muatan pesan harus dapat diserialisasi sebagai JSON.');}
     if(ukuranByte(json)>this.batasMuatan)throw new RangeError('Muatan pesan melampaui batas ukuran.');
     const [stream,sequence]=this.kunci(ruang);
-    const raw=await this.opsi.jalankanRedis(['EVAL',LUA_TAMBAH,'2',stream,sequence,input.id,ruang,String(input.dibuatPada),json,String(this.kapasitas),String(this.ttl)]);
+    const outbox=stream.replace(/:pesan$/, ':outbox');
+    const raw=await this.opsi.jalankanRedis(['EVAL',LUA_TAMBAH,'3',stream,sequence,outbox,input.id,ruang,String(input.dibuatPada),json,String(this.kapasitas),String(this.ttl)]);
     const hasil=teks(raw);if(!hasil)throw new Error('Respons Redis tambah pesan tidak valid.');
     const parsed=JSON.parse(hasil) as {duplikat:boolean;pesan:PesanReplayRealtime<T>};
     if(typeof parsed.duplikat!=='boolean'||!parsed.pesan||parsed.pesan.id!==input.id||parsed.pesan.ruang!==ruang||!Number.isSafeInteger(parsed.pesan.urutan))throw new Error('Rekaman replay Redis tidak valid.');
