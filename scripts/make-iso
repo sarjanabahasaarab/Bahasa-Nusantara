@@ -18,7 +18,7 @@ BRANDING_DIR="$REPO_ROOT/assets/branding"
 
 if [ ! -f "$KERNEL_ELF" ]; then
     echo "Biner kernel belum ada. Membangun terlebih dahulu..."
-    "$REPO_ROOT/scripts/build-kernel" "$KERNEL_ELF"
+    bash "$REPO_ROOT/scripts/build-kernel" "$KERNEL_ELF"
 fi
 
 for tool in grub-mkrescue grub-file xorriso; do
