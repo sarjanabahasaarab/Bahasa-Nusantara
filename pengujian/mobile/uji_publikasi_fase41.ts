@@ -445,6 +445,7 @@ async function jalankanSemuaPengujianFase41() {
       hanyaValidasi: true,
       modeSimulasi: true,
     });
+    console.log('[DIAGNOSTIK] Pipeline hanya-validasi:', JSON.stringify({ sukses: resValOnly.sukses, statusAkhir: resValOnly.statusAkhir, tahap: resValOnly.daftarTahap.map((x) => ({ tahap: x.tahap, status: x.status, pesan: x.pesan, galat: x.daftarGalat })) }));
     pastikan(resValOnly.sukses, 'Pipeline hanya-validasi harus sukses');
     const tahapUpload = resValOnly.daftarTahap.find((t) => t.tahap === 'upload_toko');
     pastikan(tahapUpload?.status === 'skipped', 'Tahap upload toko harus dilewati pada mode validasi');
