@@ -53,6 +53,8 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y redis-server
           redis-server --version
+      - name: Uji lifecycle worker outbox Fase 468
+        run: npm run test:realtime-outbox-worker-v468
       - name: Uji outbox Redis atomik dan relay Fase 467
         run: npm run test:realtime-outbox-v467
       - name: Uji adaptor Redis Pub/Sub lintas-node Fase 466
