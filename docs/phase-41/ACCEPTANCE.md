@@ -9,7 +9,7 @@
 
 ## Bukti CI Terbaru
 - Commit `main`: `314f61a2118bdfa87a8556ec7ab6020845935a6e`.
-- Workflow khusus: [NUSANTARA Mobile Publishing Phase 41 — run 49410643932](https://github.com/sarjanabahasaarab/actions/runs/49410643932) — BERHASIL.
+- Workflow khusus: [NUSANTARA Mobile Publishing Phase 41 — run 49410643932](https://github.com/sarjanabahasaarab/Bahasa-Nusantara/actions/runs/49410643932) — BERHASIL.
 - TypeScript typecheck: BERHASIL.
 - `npm run test:publikasi-v41`: **134/134 lulus**.
 - Pengujian memakai HTTP loopback dan kunci uji yang dibuat saat runtime; ini bukan bukti koneksi atau unggahan ke akun toko produksi.
