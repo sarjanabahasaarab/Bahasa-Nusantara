@@ -195,7 +195,7 @@ async function jalankanSemuaUji(): Promise<void> {
   });
 
   uji('3.5 Kesiapan signing iOS tidak boleh lulus tanpa identitas nyata', () => {
-    const hasil = CodeSigningManager.validasiCodeSigning(konfig.ios.signing, false);
+    const hasil = CodeSigningManager.validasiCodeSigning({ ...konfig.ios.signing, identitasSigning: '' }, false);
     samaDengan(hasil.adaIdentitas, false, 'Identitas Apple Distribution belum dikonfigurasi pada fixture');
     samaDengan(hasil.valid, false, 'Konfigurasi tanpa identitas signing tidak boleh dianggap valid');
   });
