@@ -54,6 +54,12 @@ export class KlienHTTP {
     this.timeoutBawaanMs = konfigurasi?.defaultTimeout ?? (konfigurasi as any)?.batasWaktuMs ?? 30000;
     this.cookieJar = konfigurasi?.cookieJar || new PengelolaCookie();
     this.batasUkuranTubuhBytes = konfigurasi?.batasUkuranTubuhBytes ?? 50 * 1024 * 1024; // 50 MB
+    if (!Number.isSafeInteger(this.batasUkuranTubuhBytes) || this.batasUkuranTubuhBytes < 1) {
+      throw new Error('Batas ukuran respons harus bilangan bulat positif.');
+    }
+    if (!Number.isFinite(this.timeoutBawaanMs) || this.timeoutBawaanMs < 0) {
+      throw new Error('Batas waktu bawaan harus bilangan finite non-negatif.');
+    }
     this.autentikasiBawaan = konfigurasi?.otentikasi || (konfigurasi as any)?.autentikasi;
 
     const retryCfg = konfigurasi?.retryPolicy || (konfigurasi as any)?.cobaUlang;
@@ -558,9 +564,12 @@ export class KlienHTTP {
 
     const controller = new AbortController();
     let timeoutTimer: any = null;
+    let timeoutTerjadi = false;
+    const batalkanDariPemanggil = () => controller.abort();
 
     if (params.timeoutMs > 0) {
       timeoutTimer = setTimeout(() => {
+        timeoutTerjadi = true;
         controller.abort();
       }, params.timeoutMs);
     }
@@ -569,7 +578,7 @@ export class KlienHTTP {
       if (params.sinyal.aborted) {
         controller.abort();
       } else {
-        params.sinyal.addEventListener('abort', () => controller.abort());
+        params.sinyal.addEventListener('abort', batalkanDariPemanggil, { once: true });
       }
     }
 
@@ -581,9 +590,13 @@ export class KlienHTTP {
         signal: controller.signal,
       });
 
-      if (timeoutTimer) clearTimeout(timeoutTimer);
-
       const arrayBuf = await resp.arrayBuffer();
+      if (arrayBuf.byteLength > this.batasUkuranTubuhBytes) {
+        throw new GalatHTTP(
+          `Ukuran respons melebihi batas yang diizinkan (${this.batasUkuranTubuhBytes} bytes).`,
+          'RESPONS_TERLALU_BESAR'
+        );
+      }
       const buffer = typeof Buffer !== 'undefined' ? Buffer.from(arrayBuf) : (new Uint8Array(arrayBuf) as any);
 
       const petaHeaderRes = new PetaHeader();
@@ -602,19 +615,25 @@ export class KlienHTTP {
         buffer,
       };
     } catch (err: any) {
-      if (timeoutTimer) clearTimeout(timeoutTimer);
-      if (err.name === 'AbortError') {
+      if (err instanceof GalatHTTP) throw err;
+      if (timeoutTerjadi) {
         throw new GalatTimeoutHTTP(
           `Permintaan HTTP melebihi batas waktu ${params.timeoutMs}ms.`,
           undefined,
           params.urlObj.toString()
         );
       }
+      if (params.sinyal?.aborted) {
+        throw new GalatHTTP('Permintaan dibatalkan oleh pemanggil.', 'DIBATALKAN', err, params.urlObj.toString());
+      }
       throw new GalatJaringanHTTP(
         `Galat jaringan di lingkungan browser: ${err.message}`,
         err,
         params.urlObj.toString()
       );
+    } finally {
+      if (timeoutTimer) clearTimeout(timeoutTimer);
+      if (params.sinyal) params.sinyal.removeEventListener('abort', batalkanDariPemanggil);
     }
   }
 
