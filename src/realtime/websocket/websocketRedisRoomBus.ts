@@ -33,6 +33,7 @@ const validasiRuang = (ruang: unknown): ruang is string =>
 const validasiPesan = (v: unknown): v is PesanReplayRealtime =>
   !!v && typeof v === 'object' &&
   typeof (v as PesanReplayRealtime).id === 'string' &&
+  (v as PesanReplayRealtime).id.length > 0 && (v as PesanReplayRealtime).id.length <= 128 &&
   validasiRuang((v as PesanReplayRealtime).ruang) &&
   Number.isSafeInteger((v as PesanReplayRealtime).urutan) &&
   (v as PesanReplayRealtime).urutan > 0 &&
