@@ -244,7 +244,8 @@
     "test:realtime-room-failover-v472": "tsx pengujian/realtime/uji_failover_ruang_cluster_fase472.ts",
     "test:realtime-client-recovery-v473": "tsx pengujian/realtime/uji_pemulihan_state_klien_websocket_fase473.ts",
     "test:realtime-failover-integration-v474": "tsx pengujian/realtime/uji_integrasi_failover_websocket_multinode_fase474.ts",
-    "test:realtime-redis-lease-live-v475": "tsx pengujian/realtime/uji_redis_lease_live_fase475.ts"
+    "test:realtime-redis-lease-live-v475": "tsx pengujian/realtime/uji_redis_lease_live_fase475.ts",
+    "test:realtime-redis-sentinel-failover-v476": "tsx pengujian/realtime/uji_redis_sentinel_failover_fase476.ts"
   },
   "dependencies": {
     "@google/genai": "^2.4.0",
