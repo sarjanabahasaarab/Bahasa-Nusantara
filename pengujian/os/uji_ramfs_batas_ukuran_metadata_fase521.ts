@@ -16,7 +16,7 @@ for (const limit of [0, -1, 1.5, Number.NaN, Number.POSITIVE_INFINITY, 1024 ** 3
 
 assert.equal(fs.create('/data.bin', 'regular', 0o640), true);
 assert.equal(fs.create('/mode-negatif', 'regular', -1), false);
-assert.equal(fs.create('/mode-pecahan', 'regular', 0o644.5), false);
+assert.equal(fs.create('/mode-pecahan', 'regular', 0o644 + 0.5), false);
 assert.equal(fs.create('/mode-nan', 'regular', Number.NaN), false);
 assert.equal(fs.create('/mode-terlalu-besar', 'regular', 0o10000), false);
 assert.equal(fs.create('/tipe-tidak-valid', 'socket' as never), false);
