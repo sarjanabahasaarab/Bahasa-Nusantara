@@ -349,6 +349,7 @@ async function jalankanSemuaPengujian() {
     pastikan(rbac.apakahMemilikiIzin('admin', 'pengaturan.ubah'));
     pastikan(rbac.apakahMemilikiIzin('admin', 'izin_apapun_bebas'));
     pastikan(rbac.apakahCocokPeran('ADMIN', 'editor'), 'Pemeriksaan peran admin harus konsisten tanpa membedakan kapitalisasi');
+    pastikan(rbac.apakahCocokPeran('ADMIN', 'editor'), 'Pemeriksaan peran admin harus konsisten tanpa membedakan kapitalisasi');
   });
 
   // ----------------------------------------------------------------------------
@@ -578,12 +579,14 @@ jalankanSemuaPengujian();
   layanan.inisialisasiSkema();
 
   await uji('Registrasi pengguna baru berhasil dan menyimpan hash ke database', () => {
-    const resReg = layanan.registrasi('budi_wicaksono', 'budi@nusantara.id', 'PasswordSuper123', 'editor');
+    // Simulasikan klien jahat yang mencoba menyisipkan role admin/status nonaktif.
+    const resReg = (layanan.registrasi as any)('budi_wicaksono', 'budi@nusantara.id', 'PasswordSuper123', 'admin', 'nonaktif');
     pastikan(resReg.sukses, 'Registrasi harus sukses');
     pastikanSama(resReg.pengguna?.username, 'budi_wicaksono');
     pastikanSama(resReg.pengguna?.email, 'budi@nusantara.id');
-    pastikanSama(resReg.pengguna?.role, 'editor');
+    pastikanSama(resReg.pengguna?.role, 'pengguna', 'Pendaftaran mandiri tidak boleh memilih role editor/admin');
     pastikanSama(resReg.pengguna?.status, 'aktif');
+    layanan.repoPengguna.perbaruiPeran(resReg.pengguna!.id, 'editor');
 
     // Verifikasi di basis data langsung bahwa plaintext tidak tersimpan
     const baris = db.ambilSatu<any>('SELECT * FROM pengguna WHERE id = ?', [resReg.pengguna!.id]);
@@ -659,7 +662,8 @@ jalankanSemuaPengujian();
   });
 
   await uji('Login menolak akun dengan status nonaktif', () => {
-    layanan.registrasi('akun_mati', 'mati@nusantara.id', 'Password123', 'pengguna', 'nonaktif');
+    const akunMati = layanan.registrasi('akun_mati', 'mati@nusantara.id', 'Password123');
+    layanan.repoPengguna.perbaruiStatus(akunMati.pengguna!.id, 'nonaktif');
     let ditolak = false;
     try {
       layanan.login('akun_mati', 'Password123');
@@ -769,6 +773,7 @@ jalankanSemuaPengujian();
     pastikan(rbac.apakahMemilikiIzin('admin', 'artikel.hapus'));
     pastikan(rbac.apakahMemilikiIzin('admin', 'pengaturan.ubah'));
     pastikan(rbac.apakahMemilikiIzin('admin', 'izin_apapun_bebas'));
+    pastikan(rbac.apakahCocokPeran('ADMIN', 'editor'), 'Pemeriksaan peran admin harus konsisten tanpa membedakan kapitalisasi');
   });
 
   // ----------------------------------------------------------------------------
@@ -925,7 +930,7 @@ mulai
     layananAuth : peta = auth.buatLayanan(koneksi)
     layananAuth.inisialisasiSkema()
     
-    hasilReg : peta = layananAuth.registrasi("dewi_lestari", "dewi@nusantara.id", "SandiDewi123!", "penulis")
+    hasilReg : peta = layananAuth.registrasi("dewi_lestari", "dewi@nusantara.id", "SandiDewi123!")
     tampilkan("Registrasi Sukses:", hasilReg["sukses"])
     
     hasilLogin : peta = layananAuth.login("dewi_lestari", "SandiDewi123!")
