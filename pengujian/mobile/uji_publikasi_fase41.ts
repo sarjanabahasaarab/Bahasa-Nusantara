@@ -741,7 +741,7 @@ async function jalankanSemuaPengujianFase41() {
           const okEs256 = parts.length === 3 && crypto.verify(
             'sha256',
             Buffer.from(`${parts[0]}.${parts[1]}`),
-            { key: ecPubPem, dsaEncoding: 'ieee-p1363' },
+            { key: ecPub, dsaEncoding: 'ieee-p1363' },
             Buffer.from(parts[2], 'base64url')
           );
           if (!okEs256) {
