@@ -9,6 +9,7 @@
 import * as fs from 'fs';
 import * as path from 'path';
 import * as crypto from 'crypto';
+import * as os from 'os';
 import { VERSI_NUSANTARA } from '../../konstanta/versi';
 import { KonfigurasiAplikasiMobile } from '../types';
 import { GeneratorJembatanMobileNative } from '../bridge/native_codegen';
@@ -39,6 +40,8 @@ import {
 } from '../distribution';
 import {
   PublishingManager,
+  StoreRegistry,
+  AppStoreConnectClient,
   StoreValidator,
   ComplianceValidator,
   ScreenshotManager,
@@ -106,7 +109,18 @@ export class MobileCLI {
       const realStat = fs.statSync(jalurIpa);
       if (!realStat.isFile() || realStat.size <= 0) throw new Error('Berkas IPA kosong atau bukan berkas reguler.');
       ukuranBytes = realStat.size;
-      sha256 = crypto.createHash('sha256').update(fs.readFileSync(jalurIpa)).digest('hex');
+      const hash = crypto.createHash('sha256');
+      const fd = fs.openSync(jalurIpa, 'r');
+      try {
+        const buffer = Buffer.alloc(1024 * 1024);
+        let dibaca = 0;
+        while ((dibaca = fs.readSync(fd, buffer, 0, buffer.length, null)) > 0) {
+          hash.update(buffer.subarray(0, dibaca));
+        }
+      } finally {
+        fs.closeSync(fd);
+      }
+      sha256 = hash.digest('hex');
     } catch (err: any) {
       console.error(`Berkas IPA tidak dapat divalidasi: ${err?.message || String(err)}`);
       return 2;
@@ -115,14 +129,13 @@ export class MobileCLI {
     const issuerId = process.env.APP_STORE_CONNECT_ISSUER_ID;
     const keyId = process.env.APP_STORE_CONNECT_KEY_ID;
     const privateKeyPath = process.env.APP_STORE_CONNECT_PRIVATE_KEY_PATH ||
-      path.join(require('os').homedir(), '.appstoreconnect', 'private_keys', `AuthKey_${keyId || ''}.p8`);
+      path.join(os.homedir(), '.appstoreconnect', 'private_keys', `AuthKey_${keyId || ''}.p8`);
     if (!issuerId || !keyId) {
       console.error('Kredensial belum lengkap. Atur APP_STORE_CONNECT_ISSUER_ID dan APP_STORE_CONNECT_KEY_ID.');
       return 1;
     }
 
     try {
-      const { StoreRegistry, AppStoreConnectClient } = await import('../publishing');
       const konfig = StoreRegistry.dapatkanInstance().setKonfigASC({
         issuerId, keyId, privateKeyPath,
         bundleId: process.env.NUSANTARA_IOS_BUNDLE_ID || 'id.nusantara.aplikasi',
