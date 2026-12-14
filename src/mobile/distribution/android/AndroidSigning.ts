@@ -106,7 +106,7 @@ export class AndroidSigningManager {
     // Sidik jari hanya berasal dari sertifikat yang benar-benar dibaca keytool.
     // Jangan pernah membuat fingerprint sintetis dari nama alias/path.
 
-    const valid = daftarGalat.length === 0;
+    const valid = daftarGalat.length === 0 && adaKeystore && adaAlias;
 
     return {
       valid,
