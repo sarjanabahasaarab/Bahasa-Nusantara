@@ -17,7 +17,7 @@ Relay `RelayOutboxRealtimeRedis` memakai consumer group:
 - Konsumen harus deduplikasi berdasarkan ID pesan atau pasangan ruang/urutan.
 - Gunakan Redis persistence (AOF/RDB), kebijakan retensi stream, monitoring pending entries, dan consumer group yang konsisten.
 - Outbox saat ini memerlukan adaptor Redis yang mendukung perintah Streams dan respons RESP2 array untuk XREADGROUP/XAUTOCLAIM.
-- Relay menggunakan satu stream global untuk memudahkan satu consumer group; pemrosesan paralel dapat dikembangkan dengan banyak consumer.
+- Relay dibuat per ruang agar stream outbox dan jurnal pesan memakai hash-tag Redis Cluster yang sama. Jalankan satu relay per ruang yang aktif; consumer group dapat memiliki beberapa consumer untuk ruang tersebut.
 
 ## Urutan integrasi
 1. Panggil `JurnalReplayPesanRealtimeRedis.tambah`; operasi ini menulis replay dan outbox secara atomik.
