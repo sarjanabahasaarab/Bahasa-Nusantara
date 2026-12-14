@@ -672,7 +672,7 @@ async function jalankanSemuaUji() {
     try { push.dapatkanToken(); } catch { tokenPalsuDitolak = true; }
     pastikan(tokenPalsuDitolak, 'Token tidak boleh dibuat secara acak sebelum diterbitkan FCM/APNs');
     let tokenKosongDitolak = false;
-    try { push.perbaruiToken('\\n'); } catch { tokenKosongDitolak = true; }
+    try { push.perbaruiToken('\n'); } catch { tokenKosongDitolak = true; }
     pastikan(tokenKosongDitolak, 'Token kosong/berkarakter kontrol harus ditolak');
     const tokenAsliUji = 'provider-issued-token-uji-123456';
     push.perbaruiToken(tokenAsliUji);
