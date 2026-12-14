@@ -158,9 +158,11 @@ async function jalankanSemuaUji(): Promise<void> {
       skemaSigning: ['v2', 'v3'],
     }, false);
 
-    pastikan(res.adaAlias, 'Alias harus terdeteksi');
+    samaDengan(res.adaAlias, false, 'Alias belum boleh dianggap terverifikasi tanpa keystore dan keytool');
+    samaDengan(res.valid, false, 'Signing tidak boleh dinyatakan valid tanpa sertifikat yang diverifikasi');
+    samaDengan(res.sidikJariSha256, undefined, 'Fingerprint sintetis tidak boleh dibuat dari nama alias');
+    pastikan(res.pesanPeringatan.some(p => p.includes('Alias hanya terkonfigurasi')), 'Ketiadaan keystore harus dijelaskan');
     samaDengan(res.skemaAktif.includes('v2'), true, 'Skema v2 harus aktif');
-    pastikan(Boolean(res.sidikJariSha256), 'Sidik jari SHA-256 harus dihasilkan');
   });
 
   uji('3.2 Peringatan saat variabel lingkungan sandi keystore belum diatur', () => {
@@ -176,6 +178,26 @@ async function jalankanSemuaUji(): Promise<void> {
     const panduan = AndroidSigningManager.buatPanduanKeytool('kunci_alias', 'rilis.keystore');
     pastikan(panduan.includes('keytool -genkey'), 'Harus memuat perintah keytool resmi');
     pastikan(panduan.includes('.gitignore'), 'Harus mengingatkan penambahan ke .gitignore');
+  });
+
+  uji('3.4 Provisioning profile kosong/tiruan tidak boleh dianggap valid', () => {
+    const direktori = fs.mkdtempSync(path.join(os.tmpdir(), 'nusantara-phase40-profile-'));
+    const file = path.join(direktori, 'palsu.mobileprovision');
+    try {
+      fs.writeFileSync(file, 'file tidak kosong tetapi bukan CMS Apple');
+      const hasil = ProvisioningManager.periksaProfil(file);
+      samaDengan(hasil.ada, true, 'File yang tersedia boleh dilaporkan ada');
+      samaDengan(hasil.valid, false, 'File biasa tidak boleh dianggap provisioning profile valid');
+      pastikan(!hasil.info, 'Metadata profil tidak boleh direkayasa');
+    } finally {
+      fs.rmSync(direktori, { recursive: true, force: true });
+    }
+  });
+
+  uji('3.5 Kesiapan signing iOS tidak boleh lulus tanpa identitas nyata', () => {
+    const hasil = CodeSigningManager.validasiCodeSigning({ ...konfig.ios.signing, identitasSigning: '' }, false);
+    samaDengan(hasil.adaIdentitas, false, 'Identitas Apple Distribution belum dikonfigurasi pada fixture');
+    samaDengan(hasil.valid, false, 'Konfigurasi tanpa identitas signing tidak boleh dianggap valid');
   });
 
   // ---------------------------------------------------------------------------
