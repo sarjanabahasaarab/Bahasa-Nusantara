@@ -8,6 +8,8 @@
 
 import { NotifikasiPushMasuk } from '../types';
 import { PenyimpananAmanMobile } from '../../security/secure_storage';
+import type { AdaptorPlatformNative } from '../../native/adapters/platform_adapter';
+import { HasilOperasiNative, buatHasilGagal, KodeGalatNative } from '../../native/core/result';
 
 export class PengelolaNotifikasiPushMobile {
   private static instance: PengelolaNotifikasiPushMobile;
@@ -55,6 +57,21 @@ export class PengelolaNotifikasiPushMobile {
   public hapusToken(): void {
     PenyimpananAmanMobile.hapus(this.kunciPenyimpananToken);
     this.tokenPerangkat = undefined;
+  }
+
+  public async daftarkanPerangkat(adaptor: AdaptorPlatformNative): Promise<HasilOperasiNative<{ token: string; provider: 'fcm' | 'apns' }>> {
+    const hasil = await adaptor.daftarkanPush();
+    if (!hasil.sukses || !hasil.data) return hasil;
+    const providerDiharapkan = adaptor.namaPlatform === 'android' ? 'fcm' : adaptor.namaPlatform === 'ios' ? 'apns' : undefined;
+    if (!providerDiharapkan || hasil.data.provider !== providerDiharapkan) return buatHasilGagal('Provider token push tidak sesuai dengan platform aktif.', KodeGalatNative.KESALAHAN_KONFIGURASI, 'kesalahan_konfigurasi', { platform: adaptor.namaPlatform, provider: hasil.data.provider });
+    try { this.perbaruiToken(hasil.data.token); return hasil; }
+    catch (err: any) { return buatHasilGagal(err?.message || 'Token push tidak dapat disimpan.', KodeGalatNative.ENKRIPSI_GAGAL, 'kesalahan_sistem'); }
+  }
+
+  public async hapusPendaftaranPerangkat(adaptor: AdaptorPlatformNative): Promise<HasilOperasiNative<void>> {
+    const hasil = await adaptor.hapusPendaftaranPush();
+    if (hasil.sukses) this.hapusToken();
+    return hasil;
   }
 
   /**
