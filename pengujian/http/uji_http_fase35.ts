@@ -62,6 +62,15 @@ async function main() {
 
   // 1. Siapkan Mock Server HTTP Lokal
   let flakyCount = 0;
+  let externalPort = 0;
+  let externalAuthorization: string | undefined;
+  let externalCookie: string | undefined;
+  const externalServer = http.createServer((req, res) => {
+    externalAuthorization = req.headers.authorization;
+    externalCookie = req.headers.cookie;
+    res.writeHead(200, { 'Content-Type': 'application/json' });
+    res.end(JSON.stringify({ diterima: true }));
+  });
   const mockServer = http.createServer((req, res) => {
     const parsedUrl = new URL(req.url || '/', `http://${req.headers.host || 'localhost'}`);
     const pathname = parsedUrl.pathname;
@@ -160,6 +169,21 @@ async function main() {
       const cookieHeader = req.headers['cookie'] || '';
       res.writeHead(200, { 'Content-Type': 'application/json' });
       res.end(JSON.stringify({ cookie: cookieHeader }));
+      return;
+    }
+
+    // Route: redirect lintas-origin untuk pengujian kebocoran kredensial.
+    if (pathname === '/redirect-external') {
+      res.writeHead(302, { Location: `http://127.0.0.1:${externalPort}/capture` });
+      res.end();
+      return;
+    }
+
+    // Route: respons lambat setelah header dikirim.
+    if (pathname === '/slow-body') {
+      res.writeHead(200, { 'Content-Type': 'text/plain' });
+      res.write('mulai');
+      setTimeout(() => res.end('selesai'), 250);
       return;
     }
 
@@ -265,6 +289,8 @@ async function main() {
 
   const address = mockServer.address() as any;
   const baseUrl = `http://127.0.0.1:${address.port}`;
+  await new Promise<void>((resolve) => externalServer.listen(0, '127.0.0.1', () => resolve()));
+  externalPort = (externalServer.address() as any).port;
   const tempDir = path.resolve('./temp_uji_http');
 
   try {
@@ -450,6 +476,38 @@ async function main() {
         pastikan(err.pesan.includes('Terdeteksi perulangan pengalihan') || err.pesan.includes('Maksimal pengalihan'), 'Pesan redirect loop salah');
       }
       pastikan(tertangkap, 'Redirect loop harus melempar galat');
+    });
+
+    await uji('Kredensial eksplisit tidak diteruskan ke origin redirect berbeda', async () => {
+      externalAuthorization = undefined;
+      externalCookie = undefined;
+      const klienAman = new KlienHTTP();
+      const res = await klienAman.get(`${baseUrl}/redirect-external`, {
+        headers: { Authorization: 'Bearer rahasia-uji', Cookie: 'sesi=rahasia-uji' },
+      });
+      pastikan(res.status === 200, 'Redirect ke server eksternal harus berhasil');
+      pastikan(externalAuthorization === undefined, 'Authorization tidak boleh bocor ke origin lain');
+      pastikan(externalCookie === undefined, 'Cookie eksplisit tidak boleh bocor ke origin lain');
+    });
+
+    await uji('Timeout tetap aktif sampai seluruh body respons diterima', async () => {
+      let tertangkap = false;
+      try {
+        await klien.get(`${baseUrl}/slow-body`, { timeoutMs: 60 });
+      } catch (err: any) {
+        tertangkap = true;
+        pastikan(err instanceof GalatTimeoutHTTP, 'Timeout body harus menghasilkan GalatTimeoutHTTP');
+      }
+      pastikan(tertangkap, 'Respons yang body-nya macet harus terkena timeout');
+    });
+
+    await uji('Validasi konfigurasi retry menolak nilai tidak valid', () => {
+      let percobaanDitolak = false;
+      try { new KlienHTTP({ cobaUlang: { maksimalPercobaan: 0 } }); } catch { percobaanDitolak = true; }
+      pastikan(percobaanDitolak, 'maksimalPercobaan nol harus ditolak');
+      percobaanDitolak = false;
+      try { new KlienHTTP({ cobaUlang: { faktorEksponensial: Number.NaN } }); } catch { percobaanDitolak = true; }
+      pastikan(percobaanDitolak, 'faktor retry NaN harus ditolak');
     });
 
     // ------------------------------------------------------------------------
@@ -638,6 +696,7 @@ selesai`;
   } finally {
     // Tutup mock server dan bersihkan direktori uji sementara
     mockServer.close();
+    externalServer.close();
     try {
       if (fs.existsSync(tempDir)) {
         fs.rmSync(tempDir, { recursive: true, force: true });
