@@ -144,6 +144,8 @@ function hasilOperasi(value: unknown): HasilOperasiNASDesktop {
 export async function pratinjauPaketNASDesktop(): Promise<{ tersedia: boolean; pratinjau?: PratinjauPaketNASDesktop; pesan: string }> {
   const host = layanan();
   if (!host) return { tersedia: false, pesan: 'Host belum menyediakan mesin pemasangan NAS API v1.' };
+  const kesiapan = await bacaKesiapanHostNASDesktop();
+  if (!kesiapan.tersedia) return { tersedia: false, pesan: kesiapan.pesan };
   try {
     const value = await host.pratinjauPemasangan();
     if (!value || typeof value !== 'object' || Array.isArray(value)) return { tersedia: true, pesan: 'Pratinjau paket dari host tidak valid.' };
@@ -181,6 +183,8 @@ export async function pratinjauPaketNASDesktop(): Promise<{ tersedia: boolean; p
 export async function pasangPaketNASDesktop(idPratinjau: string, izinDisetujui: string[]): Promise<HasilOperasiNASDesktop> {
   const host = layanan();
   if (!host) return { berhasil:false,pesan:'Mesin pemasangan NAS belum tersedia pada host.' };
+  const kesiapan = await bacaKesiapanHostNASDesktop();
+  if (!kesiapan.tersedia) return { berhasil:false,pesan:kesiapan.pesan };
   if (!TOKEN_VALID.test(idPratinjau) || !Array.isArray(izinDisetujui) ||
       izinDisetujui.length > 128 || !izinDisetujui.every(x => IZIN_VALID.has(x)) ||
       new Set(izinDisetujui).size !== izinDisetujui.length) {
@@ -193,6 +197,8 @@ export async function pasangPaketNASDesktop(idPratinjau: string, izinDisetujui: 
 export async function hapusPaketNASDesktop(idAplikasi: string, konfirmasiId: string): Promise<HasilOperasiNASDesktop> {
   const host = layanan();
   if (!host) return { berhasil:false,pesan:'Mesin penghapusan NAS belum tersedia pada host.' };
+  const kesiapan = await bacaKesiapanHostNASDesktop();
+  if (!kesiapan.tersedia) return { berhasil:false,pesan:kesiapan.pesan };
   if (!ID_VALID.test(idAplikasi) || konfirmasiId !== idAplikasi) {
     return { berhasil:false,pesan:'Konfirmasi penghapusan tidak cocok dengan ID aplikasi.' };
   }

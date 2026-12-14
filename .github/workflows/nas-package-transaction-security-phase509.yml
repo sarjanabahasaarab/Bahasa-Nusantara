@@ -1,0 +1,28 @@
+name: Keamanan transaksi paket NAS Fase 509
+on:
+  pull_request:
+    paths:
+      - "src/desktop/settings/layanan-operasi-nas.ts"
+      - "pengujian/desktop/uji_operasi_paket_nas_fase339.ts"
+      - "docs/os/PHASE-509-NAS-PACKAGE-TRANSACTIONS.md"
+      - ".github/workflows/nas-package-transaction-security-phase509.yml"
+  push:
+    branches: [main]
+    paths:
+      - "src/desktop/settings/layanan-operasi-nas.ts"
+      - "pengujian/desktop/uji_operasi_paket_nas_fase339.ts"
+permissions:
+  contents: read
+jobs:
+  uji-transaksi-paket:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npx tsx pengujian/desktop/uji_operasi_paket_nas_fase339.ts
+      - run: npm run lint
+      - run: npm run build
