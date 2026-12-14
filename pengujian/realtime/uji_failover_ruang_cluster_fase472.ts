@@ -1,0 +1,27 @@
+/** @license SPDX-License-Identifier: Apache-2.0 — Uji Fase 472. */
+import assert from 'node:assert/strict';
+import { PengendaliFailoverRuangRealtime } from '../../src/realtime/websocket/websocketRoomFailoverCoordinator';
+const now=10000;
+const node:any={idNode:'node-a',alamat:'ws://a',status:'sehat',heartbeatPada:now,koneksiAktif:0,drainManual:false,drainOtomatis:false};
+let placement:any[]=[{ruang:'ruang-utama',idNode:'node-a',alamat:'ws://a',skor:'a'}];
+let starts=0,leases=false;
+const worker={mulai:async()=>{starts++;if(leases)return false;leases=true;return true;},berhenti:async()=>{leases=false;return true;},daftar:()=>leases?[{ruang:'ruang-utama',pemilik:'node-a',fencingToken:2}]:[]};
+let clock=now;
+const events:any[]=[];
+const failover=new PengendaliFailoverRuangRealtime({idNodeLokal:'node-a',registry:{ambilSemua:async()=>[node]},worker,ambilPenempatan:async()=>placement,ttlHeartbeatMs:3000,jedaFailoverMs:2000,intervalMs:500,sekarang:()=>clock,saatFailover:e=>events.push(e)});
+await failover.rekonsiliasiSekali();
+assert.equal(starts,1,'penempatan awal mulai worker');
+assert.equal(events.at(-1).status,'berhasil');
+await failover.rekonsiliasiSekali();
+assert.equal(starts,1,'worker aktif tidak digandakan');
+await worker.berhenti('ruang-utama');
+placement=[{ruang:'ruang-utama',idNode:'node-b',alamat:'ws://b',skor:'b'}];
+await failover.rekonsiliasiSekali();
+assert.equal(starts,1,'node non-target tidak mengambil worker');
+placement=[{ruang:'ruang-utama',idNode:'node-a',alamat:'ws://a',skor:'a'}];
+node.status='tidak-sehat';
+clock+=1;
+await failover.rekonsiliasiSekali();
+assert.equal(starts,2,'percobaan pertama terjadi setelah pemilik lama tidak sehat dan grace period nol/awal?');
+assert.ok(events.some(e=>e.status==='menunggu')===false);
+console.log('Fase 472: pemeriksaan awal failover selesai.');
