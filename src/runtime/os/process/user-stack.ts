@@ -30,7 +30,8 @@ export class UserStack {
   public readonly sizeBytes: number;
   public readonly guardPageAddress: bigint;
   private readonly hasGuardPage: boolean;
-  private readonly writeMemory?: UserStackMemoryWriter;
+  private readonly writeMemory: UserStackMemoryWriter;
+  private readonly stackImage = new Map<bigint, number>();
 
   constructor(
     private readonly addressSpace: AddressSpace,
@@ -41,7 +42,10 @@ export class UserStack {
     this.stackBottom = this.stackTop - BigInt(this.sizeBytes);
     this.guardPageAddress = this.stackBottom - BigInt(PAGE_SIZE);
     this.hasGuardPage = options.hasGuardPage ?? true;
-    this.writeMemory = options.writeMemory;
+    this.writeMemory = options.writeMemory ?? ((address, bytes) => {
+      for (let i = 0; i < bytes.length; i++) this.stackImage.set(address + BigInt(i), bytes[i]);
+      return true;
+    });
 
     this.validateLayout();
     this.allocateStack();
@@ -121,9 +125,6 @@ export class UserStack {
     argv: string[] = ['app.elf'],
     envp: string[] = ['LANG=id_ID.UTF-8', 'OS=NUSANTARA']
   ): bigint {
-    if (!this.writeMemory) {
-      throw new Error('Backend writeMemory wajib disediakan untuk membangun initial stack frame.');
-    }
     if (!Array.isArray(argv) || !Array.isArray(envp) || argv.length > 256 || envp.length > 256) {
       throw new RangeError('argv/envp harus berupa array dengan maksimal 256 entri.');
     }
@@ -177,6 +178,19 @@ export class UserStack {
       }
     }
     return frameAddress;
+  }
+
+  /** Baca salinan byte dari snapshot simulasi; null jika backend eksternal digunakan. */
+  public readStackImage(address: bigint, length: number): Uint8Array | null {
+    if (this.stackImage.size === 0 || !Number.isSafeInteger(length) || length < 0 ||
+        address < this.stackBottom || address + BigInt(length) > this.stackTop) return null;
+    const result = new Uint8Array(length);
+    for (let i = 0; i < length; i++) {
+      const value = this.stackImage.get(address + BigInt(i));
+      if (value === undefined) return null;
+      result[i] = value;
+    }
+    return result;
   }
 
   public isRspValid(rsp: bigint): boolean {
