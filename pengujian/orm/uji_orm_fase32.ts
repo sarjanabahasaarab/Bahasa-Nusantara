@@ -536,6 +536,9 @@ uji('5.2 Relasi banyak-ke-banyak memakai primary key kustom dan menolak identifi
   const kategori = KategoriModel.buat({ kode: 'buku', nama: 'Buku' });
   LabelModel.buat({ slug: 'sejarah', nama: 'Sejarah' });
   db.eksekusi('INSERT INTO "kategori_label" ("kategori_kode", "label_slug") VALUES (?, ?)', ['buku', 'sejarah']);
+  samaDengan(kategori.dapatkan('kode'), 'buku', 'Primary key lokal kustom harus tersimpan pada instance');
+  const langsung = db.ambilSemua('SELECT t.* FROM "label_kustom" AS t INNER JOIN "kategori_label" AS p ON t."slug" = p."label_slug" WHERE p."kategori_kode" = ?', ['buku']);
+  samaDengan(langsung.length, 1, 'Data pivot harus mengarah ke target label yang benar');
   const label = kategori.muat('label');
   samaDengan(label.length, 1, 'Relasi harus mengikuti primary key target yang bernama slug');
   samaDengan(label[0].slug, 'sejarah');
