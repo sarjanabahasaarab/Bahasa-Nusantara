@@ -16,9 +16,9 @@ export function buatPengelolaSlab({heap,ukuranSlab=4096,ukuranCache=UKURAN_CACHE
   const daftar=caches.get(ukuranObjek);if(daftar.length>=batasSlabPerCache)return {error:'BATAS_SLAB_TERLAMPAUI'};
   const jumlahSlot=Math.floor(ukuranSlab/ukuranObjek);
   if(jumlahSlot<1)return {error:'UKURAN_OBJEK_TERLALU_BESAR'};
-  const backing=heap.alokasikan({pemilik,ukuranByte:ukuranSlab,kelas,izin,tag:'slab:'+tag+':'+ukuranObjek});
+  const batasSelaras=Math.max(...ukuranCache);\n  const backing=heap.alokasikan({pemilik,ukuranByte:ukuranSlab+batasSelaras-1,kelas,izin,tag:'slab:'+tag+':'+ukuranObjek});
   if(!backing.valid)return {error:'ALOKASI_HEAP_GAGAL',alasan:backing.errors?.join(' ')};
-  const slab={id:'SLAB-'+nomorSlab++,pemilik:ownerKey(pemilik),kelas,izin:[...izin],ukuranObjek,jumlahSlot,backing:backing.blok,slot:Array.from({length:jumlahSlot},(_,i)=>({indeks:i,terpakai:false,handle:null,generasi:0})),status:'KOSONG'};
+  const selisihSelaras=(ukuranObjek-(backing.blok.alamatFisik%ukuranObjek))%ukuranObjek;\n  const slab={id:'SLAB-'+nomorSlab++,pemilik:ownerKey(pemilik),kelas,izin:[...izin],ukuranObjek,jumlahSlot,offsetSelaras:selisihSelaras,backing:backing.blok,slot:Array.from({length:jumlahSlot},(_,i)=>({indeks:i,terpakai:false,handle:null,generasi:0})),status:'KOSONG'};
   daftar.push(slab);slabAktif.set(slab.id,slab);slabDibuat++;catat('SLAB_DIBUAT',{id:slab.id,ukuranObjek,jumlahSlot,pemilik:slab.pemilik});
   return {slab};
  }
@@ -43,7 +43,7 @@ export function buatPengelolaSlab({heap,ukuranSlab=4096,ukuranCache=UKURAN_CACHE
    const slot=s.slot.find(x=>!x.terpakai);slot.terpakai=true;slot.generasi++;const id='OBJEK-'+nomorObjek++,gen=slot.generasi;
    slot.handle=id;const h={id,generasi:gen,slabId:s.id,indeksSlot:slot.indeks,ukuranByte,ukuranSlot:ukuranObjek,pemilik:owner,kelas,izin:[...izin],tag,status:'AKTIF'};
    handle.set(id,h);alokasi++;perbaruiStatus(s);catat('OBJEK_DIALOKASIKAN',{id,slab:s.id,indeksSlot:slot.indeks,ukuranByte,ukuranSlot:ukuranObjek});
-   return hasil([],{objek:{...h,alamatFisik:s.backing.alamatFisik+slot.indeks*ukuranObjek}});
+   return hasil([],{objek:{...h,alamatFisik:s.backing.alamatFisik+s.offsetSelaras+slot.indeks*ukuranObjek}});
   },
   lepaskan({id,generasi,pemilik}={}){
    const found=cari(id,generasi,pemilik);if(found.error)return tolak(found.error,found.error==='DOUBLE_FREE'?'Objek sudah dilepas; double-free ditolak.':'Handle objek tidak valid.');
@@ -57,13 +57,13 @@ export function buatPengelolaSlab({heap,ukuranSlab=4096,ukuranCache=UKURAN_CACHE
    const found=cari(id,generasi,pemilik);if(found.error)return tolak(found.error,'Objek tidak dapat diakses.');
    const h=found.handle;if(!Number.isSafeInteger(offset)||offset<0||offset>=h.ukuranByte)return tolak('OFFSET_DI_LUAR_BATAS','Offset melebihi ukuran permintaan objek.');
    const s=slabAktif.get(h.slabId);if(!s)return tolak('SLAB_TIDAK_DITEMUKAN','Slab objek tidak tersedia.');
-   const r=heap.akses({id:s.backing.id,generasi:s.backing.generasi,pemilik:h.pemilik,offset:h.indeksSlot*s.ukuranObjek+offset,operasi,mode:mode??(h.kelas==='kernel'?'kernel':'pengguna')});
+   const r=heap.akses({id:s.backing.id,generasi:s.backing.generasi,pemilik:h.pemilik,offset:s.offsetSelaras+h.indeksSlot*s.ukuranObjek+offset,operasi,mode:mode??(h.kelas==='kernel'?'kernel':'pengguna')});
    if(!r.valid)return hasil(r.errors,{kode:r.kode??'AKSES_DITOLAK'});
-   return hasil([],{diizinkan:true,id:h.id,alamatFisik:s.backing.alamatFisik+h.indeksSlot*s.ukuranObjek+offset});
+   return hasil([],{diizinkan:true,id:h.id,alamatFisik:s.backing.alamatFisik+s.offsetSelaras+h.indeksSlot*s.ukuranObjek+offset});
   },
   statistik(){const slabs=[...slabAktif.values()],slots=slabs.flatMap(s=>s.slot);return {jumlahCache:caches.size,jumlahSlab:slabs.length,slabKosong:slabs.filter(s=>s.status==='KOSONG').length,slabSebagian:slabs.filter(s=>s.status==='SEBAGIAN').length,slabPenuh:slabs.filter(s=>s.status==='PENUH').length,jumlahObjekAktif:handle.size,slotTerpakai:slots.filter(s=>s.terpakai).length,slotBebas:slots.filter(s=>!s.terpakai).length,alokasiBerhasil:alokasi,pelepasanBerhasil:pelepasan,slabDibuat,slabDilepas,ditolak};},
   inspeksi(){return [...slabAktif.values()].map(s=>({id:s.id,pemilik:s.pemilik,kelas:s.kelas,ukuranObjek:s.ukuranObjek,jumlahSlot:s.jumlahSlot,status:s.status,slot:s.slot.map(x=>({indeks:x.indeks,status:x.terpakai?'TERPAKAI':'KOSONG',handle:x.handle}))}));},
-  verifikasi(){const e=[];for(const s of slabAktif.values()){if(s.slot.length!==s.jumlahSlot)e.push('Jumlah slot tidak cocok: '+s.id);for(const x of s.slot){if(x.terpakai&&!handle.has(x.handle))e.push('Handle slot aktif hilang: '+s.id+'/'+x.indeks);if(!x.terpakai&&x.handle!==null)e.push('Slot kosong masih menyimpan handle: '+s.id+'/'+x.indeks);}const used=s.slot.filter(x=>x.terpakai).length,expected=used===0?'KOSONG':used===s.jumlahSlot?'PENUH':'SEBAGIAN';if(s.status!==expected)e.push('Status slab tidak cocok: '+s.id);if(s.jumlahSlot*s.ukuranObjek>ukuranSlab)e.push('Kapasitas slab terlampaui: '+s.id);}for(const h of handle.values()){const s=slabAktif.get(h.slabId),slot=s?.slot[h.indeksSlot];if(!slot||slot.handle!==h.id||!slot.terpakai)e.push('Handle tidak menunjuk slot aktif: '+h.id);}return hasil(e,{jumlahSlab:slabAktif.size,jumlahObjek:handle.size});},
+  verifikasi(){const e=[];for(const s of slabAktif.values()){if(s.slot.length!==s.jumlahSlot)e.push('Jumlah slot tidak cocok: '+s.id);for(const x of s.slot){if(x.terpakai&&!handle.has(x.handle))e.push('Handle slot aktif hilang: '+s.id+'/'+x.indeks);if(!x.terpakai&&x.handle!==null)e.push('Slot kosong masih menyimpan handle: '+s.id+'/'+x.indeks);}const used=s.slot.filter(x=>x.terpakai).length,expected=used===0?'KOSONG':used===s.jumlahSlot?'PENUH':'SEBAGIAN';if(s.status!==expected)e.push('Status slab tidak cocok: '+s.id);if(s.offsetSelaras<0||s.offsetSelaras>=s.ukuranObjek)e.push('Offset alignment tidak valid: '+s.id);if((s.backing.alamatFisik+s.offsetSelaras)%s.ukuranObjek!==0)e.push('Alamat dasar slab tidak selaras: '+s.id);if(s.offsetSelaras+s.jumlahSlot*s.ukuranObjek>s.backing.ukuranByte)e.push('Kapasitas backing slab terlampaui: '+s.id);}for(const h of handle.values()){const s=slabAktif.get(h.slabId),slot=s?.slot[h.indeksSlot];if(!slot||slot.handle!==h.id||!slot.terpakai)e.push('Handle tidak menunjuk slot aktif: '+h.id);}return hasil(e,{jumlahSlab:slabAktif.size,jumlahObjek:handle.size});},
   ambilAudit({batas=100}={}){if(!Number.isSafeInteger(batas)||batas<1||batas>3000)return hasil(['Batas audit tidak valid.']);return hasil([],{audit:structuredClone(audit.slice(-batas))});},
   daftarUkuranCache(){return [...caches.keys()];},
   batasImplementasi(){return ['Slab, cache, dan slot adalah metadata perangkat lunak di atas Kernel Heap Phase 18; belum ada akses pointer atau byte RAM native.','Slot kosong dilepas bersama slab ketika seluruh objek di slab telah dilepas; kebijakan retensi slab kosong belum diaktifkan.','Belum ada locking SMP, interrupt-safe allocator, per-CPU cache, constructor/destructor objek native, atau sanitasi byte memori.'];}
