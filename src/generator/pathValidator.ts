@@ -120,26 +120,52 @@ export function periksaJalurBerkasAman(
   direktoriAkarProyek: string,
   jalurRelatif: string
 ): string {
+  if (typeof jalurRelatif !== 'string' || jalurRelatif.length === 0 || jalurRelatif.includes('\0')) {
+    throw new Error('Jalur berkas wajib berupa string relatif yang tidak kosong.');
+  }
+
+  // Tolak jalur absolut, drive Windows, UNC, dan setiap segmen traversal,
+  // termasuk bentuk yang sebelumnya lolos seperti tepat ".." atau "a/../b".
+  const jalurNormal = jalurRelatif.replace(/\\/g, '/');
   if (
-    jalurRelatif.includes('../') ||
-    jalurRelatif.includes('..\\') ||
-    jalurRelatif.startsWith('/') ||
-    jalurRelatif.startsWith('\\')
+    jalurNormal.startsWith('/') ||
+    /^[a-zA-Z]:/.test(jalurNormal) ||
+    jalurNormal.startsWith('//') ||
+    jalurNormal.split('/').some((segmen) => segmen === '..' || segmen === '.')
   ) {
     throw new Error(
-      `Jalur berkas '${jalurRelatif}' melanggar keamanan direktori proyek (terdeteksi path traversal).`
+      `Jalur berkas '${jalurRelatif}' melanggar keamanan direktori proyek (jalur absolut atau path traversal).`
     );
   }
 
-  const gabungan = pembaca.gabungJalur(direktoriAkarProyek, jalurRelatif);
+  const gabungan = pembaca.gabungJalur(direktoriAkarProyek, jalurNormal);
   const absolut = pembaca.normalisasiJalur(pembaca.jalurAbsolut(gabungan));
   const akarAbsolut = pembaca.normalisasiJalur(pembaca.jalurAbsolut(direktoriAkarProyek));
 
-  const prefixAkar = akarAbsolut.endsWith('/') ? akarAbsolut : akarAbsolut + '/';
-  if (!absolut.startsWith(prefixAkar) && absolut !== akarAbsolut) {
+  const norm = (nilai: string) => nilai.replace(/\\/g, '/').replace(/\/$/, '').toLowerCase();
+  const akarNorm = norm(akarAbsolut);
+  const absolutNorm = norm(absolut);
+  const prefixAkar = akarNorm === '' ? '/' : akarNorm + '/';
+  if (absolutNorm !== akarNorm && !absolutNorm.startsWith(prefixAkar)) {
     throw new Error(
       `Berkas '${jalurRelatif}' keluar dari batas direktori proyek '${akarAbsolut}'.`
     );
+  }
+
+  // Jangan pernah menulis melalui symbolic link: link pada akar atau salah
+  // satu direktori induk dapat mengalihkan penulisan ke luar proyek.
+  if (typeof pembaca.apakahSymbolicLink === 'function') {
+    const segmen = jalurNormal.split('/');
+    let kandidat = akarAbsolut;
+    if (pembaca.apakahSymbolicLink(kandidat)) {
+      throw new Error(`Akar proyek '${kandidat}' merupakan symbolic link.`);
+    }
+    for (const bagian of segmen) {
+      kandidat = pembaca.gabungJalur(kandidat, bagian);
+      if (pembaca.apakahSymbolicLink(kandidat)) {
+        throw new Error(`Jalur berkas '${jalurRelatif}' melewati symbolic link '${kandidat}'.`);
+      }
+    }
   }
 
   return absolut;
