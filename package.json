@@ -232,6 +232,7 @@
     "test:realtime-drain-reconnect-v460": "tsx pengujian/realtime/uji_drain_reconnect_terkoordinasi_fase460.ts",
     "test:realtime-handoff-client-v461": "tsx pengujian/realtime/uji_klien_handoff_reconnect_fase461.ts",
     "test:realtime-handoff-sync-v462": "tsx pengujian/realtime/uji_sinkronisasi_konteks_handoff_fase462.ts",
+    "test:realtime-snapshot-sync-v464": "tsx pengujian/realtime/uji_sinkronisasi_snapshot_realtime_fase464.ts",
     "test:realtime-message-replay-v463": "tsx pengujian/realtime/uji_jurnal_replay_pesan_redis_fase463.ts"
   },
   "dependencies": {
