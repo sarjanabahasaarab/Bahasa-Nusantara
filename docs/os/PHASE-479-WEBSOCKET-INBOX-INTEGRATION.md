@@ -6,8 +6,10 @@
 - Menambahkan `idPesan` opsional pada envelope WebSocket.
 - Jika `kotakMasukIdempotenRealtime` diaktifkan, semua frame `tipe: "event"` wajib datang dari sesi terautentikasi dan menyertakan ID pesan stabil.
 - Server membentuk ruang deduplikasi berdasarkan identitas pengguna dan ruang pesan, sehingga ID yang sama milik dua pengguna tidak saling bertabrakan.
-- Server mengklaim pesan sebelum menerbitkan `ws:pesan`, lalu menandai selesai dan mengirim ACK `pesan_diakui`.
+- Server mengklaim pesan sebelum menerbitkan `ws:pesan` melalui `BusPeristiwa.terbitkanKetat`, lalu menandai selesai dan mengirim ACK `pesan_diakui`.
+- `terbitkanKetat` meneruskan kegagalan listener ke server; klaim dilepas agar retry dapat mencoba kembali. API `terbitkan` lama tetap mempertahankan perilaku isolasi galatnya.
 - Retry pesan selesai mendapat status `duplikat`; pesan yang sedang diproses worker lain mendapat status `sedang_diproses`.
+- Kegagalan listener membuat ACK gagal dan klaim dilepas; retry dengan ID yang sama dapat diproses kembali.
 - Jika inbox tidak tersedia, server gagal tertutup untuk event idempoten dan meminta klien mencoba lagi dengan ID yang sama.
 
 ## Protokol klien
