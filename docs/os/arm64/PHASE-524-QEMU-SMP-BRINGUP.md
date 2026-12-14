@@ -8,6 +8,16 @@ existing secondary entry assembly switches to the private stack and invokes
 the production secondary bootstrap. The primary waits for the acquire-loaded
 ONLINE state before printing the two-CPU success sentinel.
 
+## Validation correction
+
+The first CI attempt failed at compile time because the test stored the return
+value of `nusantara_arm64_secondary_wait_online()` in the distinct
+`nusantara_arm64_secondary_start_wait_status_t` enum. The test now uses the
+function's declared `nusantara_arm64_secondary_wait_status_t` return type.
+This is a type-correctness fix in the test harness; it is not evidence that
+QEMU boot or SMP behavior has passed. A fresh CI run must compile and execute
+before any runtime claim is made.
+
 ## What a passing run proves
 
 - QEMU launched a two-vCPU AArch64 machine.
