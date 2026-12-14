@@ -55,6 +55,8 @@ jobs:
           redis-server --version
       - name: Uji deduplikasi inbox lintas worker Fase 478
         run: npm run test:realtime-inbox-idempotency-v478
+      - name: Uji integrasi inbox idempoten ke penerima WebSocket Fase 479
+        run: npm run test:realtime-websocket-inbox-v479
       - name: Uji Redis nyata — lease, fencing, dan restart Fase 475
         run: npm run test:realtime-redis-lease-live-v475
       - name: Uji failover Redis Sentinel primary-replica Fase 476

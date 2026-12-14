@@ -7,6 +7,7 @@
  */
 
 import * as http from 'node:http';
+import { randomUUID } from 'node:crypto';
 import { WebSocketServer, WebSocket as WSSocket } from 'ws';
 import { KonfigurasiWebSocket, PesanWebSocket, ProfilPenggunaWS } from '../types';
 import { PengelolaKoneksiWebSocket, KoneksiKlienImpl } from './connectionManager';
@@ -385,6 +386,60 @@ export class ServerWebSocketNUSANTARA {
               koneksi.kirim(JSON.stringify({ tipe: 'sistem', acara: 'sinkronisasi_selesai', hasil }));
             } catch {
               koneksi.kirim(JSON.stringify({ tipe: 'sistem', acara: 'sinkronisasi_gagal', kode: 'PEMULIHAN_GAGAL' }));
+            }
+            return;
+          }
+
+          // Inbox idempoten opsional: aktif hanya untuk event dari sesi terautentikasi.
+          const inbox = this.konfigurasi.kotakMasukIdempotenRealtime;
+          if (pesanObj.tipe === 'event' && inbox) {
+            const idPesan = pesanObj.idPesan;
+            const ruangPesan = typeof pesanObj.ruang === 'string' && pesanObj.ruang.trim()
+              ? pesanObj.ruang.trim()
+              : 'pribadi';
+            if (!koneksi.profil || typeof idPesan !== 'string' ||
+                !idPesan.trim() || idPesan !== idPesan.trim() || idPesan.length > 128 ||
+                /[\x00-\x1f\x7f]/.test(idPesan) ||
+                ruangPesan.length > 128 || /[\x00-\x1f\x7f]/.test(ruangPesan)) {
+              koneksi.kirim(JSON.stringify({
+                tipe: 'sistem', acara: 'pesan_ditolak',
+                kode: 'IDEMPOTENSI_MEMBUTUHKAN_SESI_DAN_ID_PESAN_VALID',
+                idPesan: typeof idPesan === 'string' ? idPesan : undefined,
+              }));
+              return;
+            }
+            const ruangInbox = `pengguna:${koneksi.profil.idPengguna}:ruang:${ruangPesan}`;
+            const tokenWorker = randomUUID();
+            try {
+              const status = await inbox.klaim({ ruang: ruangInbox, id: idPesan, token: tokenWorker });
+              if (status === 'selesai') {
+                koneksi.kirim(JSON.stringify({ tipe: 'sistem', acara: 'pesan_diakui', status: 'duplikat', idPesan }));
+                return;
+              }
+              if (status === 'sedang_diproses') {
+                koneksi.kirim(JSON.stringify({ tipe: 'sistem', acara: 'pesan_diakui', status: 'sedang_diproses', idPesan }));
+                return;
+              }
+              try {
+                await this.busPeristiwa.terbitkanKetat('ws:pesan', {
+                  idKoneksi: koneksi.id,
+                  idPesan,
+                  pesan: pesanObj,
+                  profil: koneksi.profil,
+                });
+              } catch (galat) {
+                try { await inbox.lepas({ ruang: ruangInbox, id: idPesan, token: tokenWorker }); } catch { /* retry setelah lease jika Redis terputus */ }
+                koneksi.kirim(JSON.stringify({ tipe: 'sistem', acara: 'pesan_gagal', kode: 'PENERBITAN_GAGAL', idPesan }));
+                return;
+              }
+              const selesai = await inbox.tandaiSelesai({ ruang: ruangInbox, id: idPesan, token: tokenWorker });
+              koneksi.kirim(JSON.stringify({
+                tipe: 'sistem', acara: 'pesan_diakui',
+                status: selesai ? 'diterima' : 'hasil_tidak_dapat_dikonfirmasi',
+                idPesan,
+              }));
+            } catch {
+              koneksi.kirim(JSON.stringify({ tipe: 'sistem', acara: 'pesan_gagal', kode: 'INBOX_TIDAK_TERSEDIA', idPesan }));
             }
             return;
           }
