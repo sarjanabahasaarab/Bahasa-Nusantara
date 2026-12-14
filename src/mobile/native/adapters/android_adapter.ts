@@ -47,6 +47,8 @@ export class AdaptorAndroidMobile extends AdaptorSimulatorMobile implements Adap
     }, emulator ? 'Android Emulator terdeteksi melalui ADB; bukan perangkat fisik.' : 'Perangkat Android terdeteksi melalui ADB.');
   }
 
+  public override async daftarkanPush(): Promise<HasilOperasiNative<{ token: string; provider: 'fcm' | 'apns' }>> { return this.belumTerhubung('push.fcm.daftar'); }
+  public override async hapusPendaftaranPush(): Promise<HasilOperasiNative<void>> { return this.belumTerhubung('push.fcm.hapus_pendaftaran'); }
   public override async ambilFoto(_opsi?: { kamera?: 'depan' | 'belakang'; flash?: boolean; kualitas?: number }): Promise<HasilOperasiNative<any>> { return this.belumTerhubung('kamera.ambil'); }
   public override async pilihMedia(_opsi?: { tipe?: 'foto' | 'video' | 'semua'; maksPilihan?: number }): Promise<HasilOperasiNative<any>> { return this.belumTerhubung('galeri.pilih'); }
   public override async dapatkanLokasi(_opsi?: { akurasiTinggi?: boolean; timeoutMs?: number }): Promise<HasilOperasiNative<any>> { return this.belumTerhubung('lokasi.ambil'); }
