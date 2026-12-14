@@ -47,12 +47,24 @@ async function waitFor<T>(fn:()=>Promise<T|null>,ok:(v:T)=>boolean,label:string,
 }
 const clientAt=(port:number)=>createClient({url:`redis://127.0.0.1:${port}`,socket:{connectTimeout:1500,reconnectStrategy:(retries:number)=>Math.min(100+retries*100,1000)}});
 async function sentinelMaster(port:number):Promise<number|null>{
- const c=clientAt(port);c.on('error',()=>{});await c.connect();
+ const c=clientAt(port);
+ c.on('error',(error:Error)=>{
+  processOutput.push(`Sentinel client ${port} error: ${error.message}`);
+  if(processOutput.length>300)processOutput.splice(0,processOutput.length-300);
+ });
  try{
+  await c.connect();
+  const pong=await c.ping();
   const raw=await c.sendCommand(['SENTINEL','get-master-addr-by-name','nusantara-main']);
+  processOutput.push(`Sentinel query port=${port} ping=${pong} response=${JSON.stringify(raw)}`);
+  if(processOutput.length>300)processOutput.splice(0,processOutput.length-300);
   if(!Array.isArray(raw)||raw.length<2)return null;
   const p=Number(raw[1]);return Number.isSafeInteger(p)?p:null;
- }finally{await c.quit();}
+ }catch(error){
+  processOutput.push(`Sentinel query port=${port} failed: ${error instanceof Error?error.stack??error.message:String(error)}`);
+  if(processOutput.length>300)processOutput.splice(0,processOutput.length-300);
+  return null;
+ }finally{if(c.isOpen)await c.quit().catch(()=>{});}
 }
 try{
  const primaryDir=join(root,'primary'),replicaDir=join(root,'replica');
