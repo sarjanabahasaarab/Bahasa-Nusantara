@@ -117,7 +117,9 @@ jobs:
           unzip -Z1 "$AAB" | grep -qx 'BundleConfig.pb'
           unzip -Z1 "$AAB" | grep -Eq '^base/dex/classes([0-9]+)?\.dex$'
           unzip -Z1 "$AAB" | grep -qx 'base/manifest/AndroidManifest.xml'
-          apksigner verify --verbose "$APK"
+          APKSIGNER="$ANDROID_HOME/build-tools/35.0.0/apksigner"
+          test -x "$APKSIGNER"
+          "$APKSIGNER" verify --verbose "$APK"
       - name: Upload native build artifacts
         uses: actions/upload-artifact@v4
         with:
