@@ -72,6 +72,10 @@ export class UserStack {
       throw new RangeError('Guard page stack berada di luar ruang pengguna.');
     }
 
+    if (this.addressSpace.getRegion('user_stack')) {
+      throw new Error('Address space sudah memiliki region user_stack.');
+    }
+
     const regionStart = this.hasGuardPage ? this.stackBottom : this.guardPageAddress;
     const regionSize = this.hasGuardPage ? this.sizeBytes : this.sizeBytes + PAGE_SIZE;
     const regionEnd = regionStart + BigInt(regionSize);
@@ -118,8 +122,7 @@ export class UserStack {
 
   /**
    * Membentuk dan menulis argc/argv/envp serta string ke stack sesuai System V AMD64 ABI.
-   * Harus disediakan writeMemory saat konstruksi; metode tidak mengklaim frame valid
-   * jika byte belum benar-benar ditulis ke address space.
+   * Menggunakan backend writeMemory jika tersedia, atau snapshot byte simulasi untuk model host.
    */
   public setupInitialFrame(
     argv: string[] = ['app.elf'],
