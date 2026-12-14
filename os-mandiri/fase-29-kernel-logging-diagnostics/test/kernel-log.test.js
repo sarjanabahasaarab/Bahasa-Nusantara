@@ -151,3 +151,21 @@ test('verifikasi memeriksa konsistensi buffer', () => {
   assert.equal(log.verifikasi().valid, true);
   assert.equal(log.verifikasi().jumlah, 2);
 });
+
+test('menolak nama properti bawaan sebagai tingkat log', () => {
+  const log = buatLayananLogKernel();
+  assert.equal(log.catat('toString', 'tidak valid').valid, false);
+  assert.equal(log.catat('__proto__', 'tidak valid').valid, false);
+});
+
+test('subscriber dan hasil pencarian tidak dapat mengubah buffer internal', () => {
+  const log = buatLayananLogKernel();
+  log.berlangganan(event => {
+    assert.equal(Object.isFrozen(event.konteks), true);
+    try { event.konteks.subsystem = 'diubah'; } catch {}
+  });
+  log.catat('INFO', 'kernel boot', { subsystem: 'boot' });
+  const found = log.cari('boot');
+  found.events[0].konteks.subsystem = 'palsu';
+  assert.equal(log.ambil().events[0].konteks.subsystem, 'boot');
+});
