@@ -89,6 +89,11 @@ export function buatPengelolaExceptionKernel({
     return buatHasil(['Exception User Mode tidak memiliki PID yang valid.'],{status:'DITOLAK',frame,diagnostik:d});
    }
    const info={pid,vector:frame.vector,nama:frame.nama,frame};
+   if(!akhiriProses){
+    const d=rekam(frame,'ISOLASI_TIDAK_TERSEDIA',{pid});
+    catat(audit,{aksi:'USER_EXCEPTION_NO_TERMINATION_BACKEND',pid,vector:frame.vector});
+    return buatHasil(['Callback akhiriProses belum dipasang; proses tidak boleh dianggap telah dihentikan.'],{status:'ISOLASI_TIDAK_TERSEDIA',frame,diagnostik:d});
+   }
    const isolated=await panggil(karantinaProses,info,'Karantina proses');
    if(!isolated.valid){statistik.gagal++;const d=rekam(frame,'ISOLASI_GAGAL',{pid,errors:isolated.errors});return buatHasil(isolated.errors,{status:'ISOLASI_GAGAL',frame,diagnostik:d});}
    const terminated=await panggil(akhiriProses,info,'Pengakhiran proses');
