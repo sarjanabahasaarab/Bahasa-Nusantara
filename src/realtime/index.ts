@@ -56,3 +56,5 @@ export * from './websocket/websocketSnapshotSyncCoordinator';
 export * from './websocket/websocketRedisRoomBus';
 
 export * from './websocket/websocketRedisOutboxRelay';
+
+export * from './websocket/websocketOutboxWorkerManager';
