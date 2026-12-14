@@ -15,6 +15,7 @@ export interface OpsiAppleTransporter {
   jalurIpa: string;
   keyId: string;
   issuerId: string;
+  privateKeyPath?: string;
   ukuranBytesDiharapkan: number;
   sha256Diharapkan: string;
   batasWaktuMs?: number;
@@ -67,7 +68,7 @@ export async function jalankanAppleTransporter(opsi: OpsiAppleTransporter): Prom
 
   const keyDir = process.env.APP_STORE_CONNECT_PRIVATE_KEYS_DIR ||
     path.join(os.homedir(), '.appstoreconnect', 'private_keys');
-  const keyPath = path.join(keyDir, `AuthKey_${opsi.keyId}.p8`);
+  const keyPath = opsi.privateKeyPath ? path.resolve(opsi.privateKeyPath) : path.join(keyDir, `AuthKey_${opsi.keyId}.p8`);
   const keyStat = fs.lstatSync(keyPath);
   if (keyStat.isSymbolicLink() || !keyStat.isFile()) throw new Error('Berkas private key App Store Connect harus berupa berkas reguler yang aman.');
   const keyReal = fs.realpathSync(keyPath);

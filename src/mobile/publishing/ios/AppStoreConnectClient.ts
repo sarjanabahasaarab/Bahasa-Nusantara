@@ -255,6 +255,7 @@ export class AppStoreConnectClient {
         jalurIpa: jalurArchiveAtauIpa,
         keyId: cred.keyId,
         issuerId: cred.issuerId,
+        privateKeyPath: this.konfig.privateKeyPath,
         ukuranBytesDiharapkan: ukuranBytes,
         sha256Diharapkan: sha256,
       });

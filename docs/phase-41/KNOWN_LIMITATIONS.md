@@ -5,7 +5,8 @@
 2. **Unggah IPA otomatis tersedia melalui runner macOS, tetapi belum diverifikasi produksi**:
    - Runner memakai `xcrun iTMSTransporter` tanpa shell, memeriksa berkas IPA reguler (menolak symlink), ukuran, SHA-256, Key ID, Issuer ID, dan private key `AuthKey_<KEYID>.p8` pada direktori key App Store Connect.
    - Runner hanya mengembalikan sukses jika proses Transporter keluar dengan kode 0. Ini bukan bukti build telah diproses Apple atau tersedia untuk TestFlight; status tetap harus diperiksa melalui App Store Connect.
-   - Pengujian CI Linux tidak dapat menjalankan Transporter; validasi eksekusi nyata memerlukan runner macOS dan kredensial resmi yang disimpan aman.
+   - CLI asinkron `MobileCLI.jalankanAsinkron(["store", "ios", "upload", <berkas.ipa>, <versi>, <nomor-build>])` menghubungkan validasi IPA dan runner Transporter. Dispatcher sinkron lama tetap menolak unggah agar tidak mengklaim sukses sebelum proses selesai.
+   - Pengujian CI Linux tidak dapat menjalankan Transporter; validasi eksekusi nyata memerlukan macOS, Xcode/Transporter, dan kredensial resmi yang disimpan aman. Atur `APP_STORE_CONNECT_ISSUER_ID`, `APP_STORE_CONNECT_KEY_ID`, dan opsional `APP_STORE_CONNECT_PRIVATE_KEY_PATH`; jangan commit private key.
 3. **Transporter / `xcrun altool` membutuhkan macOS**:
    - Alur unggah IPA manual membutuhkan macOS dengan Xcode/Transporter. Workflow CI yang berhasil membangun aplikasi iOS atau menjalankan simulator bukan bukti unggahan ke App Store Connect.
 4. **Aset Grafis Toko**:
