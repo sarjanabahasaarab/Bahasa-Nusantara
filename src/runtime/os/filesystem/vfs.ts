@@ -89,6 +89,16 @@ export class VirtualFileSystem {
    * Cari filesystem dan relpath yang cocok dengan path yang diberikan.
    */
   resolve(path: string): { fs: IFileSystem; relPath: string } | null {
+    // Validasi pada batas VFS sebelum normalisasi agar input runtime yang
+    // bukan string atau mengandung karakter kontrol tidak memicu exception.
+    if (typeof path !== 'string' || path.length === 0) return null;
+    if (/[\\u0000-\\u001F\\u007F]/u.test(path)) return null;
+    const encoder = new TextEncoder();
+    if (encoder.encode(path).byteLength > 4096) return null;
+    for (const segment of path.split('/')) {
+      if (segment === '' || segment === '.' || segment === '..') continue;
+      if (encoder.encode(segment).byteLength > 255) return null;
+    }
     const norm = this.normalize(path);
     for (const mount of this.mounts) {
       if (norm === mount.prefix) {
@@ -237,9 +247,24 @@ export class VirtualFileSystem {
   }
 
   mkdir(path: string, permissions = 0o755): boolean {
+    if (!Number.isSafeInteger(permissions) || permissions < 0 || permissions > 0o7777) return false;
     const res = this.resolve(path);
-    if (!res) return false;
+    if (!res || res.relPath === '/') return false;
     return res.fs.create(res.relPath, 'directory', permissions);
+  }
+
+  /**
+   * Hapus direktori kosong secara eksplisit. Berbeda dari unlink, operasi ini
+   * tidak pernah menghapus berkas reguler dan tidak pernah menghapus root.
+   */
+  rmdir(path: string): boolean {
+    const res = this.resolve(path);
+    if (!res || res.relPath === '/') return false;
+    const metadata = res.fs.stat(res.relPath);
+    if (!metadata || metadata.type !== 'directory') return false;
+    const entries = res.fs.readdir(res.relPath);
+    if (!entries || entries.length !== 0) return false;
+    return res.fs.remove(res.relPath);
   }
 
   unlink(path: string): boolean {
