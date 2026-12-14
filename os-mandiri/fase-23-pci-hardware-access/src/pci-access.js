@@ -42,7 +42,7 @@ export function buatPciAccess({backend,modeLebar=true}={}){
   if(shift+lebar>32)return hasil(['Akses register melintasi batas DWORD tidak didukung.']);
   const r=backend.baca32(bus,dev,fn,base);if(!r.valid)return r;
   const mask=lebar===32?0xffffffff:(2**lebar)-1;
-  return hasil([],{nilai:(r.nilai>>>shift)&mask,lebar,offset});
+  return hasil([],{nilai:lebar===32?(r.nilai>>>0):((r.nilai>>>shift)&mask),lebar,offset});
  }
  function tulis(bus,dev,fn,offset,nilai,lebar=32){
   const width=lebar/8,e=validasiBdf(bus,dev,fn,offset,width);if(e)return hasil([e]);
