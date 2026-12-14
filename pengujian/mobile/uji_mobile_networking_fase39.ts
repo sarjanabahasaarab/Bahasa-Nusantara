@@ -566,9 +566,9 @@ async function jalankanSemuaUji() {
       const ws = new KlienWebSocketMobile({ url: 'wss://realtime.nusantara.internal/ws', autoReconnect: false,
         autentikasiWajib: true, ambilTiketAutentikasi: async () => 'tiket-uji-aman-123456', protokol: ['nusantara-app-v1'] });
       await ws.buka();
-      pastikan(protokolDikirim.includes('nusantara-auth.tiket-uji-aman-123456'));
-      pastikan(protokolDikirim.includes('nusantara-app-v1'));
-      pastikan(!urlDibuka.includes('tiket-uji-aman'));
+      pastikan(protokolDikirim.includes('nusantara-auth.tiket-uji-aman-123456'), 'Tiket autentikasi harus dikirim melalui subprotokol.');
+      pastikan(protokolDikirim.includes('nusantara-app-v1'), 'Subprotokol aplikasi harus tetap disertakan.');
+      pastikan(!urlDibuka.includes('tiket-uji-aman'), 'Tiket autentikasi tidak boleh bocor ke URL.');
       ws.tutup();
     } finally { globalThis.WebSocket = WebSocketAsli; }
   });
