@@ -6,7 +6,7 @@ function validasiBdf(bus,dev,fn,offset,width=4){
  return null;
 }
 const u32=v=>{if(!Number.isInteger(v)||v<0||v>0xffffffff)throw new Error('Nilai register harus berupa bilangan 32-bit unsigned.');return v>>>0;};
-function buatEcam({basis,busAwal=0,busAkhir=255,segmen=0,bacaMemori32,tulisMemori32=null,registerTulisDiizinkan=[4]}={}){
+export function buatEcam({basis,busAwal=0,busAkhir=255,segmen=0,bacaMemori32,tulisMemori32=null,registerTulisDiizinkan=[4]}={}){
  if(typeof bacaMemori32!=='function')throw new TypeError('bacaMemori32 wajib berupa fungsi.');
  if(typeof basis!=='bigint'&&(!Number.isSafeInteger(basis)||basis<0))throw new TypeError('Basis ECAM harus berupa alamat integer aman atau BigInt.');
  if(!integer(busAwal,0,255)||!integer(busAkhir,busAwal,255)||!integer(segmen,0,65535))throw new RangeError('Rentang bus atau nomor segmen ECAM tidak valid.');
@@ -20,7 +20,7 @@ function buatEcam({basis,busAwal=0,busAkhir=255,segmen=0,bacaMemori32,tulisMemor
   tulis32(bus,dev,fn,offset,value){try{const a=alamat(bus,dev,fn,offset);if(typeof tulisMemori32!=='function')throw new Error('Backend ECAM hanya-baca.');if(!izin.has(offset))throw new Error('Register konfigurasi tidak termasuk daftar tulis yang diizinkan.');const v=u32(value);tulisMemori32(a,v);return hasil([],{alamat:'0x'+a.toString(16),nilai:v});}catch(e){return hasil([e.message]);}}
  };
 }
-function buatCf8Cfc({bacaPort32,tulisPort32,registerTulisDiizinkan=[4]}={}){
+export function buatCf8Cfc({bacaPort32,tulisPort32,registerTulisDiizinkan=[4]}={}){
  if(typeof bacaPort32!=='function'||typeof tulisPort32!=='function')throw new TypeError('Backend CF8/CFC membutuhkan bacaPort32 dan tulisPort32.');
  if(!Array.isArray(registerTulisDiizinkan)||registerTulisDiizinkan.some(x=>!integer(x,0,252)||x%4!==0))throw new TypeError('Daftar register tulis CF8/CFC tidak valid.');
  const izin=new Set(registerTulisDiizinkan);
