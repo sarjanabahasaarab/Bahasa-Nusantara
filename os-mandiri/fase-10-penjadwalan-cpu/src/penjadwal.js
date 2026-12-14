@@ -47,7 +47,7 @@ export function buatPenjadwal({kuantum=5,jumlahCpu=1,pencatatLog=null,integrasiS
   daftar(){return [...tugas.values()].map(salinPublik);},
   antreanSiap(){return antrean.flatMap((q,prioritas)=>q.map(id=>({id,prioritas})).filter(x=>tugas.get(x.id)?.status==='siap'));},
   cpu(){return cpu.map((id,indeksCpu)=>({indeksCpu,tugasId:id,status:id===null?'menganggur':'sibuk'}));},
-  statistik(){const perStatus=Object.fromEntries([...STATUS].map(s=>[s,[...tugas.values()].filter(p=>p.status===s).length]));return {waktu,jumlahCpu,dibuat,diselesaikan,dijalankan,pergantianKonteks,perStatus,siap:perStatus.siap,terblokir:perStatus.terblokir,berjalan:perStatus.berjalan};},
+  statistik(){const perStatus=Object.fromEntries([...STATUS].map(s=>[s,[...tugas.values()].filter(p=>p.status===s).length]));return {waktu,jumlahCpu,dibuat,diselesaikan,dijalankan,pergantianKonteks:pergantian,perStatus,siap:perStatus.siap,terblokir:perStatus.terblokir,berjalan:perStatus.berjalan};},
   verifikasi(){const errors=[];const aktifCpu=cpu.filter(x=>x!==null);if(new Set(aktifCpu).size!==aktifCpu.length)errors.push('Satu tugas berjalan pada lebih dari satu CPU.');for(const p of tugas.values()){const count=cpu.filter(x=>x===p.id).length;if(p.status==='berjalan'&&count!==1)errors.push(`Tugas ${p.id} tidak terikat tepat satu CPU.`);if(p.status!=='berjalan'&&count!==0)errors.push(`Tugas ${p.id} masih terikat CPU padahal tidak berjalan.`);if(p.status==='siap'&&!antrean.some(q=>q.includes(p.id)))errors.push(`Tugas siap ${p.id} tidak ada di antrean.`);}return hasil(errors,{jumlahTugas:tugas.size});},
   konfigurasi(){return {kuantum,jumlahCpu,prioritasMinimum:0,prioritasMaksimum:PRIORITAS_MAKS,algoritma:'prioritas-preemptif-dengan-round-robin-per-tingkat'};}
  };
