@@ -80,4 +80,15 @@ public final class AndroidWebSocketOutboxStoreTest {
             original, "pesan_baru", "ruang-utama", "{\"teks\":\"halo\"}", 1800000000001L));
     }
 
+
+    @Test public void retryAttemptCountNeverMovesBackward() {
+        assertEquals(5, AndroidWebSocketOutboxStore.attemptsMonoton(5, 2));
+        assertEquals(5, AndroidWebSocketOutboxStore.attemptsMonoton(2, 5));
+        assertEquals(5, AndroidWebSocketOutboxStore.attemptsMonoton(5, 5));
+    }
+
+    @Test public void firstAttemptCountIsPreserved() {
+        assertEquals(0, AndroidWebSocketOutboxStore.attemptsMonoton(0, 0));
+        assertEquals(1, AndroidWebSocketOutboxStore.attemptsMonoton(1, 0));
+    }
 }

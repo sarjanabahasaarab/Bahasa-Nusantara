@@ -79,7 +79,7 @@ public final class AndroidWebSocketOutboxStore extends SQLiteOpenHelper {
             // ID pesan bersifat idempoten: pengulangan konten yang sama adalah no-op,
             // sedangkan pemakaian ulang ID untuk konten berbeda harus ditolak.
             try (Cursor cursor = db.query(TABLE,
-                    new String[]{"event_name", "room_name", "payload_json", "created_at"},
+                    new String[]{"event_name", "room_name", "payload_json", "created_at", "attempts"},
                     "user_id = ? AND message_id = ?",
                     new String[]{record.userId, record.messageId}, null, null, null)) {
                 if (cursor.moveToFirst()) {
@@ -93,6 +93,13 @@ public final class AndroidWebSocketOutboxStore extends SQLiteOpenHelper {
                         throw new IllegalStateException(
                             "ID pesan outbox sudah digunakan untuk konten yang berbeda.");
                     }
+                    int attemptsTerkini = attemptsMonoton(record.attempts, cursor.getInt(4));
+                    if (attemptsTerkini != cursor.getInt(4)) {
+                        ContentValues metadata = new ContentValues();
+                        metadata.put("attempts", attemptsTerkini);
+                        db.update(TABLE, metadata, "user_id = ? AND message_id = ?",
+                            new String[]{record.userId, record.messageId});
+                    }
                     db.setTransactionSuccessful();
                     return;
                 }
@@ -102,6 +109,10 @@ public final class AndroidWebSocketOutboxStore extends SQLiteOpenHelper {
         } finally {
             db.endTransaction();
         }
+    }
+
+    static int attemptsMonoton(int masuk, int tersimpan) {
+        return Math.max(masuk, tersimpan);
     }
 
     static boolean kontenSama(Record record, String eventName, String roomName,
