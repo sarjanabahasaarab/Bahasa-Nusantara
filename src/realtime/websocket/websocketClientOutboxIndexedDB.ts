@@ -82,7 +82,7 @@ export class PenyimpananOutboxIndexedDB implements PenyimpananPesanTertundaWebSo
 
   private buka(): Promise<IDBDatabase> {
     if (this.basisData) return this.basisData;
-    this.basisData = new Promise((resolve, reject) => {
+    this.basisData = new Promise<IDBDatabase>((resolve, reject) => {
       const request = this.factory.open(this.namaBasisData, this.versi);
       request.onupgradeneeded = () => {
         const db = request.result;
@@ -109,7 +109,7 @@ export class PenyimpananOutboxIndexedDB implements PenyimpananPesanTertundaWebSo
       this.basisData = undefined;
       throw error;
     });
-    return this.basisData;
+    return this.basisData!;
   }
 
   private transaksi<T = unknown>(
