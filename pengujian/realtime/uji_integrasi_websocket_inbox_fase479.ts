@@ -44,16 +44,16 @@ function kirimDanTunggu(ws:WebSocket,pesan:unknown,acara:string):Promise<any>{
  });
 }
 const port=await portKosong(),inbox=new InboxUji(),server=new ServerWebSocketNUSANTARA({
- autentikator:async token=>token==='token-user-a-1234567890'?{idPengguna:'pengguna-a',peran:'pengguna'}:
-  token==='token-user-b-1234567890'?{idPengguna:'pengguna-b',peran:'pengguna'}:null,
+ autentikator:async token=>token==='token-uji-1234567890'?{idPengguna:'pengguna-a',peran:'pengguna'}:
+  token==='token-uji-2234567890'?{idPengguna:'pengguna-b',peran:'pengguna'}:null,
  otorisasiRuang:()=>true,kotakMasukIdempotenRealtime:inbox,
 });
-const socketA=await (async()=>{await server.mulai(port,'127.0.0.1');return sambung(port,'token-user-a-1234567890');})();
+const socketA=await (async()=>{await server.mulai(port,'127.0.0.1');return sambung(port,'token-uji-1234567890');})();
 let socketB:WebSocket|undefined;
 let jumlahDiproses=0;
 server.busPeristiwa.dengarkan('ws:pesan',async ev=>{jumlahDiproses++;assert.ok((ev.payload as any).idPesan);});
 try{
- socketB=await sambung(port,'token-user-a-1234567890');
+ socketB=await sambung(port,'token-uji-1234567890');
  const pesan={tipe:'event',acara:'pesan_baru',idPesan:'pesan-unik-1',ruang:'ruang-obrolan',data:{teks:'halo'},stempelWaktu:Date.now()};
  const pertama=await kirimDanTunggu(socketA,pesan,'pesan_diakui');
  assert.equal(pertama.acara,'pesan_diakui',JSON.stringify(pertama));
@@ -64,7 +64,7 @@ try{
  assert.equal(jumlahDiproses,1,'event yang sama tidak boleh diproses dua kali pada retry koneksi');
  console.log('Fase 479: penerima WebSocket mengakui duplikat lintas koneksi pengguna.');
 
- const socketPenggunaB=await sambung(port,'token-user-b-1234567890');
+ const socketPenggunaB=await sambung(port,'token-uji-2234567890');
  try{
   const lintasPengguna=await kirimDanTunggu(socketPenggunaB,pesan,'pesan_diakui');
   assert.equal(lintasPengguna.status,'diterima','ID sama dari pengguna berbeda memiliki ruang deduplikasi terpisah');
