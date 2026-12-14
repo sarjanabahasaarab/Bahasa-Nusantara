@@ -327,3 +327,22 @@
 .nsp-hardware-item span{font-size:9px;color:#31566d}
 .nsp-hardware-foot{margin:0;padding:10px;border-radius:8px;background:#f0f4f8;color:#64748b;font-size:9px;line-height:1.5}
 @media(max-width:520px){.nsp-hardware-panel{padding:9px}.nsp-hardware-panel>header{align-items:flex-start;flex-direction:column}.nsp-hardware-list{grid-template-columns:1fr}}
+
+/* Fase 508 — inventaris perangkat lunak dan layanan. */
+.nsp-software-panel{display:flex;flex-direction:column;gap:13px;padding:14px;border:1px solid #e1e7ef;border-radius:12px;background:#fbfcfe;color:#26364a}
+.nsp-software-panel>header{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.nsp-software-panel>header h3{margin:3px 0;font-size:18px}
+.nsp-software-panel>header p{margin:0;font-size:10px;color:#718096}
+.nsp-software-panel>header small{font-size:9px;letter-spacing:1.3px;color:#b08036}
+.nsp-software-panel button{display:flex;align-items:center;gap:6px;border:1px solid #d6e0e9;border-radius:7px;padding:8px 10px;background:#fff;color:#34465c;font:inherit;font-size:10px;cursor:pointer}
+.nsp-software-panel button:disabled{opacity:.5;cursor:not-allowed}
+.nsp-software-tabs{display:flex;gap:7px;flex-wrap:wrap}
+.nsp-software-tabs button.active{border-color:#287c9b;background:#eaf5f8;color:#17536b}
+.nsp-software-status{padding:10px 12px;border:1px solid #efd49e;border-radius:8px;background:#fff8e9;color:#805716;font-size:10px}
+.nsp-software-status.ready{border-color:#b9e4cf;background:#effaf4;color:#246344}
+.nsp-software-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+.nsp-software-item{display:flex;flex-direction:column;gap:5px;padding:11px;border:1px solid #e1e7ef;border-radius:9px;background:#fff;min-width:0}
+.nsp-software-item b{font-size:11px;overflow-wrap:anywhere}
+.nsp-software-item small,.nsp-software-item span{font-size:9px;color:#718096;overflow-wrap:anywhere}
+.nsp-software-foot{margin:0;padding:10px;border-radius:8px;background:#f0f4f8;color:#64748b;font-size:9px;line-height:1.5}
+@media(max-width:520px){.nsp-software-panel{padding:9px}.nsp-software-panel>header{align-items:flex-start;flex-direction:column}.nsp-software-list{grid-template-columns:1fr}}
