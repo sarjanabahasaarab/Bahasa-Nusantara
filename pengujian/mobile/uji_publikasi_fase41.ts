@@ -40,6 +40,7 @@ import {
   StoreRegistry,
 } from '../../src/mobile/publishing';
 import { MobileCLI } from '../../src/mobile/cli/mobile_cli';
+import { NusantaraCLI } from '../../src/paket/cli';
 import { Interpreter } from '../../src/interpreter/interpreter';
 import { PenulisOutputBuffer } from '../../src/interpreter/outputWriter';
 import { Parser } from '../../src/parser/parser';
@@ -1070,6 +1071,9 @@ async function jalankanSemuaPengujianFase41() {
     pastikan(MobileCLI.jalankan(['store', 'ios', 'testflight']) === 1, 'CLI TestFlight harus menolak klaim siap tanpa konfirmasi App Store Connect');
     pastikan(MobileCLI.jalankan(['store', 'ios', 'upload']) === 1, 'Dispatcher sinkron harus menolak upload IPA agar tidak mengklaim selesai sebelum Transporter');
     pastikan(await MobileCLI.jalankanAsinkron(['store', 'ios', 'upload']) === 2, 'CLI asinkron harus menolak argumen upload IPA yang belum lengkap sebelum menjalankan Transporter');
+    const cliUtama = new NusantaraCLI({ log: () => undefined, error: () => undefined });
+    pastikan(await cliUtama.jalankanAsinkron(['mobile', 'store', 'ios', 'upload']) === 2,
+      'Dispatcher utama nusantara mobile harus meneruskan upload IPA ke jalur asinkron');
     pastikan(await MobileCLI.jalankanAsinkron(['store', 'ios', 'upload', 'app.ipa', 'versi-salah', '1']) === 2, 'CLI asinkron harus menolak format versi yang tidak sah sebelum menjalankan Transporter');
     let pesanVersiSah = '';
     const errorAsli = console.error;
