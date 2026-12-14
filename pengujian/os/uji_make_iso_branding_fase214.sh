@@ -6,6 +6,20 @@ trap 'rm -rf "$TMP"' EXIT
 mkdir -p "$TMP/bin"
 printf 'fake-kernel' > "$TMP/kernel.elf"
 printf 'fake-font' > "$TMP/unicode.pf2"
+cat > "$TMP/bin/grub-file" <<'MOCK'
+#!/usr/bin/env bash
+set -euo pipefail
+[ "$1" = "--is-x86-multiboot2" ]
+test -s "$2"
+MOCK
+cat > "$TMP/bin/xorriso" <<'MOCK'
+#!/usr/bin/env bash
+set -euo pipefail
+[ "$1" = "-indev" ]
+test -s "$2"
+[ "$3" = "-report_el_torito" ]
+[ "$4" = "plain" ]
+MOCK
 cat > "$TMP/bin/grub-mkrescue" <<'MOCK'
 #!/usr/bin/env bash
 set -euo pipefail
