@@ -723,7 +723,7 @@ async function jalankanSemuaPengujianFase41() {
 
         if (req.method === 'GET' && urlPath === '/play/id.nusantara.test/edits/edit_live_9001/tracks/internal') {
           res.statusCode = 200;
-          res.end(JSON.stringify({ track: 'internal', releases: [{ versionCodes: ['42'], status: 'inProgress' }] }));
+          res.end(JSON.stringify({ track: 'internal', releases: [{ versionCodes: ['42'], status: 'inProgress', releaseNotes: [{ language: 'id', text: 'Uji rilis internal' }] }] }));
           return;
         }
 
@@ -815,6 +815,23 @@ async function jalankanSemuaPengujianFase41() {
 
       const track = await gp.dapatkanStatusTrack('internal', false);
       pastikan(track.versionCodes[0] === 42 && track.status === 'inProgress', 'GooglePlayClient GET track HTTP harus mencerminkan status server');
+      pastikan(track.releaseNotes.id === 'Uji rilis internal', 'Catatan rilis harus berasal dari respons API, bukan teks contoh');
+
+      const gpTanpaEdit = new GooglePlayClient({
+        applicationId: 'id.nusantara.test',
+        packageName: 'id.nusantara.test',
+        defaultTrack: 'internal',
+        autoCommitEdit: false,
+        endpointApi: `http://127.0.0.1:${addr.port}/play`,
+        bearerTokenAkses: 'loopback-no-edit-token',
+      });
+      let statusTanpaEditDitolak = false;
+      try {
+        await gpTanpaEdit.dapatkanStatusTrack('internal', false);
+      } catch {
+        statusTanpaEditDitolak = true;
+      }
+      pastikan(statusTanpaEditDitolak, 'Status track live tanpa Edit ID tidak boleh memakai data simulasi');
 
       const committed = await gp.commitEdit(false);
       pastikan(committed.sukses, 'GooglePlayClient commitEdit HTTP harus berhasil');
