@@ -1,0 +1,129 @@
+name: NUSANTARA Mobile Distribution Phase 40
+
+on:
+  pull_request:
+    paths:
+      - 'src/mobile/distribution/**'
+      - 'pengujian/mobile/uji_distribusi_fase40.ts'
+      - 'native/android/**'
+      - 'package.json'
+      - 'package-lock.json'
+      - '.github/workflows/nusantara-mobile-distribution-phase40.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'src/mobile/distribution/**'
+      - 'pengujian/mobile/uji_distribusi_fase40.ts'
+      - 'native/android/**'
+      - 'package.json'
+      - 'package-lock.json'
+      - '.github/workflows/nusantara-mobile-distribution-phase40.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: mobile-distribution-phase40-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  distribution-tests:
+    name: TypeScript, packaging security, and CLI
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: Install dependencies
+        run: npm ci
+      - name: TypeScript lint
+        run: npm run lint
+      - name: Phase 40 distribution suite
+        run: npm run test:distribusi-v40
+
+
+  ios-native-build:
+    name: iOS native compile and test bundle
+    runs-on: macos-15
+    timeout-minutes: 30
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Install XcodeGen
+        run: brew install xcodegen
+      - name: Generate Xcode project
+        run: |
+          cd native/ios
+          xcodegen generate --spec project.yml
+      - name: Compile iOS app and test targets
+        run: |
+          xcodebuild \
+            -project native/ios/NusantaraMobile.xcodeproj \
+            -scheme NusantaraMobile \
+            -sdk iphonesimulator \
+            -destination 'generic/platform=iOS Simulator' \
+            CODE_SIGNING_ALLOWED=NO \
+            build-for-testing
+
+  android-native-build:
+    name: Android native APK and AAB build
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      ANDROID_HOME: /usr/local/lib/android/sdk
+      ANDROID_SDK_ROOT: /usr/local/lib/android/sdk
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: Install Node dependencies
+        run: npm ci
+      - name: Setup JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Install Android build tools
+        run: |
+          SDKMANAGER="$(find "$ANDROID_HOME/cmdline-tools" -type f -name sdkmanager | sort | tail -n 1)"
+          test -x "$SDKMANAGER"
+          yes | "$SDKMANAGER" --licenses >/dev/null || true
+          "$SDKMANAGER" --install "platforms;android-35" "build-tools;35.0.0" "ndk;27.2.12479018" "cmake;3.22.1"
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+      - name: Build native debug APK and release AAB
+        run: |
+          gradle --no-daemon -p native/android :app:assembleDebug :app:bundleRelease
+      - name: Verify native package contents
+        run: |
+          APK="native/android/app/build/outputs/apk/debug/app-debug.apk"
+          AAB="native/android/app/build/outputs/bundle/release/app-release.aab"
+          test -s "$APK"
+          test -s "$AAB"
+          unzip -Z1 "$APK" | grep -qx 'classes.dex'
+          unzip -Z1 "$APK" | grep -qx 'AndroidManifest.xml'
+          unzip -Z1 "$AAB" | grep -qx 'BundleConfig.pb'
+          unzip -Z1 "$AAB" | grep -Eq '^base/dex/classes([0-9]+)?\.dex$'
+          unzip -Z1 "$AAB" | grep -qx 'base/manifest/AndroidManifest.xml'
+          apksigner verify --verbose "$APK"
+      - name: Upload native build artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: nusantara-mobile-phase40-android
+          path: |
+            native/android/app/build/outputs/apk/debug/app-debug.apk
+            native/android/app/build/outputs/bundle/release/app-release.aab
+          if-no-files-found: error
+          retention-days: 7
