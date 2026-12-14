@@ -24,7 +24,7 @@ function start(bin:string,args:string[]):ChildProcess{
  const child=spawn(bin,args,{stdio:['ignore','pipe','pipe']});
  child.on('error',error=>processOutput.push(`${bin} spawn error: ${error.message}`));
  for(const stream of [child.stdout,child.stderr])stream?.on('data',(chunk:Buffer)=>{
-  processOutput.push(...chunk.toString('utf8').split(/\\r?\\n/).filter(Boolean));
+  processOutput.push(...chunk.toString('utf8').split(/\r?\n/).filter(Boolean));
   if(processOutput.length>300)processOutput.splice(0,processOutput.length-300);
  });
  children.push(child);return child;
