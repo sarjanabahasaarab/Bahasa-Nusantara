@@ -399,8 +399,8 @@ export class ServerWebSocketNUSANTARA {
               : 'pribadi';
             if (!koneksi.profil || typeof idPesan !== 'string' ||
                 !idPesan.trim() || idPesan !== idPesan.trim() || idPesan.length > 128 ||
-                /[\\x00-\\x1f\\x7f]/.test(idPesan) ||
-                ruangPesan.length > 128 || /[\\x00-\\x1f\\x7f]/.test(ruangPesan)) {
+                /[\x00-\x1f\x7f]/.test(idPesan) ||
+                ruangPesan.length > 128 || /[\x00-\x1f\x7f]/.test(ruangPesan)) {
               koneksi.kirim(JSON.stringify({
                 tipe: 'sistem', acara: 'pesan_ditolak',
                 kode: 'IDEMPOTENSI_MEMBUTUHKAN_SESI_DAN_ID_PESAN_VALID',
