@@ -21,7 +21,7 @@ function izinCukup(m,operasi,mode){return m.izin.includes(operasi)&&!(m.ruang===
 export function buatPengelolaVMM({isolasiMemori}={}){
  if(!isolasiMemori||typeof isolasiMemori.ambil!=='function'||typeof isolasiMemori.petakan!=='function')throw new TypeError('Pengelola isolasi memori Fase 13 wajib tersedia.');
  const tabel=new Map(),tlb=new Map();let nomorAkar=1,hit=0,meleset=0,invalidasi=0,penolakan=0;
- function ruang(pid){const r=isolasiMemori.ambil(pid);return r.valid?r.ruang:null;}
+ function ruang(pid){let r=isolasiMemori.ambil(pid);if(!r.valid&&typeof isolasiMemori.buatRuang==='function')r=isolasiMemori.buatRuang(pid);return r.valid?r.ruang:null;}
  function invalidasiPid(pid){for(const k of [...tlb.keys()])if(k.startsWith(pid+':')){tlb.delete(k);invalidasi++;}}
  function buatPohon(pid,r){
   const pohon=new Map();let jumlahDaun=0,jumlahTabel=1;
