@@ -13,6 +13,7 @@ import {
   OpsiUnggahCloud,
 } from '../types';
 import { LapisanKeamananMobile } from '../security/cloud_security';
+import { KonfigurasiSigV4S3, mintaS3SigV4 } from './s3_sigv4';
 
 export interface PenyediaStorageNetral {
   readonly namaPenyedia: string;
@@ -159,65 +160,149 @@ export class AdaptorStorageS3 implements PenyediaStorageNetral {
   public readonly namaPenyedia = 's3_compatible';
   private readonly endpoint: URL;
   private readonly bucket: string;
+  private readonly kredensial?: KonfigurasiSigV4S3;
 
-  constructor(endpoint: string, bucket: string) {
+  constructor(endpoint: string, bucket: string, kredensial?: KonfigurasiSigV4S3) {
     let parsed: URL;
-    try {
-      parsed = new URL(endpoint);
-    } catch {
-      throw new Error('Endpoint S3 harus berupa URL HTTPS yang valid.');
-    }
-    if (
-      parsed.protocol !== 'https:' ||
-      parsed.username ||
-      parsed.password ||
-      parsed.search ||
-      parsed.hash
-    ) {
+    try { parsed = new URL(endpoint); }
+    catch { throw new Error('Endpoint S3 harus berupa URL HTTPS yang valid.'); }
+    if (parsed.protocol !== 'https:' || parsed.username || parsed.password || parsed.search || parsed.hash) {
       throw new Error('Endpoint S3 wajib HTTPS dan tidak boleh memuat kredensial, query, atau fragment.');
     }
-    if (
-      !/^[a-z0-9][a-z0-9.-]{1,61}[a-z0-9]$/.test(bucket) ||
-      bucket.includes('..') ||
-      bucket.includes('.-') ||
-      bucket.includes('-.')
-    ) {
+    if (!/^[a-z0-9][a-z0-9.-]{1,61}[a-z0-9]$/.test(bucket) ||
+      bucket.includes('..') || bucket.includes('.-') || bucket.includes('-.')) {
       throw new Error('Nama bucket S3 tidak valid.');
+    }
+    if (kredensial && (!kredensial.accessKeyId?.trim() || !kredensial.secretAccessKey ||
+      /[\r\n]/.test(kredensial.accessKeyId) || /[\r\n]/.test(kredensial.secretAccessKey))) {
+      throw new Error('Kredensial S3 tidak valid.');
+    }
+    if (kredensial?.sessionToken && /[\r\n]/.test(kredensial.sessionToken)) {
+      throw new Error('Token sesi S3 tidak valid.');
     }
     this.endpoint = parsed;
     this.bucket = bucket;
+    this.kredensial = kredensial;
   }
 
-  private belumDidukung(): string {
-    return 'Operasi S3 belum dijalankan: adaptor ini baru memvalidasi konfigurasi dan belum memiliki autentikasi AWS Signature Version 4 atau kredensial penyedia.';
+  private pathObjek(kunci?: string): string {
+    const base = this.endpoint.pathname.replace(/\/+$/, '');
+    return [base, this.bucket, ...(kunci ? kunci.split('/') : [])].filter(Boolean).join('/');
+  }
+
+  private buatUrl(kunci: string): string {
+    const url = new URL(this.endpoint.toString());
+    url.pathname = this.pathObjek(kunci);
+    return url.toString();
+  }
+
+  private ambilKunci(urlAtauId: string): string | null {
+    try {
+      if (!urlAtauId || urlAtauId.startsWith('/') ||
+        urlAtauId.split('/').some(seg => seg === '..' || seg === '.')) return null;
+      if (urlAtauId.startsWith('https://')) {
+        const url = new URL(urlAtauId);
+        const prefix = this.pathObjek().replace(/\/$/, '') + '/';
+        if (url.origin !== this.endpoint.origin || !url.pathname.startsWith(prefix)) return null;
+        return url.pathname.slice(prefix.length).split('/').map(decodeURIComponent).join('/');
+      }
+      return urlAtauId;
+    } catch { return null; }
+  }
+
+  private async minta(metode: 'GET' | 'PUT' | 'HEAD' | 'DELETE', kunci?: string,
+    isi: Buffer = Buffer.alloc(0), mimeType?: string, query?: string): Promise<Response> {
+    if (!this.kredensial) throw new Error('Kredensial S3 belum dikonfigurasi; operasi ditolak.');
+    return mintaS3SigV4(this.endpoint, this.bucket, metode, kunci, isi, mimeType, this.kredensial, query);
+  }
+
+  private galat(res: Response): string {
+    return `Permintaan S3 gagal (HTTP ${res.status} ${res.statusText}).`;
+  }
+
+  private metadata(kunci: string, ukuran: number, mimeType: string, etag?: string,
+    dibuatPada?: string): MetadataBerkasCloud {
+    return {
+      id: kunci, nama: kunci.split('/').pop() || kunci, ukuran,
+      mimeType: mimeType || 'application/octet-stream',
+      folder: kunci.includes('/') ? kunci.slice(0, kunci.lastIndexOf('/')) : undefined,
+      url: this.buatUrl(kunci), dibuatPada: dibuatPada || new Date().toISOString(),
+      etag: etag?.replace(/^"|"$/g, ''),
+    };
   }
 
   public async unggah(opsi: OpsiUnggahCloud): Promise<HasilTransferBerkas> {
-    const namaAman = LapisanKeamananMobile.amankanNamaBerkas(opsi.namaBerkas);
-    if (!namaAman) {
-      return { sukses: false, galat: 'Nama berkas tidak valid atau memuat path traversal.', stempelWaktu: Date.now() };
+    const nama = LapisanKeamananMobile.amankanNamaBerkas(opsi.namaBerkas);
+    const folder = opsi.folder ? LapisanKeamananMobile.amankanNamaBerkas(opsi.folder) : '';
+    if (!nama || (opsi.folder && !folder)) {
+      return { sukses: false, galat: 'Nama berkas atau folder tidak valid.', stempelWaktu: Date.now() };
     }
-    const ukuran = typeof opsi.konten === 'string' ? Buffer.byteLength(opsi.konten, 'utf8') : opsi.konten.length;
-    if (ukuran > 50 * 1024 * 1024) {
+    const isi = Buffer.isBuffer(opsi.konten) ? opsi.konten : Buffer.from(opsi.konten, 'utf8');
+    if (isi.length > 50 * 1024 * 1024) {
       return { sukses: false, galat: 'Ukuran berkas melebihi batas 50 MB.', stempelWaktu: Date.now() };
     }
-    return { sukses: false, galat: this.belumDidukung(), stempelWaktu: Date.now() };
+    const key = [folder, nama].filter(Boolean).join('/');
+    try {
+      const res = await this.minta('PUT', key, isi, opsi.mimeType || 'application/octet-stream');
+      if (!res.ok) return { sukses: false, galat: this.galat(res), stempelWaktu: Date.now() };
+      opsi.padaProgres?.(100, isi.length, isi.length);
+      return { sukses: true, berkas: this.metadata(key, isi.length,
+        opsi.mimeType || 'application/octet-stream', res.headers.get('etag') || undefined), stempelWaktu: Date.now() };
+    } catch (err) {
+      return { sukses: false, galat: err instanceof Error ? err.message : 'Unggah S3 gagal.', stempelWaktu: Date.now() };
+    }
   }
 
-  public async unduh(_urlAtauId: string): Promise<{ sukses: boolean; data?: Buffer | string; galat?: string }> {
-    return { sukses: false, galat: this.belumDidukung() };
+  public async unduh(urlAtauId: string): Promise<{ sukses: boolean; data?: Buffer | string; mimeType?: string; galat?: string }> {
+    const key = this.ambilKunci(urlAtauId);
+    if (!key) return { sukses: false, galat: 'Kunci berkas S3 tidak valid.' };
+    try {
+      const res = await this.minta('GET', key);
+      if (!res.ok) return { sukses: false, galat: this.galat(res) };
+      return { sukses: true, data: Buffer.from(await res.arrayBuffer()),
+        mimeType: res.headers.get('content-type') || 'application/octet-stream' };
+    } catch (err) { return { sukses: false, galat: err instanceof Error ? err.message : 'Unduhan S3 gagal.' }; }
   }
 
-  public async hapus(_urlAtauId: string): Promise<boolean> {
-    return false;
+  public async hapus(urlAtauId: string): Promise<boolean> {
+    const key = this.ambilKunci(urlAtauId);
+    if (!key) return false;
+    try { return (await this.minta('DELETE', key)).ok; } catch { return false; }
   }
 
-  public async dapatkanMetadata(_urlAtauId: string): Promise<MetadataBerkasCloud | null> {
-    return null;
+  public async dapatkanMetadata(urlAtauId: string): Promise<MetadataBerkasCloud | null> {
+    const key = this.ambilKunci(urlAtauId);
+    if (!key) return null;
+    try {
+      const res = await this.minta('HEAD', key);
+      if (!res.ok) return null;
+      const size = Number(res.headers.get('content-length') || 0);
+      return this.metadata(key, Number.isFinite(size) ? size : 0,
+        res.headers.get('content-type') || 'application/octet-stream',
+        res.headers.get('etag') || undefined, res.headers.get('last-modified') || undefined);
+    } catch { return null; }
   }
 
-  public async daftarBerkas(_folder?: string): Promise<MetadataBerkasCloud[]> {
-    throw new Error(this.belumDidukung());
+  public async daftarBerkas(folder?: string): Promise<MetadataBerkasCloud[]> {
+    const prefix = folder ? LapisanKeamananMobile.amankanNamaBerkas(folder) : '';
+    if (folder && !prefix) throw new Error('Folder S3 tidak valid.');
+    const params = new URLSearchParams({ 'list-type': '2' });
+    if (prefix) params.set('prefix', prefix + '/');
+    const res = await this.minta('GET', undefined, Buffer.alloc(0), undefined, params.toString());
+    if (!res.ok) throw new Error(this.galat(res));
+    const xml = await res.text();
+    const hasil: MetadataBerkasCloud[] = [];
+    const decode = (value: string) => value.replace(/&amp;/g, '&').replace(/&lt;/g, '<')
+      .replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&apos;/g, "'");
+    for (const blok of xml.match(/<Contents>[\s\S]*?<\/Contents>/g) || []) {
+      const ambil = (tag: string) => decode(blok.match(new RegExp(`<${tag}>([\\s\\S]*?)<\\/${tag}>`))?.[1] || '');
+      const key = ambil('Key');
+      if (!key || key.split('/').some(seg => seg === '..' || seg === '.')) continue;
+      const size = Number(ambil('Size'));
+      hasil.push(this.metadata(key, Number.isFinite(size) ? size : 0,
+        'application/octet-stream', ambil('ETag'), ambil('LastModified')));
+    }
+    return hasil;
   }
 }
 
