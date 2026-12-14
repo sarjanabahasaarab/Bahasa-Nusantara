@@ -33,6 +33,7 @@ import {
 } from '../../src/mobile/updates';
 import * as http from 'http';
 import { MobileCLI } from '../../src/mobile/cli/mobile_cli';
+import { SecureDownloadManager } from '../../src/mobile/updates/ota/DownloadManager';
 import { Lexer } from '../../src/lexer/lexer';
 import { Parser } from '../../src/parser/parser';
 import { Interpreter } from '../../src/interpreter/interpreter';
@@ -830,6 +831,51 @@ selesai
     } finally {
       await new Promise<void>((r) => srv.close(() => r()));
     }
+  });
+
+  await uji('Penolakan redirect OTA untuk mencegah bypass validasi host', async () => {
+    let tujuanTerpanggil = false;
+    const tujuan = http.createServer((_req, res) => { tujuanTerpanggil = true; res.end('x'); });
+    await new Promise<void>((r) => tujuan.listen(0, '127.0.0.1', () => r()));
+    const tujuanPort = (tujuan.address() as { port: number }).port;
+    const asal = http.createServer((_req, res) => {
+      res.writeHead(302, { Location: `http://127.0.0.1:${tujuanPort}/ambil` }); res.end();
+    });
+    await new Promise<void>((r) => asal.listen(0, '127.0.0.1', () => r()));
+    const asalPort = (asal.address() as { port: number }).port;
+    try {
+      let ditolak = false;
+      try {
+        await new SecureDownloadManager().unduhDaftarResource([{
+          id: 'redirect-test', tipe: 'config', jalurRelatif: 'config/redirect.json',
+          url: `http://127.0.0.1:${asalPort}/redirect`, sha256: '0'.repeat(64), ukuranByte: 1,
+        } as any], { maksCobaUlang: 1 });
+      } catch { ditolak = true; }
+      tegas(ditolak, 'Redirect HTTP harus ditolak');
+      tegas(!tujuanTerpanggil, 'Host tujuan redirect tidak boleh menerima permintaan');
+    } finally {
+      await Promise.all([
+        new Promise<void>((r) => asal.close(() => r())),
+        new Promise<void>((r) => tujuan.close(() => r())),
+      ]);
+    }
+  });
+
+  await uji('Validasi timeout, retry, dan ukuran deklarasi OTA', async () => {
+    const downloader = new SecureDownloadManager();
+    const resource = [{ id: 'cfg', tipe: 'config', jalurRelatif: 'config/cfg.json',
+      url: 'http://127.0.0.1:1/cfg', sha256: '0'.repeat(64), ukuranByte: 1 } as any];
+    for (const opsi of [{ timeoutMs: 0 }, { timeoutMs: -1 }, { timeoutMs: Number.NaN },
+      { maksCobaUlang: 0 }, { maksCobaUlang: -1 }, { maksCobaUlang: 11 }]) {
+      let ditolak = false;
+      try { await downloader.unduhDaftarResource(resource, opsi); } catch { ditolak = true; }
+      tegas(ditolak, `Opsi tidak sah harus ditolak: ${JSON.stringify(opsi)}`);
+    }
+    let ukuranDitolak = false;
+    try {
+      await downloader.unduhDaftarResource([{ ...resource[0], ukuranByte: Number.MAX_SAFE_INTEGER + 1 }], { maksCobaUlang: 1 });
+    } catch { ukuranDitolak = true; }
+    tegas(ukuranDitolak, 'Ukuran di luar safe integer harus ditolak sebelum jaringan');
   });
 
   console.log('\n======================================================================');
