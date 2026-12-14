@@ -1,0 +1,46 @@
+{
+  "produk": "NUSANTARA OS",
+  "fase": 12,
+  "nama": "Manajemen Proses",
+  "versi": "0.1.0",
+  "bahasa": "id-ID",
+  "arsitekturDidukung": [
+    "x86_64",
+    "aarch64"
+  ],
+  "statusImplementasi": "model-proses-dan-simulasi-ruang-pengguna",
+  "integrasi": {
+    "fase4": "arsitektur-cpu",
+    "fase5": "alokator-halaman-dan-validator-pemetaan",
+    "fase8": "logging",
+    "fase10": "scheduler",
+    "fase11": "thread-kernel"
+  },
+  "proses": {
+    "status": [
+      "aktif",
+      "ditangguhkan",
+      "dihentikan"
+    ],
+    "prioritasMinimum": 0,
+    "prioritasMaksimum": 7,
+    "memoriAwalHalamanBawaan": 4,
+    "ukuranHalamanByte": 4096,
+    "stackThreadBawaanByte": 16384,
+    "kodeKeluarMinimum": 0,
+    "kodeKeluarMaksimum": 255
+  },
+  "kebijakan": {
+    "prosesIndukHarusAktif": true,
+    "penghentianAnakRekursif": true,
+    "pelepasanMemoriSetelahSemuaThreadSelesai": true,
+    "laranganPemetaanTulisEksekusiBersamaan": true
+  },
+  "batas": [
+    "belum ada page table aktif",
+    "belum ada MMU",
+    "belum ada syscall",
+    "belum ada ELF loader",
+    "belum ada isolasi privilege hardware"
+  ]
+}
