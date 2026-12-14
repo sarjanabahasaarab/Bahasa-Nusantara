@@ -5,7 +5,8 @@ import {
 } from 'lucide-react';
 import { KATALOG_PENGATURAN, cariModulPengaturanGlobal, hitungCakupanPengaturan } from './settings/katalog-pengaturan';
 import ManajemenAplikasiPengaturan from './ManajemenAplikasiPengaturan';
-import PengaturanTentangSistem from './PengaturanTentangSistem';\nimport PengaturanJaringan from './PengaturanJaringan';
+import PengaturanTentangSistem from './PengaturanTentangSistem';
+import PengaturanJaringan from './PengaturanJaringan';
 import PanelPengaturanNative from './PanelPengaturanNative';
 import RiwayatAktivitasNAS from './RiwayatAktivitasNAS';
 import StatusKeamananPerangkatPanel from './StatusKeamananPerangkatPanel';
