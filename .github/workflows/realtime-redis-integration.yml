@@ -63,6 +63,8 @@ jobs:
         run: npm run test:realtime-websocket-outbox-transport-v481
       - name: Uji adaptor IndexedDB untuk kotak keluar WebSocket Fase 482
         run: npm run test:realtime-websocket-outbox-indexeddb-v482
+      - name: Uji pembatas outbox berdasarkan sesi aktif Fase 486
+        run: npm run test:realtime-websocket-outbox-session-v486
       - name: Uji Redis nyata — lease, fencing, dan restart Fase 475
         run: npm run test:realtime-redis-lease-live-v475
       - name: Uji failover Redis Sentinel primary-replica Fase 476
