@@ -57,9 +57,9 @@ return 1
 `;
 
 const teks=(v:unknown):string|null=>typeof v==='string'?v:v instanceof Uint8Array?new TextDecoder().decode(v):null;
-const validasi=(v:unknown,nama:string,maks=128):asserts v is string=>{
+function validasi(v:unknown,nama:string,maks=128):asserts v is string {
  if(typeof v!=='string'||!v.trim()||v!==v.trim()||v.length>maks||/[\\x00-\\x1f\\x7f]/.test(v))throw new TypeError(`${nama} tidak valid.`);
-};
+}
 
 /**
  * Ledger inbox Redis atomik per ruang. Token harus unik untuk setiap percobaan
