@@ -1,7 +1,7 @@
 /** @license SPDX-License-Identifier: Apache-2.0 — Uji integrasi WebSocket Fase 465. */
 import assert from 'node:assert/strict';
-import net from 'node:net';
-import WebSocket from 'ws';
+import * as net from 'node:net';
+import {WebSocket} from 'ws';
 import {ServerWebSocketNUSANTARA} from '../../src/realtime/websocket/websocketServer';
 import {KoordinatorSinkronisasiSnapshotRealtime} from '../../src/realtime/websocket/websocketSnapshotSyncCoordinator';
 const pesan=(n:number)=>({id:'pesan-'+n,ruang:'ruang-integrasi',urutan:n,dibuatPada:n,muatan:{isi:'pesan '+n}});
