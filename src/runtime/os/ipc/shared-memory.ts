@@ -96,8 +96,9 @@ export class SharedMemoryManager {
       !(addressSpace instanceof AddressSpace) ||
       typeof targetVirtualAddress !== 'bigint' ||
       targetVirtualAddress % BigInt(PAGE_SIZE) !== 0n ||
-      !Number.isInteger(permissions) ||
+      !Number.isSafeInteger(permissions) ||
       permissions < 0 ||
+      permissions > VALID_PERMISSION_MASK ||
       (permissions & ~VALID_PERMISSION_MASK) !== 0 ||
       (permissions & PagePermissions.READ) === 0
     ) return false;
