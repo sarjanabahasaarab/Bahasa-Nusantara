@@ -241,7 +241,8 @@
     "test:realtime-snapshot-sync-v464": "tsx pengujian/realtime/uji_sinkronisasi_snapshot_realtime_fase464.ts",
     "test:realtime-message-replay-v463": "tsx pengujian/realtime/uji_jurnal_replay_pesan_redis_fase463.ts",
     "test:realtime-room-scheduler-v471": "tsx pengujian/realtime/uji_penjadwal_ruang_cluster_fase471.ts",
-    "test:realtime-room-failover-v472": "tsx pengujian/realtime/uji_failover_ruang_cluster_fase472.ts"
+    "test:realtime-room-failover-v472": "tsx pengujian/realtime/uji_failover_ruang_cluster_fase472.ts",
+    "test:realtime-client-recovery-v473": "tsx pengujian/realtime/uji_pemulihan_state_klien_websocket_fase473.ts"
   },
   "dependencies": {
     "@google/genai": "^2.4.0",

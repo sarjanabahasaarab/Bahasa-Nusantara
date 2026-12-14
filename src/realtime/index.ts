@@ -66,3 +66,5 @@ export * from './websocket/websocketLeasedOutboxWorker';
 export * from './websocket/websocketRoomAssignmentSchedulerRedis';
 
 export * from './websocket/websocketRoomFailoverCoordinator';
+
+export * from './websocket/websocketClientRecoveryState';
