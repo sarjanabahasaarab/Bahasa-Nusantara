@@ -10,6 +10,7 @@ async function jalankan(){
   assert.equal((await aturAsosiasiAplikasiBawaan('gambar','app.galeri')).berhasil,false);
   let panggil=0;
   g.window={nusantaraNative:{versiApi:1,aplikasiBawaan:{
+   daftarAplikasiTersedia:async(jenis:string)=>jenis==='gambar'?[{id:'app.galeri',nama:'Galeri',jenisDidukung:['gambar']}]:[],
    bacaAsosiasi:async()=>[{jenis:'gambar',idAplikasi:'app.galeri',namaAplikasi:'Galeri',tersedia:true}],
    aturAsosiasi:async(input:unknown)=>{panggil++;assert.deepEqual(input,{jenis:'gambar',idAplikasi:'app.galeri'});return{berhasil:true,pesan:'Asosiasi tersimpan'};}
   }}} as never;
