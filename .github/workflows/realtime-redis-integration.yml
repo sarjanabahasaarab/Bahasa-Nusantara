@@ -53,6 +53,8 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y redis-server
           redis-server --version
+      - name: Uji outbox Redis atomik dan relay Fase 467
+        run: npm run test:realtime-outbox-v467
       - name: Uji adaptor Redis Pub/Sub lintas-node Fase 466
         run: npm run test:realtime-room-bus-v466
       - name: Uji integrasi protokol snapshot ke server WebSocket Fase 465
