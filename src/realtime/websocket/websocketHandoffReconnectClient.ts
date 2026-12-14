@@ -1,7 +1,7 @@
 /**
  * @license
  * SPDX-License-Identifier: Apache-2.0
- * Fase 461 — klien handoff reconnect yang mempertahankan socket lama sampai socket baru terbuka.
+ * Fase 462 — handoff menunggu pemulihan ruang dan sinkronisasi state sebelum commit.
  */
 import type { KoneksiWebSocketDapatDipantau } from './websocketReconnectManager';
 
@@ -154,7 +154,7 @@ export class PengelolaHandoffReconnectWebSocket {
     for (const mentah of x.ruang) {
       if (typeof mentah !== 'string') return null;
       const nama = mentah.trim().toLowerCase();
-      if (!nama || nama.length > 100 || !/^[a-z0-9][a-z0-9._:-]*$/.test(nama)) return null;
+      if (!nama || nama.length > 100 || /[\\u0000-\\u001f\\u007f]/.test(nama)) return null;
       if (!terlihat.has(nama)) { terlihat.add(nama); ruang.push(nama); }
     }
     return { ruang, urutanTerakhirDiakui: x.urutanTerakhirDiakui as number };
