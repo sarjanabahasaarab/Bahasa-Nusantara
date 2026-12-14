@@ -14,7 +14,8 @@ export interface JembatanPengaturanNativeV1 {
 export interface JembatanInformasiSistemNativeV1 {
   /** Mengembalikan inventaris identitas OS, perangkat keras, dan perangkat lunak. */
   baca(): Promise<unknown>;
-}\nexport interface KontrakHostNativeV1 {
+}
+export interface KontrakHostNativeV1 {
   readonly versiApi: 1;
   readonly aplikasi?: JembatanAplikasiNativeV1;
   readonly pengaturan?: JembatanPengaturanNativeV1;
