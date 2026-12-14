@@ -958,15 +958,15 @@ async function jalankanSemuaPengujianFase41() {
       if (auth !== `Bearer ${tokenEs}` || url.pathname !== '/v1/builds' ||
           url.searchParams.get('filter[app]') !== 'app-123' ||
           url.searchParams.get('filter[version]') !== '1.0.0' ||
-          url.searchParams.get('filter[build]') !== '42') {
+          ![ '42', '43' ].includes(url.searchParams.get('filter[build]') || '')) {
         res.statusCode = 401;
         res.end(JSON.stringify({ errors: [{ title: 'Unauthorized or invalid build filter' }] }));
         return;
       }
-      res.end(JSON.stringify({ data: [{
+      res.end(JSON.stringify({ data: url.searchParams.get('filter[build]') === '42' ? [{
         type: 'builds', id: 'build-42',
         attributes: { version: '1.0.0', buildNumber: '42', processingState: 'VALID' }
-      }] }));
+      }] : [] }));
     });
     await new Promise<void>((resolve) => statusServer.listen(0, '127.0.0.1', resolve));
     const statusAddr = statusServer.address() as any;
