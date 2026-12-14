@@ -257,7 +257,8 @@
     "test:realtime-websocket-outbox-indexeddb-v482": "tsx pengujian/realtime/uji_penyimpanan_outbox_indexeddb_fase482.ts",
     "test:realtime-websocket-outbox-native-session-v491": "tsx pengujian/realtime/uji_outbox_native_session_fase491.ts",
     "test:realtime-websocket-outbox-native-fencing-v492": "tsx pengujian/realtime/uji_outbox_native_fencing_fase492.ts",
-    "test:kernel-foundation-v4": "tsx pengujian/os/uji_fondasi_kernel_fase4.ts"
+    "test:kernel-foundation-v4": "tsx pengujian/os/uji_fondasi_kernel_fase4.ts",
+    "test:ios-apns-v39": "tsx pengujian/mobile/uji_adapter_apns_ios_fase39.ts"
   },
   "dependencies": {
     "@google/genai": "^2.4.0",
