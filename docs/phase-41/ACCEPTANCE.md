@@ -8,4 +8,4 @@
 5. **Unggahan aktual ke akun produksi Google Play Console / Apple App Store Connect**: BELUM DIVERIFIKASI (tidak memiliki kredensial produksi toko maupun lingkungan macOS Transporter).
 
 ## Status Akhir Fase
-**`PARTIAL`** — Seluruh implementasi signing JWT kriptografis, integrasi REST loopback, keamanan kredensial, gerbang persetujuan rilis produksi, CLI, `std:mobile`, dan 107/107 pengujian lulus di Linux; publikasi aktual ke akun produksi Google Play & App Store Connect berstatus `BELUM DIVERIFIKASI`.
+**`PARTIAL`** — Implementasi signing JWT kriptografis, integrasi REST loopback, keamanan kredensial, gerbang persetujuan rilis, dan CLI diuji di Linux. Workflow khusus Phase 41 pada commit `8dcaafb` berhasil; publikasi aktual ke akun produksi Google Play & App Store Connect tetap `BELUM DIVERIFIKASI`. Laporan baru secara default berstatus `belum_dimulai`, skor kepatuhan 0, tanpa lokasi artefak atau identitas akun rekaan.
