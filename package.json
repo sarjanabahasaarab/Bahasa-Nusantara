@@ -48,6 +48,7 @@
     "test:orm-v32": "tsx pengujian/orm/uji_orm_fase32.ts",
     "test:generator-v33": "tsx pengujian/generator/uji_generator_fase33.ts",
     "test:realtime-v34": "tsx pengujian/realtime/uji_realtime_fase34.ts",
+    "test:realtime-websocket-outbox-platform-v485": "tsx pengujian/realtime/uji_outbox_platform_factory_fase485.ts",
     "test:http-v35": "tsx pengujian/http/uji_http_fase35.ts",
     "test:gui-v36": "tsx pengujian/gui/uji_gui_fase36.ts",
     "test:webview-ipc-v384": "tsx pengujian/gui/uji_gui_fase36.ts",
