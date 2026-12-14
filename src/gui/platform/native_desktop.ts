@@ -94,7 +94,17 @@ export abstract class AdaptorDesktopNativeDasar implements AdaptorPlatformGUI {
   public async bukaJendela(jendela: JendelaGUI): Promise<void> {
     this.jendelaTerbuka.set(jendela.id, jendela);
     const status = DetektorPlatformDesktop.deteksi();
-    this.laporanTerakhir = await this.luncurkanJendelaOS(jendela, status);
+    try {
+      this.laporanTerakhir = await this.luncurkanJendelaOS(jendela, status);
+    } catch (galat: any) {
+      // Kegagalan spawn/toolchain menjadi status terstruktur, bukan klaim sukses
+      // maupun exception yang memutus seluruh lifecycle aplikasi GUI.
+      this.laporanTerakhir = {
+        status: 'TOOLCHAIN_NOT_INSTALLED',
+        platform: this.dapatkanNamaPlatform(),
+        pesan: `Peluncuran host native gagal: ${galat?.message || String(galat)}`,
+      };
+    }
   }
 
   public async tutupJendela(id: string): Promise<void> {
