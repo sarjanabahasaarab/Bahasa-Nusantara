@@ -1,4 +1,4 @@
-/** Fase 511 — asosiasi jenis berkas dan protokol dengan aplikasi bawaan. */
+/** Fase 511/513 — asosiasi dan katalog aplikasi bawaan yang disediakan host native. */
 export const JENIS_ASOSIASI_BAWAAN = [
  {jenis:'web',label:'Tautan web',ekstensi:'HTTP dan HTTPS'},
  {jenis:'teks',label:'Dokumen teks',ekstensi:'.txt, .md'},
@@ -11,56 +11,72 @@ export const JENIS_ASOSIASI_BAWAAN = [
  {jenis:'nas',label:'Paket aplikasi NUSANTARA',ekstensi:'.nas'},
 ] as const;
 export type JenisAsosiasiBawaan = typeof JENIS_ASOSIASI_BAWAAN[number]['jenis'];
-export interface EntriAsosiasiBawaan {
- jenis: JenisAsosiasiBawaan;
- idAplikasi: string;
- namaAplikasi: string;
- tersedia: boolean;
-}
+export interface EntriAsosiasiBawaan { jenis: JenisAsosiasiBawaan; idAplikasi: string; namaAplikasi: string; tersedia: boolean; }
+export interface AplikasiTersediaBawaan { id: string; nama: string; jenisDidukung: JenisAsosiasiBawaan[]; versi?: string; }
 const ID=/^[a-z0-9][a-z0-9._-]{0,119}$/i;
+const JENIS_VALID=JENIS_ASOSIASI_BAWAAN.map(x=>x.jenis) as readonly string[];
 function hostBawaan() {
  if(typeof window==='undefined') return undefined;
- const host=window.nusantaraNative;
- if(host?.versiApi!==1 || !host.aplikasiBawaan ||
-  typeof host.aplikasiBawaan.bacaAsosiasi!=='function' ||
-  typeof host.aplikasiBawaan.aturAsosiasi!=='function') return undefined;
- return host.aplikasiBawaan;
+ const host=window.nusantaraNative, api=host?.aplikasiBawaan;
+ if(host?.versiApi!==1 || !api || typeof api.bacaAsosiasi!=='function' ||
+  typeof api.aturAsosiasi!=='function' || typeof api.daftarAplikasiTersedia!=='function') return undefined;
+ return api;
 }
 export function normalisasiAsosiasiBawaan(raw:unknown):EntriAsosiasiBawaan[]|null {
  if(!Array.isArray(raw)||raw.length>1000) return null;
- const jenisValid=JENIS_ASOSIASI_BAWAAN.map(x=>x.jenis) as readonly string[];
  const hasil:EntriAsosiasiBawaan[]=[]; const unik=new Set<string>();
  for(const item of raw) {
   if(!item||typeof item!=='object'||Array.isArray(item)) return null;
   const x=item as Record<string,unknown>;
-  if(typeof x.jenis!=='string'||!jenisValid.includes(x.jenis)||
-   typeof x.idAplikasi!=='string'||!ID.test(x.idAplikasi)||
-   typeof x.namaAplikasi!=='string'||!x.namaAplikasi.trim()||x.namaAplikasi.length>120||
-   typeof x.tersedia!=='boolean') return null;
-  if(unik.has(x.jenis)) return null;
-  unik.add(x.jenis);
+  if(typeof x.jenis!=='string'||!JENIS_VALID.includes(x.jenis)||typeof x.idAplikasi!=='string'||!ID.test(x.idAplikasi)||
+   typeof x.namaAplikasi!=='string'||!x.namaAplikasi.trim()||x.namaAplikasi.length>120||typeof x.tersedia!=='boolean') return null;
+  if(unik.has(x.jenis)) return null; unik.add(x.jenis);
   hasil.push({jenis:x.jenis as JenisAsosiasiBawaan,idAplikasi:x.idAplikasi,namaAplikasi:x.namaAplikasi,tersedia:x.tersedia});
  }
  return hasil;
 }
-export async function bacaAsosiasiAplikasiBawaan():Promise<{tersedia:boolean;entri:EntriAsosiasiBawaan[];pesan:string}> {
+export function normalisasiDaftarAplikasiBawaan(raw:unknown,jenis:string):AplikasiTersediaBawaan[]|null {
+ if(!JENIS_VALID.includes(jenis)||!Array.isArray(raw)||raw.length>5000) return null;
+ const hasil:AplikasiTersediaBawaan[]=[]; const unik=new Set<string>();
+ for(const item of raw) {
+  if(!item||typeof item!=='object'||Array.isArray(item)) return null;
+  const x=item as Record<string,unknown>;
+  if(typeof x.id!=='string'||!ID.test(x.id)||typeof x.nama!=='string'||!x.nama.trim()||x.nama.length>120||
+   !Array.isArray(x.jenisDidukung)||x.jenisDidukung.length===0||x.jenisDidukung.length>JENIS_VALID.length||
+   !x.jenisDidukung.every(k=>typeof k==='string'&&JENIS_VALID.includes(k))||
+   (x.versi!==undefined&&(typeof x.versi!=='string'||x.versi.length>40))) return null;
+  if(unik.has(x.id)||!x.jenisDidukung.includes(jenis)) return null;
+  unik.add(x.id);
+  hasil.push({id:x.id,nama:x.nama,jenisDidukung:[...new Set(x.jenisDidukung as JenisAsosiasiBawaan[])],...(x.versi?{versi:x.versi as string}:{})});
+ }
+ return hasil.sort((a,b)=>a.nama.localeCompare(b.nama,'id'));
+}
+export async function daftarAplikasiBawaan(jenis:string):Promise<{tersedia:boolean;aplikasi:AplikasiTersediaBawaan[];pesan:string}> {
  const host=hostBawaan();
- if(!host) return {tersedia:false,entri:[],pesan:'Host native belum menyediakan layanan aplikasi bawaan. Asosiasi sistem tidak diubah.'};
+ if(!host)return{tersedia:false,aplikasi:[],pesan:'Host native belum menyediakan katalog aplikasi terpasang.'};
+ if(!JENIS_VALID.includes(jenis))return{tersedia:false,aplikasi:[],pesan:'Jenis berkas tidak dikenal.'};
  try {
-  const entri=normalisasiAsosiasiBawaan(await host.bacaAsosiasi());
-  return entri===null?{tersedia:false,entri:[],pesan:'Data asosiasi dari host tidak valid.'}:
-   {tersedia:true,entri,pesan:'Asosiasi dibaca dari host native.'};
- } catch { return {tersedia:false,entri:[],pesan:'Gagal membaca asosiasi aplikasi bawaan.'}; }
+  const aplikasi=normalisasiDaftarAplikasiBawaan(await host.daftarAplikasiTersedia(jenis),jenis);
+  return aplikasi===null?{tersedia:false,aplikasi:[],pesan:'Katalog aplikasi dari host tidak valid.'}:
+   {tersedia:true,aplikasi,pesan:aplikasi.length?'Daftar aplikasi kompatibel dimuat dari host native.':'Tidak ada aplikasi terpasang yang dinyatakan kompatibel.'};
+ } catch{return{tersedia:false,aplikasi:[],pesan:'Gagal membaca katalog aplikasi terpasang.'};}
+}
+export async function bacaAsosiasiAplikasiBawaan():Promise<{tersedia:boolean;entri:EntriAsosiasiBawaan[];pesan:string}> {
+ const host=hostBawaan();if(!host)return{tersedia:false,entri:[],pesan:'Host native belum menyediakan layanan aplikasi bawaan. Asosiasi sistem tidak diubah.'};
+ try {const entri=normalisasiAsosiasiBawaan(await host.bacaAsosiasi());
+  return entri===null?{tersedia:false,entri:[],pesan:'Data asosiasi dari host tidak valid.'}:{tersedia:true,entri,pesan:'Asosiasi dibaca dari host native.'};
+ }catch{return{tersedia:false,entri:[],pesan:'Gagal membaca asosiasi aplikasi bawaan.'};}
 }
 export async function aturAsosiasiAplikasiBawaan(jenis:string,idAplikasi:string):Promise<{berhasil:boolean;pesan:string}> {
- const host=hostBawaan();
- if(!host) return {berhasil:false,pesan:'Layanan aplikasi bawaan native belum tersedia.'};
- if(!(JENIS_ASOSIASI_BAWAAN as readonly {jenis:string}[]).some(x=>x.jenis===jenis)||!ID.test(idAplikasi))
-  return {berhasil:false,pesan:'Jenis berkas atau ID aplikasi tidak valid.'};
+ const host=hostBawaan();if(!host)return{berhasil:false,pesan:'Layanan aplikasi bawaan native belum tersedia.'};
+ if(!JENIS_VALID.includes(jenis)||!ID.test(idAplikasi))return{berhasil:false,pesan:'Jenis berkas atau ID aplikasi tidak valid.'};
  try {
+  const daftar=normalisasiDaftarAplikasiBawaan(await host.daftarAplikasiTersedia(jenis),jenis);
+  if(!daftar)return{berhasil:false,pesan:'Katalog aplikasi tidak valid; asosiasi dibatalkan.'};
+  if(!daftar.some(x=>x.id===idAplikasi))return{berhasil:false,pesan:'Aplikasi tidak tercatat terpasang atau tidak kompatibel; asosiasi dibatalkan.'};
   const raw=await host.aturAsosiasi({jenis,idAplikasi});
   if(!raw||typeof raw!=='object'||Array.isArray(raw)||(raw as Record<string,unknown>).berhasil!==true)
-   return {berhasil:false,pesan:raw&&typeof raw==='object'&&typeof (raw as Record<string,unknown>).pesan==='string'?String((raw as Record<string,unknown>).pesan).slice(0,240):'Host tidak mengonfirmasi perubahan asosiasi.'};
-  return {berhasil:true,pesan:typeof (raw as Record<string,unknown>).pesan==='string'?String((raw as Record<string,unknown>).pesan).slice(0,240):'Asosiasi diperbarui oleh host.'};
- } catch { return {berhasil:false,pesan:'Perubahan asosiasi gagal. Muat ulang status dari host.'}; }
+   return{berhasil:false,pesan:raw&&typeof raw==='object'&&typeof (raw as Record<string,unknown>).pesan==='string'?String((raw as Record<string,unknown>).pesan).slice(0,240):'Host tidak mengonfirmasi perubahan asosiasi.'};
+  return{berhasil:true,pesan:typeof (raw as Record<string,unknown>).pesan==='string'?String((raw as Record<string,unknown>).pesan).slice(0,240):'Asosiasi diperbarui oleh host.'};
+ }catch{return{berhasil:false,pesan:'Perubahan asosiasi gagal. Muat ulang status dari host.'};}
 }
