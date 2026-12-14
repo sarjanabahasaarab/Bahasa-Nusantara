@@ -5,7 +5,7 @@ async function jalankan(){
  try{
   const baik=[{id:'nusantara.editor',nama:'Editor NUSANTARA',jenisDidukung:['teks','nusantara'],versi:'1.0'}];
   assert.equal(normalisasiDaftarAplikasiBawaan(baik,'teks')?.length,1);
-  assert.equal(normalisasiDaftarAplikasiBawaan(baik,'gambar')?.length,0);
+  assert.equal(normalisasiDaftarAplikasiBawaan(baik,'gambar'),null);
   assert.equal(normalisasiDaftarAplikasiBawaan([{...baik[0],id:'../editor'}],'teks'),null);
   assert.equal(normalisasiDaftarAplikasiBawaan([{...baik[0]},{...baik[0]}],'teks'),null);
   g.window={} as never;
