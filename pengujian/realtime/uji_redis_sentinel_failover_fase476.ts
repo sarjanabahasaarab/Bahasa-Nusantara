@@ -28,6 +28,10 @@ async function stop(child:ChildProcess):Promise<void>{
   child.once('exit',()=>{clearTimeout(timer);resolve();});child.kill('SIGTERM');
  });
 }
+async function crash(child:ChildProcess):Promise<void>{
+ if(child.exitCode!==null||child.signalCode!==null)return;
+ await new Promise<void>(resolve=>{child.once('exit',()=>resolve());child.kill('SIGKILL');});
+}
 async function waitFor<T>(fn:()=>Promise<T|null>,ok:(v:T)=>boolean,label:string,ms=30000):Promise<T>{
  const startAt=Date.now();
  while(Date.now()-startAt<ms){try{const v=await fn();if(v!==null&&ok(v))return v;}catch{}await jeda(200);}
@@ -72,7 +76,7 @@ try{
  assert.ok(ack>=1,'replica harus mengakui seluruh penulisan sebelum WAIT');
  checks.push('lease dan fencing write telah diakui replica');
 
- await stop(primary);
+ await crash(primary);
  const promoted=await waitFor(async()=>{
   for(const p of sentinelPorts){try{const master=await sentinelMaster(p);if(master)return master;}catch{}}
   return null;
@@ -96,8 +100,6 @@ try{
  const next=await promotedLease.ambil('ruang:failover','node-pengganti');
  assert.ok(next);
  assert.ok(next.fencingToken>token.fencingToken,'fencing counter harus berlanjut setelah promosi replica');
- const ackNext=Number(await promotedClient.sendCommand(['WAIT','1','5000']));
- assert.ok(ackNext>=0);
  checks.push('fencing counter berlanjut setelah promosi');
  assert.equal(await promotedLease.lepas(next),true);
  await promotedClient.quit();
