@@ -230,7 +230,8 @@
     "test:realtime-node-registry-v458": "tsx pengujian/realtime/uji_registry_node_realtime_fase458.ts",
     "test:realtime-gateway-registry-v459": "tsx pengujian/realtime/uji_integrasi_gateway_registry_fase459.ts",
     "test:realtime-drain-reconnect-v460": "tsx pengujian/realtime/uji_drain_reconnect_terkoordinasi_fase460.ts",
-    "test:realtime-handoff-client-v461": "tsx pengujian/realtime/uji_klien_handoff_reconnect_fase461.ts"
+    "test:realtime-handoff-client-v461": "tsx pengujian/realtime/uji_klien_handoff_reconnect_fase461.ts",
+    "test:realtime-handoff-sync-v462": "tsx pengujian/realtime/uji_sinkronisasi_konteks_handoff_fase462.ts"
   },
   "dependencies": {
     "@google/genai": "^2.4.0",

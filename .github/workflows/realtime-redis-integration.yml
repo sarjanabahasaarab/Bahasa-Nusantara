@@ -53,6 +53,8 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y redis-server
           redis-server --version
+      - name: Uji sinkronisasi konteks setelah handoff WebSocket Fase 462
+        run: npm run test:realtime-handoff-sync-v462
       - name: Uji klien handoff reconnect WebSocket Fase 461
         run: npm run test:realtime-handoff-client-v461
       - name: Uji koordinasi drain dan reconnect bertiket Fase 460
