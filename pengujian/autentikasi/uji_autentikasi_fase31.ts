@@ -117,7 +117,10 @@ async function jalankanSemuaPengujian() {
     const hashKedua = pengelola.hash('Rahasia123!');
     pastikan(hash !== hashKedua, 'Salt acak harus menghasilkan hash berbeda');
     pastikan(!pengelola.verifikasi('Rahasia123!', hash.replace('N=16384', 'N=1073741824')), 'Parameter Scrypt ekstrem harus ditolak sebelum hashing');
-    pastikan(!pengelola.verifikasi('Rahasia123!', hash.replace(/\\$[a-f0-9]{32}\\$/, '$invalid
+    const bagianRusak = hash.split('$');
+    bagianRusak[3] = 'z'.repeat(32);
+    pastikan(!pengelola.verifikasi('Rahasia123!', bagianRusak.join('$')), 'Salt dengan format tidak valid harus ditolak');
+    pastikan(!pengelola.verifikasi('Rahasia123!', hash.slice(0, -2)), 'Hash dengan panjang tidak valid harus ditolak');
   });
 
   await uji('Verifikasi password: cocok menghasilkan true, salah menghasilkan false', () => {
