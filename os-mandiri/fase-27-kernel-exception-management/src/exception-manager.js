@@ -73,7 +73,7 @@ export function buatPengelolaExceptionKernel({
    const result=await panggil(penangananPageFault,{frame,detail:pf},'Penanganan page fault');
    if(result.valid&&result.hasil?.ditangani===true){
     statistik.ditangani++;const d=rekam(frame,'PAGE_FAULT_DITANGANI',{pageFault:pf});
-    return buatHasil([],{status:'DITANGANI',frame,diagnostik:d,pageFault:pf});
+    return buatHasil([],{status:'PAGE_FAULT_DITANGANI',frame,diagnostik:d,pageFault:pf});
    }
    if(result.valid&&result.diabaikan){
     // No page-fault backend: continue through the standard isolation policy.
