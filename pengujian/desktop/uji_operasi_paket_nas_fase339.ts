@@ -13,7 +13,8 @@ async function jalankan() {
     let dipasang: unknown;
     let dihapus: unknown;
     const preview = { idPratinjau: 'token_preview_1234567890', idAplikasi: 'id.nusantara.editor', nama: 'Editor', versi: '1.0.0', penerbit: 'Penerbit NUSANTARA', ditandatangani: true, penerbitTepercaya: true, targetKompatibel: true, ukuranByte: 4096, izin: ['berkas-baca','jaringan'], dapatDipasang: true, alasan: [] };
-    g.window = { nusantaraNative: { versiApi: 1, nas: {
+    const statusAman = async () => ({ tersedia: true, api: 1, kemampuan: { pemilihBerkasNative: true, otorisasiAdministrator: true, auditPersisten: true, direktoriTerlindungi: true, trustStoreTerlindungi: true }, alasan: [] });
+    g.window = { nusantaraNative: { versiApi: 1, status: statusAman, nas: {
       pratinjauPemasangan: async () => preview,
       pasang: async (input: unknown) => { dipasang = input; return { berhasil: true, pesan: 'Terpasang' }; },
       hapus: async (input: unknown) => { dihapus = input; return { berhasil: true, pesan: 'Dihapus' }; },
@@ -25,19 +26,30 @@ async function jalankan() {
     assert.equal((await hapusPaketNASDesktop('id.nusantara.editor', 'id.nusantara.editor')).berhasil, true);
     assert.deepEqual(dihapus, { idAplikasi: 'id.nusantara.editor', konfirmasiId: 'id.nusantara.editor' });
 
-    g.window = { nusantaraNative: { versiApi: 1, nas: {
+    g.window = { nusantaraNative: { versiApi: 1, status: statusAman, nas: {
       pratinjauPemasangan: async () => ({ ...preview, penerbitTepercaya: false }),
       pasang: async () => ({ berhasil: true, pesan: 'tidak boleh' }),
       hapus: async () => ({ berhasil: true, pesan: 'tidak boleh' }),
     } } } as never;
     assert.equal((await pratinjauPaketNASDesktop()).pratinjau?.dapatDipasang, false);
 
-    g.window = { nusantaraNative: { versiApi: 1, nas: {
+    g.window = { nusantaraNative: { versiApi: 1, status: statusAman, nas: {
       pratinjauPemasangan: async () => ({ ...preview, izin: ['izin-tidak-dikenal'] }),
       pasang: async () => ({ berhasil: true, pesan: 'tidak boleh' }),
       hapus: async () => ({ berhasil: true, pesan: 'tidak boleh' }),
     } } } as never;
     assert.match((await pratinjauPaketNASDesktop()).pesan, /ditolak/i);
+
+    let operasiTerpanggil = false;
+    g.window = { nusantaraNative: { versiApi: 1, status: async () => ({ tersedia: false, api: 1, kemampuan: { pemilihBerkasNative: true, otorisasiAdministrator: false, auditPersisten: true, direktoriTerlindungi: true, trustStoreTerlindungi: true }, alasan: ['Otorisasi admin belum aktif'] }), nas: {
+      pratinjauPemasangan: async () => { operasiTerpanggil = true; return preview; },
+      pasang: async () => { operasiTerpanggil = true; return { berhasil: true, pesan: 'tidak boleh' }; },
+      hapus: async () => { operasiTerpanggil = true; return { berhasil: true, pesan: 'tidak boleh' }; },
+    } } } as never;
+    assert.equal((await pratinjauPaketNASDesktop()).tersedia, false);
+    assert.equal((await pasangPaketNASDesktop(preview.idPratinjau, ['berkas-baca','jaringan'])).berhasil, false);
+    assert.equal((await hapusPaketNASDesktop('id.nusantara.editor', 'id.nusantara.editor')).berhasil, false);
+    assert.equal(operasiTerpanggil, false, 'Host operasi tidak boleh dipanggil saat status keamanan gagal');
   } finally {
     if (old === undefined) Reflect.deleteProperty(g, 'window'); else g.window = old;
   }
