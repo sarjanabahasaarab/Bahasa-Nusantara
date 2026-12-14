@@ -20,6 +20,59 @@ export interface HasilEksekusiNativeWindow {
   berkasHost?: string;
 }
 
+/**
+ * Menunggu event spawn/error agar adaptor tidak mengklaim jendela berhasil
+ * diluncurkan sebelum OS menerima proses host.
+ */
+export async function mulaiProsesHostNative(
+  childProcess: any,
+  perintah: string,
+  argumen: string[],
+  opsi: Record<string, unknown> = {},
+  batasWaktuMs = 5000
+): Promise<any> {
+  if (!childProcess || typeof childProcess.spawn !== 'function') {
+    throw new Error('API child_process.spawn tidak tersedia.');
+  }
+  if (!Number.isSafeInteger(batasWaktuMs) || batasWaktuMs < 1) {
+    throw new Error('Batas waktu peluncuran proses harus bilangan bulat positif.');
+  }
+
+  return new Promise((resolve, reject) => {
+    let proses: any;
+    let selesai = false;
+    const timer = setTimeout(() => {
+      if (selesai) return;
+      selesai = true;
+      try { proses?.kill?.(); } catch { /* proses mungkin sudah berhenti */ }
+      reject(new Error(`Waktu peluncuran proses host habis: ${perintah}`));
+    }, batasWaktuMs);
+
+    const bersihkan = () => clearTimeout(timer);
+    try {
+      proses = childProcess.spawn(perintah, argumen, opsi);
+      proses.once('spawn', () => {
+        if (selesai) return;
+        selesai = true;
+        bersihkan();
+        resolve(proses);
+      });
+      proses.once('error', (galat: Error) => {
+        if (selesai) return;
+        selesai = true;
+        bersihkan();
+        reject(galat);
+      });
+    } catch (galat) {
+      if (!selesai) {
+        selesai = true;
+        bersihkan();
+        reject(galat);
+      }
+    }
+  });
+}
+
 export abstract class AdaptorDesktopNativeDasar implements AdaptorPlatformGUI {
   protected konfig?: KonfigurasiAplikasiGUI;
   protected jendelaTerbuka: Map<string, JendelaGUI> = new Map();
@@ -160,7 +213,7 @@ int main(int argc, char **argv) {
       const flags = cp.execSync('pkg-config --cflags --libs gtk+-3.0', { encoding: 'utf-8' }).trim().split(/\s+/);
       const comp = cp.spawnSync('gcc', [pathC, '-o', pathBin, ...flags], { encoding: 'utf-8' });
       if (comp.status === 0) {
-        const proc = cp.spawn(pathBin, [], { detached: true, stdio: 'pipe' });
+        const proc = await mulaiProsesHostNative(cp, pathBin, [], { detached: true, stdio: 'pipe' });
         this.prosesAktif.set(jendela.id, proc);
         return {
           status: 'NATIVE_LAUNCHED',
@@ -173,7 +226,7 @@ int main(int argc, char **argv) {
 
     if (status.perkakas.tkinter) {
       const pyScript = `import tkinter as tk\nr = tk.Tk()\nr.title(${JSON.stringify(jendela.judul)})\nr.geometry("${Math.round(jendela.lebar)}x${Math.round(jendela.tinggi)}")\nr.mainloop()`;
-      const proc = cp.spawn('python3', ['-c', pyScript], { detached: true, stdio: 'pipe' });
+      const proc = await mulaiProsesHostNative(cp, 'python3', ['-c', pyScript], { detached: true, stdio: 'pipe' });
       this.prosesAktif.set(jendela.id, proc);
       return {
         status: 'NATIVE_LAUNCHED',
@@ -243,7 +296,7 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLine
       return { status: 'TOOLCHAIN_NOT_INSTALLED', platform: 'windows', pesan: 'child_process tidak tersedia.' };
     }
     const psScript = `Add-Type -AssemblyName System.Windows.Forms; $f = New-Object System.Windows.Forms.Form; $f.Text = ${JSON.stringify(jendela.judul)}; $f.Width = ${Math.round(jendela.lebar)}; $f.Height = ${Math.round(jendela.tinggi)}; [void]$f.ShowDialog()`;
-    const proc = cp.spawn('powershell', ['-NoProfile', '-Command', psScript], { detached: true, stdio: 'pipe' });
+    const proc = await mulaiProsesHostNative(cp, 'powershell', ['-NoProfile', '-Command', psScript], { detached: true, stdio: 'pipe' });
     this.prosesAktif.set(jendela.id, proc);
     return {
       status: 'NATIVE_LAUNCHED',
@@ -308,7 +361,7 @@ app.run()
     fs.writeFileSync(swiftFile, sumber.isi, 'utf-8');
     const comp = cp.spawnSync('swiftc', [swiftFile, '-o', binFile], { encoding: 'utf-8' });
     if (comp.status === 0) {
-      const proc = cp.spawn(binFile, [], { detached: true, stdio: 'pipe' });
+      const proc = await mulaiProsesHostNative(cp, binFile, [], { detached: true, stdio: 'pipe' });
       this.prosesAktif.set(jendela.id, proc);
       return {
         status: 'NATIVE_LAUNCHED',
