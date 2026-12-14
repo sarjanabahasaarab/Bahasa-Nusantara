@@ -53,6 +53,8 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y redis-server
           redis-server --version
+      - name: Uji Redis nyata — lease, fencing, dan restart Fase 475
+        run: npm run test:realtime-redis-lease-live-v475
       - name: Uji integrasi failover WebSocket multi-node Fase 474
         run: npm run test:realtime-failover-integration-v474
       - name: Uji pemulihan state klien WebSocket Fase 473
