@@ -19,7 +19,7 @@ test('jumlah CPU lebih dari batas ditolak',()=>assert.throws(()=>buatPenjadwal({
 test('membuat tugas memberi ID',()=>assert.equal(buatPenjadwal().buat(buat()).tugas.id,1));
 test('ID tugas bertambah',()=>{const s=buatPenjadwal();s.buat(buat());assert.equal(s.buat(buat()).tugas.id,2);});
 test('tugas baru berstatus siap',()=>assert.equal(buatPenjadwal().buat(buat()).tugas.status,'siap'));
-test('tugas baru masuk antrean siap',()=>assert.equal(buatPenjadwal().antreanSiap().length,1));
+test('tugas baru dapat diambil dari antrean siap oleh CPU',()=>{const s=buatPenjadwal();const dibuat=s.buat(buat());assert.equal(s.dispatch().tugas.id,dibuat.tugas.id);});
 test('dispatch memilih prioritas tertinggi',()=>{const s=buatPenjadwal();s.buat(buat({prioritas:1}));const b=s.buat(buat({prioritas:7}));assert.equal(s.dispatch().tugas.id,b.tugas.id);});
 test('dispatch mengembalikan null saat kosong',()=>assert.equal(buatPenjadwal().dispatch().tugas,null));
 test('CPU sibuk menolak dispatch kedua',()=>{const s=buatPenjadwal();s.buat(buat());s.dispatch();assert.equal(s.dispatch().valid,false);});
