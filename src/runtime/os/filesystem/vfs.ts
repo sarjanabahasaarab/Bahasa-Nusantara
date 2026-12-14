@@ -63,8 +63,16 @@ export class VirtualFileSystem {
     const idx = this.mounts.findIndex((m) => m.prefix === norm);
     if (idx === -1) return false;
 
-    const [removed] = this.mounts.splice(idx, 1);
-    removed.fs.unmount();
+    const target = this.mounts[idx];
+    // Jangan lepaskan filesystem selama descriptor dari proses mana pun masih aktif.
+    if (this.hasOpenHandlesForFileSystem(target.fs)) return false;
+
+    this.mounts.splice(idx, 1);
+    // Satu instance filesystem dapat dipasang pada beberapa prefix. Lepaskan
+    // backend hanya setelah referensi mount terakhir dihapus.
+    if (!this.mounts.some((mount) => mount.fs === target.fs)) {
+      target.fs.unmount();
+    }
     return true;
   }
 
@@ -267,6 +275,16 @@ export class VirtualFileSystem {
     const entries = res.fs.readdir(res.relPath);
     if (!entries || entries.length !== 0) return false;
     return res.fs.remove(res.relPath);
+  }
+
+  /** Periksa descriptor aktif untuk seluruh mount yang memakai instance filesystem ini. */
+  private hasOpenHandlesForFileSystem(fs: IFileSystem): boolean {
+    for (const handles of this.openFiles.values()) {
+      for (const handle of handles.values()) {
+        if (handle.fs === fs) return true;
+      }
+    }
+    return false;
   }
 
   /**
