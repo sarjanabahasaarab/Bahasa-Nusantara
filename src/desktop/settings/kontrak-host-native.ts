@@ -11,10 +11,15 @@ export interface JembatanPengaturanNativeV1 {
   terapkan(kunci: string, nilai: boolean | number | string): Promise<unknown>;
   berlangganan?(pendengar: (perubahan: unknown) => void): () => void;
 }
+export interface JembatanInformasiSistemNativeV1 {
+  /** Mengembalikan inventaris identitas OS, perangkat keras, dan perangkat lunak. */
+  baca(): Promise<unknown>;
+}
 export interface KontrakHostNativeV1 {
   readonly versiApi: 1;
   readonly aplikasi?: JembatanAplikasiNativeV1;
   readonly pengaturan?: JembatanPengaturanNativeV1;
+  readonly informasiSistem?: JembatanInformasiSistemNativeV1;
   readonly nas?: object;
   /** Status keamanan dari proses host; tanpa status operasi sensitif harus dikunci. */
   readonly status?: () => Promise<unknown>;
