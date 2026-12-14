@@ -41,40 +41,69 @@ export class BuildValidator {
   public static verifikasiSha256Sums(isiSums: string, direktoriArtefak: string): { valid: boolean; daftarGagal: string[] } {
     const daftarGagal: string[] = [];
     const baris = isiSums.split(/\r?\n/).map((b) => b.trim()).filter(Boolean);
-    if (baris.length === 0) {
-      return { valid: false, daftarGagal: ['Berkas SHA256SUMS kosong.'] };
+    if (baris.length === 0) return { valid: false, daftarGagal: ['Berkas SHA256SUMS kosong.'] };
+
+    let rootReal: string;
+    try {
+      rootReal = fs.realpathSync(path.resolve(direktoriArtefak));
+      if (!fs.statSync(rootReal).isDirectory()) {
+        return { valid: false, daftarGagal: ['Direktori artefak bukan direktori yang valid.'] };
+      }
+    } catch {
+      return { valid: false, daftarGagal: ['Direktori artefak tidak ditemukan atau tidak dapat diakses.'] };
     }
 
-    const rootAbs = path.resolve(direktoriArtefak);
+    const namaSudahDiproses = new Set<string>();
     for (const item of baris) {
       const m = item.match(/^([0-9a-fA-F]{64})\s+\*?(.+)$/);
       if (!m) {
-        daftarGagal.push(`Baris format SHA256SUMS tidak sah: '${item}'`);
+        daftarGagal.push('Baris format SHA256SUMS tidak sah: ' + item);
         continue;
       }
       const expected = m[1].toLowerCase();
       const relName = m[2].trim();
-      if (relName.includes('..') || relName.startsWith('/') || relName.includes('\\') || relName.includes('\0')) {
-        daftarGagal.push(`Jalur tidak aman dalam SHA256SUMS: '${relName}'`);
+      const segmen = relName.split('/');
+      if (!relName || path.posix.isAbsolute(relName) || /^[a-zA-Z]:/.test(relName) ||
+          relName.includes('\\') || relName.includes('\0') ||
+          segmen.some((bagian) => bagian === '..' || bagian === '.' || bagian.length === 0)) {
+        daftarGagal.push('Jalur tidak aman dalam SHA256SUMS: ' + relName);
         continue;
       }
-      const target = path.resolve(rootAbs, relName);
-      if (!target.startsWith(rootAbs + path.sep) && target !== rootAbs) {
-        daftarGagal.push(`Path traversal pada SHA256SUMS: '${relName}'`);
+
+      const target = path.resolve(rootReal, ...segmen);
+      if (!target.startsWith(rootReal + path.sep)) {
+        daftarGagal.push('Path traversal pada SHA256SUMS: ' + relName);
         continue;
       }
-      if (!fs.existsSync(target)) {
-        daftarGagal.push(`Berkas tidak ditemukan: '${relName}'`);
+      if (namaSudahDiproses.has(target)) {
+        daftarGagal.push('Entri duplikat dalam SHA256SUMS: ' + relName);
         continue;
       }
-      const stat = fs.statSync(target);
-      if (stat.isDirectory()) continue;
-      const cek = BuildValidator.verifikasiChecksumBerkas(target, expected);
-      if (!cek.cocok) {
-        daftarGagal.push(`Checksum tidak cocok untuk '${relName}': diharapkan ${expected.slice(0, 12)}..., aktual ${cek.aktualSha256.slice(0, 12)}...`);
+      namaSudahDiproses.add(target);
+
+      try {
+        const targetReal = fs.realpathSync(target);
+        if (!targetReal.startsWith(rootReal + path.sep)) {
+          daftarGagal.push('Target checksum keluar dari direktori artefak: ' + relName);
+          continue;
+        }
+        if (fs.lstatSync(target).isSymbolicLink()) {
+          daftarGagal.push('Symlink tidak diizinkan dalam SHA256SUMS: ' + relName);
+          continue;
+        }
+        if (!fs.statSync(targetReal).isFile()) {
+          daftarGagal.push('Target checksum bukan berkas biasa: ' + relName);
+          continue;
+        }
+        const cek = BuildValidator.verifikasiChecksumBerkas(targetReal, expected);
+        if (!cek.cocok) {
+          daftarGagal.push('Checksum tidak cocok untuk ' + relName + ': diharapkan ' +
+            expected.slice(0, 12) + '..., aktual ' + cek.aktualSha256.slice(0, 12) + '...');
+        }
+      } catch {
+        daftarGagal.push('Berkas checksum tidak ditemukan atau tidak dapat dibaca: ' + relName);
       }
     }
-
     return { valid: daftarGagal.length === 0, daftarGagal };
   }
 
