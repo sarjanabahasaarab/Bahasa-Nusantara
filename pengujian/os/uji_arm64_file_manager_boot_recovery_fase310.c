@@ -13,6 +13,10 @@ int main(void){
  x.entries[0].extents[0].first_block=4u;x.entries[0].extents[0].block_count=1u;
  setbit(bitmap,0u);setbit(bitmap,1u);setbit(bitmap,2u);setbit(bitmap,3u);setbit(bitmap,4u);
  assert(nusantara_arm64_fm_boot_validate_v1(&sb,&m,&x,bitmap,sizeof(bitmap))==NUSANTARA_ARM64_FM_BOOT_OK);
+ /* Bit teralokasi di area data tanpa extent pemilik adalah orphan allocation. */
+ setbit(bitmap,5u);
+ assert(nusantara_arm64_fm_boot_validate_v1(&sb,&m,&x,bitmap,sizeof(bitmap))==NUSANTARA_ARM64_FM_BOOT_EXTENT_ERROR);
+ bitmap[0]&=(uint8_t)~(1u<<5u);
  bitmap[0]&=(uint8_t)~(1u<<1u);
  assert(nusantara_arm64_fm_boot_validate_v1(&sb,&m,&x,bitmap,sizeof(bitmap))==NUSANTARA_ARM64_FM_BOOT_BITMAP_ERROR);
  setbit(bitmap,1u);bitmap[0]&=(uint8_t)~(1u<<4u);
