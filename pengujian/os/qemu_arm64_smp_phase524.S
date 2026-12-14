@@ -35,6 +35,17 @@ _start:
     eret
 .Lel1:
     msr     daifset, #0xf
+    /* Initialize QEMU virt PL011 before C emits boot evidence. */
+    movz    x9, #0x0900, lsl #16
+    str     wzr, [x9, #0x30]
+    mov     w10, #13
+    str     w10, [x9, #0x24]
+    mov     w10, #1
+    str     w10, [x9, #0x28]
+    mov     w10, #0x70
+    str     w10, [x9, #0x2c]
+    mov     w10, #0x101
+    str     w10, [x9, #0x30]
     adrp    x1, primary_stack_top
     add     x1, x1, :lo12:primary_stack_top
     mov     sp, x1
