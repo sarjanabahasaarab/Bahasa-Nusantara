@@ -40,7 +40,7 @@ export function buatPengendaliAksesMemori({pengelolaProses,pageFault,kapasitasAu
  }
  return {
   cekAkses,
-  ambilAudit({batas=100,keputusan=null}={}){if(!Number.isSafeInteger(batas)||batas<1||batas>kapasitasAudit)return HASIL(['Batas audit tidak valid.']);if(keputusan!==null&&!['DIIZINKAN','DITOLAK'].includes(keputusan))return HASIL(['Filter keputusan tidak valid.']);const data=audit.filter(x=>keputusan===null||x.keputusan===keputusan).slice(-batas).map(x=>({...x}));return HASIL([],{audit:data});},
+  ambilAudit({batas=Math.min(100,kapasitasAudit),keputusan=null}={}){if(!Number.isSafeInteger(batas)||batas<1||batas>kapasitasAudit)return HASIL(['Batas audit tidak valid.']);if(keputusan!==null&&!['DIIZINKAN','DITOLAK'].includes(keputusan))return HASIL(['Filter keputusan tidak valid.']);const data=audit.filter(x=>keputusan===null||x.keputusan===keputusan).slice(-batas).map(x=>({...x}));return HASIL([],{audit:data});},
   statistik(){return {jumlahDiizinkan:diizinkan,jumlahDitolak:ditolak,jumlahAudit:audit.length,kapasitasAudit};},
   verifikasi,
   batasImplementasi(){return ['Pengendalian akses dan audit adalah kebijakan perangkat lunak di atas model Fase 12–15, bukan proteksi CPU aktif.','Akses lintas proses selalu ditolak; shared memory dan capability lintas proses belum tersedia.','Audit berada di memori proses pengendali dan belum persisten atau tahan manipulasi kernel.','Belum ada privilege ring, syscall boundary, MMU aktif, SMEP/SMAP, PAN, atau proteksi DMA perangkat keras.'];}
