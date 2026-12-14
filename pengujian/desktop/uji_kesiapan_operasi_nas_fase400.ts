@@ -4,7 +4,7 @@ type LingkunganUji = { window?: unknown };
 const lingkungan = globalThis as unknown as LingkunganUji;
 const lama = lingkungan.window;
 const fungsiNAS = { pratinjauPemasangan: async () => ({}), pasang: async () => ({}), hapus: async () => ({}) };
-const kemampuanLengkap = { pemilihBerkasNative: true, otorisasiAdministrator: true, auditPersisten: true, direktoriTerlindungi: true, trustStoreTerlindungi: true };
+const kemampuanLengkap = { pemilihBerkasNative: true, otorisasiAdministrator: true, auditPersisten: true, direktoriTerlindungi: true, trustStoreTerlindungi: true, verifikasiDependensi: true, jurnalTransaksi: true, pemulihanOtomatis: true, isolasiPaket: true };
 async function utama() {
   try {
     Reflect.deleteProperty(lingkungan, 'window');
@@ -25,7 +25,7 @@ async function utama() {
     assert.equal((await bacaKesiapanHostNASDesktop()).tersedia, false, 'Metadata kemampuan yang hilang ditolak');
     lingkungan.window = { nusantaraNative: { versiApi: 1, nas: fungsiNAS, status: async () => { throw new Error('gagal'); } } };
     assert.equal((await bacaKesiapanHostNASDesktop()).tersedia, false, 'Kegagalan pemeriksaan ditolak');
-    console.log('Fase 400 — gerbang kesiapan operasi NAS: LULUS (16 pemeriksaan).');
+    console.log('Fase 400 — gerbang kesiapan operasi NAS: LULUS (24 pemeriksaan).');
   } finally {
     if (lama === undefined) Reflect.deleteProperty(lingkungan, 'window'); else lingkungan.window = lama;
   }

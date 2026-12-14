@@ -39,6 +39,10 @@ interface StatusHostNASDesktop {
     auditPersisten: boolean;
     direktoriTerlindungi: boolean;
     trustStoreTerlindungi: boolean;
+    verifikasiDependensi: boolean;
+    jurnalTransaksi: boolean;
+    pemulihanOtomatis: boolean;
+    isolasiPaket: boolean;
   };
   alasan: string[];
 }
@@ -97,7 +101,8 @@ export async function bacaKesiapanHostNASDesktop(): Promise<KesiapanHostNASDeskt
     const kemampuan = status.kemampuan;
     const wajib: Array<keyof StatusHostNASDesktop['kemampuan']> = [
       'pemilihBerkasNative', 'otorisasiAdministrator', 'auditPersisten',
-      'direktoriTerlindungi', 'trustStoreTerlindungi',
+      'direktoriTerlindungi', 'trustStoreTerlindungi', 'verifikasiDependensi',
+      'jurnalTransaksi', 'pemulihanOtomatis', 'isolasiPaket',
     ];
     if (status.api !== 1 || typeof status.tersedia !== 'boolean' || !kemampuan ||
         wajib.some(item => typeof kemampuan[item] !== 'boolean') ||
@@ -112,7 +117,7 @@ export async function bacaKesiapanHostNASDesktop(): Promise<KesiapanHostNASDeskt
     return {
       tersedia,
       pesan: tersedia
-        ? 'Host mengonfirmasi pemilih native, otorisasi administrator, direktori, trust store, dan audit persisten siap.'
+        ? 'Host mengonfirmasi pemilih native, otorisasi administrator, direktori, trust store, audit, dependensi, jurnal, pemulihan, dan isolasi paket siap.'
         : 'Pemasangan dan penghapusan .NAS dikunci sampai seluruh pemeriksaan keamanan host lulus.',
       alasan,
     };
