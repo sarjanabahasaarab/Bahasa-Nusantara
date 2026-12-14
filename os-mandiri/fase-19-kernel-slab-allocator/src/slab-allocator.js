@@ -16,9 +16,11 @@ export function buatPengelolaSlab({heap,ukuranSlab=4096,ukuranCache=UKURAN_CACHE
   const daftar=caches.get(ukuranObjek);if(daftar.length>=batasSlabPerCache)return {error:'BATAS_SLAB_TERLAMPAUI'};
   const jumlahSlot=Math.floor(ukuranSlab/ukuranObjek);
   if(jumlahSlot<1)return {error:'UKURAN_OBJEK_TERLALU_BESAR'};
-  const batasSelaras=Math.max(...ukuranCache);\n  const backing=heap.alokasikan({pemilik,ukuranByte:ukuranSlab+batasSelaras-1,kelas,izin,tag:'slab:'+tag+':'+ukuranObjek});
+  const batasSelaras=Math.max(...ukuranCache);
+  const backing=heap.alokasikan({pemilik,ukuranByte:ukuranSlab+batasSelaras-1,kelas,izin,tag:'slab:'+tag+':'+ukuranObjek});
   if(!backing.valid)return {error:'ALOKASI_HEAP_GAGAL',alasan:backing.errors?.join(' ')};
-  const selisihSelaras=(ukuranObjek-(backing.blok.alamatFisik%ukuranObjek))%ukuranObjek;\n  const slab={id:'SLAB-'+nomorSlab++,pemilik:ownerKey(pemilik),kelas,izin:[...izin],ukuranObjek,jumlahSlot,offsetSelaras:selisihSelaras,backing:backing.blok,slot:Array.from({length:jumlahSlot},(_,i)=>({indeks:i,terpakai:false,handle:null,generasi:0})),status:'KOSONG'};
+  const selisihSelaras=(ukuranObjek-(backing.blok.alamatFisik%ukuranObjek))%ukuranObjek;
+  const slab={id:'SLAB-'+nomorSlab++,pemilik:ownerKey(pemilik),kelas,izin:[...izin],ukuranObjek,jumlahSlot,offsetSelaras:selisihSelaras,backing:backing.blok,slot:Array.from({length:jumlahSlot},(_,i)=>({indeks:i,terpakai:false,handle:null,generasi:0})),status:'KOSONG'};
   daftar.push(slab);slabAktif.set(slab.id,slab);slabDibuat++;catat('SLAB_DIBUAT',{id:slab.id,ukuranObjek,jumlahSlot,pemilik:slab.pemilik});
   return {slab};
  }
