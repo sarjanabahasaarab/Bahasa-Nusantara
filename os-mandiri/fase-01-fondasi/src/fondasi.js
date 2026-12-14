@@ -13,7 +13,7 @@ export const IDENTITAS_BAWAAN = Object.freeze({
 });
 
 const wajib = ['nama', 'namaResmi', 'versi', 'fase', 'arsitekturDidukung', 'bahasaUtama', 'basisKernel', 'kernelInduk'];
-const versiSemver = /^\\d+\\.\\d+\\.\\d+(?:-[0-9A-Za-z.-]+)?$/;
+const versiSemver = /^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?$/;
 
 export function validasiKonfigurasi(konfigurasi) {
   const masalah = [];
@@ -56,6 +56,6 @@ export function catatAktivitas(lokasiBerkas, pesan, { waktu = new Date(), tingka
   const tujuan = path.resolve(lokasiBerkas);
   fs.mkdirSync(path.dirname(tujuan), { recursive: true });
   const baris = JSON.stringify({ waktu: waktu.toISOString(), tingkat, pesan: pesan.trim() });
-  fs.appendFileSync(tujuan, `${baris}\\n`, { encoding: 'utf8', mode: 0o600 });
+  fs.appendFileSync(tujuan, `${baris}\n`, { encoding: 'utf8', mode: 0o600 });
   return baris;
 }
