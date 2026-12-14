@@ -603,6 +603,34 @@ print('ZIP_OK')`,
     pastikan(cekEnvSafe.aman, 'Nama variabel env storePasswordEnv tidak boleh memicu false positive');
   });
 
+  uji('12.5 SHA256SUMS menolak symlink escape, direktori, dan entri duplikat', () => {
+    const root = fs.mkdtempSync(path.join(os.tmpdir(), 'nusantara-v40-sums-root-'));
+    const outside = fs.mkdtempSync(path.join(os.tmpdir(), 'nusantara-v40-sums-outside-'));
+    try {
+      const rahasia = path.join(outside, 'payload.bin');
+      fs.writeFileSync(rahasia, 'data di luar direktori artefak');
+      const hash = require('crypto').createHash('sha256').update(fs.readFileSync(rahasia)).digest('hex');
+      fs.symlinkSync(rahasia, path.join(root, 'payload.bin'));
+      const symlinkCheck = BuildValidator.verifikasiSha256Sums(hash + '  payload.bin\n', root);
+      pastikan(!symlinkCheck.valid, 'SHA256SUMS wajib menolak symlink yang menunjuk ke luar direktori artefak');
+
+      fs.mkdirSync(path.join(root, 'folder'));
+      const directoryCheck = BuildValidator.verifikasiSha256Sums(hash + '  folder\n', root);
+      pastikan(!directoryCheck.valid, 'Direktori tidak boleh dilewati sebagai entri checksum yang valid');
+
+      fs.writeFileSync(path.join(root, 'payload.txt'), 'konten aman');
+      const fileHash = require('crypto').createHash('sha256').update('konten aman').digest('hex');
+      const duplicateCheck = BuildValidator.verifikasiSha256Sums(
+        fileHash + '  payload.txt\n' + fileHash + '  payload.txt\n',
+        root
+      );
+      pastikan(!duplicateCheck.valid, 'Entri checksum duplikat wajib ditolak');
+    } finally {
+      fs.rmSync(root, { recursive: true, force: true });
+      fs.rmSync(outside, { recursive: true, force: true });
+    }
+  });
+
   console.log('\n======================================================================');
   console.log(`HASIL PENGUJIAN FASE 40: ${totalLulus}/${totalUji} LULUS`);
   if (totalGagal > 0) {
