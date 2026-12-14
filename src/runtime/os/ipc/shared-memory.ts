@@ -9,6 +9,21 @@
 import { ProcessID } from '../process/types';
 import { AddressSpace, UserRegionType } from '../memory/address-space';
 import { PagePermissions, PAGE_SIZE } from '../memory/types';
+import { KernelABI } from '../abi/kernel-abi';
+
+const VALID_PERMISSION_MASK =
+  PagePermissions.READ | PagePermissions.WRITE | PagePermissions.EXECUTE | PagePermissions.USER;
+
+function isValidPid(pid: ProcessID): boolean {
+  return Number.isSafeInteger(pid) && pid >= 0;
+}
+
+function isValidRegionId(regionId: string): boolean {
+  return typeof regionId === 'string' &&
+    regionId.length > 0 &&
+    regionId.length <= 128 &&
+    /^[a-zA-Z0-9][a-zA-Z0-9_.-]*$/.test(regionId);
+}
 
 export class SharedMemoryManager {
   private static instance?: SharedMemoryManager;
@@ -24,23 +39,25 @@ export class SharedMemoryManager {
   > = new Map();
 
   public static getInstance(): SharedMemoryManager {
-    if (!this.instance) {
-      this.instance = new SharedMemoryManager();
-    }
+    if (!this.instance) this.instance = new SharedMemoryManager();
     return this.instance;
   }
 
-  public createRegion(
-    regionId: string,
-    ownerPid: ProcessID,
-    sizeBytes: number
-  ): boolean {
-    if (this.sharedRegions.has(regionId)) return false;
+  public createRegion(regionId: string, ownerPid: ProcessID, sizeBytes: number): boolean {
+    if (
+      !isValidRegionId(regionId) ||
+      !isValidPid(ownerPid) ||
+      !Number.isSafeInteger(sizeBytes) ||
+      sizeBytes <= 0 ||
+      this.sharedRegions.has(regionId)
+    ) return false;
 
     const pageCount = Math.ceil(sizeBytes / PAGE_SIZE);
+    if (!Number.isSafeInteger(pageCount) || pageCount <= 0) return false;
+
     const frames: bigint[] = [];
     for (let i = 0; i < pageCount; i++) {
-      // Frame fisik deterministik simulasi
+      // Frame fisik deterministik simulasi; allocator fisik akan menggantikannya.
       frames.push(0x0050_0000n + BigInt(this.sharedRegions.size * 0x10000 + i * 0x1000));
     }
 
@@ -51,11 +68,11 @@ export class SharedMemoryManager {
       sizeBytes,
       authorizedPids: new Set([ownerPid]),
     });
-
     return true;
   }
 
   public grantAccess(regionId: string, ownerPid: ProcessID, targetPid: ProcessID): boolean {
+    if (!isValidRegionId(regionId) || !isValidPid(ownerPid) || !isValidPid(targetPid)) return false;
     const reg = this.sharedRegions.get(regionId);
     if (!reg || reg.ownerPid !== ownerPid) return false;
     reg.authorizedPids.add(targetPid);
@@ -69,25 +86,71 @@ export class SharedMemoryManager {
     targetVirtualAddress: bigint,
     permissions: PagePermissions = PagePermissions.USER_READ_WRITE
   ): boolean {
+    if (
+      !isValidRegionId(regionId) ||
+      !isValidPid(processPid) ||
+      !(addressSpace instanceof AddressSpace) ||
+      typeof targetVirtualAddress !== 'bigint' ||
+      targetVirtualAddress % BigInt(PAGE_SIZE) !== 0n ||
+      !Number.isInteger(permissions) ||
+      permissions < 0 ||
+      (permissions & ~VALID_PERMISSION_MASK) !== 0 ||
+      (permissions & PagePermissions.READ) === 0
+    ) return false;
+
     const reg = this.sharedRegions.get(regionId);
     if (!reg || !reg.authorizedPids.has(processPid)) return false;
 
-    // Petakan frame fisik yang sama ke address space proses
+    const mappedSize = reg.physicalFrames.length * PAGE_SIZE;
+    if (
+      !Number.isSafeInteger(mappedSize) ||
+      !KernelABI.isUserPointerValid(targetVirtualAddress, mappedSize)
+    ) return false;
+
+    const addressSpaceRegionId = `shm_${regionId}`;
+    if (addressSpace.getRegion(addressSpaceRegionId)) return false;
+
+    const start = targetVirtualAddress;
+    const end = start + BigInt(mappedSize);
+    const overlapsRegion = addressSpace.getAllRegions().some(existing => {
+      if (!Number.isSafeInteger(existing.sizeBytes) || existing.sizeBytes <= 0) return false;
+      const existingStart = existing.virtualAddress;
+      const existingEnd = existingStart + BigInt(existing.sizeBytes);
+      return start < existingEnd && existingStart < end;
+    });
+    if (overlapsRegion) return false;
+
+    // Preflight seluruh halaman agar pemetaan yang sudah ada tidak tertimpa.
+    const virtualPages: bigint[] = [];
     for (let i = 0; i < reg.physicalFrames.length; i++) {
-      const vAddr = targetVirtualAddress + BigInt(i * PAGE_SIZE);
-      addressSpace.mapPage(vAddr, reg.physicalFrames[i], permissions, true);
+      const virtualAddress = start + BigInt(i * PAGE_SIZE);
+      if (addressSpace.translate(virtualAddress) !== null) return false;
+      virtualPages.push(virtualAddress);
     }
 
-    addressSpace.addRegion({
-      id: `shm_${regionId}`,
-      type: UserRegionType.SHARED_MEMORY,
-      virtualAddress: targetVirtualAddress,
-      sizeBytes: reg.sizeBytes,
-      permissions,
-      isShared: true,
-      name: `SHM_${regionId}`,
-    });
+    // Jika satu pemetaan gagal, batalkan halaman yang sudah dipasang tanpa
+    // membebaskan frame simulasi yang dimiliki region shared memory.
+    const mappedPages: bigint[] = [];
+    try {
+      for (let i = 0; i < virtualPages.length; i++) {
+        const mapped = addressSpace.mapPage(virtualPages[i], reg.physicalFrames[i], permissions, true);
+        if (!mapped) throw new Error('Pemetaan halaman shared memory gagal.');
+        mappedPages.push(virtualPages[i]);
+      }
 
-    return true;
+      addressSpace.addRegion({
+        id: addressSpaceRegionId,
+        type: UserRegionType.SHARED_MEMORY,
+        virtualAddress: targetVirtualAddress,
+        sizeBytes: reg.sizeBytes,
+        permissions,
+        isShared: true,
+        name: `SHM_${regionId}`,
+      });
+      return true;
+    } catch {
+      for (const virtualAddress of mappedPages) addressSpace.unmapPage(virtualAddress, false);
+      return false;
+    }
   }
 }
