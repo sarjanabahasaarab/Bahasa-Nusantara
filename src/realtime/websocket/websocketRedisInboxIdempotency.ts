@@ -58,7 +58,7 @@ return 1
 
 const teks=(v:unknown):string|null=>typeof v==='string'?v:v instanceof Uint8Array?new TextDecoder().decode(v):null;
 function validasi(v:unknown,nama:string,maks=128):asserts v is string {
- if(typeof v!=='string'||!v.trim()||v!==v.trim()||v.length>maks||/[\\x00-\\x1f\\x7f]/.test(v))throw new TypeError(`${nama} tidak valid.`);
+ if(typeof v!=='string'||!v.trim()||v!==v.trim()||v.length>maks||/[\x00-\x1f\x7f]/.test(v))throw new TypeError(`${nama} tidak valid.`);
 }
 
 /**
