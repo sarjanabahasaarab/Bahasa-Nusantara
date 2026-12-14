@@ -90,11 +90,6 @@ int nusantara_phase524_main(void)
         return 4;
     }
 
-    if (nusantara_arm64_secondary_percpu_current_placeholder) {
-        /* Deliberately unreachable placeholder removed by source generation. */
-        return 5;
-    }
-
     uart_puts("NUSANTARA_ARM64_SMP_SECONDARY_ONLINE\r\n");
     uart_puts("NUSANTARA_ARM64_SMP_TWO_CPUS_ONLINE\r\n");
     return 0;
