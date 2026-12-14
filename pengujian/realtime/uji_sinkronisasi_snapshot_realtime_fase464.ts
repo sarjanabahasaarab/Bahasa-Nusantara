@@ -13,7 +13,7 @@ const k=new KoordinatorSinkronisasiSnapshotRealtime({
  kirimPesan:({tahap,pesan})=>kiriman.push(tahap+':'+pesan.urutan)
 });
 const h=await k.sinkronkan({prinsipal:'sesi-valid',ruang:['ruang-a'],cursor:{'ruang-a':1}});
-assert.equal(h[0].cursorAkhir,3);assert.deepEqual(kiriman,['replay:2','replay:3','tutup']);
+assert.equal(h[0].cursorAkhir,3);assert.deepEqual(kiriman,['replay:2','replay:3','tutup']);callback(buat(4));await Promise.resolve();await Promise.resolve();assert.ok(kiriman.includes('live:4'),'event live tetap diteruskan setelah sinkronisasi');
 await assert.rejects(()=>k.sinkronkan({prinsipal:'palsu',ruang:['ruang-a'],cursor:{}}),/Akses ruang ditolak/);
 const snap=new KoordinatorSinkronisasiSnapshotRealtime({
  otorisasiRuang:()=>true,langgani:async({terima})=>{terima(buat(4));terima(buat(5));return{urutanBatas:4,tutup(){}}},
