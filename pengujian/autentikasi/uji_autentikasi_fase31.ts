@@ -155,7 +155,7 @@ async function jalankanSemuaPengujian() {
 
   await uji('Registrasi pengguna baru berhasil dan menyimpan hash ke database', () => {
     // Simulasikan klien jahat yang mencoba menyisipkan role admin/status nonaktif.
-    const resReg = (layanan.registrasi as any)('budi_wicaksono', 'budi@nusantara.id', 'PasswordSuper123', 'admin', 'nonaktif');
+    const resReg = layanan.registrasi('budi_wicaksono', 'budi@nusantara.id', 'PasswordSuper123', 'admin', 'nonaktif');
     pastikan(resReg.sukses, 'Registrasi harus sukses');
     pastikanSama(resReg.pengguna?.username, 'budi_wicaksono');
     pastikanSama(resReg.pengguna?.email, 'budi@nusantara.id');
