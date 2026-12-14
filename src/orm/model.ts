@@ -13,7 +13,7 @@ import {
   EntitasModel,
 } from './types';
 import { AdaptorBasisdata, GalatBasisdata, JenisGalatBasisdata } from '../database/jenis';
-import { QueryBuilder } from '../database/queryBuilder';
+import { QueryBuilder, validasiIdentifierSQL } from '../database/queryBuilder';
 import { validasiNilaiField, konversiDariBasisdata } from './field';
 import { muatRelasiUntukInstansi } from './relasi';
 
@@ -33,10 +33,44 @@ export function dapatkanAdaptorGlobalORM(): AdaptorBasisdata | null {
 export function definisiModel<T extends EntitasModel = any>(
   konfigurasi: KonfigurasiModel
 ): KelasModel<T> {
+  if (!konfigurasi || typeof konfigurasi.namaTabel !== 'string' || !konfigurasi.fields || typeof konfigurasi.fields !== 'object') {
+    throw new GalatBasisdata(
+      JenisGalatBasisdata.PARAMETER_TIDAK_VALID,
+      'Konfigurasi model harus memiliki nama tabel dan definisi fields yang valid.'
+    );
+  }
+
+  validasiIdentifierSQL(konfigurasi.namaTabel);
   const pk = konfigurasi.primaryKey || 'id';
+  validasiIdentifierSQL(pk);
   const namaDibuat = konfigurasi.namaDibuatPada || 'dibuat_pada';
   const namaDiperbarui = konfigurasi.namaDiperbaruiPada || 'diperbarui_pada';
   const pakaiTimestamps = konfigurasi.timestamps !== false;
+  const kolomDiizinkan = new Set<string>([
+    ...Object.keys(konfigurasi.fields),
+    pk,
+    ...(pakaiTimestamps ? [namaDibuat, namaDiperbarui] : []),
+  ]);
+
+  for (const [namaKolom, definisi] of Object.entries(konfigurasi.fields)) {
+    validasiIdentifierSQL(namaKolom);
+    if (!definisi || definisi.nama !== namaKolom) {
+      throw new GalatBasisdata(
+        JenisGalatBasisdata.PARAMETER_TIDAK_VALID,
+        `Definisi field '${namaKolom}' harus memiliki nama yang sama dengan kunci fields.`
+      );
+    }
+  }
+
+  function validasiKolomModel(namaKolom: string): void {
+    validasiIdentifierSQL(namaKolom);
+    if (!kolomDiizinkan.has(namaKolom)) {
+      throw new GalatBasisdata(
+        JenisGalatBasisdata.PARAMETER_TIDAK_VALID,
+        `Kolom '${namaKolom}' tidak terdaftar pada model '${konfigurasi.namaTabel}'.`
+      );
+    }
+  }
 
   let localAdaptor = konfigurasi.adaptor || null;
 
@@ -68,6 +102,7 @@ export function definisiModel<T extends EntitasModel = any>(
 
       // Terapkan data yang diberikan
       for (const [k, v] of Object.entries(dataAwal)) {
+        validasiKolomModel(k);
         const fieldDef = konfigurasi.fields[k];
         if (fieldDef && !apakahBaru) {
           this._data[k] = konversiDariBasisdata(fieldDef, v);
@@ -122,6 +157,7 @@ export function definisiModel<T extends EntitasModel = any>(
     }
 
     public tetapkan(kunci: string, nilai: any): this {
+      validasiKolomModel(kunci);
       this._data[kunci] = nilai;
       return this;
     }
