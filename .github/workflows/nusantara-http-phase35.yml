@@ -1,0 +1,30 @@
+name: NUSANTARA HTTP Client & External API — Phase 35
+on:
+  pull_request:
+    paths:
+      - 'src/http/**'
+      - 'src/stdlib/http.ts'
+      - 'pengujian/http/uji_http_fase35.ts'
+      - '.github/workflows/nusantara-http-phase35.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'src/http/**'
+      - 'src/stdlib/http.ts'
+      - 'pengujian/http/uji_http_fase35.ts'
+      - '.github/workflows/nusantara-http-phase35.yml'
+jobs:
+  phase-35-http:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: Pasang dependensi terkunci
+        run: npm ci
+      - name: Uji HTTP Client dan integrasi API
+        run: npm run test:http-v35
+      - name: Pemeriksaan tipe TypeScript
+        run: npm run lint
