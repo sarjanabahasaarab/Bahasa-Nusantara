@@ -7,6 +7,7 @@ import assert from 'node:assert/strict';
 import { UserStack } from '../../src/runtime/os/process/user-stack.js';
 import { AddressSpace, UserRegionType } from '../../src/runtime/os/memory/address-space.js';
 import { PagePermissions, PAGE_SIZE } from '../../src/runtime/os/memory/types.js';
+import { PhysicalMemoryManager } from '../../src/runtime/os/memory/physical-memory.js';
 
 const writes: Array<{ address: bigint; bytes: Uint8Array }> = [];
 const writer = (address: bigint, bytes: Uint8Array): boolean => {
@@ -106,5 +107,16 @@ overlapSpace.addRegion({
   name: 'existing',
 });
 assert.throws(() => new UserStack(overlapSpace, { writeMemory: writer }), /bertumpuk/);
+assert.throws(() => new UserStack(new AddressSpace(new PhysicalMemoryManager(2 * PAGE_SIZE)), {
+  stackSizeBytes: 3 * PAGE_SIZE,
+  writeMemory: writer,
+}), /Memori fisik tidak cukup/);
+const limitedPmm = new PhysicalMemoryManager(2 * PAGE_SIZE);
+assert.throws(() => new UserStack(new AddressSpace(limitedPmm), {
+  stackSizeBytes: 3 * PAGE_SIZE,
+  writeMemory: writer,
+}), /Memori fisik tidak cukup/);
+assert.equal(limitedPmm.getFreeFrameCount(), 2,
+  'frame yang sempat dialokasikan harus dikembalikan ketika alokasi stack gagal');
 
 console.log('[LULUS] Uji UserStack guard page dan initial frame selesai.');
