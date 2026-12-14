@@ -20,3 +20,5 @@
 
 6. Lifecycle transition safety: graf status eksplisit, antrean transisi serial, validasi status terminal, snapshot pendengar, dan penghancuran aplikasi yang selalu melewati status BERHENTI.
 7. Regression suite baru: pengujian/mobile/uji_lifecycle_mobile_fase37.ts mencakup transisi ilegal, konkurensi, urutan callback, status terminal, dan penghancuran idempoten.
+
+8. Isolasi konteks: setiap AplikasiMobile kini memperoleh konteks baru yang terpisah; reset singleton memakai pemeriksaan identitas sehingga penghancuran satu aplikasi tidak menghapus konteks aplikasi lain yang masih aktif.
