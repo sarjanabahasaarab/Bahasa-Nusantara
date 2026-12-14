@@ -53,6 +53,8 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y redis-server
           redis-server --version
+      - name: Uji pemulihan state klien WebSocket Fase 473
+        run: npm run test:realtime-client-recovery-v473
       - name: Uji failover ruang cluster Fase 472
         run: npm run test:realtime-room-failover-v472
       - name: Uji penjadwal ruang cluster Fase 471
