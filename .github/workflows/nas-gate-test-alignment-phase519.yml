@@ -2,7 +2,7 @@ name: Perbaikan Tes Gerbang NAS Fase 519
 on:
   pull_request:
     paths:
-      - 'pengujian/desktop/uji_transaksi_pemasangan_nas_fase515.ts'
+      - 'pengujian/desktop/uji_operasi_paket_nas_fase339.ts'\n      - 'pengujian/desktop/uji_transaksi_pemasangan_nas_fase515.ts'
       - 'pengujian/desktop/uji_kesiapan_operasi_nas_fase400.ts'
       - 'pengujian/desktop/uji_pemeriksaan_dependensi_nas_fase516.ts'
       - 'src/desktop/settings/layanan-operasi-nas.ts'
@@ -19,7 +19,7 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
-      - run: npx tsx pengujian/desktop/uji_transaksi_pemasangan_nas_fase515.ts
+      - run: npx tsx pengujian/desktop/uji_operasi_paket_nas_fase339.ts\n      - run: npx tsx pengujian/desktop/uji_transaksi_pemasangan_nas_fase515.ts
       - run: npx tsx pengujian/desktop/uji_kesiapan_operasi_nas_fase400.ts
       - run: npx tsx pengujian/desktop/uji_pemeriksaan_dependensi_nas_fase516.ts
       - run: npm run lint
