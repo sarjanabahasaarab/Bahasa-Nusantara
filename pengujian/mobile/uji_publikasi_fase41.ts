@@ -548,7 +548,11 @@ async function jalankanSemuaPengujianFase41() {
     const pub = PublishingManager.dapatkanInstance();
     const lap = pub.buatLaporanPublikasi();
     pastikan(lap.idLaporan.startsWith('lap_'), 'ID Laporan harus berawalan lap_');
-    pastikan(lap.statusPublikasi === 'siap_diunggah', 'Status publikasi default harus siap_diunggah');
+    pastikan(lap.statusPublikasi === 'belum_dimulai', 'Laporan baru tidak boleh mengklaim siap sebelum validasi dijalankan');
+    pastikan(lap.skorKepatuhan === 0, 'Skor kepatuhan awal harus nol sampai audit benar-benar dijalankan');
+    pastikan(Object.keys(lap.berkasBinary).length === 0, 'Laporan awal tidak boleh mengarang lokasi artefak build');
+    pastikan(lap.akunTujuanMasked === 'Belum dikonfigurasi', 'Laporan awal tidak boleh mengarang identitas akun toko');
+    pastikan(lap.daftarPeringatan.length >= 2, 'Laporan awal harus menyatakan validasi dan unggahan belum diverifikasi');
 
     const md = PublishingReportGenerator.formatKeMarkdown(lap);
     pastikan(md.includes('LAPORAN PUBLIKASI RILIS APLIKASI (NUSANTARA)'), 'Markdown laporan harus memuat judul resmi');
