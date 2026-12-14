@@ -12,6 +12,13 @@ import { AdaptorSimulatorMobile } from './simulator_adapter';
 import { HasilOperasiNative, buatHasilGagal, buatHasilSukses, KodeGalatNative } from '../core/result';
 import { PemeriksaHardwareHost } from '../core/hardware_probe';
 
+type HasilBridgePush = { sukses: boolean; provider?: string; token?: string; kodeGalat?: string; pesan?: string };
+type HostDenganBridgePush = typeof globalThis & { NusantaraPushBridge?: { daftarkan?: (callbackId: string) => void; hapusPendaftaran?: (callbackId: string) => void }; __nusantaraNativePushResult?: (callbackId: string, hasil: HasilBridgePush) => void };
+const hostBridgePush = globalThis as HostDenganBridgePush;
+const callbackPushGlobal = new Map<string, (hasil: HasilBridgePush) => void>();
+let nomorOperasiPushGlobal = 0;
+if (!hostBridgePush.__nusantaraNativePushResult) hostBridgePush.__nusantaraNativePushResult = (id, hasil) => callbackPushGlobal.get(id)?.(hasil);
+
 export class AdaptorAndroidMobile extends AdaptorSimulatorMobile implements AdaptorPlatformNative {
   public override readonly namaPlatform: 'android' | 'ios' | 'simulator' = 'android';
 
@@ -58,28 +65,19 @@ export class AdaptorAndroidMobile extends AdaptorSimulatorMobile implements Adap
   private async jalankanOperasiPush(
     operasi: 'daftarkan' | 'hapusPendaftaran'
   ): Promise<HasilOperasiNative<any>> {
-    const host = globalThis as typeof globalThis & {
-      NusantaraPushBridge?: {
-        daftarkan?: (callbackId: string) => void;
-        hapusPendaftaran?: (callbackId: string) => void;
-      };
-      __nusantaraNativePushResult?: (callbackId: string, hasil: {
-        sukses: boolean; provider?: string; token?: string; kodeGalat?: string; pesan?: string;
-      }) => void;
-    };
-    const bridge = host.NusantaraPushBridge;
+    const bridge = hostBridgePush.NusantaraPushBridge;
     const metode = bridge?.[operasi];
     if (typeof metode !== 'function') {
       return this.belumTerhubung(operasi === 'daftarkan' ? 'push.fcm.daftar' : 'push.fcm.hapus_pendaftaran');
     }
 
-    const callbackId = `push_${Date.now().toString(36)}_${(++this.nomorOperasiPush).toString(36)}`;
+    const callbackId = `push_${Date.now().toString(36)}_${(++nomorOperasiPushGlobal).toString(36)}`;
     return new Promise((resolve) => {
       let selesai = false;
       const timer = setTimeout(() => {
         if (selesai) return;
         selesai = true;
-        delete this.callbackPush[callbackId];
+        callbackPushGlobal.delete(callbackId);
         resolve(buatHasilGagal(
           'Bridge Firebase Cloud Messaging tidak memberikan jawaban dalam batas waktu.',
           KodeGalatNative.TIMEOUT,
@@ -88,11 +86,11 @@ export class AdaptorAndroidMobile extends AdaptorSimulatorMobile implements Adap
         ));
       }, 20000);
 
-      this.callbackPush[callbackId] = (hasil) => {
+      callbackPushGlobal.set(callbackId, (hasil) => {
         if (selesai) return;
         selesai = true;
         clearTimeout(timer);
-        delete this.callbackPush[callbackId];
+        callbackPushGlobal.delete(callbackId);
         if (!hasil || hasil.sukses !== true) {
           resolve(buatHasilGagal(
             hasil?.pesan || 'Operasi Firebase Cloud Messaging gagal.',
@@ -116,18 +114,14 @@ export class AdaptorAndroidMobile extends AdaptorSimulatorMobile implements Adap
           return;
         }
         resolve(buatHasilSukses(undefined));
-      };
+      });
 
-      host.__nusantaraNativePushResult = (id, hasil) => {
-        const callback = this.callbackPush[id];
-        if (callback) callback(hasil);
-      };
       try {
         metode.call(bridge, callbackId);
       } catch (error: any) {
         clearTimeout(timer);
         selesai = true;
-        delete this.callbackPush[callbackId];
+        callbackPushGlobal.delete(callbackId);
         resolve(buatHasilGagal(
           error?.message || 'Bridge Android gagal dipanggil.',
           KodeGalatNative.OPERASI_GAGAL,
@@ -138,10 +132,6 @@ export class AdaptorAndroidMobile extends AdaptorSimulatorMobile implements Adap
     });
   }
 
-  private nomorOperasiPush = 0;
-  private callbackPush: Record<string, (hasil: {
-    sukses: boolean; provider?: string; token?: string; kodeGalat?: string; pesan?: string;
-  }) => void> = {};
   public override async ambilFoto(_opsi?: { kamera?: 'depan' | 'belakang'; flash?: boolean; kualitas?: number }): Promise<HasilOperasiNative<any>> { return this.belumTerhubung('kamera.ambil'); }
   public override async pilihMedia(_opsi?: { tipe?: 'foto' | 'video' | 'semua'; maksPilihan?: number }): Promise<HasilOperasiNative<any>> { return this.belumTerhubung('galeri.pilih'); }
   public override async dapatkanLokasi(_opsi?: { akurasiTinggi?: boolean; timeoutMs?: number }): Promise<HasilOperasiNative<any>> { return this.belumTerhubung('lokasi.ambil'); }
