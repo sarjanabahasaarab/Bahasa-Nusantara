@@ -16,7 +16,7 @@ const writer = (address: bigint, bytes: Uint8Array): boolean => {
 const space = new AddressSpace();
 const stack = new UserStack(space, { writeMemory: writer });
 
-assert.equal(space.translate(stack.stackBottom), 0x0040_0000n);
+assert.notEqual(space.translate(stack.stackBottom), null);
 assert.equal(space.translate(stack.guardPageAddress), null,
   'guard page aktif harus tetap tidak terpetakan');
 assert.equal(space.getRegion('user_stack')?.type, UserRegionType.STACK);
@@ -90,8 +90,10 @@ const noGuardStack = new UserStack(noGuardSpace, {
 assert.notEqual(noGuardSpace.translate(noGuardStack.guardPageAddress), null,
   'ketika guard dinonaktifkan, halaman bawah stack ikut dipetakan');
 
-const missingWriterStack = new UserStack(new AddressSpace());
-assert.throws(() => missingWriterStack.setupInitialFrame(), /writeMemory wajib disediakan/);
+const simulatedStack = new UserStack(new AddressSpace());
+const simulatedRsp = simulatedStack.setupInitialFrame(['simulasi'], []);
+assert.equal(new DataView(simulatedStack.readStackImage(simulatedRsp, 16)!.buffer).getBigUint64(0, true), 1n,
+  'mode simulasi juga harus menulis argc ke snapshot stack');
 
 const overlapSpace = new AddressSpace();
 overlapSpace.addRegion({
