@@ -87,7 +87,7 @@ export function buatJembatanKesalahan({ penanganKesalahan, pencatatLog }) {
       const r = penanganKesalahan.tangani(input, waktu);
       if (!r.valid) return r;
       const tingkat = input.tingkat === 'fatal' ? 'FATAL' : input.tingkat === 'kesalahan' ? 'ERROR' : input.tingkat === 'peringatan' ? 'WARNING' : 'INFO';
-      const komponen = input.kategori === 'memori' || input.kategori === 'interupsi' || input.kategori === 'prosesor' || input.kategori === 'perangkat' || input.kategori === 'berkas' ? input.kategori : 'kernel';
+      const komponen = input.kategori === 'prosesor' ? 'cpu' : (input.kategori === 'memori' || input.kategori === 'interupsi' || input.kategori === 'perangkat' || input.kategori === 'berkas' ? input.kategori : 'kernel');
       const catatan = pencatatLog.catat({ tingkat, komponen, kodeEvent: input.kode, pesan: input.pesan,
         ...(input.cpuId === undefined ? {} : { cpuId: input.cpuId }),
         ...(input.konteks === undefined ? {} : { konteks: input.konteks }) }, waktu);
