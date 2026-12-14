@@ -29,20 +29,20 @@ int main(void) {
   assert(stat(path, &st) == 0);
   assert((st.st_mode & 0777) == 0600);
 
-  NusantaraOutboxRecord a = {"akun-a","pesan-2","pesan_baru","ruang","{\\"teks\\":\\"dua\\"}",200,0};
-  NusantaraOutboxRecord b = {"akun-a","pesan-1","pesan_baru","ruang","{\\"teks\\":\\"satu\\"}",100,1};
-  NusantaraOutboxRecord other = {"akun-b","pesan-1","pesan_baru","ruang","{\\"teks\\":\\"akun lain\\"}",90,0};
+  NusantaraOutboxRecord a = {"akun-a","pesan-2","pesan_baru","ruang","{\"teks\":\"dua\"}",200,0};
+  NusantaraOutboxRecord b = {"akun-a","pesan-1","pesan_baru","ruang","{\"teks\":\"satu\"}",100,1};
+  NusantaraOutboxRecord other = {"akun-b","pesan-1","pesan_baru","ruang","{\"teks\":\"akun lain\"}",90,0};
   assert(nusantara_outbox_save(db, &a) == NUSANTARA_OUTBOX_OK);
   assert(nusantara_outbox_save(db, &b) == NUSANTARA_OUTBOX_OK);
   assert(nusantara_outbox_save(db, &other) == NUSANTARA_OUTBOX_OK);
   assert(nusantara_outbox_save(db, &a) == NUSANTARA_OUTBOX_OK); /* idempotent retry */
 
-  NusantaraOutboxRecord retry_high = {"akun-a","pesan-2","pesan_baru","ruang","{\\"teks\\":\\"dua\\"}",200,5};
-  NusantaraOutboxRecord retry_stale = {"akun-a","pesan-2","pesan_baru","ruang","{\\"teks\\":\\"dua\\"}",200,2};
+  NusantaraOutboxRecord retry_high = {"akun-a","pesan-2","pesan_baru","ruang","{\"teks\":\"dua\"}",200,5};
+  NusantaraOutboxRecord retry_stale = {"akun-a","pesan-2","pesan_baru","ruang","{\"teks\":\"dua\"}",200,2};
   assert(nusantara_outbox_save(db, &retry_high) == NUSANTARA_OUTBOX_OK);
   assert(nusantara_outbox_save(db, &retry_stale) == NUSANTARA_OUTBOX_OK); /* tidak boleh mundur */
 
-  NusantaraOutboxRecord conflict = {"akun-a","pesan-2","pesan_baru","ruang","{\\"teks\\":\\"berubah\\"}",200,9};
+  NusantaraOutboxRecord conflict = {"akun-a","pesan-2","pesan_baru","ruang","{\"teks\":\"berubah\"}",200,9};
   assert(nusantara_outbox_save(db, &conflict) == NUSANTARA_OUTBOX_CONFLICT);
 
   Seen seen = {0};
