@@ -84,6 +84,8 @@ export interface PesanWebSocket<T = any> {
 
 export type KoneksiWebSocketNUSANTARA = KoneksiKlienWS;
 
+import type { KoordinatorSinkronisasiSnapshotRealtime } from './websocket/websocketSnapshotSyncCoordinator';
+
 export interface KonfigurasiWebSocket {
   jalur?: string; // default '/ws'
   asalDiizinkan?: string[]; // Origin whitelist (misal: ['http://localhost:3000'])
@@ -106,6 +108,8 @@ export interface KonfigurasiWebSocket {
   /** Interval pemeriksaan ulang sesi koneksi aktif; default 30 detik, 0 menonaktifkan pemantauan berkala. */
   intervalVerifikasiSesiAktifMs?: number;
   otorisasiRuang?: (profil: ProfilPenggunaWS | undefined, namaRuang: string) => Promise<boolean> | boolean;
+  /** Koordinator replay/snapshot; hanya dipanggil setelah sesi dan keanggotaan ruang diverifikasi. */
+  koordinatorSinkronisasiRealtime?: KoordinatorSinkronisasiSnapshotRealtime<any, any>;
 }
 
 // ============================================================================
