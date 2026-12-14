@@ -54,7 +54,7 @@ for _,raw in ipairs(rows) do
   end
 end
 local gap=false
-if earliest and latest>0 and latest<earliest-1 then gap=true end
+if earliest and latest<earliest-1 then gap=true end
 return cjson.encode({urutanAwal=earliest or 0,urutanAkhir=(#rows>0 and cjson.decode(rows[#rows]).urutan or 0),adaGap=gap,pesan=messages})
 `;
 const teks=(v:unknown):string|null=>typeof v==='string'?v:v instanceof Uint8Array?new TextDecoder().decode(v):null;
@@ -83,7 +83,7 @@ export class JurnalReplayPesanRealtimeRedis {
   public async tambah<T>(input:{ruang:string;id:string;dibuatPada:number;muatan:T}):Promise<{duplikat:boolean;pesan:PesanReplayRealtime<T>}>{
     const ruang=validasiRuang(input?.ruang);validasiTeks(input.id,'ID pesan',128);
     if(!Number.isSafeInteger(input.dibuatPada)||input.dibuatPada<0)throw new RangeError('Waktu pesan tidak valid.');
-    let json:string;try{json=JSON.stringify(input.muatan);if(json===undefined)throw new Error();}catch{throw new TypeError('Muatan pesan harus dapat diserialisasi sebagai JSON.');}
+    let json:string;try{const hasilSerialisasi=JSON.stringify(input.muatan);if(typeof hasilSerialisasi!=='string')throw new Error();json=hasilSerialisasi;}catch{throw new TypeError('Muatan pesan harus dapat diserialisasi sebagai JSON.');}
     if(ukuranByte(json)>this.batasMuatan)throw new RangeError('Muatan pesan melampaui batas ukuran.');
     const [stream,sequence]=this.kunci(ruang);
     const raw=await this.opsi.jalankanRedis(['EVAL',LUA_TAMBAH,'2',stream,sequence,input.id,ruang,String(input.dibuatPada),json,String(this.kapasitas),String(this.ttl)]);
