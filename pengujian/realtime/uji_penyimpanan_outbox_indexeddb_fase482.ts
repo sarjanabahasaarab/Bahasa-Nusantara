@@ -4,7 +4,7 @@ import { PenyimpananOutboxIndexedDB } from '../../src/realtime/websocket/websock
 import type { PesanTertundaWebSocket } from '../../src/realtime/websocket/websocketClientOutbox';
 
 // Uji kontrak dan validasi tanpa bergantung pada DOM atau server browser.
-assert.throws(() => new PenyimpananOutboxIndexedDB({ indexedDB: undefined as never }), /IndexedDB tidak tersedia/);
+assert.throws(() => new PenyimpananOutboxIndexedDB({ indexedDB: {} as IDBFactory }), /IndexedDB tidak tersedia/);
 assert.throws(() => new PenyimpananOutboxIndexedDB({
   indexedDB: { open: () => { throw new Error('tidak dipakai'); } } as unknown as IDBFactory,
   versi: 0,
