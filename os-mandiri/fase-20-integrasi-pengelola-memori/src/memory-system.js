@@ -48,7 +48,7 @@ export function buatSistemMemoriTerpadu({pengelolaProses,isolasiMemori,vmm,pageF
   const r=pageFault.daftarkanWilayah(pid,input);if(!r.valid){ditolak++;catat('PENDAFTARAN_WILAYAH_GAGAL',{pid,errors:r.errors});return r;}
   const id='WILAYAH-TERPADU-'+nomor++;wilayahAktif.set(id,{id,pid,wilayahId:r.wilayah.id,alamatVirtual:r.wilayah.alamatVirtual,jumlahHalaman:r.wilayah.jumlahHalaman,jenis:r.wilayah.jenis});
   catat('WILAYAH_TERPADU_DIDAFTARKAN',{id,pid,wilayahId:r.wilayah.id});
-  return HASIL([],{wilayah:{id,...r.wilayah}});
+  return HASIL([],{wilayah:{...r.wilayah,id,wilayahId:r.wilayah.id}});
  }
  function aksesVirtual({pid,alamat,operasi='baca',mode='pengguna'}={}){
   const p=prosesAktif(pid);if(!p)return tolak('PROSES_TIDAK_AKTIF','Akses virtual memerlukan proses aktif.');
