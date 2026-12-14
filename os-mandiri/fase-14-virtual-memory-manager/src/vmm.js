@@ -79,6 +79,9 @@ export function buatPengelolaVMM({isolasiMemori}={}){
    const vpn=va>>12n,k=kunci(pid,vpn);let leaf=tlb.get(k);
    if(leaf){hit++;}else{meleset++;const w=cari(pid,va);if(!w.valid){penolakan++;return w;}leaf=w.leaf;tlb.set(k,leaf);}
    if(!izinCukup(leaf,operasi,mode)){penolakan++;return hasil(['Akses ditolak oleh izin halaman atau perlindungan kernel.'],{diizinkan:false,pid,operasi});}
+   if(va>BigInt(Number.MAX_SAFE_INTEGER)){penolakan++;return hasil(['Alamat melampaui rentang aman API isolasi Fase 13.']);}
+   const pemeriksaan=isolasiMemori.periksaAkses({pidPeminta:pid,pidTarget:pid,alamat:Number(va),operasi,mode});
+   if(!pemeriksaan.diizinkan){penolakan++;return hasil(pemeriksaan.errors??['Proses tidak aktif atau akses ditolak oleh isolasi Fase 13.'],{diizinkan:false,pid,alasan:pemeriksaan.alasan??'ISOLASI_DITOLAK'});}
    const fisik=leaf.alamatFisik+BigInt(ix.offset),fisikHasil=fisik<=BigInt(Number.MAX_SAFE_INTEGER)?Number(fisik):'0x'+fisik.toString(16);
    return hasil([],{diizinkan:true,pid,arsitektur:tabel.get(pid).arsitektur,alamatVirtual:va.toString(),alamatFisik:fisikHasil,offset:ix.offset,indeks:ix.indeks,izin:[...leaf.izin],pemetaanId:leaf.idPemetaan,asal:leaf.ruang,cacheTLB:leaf===tlb.get(k)?'tersedia':'baru'});
   },
