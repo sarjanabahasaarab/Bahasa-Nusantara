@@ -105,7 +105,9 @@ try{
  console.log(`Fase 475: ${pemeriksaan.length} skenario Redis nyata lulus: ${pemeriksaan.join('; ')}.`);
 }finally{
  await hentikanRedis().catch(()=>{});
- if(klienA.isOpen)await klienA.quit();
- if(klienB.isOpen)await klienB.quit();
+ // Setelah restart Redis, klien dapat berada pada status reconnecting.
+ // destroy() menutup socket segera dan tidak menunggu perintah QUIT yang tak akan terjawab.
+ if(klienA.isOpen)klienA.destroy();
+ if(klienB.isOpen)klienB.destroy();
  await rm(direktori,{recursive:true,force:true});
 }
