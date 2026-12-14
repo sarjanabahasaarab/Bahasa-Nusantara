@@ -16,11 +16,11 @@ const h=await k.sinkronkan({prinsipal:'sesi-valid',ruang:['ruang-a'],cursor:{'ru
 assert.equal(h[0].cursorAkhir,3);assert.deepEqual(kiriman,['replay:2','replay:3','tutup']);
 await assert.rejects(()=>k.sinkronkan({prinsipal:'palsu',ruang:['ruang-a'],cursor:{}}),/Akses ruang ditolak/);
 const snap=new KoordinatorSinkronisasiSnapshotRealtime({
- otorisasiRuang:()=>true,langgani:async({terima})=>{terima(buat(4));return{urutanBatas:4,tutup(){}}},
+ otorisasiRuang:()=>true,langgani:async({terima})=>{terima(buat(4));terima(buat(5));return{urutanBatas:4,tutup(){}}},
  replay:async()=>({ruang:'ruang-a',urutanAwal:5,urutanAkhir:5,adaGap:true,pesan:[]}),
  ambilSnapshot:async({ruang,sampaiUrutan})=>({ruang,urutan:sampaiUrutan,data:{state:1}}),
  kirimSnapshot:({snapshot})=>kiriman.push('snapshot:'+snapshot.urutan),kirimPesan:({tahap,pesan})=>kiriman.push(tahap+':'+pesan.urutan)
 });
 const hs=await snap.sinkronkan({prinsipal:{id:'server'},ruang:['ruang-a'],cursor:{'ruang-a':1}});
-assert.equal(hs[0].snapshot,true);assert.equal(hs[0].cursorAkhir,4);
+assert.equal(hs[0].snapshot,true);assert.equal(hs[0].cursorAkhir,5);assert.equal(hs[0].jumlahLiveTertahan,1);
 console.log('Fase 464: replay berurutan, otorisasi, snapshot, dan buffer live selesai.');
