@@ -50,7 +50,9 @@ export class KoordinatorSinkronisasiSnapshotRealtime<T=unknown,S=unknown>{
      while(cursor<sub.urutanBatas){
       if(halaman.adaGap)throw new Error('Replay menemukan gap; ulangi dengan snapshot.');
       if(!halaman.pesan.length)throw new Error('Replay berhenti sebelum watermark.');
+      const cursorSebelum=cursor;
       for(const p of halaman.pesan){if(p.ruang!==ruang||!validCursor(p.urutan)||p.urutan<=cursor)continue;if(p.urutan>sub.urutanBatas)break;if(p.urutan!==cursor+1)throw new Error('Urutan replay tidak berkesinambungan.');await kirimPesan({tahap:'replay',pesan:p});cursor=p.urutan;if(++jumlahReplay>this.maksimum)throw new Error('Batas pesan sinkronisasi terlampaui.');}
+      if(cursor<sub.urutanBatas&&cursor===cursorSebelum)throw new Error('Replay tidak memajukan cursor menuju watermark.');
       if(cursor<sub.urutanBatas)halaman=await this.opsi.replay({ruang,setelahUrutan:cursor,batas:this.halaman});
      }
     }
