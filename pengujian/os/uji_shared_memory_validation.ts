@@ -18,6 +18,8 @@ assert.equal(manager.createRegion('buffer-infinite', 10, Number.POSITIVE_INFINIT
 assert.equal(manager.createRegion('buffer-zero', 10, 0), false);
 assert.equal(manager.createRegion('buffer-pid', -1, 4096), false);
 assert.equal(manager.createRegion('buffer-fraction', 1.5, 4096), false);
+assert.equal(manager.createRegion('buffer-too-large', 10, 64 * 1024 * 1024 + 1), false,
+  'ukuran di atas batas alokasi simulasi ditolak');
 
 const unauthorizedSpace = new AddressSpace();
 assert.equal(manager.attach('buffer-uji', 11, unauthorizedSpace, 0x400000n), false,
@@ -74,5 +76,17 @@ assert.equal(regionCollisionSpace.translate(0x700000n), null);
 const badPidSpace = new AddressSpace();
 assert.equal(manager.attach('buffer-uji', Number.NaN, badPidSpace, 0x800000n), false);
 assert.equal(manager.attach('buffer-uji', 11, badPidSpace, 0x800000n, Number.NaN as PagePermissions), false);
+
+// Rentang frame simulasi harus unik meskipun region sebelumnya lebih dari 16 halaman.
+assert.equal(manager.createRegion('region-besar', 10, 20 * 4096), true);
+assert.equal(manager.createRegion('region-setelah-besar', 10, 4096), true);
+const largeRegionSpace = new AddressSpace();
+const nextRegionSpace = new AddressSpace();
+assert.equal(manager.attach('region-besar', 10, largeRegionSpace, 0x900000n), true);
+assert.equal(manager.attach('region-setelah-besar', 10, nextRegionSpace, 0xA00000n), true);
+assert.equal(largeRegionSpace.translate(0x900000n), 0x0050_2000n);
+assert.equal(largeRegionSpace.translate(0x913000n), 0x0051_5000n);
+assert.equal(nextRegionSpace.translate(0xA00000n), 0x0051_6000n,
+  'frame region berikutnya tidak boleh bertabrakan dengan region besar sebelumnya');
 
 console.log('[LULUS] Uji validasi dan isolasi shared memory selesai.');
