@@ -38,6 +38,7 @@ import {
 import { Interpreter } from '../../src/interpreter/interpreter';
 import { PenulisOutputBuffer } from '../../src/interpreter/outputWriter';
 import { VERSI_NUSANTARA } from '../../src/konstanta/versi';
+import { KodeGalatNative } from '../../src/mobile/native/core/result';
 
 let totalUji = 0;
 let totalLulus = 0;
@@ -707,7 +708,9 @@ async function jalankanSemuaUji() {
     const ok = await push.daftarkanPerangkat(android); pastikan(ok.sukses,'Token FCM dari bridge Android harus diterima');
     samaDengan(push.dapatkanToken(),'token-fcm-asli-uji-123456');
     const mismatch: any = { ...android, daftarkanPush: async () => ({ sukses:true,status:'sukses',data:{token:'token-apns-uji-123456',provider:'apns'},stempelWaktu:Date.now() }) };
-    samaDengan((await push.daftarkanPerangkat(mismatch)).sukses,false,'Token APNs tidak boleh diterima platform Android');
+    const hasilMismatch = await push.daftarkanPerangkat(mismatch);
+    samaDengan(hasilMismatch.sukses,false,'Token APNs tidak boleh diterima platform Android');
+    samaDengan(hasilMismatch.kodeGalat,KodeGalatNative.KESALAHAN_KONFIGURASI,'Mismatch provider harus memakai kode galat konfigurasi resmi');
     const gagalCabut: any = { ...android, hapusPendaftaranPush: async () => ({ sukses:false,status:'gagal',pesan:'Provider unavailable',stempelWaktu:Date.now() }) };
     await push.hapusPendaftaranPerangkat(gagalCabut); samaDengan(push.dapatkanToken(),'token-fcm-asli-uji-123456','Token lokal dipertahankan jika provider gagal mencabut');
     await push.hapusPendaftaranPerangkat(android);
