@@ -59,6 +59,8 @@ jobs:
         run: npm run test:realtime-redis-sentinel-failover-v476
       - name: Uji pemulihan worker outbox setelah failover Fase 477
         run: npm run test:realtime-worker-outbox-recovery-v477
+      - name: Uji deduplikasi inbox lintas worker Fase 478
+        run: npm run test:realtime-inbox-idempotency-v478
       - name: Uji integrasi failover WebSocket multi-node Fase 474
         run: npm run test:realtime-failover-integration-v474
       - name: Uji pemulihan state klien WebSocket Fase 473
