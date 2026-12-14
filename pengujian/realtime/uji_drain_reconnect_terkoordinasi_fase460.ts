@@ -6,6 +6,7 @@ let drain = false;
 let now = 50_000;
 let aktif = 2;
 let nomorTiket = 0;
+let otomatisKosong = true;
 const pesan: string[] = [];
 const koneksi = [
   { profil: { idPengguna: 'user-a', peran: 'pengguna', metadata: { idSesi: 'sesi-a' } }, kirim: (data: string) => pesan.push(data) },
@@ -27,7 +28,7 @@ const koordinator = new KoordinatorDrainReconnectWebSocket({
   daftarKoneksi: () => koneksi,
   jumlahKoneksi: () => aktif,
   sekarang: () => now,
-  tidur: async ms => { now += ms; aktif = 0; },
+  tidur: async ms => { now += ms; if (otomatisKosong) aktif = 0; },
 });
 const hasil = await koordinator.mulaiDrain('pembaruan sistem');
 assert.equal(drain, true);
@@ -44,6 +45,7 @@ assert.deepEqual(await koordinator.tungguKoneksiKosong({ batasWaktuMs: 1000 }), 
   selesai: true, koneksiTersisa: 0, waktuTungguMs: 250,
 });
 aktif = 3;
+otomatisKosong = false;
 const timeout = await koordinator.tungguKoneksiKosong({ batasWaktuMs: 100, intervalPeriksaMs: 50 });
 assert.equal(timeout.selesai, false);
 assert.equal(timeout.koneksiTersisa, 3);
