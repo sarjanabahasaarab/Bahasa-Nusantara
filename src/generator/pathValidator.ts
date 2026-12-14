@@ -156,10 +156,19 @@ export function periksaJalurBerkasAman(
   // satu direktori induk dapat mengalihkan penulisan ke luar proyek.
   if (typeof pembaca.apakahSymbolicLink === 'function') {
     const segmen = jalurNormal.split('/');
-    let kandidat = akarAbsolut;
-    if (pembaca.apakahSymbolicLink(kandidat)) {
-      throw new Error(`Akar proyek '${kandidat}' merupakan symbolic link.`);
+    // Periksa juga seluruh leluhur akar proyek; akar yang tampak biasa dapat
+    // berada di bawah direktori induk yang merupakan symbolic link.
+    let leluhur = akarAbsolut;
+    while (true) {
+      if (pembaca.apakahSymbolicLink(leluhur)) {
+        throw new Error(`Akar proyek atau leluhurnya '${leluhur}' merupakan symbolic link.`);
+      }
+      const induk = pembaca.direktoriDari(leluhur);
+      if (induk === leluhur) break;
+      leluhur = induk;
     }
+
+    let kandidat = akarAbsolut;
     for (const bagian of segmen) {
       kandidat = pembaca.gabungJalur(kandidat, bagian);
       if (pembaca.apakahSymbolicLink(kandidat)) {
