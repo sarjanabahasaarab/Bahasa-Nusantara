@@ -357,7 +357,7 @@ export class ServerWebSocketNUSANTARA {
                 typeof permintaan.cursor !== 'object' || Array.isArray(permintaan.cursor) ||
                 permintaan.ruang.length < 1 || permintaan.ruang.length > 100 ||
                 permintaan.ruang.some((r: unknown) => typeof r !== 'string' || !r.trim() || r.trim().length > 100 ||
-                  /[\\x00-\\x1f\\x7f]/.test(r) || !this.pengelolaRuang.apakahAnggota(r, koneksi.id))) {
+                  /[\x00-\x1f\x7f]/.test(r) || !this.pengelolaRuang.apakahAnggota(r, koneksi.id))) {
               koneksi.kirim(JSON.stringify({ tipe: 'sistem', acara: 'sinkronisasi_gagal', kode: 'PERMINTAAN_TIDAK_VALID_ATAU_RUANG_BELUM_DIIKUTI' }));
               return;
             }
