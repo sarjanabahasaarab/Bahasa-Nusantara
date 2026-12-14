@@ -250,7 +250,8 @@
     "test:realtime-inbox-idempotency-v478": "tsx pengujian/realtime/uji_redis_inbox_idempotency_fase478.ts",
     "test:realtime-websocket-inbox-v479": "tsx pengujian/realtime/uji_integrasi_websocket_inbox_fase479.ts",
     "test:realtime-websocket-client-outbox-v480": "tsx pengujian/realtime/uji_kotak_keluar_websocket_fase480.ts",
-    "test:realtime-websocket-outbox-transport-v481": "tsx pengujian/realtime/uji_integrasi_outbox_transport_websocket_fase481.ts"
+    "test:realtime-websocket-outbox-transport-v481": "tsx pengujian/realtime/uji_integrasi_outbox_transport_websocket_fase481.ts",
+    "test:realtime-websocket-outbox-indexeddb-v482": "tsx pengujian/realtime/uji_penyimpanan_outbox_indexeddb_fase482.ts"
   },
   "dependencies": {
     "@google/genai": "^2.4.0",
