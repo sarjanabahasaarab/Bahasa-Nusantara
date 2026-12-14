@@ -154,7 +154,7 @@ export class PengelolaHandoffReconnectWebSocket {
     for (const mentah of x.ruang) {
       if (typeof mentah !== 'string') return null;
       const nama = mentah.trim().toLowerCase();
-      if (!nama || nama.length > 100 || /[\\u0000-\\u001f\\u007f]/.test(nama)) return null;
+      if (!nama || nama.length > 100 || /[\x00-\x1f\x7f]/.test(nama)) return null;
       if (!terlihat.has(nama)) { terlihat.add(nama); ruang.push(nama); }
     }
     return { ruang, urutanTerakhirDiakui: x.urutanTerakhirDiakui as number };
