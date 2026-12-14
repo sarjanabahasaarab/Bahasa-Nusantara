@@ -1932,7 +1932,9 @@ export class X86BootstrapEncoder {
     a.loadMem64Abs(Reg64.RAX, this.STATE_SYSCALL_FLAGS);
     a.emit(0x48, 0x83, 0xc8, 0x01); // or rax, 1
     a.storeMem64Abs(this.STATE_SYSCALL_FLAGS, Reg64.RAX);
+    a.emit(0x56, 0x57); // push rsi, rdi; keep syscall argument registers around diagnostic output
     a.printLabel64('msg_usermode_entered', 'print_serial64');
+    a.emit(0x5f, 0x5e); // pop rdi, rsi
     a.loadMem64Abs(Reg64.RAX, this.STATE_CURRENT_PID);
     a.jmp('syscall_return');
 
@@ -1984,8 +1986,10 @@ export class X86BootstrapEncoder {
     a.loadMem64Abs(Reg64.RAX, this.STATE_SYSCALL_FLAGS);
     a.emit(0x48, 0x83, 0xc8, 0x02); // or rax, 2
     a.storeMem64Abs(this.STATE_SYSCALL_FLAGS, Reg64.RAX);
+    a.emit(0x56, 0x57); // push rsi, rdi; keep buffer/count arguments around diagnostic output
     a.printLabel64('msg_syscall_ok', 'print_serial64');
-    a.emit(0x48, 0x89, 0xf0); // mov rax, rsi (return bytes written)
+    a.emit(0x5f, 0x5e); // pop rdi, rsi
+    a.emit(0x48, 0x89, 0xf0); // mov rax, rsi (return original bytes written)
     a.jmp('syscall_return');
 
     a.label('sys_write_efault');
