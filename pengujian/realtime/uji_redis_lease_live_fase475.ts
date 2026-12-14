@@ -16,7 +16,7 @@ const port=Number(process.env.NUSANTARA_REDIS_LEASE_TEST_PORT??16475);
 const url=`redis://127.0.0.1:${port}`;
 const direktori=await mkdtemp(join(tmpdir(),'nusantara-redis-v475-'));
 let server:ChildProcess|undefined;
-const klienA=createClient({url,socket:{connectTimeout:1000,reconnectStrategy:false}});
+const klienA=createClient({url,socket:{connectTimeout:1000,reconnectStrategy:retries=>Math.min(retries*100,1000)}});
 const klienB=createClient({url,socket:{connectTimeout:1000,reconnectStrategy:false}});
 klienA.on('error',()=>{});klienB.on('error',()=>{});
 const eksekutor=(client:typeof klienA)=>(args:readonly string[])=>client.sendCommand([...args]);
