@@ -1,0 +1,20 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {buatPengendaliInterupsi,buatBackendInterruptSimulasi} from '../src/interrupt-controller.js';
+const madt={localApicAlamat:0xfee00000n,entri:[
+ {jenis:'LOCAL_APIC',processorId:0,apicId:2,enabled:true},
+ {jenis:'IO_APIC',ioApicId:1,alamat:0xfec00000n,gsiBase:0},
+ {jenis:'INTERRUPT_SOURCE_OVERRIDE',bus:0,source:1,gsi:9,flags:0x000f}
+]};
+function buat(){const backend=buatBackendInterruptSimulasi();const ctl=buatPengendaliInterupsi({backend});return {backend,ctl};}
+test('membaca topologi MADT dan mengaktifkan Local APIC',async()=>{const {backend,ctl}=buat();const t=ctl.inisialisasi(madt);assert.equal(t.valid,true);assert.equal(t.topologi.ioApic[0].gsiAkhir,23);assert.equal((await ctl.aktifkan()).valid,true);assert.equal(backend.operasi[0].jenis,'LOCAL_APIC');});
+test('menerapkan IRQ override dan membuat rute dalam keadaan masked',async()=>{const {ctl}=buat();ctl.inisialisasi(madt);await ctl.aktifkan();const r=await ctl.daftarkanRute({id:'keyboard',irq:1});assert.equal(r.valid,true);assert.equal(r.rute.gsi,9);assert.equal(r.rute.polaritas,'LOW');assert.equal(r.rute.pemicu,'LEVEL');assert.equal(r.masked,true);});
+test('dispatch hanya setelah unmask dan selalu mengirim EOI',async()=>{const {backend,ctl}=buat();ctl.inisialisasi(madt);await ctl.aktifkan();const r=await ctl.daftarkanRute({id:'timer',irq:0});let count=0;ctl.daftarkanHandler(r.rute.vector,()=>{count++;});assert.equal((await ctl.dispatch(r.rute.vector)).valid,false);await ctl.bukaMask('timer');const d=await ctl.dispatch(r.rute.vector,{tick:1});assert.equal(d.valid,true);assert.equal(count,1);assert.equal(backend.operasi.at(-1).jenis,'EOI');});
+test('handler gagal tetap menyelesaikan EOI',async()=>{const {backend,ctl}=buat();ctl.inisialisasi(madt);await ctl.aktifkan();const r=await ctl.daftarkanRute({id:'net',irq:5});ctl.daftarkanHandler(r.rute.vector,()=>{throw new Error('rusak');});await ctl.bukaMask('net');const d=await ctl.dispatch(r.rute.vector);assert.equal(d.valid,false);assert.equal(d.eoi,true);assert.equal(backend.operasi.at(-1).jenis,'EOI');});
+test('menolak vector duplikat, IRQ invalid, dan GSI di luar cakupan',async()=>{const {ctl}=buat();ctl.inisialisasi(madt);await ctl.aktifkan();const a=await ctl.daftarkanRute({id:'a',irq:2,vector:70});assert.equal(a.valid,true);assert.equal((await ctl.daftarkanRute({id:'b',irq:3,vector:70})).valid,false);assert.equal((await ctl.daftarkanRute({id:'bad',irq:300})).valid,false);assert.equal((await ctl.daftarkanRute({id:'outside',irq:4,gsi:99})).valid,false);});
+test('backend gagal tidak menambahkan rute',async()=>{const backend=buatBackendInterruptSimulasi();backend.tulisIoApic=async()=>({valid:false,errors:['gagal tulis']});const ctl=buatPengendaliInterupsi({backend});ctl.inisialisasi(madt);await ctl.aktifkan();assert.equal((await ctl.daftarkanRute({id:'disk',irq:6})).valid,false);assert.equal(ctl.daftarRute().length,0);});
+test('vector dapat dilepas setelah rute tidak memakainya',async()=>{const {ctl}=buat();ctl.inisialisasi(madt);await ctl.aktifkan();const v=ctl.alokasikanVector().vector;assert.equal(ctl.lepaskanVector(v).valid,true);});
+test('spurious interrupt tidak mengirim EOI',async()=>{const {backend,ctl}=buat();const r=await ctl.interupsiSpurious();assert.equal(r.valid,true);assert.equal(r.eoiDikirim,false);assert.equal(backend.operasi.length,1);});
+test('audit dan verifikasi konsistensi',async()=>{const {ctl}=buat();ctl.inisialisasi(madt);await ctl.aktifkan();const r=await ctl.daftarkanRute({id:'usb',irq:7});ctl.daftarkanHandler(r.rute.vector,()=>true);assert.equal(ctl.verifikasi().valid,true);assert.ok(ctl.ambilAudit().audit.length>=3);});
+test('menolak MADT invalid dan flags reserved',()=>{const {ctl}=buat();assert.equal(ctl.inisialisasi({entri:[]}).valid,false);const bad={...madt,entri:[...madt.entri,{jenis:'INTERRUPT_SOURCE_OVERRIDE',bus:0,source:3,gsi:3,flags:2}]};assert.equal(ctl.inisialisasi(bad).valid,false);});
+test('tidak mengaktifkan controller sebelum topologi tersedia',async()=>{const {ctl}=buat();assert.equal((await ctl.aktifkan()).valid,false);});
