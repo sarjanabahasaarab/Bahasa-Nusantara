@@ -52,7 +52,7 @@ export const KATALOG_PENGATURAN: readonly KategoriPengaturan[] = [
       rencana('aplikasi-terpasang', 'Aplikasi terpasang', 'Daftar, pencarian, ukuran, sumber, dan versi aplikasi.', 'Daftar aplikasi', 'Penyimpanan aplikasi', 'Detail dan dependensi'),
       rencana('pasang-hapus-aplikasi', 'Pasang dan hapus aplikasi', 'Pemasangan, pembaruan, perbaikan, dan uninstall.', 'Pasang paket .NAS', 'Uninstall bersih dan konfirmasi', 'Perbaiki atau pulihkan aplikasi'),
       bertahap('izin-aplikasi', 'Izin aplikasi', 'Lihat dan kelola akses aplikasi ke data dan perangkat melalui host native.', 'Kamera dan mikrofon', 'Berkas dan lokasi', 'Jaringan dan notifikasi', 'Riwayat perubahan izin'),
-      rencana('aplikasi-bawaan', 'Aplikasi bawaan', 'Pilih aplikasi default untuk jenis berkas dan tautan.', 'Browser bawaan', 'Aplikasi dokumen', 'Asosiasi ekstensi'),
+      bertahap('aplikasi-bawaan', 'Aplikasi bawaan', 'Pilih aplikasi bawaan untuk jenis berkas dan protokol melalui host native.', 'Browser dan tautan web', 'Dokumen, gambar, audio, dan video', 'Asosiasi ekstensi dan format NUSANTARA'),
     ],
   },
   {
