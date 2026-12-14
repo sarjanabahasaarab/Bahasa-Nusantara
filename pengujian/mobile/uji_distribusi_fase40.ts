@@ -159,6 +159,7 @@ async function jalankanSemuaUji(): Promise<void> {
     }, false);
 
     samaDengan(res.adaAlias, false, 'Alias belum boleh dianggap terverifikasi tanpa keystore dan keytool');
+    samaDengan(res.valid, false, 'Signing tidak boleh dinyatakan valid tanpa sertifikat yang diverifikasi');
     samaDengan(res.sidikJariSha256, undefined, 'Fingerprint sintetis tidak boleh dibuat dari nama alias');
     pastikan(res.pesanPeringatan.some(p => p.includes('Alias hanya terkonfigurasi')), 'Ketiadaan keystore harus dijelaskan');
     samaDengan(res.skemaAktif.includes('v2'), true, 'Skema v2 harus aktif');
@@ -191,6 +192,12 @@ async function jalankanSemuaUji(): Promise<void> {
     } finally {
       fs.rmSync(direktori, { recursive: true, force: true });
     }
+  });
+
+  uji('3.5 Kesiapan signing iOS tidak boleh lulus tanpa identitas nyata', () => {
+    const hasil = CodeSigningManager.validasiCodeSigning(konfig.ios.signing, false);
+    samaDengan(hasil.adaIdentitas, false, 'Identitas Apple Distribution belum dikonfigurasi pada fixture');
+    samaDengan(hasil.valid, false, 'Konfigurasi tanpa identitas signing tidak boleh dianggap valid');
   });
 
   // ---------------------------------------------------------------------------
