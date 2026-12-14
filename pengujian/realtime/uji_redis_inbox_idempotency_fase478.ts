@@ -4,6 +4,7 @@ import { spawn, type ChildProcess } from 'node:child_process';
 import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { createConnection } from 'node:net';
 import { setTimeout as jeda } from 'node:timers/promises';
 import { createRequire } from 'node:module';
 interface RedisClient { on(event:'error',listener:(error:Error)=>void):this; connect():Promise<void>; ping():Promise<string>; sendCommand(args:string[]):Promise<unknown>; isOpen:boolean; quit():Promise<unknown>; }
@@ -23,13 +24,26 @@ function mulaiRedis():ChildProcess{
  const child=spawn('redis-server',['--bind','127.0.0.1','--port',String(port),'--protected-mode','yes','--dir',direktori,'--appendonly','yes','--appendfsync','always','--save',''],{stdio:'ignore'});
  child.on('error',()=>{});return child;
 }
+async function tungguPort():Promise<void>{
+ const awal=Date.now();
+ while(Date.now()-awal<10000){
+  const tersedia=await new Promise<boolean>(resolve=>{
+   const socket=createConnection({host:'127.0.0.1',port});
+   socket.once('connect',()=>{socket.destroy();resolve(true);});
+   socket.once('error',()=>{socket.destroy();resolve(false);});
+  });
+  if(tersedia)return;
+  await jeda(50);
+ }
+ throw new Error('Redis inbox tidak membuka port tepat waktu.');
+}
 async function siap():Promise<void>{
  const awal=Date.now();
  while(Date.now()-awal<10000){try{if(await a.ping()==='PONG')return;}catch{}await jeda(50);}
  throw new Error('Redis inbox tidak siap.');
 }
 try{
- server=mulaiRedis();await a.connect();await b.connect();await siap();
+ server=mulaiRedis();await tungguPort();await a.connect();await b.connect();await siap();
  const inboxA=new KotakMasukIdempotenRealtimeRedis({jalankanRedis:eksekutor(a),awalanKunci:'nusantara:phase478',retensiMs:60_000});
  const inboxB=new KotakMasukIdempotenRealtimeRedis({jalankanRedis:eksekutor(b),awalanKunci:'nusantara:phase478',retensiMs:60_000});
 
