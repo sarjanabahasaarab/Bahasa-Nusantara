@@ -4,7 +4,8 @@ import {
   Monitor, Palette, RefreshCw, Search, ShieldCheck, Users, Volume2, Wifi, Wrench,
 } from 'lucide-react';
 import { KATALOG_PENGATURAN, cariModulPengaturanGlobal, hitungCakupanPengaturan } from './settings/katalog-pengaturan';
-import ManajemenAplikasiPengaturan from './ManajemenAplikasiPengaturan';\nimport PengaturanTentangSistem from './PengaturanTentangSistem';
+import ManajemenAplikasiPengaturan from './ManajemenAplikasiPengaturan';
+import PengaturanTentangSistem from './PengaturanTentangSistem';
 import PanelPengaturanNative from './PanelPengaturanNative';
 import RiwayatAktivitasNAS from './RiwayatAktivitasNAS';
 import StatusKeamananPerangkatPanel from './StatusKeamananPerangkatPanel';
