@@ -18,8 +18,7 @@ const JENIS_VALID=JENIS_ASOSIASI_BAWAAN.map(x=>x.jenis) as readonly string[];
 function hostBawaan() {
  if(typeof window==='undefined') return undefined;
  const host=window.nusantaraNative, api=host?.aplikasiBawaan;
- if(host?.versiApi!==1 || !api || typeof api.bacaAsosiasi!=='function' ||
-  typeof api.aturAsosiasi!=='function' || typeof api.daftarAplikasiTersedia!=='function') return undefined;
+ if(host?.versiApi!==1 || !api || typeof api.bacaAsosiasi!=='function' || typeof api.aturAsosiasi!=='function') return undefined;
  return api;
 }
 export function normalisasiAsosiasiBawaan(raw:unknown):EntriAsosiasiBawaan[]|null {
@@ -53,7 +52,7 @@ export function normalisasiDaftarAplikasiBawaan(raw:unknown,jenis:string):Aplika
 }
 export async function daftarAplikasiBawaan(jenis:string):Promise<{tersedia:boolean;aplikasi:AplikasiTersediaBawaan[];pesan:string}> {
  const host=hostBawaan();
- if(!host)return{tersedia:false,aplikasi:[],pesan:'Host native belum menyediakan katalog aplikasi terpasang.'};
+ if(!host||typeof host.daftarAplikasiTersedia!=='function')return{tersedia:false,aplikasi:[],pesan:'Host native belum menyediakan katalog aplikasi terpasang.'};
  if(!JENIS_VALID.includes(jenis))return{tersedia:false,aplikasi:[],pesan:'Jenis berkas tidak dikenal.'};
  try {
   const aplikasi=normalisasiDaftarAplikasiBawaan(await host.daftarAplikasiTersedia(jenis),jenis);
@@ -70,6 +69,7 @@ export async function bacaAsosiasiAplikasiBawaan():Promise<{tersedia:boolean;ent
 export async function aturAsosiasiAplikasiBawaan(jenis:string,idAplikasi:string):Promise<{berhasil:boolean;pesan:string}> {
  const host=hostBawaan();if(!host)return{berhasil:false,pesan:'Layanan aplikasi bawaan native belum tersedia.'};
  if(!JENIS_VALID.includes(jenis)||!ID.test(idAplikasi))return{berhasil:false,pesan:'Jenis berkas atau ID aplikasi tidak valid.'};
+ if(typeof host.daftarAplikasiTersedia!=='function')return{berhasil:false,pesan:'Host belum menyediakan katalog aplikasi; perubahan ditolak.'};
  try {
   const daftar=normalisasiDaftarAplikasiBawaan(await host.daftarAplikasiTersedia(jenis),jenis);
   if(!daftar)return{berhasil:false,pesan:'Katalog aplikasi tidak valid; asosiasi dibatalkan.'};
