@@ -23,6 +23,16 @@ int main(void){
  assert(nusantara_arm64_fm_boot_validate_v1(&sb,&m,&x,bitmap,sizeof(bitmap))==NUSANTARA_ARM64_FM_BOOT_EXTENT_ERROR);
  setbit(bitmap,4u);strcpy(m.entries[1].path,"/hilang/dokumen.txt");
  assert(nusantara_arm64_fm_boot_validate_v1(&sb,&m,&x,bitmap,sizeof(bitmap))==NUSANTARA_ARM64_FM_BOOT_METADATA_ERROR);
+ strcpy(m.entries[1].path,"/../dokumen.txt");
+ assert(nusantara_arm64_fm_boot_validate_v1(&sb,&m,&x,bitmap,sizeof(bitmap))==NUSANTARA_ARM64_FM_BOOT_METADATA_ERROR);
+ strcpy(m.entries[1].path,"/dir/./dokumen.txt");
+ assert(nusantara_arm64_fm_boot_validate_v1(&sb,&m,&x,bitmap,sizeof(bitmap))==NUSANTARA_ARM64_FM_BOOT_METADATA_ERROR);
+ strcpy(m.entries[1].path,"/dokumen\x01.txt");
+ assert(nusantara_arm64_fm_boot_validate_v1(&sb,&m,&x,bitmap,sizeof(bitmap))==NUSANTARA_ARM64_FM_BOOT_METADATA_ERROR);
+ strcpy(m.entries[1].path,"/dokumen.txt");
+ strcpy(x.entries[0].path,"/dir/../dokumen.txt");
+ assert(nusantara_arm64_fm_boot_validate_v1(&sb,&m,&x,bitmap,sizeof(bitmap))==NUSANTARA_ARM64_FM_BOOT_EXTENT_ERROR);
+ strcpy(x.entries[0].path,"/dokumen.txt");
  strcpy(m.entries[1].path,"/dokumen.txt");x.entries[0].extents[0].first_block=2u;
  assert(nusantara_arm64_fm_boot_validate_v1(&sb,&m,&x,bitmap,sizeof(bitmap))==NUSANTARA_ARM64_FM_BOOT_EXTENT_ERROR);
 

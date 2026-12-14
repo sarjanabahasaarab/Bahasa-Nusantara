@@ -4,9 +4,24 @@
 static size_t path_len(const char *p,size_t cap){size_t n=0;while(n<cap&&p[n])n++;return n;}
 static int bit_get(const uint8_t *b,uint64_t n){return (b[n/8u]>>(n%8u))&1u;}
 static int path_valid(const char *p){
- size_t n=path_len(p,NUSANTARA_ARM64_FILE_MANAGER_PATH_MAX),i;
+ size_t n=path_len(p,NUSANTARA_ARM64_FILE_MANAGER_PATH_MAX),i,component=1u;
  if(n<2u||n>=NUSANTARA_ARM64_FILE_MANAGER_PATH_MAX||p[0]!='/'||p[n-1u]=='/')return 0;
- for(i=0;i<n;i++)if(p[i]=='\\'||(p[i]=='/'&&i+1u<n&&p[i+1u]=='/'))return 0;
+ for(i=1u;i<n;i++){
+  unsigned char ch=(unsigned char)p[i];
+  if(ch<0x20u||ch==0x7fu||p[i]=='\\')return 0;
+  if(p[i]=='/'){
+   size_t length=i-component;
+   if(length==0u)return 0;
+   if((length==1u&&p[component]=='.')||
+      (length==2u&&p[component]=='.'&&p[component+1u]=='.'))return 0;
+   component=i+1u;
+  }
+ }
+ {
+  size_t length=n-component;
+  if(length==0u||(length==1u&&p[component]=='.')||
+     (length==2u&&p[component]=='.'&&p[component+1u]=='.'))return 0;
+ }
  return 1;
 }
 static const nusantara_arm64_fm_entry_t *find_meta(const nusantara_arm64_fm_store_t *m,const char *p){
@@ -61,7 +76,8 @@ nusantara_arm64_fm_boot_status_t nusantara_arm64_fm_boot_validate_v1(
  for(i=0;i<map->count;i++){
   const nusantara_arm64_fm_file_extent_entry_t *x=&map->entries[i];
   size_t n=path_len(x->path,sizeof(x->path));
-  if(n==0u||n>=sizeof(x->path)||x->extent_count>NUSANTARA_ARM64_FM_EXTENT_MAX)
+  if(n==0u||n>=sizeof(x->path)||!path_valid(x->path)||
+     x->extent_count>NUSANTARA_ARM64_FM_EXTENT_MAX)
    return NUSANTARA_ARM64_FM_BOOT_EXTENT_ERROR;
   meta=find_meta(m,x->path);
   if(!meta||meta->kind!=NUSANTARA_ARM64_FM_FILE)return NUSANTARA_ARM64_FM_BOOT_EXTENT_ERROR;
