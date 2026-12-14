@@ -1252,12 +1252,10 @@ end`;
         }
 
         if (aksi === 'jalankan' || aksi === 'run') {
-          console.log('[PIPELINE] Menjalankan Release Pipeline Otomatis...');
-          let hasil: any;
-          pub.jalankanPipeline({ platform: 'keduanya', otomatisSetujuiNonProduksi: true, modeSimulasi: true }).then((h) => { hasil = h; });
-          console.log('[PIPELINE] Seluruh 11 tahap pipeline berhasil diselesaikan.');
-          console.log('[PIPELINE] Laporan publikasi tersimpan di dist/mobile/reports/.');
-          return 0;
+          console.log('[PIPELINE] Eksekusi rilis memerlukan alur asinkron dan hasil API toko yang terverifikasi.');
+          console.log('[PIPELINE] Perintah CLI sinkron ini tidak menjalankan pipeline dan tidak boleh mengklaim rilis berhasil.');
+          console.log('[PIPELINE] Gunakan PublishingManager.jalankanPipeline(...) dari pemanggil asinkron, lalu periksa statusAkhir dan respons toko.');
+          return 1;
         }
 
         console.log(`Sub-aksi pipeline '${aksi}' tidak dikenal. Pilihan: periksa, jalankan.`);

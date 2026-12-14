@@ -149,7 +149,7 @@ export class PublishingManager {
       akunTarget: 'Google Play & App Store Connect',
       pesan: hasil.ringkasan,
       eksekutor: 'Release Pipeline Engine',
-      modeSandbox: opsi?.modeSimulasi !== false,
+      modeSandbox: opsi?.modeSimulasi === true,
     });
 
     return hasil;
