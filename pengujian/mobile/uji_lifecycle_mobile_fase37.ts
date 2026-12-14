@@ -31,10 +31,17 @@ async function main(): Promise<void> {
   assert.equal(lc.getStatus(), S.DIHANCURKAN);
   const app = new AplikasiMobile({ nama: 'Uji Penghancuran Mobile', id: 'id.nusantara.uji_penghancuran', versi: '1.0.0', nomorBuild: 1 });
   await app.jalankan();
+  const appKedua = new AplikasiMobile({ nama: 'Uji Aplikasi Kedua', id: 'id.nusantara.uji_kedua', versi: '1.0.0', nomorBuild: 1 });
+  await appKedua.jalankan();
+  assert.equal(app.getStatus(), S.AKTIF, 'Lifecycle aplikasi pertama tidak boleh berubah saat aplikasi kedua dibuat');
+  assert.equal(appKedua.getStatus(), S.AKTIF);
   await app.hancurkan();
   assert.equal(app.getStatus(), S.DIHANCURKAN);
+  assert.equal(appKedua.getStatus(), S.AKTIF, 'Penghancuran aplikasi pertama tidak boleh menghapus konteks aplikasi kedua');
   await app.hancurkan();
   assert.equal(app.getStatus(), S.DIHANCURKAN);
+  await appKedua.hancurkan();
+  assert.equal(appKedua.getStatus(), S.DIHANCURKAN);
   console.log('HASIL PENGUJIAN REGRESI LIFECYCLE PHASE 37: 6/6 LULUS');
 }
 main().catch(err => { console.error(err); process.exitCode = 1; });
