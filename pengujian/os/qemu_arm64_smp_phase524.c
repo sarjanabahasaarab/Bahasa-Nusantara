@@ -47,7 +47,8 @@ int nusantara_phase524_main(void)
 {
     int64_t psci_result = INT64_MIN;
     nusantara_arm64_secondary_start_status_t start_status;
-    nusantara_arm64_secondary_start_wait_status_t wait_status;
+    /* This API returns the wait_online enum, not the combined start/wait enum. */
+    nusantara_arm64_secondary_wait_status_t wait_status;
     const uintptr_t stack_top =
         (uintptr_t)secondary_stack + sizeof(secondary_stack);
 
