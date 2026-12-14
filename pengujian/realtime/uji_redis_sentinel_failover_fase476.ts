@@ -37,7 +37,7 @@ async function waitFor<T>(fn:()=>Promise<T|null>,ok:(v:T)=>boolean,label:string,
  while(Date.now()-startAt<ms){try{const v=await fn();if(v!==null&&ok(v))return v;}catch{}await jeda(200);}
  throw new Error(`Timeout: ${label}`);
 }
-const clientAt=(port:number)=>createClient({url:`redis://127.0.0.1:${port}`,socket:{connectTimeout:1500,reconnectStrategy:false}});
+const clientAt=(port:number)=>createClient({url:`redis://127.0.0.1:${port}`,socket:{connectTimeout:1500,reconnectStrategy:retries=>Math.min(100+retries*100,1000)}});
 async function sentinelMaster(port:number):Promise<number|null>{
  const c=clientAt(port);c.on('error',()=>{});await c.connect();
  try{
