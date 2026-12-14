@@ -139,7 +139,7 @@ export function buatJembatanPencabutanPerangkatLintasNode(opsi: OpsiJembatanPenc
       await opsi.saluran.terbitkan(idSesi);
     },
     /** Dipanggil sekali saat bootstrap node; kembalikan fungsi untuk shutdown bersih. */
-    mulai: (): Promise<() => void> => opsi.saluran.berlangganan(async idSesi => {
+    mulai: async (): Promise<() => void> => await opsi.saluran.berlangganan(async idSesi => {
       if (!validasiIdSesiRedis(idSesi)) return;
       await opsi.putusSesiLokal(idSesi);
     }),
