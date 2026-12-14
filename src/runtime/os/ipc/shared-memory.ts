@@ -13,6 +13,7 @@ import { KernelABI } from '../abi/kernel-abi';
 
 const VALID_PERMISSION_MASK =
   PagePermissions.READ | PagePermissions.WRITE | PagePermissions.EXECUTE | PagePermissions.USER;
+const MAX_REGION_SIZE_BYTES = 64 * 1024 * 1024;
 
 function isValidPid(pid: ProcessID): boolean {
   return Number.isSafeInteger(pid) && pid >= 0;
@@ -27,6 +28,7 @@ function isValidRegionId(regionId: string): boolean {
 
 export class SharedMemoryManager {
   private static instance?: SharedMemoryManager;
+  private nextSimulatedPhysicalFrame = 0x0050_0000n;
   private readonly sharedRegions: Map<
     string,
     {
@@ -49,6 +51,7 @@ export class SharedMemoryManager {
       !isValidPid(ownerPid) ||
       !Number.isSafeInteger(sizeBytes) ||
       sizeBytes <= 0 ||
+      sizeBytes > MAX_REGION_SIZE_BYTES ||
       this.sharedRegions.has(regionId)
     ) return false;
 
@@ -58,7 +61,8 @@ export class SharedMemoryManager {
     const frames: bigint[] = [];
     for (let i = 0; i < pageCount; i++) {
       // Frame fisik deterministik simulasi; allocator fisik akan menggantikannya.
-      frames.push(0x0050_0000n + BigInt(this.sharedRegions.size * 0x10000 + i * 0x1000));
+      frames.push(this.nextSimulatedPhysicalFrame);
+      this.nextSimulatedPhysicalFrame += BigInt(PAGE_SIZE);
     }
 
     this.sharedRegions.set(regionId, {
