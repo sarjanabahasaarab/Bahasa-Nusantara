@@ -1,0 +1,12 @@
+import {buatBackendSimulasi,buatPciAccess,buatPciAccess as _akses,buatEcamDariMcfg} from './pci-access.js';
+import {buatPciDiscovery} from '../../fase-22-pci-device-discovery/src/pci-discovery.js';
+import {buatDriverRegistry} from '../../fase-21-kerangka-driver-perangkat/src/driver-registry.js';
+const backend=buatBackendSimulasi({perangkat:[{bus:0,perangkat:20,fungsi:0,register:{0:((0x8086<<16)|0x1234)>>>0,8:0x0c033001,12:0,16:0xfebf0000,44:((0x1234<<16)|0x8086)>>>0}}]});
+const akses=buatPciAccess({backend});
+const registry=buatDriverRegistry();
+const discovery=buatPciDiscovery({bacaKonfigurasi32:(bus,dev,fn,offset)=>{const r=akses.bacaKonfigurasi32(bus,dev,fn,offset);if(!r.valid)throw new Error(r.errors.join('; '));return r.nilai;},driverRegistry:registry});
+const hasil=discovery.pindai({busAwal:0,busAkhir:0,daftarkanKeRegistry:true});
+const mcfg=buatEcamDariMcfg({entri:{segmen:0,busAwal:0,busAkhir:255,basis:0xe0000000n},bacaMemori32:()=>0xffffffff});
+const valid=hasil.valid&&hasil.jumlah===1&&registry.daftarPerangkat().length===1&&mcfg.valid;
+console.log(JSON.stringify({produk:'NUSANTARA OS',fase:23,status:valid?'VALID':'TIDAK_VALID',backend:akses.jenisBackend,hasil,perangkat:discovery.daftarPerangkat(),registry:registry.daftarPerangkat(),mcfg:mcfg.valid?'ENTRI_MCFG_VALID':mcfg.errors,catatan:'Demonstrasi memakai backend simulasi. Adapter ECAM dan CF8/CFC membutuhkan callback akses memori/port dari kernel/platform; belum dipanggil pada perangkat keras nyata.'},null,2));
+if(!valid)process.exitCode=1;
