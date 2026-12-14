@@ -1,0 +1,10 @@
+{
+  "nama": "NUSANTARA OS",
+  "namaResmi": "Sistem Operasi NUSANTARA",
+  "versi": "0.1.0-dev",
+  "fase": 1,
+  "arsitekturDidukung": ["x86_64", "aarch64"],
+  "bahasaUtama": "id-ID",
+  "basisKernel": "mandiri",
+  "kernelInduk": null
+}
