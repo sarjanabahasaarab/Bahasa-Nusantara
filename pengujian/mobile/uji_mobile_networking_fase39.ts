@@ -402,31 +402,81 @@ async function jalankanSemuaUji() {
     samaDengan(resUnduh.data, 'Isi dokumen uji coba mobile cloud storage.');
   });
 
-  await ujiAsync('8.2 Adaptor S3 tidak boleh mengklaim operasi palsu berhasil', async () => {
-    const s3 = new AdaptorStorageS3('https://s3.ap-southeast-1.amazonaws.com', 'bucket-nusantara');
-    samaDengan(s3.namaPenyedia, 's3_compatible');
-
-    const unggah = await s3.unggah({ namaBerkas: 'laporan.txt', konten: 'data uji' });
-    samaDengan(unggah.sukses, false, 'Unggah wajib gagal tertutup tanpa autentikasi SigV4');
-    pastikan(Boolean(unggah.galat?.includes('Signature Version 4')), 'Galat harus menjelaskan prasyarat autentikasi S3');
-
-    const unduh = await s3.unduh('laporan.txt');
-    samaDengan(unduh.sukses, false, 'Unduh tidak boleh mengembalikan konten simulasi');
-    samaDengan(await s3.hapus('laporan.txt'), false, 'Hapus tidak boleh mengaku berhasil');
-    samaDengan(await s3.dapatkanMetadata('laporan.txt'), null, 'Metadata tidak boleh dibuat-buat');
-
-    let daftarDitolak = false;
-    try { await s3.daftarBerkas(); } catch { daftarDitolak = true; }
-    pastikan(daftarDitolak, 'Daftar berkas wajib memberi galat ketika operasi belum didukung');
+  await ujiAsync('8.2 S3 menandatangani SigV4 dan menjalankan PUT/GET/HEAD/DELETE/List', async () => {
+    const calls: Array<{ url: URL; init?: RequestInit }> = [];
+    const fetcher: typeof fetch = async (input, init) => {
+      const url = new URL(input instanceof Request ? input.url : input.toString());
+      calls.push({ url, init });
+      switch (init?.method) {
+        case 'PUT': return new Response(null, { status: 200, headers: { etag: '"etag-uji"' } });
+        case 'GET':
+          if (url.searchParams.has('list-type')) {
+            return new Response('<ListBucketResult><Contents><Key>dokumen/laporan.txt</Key><Size>13</Size><ETag>"etag-uji"</ETag><LastModified>2026-12-14T12:00:00.000Z</LastModified></Contents></ListBucketResult>', { status: 200 });
+          }
+          return new Response('konten-s3-uji', { status: 200, headers: { 'content-type': 'text/plain' } });
+        case 'HEAD': return new Response(null, { status: 200, headers: { 'content-length': '13', 'content-type': 'text/plain', etag: '"etag-uji"' } });
+        case 'DELETE': return new Response(null, { status: 204 });
+        default: return new Response('Not found', { status: 404 });
+      }
+    };
+    const s3 = new AdaptorStorageS3('https://s3.example.test', 'bucket-nusantara', {
+      accessKeyId: 'AKIAUJI123456',
+      secretAccessKey: 'secret-uji-tidak-boleh-bocor',
+      sessionToken: 'token-sesi-uji',
+      region: 'ap-southeast-1',
+      fetcher,
+      sekarang: () => new Date('2026-12-14T12:00:00.000Z'),
+    });
+    const uploaded = await s3.unggah({ namaBerkas: 'laporan.txt', folder: 'dokumen', konten: 'konten-s3-uji', mimeType: 'text/plain' });
+    samaDengan(uploaded.sukses, true);
+    pastikan(Boolean(uploaded.berkas?.etag), 'ETag server harus disimpan');
+    const headers = calls[0].init?.headers as Record<string, string>;
+    pastikan(headers.authorization.startsWith('AWS4-HMAC-SHA256 Credential=AKIAUJI123456/20261214/ap-southeast-1/s3/aws4_request'),
+      'Authorization harus memiliki credential scope SigV4');
+    pastikan(headers.authorization.includes('SignedHeaders=host;content-type;x-amz-content-sha256;x-amz-date;x-amz-security-token'),
+      'Semua header relevan harus ditandatangani');
+    pastikan(!headers.authorization.includes('secret-uji-tidak-boleh-bocor'), 'Secret key tidak boleh bocor ke header');
+    samaDengan(headers['x-amz-security-token'], 'token-sesi-uji');
+    const downloaded = await s3.unduh('dokumen/laporan.txt');
+    samaDengan(downloaded.sukses, true);
+    samaDengan(String(downloaded.data), 'konten-s3-uji');
+    samaDengan(downloaded.mimeType, 'text/plain');
+    samaDengan((await s3.dapatkanMetadata('dokumen/laporan.txt'))?.ukuran, 13);
+    samaDengan((await s3.daftarBerkas('dokumen')).length, 1);
+    samaDengan(await s3.hapus('dokumen/laporan.txt'), true);
+    samaDengan(calls.length, 5);
+    pastikan(calls.every(call => call.url.protocol === 'https:'), 'Seluruh permintaan harus memakai HTTPS');
   });
 
-  uji('8.3 Validasi endpoint dan nama bucket S3', () => {
+  await ujiAsync('8.3 S3 gagal tertutup tanpa kredensial dan menolak path traversal/HTTP gagal', async () => {
+    const tanpaKredensial = new AdaptorStorageS3('https://s3.example.test', 'bucket-nusantara');
+    const hasil = await tanpaKredensial.unggah({ namaBerkas: 'laporan.txt', konten: 'data' });
+    samaDengan(hasil.sukses, false);
+    pastikan(Boolean(hasil.galat?.includes('Kredensial S3 belum dikonfigurasi')), 'Kredensial kosong harus ditolak');
+    let dipanggil = false;
+    const s3 = new AdaptorStorageS3('https://s3.example.test', 'bucket-nusantara', {
+      accessKeyId: 'AKIAUJI123456', secretAccessKey: 'secret',
+      fetcher: (async () => { dipanggil = true; return new Response(null, { status: 200 }); }) as typeof fetch,
+    });
+    samaDengan((await s3.unduh('../rahasia')).sukses, false);
+    samaDengan(dipanggil, false, 'Path traversal tidak boleh mencapai jaringan');
+    const forbidden = new AdaptorStorageS3('https://s3.example.test', 'bucket-nusantara', {
+      accessKeyId: 'AKIAUJI123456', secretAccessKey: 'secret',
+      fetcher: (async () => new Response(null, { status: 403, statusText: 'Forbidden' })) as typeof fetch,
+    });
+    samaDengan((await forbidden.unduh('dokumen.txt')).sukses, false, 'HTTP 403 tidak boleh dianggap sukses');
+  });
+
+  uji('8.4 Validasi endpoint dan kredensial S3', () => {
     let httpDitolak = false;
     let bucketDitolak = false;
+    let kredensialDitolak = false;
     try { new AdaptorStorageS3('http://s3.example.com', 'bucket-uji'); } catch { httpDitolak = true; }
     try { new AdaptorStorageS3('https://s3.example.com', '../bucket'); } catch { bucketDitolak = true; }
-    pastikan(httpDitolak, 'Endpoint S3 HTTP wajib ditolak');
-    pastikan(bucketDitolak, 'Nama bucket S3 yang tidak valid wajib ditolak');
+    try { new AdaptorStorageS3('https://s3.example.com', 'bucket-uji', { accessKeyId: '', secretAccessKey: 'x' }); } catch { kredensialDitolak = true; }
+    pastikan(httpDitolak, 'Endpoint HTTP wajib ditolak');
+    pastikan(bucketDitolak, 'Bucket invalid wajib ditolak');
+    pastikan(kredensialDitolak, 'Kredensial kosong wajib ditolak');
   });
 
   // ---------------------------------------------------------------------------
