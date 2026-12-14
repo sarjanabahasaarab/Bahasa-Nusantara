@@ -279,7 +279,25 @@ export class VirtualFileSystem {
     const destination = this.resolve(destinationPath);
     if (!source || !destination || source.fs !== destination.fs || !source.fs.rename) return false;
     if (source.relPath === '/' || destination.relPath === '/') return false;
-    return source.fs.rename(source.relPath, destination.relPath);
+    const sourceNormalized = this.normalize(sourcePath);
+    const destinationNormalized = this.normalize(destinationPath);
+    if (sourceNormalized === destinationNormalized) return false;
+    const moved = source.fs.rename(source.relPath, destination.relPath);
+    if (!moved) return false;
+
+    // Descriptor terbuka tetap menunjuk entri yang sama setelah rename/move.
+    // Untuk direktori, perbarui juga seluruh jalur descriptor di bawahnya.
+    for (const handles of this.openFiles.values()) {
+      for (const handle of handles.values()) {
+        if (handle.fs !== source.fs) continue;
+        if (handle.path === sourceNormalized) {
+          handle.path = destinationNormalized;
+        } else if (handle.path.startsWith(sourceNormalized + '/')) {
+          handle.path = destinationNormalized + handle.path.slice(sourceNormalized.length);
+        }
+      }
+    }
+    return true;
   }
 
   readdir(path: string): DirectoryEntry[] | null {
