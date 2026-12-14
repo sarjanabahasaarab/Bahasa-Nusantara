@@ -107,10 +107,6 @@ overlapSpace.addRegion({
   name: 'existing',
 });
 assert.throws(() => new UserStack(overlapSpace, { writeMemory: writer }), /bertumpuk/);
-assert.throws(() => new UserStack(new AddressSpace(new PhysicalMemoryManager(2 * PAGE_SIZE)), {
-  stackSizeBytes: 3 * PAGE_SIZE,
-  writeMemory: writer,
-}), /Memori fisik tidak cukup/);
 const limitedPmm = new PhysicalMemoryManager(2 * PAGE_SIZE);
 assert.throws(() => new UserStack(new AddressSpace(limitedPmm), {
   stackSizeBytes: 3 * PAGE_SIZE,
