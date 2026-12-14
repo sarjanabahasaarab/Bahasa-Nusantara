@@ -81,7 +81,8 @@ try{
  await assert.rejects(()=>inboxA.klaim({ruang:'ruang:umum',id:'pesan-4',token:'worker-a',leaseMs:1}),/Lease/);
  console.log(`Fase 478: ${pemeriksaan.length} skenario Redis nyata lulus: ${pemeriksaan.join('; ')}.`);
 }finally{
- if(server&&server.exitCode===null){server.kill('SIGTERM');await new Promise<void>(resolve=>server!.once('exit',()=>resolve()));}
+ // Tutup klien saat Redis masih hidup agar QUIT tidak menggantung.
  if(a.isOpen)await a.quit();if(b.isOpen)await b.quit();
+ if(server&&server.exitCode===null){server.kill('SIGTERM');await new Promise<void>(resolve=>server!.once('exit',()=>resolve()));}
  await rm(direktori,{recursive:true,force:true});
 }
