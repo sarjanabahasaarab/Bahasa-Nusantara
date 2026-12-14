@@ -43,7 +43,7 @@ export class PengelolaNotifikasiPushMobile {
   /** Simpan token asli yang diterbitkan FCM/APNs. */
   public perbaruiToken(tokenBaru: string): void {
     if (typeof tokenBaru !== 'string' || !tokenBaru.trim() ||
-      tokenBaru.length > 4096 || /[\\r\\n\\0]/.test(tokenBaru)) {
+      tokenBaru.length > 4096 || /[\r\n\0]/.test(tokenBaru)) {
       throw new Error('Token push dari provider tidak valid.');
     }
     const token = tokenBaru.trim();
