@@ -157,12 +157,39 @@ export class AdaptorStorageMock implements PenyediaStorageNetral {
  */
 export class AdaptorStorageS3 implements PenyediaStorageNetral {
   public readonly namaPenyedia = 's3_compatible';
-  private endpoint: string;
-  private bucket: string;
+  private readonly endpoint: URL;
+  private readonly bucket: string;
 
   constructor(endpoint: string, bucket: string) {
-    this.endpoint = endpoint.replace(/\/+$/, '');
+    let parsed: URL;
+    try {
+      parsed = new URL(endpoint);
+    } catch {
+      throw new Error('Endpoint S3 harus berupa URL HTTPS yang valid.');
+    }
+    if (
+      parsed.protocol !== 'https:' ||
+      parsed.username ||
+      parsed.password ||
+      parsed.search ||
+      parsed.hash
+    ) {
+      throw new Error('Endpoint S3 wajib HTTPS dan tidak boleh memuat kredensial, query, atau fragment.');
+    }
+    if (
+      !/^[a-z0-9][a-z0-9.-]{1,61}[a-z0-9]$/.test(bucket) ||
+      bucket.includes('..') ||
+      bucket.includes('.-') ||
+      bucket.includes('-.')
+    ) {
+      throw new Error('Nama bucket S3 tidak valid.');
+    }
+    this.endpoint = parsed;
     this.bucket = bucket;
+  }
+
+  private belumDidukung(): string {
+    return 'Operasi S3 belum dijalankan: adaptor ini baru memvalidasi konfigurasi dan belum memiliki autentikasi AWS Signature Version 4 atau kredensial penyedia.';
   }
 
   public async unggah(opsi: OpsiUnggahCloud): Promise<HasilTransferBerkas> {
@@ -170,46 +197,27 @@ export class AdaptorStorageS3 implements PenyediaStorageNetral {
     if (!namaAman) {
       return { sukses: false, galat: 'Nama berkas tidak valid atau memuat path traversal.', stempelWaktu: Date.now() };
     }
-    const ukuran = typeof opsi.konten === 'string' ? Buffer.byteLength(opsi.konten) : opsi.konten.length;
+    const ukuran = typeof opsi.konten === 'string' ? Buffer.byteLength(opsi.konten, 'utf8') : opsi.konten.length;
     if (ukuran > 50 * 1024 * 1024) {
       return { sukses: false, galat: 'Ukuran berkas melebihi batas 50 MB.', stempelWaktu: Date.now() };
     }
-    const id = `s3_${Date.now()}`;
-    return {
-      sukses: true,
-      berkas: {
-        id,
-        nama: namaAman,
-        ukuran,
-        mimeType: opsi.mimeType || 'application/octet-stream',
-        url: `${this.endpoint}/${this.bucket}/${encodeURIComponent(namaAman)}`,
-        dibuatPada: new Date().toISOString(),
-      },
-      stempelWaktu: Date.now(),
-    };
+    return { sukses: false, galat: this.belumDidukung(), stempelWaktu: Date.now() };
   }
 
-  public async unduh(_urlAtauId: string): Promise<{ sukses: boolean; data?: any; galat?: string }> {
-    return { sukses: true, data: 'Konten simulasi unduhan S3' };
+  public async unduh(_urlAtauId: string): Promise<{ sukses: boolean; data?: Buffer | string; galat?: string }> {
+    return { sukses: false, galat: this.belumDidukung() };
   }
 
   public async hapus(_urlAtauId: string): Promise<boolean> {
-    return true;
+    return false;
   }
 
-  public async dapatkanMetadata(urlAtauId: string): Promise<MetadataBerkasCloud | null> {
-    return {
-      id: urlAtauId,
-      nama: 'berkas_s3.bin',
-      ukuran: 1024,
-      mimeType: 'application/octet-stream',
-      url: `${this.endpoint}/${this.bucket}/${encodeURIComponent(urlAtauId)}`,
-      dibuatPada: new Date().toISOString(),
-    };
+  public async dapatkanMetadata(_urlAtauId: string): Promise<MetadataBerkasCloud | null> {
+    return null;
   }
 
-  public async daftarBerkas(): Promise<MetadataBerkasCloud[]> {
-    return [];
+  public async daftarBerkas(_folder?: string): Promise<MetadataBerkasCloud[]> {
+    throw new Error(this.belumDidukung());
   }
 }
 

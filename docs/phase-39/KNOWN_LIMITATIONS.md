@@ -5,6 +5,6 @@
 2. **Eksekusi Sinkron `permintaanSinkron` pada Skrip `.nusantara`**:
    - Interpreter NUSANTARA saat ini bersifat sinkron; oleh karena itu `seluler.kirimPermintaan` memakai jalur sinkron (`permintaanSinkron`) serta cache sinkron pada transfer berkas, sedangkan soket HTTP/WebSocket TCP asinkron berjalan lewat API TypeScript `async`/`await`.
 3. **Layanan Cloud Eksternal & Push Gateway Fisik**:
-   - Integrasi langsung dengan akun produksi Supabase, Firebase, AWS S3, Apple APNs, dan Google FCM belum dijalankan secara end-to-end karena tidak adanya kredensial layanan dan perangkat Android/iOS fisik di lingkungan pengujian.
+   - Integrasi langsung dengan akun produksi Supabase, Firebase, AWS S3, Apple APNs, dan Google FCM belum dijalankan secara end-to-end karena tidak adanya kredensial layanan dan perangkat Android/iOS fisik di lingkungan pengujian. Adaptor S3 sengaja gagal tertutup: operasi unggah/unduh/hapus/list belum tersedia sebelum autentikasi AWS Signature Version 4 dan pengujian terhadap endpoint S3 kompatibel ditambahkan; adaptor tidak lagi mengembalikan hasil sukses atau metadata sintetis.
 4. **Pembatasan Certificate Pinning Native**:
    - Kebijakan `validasiTLS` di runtime Node.js memverifikasi skema `https://` dan menolak host eksternal HTTP polos; implementasi *SPKI SHA-256 certificate pinning* tingkat sistem operasi bergantung pada runtime native OkHttp (Android) dan `URLSession` (iOS).
