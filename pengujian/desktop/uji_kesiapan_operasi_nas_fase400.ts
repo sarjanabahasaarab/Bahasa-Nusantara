@@ -4,7 +4,7 @@ type LingkunganUji = { window?: unknown };
 const lingkungan = globalThis as unknown as LingkunganUji;
 const lama = lingkungan.window;
 const fungsiNAS = { pratinjauPemasangan: async () => ({}), pasang: async () => ({}), hapus: async () => ({}) };
-const kemampuanLengkap = { pemilihBerkasNative: true, otorisasiAdministrator: true, auditPersisten: true, direktoriTerlindungi: true, trustStoreTerlindungi: true };
+const kemampuanLengkap = { pemilihBerkasNative: true, otorisasiAdministrator: true, auditPersisten: true, direktoriTerlindungi: true, trustStoreTerlindungi: true, verifikasiDependensi: true, jurnalTransaksi: true, pemulihanOtomatis: true, isolasiPaket: true };
 async function utama() {
   try {
     Reflect.deleteProperty(lingkungan, 'window');
