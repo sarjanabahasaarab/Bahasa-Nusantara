@@ -2,6 +2,7 @@
  * @license SPDX-License-Identifier: Apache-2.0
  * Fase 467 — relay outbox Redis Streams dengan semantik at-least-once.
  */
+import { sha256Hex } from '../../autentikasi/kriptoAman';
 import type { PesanReplayRealtime } from './websocketMessageReplayRedis';
 import type { BusRuangRealtimeRedis } from './websocketRedisRoomBus';
 
@@ -12,6 +13,8 @@ export interface OpsiRelayOutboxRedis {
   awalanKunci?: string;
   grup?: string;
   konsumen: string;
+  /** Relay per ruang agar stream dan jurnal berada dalam Redis Cluster slot yang sama. */
+  ruang: string;
   batch?: number;
   idleKlaimMs?: number;
 }
@@ -52,7 +55,8 @@ export class RelayOutboxRealtimeRedis {
   if(typeof opsi.konsumen!=='string'||!/^[a-zA-Z0-9._-]{1,128}$/.test(opsi.konsumen))throw new TypeError('Nama konsumen tidak valid.');
   const awalan=opsi.awalanKunci??'nusantara:realtime:replay';
   if(!/^[a-zA-Z0-9:_-]{1,80}$/.test(awalan))throw new TypeError('Awalan outbox tidak valid.');
-  this.stream=`${awalan}:{${'global'}}:outbox`;
+  if(typeof opsi.ruang!=='string'||!opsi.ruang.trim()||opsi.ruang!==opsi.ruang.trim()||opsi.ruang.length>128||/[\\x00-\\x1f\\x7f]/.test(opsi.ruang))throw new TypeError('Ruang relay tidak valid.');
+  this.stream=`${awalan}:{${sha256Hex(opsi.ruang)}}:outbox`;
   this.grup=opsi.grup??'nusantara-realtime-v1';
   if(!/^[a-zA-Z0-9._-]{1,128}$/.test(this.grup))throw new TypeError('Nama grup tidak valid.');
   this.batch=opsi.batch??50;this.idle=opsi.idleKlaimMs??30_000;
