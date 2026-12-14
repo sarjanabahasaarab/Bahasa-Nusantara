@@ -15,8 +15,8 @@ export interface JembatanPengelolaBerkasNativeV1 {
   bukaDengan(jalur: string): Promise<unknown>;
 }
 export interface JembatanAplikasiBawaanNativeV1 {
-  /** Aplikasi yang benar-benar terpasang dan kompatibel dengan jenis yang diminta. */
-  daftarAplikasiTersedia(jenis: string): Promise<unknown>;
+  /** Opsional untuk kompatibilitas pembacaan asosiasi lama; wajib untuk pemilihan yang aman. */
+  daftarAplikasiTersedia?(jenis: string): Promise<unknown>;
   bacaAsosiasi(): Promise<unknown>;
   aturAsosiasi(input: { jenis: string; idAplikasi: string }): Promise<unknown>;
 }
