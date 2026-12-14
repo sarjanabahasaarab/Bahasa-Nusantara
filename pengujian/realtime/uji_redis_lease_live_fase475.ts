@@ -88,6 +88,8 @@ try{
  await hentikanRedis();
  server=mulaiRedis();
  await tungguRedis(klienA,'Redis pulih setelah restart');
+ if(!klienB.isOpen) await klienB.connect();
+ await tungguRedis(klienB,'klien kedua tersambung kembali setelah restart');
  assert.equal(await pemilikLain.masihPemilik(tokenBaru),true,'lease aktif harus tetap dikenali setelah restart AOF');
  const pemilikKetiga=tokenBaru.pemilik==='node-a'?'node-b':'node-a';
  const tokenDitolak=await (tokenBaru.pemilik==='node-a'?leaseB:leaseA).ambil('ruang:kelas-7',pemilikKetiga);
