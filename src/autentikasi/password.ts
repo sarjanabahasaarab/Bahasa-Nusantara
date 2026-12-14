@@ -128,38 +128,3 @@ export class PengelolaPassword {
     }
   }
 }
-);
-    // Hanya format parameter yang diterbitkan modul ini yang diterima.
-    // Ini mencegah hash database yang dimodifikasi memaksa biaya Scrypt ekstrem.
-    if (
-      bagian.length !== 5 ||
-      bagian[1] !== 'scrypt' ||
-      bagian[2] !== `N=${DEFAULT_SCRYPT_N},r=${DEFAULT_SCRYPT_R},p=${DEFAULT_SCRYPT_P}`
-    ) {
-      return false;
-    }
-
-    const saltHex = bagian[3];
-    const hashHexAsli = bagian[4];
-    if (!/^[a-f0-9]{32}$/i.test(saltHex) || !/^[a-f0-9]{128}$/i.test(hashHexAsli)) {
-      return false;
-    }
-
-    try {
-      const keyLength = KEY_LENGTH;
-      const hashKandidatHex = scryptHash(password, saltHex, keyLength, {
-        N,
-        r,
-        p,
-      });
-
-      if (hashHexAsli.length !== hashKandidatHex.length) {
-        return false;
-      }
-
-      return waktuKonstanSama(hashHexAsli, hashKandidatHex);
-    } catch {
-      return false;
-    }
-  }
-}
