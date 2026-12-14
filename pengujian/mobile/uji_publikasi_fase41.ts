@@ -960,7 +960,7 @@ async function jalankanSemuaPengujianFase41() {
       const jwtSah = bagianJWT.length === 3 && crypto.verify(
         'sha256',
         Buffer.from(`${bagianJWT[0]}.${bagianJWT[1]}`),
-        { key: ecPubPem, dsaEncoding: 'ieee-p1363' },
+        { key: ecPub, dsaEncoding: 'ieee-p1363' },
         Buffer.from(bagianJWT[2], 'base64url')
       );
       if (!jwtSah || url.pathname !== '/v1/builds' ||
