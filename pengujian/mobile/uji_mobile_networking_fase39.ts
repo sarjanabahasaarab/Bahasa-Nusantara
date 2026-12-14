@@ -402,9 +402,31 @@ async function jalankanSemuaUji() {
     samaDengan(resUnduh.data, 'Isi dokumen uji coba mobile cloud storage.');
   });
 
-  uji('8.2 Adaptor S3 Compatible Storage', () => {
+  await ujiAsync('8.2 Adaptor S3 tidak boleh mengklaim operasi palsu berhasil', async () => {
     const s3 = new AdaptorStorageS3('https://s3.ap-southeast-1.amazonaws.com', 'bucket-nusantara');
     samaDengan(s3.namaPenyedia, 's3_compatible');
+
+    const unggah = await s3.unggah({ namaBerkas: 'laporan.txt', konten: 'data uji' });
+    samaDengan(unggah.sukses, false, 'Unggah wajib gagal tertutup tanpa autentikasi SigV4');
+    pastikan(Boolean(unggah.galat?.includes('Signature Version 4')), 'Galat harus menjelaskan prasyarat autentikasi S3');
+
+    const unduh = await s3.unduh('laporan.txt');
+    samaDengan(unduh.sukses, false, 'Unduh tidak boleh mengembalikan konten simulasi');
+    samaDengan(await s3.hapus('laporan.txt'), false, 'Hapus tidak boleh mengaku berhasil');
+    samaDengan(await s3.dapatkanMetadata('laporan.txt'), null, 'Metadata tidak boleh dibuat-buat');
+
+    let daftarDitolak = false;
+    try { await s3.daftarBerkas(); } catch { daftarDitolak = true; }
+    pastikan(daftarDitolak, 'Daftar berkas wajib memberi galat ketika operasi belum didukung');
+  });
+
+  uji('8.3 Validasi endpoint dan nama bucket S3', () => {
+    let httpDitolak = false;
+    let bucketDitolak = false;
+    try { new AdaptorStorageS3('http://s3.example.com', 'bucket-uji'); } catch { httpDitolak = true; }
+    try { new AdaptorStorageS3('https://s3.example.com', '../bucket'); } catch { bucketDitolak = true; }
+    pastikan(httpDitolak, 'Endpoint S3 HTTP wajib ditolak');
+    pastikan(bucketDitolak, 'Nama bucket S3 yang tidak valid wajib ditolak');
   });
 
   // ---------------------------------------------------------------------------
