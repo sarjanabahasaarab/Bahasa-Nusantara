@@ -421,7 +421,7 @@ export class ServerWebSocketNUSANTARA {
                 return;
               }
               try {
-                await this.busPeristiwa.terbitkan('ws:pesan', {
+                await this.busPeristiwa.terbitkanKetat('ws:pesan', {
                   idKoneksi: koneksi.id,
                   idPesan,
                   pesan: pesanObj,
