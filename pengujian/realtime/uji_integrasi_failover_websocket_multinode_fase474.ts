@@ -72,7 +72,7 @@ assert.equal(ditolak,false);
 assert.deepEqual(klien.ambilCursorRuang(),sebelum,'penolakan otorisasi tidak boleh memajukan cursor');
 
 // Lease sibuk tetap mencegah dua worker aktif untuk ruang yang sama.
-await worker.berhenti('kelas-7');leaseDitahan=true;
+await worker.berhenti();leaseDitahan=true;
 await failover.rekonsiliasiSekali();
 assert.equal(mulai,2,'node mencoba lagi saat worker lokal tidak aktif');
 assert.equal(event.at(-1).status,'ditolak-lease');
