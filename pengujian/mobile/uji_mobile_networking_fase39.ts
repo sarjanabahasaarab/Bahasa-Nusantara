@@ -666,8 +666,17 @@ async function jalankanSemuaUji() {
   console.log('\n[11] Fondasi Push Notifications (FCM / APNs)');
   uji('11.1 Token perangkat, penerimaan notifikasi, dan deep link', () => {
     const push = PengelolaNotifikasiPushMobile.dapatkanInstance();
+    push.hapusToken();
+    let tokenPalsuDitolak = false;
+    try { push.dapatkanToken(); } catch { tokenPalsuDitolak = true; }
+    pastikan(tokenPalsuDitolak, 'Token tidak boleh dibuat secara acak sebelum diterbitkan FCM/APNs');
+    let tokenKosongDitolak = false;
+    try { push.perbaruiToken('\\n'); } catch { tokenKosongDitolak = true; }
+    pastikan(tokenKosongDitolak, 'Token kosong/berkarakter kontrol harus ditolak');
+    const tokenAsliUji = 'provider-issued-token-uji-123456';
+    push.perbaruiToken(tokenAsliUji);
     const token = push.dapatkanToken();
-    pastikan(token.startsWith('fcm_token_'), 'Token perangkat harus valid');
+    samaDengan(token, tokenAsliUji, 'Token harus berasal dari provider dan tersimpan aman');
 
     let notifDiterima = false;
     let deepLinkDiterima = '';
