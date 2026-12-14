@@ -1,0 +1,26 @@
+name: Perbaikan Tes Gerbang NAS Fase 519
+on:
+  pull_request:
+    paths:
+      - 'pengujian/desktop/uji_transaksi_pemasangan_nas_fase515.ts'
+      - 'pengujian/desktop/uji_kesiapan_operasi_nas_fase400.ts'
+      - 'pengujian/desktop/uji_pemeriksaan_dependensi_nas_fase516.ts'
+      - 'src/desktop/settings/layanan-operasi-nas.ts'
+      - 'src/desktop/settings/kontrak-host-native.ts'
+      - 'docs/os/PHASE-519-NAS-GATE-TEST-ALIGNMENT.md'
+      - '.github/workflows/nas-gate-test-alignment-phase519.yml'
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npx tsx pengujian/desktop/uji_transaksi_pemasangan_nas_fase515.ts
+      - run: npx tsx pengujian/desktop/uji_kesiapan_operasi_nas_fase400.ts
+      - run: npx tsx pengujian/desktop/uji_pemeriksaan_dependensi_nas_fase516.ts
+      - run: npm run lint
+      - run: npm run build
