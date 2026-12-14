@@ -47,4 +47,4 @@ konteks = null;
 await assert.rejects(() => penyimpanan.daftar('akun-b'), /sesi autentikasi native/i);
 await assert.rejects(() => penyimpanan.simpan({ ...pesanB, idPesan: 'fase491-3' }), /sesi autentikasi native/i);
 assert.throws(() => new PenyimpananOutboxNativeTerikatSesi({} as never), /API outbox/i);
-console.log('Fase 491: 13 pemeriksaan ruang sesi native outbox lulus.');
+console.log('Fase 491: 14 pemeriksaan ruang sesi native outbox lulus.');
