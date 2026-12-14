@@ -3,16 +3,16 @@ import assert from 'node:assert/strict';
 import { LeaseKepemilikanRuangRedis } from '../../src/realtime/websocket/websocketRoomOwnershipLeaseRedis';
 let aktif:{pemilik:string;token:number}|null=null;let urutan=0;let kedaluwarsa=0;
 const redis=async(args:readonly string[]):Promise<unknown>=>{
- const script=args[1],pemilik=args[args.length-2],token=args[args.length-1];
+ const script=args[1];
  if(script.includes('ACQUIRE')){
   const pem=args[args.length-2],ttl=Number(args[args.length-1]);
   if(aktif&&aktif.pemilik!==pem)return [0,String(aktif.token)];
   if(!aktif)aktif={pemilik:pem,token:++urutan};
   kedaluwarsa=ttl;return [1,String(aktif.token),String(ttl)];
  }
- if(script.includes('RENEW')){if(!aktif||aktif.pemilik!==pemilik||String(aktif.token)!==token)return 0;kedaluwarsa=Number(args[args.length-1]);return 1;}
- if(script.includes('CHECK'))return aktif&&aktif.pemilik===pemilik&&String(aktif.token)===token?1:0;
- if(script.includes('RELEASE')){if(!aktif||aktif.pemilik!==pemilik||String(aktif.token)!==token)return 0;aktif=null;return 1;}
+ if(script.includes('RENEW')){const pemilik=args[args.length-3],token=args[args.length-2];if(!aktif||aktif.pemilik!==pemilik||String(aktif.token)!==token)return 0;kedaluwarsa=Number(args[args.length-1]);return 1;}
+ if(script.includes('CHECK')){const pemilik=args[args.length-2],token=args[args.length-1];return aktif&&aktif.pemilik===pemilik&&String(aktif.token)===token?1:0;}
+ if(script.includes('RELEASE')){const pemilik=args[args.length-2],token=args[args.length-1];if(!aktif||aktif.pemilik!==pemilik||String(aktif.token)!==token)return 0;aktif=null;return 1;}
  throw new Error('Skrip tidak dikenal');
 };
 const lease=new LeaseKepemilikanRuangRedis({jalankanRedis:redis,ttlMs:5000});
