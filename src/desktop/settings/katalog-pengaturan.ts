@@ -59,6 +59,7 @@ export const KATALOG_PENGATURAN: readonly KategoriPengaturan[] = [
     id: 'toolbox', nama: 'Toolbox & Perangkat Lunak', ikon: 'tool', ringkasan: 'Kumpulan alat administrasi, diagnostik, dan pengembangan.',
     modul: [
       rencana('toolbox-sistem', 'Toolbox sistem', 'Alat pemeliharaan dan administrasi terpadu.', 'Pemeriksa sistem', 'Pembersih penyimpanan', 'Diagnostik'),
+      bertahap('manajemen-perangkat-lunak', 'Manajemen perangkat lunak', 'Inventaris komponen, runtime, dan layanan perangkat lunak sistem.', 'Komponen sistem', 'Runtime dan pustaka', 'Layanan latar belakang'),
       rencana('alat-pengembang', 'Alat pengembang', 'SDK, runtime, compiler, dan alat pengembangan.', 'SDK dan toolchain', 'Runtime bahasa', 'Pengelola paket pengembang'),
       rencana('sumber-perangkat-lunak', 'Sumber perangkat lunak', 'Repositori, kanal rilis, dan verifikasi paket.', 'Repositori tepercaya', 'Tanda tangan paket', 'Kebijakan pembaruan'),
     ],
