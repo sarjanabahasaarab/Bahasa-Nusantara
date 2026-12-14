@@ -23,6 +23,9 @@ export class AdaptorIOSMobile extends AdaptorSimulatorMobile implements AdaptorP
     );
   }
 
+  public override async daftarkanPush(): Promise<HasilOperasiNative<{ token: string; provider: 'fcm' | 'apns' }>> { return this.belumTerhubung('push.apns.daftar'); }
+  public override async hapusPendaftaranPush(): Promise<HasilOperasiNative<void>> { return this.belumTerhubung('push.apns.hapus_pendaftaran'); }
+
   public override async dapatkanInfoPerangkat(): Promise<HasilOperasiNative<any>> { return this.belumTerhubung('perangkat.info'); }
   public override async ambilFoto(_opsi?: { kamera?: 'depan' | 'belakang'; flash?: boolean; kualitas?: number }): Promise<HasilOperasiNative<any>> { return this.belumTerhubung('kamera.ambil'); }
   public override async pilihMedia(_opsi?: { tipe?: 'foto' | 'video' | 'semua'; maksPilihan?: number }): Promise<HasilOperasiNative<any>> { return this.belumTerhubung('galeri.pilih'); }
