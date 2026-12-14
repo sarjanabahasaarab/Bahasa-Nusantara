@@ -19,12 +19,13 @@ const server=new ServerWebSocketNUSANTARA({
  otorisasiRuang:()=>true,koordinatorSinkronisasiRealtime:koordinator
 });
 let socket!:WebSocket;
-const diterima:any[]=[];socket.on('message',raw=>{try{diterima.push(JSON.parse(raw.toString()));}catch{}});
+const diterima:any[]=[];
 const tunggu=(acara:string)=>new Promise<any>((resolve,reject)=>{const timer=setTimeout(()=>reject(new Error('Timeout menunggu '+acara)),5000);const cek=(m:any)=>{if(m.acara===acara){clearTimeout(timer);socket.off('message',handler);resolve(m);}};const handler=(raw:any)=>{try{cek(JSON.parse(raw.toString()));}catch{}};socket.on('message',handler);});
 try{
  await server.mulai(port,'127.0.0.1');
  socket=new WebSocket('ws://127.0.0.1:'+port+'/ws',['nusantara-auth.token-uji-1234567890','nusantara-v1']);
  await new Promise<void>((resolve,reject)=>{socket.once('open',resolve);socket.once('error',reject);});
+ socket.on('message',raw=>{try{diterima.push(JSON.parse(raw.toString()));}catch{}});
  const gabung=tunggu('respon_gabung');socket.send(JSON.stringify({tipe:'sistem',acara:'gabung_ruang',ruang:'ruang-integrasi',data:null,stempelWaktu:Date.now()}));assert.equal((await gabung).sukses,true);
  const selesai=tunggu('sinkronisasi_selesai');socket.send(JSON.stringify({tipe:'sistem',acara:'sinkronkan_ruang',data:{ruang:['ruang-integrasi'],cursor:{'ruang-integrasi':0}},stempelWaktu:Date.now()}));
  const hasil=await selesai;assert.equal(hasil.hasil[0].cursorAkhir,3);
