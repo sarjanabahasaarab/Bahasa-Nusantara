@@ -53,6 +53,8 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y redis-server
           redis-server --version
+      - name: Uji penjadwal ruang cluster Fase 471
+        run: npm run test:realtime-room-scheduler-v471
       - name: Uji worker outbox ber-lease Fase 470
         run: npm run test:realtime-outbox-leased-v470
       - name: Uji lease kepemilikan ruang dan fencing Fase 469
