@@ -431,11 +431,19 @@ async function jalankanSemuaPengujianFase41() {
     pastikan(resPipeAuto.sukses, 'Pipeline dengan auto-approve non-produksi harus berhasil');
     pastikan(resPipeAuto.tahapSelesai === 11, 'Seluruh 11 tahap harus selesai');
 
+    // Mode live wajib gagal tertutup karena adapter build/signing/upload produksi belum tersedia.
+    const pipelineLive = new ReleasePipeline();
+    const resPipeLive = await pipelineLive.jalankan({ platform: 'keduanya' });
+    pastikan(!resPipeLive.sukses && resPipeLive.statusAkhir === 'gagal', 'Pipeline live tanpa adapter nyata wajib gagal tertutup');
+    pastikan(resPipeLive.daftarTahap[0]?.status === 'failed', 'Pipeline live wajib menghentikan tahap pertama yang belum tervalidasi');
+    pastikan(!resPipeLive.membutuhkanPersetujuan, 'Pipeline yang gagal preflight tidak boleh membuat permintaan persetujuan rilis');
+
     // Pipeline dengan mode Hanya-Validasi
     const pipelineValOnly = new ReleasePipeline();
     const resValOnly = await pipelineValOnly.jalankan({
       platform: 'keduanya',
       hanyaValidasi: true,
+      modeSimulasi: true,
     });
     pastikan(resValOnly.sukses, 'Pipeline hanya-validasi harus sukses');
     const tahapUpload = resValOnly.daftarTahap.find((t) => t.tahap === 'upload_toko');
@@ -952,6 +960,7 @@ async function jalankanSemuaPengujianFase41() {
       platform: 'ios',
       channelIOS: 'appstore',
       otomatisSetujuiNonProduksi: true,
+      modeSimulasi: true,
     });
     pastikan(
       resIosProd.membutuhkanPersetujuan && resIosProd.statusAkhir === 'menunggu_persetujuan',
