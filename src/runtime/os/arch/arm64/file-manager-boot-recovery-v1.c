@@ -26,7 +26,7 @@ static int parent_exists(const nusantara_arm64_fm_store_t *m,const char *p){
 nusantara_arm64_fm_boot_status_t nusantara_arm64_fm_boot_validate_v1(
  const nusantara_arm64_fm_superblock_t *s,const nusantara_arm64_fm_store_t *m,
  const nusantara_arm64_fm_file_extent_map_t *map,const uint8_t *bitmap,size_t bytes){
- uint64_t required_blocks,blocks=0,i,j,k,a,b,total_bytes;size_t expected;
+ uint64_t required_blocks,blocks=0,extent_blocks_total=0,allocated_data_blocks=0,i,j,k,a,b,total_bytes;size_t expected;
  const nusantara_arm64_fm_entry_t *meta;
  if(!s||!m||!map||!bitmap||s->block_size<NUSANTARA_ARM64_FM_SUPERBLOCK_BYTES_V1||
     s->total_blocks==0u||s->reserved_blocks==0u||s->reserved_blocks>s->total_blocks||
@@ -88,7 +88,20 @@ nusantara_arm64_fm_boot_status_t nusantara_arm64_fm_boot_validate_v1(
   }
   required_blocks=meta->size_bytes/s->block_size+(meta->size_bytes%s->block_size!=0u);
   if(blocks!=required_blocks)return NUSANTARA_ARM64_FM_BOOT_EXTENT_ERROR;
+  if(UINT64_MAX-extent_blocks_total<blocks)return NUSANTARA_ARM64_FM_BOOT_EXTENT_ERROR;
+  extent_blocks_total+=blocks;
  }
+ /* Audit dua arah: semua blok extent sudah terbukti teralokasi dan tidak
+    saling tumpang tindih. Jumlah bit teralokasi di area data harus sama
+    dengan jumlah blok extent agar kebocoran/orphan allocation terdeteksi. */
+ for(i=s->reserved_blocks;i<s->total_blocks;i++){
+  if(i>=s->bitmap_start&&i<s->bitmap_start+s->bitmap_blocks)continue;
+  if(bit_get(bitmap,i)){
+   if(allocated_data_blocks==UINT64_MAX)return NUSANTARA_ARM64_FM_BOOT_EXTENT_ERROR;
+   allocated_data_blocks++;
+  }
+ }
+ if(allocated_data_blocks!=extent_blocks_total)return NUSANTARA_ARM64_FM_BOOT_EXTENT_ERROR;
  for(i=0;i<m->count;i++)if(m->entries[i].kind==NUSANTARA_ARM64_FM_FILE&&m->entries[i].size_bytes>0u){
   int found=0;for(j=0;j<map->count;j++)if(strcmp(m->entries[i].path,map->entries[j].path)==0)found=1;
   if(!found)return NUSANTARA_ARM64_FM_BOOT_EXTENT_ERROR;
