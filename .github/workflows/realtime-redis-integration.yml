@@ -59,6 +59,8 @@ jobs:
         run: npm run test:realtime-websocket-inbox-v479
       - name: Uji kotak keluar pesan WebSocket sisi klien Fase 480
         run: npm run test:realtime-websocket-client-outbox-v480
+      - name: Uji integrasi kotak keluar ke transport WebSocket Fase 481
+        run: npm run test:realtime-websocket-outbox-transport-v481
       - name: Uji Redis nyata — lease, fencing, dan restart Fase 475
         run: npm run test:realtime-redis-lease-live-v475
       - name: Uji failover Redis Sentinel primary-replica Fase 476
