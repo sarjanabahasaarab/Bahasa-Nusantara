@@ -85,7 +85,9 @@ assert.equal(await outbox.jumlahTertunda('akun-1'), 1);
 // Reconnect memasang transport baru dan mengirim ulang ID serta payload yang sama.
 const transportB = new TransportPalsu();
 penghubung.pasang('akun-1', transportB);
-await penghubung.flush();
+// pasang() sudah menjadwalkan flush otomatis; tunggu satu giliran event loop
+// agar uji tidak meminta flush kedua dan memicu pengiriman ulang bersamaan.
+await new Promise(resolve => setTimeout(resolve, 0));
 assert.equal(transportB.terkirim.length, 1);
 const frameUlang = JSON.parse(transportB.terkirim[0]);
 assert.equal(frameUlang.idPesan, frameAwal.idPesan);
