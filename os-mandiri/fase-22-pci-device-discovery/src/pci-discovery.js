@@ -21,7 +21,7 @@ function uraikanBar(reader,bus,perangkat,fungsi,headerType){
   const offset=0x10+i*4,raw=baca(reader,bus,perangkat,fungsi,offset);
   if(raw===0||raw===0xffffffff){daftar.push({indeks:i,jenis:'TIDAK_DIPETAKAN',nilaiMentah:raw,alamat:null});continue;}
   if(raw&1){daftar.push({indeks:i,jenis:'IO',alamat:raw&0xfffffffc,lebar:32,bitKontrol:raw&3});continue;}
-  const tipe=(raw>>>1)&3,alamatBawah=raw&0xfffffff0,prefetchable:!!(raw&8);
+  const tipe=(raw>>>1)&3,alamatBawah=raw&0xfffffff0;
   if(tipe===2){
    if(i+1>=jumlah){daftar.push({indeks:i,jenis:'MEMORI_64_TIDAK_LENGKAP',alamat:alamatBawah,prefetchable:!!(raw&8)});continue;}
    const tinggi=baca(reader,bus,perangkat,fungsi,offset+4);
