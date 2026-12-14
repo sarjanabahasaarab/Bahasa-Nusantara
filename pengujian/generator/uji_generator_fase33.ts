@@ -177,6 +177,19 @@ uji('2.6 Menolak penulisan melalui symbolic link di dalam proyek', () => {
   pastikan(tertolak, 'Direktori symbolic link harus ditolak');
 });
 
+uji('2.7 Menolak akar proyek yang berada di bawah symbolic link leluhur', () => {
+  const fs = new PembacaBerkasMemori({}, '/proyek');
+  (fs as any).apakahSymbolicLink = (jalur: string) => jalur === '/proyek';
+  let tertolak = false;
+  try {
+    periksaJalurBerkasAman(fs, '/proyek/app', 'src/utama.nusantara');
+  } catch (err: any) {
+    tertolak = true;
+    pastikan(err.message.includes('symbolic link'), 'Pesan harus menjelaskan symbolic link leluhur');
+  }
+  pastikan(tertolak, 'Symbolic link pada leluhur akar harus ditolak');
+});
+
 // -----------------------------------------------------------------------------
 // GRUP 3: Template Renderer & Whitelist Placeholder
 // -----------------------------------------------------------------------------
