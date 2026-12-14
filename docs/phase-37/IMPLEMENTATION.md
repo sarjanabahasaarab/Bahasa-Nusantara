@@ -17,3 +17,6 @@
 5. **NUSANTARA Stdlib Bindings & 7 Demo Apps (`src/stdlib/mobile.ts`, `contoh/mobile/`)**:
    - Exposed `setNavigator`, `keLatarBelakang`, `aturNavigatorMobile`, `uraiDeepLinkMobile`, and component instance methods (`NavigatorTumpukanMobile`, `NavigatorTabMobile`, `NavigasiBawahMobile`, `IndikatorProgresMobile`, `KotakCentangMobile`, `TombolRadioMobile`, `DropdownMobile`, `DialogMobile`/`AlertMobile`).
    - Added 3 demo apps (`navigasi_belanja.nusantara`, `pengaturan_aplikasi.nusantara`, `daftar_tugas_mobile.nusantara`) alongside the 4 existing root demos (`hello_mobile`, `counter_mobile`, `profile_mobile`, `demo_mobile`).
+
+6. Lifecycle transition safety: graf status eksplisit, antrean transisi serial, validasi status terminal, snapshot pendengar, dan penghancuran aplikasi yang selalu melewati status BERHENTI.
+7. Regression suite baru: pengujian/mobile/uji_lifecycle_mobile_fase37.ts mencakup transisi ilegal, konkurensi, urutan callback, status terminal, dan penghancuran idempoten.
