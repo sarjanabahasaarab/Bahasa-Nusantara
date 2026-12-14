@@ -232,6 +232,7 @@
     "test:realtime-drain-reconnect-v460": "tsx pengujian/realtime/uji_drain_reconnect_terkoordinasi_fase460.ts",
     "test:realtime-handoff-client-v461": "tsx pengujian/realtime/uji_klien_handoff_reconnect_fase461.ts",
     "test:realtime-handoff-sync-v462": "tsx pengujian/realtime/uji_sinkronisasi_konteks_handoff_fase462.ts",
+    "test:realtime-room-lease-v469": "tsx pengujian/realtime/uji_lease_kepemilikan_ruang_fase469.ts",
     "test:realtime-outbox-worker-v468": "tsx pengujian/realtime/uji_worker_outbox_fase468.ts",
     "test:realtime-outbox-v467": "tsx pengujian/realtime/uji_outbox_realtime_redis_fase467.ts",
     "test:realtime-room-bus-v466": "tsx pengujian/realtime/uji_bus_ruang_redis_fase466.ts",

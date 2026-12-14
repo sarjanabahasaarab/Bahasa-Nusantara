@@ -58,3 +58,5 @@ export * from './websocket/websocketRedisRoomBus';
 export * from './websocket/websocketRedisOutboxRelay';
 
 export * from './websocket/websocketOutboxWorkerManager';
+
+export * from './websocket/websocketRoomOwnershipLeaseRedis';
