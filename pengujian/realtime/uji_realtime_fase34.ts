@@ -421,6 +421,65 @@ async function jalankanSemuaPengujian() {
     pastikan(diproses, 'Handler tugas harus dieksekusi');
   });
 
+  await ujiAsync('Statistik antrean menghitung seluruh status berbahasa Indonesia', async () => {
+    const antrean = new AntreanTugasMemori();
+    const menunggu = buatTugas('menunggu', {});
+    const berjalan = buatTugas('berjalan', {});
+    const selesai = buatTugas('selesai', {});
+    const gagal = buatTugas('gagal', {});
+    const batal = buatTugas('batal', {});
+    antrean.tambah(menunggu);
+    antrean.tambah(berjalan);
+    antrean.tambah(selesai);
+    antrean.tambah(gagal);
+    antrean.tambah(batal);
+    berjalan.status = 'berjalan';
+    selesai.status = 'selesai';
+    gagal.status = 'gagal';
+    batal.status = 'dibatalkan';
+    const statistik = antrean.dapatkanStatistik();
+    samaDengan(statistik.totalTugas, 5, 'Total tugas harus menghitung semua tugas');
+    samaDengan(statistik.menunggu, 1, 'Status antre harus dihitung sebagai menunggu');
+    samaDengan(statistik.sedangBerjalan, 1, 'Status berjalan harus dihitung');
+    samaDengan(statistik.selesai, 1, 'Status selesai harus dihitung');
+    samaDengan(statistik.gagal, 1, 'Status gagal harus dihitung');
+    samaDengan(statistik.dibatalkan, 1, 'Status dibatalkan harus dihitung');
+  });
+
+  await ujiAsync('Worker menolak eksekusi tumpang tindih dan menjaga satu tugas aktif', async () => {
+    const antrean = new AntreanTugasMemori();
+    const pekerja = new PekerjaLatarBelakang({ antrean });
+    let bukaGerbang!: () => void;
+    const gerbang = new Promise<void>((resolve) => { bukaGerbang = resolve; });
+    pekerja.daftarkanPenangan('tugas_lambat', async () => { await gerbang; });
+    antrean.tambah(buatTugas('tugas_lambat', { urutan: 1 }));
+    antrean.tambah(buatTugas('tugas_lambat', { urutan: 2 }));
+
+    const prosesPertama = pekerja.prosesSatu();
+    samaDengan(antrean.dapatkanStatistik().sedangBerjalan, 1, 'Tugas pertama harus tercatat berjalan');
+    const prosesKedua = await pekerja.prosesSatu();
+    samaDengan(prosesKedua, false, 'Panggilan kedua tidak boleh mengambil tugas ketika worker sibuk');
+    samaDengan(antrean.panjang(), 1, 'Tugas kedua harus tetap menunggu di antrean');
+    bukaGerbang();
+    await prosesPertama;
+    samaDengan(antrean.dapatkanStatistik().selesai, 1, 'Tugas pertama harus selesai');
+    samaDengan(antrean.dapatkanStatistik().menunggu, 1, 'Tugas kedua tetap menunggu');
+  });
+
+  await ujiAsync('Antrean menolak kapasitas, waktu tunda, dan ID tugas tidak valid/duplikat', async () => {
+    let kapasitasDitolak = false;
+    try { new AntreanTugasMemori({ batasKapasitas: 0 }); } catch { kapasitasDitolak = true; }
+    pastikan(kapasitasDitolak, 'Kapasitas nol harus ditolak');
+
+    const antrean = new AntreanTugasMemori();
+    const tugas = buatTugas('validasi_antrean', {});
+    samaDengan(antrean.tambah(tugas), true, 'Tugas pertama harus diterima');
+    samaDengan(antrean.tambah(tugas), false, 'ID tugas yang sama tidak boleh masuk dua kali');
+    let tundaDitolak = false;
+    try { antrean.tambah(buatTugas('tunda_tidak_valid', {}), Number.NaN); } catch { tundaDitolak = true; }
+    pastikan(tundaDitolak, 'Waktu tunda NaN harus ditolak');
+  });
+
   await ujiAsync('Percobaan ulang eksponensial (retry policy) dan batas maks gagal', async () => {
     const antrean = new AntreanTugasMemori();
     const kebijakan = new KebijakanPercobaanUlang({
@@ -439,7 +498,7 @@ async function jalankanSemuaPengujian() {
       throw new Error('Koneksi timeout');
     });
 
-    antrean.tambah(buatTugas('tugas_gagal', {}));
+    antrean.tambah(buatTugas('tugas_gagal', {}, { kunciIdempotensi: 'uji-retry-phase34' }));
 
     // Eksekusi pertama -> gagal, dimasukkan ulang dengan jeda
     await pekerja.prosesSatu();

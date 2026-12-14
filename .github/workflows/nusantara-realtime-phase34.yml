@@ -1,0 +1,30 @@
+name: NUSANTARA Realtime & Worker — Phase 34
+on:
+  pull_request:
+    paths:
+      - 'src/realtime/**'
+      - 'src/stdlib/realtime.ts'
+      - 'pengujian/realtime/uji_realtime_fase34.ts'
+      - '.github/workflows/nusantara-realtime-phase34.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'src/realtime/**'
+      - 'src/stdlib/realtime.ts'
+      - 'pengujian/realtime/uji_realtime_fase34.ts'
+      - '.github/workflows/nusantara-realtime-phase34.yml'
+jobs:
+  phase-34-realtime:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: Pasang dependensi terkunci
+        run: npm ci
+      - name: Uji real-time, antrean, worker dan scheduler
+        run: npm run test:realtime-v34
+      - name: Pemeriksaan tipe TypeScript
+        run: npm run lint
