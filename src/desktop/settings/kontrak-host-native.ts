@@ -15,6 +15,12 @@ export interface JembatanInformasiSistemNativeV1 {
   /** Mengembalikan inventaris identitas OS, perangkat keras, dan perangkat lunak. */
   baca(): Promise<unknown>;
 }
+export interface JembatanPengelolaBerkasNativeV1 {
+  /** Membaca direktori aktual dari VFS/host; tidak boleh mengembalikan contoh UI. */
+  bacaDirektori(jalur: string): Promise<unknown>;
+  /** Membuka berkas memakai asosiasi bawaan yang diverifikasi host. */
+  bukaDengan(jalur: string): Promise<unknown>;
+}
 export interface JembatanAplikasiBawaanNativeV1 {
   /** Membaca asosiasi jenis berkas/protokol ke aplikasi bawaan yang tersedia. */
   bacaAsosiasi(): Promise<unknown>;
@@ -51,6 +57,7 @@ export interface KontrakHostNativeV1 {
   readonly perangkatLunak?: JembatanPerangkatLunakNativeV1;
   readonly izinAplikasi?: JembatanIzinAplikasiNativeV1;
   readonly aplikasiBawaan?: JembatanAplikasiBawaanNativeV1;
+  readonly pengelolaBerkas?: JembatanPengelolaBerkasNativeV1;
   readonly nas?: object;
   /** Status keamanan dari proses host; tanpa status operasi sensitif harus dikunci. */
   readonly status?: () => Promise<unknown>;
