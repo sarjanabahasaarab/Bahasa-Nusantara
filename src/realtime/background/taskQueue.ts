@@ -32,9 +32,20 @@ export class AntreanTugasMemori implements PenyimpananAntrean {
 
   constructor(opsi?: { batasKapasitas?: number; kapasitasMaksimum?: number }) {
     this.batasKapasitas = opsi?.kapasitasMaksimum ?? opsi?.batasKapasitas ?? 10000;
+    if (!Number.isSafeInteger(this.batasKapasitas) || this.batasKapasitas < 1) {
+      throw new Error('Kapasitas antrean harus berupa bilangan bulat positif yang aman.');
+    }
   }
 
   public tambah(tugas: TugasLatarBelakang, tundaMs: number = 0): boolean {
+    if (!tugas || typeof tugas.id !== 'string' || !tugas.id.trim()) {
+      throw new Error('Tugas antrean wajib memiliki ID yang valid.');
+    }
+    if (!Number.isFinite(tundaMs) || tundaMs < 0) {
+      throw new Error('Waktu tunda antrean harus berupa bilangan finite non-negatif.');
+    }
+    // ID tugas harus unik agar satu entitas tidak dapat diproses dua kali.
+    if (this.tugasMap.has(tugas.id)) return false;
     if (this.antrean.length >= this.batasKapasitas) {
       return false;
     }
@@ -61,7 +72,7 @@ export class AntreanTugasMemori implements PenyimpananAntrean {
       this.kunciIdempotensiMap.set(kunci, tugas.id);
     }
 
-    const tersediaPada = Date.now() + Math.max(0, tundaMs);
+    const tersediaPada = Date.now() + tundaMs;
     this.tugasMap.set(tugas.id, tugas);
     this.antrean.push({ tugas, tersediaPada });
 
@@ -127,18 +138,23 @@ export class AntreanTugasMemori implements PenyimpananAntrean {
 
     for (const t of this.tugasMap.values()) {
       switch (t.status) {
+        case 'antre':
         case 'pending':
           menunggu++;
           break;
+        case 'berjalan':
         case 'running':
           sedangBerjalan++;
           break;
+        case 'selesai':
         case 'completed':
           selesai++;
           break;
+        case 'gagal':
         case 'failed':
           gagal++;
           break;
+        case 'dibatalkan':
         case 'cancelled':
           dibatalkan++;
           break;
