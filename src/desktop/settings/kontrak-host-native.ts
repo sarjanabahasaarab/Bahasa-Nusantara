@@ -15,6 +15,10 @@ export interface JembatanInformasiSistemNativeV1 {
   /** Mengembalikan inventaris identitas OS, perangkat keras, dan perangkat lunak. */
   baca(): Promise<unknown>;
 }
+export interface JembatanPerangkatNativeV1 {
+  /** Inventaris perangkat keras yang benar-benar dideteksi kernel/host. */
+  bacaInventaris(): Promise<unknown>;
+}
 export interface JembatanJaringanNativeV1 {
   bacaStatus(): Promise<unknown>;
   atur(kunci: 'wifi' | 'bluetooth', aktif: boolean): Promise<unknown>;
@@ -25,6 +29,7 @@ export interface KontrakHostNativeV1 {
   readonly pengaturan?: JembatanPengaturanNativeV1;
   readonly informasiSistem?: JembatanInformasiSistemNativeV1;
   readonly jaringan?: JembatanJaringanNativeV1;
+  readonly perangkat?: JembatanPerangkatNativeV1;
   readonly nas?: object;
   /** Status keamanan dari proses host; tanpa status operasi sensitif harus dikunci. */
   readonly status?: () => Promise<unknown>;
