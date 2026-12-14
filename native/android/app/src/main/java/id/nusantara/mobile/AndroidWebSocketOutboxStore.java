@@ -76,12 +76,41 @@ public final class AndroidWebSocketOutboxStore extends SQLiteOpenHelper {
         values.put("attempts", record.attempts);
         db.beginTransaction();
         try {
-            long row = db.insertWithOnConflict(TABLE, null, values, SQLiteDatabase.CONFLICT_REPLACE);
-            if (row == -1) throw new IllegalStateException("Pesan outbox Android gagal disimpan.");
+            // ID pesan bersifat idempoten: pengulangan konten yang sama adalah no-op,
+            // sedangkan pemakaian ulang ID untuk konten berbeda harus ditolak.
+            try (Cursor cursor = db.query(TABLE,
+                    new String[]{"event_name", "room_name", "payload_json", "created_at"},
+                    "user_id = ? AND message_id = ?",
+                    new String[]{record.userId, record.messageId}, null, null, null)) {
+                if (cursor.moveToFirst()) {
+                    boolean sama = kontenSama(
+                        record,
+                        cursor.getString(0),
+                        cursor.getString(1),
+                        cursor.getString(2),
+                        cursor.getLong(3));
+                    if (!sama) {
+                        throw new IllegalStateException(
+                            "ID pesan outbox sudah digunakan untuk konten yang berbeda.");
+                    }
+                    db.setTransactionSuccessful();
+                    return;
+                }
+            }
+            db.insertOrThrow(TABLE, null, values);
             db.setTransactionSuccessful();
         } finally {
             db.endTransaction();
         }
+    }
+
+    static boolean kontenSama(Record record, String eventName, String roomName,
+                              String payloadJson, long createdAt) {
+        return record != null
+            && record.eventName.equals(eventName)
+            && record.roomName.equals(roomName)
+            && record.payloadJson.equals(payloadJson)
+            && record.createdAt == createdAt;
     }
 
     public synchronized List<Record> daftar(String userId) {

@@ -53,4 +53,31 @@ public final class AndroidWebSocketOutboxStoreTest {
             assertTrue(expected.getMessage().contains("Payload"));
         }
     }
+
+    @Test public void acceptsRetryWithSameImmutableContent() {
+        AndroidWebSocketOutboxStore.Record original = record("akun-a", "msg-1", 0);
+        assertTrue(AndroidWebSocketOutboxStore.kontenSama(
+            original, "pesan_baru", "ruang-utama", "{\"teks\":\"halo\"}", 1800000000000L));
+    }
+
+    @Test public void ignoresAttemptCounterWhenComparingRetryContent() {
+        AndroidWebSocketOutboxStore.Record retry = record("akun-a", "msg-1", 3);
+        assertTrue(AndroidWebSocketOutboxStore.kontenSama(
+            retry, "pesan_baru", "ruang-utama", "{\"teks\":\"halo\"}", 1800000000000L));
+    }
+
+    @Test public void rejectsReusedMessageIdWithDifferentPayload() {
+        assertFalse(AndroidWebSocketOutboxStore.kontenSama(
+            record("akun-a", "msg-1", 0), "pesan_baru", "ruang-utama",
+            "{\"teks\":\"berubah\"}", 1800000000000L));
+    }
+
+    @Test public void rejectsReusedMessageIdWithDifferentEventOrTimestamp() {
+        AndroidWebSocketOutboxStore.Record original = record("akun-a", "msg-1", 0);
+        assertFalse(AndroidWebSocketOutboxStore.kontenSama(
+            original, "pesan_dihapus", "ruang-utama", "{\"teks\":\"halo\"}", 1800000000000L));
+        assertFalse(AndroidWebSocketOutboxStore.kontenSama(
+            original, "pesan_baru", "ruang-utama", "{\"teks\":\"halo\"}", 1800000000001L));
+    }
+
 }
