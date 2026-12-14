@@ -6,6 +6,7 @@ on:
       - 'src/mobile/distribution/**'
       - 'pengujian/mobile/uji_distribusi_fase40.ts'
       - 'native/android/**'
+      - 'native/ios/**'
       - 'package.json'
       - 'package-lock.json'
       - '.github/workflows/nusantara-mobile-distribution-phase40.yml'
