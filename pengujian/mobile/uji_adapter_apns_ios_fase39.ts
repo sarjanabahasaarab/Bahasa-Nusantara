@@ -11,7 +11,7 @@ async function main(): Promise<void> {
   const wrong=await adapter.daftarkanPush(); pastikan(!wrong.sukses && wrong.status==='kesalahan_konfigurasi','Adapter iOS harus menolak provider FCM.');
   host.NusantaraPushBridge.daftarkan=(id)=>host.__nusantaraIOSPushResult?.(id,{sukses:false,kodeGalat:'OPERASI_GAGAL',pesan:'izin ditolak'});
   const denied=await adapter.daftarkanPush(); pastikan(!denied.sukses,'Izin ditolak tidak boleh menjadi sukses.');
-  const revoke=await adapter.hapusPendaftaranPush(); pastikan(!revoke.sukses && revoke.pesan?.includes('Server'),'Pencabutan server APNs tidak boleh disamarkan sebagai sukses lokal.');
+  const revoke=await adapter.hapusPendaftaranPush(); pastikan(Boolean(!revoke.sukses && revoke.pesan?.includes('Server')),'Pencabutan server APNs tidak boleh disamarkan sebagai sukses lokal.');
   delete host.NusantaraPushBridge; const missing=await adapter.daftarkanPush(); pastikan(!missing.sukses && missing.status==='tidak_didukung','Bridge hilang harus gagal tertutup.');
   console.log('[LULUS] 5 pemeriksaan adapter APNs iOS');
  } finally { if(oldBridge)host.NusantaraPushBridge=oldBridge;else delete host.NusantaraPushBridge;if(oldCallback)host.__nusantaraIOSPushResult=oldCallback;else delete host.__nusantaraIOSPushResult; }
