@@ -76,9 +76,6 @@ jobs:
         with:
           gradle-version: '8.9'
       - name: Build native debug APK and release AAB
-        env:
-          ANDROID_HOME: ${{ env.ANDROID_HOME }}
-          ANDROID_SDK_ROOT: ${{ env.ANDROID_HOME }}
         run: |
           gradle --no-daemon -p native/android :app:assembleDebug :app:bundleRelease
       - name: Verify native package contents
