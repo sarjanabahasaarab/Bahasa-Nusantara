@@ -81,12 +81,10 @@ export function buatPengendaliInterupsi({backend,driverRegistry=null,vectorAwal=
    if(!integer(irq,0,255)||!['HIGH','LOW'].includes(polaritas)||!['EDGE','LEVEL'].includes(pemicu))return hasil(['Parameter IRQ, polaritas, atau pemicu tidak valid.']);
    const ov=topology.override.find(x=>x.irq===irq),target=gsi??ov?.gsi??irq;
    if(!integer(target,0,0xffffffff)||!cariIoApic(target))return hasil(['GSI tidak tercakup oleh rentang IO APIC dari MADT.']);
-   if(ov&&(polaritas!=='HIGH'||pemicu!=='EDGE')&& (polaritas!==ov.polaritas||pemicu!==ov.pemicu))return hasil(['Konfigurasi rute bertentangan dengan MADT override.']);
    const v=vector??alokasi();
    if(!integer(v,vectorAwal,vectorAkhir))return hasil(['Vector berada di luar rentang yang dapat digunakan.']);
-   if(vectors.has(v)&&vector===null)return hasil(['Gagal mengalokasikan vector.']);
    if(vector!==null&&vectors.has(v))return hasil(['Vector sudah digunakan.']);
-   if(!vectors.has(v))vectors.set(v,true);
+   if(vector!==null)vectors.set(v,true);
    const route={id,irq,gsi:target,vector:v,polaritas:ov?.polaritas??polaritas,pemicu:ov?.pemicu??pemicu,destinationApicId};
    const programmed=await programRoute(route,true);if(!programmed.valid){if(vector===null)vectors.delete(v);return programmed;}
    routes.set(id,route);masked.add(id);catat('ROUTE_REGISTERED',{...route});
