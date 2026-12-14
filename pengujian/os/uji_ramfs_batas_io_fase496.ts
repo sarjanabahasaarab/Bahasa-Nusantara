@@ -34,7 +34,7 @@ assert.equal(fs.stat('/dokumen.txt')!.size, ukuranAwal,
 assert.deepEqual([...fs.read('/dokumen.txt', 0, ukuranAwal)!], [...awal],
   'kegagalan I/O tidak boleh merusak isi berkas lama');
 assert.equal(fs.write('/dokumen.txt', 3, new Uint8Array([65, 66])), 2);
-assert.equal(new TextDecoder().decode(fs.read('/dokumen.txt', 0, 9)!), 'NUSABCDRA');
+assert.equal(new TextDecoder().decode(fs.read('/dokumen.txt', 0, 9)!), 'NUSABTARA');
 assert.equal(fs.read('/folder-tidak-ada', 0, 1), null);
 assert.equal(fs.write('/folder-tidak-ada', 0, new Uint8Array([1])), -1);
 console.log('[LULUS] Fase 496: validasi rentang I/O dan kegagalan alokasi RamFS.');
