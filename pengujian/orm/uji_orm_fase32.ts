@@ -149,6 +149,35 @@ uji('2.2 SchemaBuilder mendukung kunci asing dan penghapusan tabel (DROP TABLE)'
   pastikan(!skema.apakahTabelAda('anak'), 'Tabel anak harus berhasil dihapus');
 });
 
+uji('2.3 SchemaBuilder membatasi tipe SQL ALTER TABLE dan mengikat default dengan aman', () => {
+  const db = new AdaptorSQLite();
+  db.buka({ jalur: ':memory:' });
+  const skema = new SchemaBuilder(db);
+  skema.buatTabel('migrasi_aman', (t) => t.id());
+
+  let injeksiDitolak = false;
+  try {
+    skema.tambahKolom('migrasi_aman', 'judul', "TEXT); DROP TABLE migrasi_aman; --");
+  } catch (err: any) {
+    injeksiDitolak = err instanceof GalatBasisdata;
+  }
+  pastikan(injeksiDitolak, 'Tipe SQL mentah harus ditolak');
+  pastikan(skema.apakahTabelAda('migrasi_aman'), 'Tabel asli tidak boleh terhapus');
+
+  skema.tambahKolom('migrasi_aman', 'judul', 'TEXT', { nullable: false, default: "O'Reilly" });
+  db.eksekusi('INSERT INTO "migrasi_aman" DEFAULT VALUES');
+  const baris = db.ambilSatu('SELECT "judul" FROM "migrasi_aman"');
+  samaDengan(baris?.judul, "O'Reilly", 'Default teks harus di-escape dengan benar');
+
+  let defaultTidakValid = false;
+  try {
+    skema.tambahKolom('migrasi_aman', 'angka', 'REAL', { default: Number.NaN });
+  } catch {
+    defaultTidakValid = true;
+  }
+  pastikan(defaultTidakValid, 'Default angka non-finite harus ditolak');
+});
+
 // -----------------------------------------------------------------------------
 // GRUP 3: Query Builder & Proteksi SQL Injection
 // -----------------------------------------------------------------------------
@@ -356,6 +385,56 @@ uji('4.2 Model ORM memvalidasi batasan field (panjang maksimal, not null)', () =
   pastikan(tertolak, 'Teks melebihi batas kolom harus digagalkan');
 });
 
+uji('4.3 Model menolak mass assignment dan nilai field yang tidak aman', () => {
+  const db = new AdaptorSQLite();
+  db.buka({ jalur: ':memory:' });
+  new SchemaBuilder(db).buatTabel('model_aman', (t) => {
+    t.id();
+    t.teks('nama');
+    t.desimal('skor');
+    t.teks('payload');
+  });
+
+  const ModelAman = definisiModel({
+    namaTabel: 'model_aman',
+    adaptor: db,
+    fields: {
+      id: kolomId(),
+      nama: kolomTeks('nama'),
+      skor: kolomDesimal('skor'),
+      payload: kolomJSON('payload'),
+    },
+    timestamps: false,
+  });
+
+  let massAssignmentDitolak = false;
+  try {
+    ModelAman.buat({ nama: 'Akun', skor: 10, payload: { ok: true }, role: 'admin' } as any);
+  } catch (err: any) {
+    massAssignmentDitolak = err instanceof GalatBasisdata && err.message.includes('tidak terdaftar');
+  }
+  pastikan(massAssignmentDitolak, 'Field yang tidak didefinisikan tidak boleh masuk melalui mass assignment');
+  samaDengan(ModelAman.hitung(), 0, 'Data tidak boleh tersimpan setelah mass assignment ditolak');
+
+  let angkaTidakTerbatasDitolak = false;
+  try {
+    ModelAman.buat({ nama: 'Angka', skor: Number.POSITIVE_INFINITY, payload: { ok: true } });
+  } catch {
+    angkaTidakTerbatasDitolak = true;
+  }
+  pastikan(angkaTidakTerbatasDitolak, 'Infinity dan NaN tidak boleh diterima sebagai angka desimal');
+
+  const siklus: any = {};
+  siklus.diri = siklus;
+  let jsonSiklusDitolak = false;
+  try {
+    ModelAman.buat({ nama: 'JSON', skor: 1, payload: siklus });
+  } catch {
+    jsonSiklusDitolak = true;
+  }
+  pastikan(jsonSiklusDitolak, 'Objek JSON bersiklus harus ditolak sebelum query database');
+});
+
 // -----------------------------------------------------------------------------
 // GRUP 5: Relasi Antarmodel (One-to-Many & Many-to-Many)
 // -----------------------------------------------------------------------------
@@ -420,6 +499,55 @@ uji('5.1 Relasi One-to-Many (memilikiBanyak & milikDari) bekerja secara efisien'
   const artikelSatu = ArtikelModel.temukan(1);
   const indukPenulis = artikelSatu.muat('penulis');
   samaDengan(indukPenulis.nama, 'Pramoedya');
+});
+
+uji('5.2 Relasi banyak-ke-banyak memakai primary key kustom dan menolak identifier berbahaya', () => {
+  const db = new AdaptorSQLite();
+  db.buka({ jalur: ':memory:' });
+  db.eksekusi('CREATE TABLE "kategori_kustom" ("kode" TEXT PRIMARY KEY, "nama" TEXT NOT NULL)');
+  db.eksekusi('CREATE TABLE "label_kustom" ("slug" TEXT PRIMARY KEY, "nama" TEXT NOT NULL)');
+  db.eksekusi('CREATE TABLE "kategori_label" ("kategori_kode" TEXT NOT NULL, "label_slug" TEXT NOT NULL)');
+
+  let LabelModel: any;
+  const KategoriModel = definisiModel({
+    namaTabel: 'kategori_kustom',
+    primaryKey: 'kode',
+    adaptor: db,
+    fields: {
+      kode: kolomTeks('kode'),
+      nama: kolomTeks('nama'),
+    },
+    relasi: {
+      label: banyakKeBanyak('label', () => LabelModel, 'kategori_label', 'kategori_kode', 'label_slug', 'kode'),
+    },
+    timestamps: false,
+  });
+  LabelModel = definisiModel({
+    namaTabel: 'label_kustom',
+    primaryKey: 'slug',
+    adaptor: db,
+    fields: {
+      slug: kolomTeks('slug'),
+      nama: kolomTeks('nama'),
+    },
+    timestamps: false,
+  });
+
+  const kategori = KategoriModel.buat({ kode: 'buku', nama: 'Buku' });
+  LabelModel.buat({ slug: 'sejarah', nama: 'Sejarah' });
+  db.eksekusi('INSERT INTO "kategori_label" ("kategori_kode", "label_slug") VALUES (?, ?)', ['buku', 'sejarah']);
+  const label = kategori.muat('label');
+  samaDengan(label.length, 1, 'Relasi harus mengikuti primary key target yang bernama slug');
+  samaDengan(label[0].slug, 'sejarah');
+
+  let identifierDitolak = false;
+  try {
+    banyakKeBanyak('label', () => LabelModel, 'pivot"; DROP TABLE kategori_kustom; --', 'kategori_id', 'label_id');
+  } catch (err: any) {
+    identifierDitolak = err instanceof GalatBasisdata;
+  }
+  pastikan(identifierDitolak, 'Nama tabel pivot berbahaya harus ditolak');
+  pastikan(db.ambilSatu('SELECT "kode" FROM "kategori_kustom" WHERE "kode" = ?', ['buku']) !== null, 'Tabel target harus tetap utuh');
 });
 
 // -----------------------------------------------------------------------------
