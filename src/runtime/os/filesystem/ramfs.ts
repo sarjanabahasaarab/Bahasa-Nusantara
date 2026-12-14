@@ -143,10 +143,16 @@ export class RamFS implements IFileSystem {
   }
 
   read(path: string, offset: number, length: number): Uint8Array | null {
+    // Offset/length berasal dari syscall atau lapisan VFS: tolak nilai negatif,
+    // pecahan, tak hingga, dan overflow sebelum menyentuh TypedArray.
+    if (!Number.isSafeInteger(offset) || offset < 0) return null;
+    if (!Number.isSafeInteger(length) || length < 0) return null;
+    if (!Number.isSafeInteger(offset + length)) return null;
+
     const node = this.findNode(path);
     if (!node || node.type !== 'regular') return null;
 
-    if (offset >= node.data.byteLength) {
+    if (length === 0 || offset >= node.data.byteLength) {
       return new Uint8Array(0);
     }
     const end = Math.min(node.data.byteLength, offset + length);
@@ -154,6 +160,13 @@ export class RamFS implements IFileSystem {
   }
 
   write(path: string, offset: number, data: Uint8Array): number {
+    if (!Number.isSafeInteger(offset) || offset < 0) return -1;
+    if (!(data instanceof Uint8Array)) return -1;
+    const reqSize = offset + data.byteLength;
+    if (!Number.isSafeInteger(reqSize)) return -1;
+    // Penulisan kosong tidak boleh membuat sparse file raksasa atau mengubah mtime.
+    if (data.byteLength === 0) return 0;
+
     let node = this.findNode(path);
     if (!node) {
       // Buat berkas baru secara otomatis
@@ -164,9 +177,14 @@ export class RamFS implements IFileSystem {
 
     if (node.type !== 'regular') return -1;
 
-    const reqSize = offset + data.byteLength;
     if (reqSize > node.data.byteLength) {
-      const newData = new Uint8Array(reqSize);
+      let newData: Uint8Array;
+      try {
+        newData = new Uint8Array(reqSize);
+      } catch {
+        // Gagal alokasi tidak boleh mengubah isi berkas yang sudah ada.
+        return -1;
+      }
       newData.set(node.data, 0);
       node.data = newData;
     }
