@@ -58,6 +58,7 @@
     "test:mobile-v37": "tsx pengujian/mobile/uji_mobile_fase37.ts",
     "test:native-api-v38": "tsx pengujian/mobile/uji_native_api_fase38.ts",
     "test:mobile-networking-v39": "tsx pengujian/mobile/uji_mobile_networking_fase39.ts",
+    "test:android-fcm-v39": "tsx pengujian/mobile/uji_adapter_fcm_android_fase39.ts",
     "test:mobile-websocket-v437": "tsx pengujian/mobile/uji_mobile_networking_fase39.ts",
     "test:mobile-websocket-guard-v438": "tsx pengujian/mobile/uji_mobile_networking_fase39.ts",
     "test:realtime-auth-v439": "tsx pengujian/realtime/uji_realtime_fase34.ts",
