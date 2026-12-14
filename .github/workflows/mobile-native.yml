@@ -237,6 +237,8 @@ jobs:
         run: |
           npm run test:native-api-v38
           npm run test:mobile-networking-v39
+          npm run test:android-fcm-v39
+          npm run test:ios-apns-v39
           npm run test:distribusi-v40
           npm run test:publikasi-v41
           npm run test:pembaruan-v42
