@@ -955,7 +955,7 @@ async function jalankanSemuaPengujianFase41() {
       const auth = String(req.headers.authorization || '');
       const url = new URL(req.url || '/', 'http://127.0.0.1');
       res.setHeader('Content-Type', 'application/json');
-      const tokenMasuk = auth.replace(/^Bearer\\s+/, '');
+      const tokenMasuk = auth.replace(/^Bearer\s+/, '');
       const bagianJWT = tokenMasuk.split('.');
       const jwtSah = bagianJWT.length === 3 && crypto.verify(
         'sha256',
