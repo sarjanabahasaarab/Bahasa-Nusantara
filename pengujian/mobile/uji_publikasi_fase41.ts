@@ -955,7 +955,15 @@ async function jalankanSemuaPengujianFase41() {
       const auth = String(req.headers.authorization || '');
       const url = new URL(req.url || '/', 'http://127.0.0.1');
       res.setHeader('Content-Type', 'application/json');
-      if (auth !== `Bearer ${tokenEs}` || url.pathname !== '/v1/builds' ||
+      const tokenMasuk = auth.replace(/^Bearer\s+/, '');
+      const bagianJWT = tokenMasuk.split('.');
+      const jwtSah = bagianJWT.length === 3 && crypto.verify(
+        'sha256',
+        Buffer.from(`${bagianJWT[0]}.${bagianJWT[1]}`),
+        { key: ecPub, dsaEncoding: 'ieee-p1363' },
+        Buffer.from(bagianJWT[2], 'base64url')
+      );
+      if (!jwtSah || url.pathname !== '/v1/builds' ||
           url.searchParams.get('filter[app]') !== 'app-123' ||
           url.searchParams.get('filter[version]') !== '1.0.0' ||
           ![ '42', '43' ].includes(url.searchParams.get('filter[build]') || '')) {
