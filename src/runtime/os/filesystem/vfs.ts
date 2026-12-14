@@ -92,7 +92,7 @@ export class VirtualFileSystem {
     // Validasi pada batas VFS sebelum normalisasi agar input runtime yang
     // bukan string atau mengandung karakter kontrol tidak memicu exception.
     if (typeof path !== 'string' || path.length === 0) return null;
-    if (/[\\u0000-\\u001F\\u007F]/u.test(path)) return null;
+    if (/[\u0000-\u001F\u007F]/u.test(path)) return null;
     const encoder = new TextEncoder();
     if (encoder.encode(path).byteLength > 4096) return null;
     for (const segment of path.split('/')) {
