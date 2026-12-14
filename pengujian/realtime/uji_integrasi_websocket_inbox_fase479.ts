@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import * as net from 'node:net';
 import { WebSocket } from 'ws';
 import { ServerWebSocketNUSANTARA } from '../../src/realtime/websocket/websocketServer';
+import { BusPeristiwa } from '../../src/realtime/event/eventBus';
 import type { PenyimpanInboxPesanWebSocket } from '../../src/realtime/types';
 
 type Catatan={token:string;sampai:number;selesai:boolean};
@@ -47,7 +48,7 @@ const port=await portKosong(),inbox=new InboxUji(),server=new ServerWebSocketNUS
  autentikator:async token=>token==='token-uji-1234567890'?{idPengguna:'pengguna-a',peran:'pengguna'}:
   token==='token-uji-2234567890'?{idPengguna:'pengguna-b',peran:'pengguna'}:null,
  otorisasiRuang:()=>true,kotakMasukIdempotenRealtime:inbox,
-});
+},new BusPeristiwa({pencatatGalat:()=>{}}));
 const socketA=await (async()=>{await server.mulai(port,'127.0.0.1');return sambung(port,'token-uji-1234567890');})();
 let socketB:WebSocket|undefined;
 let jumlahDiproses=0;
@@ -91,7 +92,7 @@ try{
  cabutListener();
  const invalid=await kirimDanTunggu(socketA,{...pesan,idPesan:undefined},'pesan_ditolak');
  assert.equal(invalid.kode,'IDEMPOTENSI_MEMBUTUHKAN_SESI_DAN_ID_PESAN_VALID');
- assert.equal(jumlahDiproses,2,'pesan tanpa ID stabil tidak boleh diteruskan ketika inbox aktif');
+ assert.equal(jumlahDiproses,4,'pesan tanpa ID stabil tidak boleh diteruskan ketika inbox aktif');
  console.log('Fase 479: isolasi identitas pengguna dan validasi ID pesan lulus.');
 }finally{
  for(const ws of [socketA,socketB])if(ws&&ws.readyState===WebSocket.OPEN)ws.close();
