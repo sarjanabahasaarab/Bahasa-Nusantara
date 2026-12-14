@@ -1,0 +1,10 @@
+import assert from 'node:assert/strict';
+import {normalisasiInventarisPerangkat} from '../../src/desktop/settings/inventaris-perangkat';
+const valid=normalisasiInventarisPerangkat({perangkat:[{id:'pci:0001',nama:'Pengendali grafis',kategori:'Grafis',produsen:'Vendor',driver:'drv-gpu'},{id:'usb:002',nama:'Papan ketik',kategori:'Periferal'}]});
+assert.equal(valid?.length,2);assert.equal(valid?.[0].driver,'drv-gpu');
+const campuran=normalisasiInventarisPerangkat({perangkat:[{id:'x',nama:'Sah',kategori:'USB'},{id:'',nama:'Rusak',kategori:'USB'},null]});
+assert.equal(campuran?.length,1);
+assert.equal(normalisasiInventarisPerangkat(null),undefined);
+assert.equal(normalisasiInventarisPerangkat({perangkat:'bukan daftar'}),undefined);
+assert.equal(normalisasiInventarisPerangkat({perangkat:Array(201).fill({id:'x',nama:'x',kategori:'x'})}),undefined);
+console.log('LULUS: normalisasi inventaris perangkat Fase 507');
