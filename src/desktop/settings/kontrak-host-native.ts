@@ -14,6 +14,7 @@ export interface JembatanPengelolaBerkasNativeV1 {
   bacaDirektori(jalur: string): Promise<unknown>;
   bukaDengan(jalur: string): Promise<unknown>;
 }
+export interface JembatanPengelolaAplikasiNativeV1 { bacaAdapterTersedia(): Promise<unknown>; }
 export interface JembatanAplikasiBawaanNativeV1 {
   /** Opsional untuk kompatibilitas pembacaan asosiasi lama; wajib untuk pemilihan yang aman. */
   daftarAplikasiTersedia?(jenis: string): Promise<unknown>;
@@ -40,6 +41,7 @@ export interface KontrakHostNativeV1 {
   readonly perangkatLunak?: JembatanPerangkatLunakNativeV1;
   readonly izinAplikasi?: JembatanIzinAplikasiNativeV1;
   readonly aplikasiBawaan?: JembatanAplikasiBawaanNativeV1;
+  readonly pengelolaAplikasi?: JembatanPengelolaAplikasiNativeV1;
   readonly pengelolaBerkas?: JembatanPengelolaBerkasNativeV1;
   readonly nas?: object;
   readonly status?: () => Promise<unknown>;
