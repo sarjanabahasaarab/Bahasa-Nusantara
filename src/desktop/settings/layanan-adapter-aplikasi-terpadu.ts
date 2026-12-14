@@ -6,6 +6,7 @@ export interface AdapterAplikasiTerpadu { id:string; platform:PlatformAdapter; f
 const PLATFORM:PlatformAdapter[]=['linux','windows','macos','android','nusantara'];
 const FORMAT:FormatAdapter[]=['deb','rpm','flatpak','snap','appimage','exe','msi','dmg','pkg','apk','aab','nas'];
 const OPERASI:OperasiAdapter[]=['inventaris','pasang','hapus','perbarui','pulihkan'];
+const FORMAT_PLATFORM:Record<FormatAdapter,PlatformAdapter>={deb:'linux',rpm:'linux',flatpak:'linux',snap:'linux',appimage:'linux',exe:'windows',msi:'windows',dmg:'macos',pkg:'macos',apk:'android',aab:'android',nas:'nusantara'};
 const ID=/^[a-z0-9][a-z0-9._-]{0,79}$/i;
 export function normalisasiAdapterAplikasi(raw:unknown):AdapterAplikasiTerpadu[]|null {
  if(!Array.isArray(raw)||raw.length>100)return null;
@@ -16,6 +17,7 @@ export function normalisasiAdapterAplikasi(raw:unknown):AdapterAplikasiTerpadu[]
   if(typeof x.id!=='string'||!ID.test(x.id)||unik.has(x.id)||
    typeof x.platform!=='string'||!PLATFORM.includes(x.platform as PlatformAdapter)||
    typeof x.format!=='string'||!FORMAT.includes(x.format as FormatAdapter)||
+   (typeof x.platform==='string'&&typeof x.format==='string'&&FORMAT_PLATFORM[x.format as FormatAdapter]!==x.platform)||
    typeof x.tersedia!=='boolean'||!Array.isArray(x.operasi)||x.operasi.length>OPERASI.length||
    !x.operasi.every(op=>typeof op==='string'&&OPERASI.includes(op as OperasiAdapter))||
    new Set(x.operasi).size!==x.operasi.length||
