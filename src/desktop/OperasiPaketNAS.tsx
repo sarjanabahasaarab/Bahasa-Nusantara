@@ -45,7 +45,16 @@ export default function OperasiPaketNAS({ aplikasi, onComplete }: {
       setMemproses(false);
       return;
     }
-    const hasil = await pasangPaketNASDesktop(pratinjau.idPratinjau, izin);
+    const hasil = await pasangPaketNASDesktop(
+      pratinjau.idPratinjau,
+      izin,
+      dependensi.daftar.map(item => ({
+        id: item.id,
+        versiDiminta: item.versiDiminta,
+        versiTerpasang: item.versiTerpasang,
+        status: 'terpenuhi' as const,
+      })),
+    );
     setPesan(hasil.pesan);
     if (hasil.berhasil) { setPratinjau(undefined); setDependensi(undefined); setIzin([]); onComplete(); }
     setMemproses(false);
