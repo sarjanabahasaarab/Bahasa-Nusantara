@@ -38,7 +38,9 @@ export class WorkerOutboxBerleaseRealtime {
   const token=await this.opsi.lease.ambil(ruang,pemilik);
   if(!token)return false;
   const controller=new AbortController();
-  const janji=this.jalankan(ruang,pemilik,token,controller.signal).finally(()=>{
+  const janji=this.jalankan(ruang,pemilik,token,controller.signal).catch(e=>{
+   this.status(ruang,'gagal',token,String(e));
+  }).finally(()=>{
    this.aktif.delete(ruang);this.status(ruang,'berhenti',token);
   });
   this.aktif.set(ruang,{controller,token,janji});
@@ -79,14 +81,11 @@ export class WorkerOutboxBerleaseRealtime {
    }
   };
   const hp=heartbeat(),pp=proses();
-  const kehilangan=await hp;
-  if(!kehilangan)signal.throwIfAborted?.();
-  if(!signal.aborted) {
-   // Kehilangan lease: hentikan loop proses. Abort juga membatalkan jeda worker.
-   (this.aktif.get(ruang)?.controller??new AbortController()).abort();
-  }
-  await pp;
-  if(signal.aborted)await this.opsi.lease.lepas(token).catch(()=>false);
+  await Promise.race([hp,pp]);
+  // Kedua loop harus berhenti jika salah satunya selesai (lease hilang atau stop diminta).
+  this.aktif.get(ruang)?.controller.abort();
+  await Promise.allSettled([hp,pp]);
+  await this.opsi.lease.lepas(token).catch(()=>false);
  }
  async berhenti(ruang:string):Promise<boolean>{
   const w=this.aktif.get(ruang);if(!w)return false;
