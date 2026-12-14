@@ -44,8 +44,11 @@ export class AntreanTugasMemori implements PenyimpananAntrean {
     if (!Number.isFinite(tundaMs) || tundaMs < 0) {
       throw new Error('Waktu tunda antrean harus berupa bilangan finite non-negatif.');
     }
-    // ID tugas harus unik agar satu entitas tidak dapat diproses dua kali.
-    if (this.tugasMap.has(tugas.id)) return false;
+    // ID harus unik; objek tugas yang sama boleh masuk kembali untuk retry,
+    // tetapi tidak boleh terdaftar dua kali sekaligus dalam antrean.
+    const tugasTerdaftar = this.tugasMap.get(tugas.id);
+    if (tugasTerdaftar && tugasTerdaftar !== tugas) return false;
+    if (this.antrean.some((entri) => entri.tugas.id === tugas.id)) return false;
     if (this.antrean.length >= this.batasKapasitas) {
       return false;
     }
