@@ -33,8 +33,8 @@ export class KoordinatorSinkronisasiSnapshotRealtime<T=unknown,S=unknown>{
   for(const ruang of rooms){
    if(!await this.opsi.otorisasiRuang({prinsipal:req.prinsipal,ruang}))throw new Error('Akses ruang ditolak: '+ruang);
    const awal=req.cursor[ruang]??0;if(!validCursor(awal))throw new RangeError('Cursor ruang tidak valid: '+ruang);
-   const buffer=new Map<number,PesanSinkronisasiRealtime<T>>();let menerima=true;
-   const sub=await this.opsi.langgani({ruang,terima:p=>{if(menerima&&p&&p.ruang===ruang&&validCursor(p.urutan)&&p.urutan>0&&!buffer.has(p.urutan))buffer.set(p.urutan,p);}});
+   const buffer=new Map<number,PesanSinkronisasiRealtime<T>>();let menerima=true,bufferOverflow=false;
+   const sub=await this.opsi.langgani({ruang,terima:p=>{if(menerima&&p&&p.ruang===ruang&&validCursor(p.urutan)&&p.urutan>0&&!buffer.has(p.urutan)){if(buffer.size>=this.maksimum)bufferOverflow=true;else buffer.set(p.urutan,p);}}});
    try{
     if(!validCursor(sub.urutanBatas)||sub.urutanBatas<awal)throw new Error('Watermark langganan tidak valid.');
     let cursor=awal,jumlahReplay=0,pakaiSnapshot=false;
@@ -51,6 +51,7 @@ export class KoordinatorSinkronisasiSnapshotRealtime<T=unknown,S=unknown>{
       if(cursor<sub.urutanBatas)halaman=await this.opsi.replay({ruang,setelahUrutan:cursor,batas:this.halaman});
      }
     }
+    if(bufferOverflow)throw new Error('Buffer live melampaui batas sinkronisasi.');
     const tertahan=[...buffer.values()].filter(p=>p.urutan>cursor).sort((a,b)=>a.urutan-b.urutan);let jumlahLiveTertahan=0;
     for(const p of tertahan){if(p.urutan!==cursor+1)throw new Error('Buffer live memiliki celah; sinkronisasi ulang diperlukan.');await this.opsi.kirimPesan({tahap:'live',pesan:p});cursor=p.urutan;jumlahLiveTertahan++;}
     output.push({ruang,snapshot:pakaiSnapshot,cursorAkhir:cursor,jumlahReplay,jumlahLiveTertahan});
