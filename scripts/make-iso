@@ -116,11 +116,21 @@ if [ ! -s "$ISO_OUT" ]; then
     echo "[GAGAL] grub-mkrescue tidak menghasilkan ISO yang valid: $ISO_OUT" >&2
     exit 1
 fi
-# Pastikan hasil dapat dibaca dan El Torito metadata tersedia.
-xorriso -indev "$ISO_OUT" -report_el_torito plain >/dev/null
+# Pastikan ISO memiliki boot catalog BIOS dan, bila tersedia/diminta,
+# entri UEFI yang benar-benar tertulis pada image hasil build.
+ELTORITO_REPORT="$(xorriso -indev "$ISO_OUT" -report_el_torito plain 2>&1)"
+printf '%s\\n' "$ELTORITO_REPORT"
+if ! grep -Eiq 'BIOS' <<<"$ELTORITO_REPORT"; then
+    echo "[GAGAL] Katalog El Torito ISO tidak menunjukkan entri boot BIOS." >&2
+    exit 1
+fi
+if [ -n "$UEFI_MODULE_DIR" ] && ! grep -Eiq 'UEFI' <<<"$ELTORITO_REPORT"; then
+    echo "[GAGAL] Modul GRUB UEFI tersedia tetapi ISO tidak memiliki entri boot UEFI." >&2
+    exit 1
+fi
 
-echo "[SUKSES] ISO NUSANTARA OS dibuat: $ISO_OUT"
+echo "[SUKSES] ISO NUSANTARA OS dibuat dan katalog boot El Torito telah divalidasi: $ISO_OUT"
 echo "[SUKSES] Kernel Multiboot2 dan aset branding telah divalidasi."
 if [ -n "$UEFI_MODULE_DIR" ]; then
-    echo "[OK] GRUB UEFI tersedia; periksa katalog El Torito sebelum distribusi final."
+    echo "[OK] Entri boot BIOS dan UEFI terdeteksi."
 fi
