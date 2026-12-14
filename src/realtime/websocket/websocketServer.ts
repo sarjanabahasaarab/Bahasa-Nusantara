@@ -345,6 +345,42 @@ export class ServerWebSocketNUSANTARA {
             return;
           }
 
+          // Sinkronisasi riwayat ruang hanya tersedia untuk sesi terautentikasi.
+          if (pesanObj.tipe === 'sistem' && pesanObj.acara === 'sinkronkan_ruang') {
+            const koordinator = this.konfigurasi.koordinatorSinkronisasiRealtime;
+            const permintaan = pesanObj.data as { ruang?: unknown; cursor?: unknown } | null;
+            if (!koneksi.profil || !koordinator) {
+              koneksi.kirim(JSON.stringify({ tipe: 'sistem', acara: 'sinkronisasi_gagal', kode: 'TIDAK_DIKONFIGURASI' }));
+              return;
+            }
+            if (!permintaan || !Array.isArray(permintaan.ruang) || !permintaan.cursor ||
+                typeof permintaan.cursor !== 'object' || Array.isArray(permintaan.cursor) ||
+                permintaan.ruang.length > 100 ||
+                permintaan.ruang.some((r: unknown) => typeof r !== 'string' || !this.pengelolaRuang.apakahAnggota(r, koneksi.id))) {
+              koneksi.kirim(JSON.stringify({ tipe: 'sistem', acara: 'sinkronisasi_gagal', kode: 'PERMINTAAN_TIDAK_VALID_ATAU_RUANG_BELUM_DIIKUTI' }));
+              return;
+            }
+            try {
+              const hasil = await koordinator.sinkronkan({
+                prinsipal: koneksi.profil,
+                ruang: permintaan.ruang as string[],
+                cursor: permintaan.cursor as Record<string, number>,
+              }, {
+                kirimSnapshot: ({ ruang, snapshot }) => koneksi.kirim(JSON.stringify({
+                  tipe: 'sistem', acara: 'snapshot_ruang', ruang, snapshot,
+                })),
+                kirimPesan: ({ tahap, pesan }) => koneksi.kirim(JSON.stringify({
+                  tipe: 'event', acara: 'pesan_realtime', ruang: pesan.ruang,
+                  data: pesan, tahap, stempelWaktu: Date.now(),
+                })),
+              });
+              koneksi.kirim(JSON.stringify({ tipe: 'sistem', acara: 'sinkronisasi_selesai', hasil }));
+            } catch {
+              koneksi.kirim(JSON.stringify({ tipe: 'sistem', acara: 'sinkronisasi_gagal', kode: 'PEMULIHAN_GAGAL' }));
+            }
+            return;
+          }
+
           // Teruskan sebagai event ke bus peristiwa
           await this.busPeristiwa.terbitkan('ws:pesan', {
             idKoneksi: koneksi.id,
