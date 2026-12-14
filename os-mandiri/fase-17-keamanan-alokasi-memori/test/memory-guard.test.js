@@ -34,5 +34,5 @@ test('pelaporan kebocoran kosong setelah pelepasan',()=>{const {guard}=setup();c
 test('verifikasi konsisten sebelum dan sesudah pelepasan',()=>{const {guard}=setup();const b=alok(guard).blok;assert.equal(guard.verifikasi().valid,true);guard.lepaskan({id:b.id});assert.equal(guard.verifikasi().valid,true);});
 test('audit memiliki batas kapasitas',()=>{const {guard}=setup({kapasitasAudit:2});alok(guard);alok(guard,{izin:['baca','eksekusi']});alok(guard,{jumlahHalaman:0});assert.equal(guard.ambilAudit({batas:2}).audit.length,2);});
 test('statistik menghitung alokasi dan pelepasan',()=>{const {guard}=setup();const b=alok(guard).blok;guard.lepaskan({id:b.id});const s=guard.statistik();assert.equal(s.alokasiBerhasil,1);assert.equal(s.pelepasanBerhasil,1);assert.equal(s.jumlahBlokAktif,0);});
-test('alokasi gagal jika allocator kehabisan memori',()=>{const {guard}=setup();assert.equal(alok(guard,{jumlahHalaman:999999}).kode,'ALOKATOR_GAGAL');});
+test('alokasi gagal jika allocator kehabisan memori',()=>{const {guard}=setup();assert.equal(alok(guard,{jumlahHalaman:65536}).kode,'ALOKATOR_GAGAL');});
 test('batas implementasi menjelaskan poisoning simulasi',()=>{const {guard}=setup();assert.ok(guard.batasImplementasi().some(x=>x.includes('byte poisoning')));});
