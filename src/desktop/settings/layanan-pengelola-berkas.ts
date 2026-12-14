@@ -1,6 +1,6 @@
 /** Fase 512 — akses direktori aktual dan aksi Buka dengan dari host native. */
 export interface BerkasNative {nama:string;jalur:string;jenis:'berkas'|'direktori';ukuran?:number}
-const JALUR=/^\/(?:[^\0\\]|\\[^\0]){1,1023}$/;
+const JALUR=/^\/(?:[^\0\\]|\\[^\0]){0,1023}$/;
 export function normalisasiDaftarBerkas(raw:unknown):BerkasNative[]|null {
  if(!Array.isArray(raw)||raw.length>5000)return null;
  const hasil:BerkasNative[]=[];const jalur=new Set<string>();
