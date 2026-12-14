@@ -1,16 +1,16 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {validasiRsdp,validasiTabelSdt,temukanRsdp,bacaTabelSdt,uraikanMcfg,uraikanMadt,uraikanFadt,buatAcpiFirmware} from '../src/acpi-firmware.js';
-function checksum(b,index){b[index]=0;let s=b.reduce((a,v)=>(a+v)&255,0);b[index]=(-s)&255;return b;}
+function checksum(b,index,length=b.length){b[index]=0;let s=b.subarray(0,length).reduce((a,v)=>(a+v)&255,0);b[index]=(-s)&255;return b;}
 function sdt(sig,payload=new Uint8Array(0),revision=1){const b=new Uint8Array(36+payload.length);for(let i=0;i<4;i++)b[i]=sig.charCodeAt(i);const v=new DataView(b.buffer);v.setUint32(4,b.length,true);b[8]=revision;for(let i=0;i<6;i++)b[10+i]='NUSANT'.charCodeAt(i);b.set(payload,36);return checksum(b,9);}
-function rsdp(xsdt,revision=2,rsdt=0){const b=new Uint8Array(revision>=2?36:20);b.set([...Buffer.from('RSD PTR ')]);b.set([...Buffer.from('NUSANT')],9);b[15]=revision;const v=new DataView(b.buffer);v.setUint32(16,rsdt,true);if(revision>=2){v.setUint32(20,36,true);v.setBigUint64(24,BigInt(xsdt),true);}checksum(b,8);if(revision>=2)checksum(b,32);return b;}
+function rsdp(xsdt,revision=2,rsdt=0){const b=new Uint8Array(revision>=2?36:20);b.set([...Buffer.from('RSD PTR ')]);b.set([...Buffer.from('NUSANT')],9);b[15]=revision;const v=new DataView(b.buffer);v.setUint32(16,rsdt,true);if(revision>=2){v.setUint32(20,36,true);v.setBigUint64(24,BigInt(xsdt),true);}checksum(b,8,20);if(revision>=2)checksum(b,32,36);return b;}
 function mcfgPayload(entries){const p=new Uint8Array(8+entries.length*16),v=new DataView(p.buffer);entries.forEach((e,i)=>{const o=8+i*16;v.setBigUint64(o,BigInt(e.basis),true);v.setUint16(o+8,e.segmen??0,true);p[o+10]=e.busAwal;p[o+11]=e.busAkhir;});return p;}
 function memoryMap(items){const map=new Map(items.map(([a,b])=>[BigInt(a),b]));return async(a,n)=>{const b=map.get(BigInt(a));if(!b)throw new Error('alamat tidak tersedia '+a);return b.slice(0,n);};}
 test('menerima RSDP v1 dengan checksum valid',()=>{const r=validasiRsdp(rsdp(0,1,0x123400));assert.equal(r.valid,true);assert.equal(r.revision,1);assert.equal(r.rsdtAlamat,0x123400n);});
 test('menerima RSDP v2 dan alamat XSDT 64-bit',()=>{const r=validasiRsdp(rsdp(0x123456789n));assert.equal(r.valid,true);assert.equal(r.xsdtAlamat,0x123456789n);});
 test('menolak signature RSDP salah',()=>{const b=rsdp(0);b[0]=0;assert.equal(validasiRsdp(b).valid,false);});
 test('menolak checksum dasar RSDP rusak',()=>{const b=rsdp(0);b[9]^=1;assert.match(validasiRsdp(b).errors[0],/Checksum/);});
-test('menolak checksum extended RSDP rusak',()=>{const b=rsdp(0);b[30]^=1;checksum(b,8);assert.match(validasiRsdp(b).errors[0],/extended/);});
+test('menolak checksum extended RSDP rusak',()=>{const b=rsdp(0);b[30]^=1;checksum(b,8,20);assert.match(validasiRsdp(b).errors[0],/extended/);});
 test('menolak RSDP v2 terpotong',()=>{assert.equal(validasiRsdp(new Uint8Array(20)).valid,false);});
 test('menerima SDT checksum valid',()=>{assert.equal(validasiTabelSdt(sdt('TEST')).valid,true);});
 test('menolak SDT checksum salah',()=>{const b=sdt('TEST');b[35]^=1;assert.equal(validasiTabelSdt(b).valid,false);});
