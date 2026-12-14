@@ -346,7 +346,7 @@ export class AppStoreConnectClient {
     versi: string,
     buildNumber: number
   ): Promise<{ status: StatusBuildASC; siapTestFlight: boolean; pesan: string }> {
-    if (!/^\\d+\\.\\d+\\.\\d+(?:[-+][0-9A-Za-z.-]+)?$/.test(versi)) {
+    if (!/^\d+\.\d+\.\d+(?:[-+][0-9A-Za-z.-]+)?$/.test(versi)) {
       throw new Error('Versi build iOS tidak valid.');
     }
     if (!Number.isSafeInteger(buildNumber) || buildNumber < 1) {
