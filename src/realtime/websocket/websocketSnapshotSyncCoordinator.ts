@@ -11,7 +11,7 @@ export interface OpsiKoordinatorSinkronisasiRealtime<T=unknown,S=unknown>{
  ambilSnapshot(input:{prinsipal:unknown;ruang:string;sampaiUrutan:number}):Promise<SnapshotRuangRealtime<S>>;
  kirimSnapshot(input:{ruang:string;snapshot:SnapshotRuangRealtime<S>}):Promise<void>|void;
  kirimPesan(input:{tahap:'replay'|'live';pesan:PesanSinkronisasiRealtime<T>}):Promise<void>|void;
- batasReplayPerHalaman?:number;batasPesanPerRuang?:number;
+ batasReplayPerHalaman?:number;batasPesanPerRuang?:number;laporkanGalat?(galat:unknown):void;
 }
 export interface PermintaanSinkronisasiRealtime{prinsipal:unknown;ruang:string[];cursor:Record<string,number>}
 export interface HasilSinkronisasiRuangRealtime{ruang:string;snapshot:boolean;cursorAkhir:number;jumlahReplay:number;jumlahLiveTertahan:number}
@@ -33,8 +33,8 @@ export class KoordinatorSinkronisasiSnapshotRealtime<T=unknown,S=unknown>{
   for(const ruang of rooms){
    if(!await this.opsi.otorisasiRuang({prinsipal:req.prinsipal,ruang}))throw new Error('Akses ruang ditolak: '+ruang);
    const awal=req.cursor[ruang]??0;if(!validCursor(awal))throw new RangeError('Cursor ruang tidak valid: '+ruang);
-   const buffer=new Map<number,PesanSinkronisasiRealtime<T>>();let menerima=true,bufferOverflow=false;
-   const sub=await this.opsi.langgani({ruang,terima:p=>{if(menerima&&p&&p.ruang===ruang&&validCursor(p.urutan)&&p.urutan>0&&!buffer.has(p.urutan)){if(buffer.size>=this.maksimum)bufferOverflow=true;else buffer.set(p.urutan,p);}}});
+   const buffer=new Map<number,PesanSinkronisasiRealtime<T>>();let menerima=true,bufferOverflow=false,sinkronisasiSelesai=false,cursorLive=awal;let rantaiLive=Promise.resolve();
+   const sub=await this.opsi.langgani({ruang,terima:p=>{if(!menerima||!p||p.ruang!==ruang||!validCursor(p.urutan)||p.urutan===0)return;\n    if(sinkronisasiSelesai){rantaiLive=rantaiLive.then(async()=>{if(p.urutan<=cursorLive)return;if(p.urutan!==cursorLive+1)throw new Error('Aliran live memiliki celah urutan.');await this.opsi.kirimPesan({tahap:'live',pesan:p});cursorLive=p.urutan;}).catch(g=>{this.opsi.laporkanGalat?.(g);});return;}\n    if(!buffer.has(p.urutan)){if(buffer.size>=this.maksimum)bufferOverflow=true;else buffer.set(p.urutan,p);}}});
    try{
     if(!validCursor(sub.urutanBatas)||sub.urutanBatas<awal)throw new Error('Watermark langganan tidak valid.');
     let cursor=awal,jumlahReplay=0,pakaiSnapshot=false;
