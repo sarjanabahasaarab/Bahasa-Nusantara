@@ -1,7 +1,9 @@
 import SwiftUI
+import UIKit
 
 @main
 struct NusantaraMobileApp: App {
+    @UIApplicationDelegateAdaptor(NusantaraAppDelegate.self) private var appDelegate
     var body: some Scene {
         WindowGroup {
             ContentView()
