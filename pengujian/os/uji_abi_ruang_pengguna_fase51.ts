@@ -153,6 +153,8 @@ test('51.24 native SYSCALL frame preserves RDX and maintains helper-call alignme
     'saved user RFLAGS is sanitized at the updated frame offset');
   assert.ok(find([0x5a, 0x5b, 0x41, 0x5b, 0x59]) >= 0,
     'RDX, RBX, R11, and RCX are restored in reverse stack order');
+  assert.ok(find([0x56, 0x57]) >= 0 && find([0x5f, 0x5e]) >= 0,
+    'RSI and RDI syscall arguments are saved/restored around serial diagnostics');
 });
 
 test('51.23 syscall manifest is generated from the active registry', () => {
