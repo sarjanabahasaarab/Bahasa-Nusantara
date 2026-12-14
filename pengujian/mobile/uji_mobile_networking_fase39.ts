@@ -701,6 +701,19 @@ async function jalankanSemuaUji() {
     stopDL();
   });
 
+  ujiAsync('11.2 Pendaftaran push memakai bridge provider dan gagal tertutup', async () => {
+    const push = PengelolaNotifikasiPushMobile.dapatkanInstance(); push.hapusToken();
+    const android: any = { namaPlatform: 'android', daftarkanPush: async () => ({ sukses:true,status:'sukses',data:{token:'token-fcm-asli-uji-123456',provider:'fcm'},stempelWaktu:Date.now() }), hapusPendaftaranPush: async () => ({ sukses:true,status:'sukses',stempelWaktu:Date.now() }) };
+    const ok = await push.daftarkanPerangkat(android); pastikan(ok.sukses,'Token FCM dari bridge Android harus diterima');
+    samaDengan(push.dapatkanToken(),'token-fcm-asli-uji-123456');
+    const mismatch: any = { ...android, daftarkanPush: async () => ({ sukses:true,status:'sukses',data:{token:'token-apns-uji-123456',provider:'apns'},stempelWaktu:Date.now() }) };
+    samaDengan((await push.daftarkanPerangkat(mismatch)).sukses,false,'Token APNs tidak boleh diterima platform Android');
+    const gagalCabut: any = { ...android, hapusPendaftaranPush: async () => ({ sukses:false,status:'gagal',pesan:'Provider unavailable',stempelWaktu:Date.now() }) };
+    await push.hapusPendaftaranPerangkat(gagalCabut); samaDengan(push.dapatkanToken(),'token-fcm-asli-uji-123456','Token lokal dipertahankan jika provider gagal mencabut');
+    await push.hapusPendaftaranPerangkat(android);
+    let kosong=false; try { push.dapatkanToken(); } catch { kosong=true; } pastikan(kosong,'Token lokal dihapus setelah pencabutan provider berhasil');
+  });
+
   // ---------------------------------------------------------------------------
   // [12] Background Sync Scheduler (WorkManager / BackgroundTasks)
   // ---------------------------------------------------------------------------

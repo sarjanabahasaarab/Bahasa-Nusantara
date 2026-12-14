@@ -27,6 +27,9 @@ export class AdaptorSimulatorMobile implements AdaptorPlatformNative {
   private readonly direktoriSandbox?: string;
   private berkasMemoriBrowser: Map<string, string> = new Map();
 
+  public async daftarkanPush(): Promise<HasilOperasiNative<{ token: string; provider: 'fcm' | 'apns' }>> { return buatHasilGagal('Pendaftaran push tidak tersedia pada simulator; token provider tidak dibuat-buat.', KodeGalatNative.TIDAK_DIDUKUNG, 'tidak_didukung', { platform: 'simulator' }); }
+  public async hapusPendaftaranPush(): Promise<HasilOperasiNative<void>> { return buatHasilGagal('Pendaftaran push native tidak tersedia pada simulator.', KodeGalatNative.TIDAK_DIDUKUNG, 'tidak_didukung', { platform: 'simulator' }); }
+
   constructor(direktoriSandbox?: string) {
     this.direktoriSandbox = direktoriSandbox;
   }

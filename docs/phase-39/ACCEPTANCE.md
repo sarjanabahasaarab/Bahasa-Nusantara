@@ -10,3 +10,8 @@
 
 ## Status Akhir Fase
 **`PARTIAL`** — Klien jaringan, integrasi loopback HTTP/HTTPS TLS X.509/WebSocket TCP, keamanan protokol & traversal, serta 48/48 pengujian terotomatisasi lulus pada CI terbaru. Adaptor S3 hanya memvalidasi konfigurasi dan menolak operasi sampai autentikasi AWS Signature Version 4 tersedia. Integrasi Supabase/Firebase/FCM/APNs, layanan cloud publik, certificate pinning native, dan perangkat fisik tetap `BELUM DIVERIFIKASI`.
+
+
+## Kontrak Native Push
+- Runtime TypeScript memiliki kontrak pendaftaran dan pencabutan push yang eksplisit.
+- Adaptor Android/iOS saat ini menolak operasi secara jujur sampai bridge FCM/APNs native benar-benar dipasang. Implementasi bridge native dan uji gateway produksi tetap menjadi syarat sertifikasi penuh.
