@@ -62,6 +62,7 @@ export class UserStack {
     }
     if (
       typeof this.stackTop !== 'bigint' ||
+      this.stackTop % BigInt(PAGE_SIZE) !== 0n ||
       this.stackTop % 16n !== 0n ||
       !KernelABI.isUserPointerValid(this.stackBottom, this.sizeBytes) ||
       !KernelABI.isUserPointerValid(this.stackTop - 1n, 1)
