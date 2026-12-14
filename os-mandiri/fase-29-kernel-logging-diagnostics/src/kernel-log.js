@@ -179,7 +179,7 @@ export function buatLayananLogKernel({
       return hasil([], { status: 'TERSIMPAN', jumlah: batch.length, sampaiUrutan: urutanTersimpan });
     } catch (error) {
       statistik.flushGagal++;
-      audit.push({ aksi: 'LOG_FLUSH_GAGAL', jumlah: batch.length });
+      rekamAudit({ aksi: 'LOG_FLUSH_GAGAL', jumlah: batch.length });
       return hasil([error?.message ?? String(error)], { status: 'GAGAL', jumlah: batch.length });
     } finally {
       flushAktif = false;

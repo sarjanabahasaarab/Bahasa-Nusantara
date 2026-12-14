@@ -169,3 +169,12 @@ test('subscriber dan hasil pencarian tidak dapat mengubah buffer internal', () =
   found.events[0].konteks.subsystem = 'palsu';
   assert.equal(log.ambil().events[0].konteks.subsystem, 'boot');
 });
+
+test('audit tetap dibatasi ketika sink terus gagal', async () => {
+  const log = buatLayananLogKernel({ kapasitas: 1, sink: async () => { throw new Error('gagal'); } });
+  for (let i = 0; i < 8; i++) {
+    log.catat('ERROR', 'kejadian ' + i);
+    await log.flush();
+  }
+  assert.ok(log.audit().length <= 2);
+});
