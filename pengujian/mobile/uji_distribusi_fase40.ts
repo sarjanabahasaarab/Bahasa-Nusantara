@@ -8,6 +8,7 @@
  */
 
 import * as fs from 'fs';
+import * as crypto from 'crypto';
 import * as os from 'os';
 import * as path from 'path';
 import { execFileSync } from 'child_process';
@@ -609,7 +610,7 @@ print('ZIP_OK')`,
     try {
       const rahasia = path.join(outside, 'payload.bin');
       fs.writeFileSync(rahasia, 'data di luar direktori artefak');
-      const hash = require('crypto').createHash('sha256').update(fs.readFileSync(rahasia)).digest('hex');
+      const hash = crypto.createHash('sha256').update(fs.readFileSync(rahasia)).digest('hex');
       fs.symlinkSync(rahasia, path.join(root, 'payload.bin'));
       const symlinkCheck = BuildValidator.verifikasiSha256Sums(hash + '  payload.bin\n', root);
       pastikan(!symlinkCheck.valid, 'SHA256SUMS wajib menolak symlink yang menunjuk ke luar direktori artefak');
