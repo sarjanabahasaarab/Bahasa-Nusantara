@@ -15,6 +15,12 @@ export interface JembatanInformasiSistemNativeV1 {
   /** Mengembalikan inventaris identitas OS, perangkat keras, dan perangkat lunak. */
   baca(): Promise<unknown>;
 }
+export interface JembatanAplikasiBawaanNativeV1 {
+  /** Membaca asosiasi jenis berkas/protokol ke aplikasi bawaan yang tersedia. */
+  bacaAsosiasi(): Promise<unknown>;
+  /** Mengubah asosiasi; host wajib memastikan aplikasi terpasang dan diizinkan. */
+  aturAsosiasi(input: { jenis: string; idAplikasi: string }): Promise<unknown>;
+}
 export interface JembatanIzinAplikasiNativeV1 {
   /** Membaca izin yang benar-benar diterapkan oleh host untuk seluruh aplikasi. */
   bacaInventaris(): Promise<unknown>;
@@ -44,6 +50,7 @@ export interface KontrakHostNativeV1 {
   readonly perangkat?: JembatanPerangkatNativeV1;
   readonly perangkatLunak?: JembatanPerangkatLunakNativeV1;
   readonly izinAplikasi?: JembatanIzinAplikasiNativeV1;
+  readonly aplikasiBawaan?: JembatanAplikasiBawaanNativeV1;
   readonly nas?: object;
   /** Status keamanan dari proses host; tanpa status operasi sensitif harus dikunci. */
   readonly status?: () => Promise<unknown>;
