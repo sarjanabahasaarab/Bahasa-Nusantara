@@ -50,9 +50,9 @@ jobs:
       - name: Build kernel and require GRUB UEFI support
         run: |
           mkdir -p artifacts/phase520
-          ./scripts/build-kernel artifacts/phase520/nusantara-kernel.elf
+          bash scripts/build-kernel artifacts/phase520/nusantara-kernel.elf
           NUSANTARA_REQUIRE_UEFI=1 \
-            ./scripts/make-iso artifacts/phase520/nusantara-kernel.elf artifacts/phase520/nusantara-os.iso
+            bash scripts/make-iso artifacts/phase520/nusantara-kernel.elf artifacts/phase520/nusantara-os.iso
 
       - name: Verify release image
         run: |
