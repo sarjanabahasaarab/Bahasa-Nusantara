@@ -153,7 +153,7 @@ export class UserStack {
       throw new RangeError('Initial stack frame tidak muat dalam stack yang dialokasikan.');
     }
 
-    const table = new Uint8Array(Number(this.stackTop - frameAddress));
+    const table = new Uint8Array(Number(cursor - frameAddress));
     const view = new DataView(table.buffer);
     let offset = 0;
     view.setBigUint64(offset, BigInt(argvPointers.length), true);
