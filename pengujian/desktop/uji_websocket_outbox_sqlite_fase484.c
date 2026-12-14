@@ -55,6 +55,6 @@ int main(void) {
   char wal[128], shm[128];
   snprintf(wal, sizeof(wal), "%s-wal", path); unlink(wal);
   snprintf(shm, sizeof(shm), "%s-shm", path); unlink(shm);
-  puts("Fase 484: 15 pemeriksaan penyimpanan outbox SQLite Desktop lulus.");
+  puts("Fase 484: 18 pemeriksaan penyimpanan outbox SQLite Desktop lulus.");
   return 0;
 }
