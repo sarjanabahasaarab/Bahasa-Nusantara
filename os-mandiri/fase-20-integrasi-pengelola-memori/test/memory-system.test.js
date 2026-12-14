@@ -20,7 +20,7 @@ function setup(){
  const keamanan=buatPengelolaKeamananAlokasi({allocator,batasHalamanPerPemilik:4096});
  const heap=buatPengelolaHeapKernel({keamanan});
  const slab=buatPengelolaSlab({heap});
- const sistem=buatSistemMemoriTerpadu({pengelolaProses:proses,isolasiMemori,vmm,pageFault,keamanan,heap,slab});
+ const sistem=buatSistemMemoriTerpadu({pengelolaProses:proses,isolasiMemori:isolasi,vmm,pageFault,keamanan,heap,slab});
  const p=proses.buat({nama:'Proses Pengujian Memori',arsitektur:'x86_64'});
  assert.equal(p.valid,true);
  return {proses,isolasi,vmm,pageFault,allocator,keamanan,heap,slab,sistem,pid:p.proses.pid};
