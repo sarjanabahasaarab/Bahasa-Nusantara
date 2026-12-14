@@ -66,7 +66,7 @@ try{
  const pemilikLain=tokenLama.pemilik==='node-a'?leaseB:leaseA;
  assert.equal(await pemilikLama.masihPemilik(tokenLama),true);
  assert.equal(await pemilikLain.ambil('ruang:kelas-7',tokenLama.pemilik==='node-a'?'node-b':'node-a'),null);
- assert.equal(await pemilikLain.lepas(tokenLama),false,'klien lain tidak dapat melepas token pemilik');
+ assert.equal(await pemilikLain.lepas({...tokenLama,pemilik:tokenLama.pemilik==='node-a'?'node-b':'node-a'}),false,'token dengan identitas pemilik yang dipalsukan tidak dapat melepas lease');
  pemeriksaan.push('isolasi pemilik dan penolakan pelepasan asing');
 
  // Perpanjangan lease harus tetap menjaga fencing token yang sama.
@@ -88,6 +88,8 @@ try{
  await hentikanRedis();
  server=mulaiRedis();
  await tungguRedis(klienA,'Redis pulih setelah restart');
+ if(!klienB.isOpen) await klienB.connect();
+ await tungguRedis(klienB,'klien kedua tersambung kembali setelah restart');
  assert.equal(await pemilikLain.masihPemilik(tokenBaru),true,'lease aktif harus tetap dikenali setelah restart AOF');
  const pemilikKetiga=tokenBaru.pemilik==='node-a'?'node-b':'node-a';
  const tokenDitolak=await (tokenBaru.pemilik==='node-a'?leaseB:leaseA).ambil('ruang:kelas-7',pemilikKetiga);
