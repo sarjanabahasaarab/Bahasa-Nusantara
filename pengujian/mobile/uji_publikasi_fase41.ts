@@ -1071,6 +1071,18 @@ async function jalankanSemuaPengujianFase41() {
     pastikan(MobileCLI.jalankan(['store', 'ios', 'upload']) === 1, 'Dispatcher sinkron harus menolak upload IPA agar tidak mengklaim selesai sebelum Transporter');
     pastikan(await MobileCLI.jalankanAsinkron(['store', 'ios', 'upload']) === 2, 'CLI asinkron harus menolak argumen upload IPA yang belum lengkap sebelum menjalankan Transporter');
     pastikan(await MobileCLI.jalankanAsinkron(['store', 'ios', 'upload', 'app.ipa', 'versi-salah', '1']) === 2, 'CLI asinkron harus menolak format versi yang tidak sah sebelum menjalankan Transporter');
+    let pesanVersiSah = '';
+    const errorAsli = console.error;
+    console.error = (...args: any[]) => { pesanVersiSah += args.join(' '); };
+    try {
+      const kodeVersiSah = await MobileCLI.jalankanAsinkron([
+        'store', 'ios', 'upload', '__berkas_tidak_ada__.ipa', '1.2.3', '1'
+      ]);
+      pastikan(kodeVersiSah === 2 && pesanVersiSah.includes('Berkas IPA tidak dapat divalidasi'),
+        'CLI asinkron harus menerima semver sah dan melanjutkan ke validasi berkas IPA');
+    } finally {
+      console.error = errorAsli;
+    }
 
     const logRedacted = SecretProvider.bersihkanLogDariRahasia('GET /cb?token=secret123&ok=1');
     pastikan(!logRedacted.includes('secret123'), 'SecretProvider.bersihkanLogDariRahasia wajib menyensor token query string');
