@@ -90,7 +90,7 @@ export function buatPengelolaPageFault({pengelolaProses,isolasiMemori,vmm,pencat
   lepaskanWilayah,
   daftar(pid){return daftar(pid).map(w=>({...w,izin:[...w.izin]}));},
   verifikasi,
-  statistik(){return {jumlahWilayah:[...wilayah.values()].reduce((n,x)=>n+x.length,0),pageFault:fault,ditangani,ditolak,halamanDemandDimuat:halamanDimuat,aksesTanpaFault:cacheHit};},
+  statistik(){return {jumlahWilayah:[...wilayah.values()].reduce((n,x)=>n+x.length,0),pageFault:fault,ditangani:tertangani,ditolak,halamanDemandDimuat:halamanDimuat,aksesTanpaFault:cacheHit};},
   batasImplementasi(){return ['Page fault dan demand paging merupakan model perangkat lunak; belum terhubung ke exception vector CPU atau ISR hardware.','Halaman yang dimuat dibuat melalui allocator dan pemetaan Fase 13/14; isi halaman tidak benar-benar di-zero-fill atau dibaca dari disk.','Belum ada swap, backing store, file mapping, copy-on-write, page replacement, atau page-fault recovery assembly.','Belum ada aktivasi MMU, CR2/CR3, TTBR, TLB hardware, atau proteksi memori CPU aktif.'];}
  };
 }
