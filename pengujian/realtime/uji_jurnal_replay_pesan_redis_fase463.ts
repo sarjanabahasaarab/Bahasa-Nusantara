@@ -16,7 +16,8 @@ const pertama=await jurnal.tambah({ruang:'ruang:umum',id:'m-1',dibuatPada:100,mu
 assert.equal(pertama.duplikat,false);
 assert.equal(pertama.pesan.urutan,1);
 assert.equal(panggilan[0][0],'EVAL');
-assert.equal(panggilan[0][2],'2');
+assert.equal(panggilan[0][2],'3');
+assert.ok(panggilan[0][5].endsWith(':outbox'),'outbox berada di hash-tag Redis Cluster yang sama');
 assert.equal(panggilan[0][3].split('{')[1].split('}')[0],panggilan[0][4].split('{')[1].split('}')[0],'kunci memakai hash-tag Redis Cluster yang sama');
 responsTambah={...responsTambah,duplikat:true};
 assert.equal((await jurnal.tambah({ruang:'ruang:umum',id:'m-1',dibuatPada:100,muatan:{teks:'halo'}})).duplikat,true);
