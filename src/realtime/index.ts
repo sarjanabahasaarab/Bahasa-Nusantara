@@ -47,3 +47,5 @@ export * from './websocket/websocketGatewayNodeRegistry';
 export * from './websocket/websocketDrainReconnectCoordinator';
 
 export * from './websocket/websocketHandoffReconnectClient';
+
+export * from './websocket/websocketHandoffReconnectClient';
