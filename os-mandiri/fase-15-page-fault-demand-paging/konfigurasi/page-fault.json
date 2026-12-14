@@ -1,0 +1,43 @@
+{
+  "produk": "NUSANTARA OS",
+  "fase": 15,
+  "nama": "Page Fault Handler dan Demand Paging",
+  "versi": "0.1.0",
+  "bahasa": "id-ID",
+  "arsitekturDidukung": [
+    "x86_64",
+    "aarch64"
+  ],
+  "ukuranHalamanByte": 4096,
+  "jenisWilayah": [
+    "program",
+    "data",
+    "stack",
+    "heap"
+  ],
+  "jenisFault": [
+    "PAGE_NOT_PRESENT",
+    "PELANGGARAN_IZIN",
+    "PROTEKSI_KERNEL",
+    "ALAMAT_TIDAK_VALID",
+    "PROSES_TIDAK_AKTIF",
+    "KEKURANGAN_MEMORI_ATAU_PEMETAAN"
+  ],
+  "fitur": {
+    "reservasiWilayahVirtual": true,
+    "pemuatanHalamanTertunda": true,
+    "pemetaanMelaluiFase14": true,
+    "alokasiFisikMelaluiFase13": true,
+    "validasiIzin": true,
+    "isolasiPerPID": true,
+    "pelepasanWilayah": true,
+    "verifikasiKonsistensi": true
+  },
+  "statusImplementasi": "simulasi-page-fault-dan-demand-paging-berbasis-perangkat-lunak",
+  "batas": [
+    "belum terhubung ke exception vector atau ISR CPU",
+    "belum zero-fill data halaman atau memuat backing store dari disk",
+    "belum swap, COW, page replacement, atau file mapping",
+    "belum aktivasi MMU/CR2/CR3/TTBR/TLB perangkat keras"
+  ]
+}\n
