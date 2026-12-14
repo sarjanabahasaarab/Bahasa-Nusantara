@@ -55,6 +55,11 @@ server.busPeristiwa.dengarkan('ws:pesan',async ev=>{jumlahDiproses++;assert.ok((
 try{
  socketB=await sambung(port,'token-uji-1234567890');
  const pesan={tipe:'event',acara:'pesan_baru',idPesan:'pesan-unik-1',ruang:'ruang-obrolan',data:{teks:'halo'},stempelWaktu:Date.now()};
+ // Worker lain sedang memegang ID ini: server tidak boleh menerbitkan ulang.
+ await inbox.klaim({ruang:'pengguna:pengguna-a:ruang:ruang-obrolan',id:'pesan-pending',token:'worker-lain'});
+ const tertahan=await kirimDanTunggu(socketA,{...pesan,idPesan:'pesan-pending'},'pesan_diakui');
+ assert.equal(tertahan.status,'sedang_diproses');
+ assert.equal(jumlahDiproses,0,'pesan dengan klaim aktif tidak boleh diterbitkan');
  const pertama=await kirimDanTunggu(socketA,pesan,'pesan_diakui');
  assert.equal(pertama.acara,'pesan_diakui',JSON.stringify(pertama));
  assert.equal(pertama.status,'diterima');
@@ -71,6 +76,19 @@ try{
   assert.equal(jumlahDiproses,2);
  }finally{socketPenggunaB.close();}
 
+ let percobaanHandler=0;
+ const cabutListener=server.busPeristiwa.dengarkan('ws:pesan',async ev=>{
+  if((ev.payload as any).idPesan==='pesan-retry'){
+   percobaanHandler++;
+   if(percobaanHandler===1)throw new Error('Simulasi handler bisnis gagal sementara');
+  }
+ });
+ const gagalPertama=await kirimDanTunggu(socketA,{...pesan,idPesan:'pesan-retry'},'pesan_diakui');
+ assert.equal(gagalPertama.acara,'pesan_gagal','kegagalan handler harus menggagalkan ACK dan melepas klaim');
+ const cobaUlang=await kirimDanTunggu(socketA,{...pesan,idPesan:'pesan-retry'},'pesan_diakui');
+ assert.equal(cobaUlang.status,'diterima','retry setelah handler pulih harus berhasil');
+ assert.equal(percobaanHandler,2,'handler dicoba ulang setelah kegagalan');
+ cabutListener();
  const invalid=await kirimDanTunggu(socketA,{...pesan,idPesan:undefined},'pesan_ditolak');
  assert.equal(invalid.kode,'IDEMPOTENSI_MEMBUTUHKAN_SESI_DAN_ID_PESAN_VALID');
  assert.equal(jumlahDiproses,2,'pesan tanpa ID stabil tidak boleh diteruskan ketika inbox aktif');
