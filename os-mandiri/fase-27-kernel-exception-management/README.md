@@ -36,7 +36,7 @@ const exception = buatPengelolaExceptionKernel({
 exception.daftarkanKeIDT();
 \`\`\`
 
-Callback proses dan page fault bersifat opsional. Tanpa callback terminasi, exception pengguna akan tercatat sebagai terisolasi secara logis oleh manager tetapi proses nyata tidak dihentikan; integrator wajib memasang callback process manager untuk efek nyata. Untuk page fault, integrator wajib memastikan konversi alamat dan konteks sesuai batas integer modul Phase 15.
+Callback proses dan page fault bersifat opsional. Namun, tanpa callback `akhiriProses`, manager menolak mengklaim proses telah dihentikan dan mengembalikan status `ISOLASI_TIDAK_TERSEDIA`. Integrator wajib memasang callback process manager agar isolasi memiliki efek nyata. Untuk page fault, integrator wajib memastikan konversi alamat dan konteks sesuai batas integer modul Phase 15.
 
 ## Batas implementasi
 Ini model perangkat lunak, bukan handler CPU native. Belum tersedia assembly exception entry/exit, trap-frame native, pembacaan CR2/RIP/RSP aktual, scheduler context switch, teardown address space, pemulihan MMU, IRETQ, panic screen, stack trace native, watchdog, atau pengujian perangkat fisik. Callback hanya mewakili titik integrasi yang harus disambungkan ke kernel native.
