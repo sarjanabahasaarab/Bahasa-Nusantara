@@ -174,8 +174,16 @@ export class KlienHTTP {
 
     const riwayatPengalihan: InfoPengalihan[] = [];
     const batasRedirect = opsi.maksimalPengalihan ?? 10;
+    if (!Number.isSafeInteger(batasRedirect) || batasRedirect < 0) {
+      throw new GalatHTTP('Batas maksimal pengalihan harus bilangan bulat non-negatif.', 'OPSI_TIDAK_VALID');
+    }
+    const timeoutMs = opsi.timeoutMs ?? (opsi as any).batasWaktuMs ?? this.timeoutBawaanMs;
+    if (!Number.isFinite(timeoutMs) || timeoutMs < 0) {
+      throw new GalatHTTP('Batas waktu HTTP harus bilangan finite non-negatif.', 'OPSI_TIDAK_VALID');
+    }
     const ikutiRedirect = opsi.ikutiPengalihan ?? true;
     const jejakUrlRedirect = new Set<string>();
+    const originAwal = this.validasiDanUraiUrl(urlAktif);
 
     const waktuMulai = Date.now();
 
@@ -189,6 +197,14 @@ export class KlienHTTP {
       }
       if ((opsi as any).header) {
         headerReq.tambahBanyak((opsi as any).header);
+      }
+
+      // Jangan teruskan kredensial eksplisit ke origin lain saat redirect.
+      // Cookie dari jar tetap ditambahkan kemudian berdasarkan URL tujuan.
+      if (!this.apakahOriginSama(urlObj, originAwal)) {
+        headerReq.hapus('Authorization');
+        headerReq.hapus('Proxy-Authorization');
+        headerReq.hapus('Cookie');
       }
 
       // Terapkan Otentikasi
@@ -234,7 +250,7 @@ export class KlienHTTP {
         metode: metodeAktif,
         headers: headerReq,
         body: muatanData,
-        timeoutMs: opsi.timeoutMs ?? (opsi as any).batasWaktuMs ?? this.timeoutBawaanMs,
+        timeoutMs,
         abaikanTLS: opsi.abaikanTLS ?? false,
         sinyal: opsi.sinyalPembatalan,
       });
@@ -351,11 +367,17 @@ export class KlienHTTP {
       }
 
       let timeoutTimer: NodeJS.Timeout | null = null;
-      let requestAborted = false;
+      let abortHandler: (() => void) | null = null;
+      const bersihkan = () => {
+        if (timeoutTimer) clearTimeout(timeoutTimer);
+        timeoutTimer = null;
+        if (params.sinyal && abortHandler) {
+          params.sinyal.removeEventListener('abort', abortHandler);
+          abortHandler = null;
+        }
+      };
 
       const req = lib.request(requestOptions, (res) => {
-        if (timeoutTimer) clearTimeout(timeoutTimer);
-
         const chunks: Buffer[] = [];
         let totalPanjang = 0;
 
@@ -387,6 +409,7 @@ export class KlienHTTP {
         });
 
         res.on('end', () => {
+          bersihkan();
           const buffer = Buffer.concat(chunks);
           resolve({
             status: res.statusCode || 200,
@@ -399,6 +422,7 @@ export class KlienHTTP {
         });
 
         res.on('error', (err) => {
+          bersihkan();
           reject(new GalatJaringanHTTP(`Galat pada aliran data respons: ${err.message}`, err));
         });
       });
@@ -406,7 +430,6 @@ export class KlienHTTP {
       // Penanganan Timeout
       if (params.timeoutMs > 0) {
         timeoutTimer = setTimeout(() => {
-          requestAborted = true;
           req.destroy(
             new GalatTimeoutHTTP(
               `Permintaan HTTP melebihi batas waktu ${params.timeoutMs}ms.`,
@@ -423,15 +446,18 @@ export class KlienHTTP {
           req.destroy(new GalatHTTP("Permintaan dibatalkan oleh sinyal AbortSignal.", 'DIBATALKAN'));
           return;
         }
-        params.sinyal.addEventListener('abort', () => {
+        abortHandler = () => {
           req.destroy(new GalatHTTP("Permintaan dibatalkan oleh sinyal AbortSignal.", 'DIBATALKAN'));
-        });
+        };
+        params.sinyal.addEventListener('abort', abortHandler, { once: true });
       }
 
       req.on('error', (err: any) => {
-        if (timeoutTimer) clearTimeout(timeoutTimer);
-        if (requestAborted) return;
-
+        bersihkan();
+        if (err instanceof GalatHTTP) {
+          reject(err);
+          return;
+        }
         const pesan = err.message || '';
         const urlStr = params.urlObj.toString();
 
