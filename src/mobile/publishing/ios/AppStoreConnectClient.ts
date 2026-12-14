@@ -346,10 +346,64 @@ export class AppStoreConnectClient {
     versi: string,
     buildNumber: number
   ): Promise<{ status: StatusBuildASC; siapTestFlight: boolean; pesan: string }> {
+    if (!/^\\d+\\.\\d+\\.\\d+(?:[-+][0-9A-Za-z.-]+)?$/.test(versi)) {
+      throw new Error('Versi build iOS tidak valid.');
+    }
+    if (!Number.isSafeInteger(buildNumber) || buildNumber < 1) {
+      throw new Error('Nomor build iOS harus bilangan bulat positif yang aman.');
+    }
+    const appId = this.konfig.appStoreConnectAppId;
+    if (!appId || !/^[A-Za-z0-9-]+$/.test(appId)) {
+      throw new Error('App Store Connect App ID wajib dikonfigurasi untuk membaca status build live.');
+    }
+
+    const jwt = this.buatDanTandaTanganiJWT();
+    const url = new URL(`${this.baseUrl}/builds`);
+    url.searchParams.set('filter[app]', appId);
+    url.searchParams.set('filter[version]', versi);
+    url.searchParams.set('filter[build]', String(buildNumber));
+    url.searchParams.set('limit', '2');
+    const res = await fetch(url.toString(), {
+      method: 'GET',
+      headers: { Authorization: `Bearer ${jwt}`, Accept: 'application/json' },
+    });
+    if (!res.ok) {
+      throw new Error(`Gagal membaca status build App Store Connect (HTTP ${res.status}).`);
+    }
+
+    const json: any = await res.json();
+    if (!json || !Array.isArray(json.data)) {
+      throw new Error('Respons daftar build App Store Connect tidak valid.');
+    }
+    const cocok = json.data.filter((item: any) =>
+      item && item.type === 'builds' && typeof item.id === 'string' &&
+      item.attributes && String(item.attributes.version) === versi &&
+      String(item.attributes.buildNumber) === String(buildNumber)
+    );
+    if (cocok.length !== 1) {
+      throw new Error(cocok.length === 0
+        ? `Build iOS v${versi} (#${buildNumber}) tidak ditemukan pada aplikasi App Store Connect yang dikonfigurasi.`
+        : 'App Store Connect mengembalikan lebih dari satu build yang cocok; status tidak dapat dipastikan.');
+    }
+
+    const processingState = cocok[0].attributes.processingState;
+    const statusMap: Record<string, StatusBuildASC> = {
+      PROCESSING: 'processing',
+      VALID: 'processed',
+      FAILED: 'rejected',
+      INVALID: 'rejected',
+    };
+    const status = statusMap[processingState];
+    if (!status) {
+      throw new Error(`Status pemrosesan build Apple tidak dikenal: '${String(processingState)}'.`);
+    }
+    const siapTestFlight = processingState === 'VALID';
     return {
-      status: 'processing',
-      siapTestFlight: false,
-      pesan: `Status build v${versi} (#${buildNumber}) belum diperiksa melalui App Store Connect API; tidak boleh diasumsikan siap TestFlight.`,
+      status,
+      siapTestFlight,
+      pesan: siapTestFlight
+        ? `App Store Connect mengonfirmasi build v${versi} (#${buildNumber}) telah diproses dan tersedia untuk alur TestFlight.`
+        : `App Store Connect melaporkan status build v${versi} (#${buildNumber}): ${status}.`,
     };
   }
 }
