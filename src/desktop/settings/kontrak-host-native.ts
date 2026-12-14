@@ -31,6 +31,22 @@ export interface JembatanJaringanNativeV1 {
   bacaStatus(): Promise<unknown>;
   atur(kunci: 'wifi' | 'bluetooth', aktif: boolean): Promise<unknown>;
 }
+/** Fase 518 — host wajib memeriksa ulang snapshot dependensi di dalam transaksi commit. */
+export interface JembatanNASNativeV1 {
+  pratinjauPemasangan(): Promise<unknown>;
+  periksaDependensi(input: { idPratinjau: string }): Promise<unknown>;
+  pasangDenganValidasiDependensi(input: {
+    idPratinjau: string;
+    izinDisetujui: string[];
+    dependensiDiharapkan: Array<{
+      id: string;
+      versiDiminta: string;
+      versiTerpasang: string | null;
+      status: 'terpenuhi';
+    }>;
+  }): Promise<unknown>;
+  hapus(input: { idAplikasi: string; konfirmasiId: string }): Promise<unknown>;
+}
 export interface KontrakHostNativeV1 {
   readonly versiApi: 1;
   readonly aplikasi?: JembatanAplikasiNativeV1;
@@ -43,7 +59,7 @@ export interface KontrakHostNativeV1 {
   readonly aplikasiBawaan?: JembatanAplikasiBawaanNativeV1;
   readonly pengelolaAplikasi?: JembatanPengelolaAplikasiNativeV1;
   readonly pengelolaBerkas?: JembatanPengelolaBerkasNativeV1;
-  readonly nas?: object;
+  readonly nas?: JembatanNASNativeV1;
   readonly status?: () => Promise<unknown>;
 }
 declare global { interface Window { nusantaraNative?: KontrakHostNativeV1; } }
