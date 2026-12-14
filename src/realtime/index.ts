@@ -50,3 +50,5 @@ export * from './websocket/websocketDrainReconnectCoordinator';
 export * from './websocket/websocketHandoffReconnectClient';
 
 export * from './websocket/websocketMessageReplayRedis';
+
+export * from './websocket/websocketSnapshotSyncCoordinator';

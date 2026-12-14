@@ -53,6 +53,8 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y redis-server
           redis-server --version
+      - name: Uji sinkronisasi snapshot dan replay real-time Fase 464
+        run: npm run test:realtime-snapshot-sync-v464
       - name: Uji jurnal replay pesan Redis Fase 463
         run: npm run test:realtime-message-replay-v463
       - name: Uji sinkronisasi konteks setelah handoff WebSocket Fase 462
