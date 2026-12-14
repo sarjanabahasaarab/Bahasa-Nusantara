@@ -7,7 +7,7 @@
 import assert from 'node:assert/strict';
 import { spawn, type ChildProcess } from 'node:child_process';
 import { setTimeout as jeda } from 'node:timers/promises';
-import { createClient } from 'redis';
+import { createClient } from '@redis/client';
 import { SaluranPencabutanSesiRedis, verifikasiSesiWebSocket } from '../../src/realtime/websocket/websocketSessionRevocation';
 
 const port = Number(process.env.NUSANTARA_REDIS_TEST_PORT ?? 16379);
@@ -31,8 +31,8 @@ async function tungguPesan(pesan: string[], target: string): Promise<void> {
   await tungguKondisi(() => pesan.includes(target), `pesan ${target}`);
 }
 
-const publisher = createClient({ url, socket: { reconnectStrategy: retries => Math.min(retries * 100, 1000) } });
-const subscriber = createClient({ url, socket: { reconnectStrategy: retries => Math.min(retries * 100, 1000) } });
+const publisher = createClient({ url, socket: { reconnectStrategy: (retries: number) => Math.min(retries * 100, 1000) } });
+const subscriber = createClient({ url, socket: { reconnectStrategy: (retries: number) => Math.min(retries * 100, 1000) } });
 publisher.on('error', () => {});
 subscriber.on('error', () => {});
 const diterima: string[] = [];
