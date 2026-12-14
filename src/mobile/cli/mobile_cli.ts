@@ -86,7 +86,7 @@ export class MobileCLI {
       console.error('Contoh: nusantara-mobile store ios upload ./rilis/aplikasi.ipa 1.0.0 12');
       return 2;
     }
-    if (!/^\\d+\\.\\d+\\.\\d+(?:[-+][0-9A-Za-z.-]+)?$/.test(versi)) {
+    if (!/^\d+\.\d+\.\d+(?:[-+][0-9A-Za-z.-]+)?$/.test(versi)) {
       console.error('Versi harus mengikuti format semver, misalnya 1.0.0.');
       return 2;
     }
