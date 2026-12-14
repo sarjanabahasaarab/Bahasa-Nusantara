@@ -63,3 +63,5 @@ test('alamat 48-bit rendah valid',()=>assert.equal(indeksHalaman((1n<<47n)-4096n
 test('alamat tidak kanonis ditolak pada terjemahan',()=>{const {a,vmm}=setup();vmm.buatTabel(a.proses.pid);assert.equal(vmm.terjemahkan(a.proses.pid,1n<<47n).valid,false);});
 test('TLB mencatat invalidasi',()=>{const {a,vmm}=setup();const m=map(vmm,a.proses.pid);vmm.terjemahkan(a.proses.pid,m.pemetaan.alamatVirtual);vmm.sinkronkan(a.proses.pid);assert.ok(vmm.statistik().invalidasiTLB>=1);});
 test('sinkronisasi proses tanpa ruang ditolak',()=>assert.equal(setup().vmm.sinkronkan(888).valid,false));
+
+test('cache TLB tidak melewati proses yang ditangguhkan',()=>{const {a,proses,vmm}=setup();const m=map(vmm,a.proses.pid);assert.equal(vmm.terjemahkan(a.proses.pid,m.pemetaan.alamatVirtual).valid,true);proses.tangguhkan(a.proses.pid);assert.equal(vmm.terjemahkan(a.proses.pid,m.pemetaan.alamatVirtual).valid,false);});
