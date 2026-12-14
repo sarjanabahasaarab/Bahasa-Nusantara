@@ -78,3 +78,28 @@ export async function periksaDependensiPaketNASDesktop(idPratinjau: string): Pro
     daftar, konflik: [...konflik], siklus: [...siklus],
   };
 }
+
+/**
+ * Membandingkan snapshot preflight awal dengan hasil pemeriksaan terbaru.
+ * Urutan daftar dari host tidak memengaruhi hasil; perubahan versi/status selalu terdeteksi.
+ */
+export function dependensiMasihSama(
+  awal: HasilPemeriksaanDependensiNAS,
+  terbaru: HasilPemeriksaanDependensiNAS,
+): boolean {
+  if (!awal.dapatDipasang || !terbaru.dapatDipasang ||
+      awal.daftar.length !== terbaru.daftar.length) return false;
+  const normalisasi = (hasil: HasilPemeriksaanDependensiNAS) => hasil.daftar
+    .map(item => ({
+      id: item.id,
+      versiDiminta: item.versiDiminta,
+      versiTerpasang: item.versiTerpasang,
+      status: item.status,
+    }))
+    .sort((a,b) => a.id.localeCompare(b.id));
+  return JSON.stringify(normalisasi(awal)) === JSON.stringify(normalisasi(terbaru)) &&
+    awal.konflik.length === terbaru.konflik.length &&
+    terbaru.konflik.length === 0 &&
+    awal.siklus.length === terbaru.siklus.length &&
+    terbaru.siklus.length === 0;
+}
