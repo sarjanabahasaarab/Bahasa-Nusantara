@@ -211,15 +211,21 @@ export function definisiModel<T extends EntitasModel = any>(
         }
 
         const dataInsert = { ...this._data };
-        // Jangan sertakan primary key jika belum diisi (autoincrement)
-        if (dataInsert[pk] === undefined || dataInsert[pk] === null) {
+        // Hanya gunakan rowid SQLite jika primary key model memang belum diberikan.
+        // Primary key kustom (misalnya kode/slug) harus tetap dipertahankan.
+        const perluPrimaryKeyOtomatis = dataInsert[pk] === undefined || dataInsert[pk] === null;
+        if (perluPrimaryKeyOtomatis) {
           delete dataInsert[pk];
         }
 
         const qb = new QueryBuilder(adaptor, konfigurasi.namaTabel);
         const hasil = qb.insert(dataInsert);
 
-        if (hasil.idTerakhir !== undefined && hasil.idTerakhir !== null) {
+        if (
+          perluPrimaryKeyOtomatis &&
+          hasil.idTerakhir !== undefined &&
+          hasil.idTerakhir !== null
+        ) {
           this._data[pk] = Number(hasil.idTerakhir);
         }
 
