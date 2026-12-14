@@ -39,8 +39,10 @@ try{
  assert.equal(balapan.filter(x=>x==='sedang_diproses').length,1,'worker lain melihat klaim aktif');
  pemeriksaan.push('klaim atomik lintas worker');
 
- assert.equal(await inboxB.tandaiSelesai({ruang:'ruang:umum',id:'pesan-1',token:'worker-b'}),false,'token bukan pemilik tidak boleh menyelesaikan');
  const pemilik=balapan[0]==='diklaim'?'worker-a':'worker-b';
+ const bukanPemilik=pemilik==='worker-a'?'worker-b':'worker-a';
+ const inboxBukanPemilik=bukanPemilik==='worker-a'?inboxA:inboxB;
+ assert.equal(await inboxBukanPemilik.tandaiSelesai({ruang:'ruang:umum',id:'pesan-1',token:bukanPemilik}),false,'token bukan pemilik tidak boleh menyelesaikan');
  const inboxPemilik=pemilik==='worker-a'?inboxA:inboxB;
  assert.equal(await inboxPemilik.tandaiSelesai({ruang:'ruang:umum',id:'pesan-1',token:pemilik}),true);
  assert.equal(await inboxA.klaim({ruang:'ruang:umum',id:'pesan-1',token:'worker-c'}),'selesai','pesan selesai dikenali sebagai duplikat');
