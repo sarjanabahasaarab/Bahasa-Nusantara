@@ -59,16 +59,16 @@ export class AntreanTugasMemori implements PenyimpananAntrean {
       const idAda = this.kunciIdempotensiMap.get(kunci);
       if (idAda) {
         const tugasAda = this.tugasMap.get(idAda);
-        if (
-          tugasAda &&
+        const merupakanRetryTugasSama = idAda === tugas.id && tugasAda === tugas &&
+          !this.antrean.some((entri) => entri.tugas.id === tugas.id);
+        if (!merupakanRetryTugasSama && tugasAda &&
           (tugasAda.status === 'antre' ||
             tugasAda.status === 'pending' ||
             tugasAda.status === 'berjalan' ||
             tugasAda.status === 'running' ||
             tugasAda.status === 'selesai' ||
-            tugasAda.status === 'completed')
-        ) {
-          // Idempoten: Jangan masukkan duplikat
+            tugasAda.status === 'completed')) {
+          // Idempoten: jangan masukkan tugas baru dengan kunci yang sama.
           return false;
         }
       }
