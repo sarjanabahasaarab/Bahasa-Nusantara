@@ -1,0 +1,17 @@
+{
+  "produk": "NUSANTARA OS",
+  "fase": 5,
+  "nama": "Fondasi Manajemen Memori Fisik dan Virtual",
+  "versi": "0.1.0",
+  "bahasa": "id-ID",
+  "arsitekturDidukung": ["x86_64", "aarch64"],
+  "ukuranHalamanByte": 4096,
+  "alamatDasar": 0,
+  "kebijakan": {
+    "alokasiHanyaDariWilayahTersedia": true,
+    "wilayahCadanganTidakBolehDialokasikan": true,
+    "pemetaanHarusSelarasHalaman": true,
+    "halamanTidakBolehMemilikiIzinTulisDanEksekusiBersamaan": true
+  },
+  "statusImplementasi": "simulasi-dan-validator"
+}
