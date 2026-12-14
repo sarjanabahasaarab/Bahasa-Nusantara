@@ -606,7 +606,7 @@ async function jalankanSemuaPengujianFase41() {
     pastikan(kodePipePeriksa === 0, 'Perintah CLI "store pipeline periksa" harus keluar kode 0');
 
     const kodePipeRun = MobileCLI.jalankan(['store', 'pipeline', 'jalankan']);
-    pastikan(kodePipeRun === 0, 'Perintah CLI "store pipeline jalankan" harus keluar kode 0');
+    pastikan(kodePipeRun === 1, 'CLI sinkron wajib menolak eksekusi pipeline asinkron agar tidak mengklaim rilis palsu');
 
     // nusantara mobile store history & laporan
     const kodeHistory = MobileCLI.jalankan(['store', 'history']);
