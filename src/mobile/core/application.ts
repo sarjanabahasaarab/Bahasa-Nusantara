@@ -27,7 +27,7 @@ export class AplikasiMobile {
       ...konfigurasi,
     } as KonfigurasiAplikasiMobile;
 
-    this.konteks = KonteksAplikasiMobile.dapatkanKonteks();
+    this.konteks = KonteksAplikasiMobile.buatKonteksBaru();
     this.konteks.konfigurasi = this.konfigurasi;
 
     if (this.konfigurasi.temaAwal) {
@@ -91,6 +91,7 @@ export class AplikasiMobile {
     await this.konteks.lifecycle.transisiKe(StatusLifecycleMobile.DIHANCURKAN);
     this.siarkanLifecycle(StatusLifecycleMobile.DIHANCURKAN);
     this.konteks.bersihkan();
+    KonteksAplikasiMobile.resetKonteks(this.konteks);
     this.navigatorUtama = null;
   }
 
