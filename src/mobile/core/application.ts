@@ -84,6 +84,10 @@ export class AplikasiMobile {
   }
 
   public async hancurkan(): Promise<void> {
+    if (this.getStatus() === StatusLifecycleMobile.DIHANCURKAN) return;
+    if (this.getStatus() !== StatusLifecycleMobile.BERHENTI) {
+      await this.hentikan();
+    }
     await this.konteks.lifecycle.transisiKe(StatusLifecycleMobile.DIHANCURKAN);
     this.siarkanLifecycle(StatusLifecycleMobile.DIHANCURKAN);
     this.konteks.bersihkan();
