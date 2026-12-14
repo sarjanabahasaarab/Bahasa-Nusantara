@@ -63,7 +63,7 @@ export class RamFS implements IFileSystem {
    */
   private validPath(path: unknown): path is string {
     if (typeof path !== 'string' || path.length === 0) return false;
-    if (/[\\u0000-\\u001F\\u007F]/u.test(path)) return false;
+    if (/[\u0000-\u001F\u007F]/u.test(path)) return false;
     const encoder = new TextEncoder();
     if (encoder.encode(path).byteLength > 4096) return false;
     for (const segment of path.split('/')) {
