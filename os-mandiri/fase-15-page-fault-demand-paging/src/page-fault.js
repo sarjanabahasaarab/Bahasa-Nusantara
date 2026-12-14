@@ -1,7 +1,7 @@
 import {indeksHalaman} from '../../fase-14-virtual-memory-manager/src/vmm.js';
 const HASIL=(errors=[],data={})=>({valid:errors.length===0,errors,...data});
 const OPERASI=new Set(['baca','tulis','eksekusi']);
-const JENIS=new Set(['program','data','stack','heap']);
+const JENIS=new Set(['program','data','stack','heap','kernel']);
 const HALAMAN=4096;
 const aman=x=>Number.isSafeInteger(x)&&x>=0;
 export function buatPengelolaPageFault({pengelolaProses,isolasiMemori,vmm,pencatatLog=null}={}){
@@ -24,7 +24,7 @@ export function buatPengelolaPageFault({pengelolaProses,isolasiMemori,vmm,pencat
   if(!Array.isArray(izin)||izin.length===0||izin.some(x=>!OPERASI.has(x))||new Set(izin).size!==izin.length)e.push('Daftar izin wilayah tidak valid.');
   if(izin.includes('tulis')&&izin.includes('eksekusi'))e.push('Wilayah W+X dilarang.');
   if(!JENIS.has(jenis))e.push('Jenis wilayah demand paging tidak didukung.');
-  if(!['pengguna','kernel'].includes(ruang)||ruang==='kernel'&&jenis!=='program')e.push('Ruang wilayah tidak valid.');
+  if(!['pengguna','kernel'].includes(ruang)||ruang==='kernel'&&jenis!=='kernel')e.push('Ruang wilayah tidak valid.');
   const ukuran=jumlahHalaman*HALAMAN,akhir=alamatVirtual+ukuran;
   if(Number.isSafeInteger(akhir)===false)e.push('Rentang wilayah melampaui bilangan aman.');
   if(e.length)return HASIL(e);
