@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { periksaDependensiPaketNASDesktop } from '../../src/desktop/settings/layanan-dependensi-nas';
+import { periksaDependensiPaketNASDesktop, dependensiMasihSama, type HasilPemeriksaanDependensiNAS } from '../../src/desktop/settings/layanan-dependensi-nas';
 type Lingkungan = { window?: unknown };
 const env = globalThis as unknown as Lingkungan;
 const lama = env.window;
@@ -31,7 +31,17 @@ async function utama() {
     assert.equal((await periksaDependensiPaketNASDesktop('token')).dapatDipasang,false,'Token pendek ditolak');
     env.window={nusantaraNative:{versiApi:1,nas:{periksaDependensi:async()=>{throw new Error('host down')}}}};
     assert.equal((await periksaDependensiPaketNASDesktop(token)).dapatDipasang,false,'Kegagalan host ditolak');
-    console.log('Fase 516 — pemeriksaan dependensi NAS: LULUS (12 skenario).');
+    const snapshot: HasilPemeriksaanDependensiNAS = {berhasil:true,dapatDipasang:true,pesan:'OK',daftar:[{id:'nusantara.core',versiDiminta:'^1.2.0',versiTerpasang:'1.3.0',status:'terpenuhi'}],konflik:[],siklus:[]};
+    assert.equal(dependensiMasihSama(snapshot,{...snapshot,daftar:[...snapshot.daftar]}),true,'Snapshot sama diterima');
+    assert.equal(dependensiMasihSama(snapshot,{...snapshot,daftar:[{...snapshot.daftar[0],versiTerpasang:'2.0.0'}]}),false,'Perubahan versi terpasang ditolak');
+    assert.equal(dependensiMasihSama(snapshot,{...snapshot,daftar:[{...snapshot.daftar[0],status:'konflik'}],dapatDipasang:false}),false,'Perubahan status ditolak');
+    assert.equal(dependensiMasihSama(snapshot,{...snapshot,daftar:[]}),false,'Dependensi hilang ditolak');
+    assert.equal(dependensiMasihSama(snapshot,{...snapshot,konflik:['bentrok'],dapatDipasang:false}),false,'Konflik baru ditolak');
+    assert.equal(dependensiMasihSama(snapshot,{...snapshot,siklus:['a -> b -> a'],dapatDipasang:false}),false,'Siklus baru ditolak');
+    const banyak: HasilPemeriksaanDependensiNAS = {...snapshot,daftar:[...snapshot.daftar,{id:'nusantara.ui',versiDiminta:'^2',versiTerpasang:'2.1',status:'terpenuhi'}]};
+    const banyakTerurut: HasilPemeriksaanDependensiNAS = {...banyak,daftar:[...banyak.daftar].reverse()};
+    assert.equal(dependensiMasihSama(banyak,banyakTerurut),true,'Urutan host tidak memengaruhi snapshot');
+    console.log('Fase 516/517 — pemeriksaan dependensi NAS: LULUS (19 skenario).');
   } finally {
     if (lama===undefined) Reflect.deleteProperty(env,'window'); else env.window=lama;
   }

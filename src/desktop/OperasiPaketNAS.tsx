@@ -5,7 +5,7 @@ import {
   type PratinjauPaketNASDesktop,
 } from './settings/layanan-operasi-nas';
 import type { AplikasiTerpasangDesktop } from './settings/layanan-manajemen-aplikasi';
-import { periksaDependensiPaketNASDesktop, type HasilPemeriksaanDependensiNAS } from './settings/layanan-dependensi-nas';
+import { periksaDependensiPaketNASDesktop, dependensiMasihSama, type HasilPemeriksaanDependensiNAS } from './settings/layanan-dependensi-nas';
 
 export default function OperasiPaketNAS({ aplikasi, onComplete }: {
   aplikasi: AplikasiTerpasangDesktop[];
@@ -38,9 +38,16 @@ export default function OperasiPaketNAS({ aplikasi, onComplete }: {
         izin.length !== pratinjau.izin.length) return;
     if (!window.confirm('Pasang ' + pratinjau.nama + ' versi ' + pratinjau.versi + '? Pastikan seluruh izin telah kamu tinjau.')) return;
     setMemproses(true);
+    const pemeriksaanTerbaru = await periksaDependensiPaketNASDesktop(pratinjau.idPratinjau);
+    if (!dependensiMasihSama(dependensi, pemeriksaanTerbaru)) {
+      setDependensi(pemeriksaanTerbaru);
+      setPesan('Dependensi berubah sejak pratinjau. Pemasangan dibatalkan; periksa kembali paket dan dependensinya.');
+      setMemproses(false);
+      return;
+    }
     const hasil = await pasangPaketNASDesktop(pratinjau.idPratinjau, izin);
     setPesan(hasil.pesan);
-    if (hasil.berhasil) { setPratinjau(undefined); setIzin([]); onComplete(); }
+    if (hasil.berhasil) { setPratinjau(undefined); setDependensi(undefined); setIzin([]); onComplete(); }
     setMemproses(false);
   }
 
