@@ -9,9 +9,12 @@
 6. **Validasi layanan eksternal Supabase/Firebase/S3 nyata, gateway FCM/APNs, & OS TLS pinning di perangkat fisik**: BELUM DIVERIFIKASI (lingkungan kontainer offline/tanpa perangkat Android/iOS maupun kredensial produksi).
 
 ## Status Akhir Fase
-**`PARTIAL`** — Klien jaringan, integrasi loopback HTTP/HTTPS TLS X.509/WebSocket TCP, keamanan protokol & traversal, serta 48/48 pengujian terotomatisasi lulus pada CI terbaru. Adaptor S3 hanya memvalidasi konfigurasi dan menolak operasi sampai autentikasi AWS Signature Version 4 tersedia. Integrasi Supabase/Firebase/FCM/APNs, layanan cloud publik, certificate pinning native, dan perangkat fisik tetap `BELUM DIVERIFIKASI`.
+**`PARTIAL`** — Klien jaringan, integrasi loopback HTTP/HTTPS TLS X.509/WebSocket TCP, keamanan protokol & traversal, serta 48/48 pengujian terotomatisasi lulus pada CI terbaru. Adaptor S3 telah memiliki penandatanganan AWS Signature Version 4 dan diuji melalui fetch mock; endpoint produksi belum diverifikasi. Integrasi layanan cloud publik, konfigurasi Firebase deployment, pengujian FCM end-to-end, bridge APNs iOS, certificate pinning native, dan perangkat fisik tetap `BELUM DIVERIFIKASI`.
 
 
 ## Kontrak Native Push
 - Runtime TypeScript memiliki kontrak pendaftaran dan pencabutan push yang eksplisit.
-- Adaptor Android/iOS saat ini menolak operasi secara jujur sampai bridge FCM/APNs native benar-benar dipasang. Implementasi bridge native dan uji gateway produksi tetap menjadi syarat sertifikasi penuh.
+- Android kini memiliki bridge Java ke Firebase Cloud Messaging (`NusantaraPushBridge`) untuk meminta dan mencabut token asli; Firebase harus dikonfigurasi pada deployment host.
+- Adapter TypeScript belum terhubung otomatis ke callback bridge Android.
+- iOS masih belum memiliki bridge APNs native.
+- Uji gateway FCM/APNs produksi dan perangkat fisik tetap menjadi syarat sertifikasi penuh.
