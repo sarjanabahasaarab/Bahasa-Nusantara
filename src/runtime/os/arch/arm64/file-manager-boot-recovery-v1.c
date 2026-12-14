@@ -6,7 +6,7 @@ static int bit_get(const uint8_t *b,uint64_t n){return (b[n/8u]>>(n%8u))&1u;}
 static int path_valid(const char *p){
  size_t n=path_len(p,NUSANTARA_ARM64_FILE_MANAGER_PATH_MAX),i,component=1u;
  if(n<2u||n>=NUSANTARA_ARM64_FILE_MANAGER_PATH_MAX||p[0]!='/'||p[n-1u]=='/')return 0;
- for(i=0;i<n;i++){
+ for(i=1u;i<n;i++){
   unsigned char ch=(unsigned char)p[i];
   if(ch<0x20u||ch==0x7fu||p[i]=='\\')return 0;
   if(p[i]=='/'){
