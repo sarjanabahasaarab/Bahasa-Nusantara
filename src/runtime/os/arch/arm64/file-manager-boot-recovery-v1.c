@@ -38,6 +38,13 @@ nusantara_arm64_fm_boot_status_t nusantara_arm64_fm_boot_validate_v1(
  expected=(size_t)(s->total_blocks/8u+(s->total_blocks%8u!=0u));
  if(bytes!=expected||m->count==0u||m->count>NUSANTARA_ARM64_FILE_MANAGER_STORE_MAX||
     map->count>NUSANTARA_ARM64_FILE_MANAGER_STORE_MAX)return NUSANTARA_ARM64_FM_BOOT_BITMAP_ERROR;
+ /* Bit di luar kapasitas volume harus nol; bit liar di padding dapat
+    menyamarkan kerusakan atau salah hitung ukuran bitmap saat pemulihan. */
+ if((s->total_blocks%8u)!=0u){
+  uint8_t valid_mask=(uint8_t)((1u<<(s->total_blocks%8u))-1u);
+  if((bitmap[expected-1u]&(uint8_t)~valid_mask)!=0u)
+   return NUSANTARA_ARM64_FM_BOOT_BITMAP_ERROR;
+ }
  if(strcmp(m->entries[0].path,"/")!=0||m->entries[0].kind!=NUSANTARA_ARM64_FM_DIRECTORY)
   return NUSANTARA_ARM64_FM_BOOT_METADATA_ERROR;
  for(i=0;i<m->count;i++){
