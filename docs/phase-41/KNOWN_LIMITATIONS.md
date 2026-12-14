@@ -2,9 +2,10 @@
 
 1. **Tidak Ada Akses ke Akun Produksi Google Play & App Store Connect**:
    - Pengujian REST API dijalankan terhadap server HTTP loopback lokal menggunakan kunci RSA-2048 dan EC P-256 yang dibuat dinamis saat runtime; unggahan produksi nyata ke `androidpublisher.googleapis.com` maupun `api.appstoreconnect.apple.com` belum dijalankan tanpa kredensial resmi.
-2. **Unggahan IPA ke App Store Connect belum tersedia di CLI**:
-   - Pengujian Phase 41 secara eksplisit memastikan CLI tidak boleh mengklaim unggahan IPA berhasil sebelum integrasi Transporter resmi tersedia. Untuk saat ini, unggah IPA melalui Xcode Organizer atau Transporter secara manual.
-   - Verifikasi akhir pemrosesan build, TestFlight, grup penguji, dan persetujuan beta tetap dilakukan di App Store Connect.
+2. **Unggah IPA otomatis tersedia melalui runner macOS, tetapi belum diverifikasi produksi**:
+   - Runner memakai `xcrun iTMSTransporter` tanpa shell, memeriksa berkas IPA reguler (menolak symlink), ukuran, SHA-256, Key ID, Issuer ID, dan private key `AuthKey_<KEYID>.p8` pada direktori key App Store Connect.
+   - Runner hanya mengembalikan sukses jika proses Transporter keluar dengan kode 0. Ini bukan bukti build telah diproses Apple atau tersedia untuk TestFlight; status tetap harus diperiksa melalui App Store Connect.
+   - Pengujian CI Linux tidak dapat menjalankan Transporter; validasi eksekusi nyata memerlukan runner macOS dan kredensial resmi yang disimpan aman.
 3. **Transporter / `xcrun altool` membutuhkan macOS**:
    - Alur unggah IPA manual membutuhkan macOS dengan Xcode/Transporter. Workflow CI yang berhasil membangun aplikasi iOS atau menjalankan simulator bukan bukti unggahan ke App Store Connect.
 4. **Aset Grafis Toko**:
