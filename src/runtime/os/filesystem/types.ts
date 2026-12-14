@@ -50,7 +50,7 @@ export interface OpenFileHandle {
   /** Identitas proses tepercaya yang memiliki descriptor ini. */
   readonly ownerProcessId: number;
   readonly fd: FileDescriptor;
-  readonly path: string;
+  path: string;
   readonly mode: FileMode;
   readonly fs: IFileSystem;
   offset: number;

@@ -285,3 +285,26 @@
 .nsp-about-foot{display:flex;align-items:flex-start;gap:7px;margin:0;padding:10px;border-radius:8px;background:#f0f4f8;color:#64748b;font-size:9px;line-height:1.5}
 .nsp-about-foot svg{flex:none}
 @media(max-width:520px){.nsp-about-system{padding:9px}.nsp-about-grid{grid-template-columns:1fr}.nsp-about-status{align-items:flex-start;flex-direction:column}.nsp-about-status button{align-self:flex-start}}
+
+
+/* Fase 506 — pusat jaringan. */
+.nsp-network-panel{display:flex;flex-direction:column;gap:15px;padding:14px;border:1px solid #e1e7ef;border-radius:12px;background:#fbfcfe;color:#26364a}
+.nsp-network-panel>header{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.nsp-network-panel>header small{font-size:9px;letter-spacing:1.4px;color:#b08036}
+.nsp-network-panel>header h3{margin:4px 0;font-size:18px}
+.nsp-network-panel>header p{margin:0;font-size:10px;color:#718096}
+.nsp-network-panel>header button,.nsp-network-toggle button{display:flex;align-items:center;gap:6px;border:1px solid #d6e0e9;border-radius:7px;padding:8px 10px;background:#fff;color:#34465c;font:inherit;font-size:10px;cursor:pointer}
+.nsp-network-status{padding:10px 12px;border:1px solid #efd49e;border-radius:8px;background:#fff8e9;color:#805716;font-size:10px}
+.nsp-network-status.ready{border-color:#b9e4cf;background:#effaf4;color:#246344}
+.nsp-network-panel section{display:flex;flex-direction:column;gap:8px}
+.nsp-network-panel section h4{display:flex;align-items:center;gap:8px;margin:0 0 2px;font-size:12px}
+.nsp-network-panel section h4 svg{color:#287c9b}
+.nsp-network-toggle,.nsp-network-info{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px;border:1px solid #e1e7ef;border-radius:8px;background:#fff}
+.nsp-network-toggle>div{display:flex;flex-direction:column;gap:4px}
+.nsp-network-toggle b,.nsp-network-info b{font-size:10px;overflow-wrap:anywhere}
+.nsp-network-toggle small,.nsp-network-info span{font-size:9px;color:#718096}
+.nsp-network-toggle button:disabled{opacity:.45;cursor:not-allowed}
+.nsp-network-message{margin:0;padding:9px;border-radius:7px;background:#edf5f9;color:#31566d;font-size:10px}
+.nsp-network-foot{display:flex;align-items:flex-start;gap:7px;margin:0;padding:10px;border-radius:8px;background:#f0f4f8;color:#64748b;font-size:9px;line-height:1.5}
+.nsp-network-foot svg{flex:none}
+@media(max-width:520px){.nsp-network-panel{padding:9px}.nsp-network-panel>header{align-items:flex-start;flex-direction:column}}
