@@ -620,7 +620,7 @@ print('ZIP_OK')`,
       pastikan(!directoryCheck.valid, 'Direktori tidak boleh dilewati sebagai entri checksum yang valid');
 
       fs.writeFileSync(path.join(root, 'payload.txt'), 'konten aman');
-      const fileHash = require('crypto').createHash('sha256').update('konten aman').digest('hex');
+      const fileHash = crypto.createHash('sha256').update('konten aman').digest('hex');
       const duplicateCheck = BuildValidator.verifikasiSha256Sums(
         fileHash + '  payload.txt\n' + fileHash + '  payload.txt\n',
         root
