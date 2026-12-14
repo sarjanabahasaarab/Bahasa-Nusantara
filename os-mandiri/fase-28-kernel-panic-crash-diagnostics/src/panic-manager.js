@@ -27,6 +27,7 @@ function checksum(text){
  for(let i=0;i<text.length;i++){h^=BigInt(text.charCodeAt(i));h=BigInt.asUintN(64,h*0x100000001b3n);}
  return h.toString(16).padStart(16,'0');
 }
+function checksumReport(report){const {integritas,penyimpanan,pemulihan,...stable}=report;return checksum(serial(stable));}
 function formatHex(v){
  if(v===null||v===undefined)return 'tidak tersedia';
  try{return '0x'+BigInt(v).toString(16);}catch{return String(v);}
@@ -98,8 +99,7 @@ export function buatPengelolaPanicKernel({
    penyimpanan:{status:'MENUNGGU',lokasi:null},
    pemulihan:{status:isKernel?'DIBLOKIR_SECARA_DEFAULT':'TIDAK_DIPERLUKAN',alasan:isKernel?'Kernel panic tidak boleh dilanjutkan otomatis.':'Crash proses harus ditangani process manager.'}
   };
-  const canonical=serial({...report,integritas:undefined});
-  report.integritas={algoritma:'FNV-1a-64-nonkriptografis',nilai:checksum(canonical)};
+  report.integritas={algoritma:'FNV-1a-64-nonkriptografis',nilai:checksumReport(report)};
   return hasil([],{report});
  }
  async function tangani(event={}){
@@ -156,7 +156,7 @@ export function buatPengelolaPanicKernel({
   if(laporan.length>kapasitasLaporan)errors.push('Jumlah laporan melebihi kapasitas.');
   if(panicAktif&&!panicTerakhir)errors.push('Status panic tidak memiliki laporan terakhir.');
   for(const r of laporan){
-   const expected=checksum(serial({...r,integritas:undefined}));
+   const expected=checksumReport(r);
    if(expected!==r.integritas?.nilai)errors.push('Integritas laporan '+r.id+' tidak cocok.');
   }
   return hasil(errors,{jumlahLaporan:laporan.length,panicAktif});
