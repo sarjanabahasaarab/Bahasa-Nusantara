@@ -37,8 +37,9 @@ async function sambung(port:number,token:string):Promise<WebSocket>{
 }
 function kirimDanTunggu(ws:WebSocket,pesan:unknown,acara:string):Promise<any>{
  return new Promise((resolve,reject)=>{
-  const timer=setTimeout(()=>{ws.off('message',handler);reject(new Error('Timeout menunggu '+acara));},5000);
-  const handler=(raw:Buffer)=>{try{const v=JSON.parse(raw.toString());if(v.acara===acara){clearTimeout(timer);ws.off('message',handler);resolve(v);}}catch{}};
+  const terlihat:string[]=[];
+  const timer=setTimeout(()=>{ws.off('message',handler);reject(new Error('Timeout menunggu '+acara+'; respons: '+terlihat.join(' | ')));},5000);
+  const handler=(raw:Buffer)=>{try{const v=JSON.parse(raw.toString());terlihat.push(JSON.stringify(v));if(v.acara===acara||v.acara==='pesan_gagal'||v.acara==='pesan_ditolak'){clearTimeout(timer);ws.off('message',handler);resolve(v);}}catch{}};
   ws.on('message',handler);ws.send(JSON.stringify(pesan));
  });
 }
