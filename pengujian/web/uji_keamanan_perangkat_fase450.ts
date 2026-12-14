@@ -57,7 +57,7 @@ await uji('cabut perangkat lain mempertahankan sesi aktif', async () => {
   const r = await request('POST', '/api/akun/keamanan/perangkat/cabut-lainnya', 'user-a');
   assert.equal(r.status, 200);
   assert.deepEqual(revoked, ['session-old']);
-  assert.equal(JSON.parse(r.body).sesiSaatIniDipertahankan, true);
+  assert.equal(JSON.parse(r.badan).sesiSaatIniDipertahankan, true);
 });
 await uji('endpoint perangkat tidak membocorkan kepemilikan silang', async () => {
   const r = await request('DELETE', '/api/akun/keamanan/perangkat/phone-b', 'user-a');
