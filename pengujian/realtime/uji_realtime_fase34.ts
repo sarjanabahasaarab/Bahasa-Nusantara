@@ -309,10 +309,10 @@ async function jalankanSemuaPengujian() {
     const alamat = httpServer.address() as any;
     try {
       const ditolak = await new Promise<boolean>((resolve) => {
-        const klien = new WebSocket(`ws://127.0.0.1:${alamat.port}`);
+        const klien = new WebSocket(`ws://127.0.0.1:${alamat.port}/ws`);
         klien.once('open', () => { klien.close(); resolve(false); });
         klien.once('unexpected-response', (_req, res) => { const status = res.statusCode; res.resume(); resolve(status === 503); });
-        klien.once('error', () => resolve(true));
+        klien.once('error', reject);
       });
       pastikan(ditolak, 'Server tanpa autentikator harus menolak handshake dengan HTTP 503 saat otentikasiWajib aktif.');
     } finally { await wsServer.tutup(); await new Promise<void>((resolve) => httpServer.close(() => resolve())); }
@@ -332,7 +332,7 @@ async function jalankanSemuaPengujian() {
     const alamat = httpServer.address() as any;
     try {
       const hasil = await new Promise<{ protocol: string }>((resolve, reject) => {
-        const klien = new WebSocket(`ws://127.0.0.1:${alamat.port}`, ['nusantara-auth.tiket-satu-kali-123456', 'nusantara-app-v1']);
+        const klien = new WebSocket(`ws://127.0.0.1:${alamat.port}/ws`, ['nusantara-auth.tiket-satu-kali-123456', 'nusantara-app-v1']);
         klien.once('open', () => { const protocol = klien.protocol; klien.close(); resolve({ protocol }); });
         klien.once('error', reject);
       });
