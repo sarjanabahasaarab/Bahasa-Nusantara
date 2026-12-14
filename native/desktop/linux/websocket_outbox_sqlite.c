@@ -64,14 +64,22 @@ void nusantara_outbox_close(sqlite3 *database) {
   if (database) sqlite3_close_v2(database);
 }
 
+static int jalankan(sqlite3 *db, const char *sql) {
+  return sqlite3_exec(db, sql, NULL, NULL, NULL) == SQLITE_OK;
+}
+
 NusantaraOutboxStatus nusantara_outbox_save(sqlite3 *db, const NusantaraOutboxRecord *r) {
   if (!db || !valid_record(r)) return NUSANTARA_OUTBOX_INVALID;
+  if (!jalankan(db, "BEGIN IMMEDIATE")) return NUSANTARA_OUTBOX_DATABASE_ERROR;
+
   const char *sql =
     "INSERT INTO websocket_outbox(user_id,message_id,event_name,room_name,payload_json,created_at,attempts)"
     " VALUES(?,?,?,?,?,?,?) ON CONFLICT(user_id,message_id) DO NOTHING";
   sqlite3_stmt *stmt = NULL;
-  if (sqlite3_prepare_v2(db, sql, -1, &stmt, NULL) != SQLITE_OK)
+  if (sqlite3_prepare_v2(db, sql, -1, &stmt, NULL) != SQLITE_OK) {
+    (void)jalankan(db, "ROLLBACK");
     return NUSANTARA_OUTBOX_DATABASE_ERROR;
+  }
   sqlite3_bind_text(stmt, 1, r->user_id, -1, SQLITE_TRANSIENT);
   sqlite3_bind_text(stmt, 2, r->message_id, -1, SQLITE_TRANSIENT);
   sqlite3_bind_text(stmt, 3, r->event_name, -1, SQLITE_TRANSIENT);
@@ -82,14 +90,22 @@ NusantaraOutboxStatus nusantara_outbox_save(sqlite3 *db, const NusantaraOutboxRe
   int rc = sqlite3_step(stmt);
   int inserted = sqlite3_changes(db);
   sqlite3_finalize(stmt);
-  if (rc != SQLITE_DONE) return NUSANTARA_OUTBOX_DATABASE_ERROR;
-  if (inserted) return NUSANTARA_OUTBOX_OK;
-
-  /* A retry with the same ID is idempotent only if its immutable content matches. */
-  sql = "SELECT event_name,room_name,payload_json,created_at FROM websocket_outbox "
-        "WHERE user_id=? AND message_id=?";
-  if (sqlite3_prepare_v2(db, sql, -1, &stmt, NULL) != SQLITE_OK)
+  if (rc != SQLITE_DONE) {
+    (void)jalankan(db, "ROLLBACK");
     return NUSANTARA_OUTBOX_DATABASE_ERROR;
+  }
+  if (inserted) {
+    if (jalankan(db, "COMMIT")) return NUSANTARA_OUTBOX_OK;
+    (void)jalankan(db, "ROLLBACK");
+    return NUSANTARA_OUTBOX_DATABASE_ERROR;
+  }
+
+  sql = "SELECT event_name,room_name,payload_json,created_at,attempts FROM websocket_outbox "
+        "WHERE user_id=? AND message_id=?";
+  if (sqlite3_prepare_v2(db, sql, -1, &stmt, NULL) != SQLITE_OK) {
+    (void)jalankan(db, "ROLLBACK");
+    return NUSANTARA_OUTBOX_DATABASE_ERROR;
+  }
   sqlite3_bind_text(stmt, 1, r->user_id, -1, SQLITE_TRANSIENT);
   sqlite3_bind_text(stmt, 2, r->message_id, -1, SQLITE_TRANSIENT);
   rc = sqlite3_step(stmt);
@@ -98,9 +114,32 @@ NusantaraOutboxStatus nusantara_outbox_save(sqlite3 *db, const NusantaraOutboxRe
     strcmp((const char *)sqlite3_column_text(stmt, 1), r->room_name) == 0 &&
     strcmp((const char *)sqlite3_column_text(stmt, 2), r->payload_json) == 0 &&
     sqlite3_column_int64(stmt, 3) == r->created_at;
+  int stored_attempts = rc == SQLITE_ROW ? sqlite3_column_int(stmt, 4) : 0;
   sqlite3_finalize(stmt);
-  return same ? NUSANTARA_OUTBOX_OK :
-    (rc == SQLITE_ROW ? NUSANTARA_OUTBOX_CONFLICT : NUSANTARA_OUTBOX_DATABASE_ERROR);
+  if (!same) {
+    (void)jalankan(db, "ROLLBACK");
+    return rc == SQLITE_ROW ? NUSANTARA_OUTBOX_CONFLICT : NUSANTARA_OUTBOX_DATABASE_ERROR;
+  }
+
+  if (r->attempts > stored_attempts) {
+    sql = "UPDATE websocket_outbox SET attempts=? WHERE user_id=? AND message_id=?";
+    if (sqlite3_prepare_v2(db, sql, -1, &stmt, NULL) != SQLITE_OK) {
+      (void)jalankan(db, "ROLLBACK");
+      return NUSANTARA_OUTBOX_DATABASE_ERROR;
+    }
+    sqlite3_bind_int(stmt, 1, r->attempts);
+    sqlite3_bind_text(stmt, 2, r->user_id, -1, SQLITE_TRANSIENT);
+    sqlite3_bind_text(stmt, 3, r->message_id, -1, SQLITE_TRANSIENT);
+    rc = sqlite3_step(stmt);
+    sqlite3_finalize(stmt);
+    if (rc != SQLITE_DONE) {
+      (void)jalankan(db, "ROLLBACK");
+      return NUSANTARA_OUTBOX_DATABASE_ERROR;
+    }
+  }
+  if (jalankan(db, "COMMIT")) return NUSANTARA_OUTBOX_OK;
+  (void)jalankan(db, "ROLLBACK");
+  return NUSANTARA_OUTBOX_DATABASE_ERROR;
 }
 
 NusantaraOutboxStatus nusantara_outbox_list(sqlite3 *db, const char *user_id,
