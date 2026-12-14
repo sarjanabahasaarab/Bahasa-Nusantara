@@ -8,6 +8,7 @@
 
 import { KonfigurasiSigningIOS } from '../types';
 import { IOSDistributionConfig } from '../config/IOSConfig';
+import { ProvisioningManager } from './ProvisioningManager';
 
 export interface HasilValidasiSigningIOS {
   valid: boolean;
@@ -48,9 +49,21 @@ export class CodeSigningManager {
     const adaProvisioning = Boolean(
       konfig.jalurProvisioningProfile && konfig.jalurProvisioningProfile.trim().length > 0
     );
-    if (!adaProvisioning && apakahRilisAppStore) {
+    let provisioningValid = false;
+    if (adaProvisioning) {
+      const hasilProfil = ProvisioningManager.periksaProfil(konfig.jalurProvisioningProfile);
+      provisioningValid = hasilProfil.valid;
+      if (!hasilProfil.valid) {
+        daftarGalat.push(hasilProfil.pesan);
+      } else if (hasilProfil.info) {
+        const appIdProfil = hasilProfil.info.appId;
+        const bundleCocok = appIdProfil.endsWith('.' + konfig.bundleIdentifier) ||
+          appIdProfil.endsWith('.*');
+        if (!bundleCocok) daftarGalat.push('Bundle ID aplikasi tidak cocok dengan provisioning profile.');
+      }
+    } else if (apakahRilisAppStore) {
       pesanPeringatan.push(
-        'Jalur file provisioning profile (.mobileprovision) belum ditentukan secara eksplisit. Memerlukan Xcode Managed Provisioning di macOS.'
+        'Jalur provisioning profile belum ditentukan; Xcode Managed Provisioning hanya dapat diverifikasi pada build native macOS.'
       );
     }
 
@@ -58,7 +71,7 @@ export class CodeSigningManager {
     const metode = konfig.metodeEkspor || 'app-store';
 
     return {
-      valid: daftarGalat.length === 0,
+      valid: daftarGalat.length === 0 && adaIdentitas && (!adaProvisioning || provisioningValid),
       adaIdentitas,
       adaProvisioning,
       bundleIdValid,
