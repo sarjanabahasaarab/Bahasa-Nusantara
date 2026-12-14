@@ -25,7 +25,7 @@ async function utama() {
     assert.equal((await bacaKesiapanHostNASDesktop()).tersedia, false, 'Metadata kemampuan yang hilang ditolak');
     lingkungan.window = { nusantaraNative: { versiApi: 1, nas: fungsiNAS, status: async () => { throw new Error('gagal'); } } };
     assert.equal((await bacaKesiapanHostNASDesktop()).tersedia, false, 'Kegagalan pemeriksaan ditolak');
-    console.log('Fase 400 — gerbang kesiapan operasi NAS: LULUS (16 pemeriksaan).');
+    console.log('Fase 400 — gerbang kesiapan operasi NAS: LULUS (24 pemeriksaan).');
   } finally {
     if (lama === undefined) Reflect.deleteProperty(lingkungan, 'window'); else lingkungan.window = lama;
   }
