@@ -151,6 +151,32 @@ uji('2.4 Memblokir berkas template yang mencoba keluar dari batas direktori proy
   pastikan(tertolak, 'Path traversal berkas harus memicu galat');
 });
 
+uji('2.5 Menolak traversal pada segmen tunggal, segmen internal, dan jalur drive Windows', () => {
+  const fs = new PembacaBerkasMemori({}, '/proyek');
+  for (const jalur of ['..', 'folder/../rahasia.txt', 'C:/rahasia.txt', '\\\\server\\share\\rahasia.txt']) {
+    let tertolak = false;
+    try {
+      periksaJalurBerkasAman(fs, '/proyek/app', jalur);
+    } catch {
+      tertolak = true;
+    }
+    pastikan(tertolak, `Jalur berbahaya '${jalur}' harus ditolak`);
+  }
+});
+
+uji('2.6 Menolak penulisan melalui symbolic link di dalam proyek', () => {
+  const fs = new PembacaBerkasMemori({}, '/proyek');
+  (fs as any).apakahSymbolicLink = (jalur: string) => jalur === '/proyek/app/keluar';
+  let tertolak = false;
+  try {
+    periksaJalurBerkasAman(fs, '/proyek/app', 'keluar/rahasia.txt');
+  } catch (err: any) {
+    tertolak = true;
+    pastikan(err.message.includes('symbolic link'), 'Pesan harus menjelaskan symbolic link');
+  }
+  pastikan(tertolak, 'Direktori symbolic link harus ditolak');
+});
+
 // -----------------------------------------------------------------------------
 // GRUP 3: Template Renderer & Whitelist Placeholder
 // -----------------------------------------------------------------------------
