@@ -247,7 +247,8 @@
     "test:realtime-redis-lease-live-v475": "tsx pengujian/realtime/uji_redis_lease_live_fase475.ts",
     "test:realtime-redis-sentinel-failover-v476": "tsx pengujian/realtime/uji_redis_sentinel_failover_fase476.ts",
     "test:realtime-worker-outbox-recovery-v477": "tsx pengujian/realtime/uji_pemulihan_worker_outbox_fase477.ts",
-    "test:realtime-inbox-idempotency-v478": "tsx pengujian/realtime/uji_redis_inbox_idempotency_fase478.ts"
+    "test:realtime-inbox-idempotency-v478": "tsx pengujian/realtime/uji_redis_inbox_idempotency_fase478.ts",
+    "test:realtime-websocket-inbox-v479": "tsx pengujian/realtime/uji_integrasi_websocket_inbox_fase479.ts"
   },
   "dependencies": {
     "@google/genai": "^2.4.0",
