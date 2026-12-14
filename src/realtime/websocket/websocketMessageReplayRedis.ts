@@ -59,7 +59,7 @@ return cjson.encode({urutanAwal=earliest or 0,urutanAkhir=(#rows>0 and cjson.dec
 `;
 const teks=(v:unknown):string|null=>typeof v==='string'?v:v instanceof Uint8Array?new TextDecoder().decode(v):null;
 const validasiTeks=(v:unknown,nama:string,maks:number)=>{if(typeof v!=='string'||!v.trim()||v.length>maks)throw new TypeError(`${nama} tidak valid.`);};
-const validasiRuang=(v:string)=>{validasiTeks(v,'Ruang',128);if(/[\\x00-\\x1f\\x7f]/.test(v))throw new TypeError('Nama ruang mengandung karakter kontrol.');return v.trim();};
+const validasiRuang=(v:string)=>{validasiTeks(v,'Ruang',128);if(/[\x00-\x1f\x7f]/.test(v))throw new TypeError('Nama ruang mengandung karakter kontrol.');return v.trim();};
 const ukuranByte=(v:string)=>new TextEncoder().encode(v).byteLength;
 
 /** Jurnal replay bersifat bounded per ruang; Redis harus memakai primary yang konsisten. */
