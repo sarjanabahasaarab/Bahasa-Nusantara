@@ -53,6 +53,8 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y redis-server
           redis-server --version
+      - name: Uji adaptor Redis Pub/Sub lintas-node Fase 466
+        run: npm run test:realtime-room-bus-v466
       - name: Uji integrasi protokol snapshot ke server WebSocket Fase 465
         run: npm run test:realtime-websocket-snapshot-v465
       - name: Uji sinkronisasi snapshot dan replay real-time Fase 464
