@@ -18,6 +18,7 @@ export interface OpsiPemulihWorkerOutbox {
  buatSiklus(generasi:number):Promise<SiklusWorkerOutboxFailover>|SiklusWorkerOutboxFailover;
  jedaAwalMs?:number;
  jedaMaksimumMs?:number;
+ jeda?:(ms:number,signal:AbortSignal)=>Promise<void>;
  saatStatus?:(status:{status:StatusPemulihanWorkerOutbox;generasi:number;percobaan:number;alasan?:string})=>void;
 }
 const tunggu=(ms:number,signal:AbortSignal)=>new Promise<void>((resolve,reject)=>{
