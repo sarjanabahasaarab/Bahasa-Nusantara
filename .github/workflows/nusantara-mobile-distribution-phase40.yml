@@ -62,6 +62,33 @@ jobs:
         run: |
           cd native/ios
           xcodegen generate --spec project.yml
+      - name: Generate valid 1024x1024 iOS app icon
+        run: |
+          ICON_SOURCE="assets/branding/nusantara-os-icon.jpg"
+          ICON_SET="native/ios/NusantaraMobile/Assets.xcassets/AppIcon.appiconset"
+          test -s "$ICON_SOURCE"
+          mkdir -p "$ICON_SET"
+          sips -s format png -z 1024 1024 "$ICON_SOURCE" --out "$ICON_SET/AppIcon.png" >/dev/null
+          test -s "$ICON_SET/AppIcon.png"
+          cat > "$ICON_SET/Contents.json" <<'JSON'
+          {
+            "images": [
+              {
+                "filename": "AppIcon.png",
+                "idiom": "universal",
+                "platform": "ios",
+                "size": "1024x1024"
+              }
+            ],
+            "info": {
+              "author": "xcode",
+              "version": 1
+            }
+          }
+          JSON
+          python3 -m json.tool "$ICON_SET/Contents.json" >/dev/null
+          sips -g pixelWidth -g pixelHeight "$ICON_SET/AppIcon.png"
+
       - name: Compile iOS app and test targets
         run: |
           xcodebuild \
