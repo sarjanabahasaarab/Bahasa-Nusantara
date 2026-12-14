@@ -39,6 +39,8 @@ set -euo pipefail
 test -s "$2"
 [ "$3" = "-report_el_torito" ]
 [ "$4" = "plain" ]
+printf 'El Torito boot image: BIOS\nEl Torito boot image: UEFI\n'
+
 MOCK
 
 chmod +x "$TMP/bin/"*
