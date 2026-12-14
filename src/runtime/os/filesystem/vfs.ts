@@ -262,14 +262,40 @@ export class VirtualFileSystem {
     if (!res || res.relPath === '/') return false;
     const metadata = res.fs.stat(res.relPath);
     if (!metadata || metadata.type !== 'directory') return false;
+    const normalizedPath = this.normalize(path);
+    if (this.hasOpenHandlesAtOrBelow(res.fs, normalizedPath)) return false;
     const entries = res.fs.readdir(res.relPath);
     if (!entries || entries.length !== 0) return false;
     return res.fs.remove(res.relPath);
   }
 
+  /**
+   * Periksa apakah jalur memiliki descriptor terbuka pada filesystem yang sama.
+   * Pemeriksaan prefix juga melindungi seluruh isi direktori.
+   */
+  private hasOpenHandlesAtOrBelow(fs: IFileSystem, normalizedPath: string): boolean {
+    for (const handles of this.openFiles.values()) {
+      for (const handle of handles.values()) {
+        if (handle.fs !== fs) continue;
+        if (handle.path === normalizedPath || handle.path.startsWith(normalizedPath + '/')) {
+          return true;
+        }
+      }
+    }
+    return false;
+  }
+
+  /**
+   * unlink hanya menghapus berkas reguler. Berkas yang masih terbuka ditolak
+   * sampai seluruh proses menutup descriptor-nya.
+   */
   unlink(path: string): boolean {
     const res = this.resolve(path);
-    if (!res) return false;
+    if (!res || res.relPath === '/') return false;
+    const metadata = res.fs.stat(res.relPath);
+    if (!metadata || metadata.type !== 'regular') return false;
+    const normalizedPath = this.normalize(path);
+    if (this.hasOpenHandlesAtOrBelow(res.fs, normalizedPath)) return false;
     return res.fs.remove(res.relPath);
   }
 
