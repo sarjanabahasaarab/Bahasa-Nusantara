@@ -167,6 +167,17 @@ export class NusantaraCLI {
     return this.jalankan(args);
   }
 
+  /**
+   * Dispatcher asinkron untuk perintah CLI yang harus menunggu proses native.
+   * Semua perintah lain tetap memakai dispatcher sinkron yang sudah ada.
+   */
+  public async jalankanAsinkron(args: string[]): Promise<number> {
+    if (args[0] === 'mobile' || args[0] === 'seluler') {
+      return MobileCLI.jalankanAsinkron(args.slice(1));
+    }
+    return this.jalankan(args);
+  }
+
   public jalankan(args: string[]): number {
     if (!args || args.length === 0) {
       this.cetakBantuan();
@@ -4637,9 +4648,11 @@ if (
   (process.argv[1].endsWith('cli.ts') || process.argv[1].endsWith('cli.js'))
 ) {
   const cli = new NusantaraCLI();
-  const kodeKeluar = cli.jalankan(process.argv.slice(2));
-  if (kodeKeluar !== 0) {
-    process.exit(kodeKeluar);
-  }
+  void cli.jalankanAsinkron(process.argv.slice(2)).then((kodeKeluar) => {
+    process.exitCode = kodeKeluar;
+  }).catch((err: unknown) => {
+    console.error('Kegagalan menjalankan CLI NUSANTARA:', err);
+    process.exitCode = 1;
+  });
 }
 
