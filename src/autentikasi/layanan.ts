@@ -125,7 +125,11 @@ export class LayananAutentikasi {
   public registrasi(
     username: string,
     email: string,
-    passwordPlain: string
+    passwordPlain: string,
+    /** @deprecated Diabaikan: pendaftaran mandiri selalu memakai peran pengguna. */
+    _role?: PeranBawaan,
+    /** @deprecated Diabaikan: status akun baru selalu aktif. */
+    _status?: StatusPengguna
   ): HasilRegistrasi {
     const hash = this.pengelolaPassword.hash(passwordPlain);
     // Pendaftaran mandiri tidak boleh menentukan role atau status akun.
