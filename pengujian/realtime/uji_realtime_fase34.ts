@@ -311,10 +311,10 @@ async function jalankanSemuaPengujian() {
       const ditolak = await new Promise<boolean>((resolve) => {
         const klien = new WebSocket(`ws://127.0.0.1:${alamat.port}`);
         klien.once('open', () => { klien.close(); resolve(false); });
-        klien.once('unexpected-response', (_req, res) => { res.resume(); resolve(res.statusCode === 503); });
+        klien.once('unexpected-response', (_req, res) => { const status = res.statusCode; res.resume(); resolve(status === 503); });
         klien.once('error', () => resolve(true));
       });
-      pastikan(ditolak, 'Server tanpa autentikator harus menolak handshake saat otentikasiWajib aktif');
+      pastikan(ditolak, 'Server tanpa autentikator harus menolak handshake dengan HTTP 503 saat otentikasiWajib aktif.');
     } finally { await wsServer.tutup(); await new Promise<void>((resolve) => httpServer.close(() => resolve())); }
   });
 
