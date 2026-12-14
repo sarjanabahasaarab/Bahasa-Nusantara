@@ -64,7 +64,7 @@ export class AndroidSigningManager {
       } else {
         try {
           const output = execFileSync('keytool', [
-            '-list', '-v', '-keystore', jalurKeystore, '-alias', konfig.keyAlias!,
+            '-list', '-v', '-keystore', jalurKeystore!, '-alias', konfig.keyAlias!,
             '-storepass:env', storePassEnv,
           ], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], timeout: 15000, env: process.env });
           const fingerprint = output.match(/SHA256:\s*([A-Fa-f0-9:]{64,95})/);
