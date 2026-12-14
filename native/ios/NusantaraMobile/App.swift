@@ -27,19 +27,16 @@ struct ContentView: View {
 private struct NusantaraPushWebView: UIViewRepresentable {
     func makeCoordinator() -> Coordinator { Coordinator() }
     func makeUIView(context: Context) -> WKWebView {
-        let controller = WKUserContentController()
-        controller.add(context.coordinator, name: "nusantaraPush")
         let script = """
         window.NusantaraPushBridge = {
           daftarkan: function(id) { window.webkit.messageHandlers.nusantaraPush.postMessage({operation:'daftarkan', callbackId:id}); },
           hapusPendaftaran: function(id) { window.webkit.messageHandlers.nusantaraPush.postMessage({operation:'hapusPendaftaran', callbackId:id}); }
         };
         """
-        controller.addUserScript(WKUserScript(source: script, injectionTime: .atDocumentStart, forMainFrameOnly: true))
-        let webView = WKWebView(frame: .zero, configuration: WKWebViewConfiguration())
-        webView.configuration.userContentController.add(context.coordinator, name: "nusantaraPush")
-        webView.configuration.userContentController.addUserScript(WKUserScript(source: script, injectionTime: .atDocumentStart, forMainFrameOnly: true))
-        webView.isInspectable = false
+        let configuration = WKWebViewConfiguration()
+        configuration.userContentController.add(context.coordinator, name: "nusantaraPush")
+        configuration.userContentController.addUserScript(WKUserScript(source: script, injectionTime: .atDocumentStart, forMainFrameOnly: true))
+        let webView = WKWebView(frame: .zero, configuration: configuration)
         webView.loadHTMLString(Self.shellHTML, baseURL: nil)
         return webView
     }
@@ -52,7 +49,7 @@ private struct NusantaraPushWebView: UIViewRepresentable {
     <h2>Notifikasi NUSANTARA</h2><p>Uji pendaftaran notifikasi native Apple Push Notification service.</p>
     <button onclick="daftar()">Aktifkan notifikasi</button><p id="status">Menunggu tindakan pengguna.</p>
     <script>
-    window.__nusantaraNativePushResult = function(id, result) { document.getElementById('status').textContent = result.sukses ? ('Berhasil: '+(result.provider||'')+' '+(result.token||'')) : ('Gagal: '+(result.pesan||result.kodeGalat||'Tidak diketahui')); };
+    window.__nusantaraIOSPushResult = function(id, result) { document.getElementById('status').textContent = result.sukses ? ('Berhasil: '+(result.provider||'')+' '+(result.token||'')) : ('Gagal: '+(result.pesan||result.kodeGalat||'Tidak diketahui')); };
     function daftar(){ window.NusantaraPushBridge.daftarkan('ios_shell_register_1'); }
     </script></html>
     """
@@ -78,7 +75,7 @@ private struct NusantaraPushWebView: UIViewRepresentable {
         private func reply(_ webView: WKWebView, id: String, result: [String: Any]) {
             guard let data = try? JSONSerialization.data(withJSONObject: result), let json = String(data: data, encoding: .utf8),
                   let idData = try? JSONSerialization.data(withJSONObject: id), let idJSON = String(data: idData, encoding: .utf8) else { return }
-            DispatchQueue.main.async { webView.evaluateJavaScript("window.__nusantaraNativePushResult?.(\(idJSON), \(json));") }
+            DispatchQueue.main.async { webView.evaluateJavaScript("window.__nusantaraIOSPushResult?.(\(idJSON), \(json));") }
         }
     }
 }
