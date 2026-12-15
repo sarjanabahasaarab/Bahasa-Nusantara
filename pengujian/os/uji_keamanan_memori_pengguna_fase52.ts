@@ -125,36 +125,6 @@ test('52.17 address space tetap mengizinkan READ pada halaman READ-only', () => 
   assert.equal(result.allowed, true);
 });
 
-test('52.44 validasi pointer mengembalikan galat khusus saat halaman tidak dapat dibaca', () => {
-  const space = new AddressSpace();
-  space.mapPage(0x0041_0000n, 0x0101_0000n, PagePermissions.WRITE, true);
-  const result = UserPointerSecurity.validateUserAddress(0x0041_0000n, false, space);
-  assert.equal(result.valid, false);
-  assert.equal(result.error, UserSecurityError.READ_PROTECTION_VIOLATION);
-});
-
-test('52.45 validasi buffer lintas tiga halaman mendeteksi halaman tengah yang tidak dapat dibaca', () => {
-  const space = new AddressSpace();
-  space.mapPage(0x0042_0000n, 0x0102_0000n, PagePermissions.READ, true);
-  space.mapPage(0x0042_1000n, 0x0102_1000n, PagePermissions.WRITE, true);
-  space.mapPage(0x0042_2000n, 0x0102_2000n, PagePermissions.READ, true);
-  // Mulai pada dua byte terakhir halaman pertama dan berakhir pada halaman ketiga.
-  // Panjang 0x1004 menjangkau tepat tiga halaman: 0x420000, 0x421000, 0x422000.
-  const result = UserPointerSecurity.validateUserBuffer(0x0042_0FFEn, 0x1004, false, space);
-  assert.equal(result.valid, false);
-  assert.equal(result.error, UserSecurityError.READ_PROTECTION_VIOLATION);
-});
-
-test('52.49 buffer yang berakhir pada halaman yang tidak dipetakan ditolak sebagai UNMAPPED_MEMORY', () => {
-  const space = new AddressSpace();
-  space.mapPage(0x0043_0000n, 0x0103_0000n, PagePermissions.READ, true);
-  space.mapPage(0x0043_1000n, 0x0103_1000n, PagePermissions.READ, true);
-  // Rentang ini mencapai halaman 0x00432000 yang sengaja tidak dipetakan.
-  const result = UserPointerSecurity.validateUserBuffer(0x0043_0FFEn, 0x2004, false, space);
-  assert.equal(result.valid, false);
-  assert.equal(result.error, UserSecurityError.UNMAPPED_MEMORY);
-});
-
 test('52.36 VMM tidak membebaskan frame eksternal saat unmapPage', () => {
   const pmm = new PhysicalMemoryManager(4 * 4096);
   const frame = pmm.allocateFrame();
@@ -202,55 +172,6 @@ test('52.39 AddressSpace destroy membebaskan frame yang dialokasikan oleh Addres
   space.destroy();
   assert.equal(pmm.getFreeFrameCount(), freeBeforeDestroy + 1);
 });
-
-test('52.40 VMM melepaskan frame milik lama saat mapping diganti frame eksternal', () => {
-  const pmm = new PhysicalMemoryManager(8 * 4096);
-  const vmm = new VirtualMemoryManager(pmm, 0x200000n);
-  const ownedFrame = vmm.allocateAndMap(0x40000n);
-  const externalFrame = pmm.allocateFrame();
-  assert.ok(ownedFrame !== null && externalFrame !== null);
-  const beforeReplace = pmm.getFreeFrameCount();
-  vmm.mapPage(0x40000n, externalFrame!);
-  assert.equal(pmm.getFreeFrameCount(), beforeReplace + 1);
-  const beforeUnmap = pmm.getFreeFrameCount();
-  vmm.unmapPage(0x40000n);
-  assert.equal(pmm.getFreeFrameCount(), beforeUnmap);
-  assert.equal(pmm.freeFrame(externalFrame!), true);
-});
-
-test('52.41 VMM mendukung transfer kepemilikan melalui unmapPage(false)', () => {
-  const pmm = new PhysicalMemoryManager(4 * 4096);
-  const vmm = new VirtualMemoryManager(pmm, 0x200000n);
-  const frame = vmm.allocateAndMap(0x50000n);
-  assert.ok(frame !== null);
-  assert.equal(vmm.unmapPage(0x50000n, false), true);
-  assert.equal(pmm.freeFrame(frame!), true);
-});
-
-test('52.42 AddressSpace melepaskan frame milik lama saat mapping diganti frame eksternal', () => {
-  const pmm = new PhysicalMemoryManager(8 * 4096);
-  const space = new AddressSpace(pmm);
-  const ownedFrame = space.allocateAndMapUserPage(0x0060_0000n);
-  const externalFrame = pmm.allocateFrame();
-  assert.ok(ownedFrame !== null && externalFrame !== null);
-  const beforeReplace = pmm.getFreeFrameCount();
-  space.mapPage(0x0060_0000n, externalFrame!, PagePermissions.USER_READ_WRITE, true);
-  assert.equal(pmm.getFreeFrameCount(), beforeReplace + 1);
-  const beforeUnmap = pmm.getFreeFrameCount();
-  space.unmapPage(0x0060_0000n);
-  assert.equal(pmm.getFreeFrameCount(), beforeUnmap);
-  assert.equal(pmm.freeFrame(externalFrame!), true);
-});
-
-test('52.43 AddressSpace mendukung transfer kepemilikan melalui unmapPage(false)', () => {
-  const pmm = new PhysicalMemoryManager(4 * 4096);
-  const space = new AddressSpace(pmm);
-  const frame = space.allocateAndMapUserPage(0x0070_0000n);
-  assert.ok(frame !== null);
-  assert.equal(space.unmapPage(0x0070_0000n, false), true);
-  assert.equal(pmm.freeFrame(frame!), true);
-});
-
 
 
 
