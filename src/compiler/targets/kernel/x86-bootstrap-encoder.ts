@@ -64,6 +64,45 @@ export const X86_BOOTSTRAP_RESERVATION_SORT_INDEX_ADDRESS = 0x0027_2004;
 export const X86_BOOTSTRAP_RESERVATION_SORT_CURSOR_ADDRESS = 0x0027_2008;
 export const X86_BOOTSTRAP_RESERVATION_MERGE_READ_ADDRESS = 0x0027_200c;
 export const X86_BOOTSTRAP_RESERVATION_MERGE_WRITE_ADDRESS = 0x0027_2010;
+/** Phase 82: final native extents after subtracting all normalized exclusions. */
+export const X86_BOOTSTRAP_FINAL_EXTENT_COUNT_ADDRESS = 0x0027_3000;
+export const X86_BOOTSTRAP_FINAL_EXTENT_TABLE_BASE = 0x0027_3100;
+export const X86_BOOTSTRAP_FINAL_EXTENT_CAPACITY = 320;
+export const X86_BOOTSTRAP_FINAL_EXTENT_RECORD_SIZE = 16;
+/** Phase 82 bounded subtraction cursors, reserved at 0x276000. */
+export const X86_BOOTSTRAP_SUBTRACT_CANDIDATE_INDEX_ADDRESS = 0x0027_6000;
+export const X86_BOOTSTRAP_SUBTRACT_RESERVATION_INDEX_ADDRESS = 0x0027_6004;
+export const X86_BOOTSTRAP_SUBTRACT_CURSOR_LOW_ADDRESS = 0x0027_6008;
+export const X86_BOOTSTRAP_SUBTRACT_CURSOR_HIGH_ADDRESS = 0x0027_600c;
+export const X86_BOOTSTRAP_SUBTRACT_END_LOW_ADDRESS = 0x0027_6010;
+export const X86_BOOTSTRAP_SUBTRACT_END_HIGH_ADDRESS = 0x0027_6014;
+/** Phase 86: previous end pair used to validate sorted, disjoint final extents. */
+export const X86_BOOTSTRAP_FINAL_VALIDATE_PREVIOUS_LOW_ADDRESS = 0x0027_7000;
+export const X86_BOOTSTRAP_FINAL_VALIDATE_PREVIOUS_HIGH_ADDRESS = 0x0027_7004;
+/** Phase 88: bounded cross-check scratch for candidate containment and reservation exclusion. */
+export const X86_BOOTSTRAP_FINAL_CROSSCHECK_COUNT_ADDRESS = 0x0027_8000;
+export const X86_BOOTSTRAP_FINAL_CROSSCHECK_INDEX_ADDRESS = 0x0027_8004;
+export const X86_BOOTSTRAP_FINAL_CROSSCHECK_CANDIDATE_INDEX_ADDRESS = 0x0027_8008;
+export const X86_BOOTSTRAP_FINAL_CROSSCHECK_RESERVATION_INDEX_ADDRESS = 0x0027_800c;
+export const X86_BOOTSTRAP_FINAL_CROSSCHECK_START_LOW_ADDRESS = 0x0027_8010;
+export const X86_BOOTSTRAP_FINAL_CROSSCHECK_START_HIGH_ADDRESS = 0x0027_8014;
+export const X86_BOOTSTRAP_FINAL_CROSSCHECK_END_LOW_ADDRESS = 0x0027_8018;
+export const X86_BOOTSTRAP_FINAL_CROSSCHECK_END_HIGH_ADDRESS = 0x0027_801c;
+/** Phase 89: native one-bit-per-page PMM bootstrap bitmap (0–64 MiB direct map). */
+export const X86_BOOTSTRAP_PMM_BITMAP_FREE_COUNT_ADDRESS = 0x0027_9000;
+export const X86_BOOTSTRAP_PMM_BITMAP_MANAGED_FRAME_COUNT_ADDRESS = 0x0027_9004;
+export const X86_BOOTSTRAP_PMM_BITMAP_EXTENT_INDEX_ADDRESS = 0x0027_9008;
+export const X86_BOOTSTRAP_PMM_BITMAP_FRAME_INDEX_ADDRESS = 0x0027_900c;
+export const X86_BOOTSTRAP_PMM_BITMAP_FRAME_END_ADDRESS = 0x0027_9010;
+export const X86_BOOTSTRAP_PMM_BITMAP_BASE = 0x0027_9100;
+export const X86_BOOTSTRAP_PMM_BITMAP_LIMIT_BYTES = 0x0400_0000;
+export const X86_BOOTSTRAP_PMM_BITMAP_PAGE_SIZE = 0x1000;
+export const X86_BOOTSTRAP_PMM_BITMAP_MANAGED_FRAMES = 0x4000;
+export const X86_BOOTSTRAP_PMM_BITMAP_BYTES = 0x0800;
+/** Phase 90: allocated-frame ownership bitmap and native PMM API state. */
+export const X86_BOOTSTRAP_PMM_ALLOCATED_BITMAP_BASE = 0x0027_a100;
+export const X86_BOOTSTRAP_PMM_ALLOCATED_BITMAP_BYTES = 0x0800;
+export const X86_BOOTSTRAP_PMM_API_TEST_FRAME_ADDRESS = 0x0027_a000;
 /** End-exclusive fixed bootstrap exclusions; dynamic entries are appended at boot. */
 export const X86_BOOTSTRAP_FIXED_RESERVATIONS = Object.freeze([
   { start: 0x00000000, end: 0x00200000, reason: 'low memory and kernel image' },
@@ -76,6 +115,12 @@ export const X86_BOOTSTRAP_FIXED_RESERVATIONS = Object.freeze([
   { start: 0x00270000, end: 0x00271000, reason: 'native extent workspace' },
   { start: 0x00271000, end: 0x00272000, reason: 'native reservation catalog workspace' },
   { start: 0x00272000, end: 0x00273000, reason: 'native reservation normalization workspace' },
+  { start: 0x00273000, end: 0x00276000, reason: 'native final physical extent output table and count (12 KiB)' },
+  { start: 0x00276000, end: 0x00277000, reason: 'native reservation subtraction scratch (4 KiB)' },
+  { start: 0x00277000, end: 0x00278000, reason: 'native final extent validation scratch (4 KiB)' },
+  { start: 0x00278000, end: 0x00279000, reason: 'native final extent cross-check scratch (4 KiB)' },
+  { start: 0x00279000, end: 0x0027a000, reason: 'native PMM bootstrap bitmap and counters (4 KiB)' },
+  { start: 0x0027a000, end: 0x0027b000, reason: 'native PMM allocated-frame ownership bitmap and API scratch (4 KiB)' },
   { start: 0x002f0000, end: 0x002f4000, reason: 'early boot page tables' },
   { start: 0x00600000, end: 0x00601000, reason: 'process A user code' },
   { start: 0x00610000, end: 0x00611000, reason: 'process A user stack' },
@@ -439,6 +484,8 @@ export class X86BootstrapEncoder {
   public static generateBootstrapBinary(config: BootstrapConfig = {}): {
     codeBytes: Uint8Array;
     entryPoint: bigint;
+    pmmAllocateFrameAddress: bigint;
+    pmmFreeFrameAddress: bigint;
     sentinel: string;
   } {
     const sentinel = config.sentinelMessage ?? this.STAGE_10_BOOT_OK;
@@ -1111,6 +1158,276 @@ export class X86BootstrapEncoder {
     a.emit(0xa1); a.emit32(X86_BOOTSTRAP_RESERVATION_MERGE_WRITE_ADDRESS);
     a.emit(0xa3); a.emit32(X86_BOOTSTRAP_RESERVATION_CATALOG_COUNT_ADDRESS);
     a.emit(0x61);
+    // Phase 82: native bounded subtraction of normalized exclusions from
+    // sorted page-aligned firmware candidate extents. Output is a separate
+    // table; the Phase 76 input catalog remains intact for diagnostics.
+    a.storeMem32AbsImm32Mode32(X86_BOOTSTRAP_FINAL_EXTENT_COUNT_ADDRESS, 0);
+    a.storeMem32AbsImm32Mode32(X86_BOOTSTRAP_SUBTRACT_CANDIDATE_INDEX_ADDRESS, 0);
+    a.label('phase82_candidate_loop');
+    a.emit(0xa1); a.emit32(X86_BOOTSTRAP_SUBTRACT_CANDIDATE_INDEX_ADDRESS);
+    a.emit(0x8b, 0x15); a.emit32(X86_BOOTSTRAP_PAGE_EXTENT_COUNT_ADDRESS);
+    a.emit(0x39, 0xd0); a.jae('phase82_done');
+    a.emit(0x89, 0xc1); a.emit(0x6b, 0xc9, X86_BOOTSTRAP_PAGE_EXTENT_SIZE);
+    a.emit(0x81, 0xc1); a.emit32(X86_BOOTSTRAP_PAGE_EXTENT_TABLE_BASE);
+    a.emit(0x89, 0xce); // ESI = candidate
+    a.emit(0x8b, 0x06); a.emit(0xa3); a.emit32(X86_BOOTSTRAP_SUBTRACT_CURSOR_LOW_ADDRESS);
+    a.emit(0x8b, 0x46, 0x04); a.emit(0xa3); a.emit32(X86_BOOTSTRAP_SUBTRACT_CURSOR_HIGH_ADDRESS);
+    a.emit(0x8b, 0x46, 0x08); a.emit(0xa3); a.emit32(X86_BOOTSTRAP_SUBTRACT_END_LOW_ADDRESS);
+    a.emit(0x8b, 0x46, 0x0c); a.emit(0xa3); a.emit32(X86_BOOTSTRAP_SUBTRACT_END_HIGH_ADDRESS);
+    a.storeMem32AbsImm32Mode32(X86_BOOTSTRAP_SUBTRACT_RESERVATION_INDEX_ADDRESS, 0);
+    a.label('phase82_reservation_loop');
+    a.emit(0xa1); a.emit32(X86_BOOTSTRAP_SUBTRACT_RESERVATION_INDEX_ADDRESS);
+    a.emit(0x8b, 0x15); a.emit32(X86_BOOTSTRAP_RESERVATION_CATALOG_COUNT_ADDRESS);
+    a.emit(0x39, 0xd0); a.jae('phase82_candidate_tail');
+    a.emit(0x89, 0xc1); a.emit(0x6b, 0xc9, X86_BOOTSTRAP_RESERVATION_CATALOG_RECORD_SIZE);
+    a.emit(0x81, 0xc1); a.emit32(X86_BOOTSTRAP_RESERVATION_CATALOG_TABLE_BASE);
+    a.emit(0x89, 0xcf); // EDI = exclusion
+    // If exclusion.end <= cursor, advance to the next exclusion.
+    a.emit(0x8b, 0x57, 0x0c); a.emit(0x8b, 0x0d); a.emit32(X86_BOOTSTRAP_SUBTRACT_CURSOR_HIGH_ADDRESS);
+    a.emit(0x39, 0xca); a.jb('phase82_next_reservation'); a.ja('phase82_test_after');
+    a.emit(0x8b, 0x57, 0x08); a.emit(0x8b, 0x0d); a.emit32(X86_BOOTSTRAP_SUBTRACT_CURSOR_LOW_ADDRESS);
+    a.emit(0x39, 0xca); a.jbe('phase82_next_reservation');
+    a.label('phase82_test_after');
+    // If exclusion.start >= candidate.end, remaining exclusions cannot overlap.
+    a.emit(0x8b, 0x57, 0x04); a.emit(0x8b, 0x0d); a.emit32(X86_BOOTSTRAP_SUBTRACT_END_HIGH_ADDRESS);
+    a.emit(0x39, 0xca); a.ja('phase82_candidate_tail'); a.jb('phase82_overlap');
+    a.emit(0x8b, 0x17); a.emit(0x8b, 0x0d); a.emit32(X86_BOOTSTRAP_SUBTRACT_END_LOW_ADDRESS);
+    a.emit(0x39, 0xca); a.jae('phase82_candidate_tail');
+    a.label('phase82_overlap');
+    // Emit the gap [cursor, exclusion.start) when it is non-empty.
+    a.emit(0x8b, 0x57, 0x04); a.emit(0x8b, 0x0d); a.emit32(X86_BOOTSTRAP_SUBTRACT_CURSOR_HIGH_ADDRESS);
+    a.emit(0x39, 0xca); a.ja('phase82_append_gap'); a.jb('phase82_gap_done');
+    a.emit(0x8b, 0x17); a.emit(0x8b, 0x0d); a.emit32(X86_BOOTSTRAP_SUBTRACT_CURSOR_LOW_ADDRESS);
+    a.emit(0x39, 0xca); a.jbe('phase82_gap_done');
+    a.label('phase82_append_gap');
+    a.emit(0xa1); a.emit32(X86_BOOTSTRAP_FINAL_EXTENT_COUNT_ADDRESS);
+    a.emit(0x3d); a.emit32(X86_BOOTSTRAP_FINAL_EXTENT_CAPACITY); a.jae('panic32');
+    a.emit(0x6b, 0xc0, X86_BOOTSTRAP_FINAL_EXTENT_RECORD_SIZE);
+    a.emit(0x05); a.emit32(X86_BOOTSTRAP_FINAL_EXTENT_TABLE_BASE); a.emit(0x89, 0xc2);
+    a.emit(0x8b, 0x0d); a.emit32(X86_BOOTSTRAP_SUBTRACT_CURSOR_LOW_ADDRESS); a.emit(0x89, 0x0a);
+    a.emit(0x8b, 0x0d); a.emit32(X86_BOOTSTRAP_SUBTRACT_CURSOR_HIGH_ADDRESS); a.emit(0x89, 0x4a, 0x04);
+    a.emit(0x8b, 0x0f); a.emit(0x89, 0x4a, 0x08);
+    a.emit(0x8b, 0x4f, 0x04); a.emit(0x89, 0x4a, 0x0c);
+    a.emit(0xff, 0x05); a.emit32(X86_BOOTSTRAP_FINAL_EXTENT_COUNT_ADDRESS);
+    a.label('phase82_gap_done');
+    // Since the exclusion intersects the candidate, move cursor to its end.
+    a.emit(0x8b, 0x47, 0x08); a.emit(0xa3); a.emit32(X86_BOOTSTRAP_SUBTRACT_CURSOR_LOW_ADDRESS);
+    a.emit(0x8b, 0x47, 0x0c); a.emit(0xa3); a.emit32(X86_BOOTSTRAP_SUBTRACT_CURSOR_HIGH_ADDRESS);
+    a.emit(0xff, 0x05); a.emit32(X86_BOOTSTRAP_SUBTRACT_RESERVATION_INDEX_ADDRESS);
+    a.jmp('phase82_reservation_loop');
+    a.label('phase82_next_reservation');
+    a.emit(0xff, 0x05); a.emit32(X86_BOOTSTRAP_SUBTRACT_RESERVATION_INDEX_ADDRESS);
+    a.jmp('phase82_reservation_loop');
+    a.label('phase82_candidate_tail');
+    // Emit [cursor, candidate.end) if the cursor has not reached the end.
+    a.emit(0x8b, 0x15); a.emit32(X86_BOOTSTRAP_SUBTRACT_CURSOR_HIGH_ADDRESS);
+    a.emit(0x8b, 0x0d); a.emit32(X86_BOOTSTRAP_SUBTRACT_END_HIGH_ADDRESS);
+    a.emit(0x39, 0xca); a.jb('phase82_append_tail'); a.ja('phase82_candidate_done');
+    a.emit(0x8b, 0x15); a.emit32(X86_BOOTSTRAP_SUBTRACT_CURSOR_LOW_ADDRESS);
+    a.emit(0x8b, 0x0d); a.emit32(X86_BOOTSTRAP_SUBTRACT_END_LOW_ADDRESS);
+    a.emit(0x39, 0xca); a.jae('phase82_candidate_done');
+    a.label('phase82_append_tail');
+    a.emit(0xa1); a.emit32(X86_BOOTSTRAP_FINAL_EXTENT_COUNT_ADDRESS);
+    a.emit(0x3d); a.emit32(X86_BOOTSTRAP_FINAL_EXTENT_CAPACITY); a.jae('panic32');
+    a.emit(0x6b, 0xc0, X86_BOOTSTRAP_FINAL_EXTENT_RECORD_SIZE);
+    a.emit(0x05); a.emit32(X86_BOOTSTRAP_FINAL_EXTENT_TABLE_BASE); a.emit(0x89, 0xc2);
+    a.emit(0x8b, 0x0d); a.emit32(X86_BOOTSTRAP_SUBTRACT_CURSOR_LOW_ADDRESS); a.emit(0x89, 0x0a);
+    a.emit(0x8b, 0x0d); a.emit32(X86_BOOTSTRAP_SUBTRACT_CURSOR_HIGH_ADDRESS); a.emit(0x89, 0x4a, 0x04);
+    a.emit(0x8b, 0x0d); a.emit32(X86_BOOTSTRAP_SUBTRACT_END_LOW_ADDRESS); a.emit(0x89, 0x4a, 0x08);
+    a.emit(0x8b, 0x0d); a.emit32(X86_BOOTSTRAP_SUBTRACT_END_HIGH_ADDRESS); a.emit(0x89, 0x4a, 0x0c);
+    a.emit(0xff, 0x05); a.emit32(X86_BOOTSTRAP_FINAL_EXTENT_COUNT_ADDRESS);
+    a.label('phase82_candidate_done');
+    a.emit(0xff, 0x05); a.emit32(X86_BOOTSTRAP_SUBTRACT_CANDIDATE_INDEX_ADDRESS);
+    a.jmp('phase82_candidate_loop');
+    a.label('phase82_done');
+    // Phase 86: validate the actual native output table before publishing it.
+    // Count is bounded; every record must be non-empty, 4 KiB aligned, sorted,
+    // and disjoint. Previous end is kept in the separately reserved scratch page.
+    a.emit(0xa1); a.emit32(X86_BOOTSTRAP_FINAL_EXTENT_COUNT_ADDRESS);
+    a.emit(0x3d); a.emit32(X86_BOOTSTRAP_FINAL_EXTENT_CAPACITY); a.ja('panic32');
+    a.emit(0x89, 0xc7); // edi = stable count
+    a.emit(0x31, 0xf6); // esi = index
+    a.storeMem32AbsImm32Mode32(X86_BOOTSTRAP_FINAL_VALIDATE_PREVIOUS_LOW_ADDRESS, 0);
+    a.storeMem32AbsImm32Mode32(X86_BOOTSTRAP_FINAL_VALIDATE_PREVIOUS_HIGH_ADDRESS, 0);
+    a.label('phase86_validate_loop');
+    a.emit(0x39, 0xfe); a.jae('phase86_validate_done');
+    a.emit(0x89, 0xf0);
+    a.emit(0x6b, 0xc0, X86_BOOTSTRAP_FINAL_EXTENT_RECORD_SIZE);
+    a.emit(0x05); a.emit32(X86_BOOTSTRAP_FINAL_EXTENT_TABLE_BASE);
+    a.emit(0x8b, 0x08);
+    a.emit(0x8b, 0x50, 0x04);
+    a.emit(0x8b, 0x58, 0x08);
+    a.emit(0x8b, 0x68, 0x0c);
+    a.emit(0x39, 0xea); a.jb('phase86_record_nonempty'); a.ja('panic32');
+    a.emit(0x39, 0xd9); a.jae('panic32');
+    a.label('phase86_record_nonempty');
+    a.emit(0xf7, 0xc1); a.emit32(0x00000fff); a.jne('panic32');
+    a.emit(0xf7, 0xc3); a.emit32(0x00000fff); a.jne('panic32');
+    a.emit(0x83, 0xfe, 0x00); a.je('phase86_first_record');
+    a.emit(0xa1); a.emit32(X86_BOOTSTRAP_FINAL_VALIDATE_PREVIOUS_HIGH_ADDRESS);
+    a.emit(0x39, 0xd0); a.ja('panic32'); a.jb('phase86_ordered');
+    a.emit(0xa1); a.emit32(X86_BOOTSTRAP_FINAL_VALIDATE_PREVIOUS_LOW_ADDRESS);
+    // Compare previousEndLow - currentStartLow; panic only when previous end is above the new start.
+    a.emit(0x39, 0xc8); a.ja('panic32');
+    a.label('phase86_ordered');
+    a.label('phase86_first_record');
+    a.emit(0x89, 0x1d); a.emit32(X86_BOOTSTRAP_FINAL_VALIDATE_PREVIOUS_LOW_ADDRESS);
+    a.emit(0x89, 0x2d); a.emit32(X86_BOOTSTRAP_FINAL_VALIDATE_PREVIOUS_HIGH_ADDRESS);
+    a.emit(0x46);
+    a.jmp('phase86_validate_loop');
+    a.label('phase86_validate_done');
+    // Phase 88: prove every final extent is contained in a firmware candidate
+    // and disjoint from every page-normalized reservation before publication.
+    // Scratch is isolated in the separately reserved 0x278000 page.
+    a.emit(0x60); // pushad
+    a.emit(0xa1); a.emit32(X86_BOOTSTRAP_FINAL_EXTENT_COUNT_ADDRESS);
+    a.emit(0xa3); a.emit32(X86_BOOTSTRAP_FINAL_CROSSCHECK_COUNT_ADDRESS);
+    a.storeMem32AbsImm32Mode32(X86_BOOTSTRAP_FINAL_CROSSCHECK_INDEX_ADDRESS, 0);
+    a.label('phase88_final_loop');
+    a.emit(0xa1); a.emit32(X86_BOOTSTRAP_FINAL_CROSSCHECK_INDEX_ADDRESS);
+    a.emit(0x3b, 0x05); a.emit32(X86_BOOTSTRAP_FINAL_CROSSCHECK_COUNT_ADDRESS);
+    a.jae('phase88_done');
+    a.emit(0x6b, 0xc0, X86_BOOTSTRAP_FINAL_EXTENT_RECORD_SIZE);
+    a.emit(0x05); a.emit32(X86_BOOTSTRAP_FINAL_EXTENT_TABLE_BASE);
+    a.emit(0x89, 0xc6); // esi = final extent
+    a.emit(0x8b, 0x06, 0xa3); a.emit32(X86_BOOTSTRAP_FINAL_CROSSCHECK_START_LOW_ADDRESS);
+    a.emit(0x8b, 0x46, 0x04, 0xa3); a.emit32(X86_BOOTSTRAP_FINAL_CROSSCHECK_START_HIGH_ADDRESS);
+    a.emit(0x8b, 0x46, 0x08, 0xa3); a.emit32(X86_BOOTSTRAP_FINAL_CROSSCHECK_END_LOW_ADDRESS);
+    a.emit(0x8b, 0x46, 0x0c, 0xa3); a.emit32(X86_BOOTSTRAP_FINAL_CROSSCHECK_END_HIGH_ADDRESS);
+
+    // Find one candidate with candidate.start <= final.start and
+    // candidate.end >= final.end. Absence of containment is a hard failure.
+    a.storeMem32AbsImm32Mode32(X86_BOOTSTRAP_FINAL_CROSSCHECK_CANDIDATE_INDEX_ADDRESS, 0);
+    a.label('phase88_candidate_loop');
+    a.emit(0xa1); a.emit32(X86_BOOTSTRAP_FINAL_CROSSCHECK_CANDIDATE_INDEX_ADDRESS);
+    a.emit(0x3b, 0x05); a.emit32(X86_BOOTSTRAP_PAGE_EXTENT_COUNT_ADDRESS);
+    a.jae('panic32');
+    a.emit(0x6b, 0xc0, X86_BOOTSTRAP_PAGE_EXTENT_SIZE);
+    a.emit(0x05); a.emit32(X86_BOOTSTRAP_PAGE_EXTENT_TABLE_BASE);
+    a.emit(0x89, 0xc7); // edi = candidate
+    // candidate.start <= final.start
+    a.emit(0x8b, 0x57, 0x04);
+    a.emit(0x3b, 0x15); a.emit32(X86_BOOTSTRAP_FINAL_CROSSCHECK_START_HIGH_ADDRESS);
+    a.ja('phase88_candidate_next');
+    a.jb('phase88_candidate_start_ok');
+    a.emit(0x8b, 0x07);
+    a.emit(0x3b, 0x05); a.emit32(X86_BOOTSTRAP_FINAL_CROSSCHECK_START_LOW_ADDRESS);
+    a.ja('phase88_candidate_next');
+    a.label('phase88_candidate_start_ok');
+    // candidate.end >= final.end
+    a.emit(0x8b, 0x57, 0x0c);
+    a.emit(0x3b, 0x15); a.emit32(X86_BOOTSTRAP_FINAL_CROSSCHECK_END_HIGH_ADDRESS);
+    a.jb('phase88_candidate_next');
+    a.ja('phase88_candidate_contained');
+    a.emit(0x8b, 0x47, 0x08);
+    a.emit(0x3b, 0x05); a.emit32(X86_BOOTSTRAP_FINAL_CROSSCHECK_END_LOW_ADDRESS);
+    a.jb('phase88_candidate_next');
+    a.label('phase88_candidate_contained');
+
+    // A final extent must not intersect any normalized reservation.
+    a.storeMem32AbsImm32Mode32(X86_BOOTSTRAP_FINAL_CROSSCHECK_RESERVATION_INDEX_ADDRESS, 0);
+    a.label('phase88_reservation_loop');
+    a.emit(0xa1); a.emit32(X86_BOOTSTRAP_FINAL_CROSSCHECK_RESERVATION_INDEX_ADDRESS);
+    a.emit(0x3b, 0x05); a.emit32(X86_BOOTSTRAP_RESERVATION_CATALOG_COUNT_ADDRESS);
+    a.jae('phase88_final_next');
+    a.emit(0x6b, 0xc0, X86_BOOTSTRAP_RESERVATION_CATALOG_RECORD_SIZE);
+    a.emit(0x05); a.emit32(X86_BOOTSTRAP_RESERVATION_CATALOG_TABLE_BASE);
+    a.emit(0x89, 0xc7); // edi = normalized reservation
+    // reservation.end <= final.start => no overlap
+    a.emit(0x8b, 0x57, 0x0c);
+    a.emit(0x3b, 0x15); a.emit32(X86_BOOTSTRAP_FINAL_CROSSCHECK_START_HIGH_ADDRESS);
+    a.jb('phase88_reservation_next');
+    a.ja('phase88_check_reservation_start');
+    a.emit(0x8b, 0x47, 0x08);
+    a.emit(0x3b, 0x05); a.emit32(X86_BOOTSTRAP_FINAL_CROSSCHECK_START_LOW_ADDRESS);
+    a.jbe('phase88_reservation_next');
+    a.label('phase88_check_reservation_start');
+    // reservation.start >= final.end => no overlap; a start below final.end overlaps.
+    a.emit(0x8b, 0x57, 0x04);
+    a.emit(0x3b, 0x15); a.emit32(X86_BOOTSTRAP_FINAL_CROSSCHECK_END_HIGH_ADDRESS);
+    a.ja('phase88_reservation_next');
+    a.jb('panic32');
+    a.emit(0x8b, 0x07);
+    a.emit(0x3b, 0x05); a.emit32(X86_BOOTSTRAP_FINAL_CROSSCHECK_END_LOW_ADDRESS);
+    a.jae('phase88_reservation_next');
+    a.jmp('panic32');
+    a.label('phase88_reservation_next');
+    a.emit(0xff, 0x05); a.emit32(X86_BOOTSTRAP_FINAL_CROSSCHECK_RESERVATION_INDEX_ADDRESS);
+    a.jmp('phase88_reservation_loop');
+
+    a.label('phase88_final_next');
+    a.emit(0xff, 0x05); a.emit32(X86_BOOTSTRAP_FINAL_CROSSCHECK_INDEX_ADDRESS);
+    a.jmp('phase88_final_loop');
+    a.label('phase88_candidate_next');
+    a.emit(0xff, 0x05); a.emit32(X86_BOOTSTRAP_FINAL_CROSSCHECK_CANDIDATE_INDEX_ADDRESS);
+    a.jmp('phase88_candidate_loop');
+    a.label('phase88_done');
+    a.emit(0x61); // popad
+
+    // Phase 89: initialize a conservative native PMM bitmap for the existing
+    // 0..64 MiB direct map. All frames start reserved; only verified final
+    // extents clear their bits. Extents beyond the direct-map limit are skipped
+    // or clipped, so the bootstrap allocator cannot return an unmapped frame.
+    a.emit(0x60); // pushad
+    a.movRegImm32(Reg64.RDI, X86_BOOTSTRAP_PMM_BITMAP_BASE);
+    a.movRegImm32(Reg64.RAX, 0xffff_ffff);
+    a.movRegImm32(Reg64.RCX, X86_BOOTSTRAP_PMM_BITMAP_BYTES / 4);
+    a.emit(0xfc, 0xf3, 0xab); // cld; rep stosd — mark all managed frames reserved
+    a.storeMem32AbsImm32Mode32(X86_BOOTSTRAP_PMM_BITMAP_FREE_COUNT_ADDRESS, 0);
+    a.storeMem32AbsImm32Mode32(X86_BOOTSTRAP_PMM_BITMAP_MANAGED_FRAME_COUNT_ADDRESS, X86_BOOTSTRAP_PMM_BITMAP_MANAGED_FRAMES);
+    a.storeMem32AbsImm32Mode32(X86_BOOTSTRAP_PMM_BITMAP_EXTENT_INDEX_ADDRESS, 0);
+    // Ownership bitmap starts empty; only native allocations set ownership bits.
+    a.movRegImm32(Reg64.RDI, X86_BOOTSTRAP_PMM_ALLOCATED_BITMAP_BASE);
+    a.movRegImm32(Reg64.RAX, 0);
+    a.movRegImm32(Reg64.RCX, X86_BOOTSTRAP_PMM_ALLOCATED_BITMAP_BYTES / 4);
+    a.emit(0xfc, 0xf3, 0xab); // cld; rep stosd
+    a.label('phase89_extent_loop');
+    a.emit(0xa1); a.emit32(X86_BOOTSTRAP_PMM_BITMAP_EXTENT_INDEX_ADDRESS);
+    a.emit(0x3b, 0x05); a.emit32(X86_BOOTSTRAP_FINAL_EXTENT_COUNT_ADDRESS);
+    a.jae('phase89_done');
+    a.emit(0x6b, 0xc0, X86_BOOTSTRAP_FINAL_EXTENT_RECORD_SIZE);
+    a.emit(0x05); a.emit32(X86_BOOTSTRAP_FINAL_EXTENT_TABLE_BASE);
+    a.emit(0x89, 0xc6); // esi = final extent record
+    a.emit(0x8b, 0x56, 0x04); // mov edx, [esi+4] (start high)
+    a.emit(0x85, 0xd2); a.jne('phase89_next_extent');
+    a.emit(0x8b, 0x06); // mov eax, [esi] (start low)
+    a.emit(0x3d); a.emit32(X86_BOOTSTRAP_PMM_BITMAP_LIMIT_BYTES);
+    a.jae('phase89_next_extent');
+    a.emit(0xc1, 0xe8, 0x0c); // start frame index
+    a.emit(0xa3); a.emit32(X86_BOOTSTRAP_PMM_BITMAP_FRAME_INDEX_ADDRESS);
+    a.emit(0x8b, 0x56, 0x0c); // mov edx, [esi+12] (end high)
+    a.emit(0x85, 0xd2); a.jne('phase89_clamp_end');
+    a.emit(0x8b, 0x5e, 0x08); // mov ebx, [esi+8] (end low)
+    a.emit(0x81, 0xfb); a.emit32(X86_BOOTSTRAP_PMM_BITMAP_LIMIT_BYTES);
+    a.jbe('phase89_end_ready');
+    a.label('phase89_clamp_end');
+    a.movRegImm32(Reg64.RBX, X86_BOOTSTRAP_PMM_BITMAP_LIMIT_BYTES);
+    a.label('phase89_end_ready');
+    a.emit(0xc1, 0xeb, 0x0c); // end frame index (exclusive)
+    a.emit(0x89, 0x1d); a.emit32(X86_BOOTSTRAP_PMM_BITMAP_FRAME_END_ADDRESS);
+    a.label('phase89_frame_loop');
+    a.emit(0xa1); a.emit32(X86_BOOTSTRAP_PMM_BITMAP_FRAME_INDEX_ADDRESS);
+    a.emit(0x3b, 0x05); a.emit32(X86_BOOTSTRAP_PMM_BITMAP_FRAME_END_ADDRESS);
+    a.jae('phase89_next_extent');
+    a.emit(0x89, 0xc2, 0xc1, 0xea, 0x05); // edx = frame index / 32
+    a.emit(0x8d, 0x3c, 0x95); a.emit32(X86_BOOTSTRAP_PMM_BITMAP_BASE);
+    a.emit(0x89, 0xc1, 0x83, 0xe1, 0x1f); // ecx = frame index % 32
+    a.emit(0x0f, 0xb3, 0x0f); // btr dword [edi], ecx; CF=1 iff frame was reserved
+    a.jae('phase89_frame_already_free');
+    a.emit(0xff, 0x05); a.emit32(X86_BOOTSTRAP_PMM_BITMAP_FREE_COUNT_ADDRESS);
+    a.label('phase89_frame_already_free');
+    a.emit(0xff, 0x05); a.emit32(X86_BOOTSTRAP_PMM_BITMAP_FRAME_INDEX_ADDRESS);
+    a.jmp('phase89_frame_loop');
+    a.label('phase89_next_extent');
+    a.emit(0xff, 0x05); a.emit32(X86_BOOTSTRAP_PMM_BITMAP_EXTENT_INDEX_ADDRESS);
+    a.jmp('phase89_extent_loop');
+    a.label('phase89_done');
+    a.emit(0x61); // popad
+    a.emit(0x60); a.printLabel32('msg_mb2_pmm_bitmap_initialized', 'print_serial32'); a.emit(0x61);
+    a.emit(0x60); a.printLabel32('msg_mb2_final_extents_crosschecked', 'print_serial32'); a.emit(0x61);
+    a.printLabel32('msg_mb2_final_extents_validated', 'print_serial32');
+    // Publish a completion marker only after the entire bounded output table is built.
+    a.emit(0x60); a.printLabel32('msg_mb2_reservations_subtracted', 'print_serial32'); a.emit(0x61);
     a.emit(0x60); a.printLabel32('msg_mb2_reservations_normalized', 'print_serial32'); a.emit(0x61);
     a.emit(0x60); a.printLabel32('msg_mb2_reservations_catalogued', 'print_serial32'); a.emit(0x61);
     // Restore the copied-MBI base expected by the existing boot continuation.
@@ -1452,6 +1769,22 @@ export class X86BootstrapEncoder {
     a.jne('panic64_direct_map');
     a.printLabel64('msg_direct_map_ok', 'print_serial64');
 
+    // Phase 90 hardware-path self-test: allocate one real frame, free it once,
+    // then prove a second free is rejected (double-free protection).
+    a.call('pmm_allocate_frame');
+    a.emit(0x48, 0x85, 0xc0); // test rax, rax
+    a.je('panic64_direct_map');
+    a.emit(0x48, 0x89, 0xc3); // preserve returned physical address in RBX
+    a.emit(0x48, 0x89, 0xc7); // RDI = physical address
+    a.call('pmm_free_frame');
+    a.emit(0x83, 0xf8, 0x01); // first free must return true
+    a.jne('panic64_direct_map');
+    a.emit(0x48, 0x89, 0xdf); // RDI = same physical address
+    a.call('pmm_free_frame');
+    a.emit(0x85, 0xc0); // second free must return false
+    a.jne('panic64_direct_map');
+    a.printLabel64('msg_pmm_native_api_ok', 'print_serial64');
+
     // =========================================================================
     // BAGIAN 6: KERNEL MAIN & EKSEKUSI ELF64 USER MODE NYATA (RING 3)
     // =========================================================================
@@ -1576,6 +1909,8 @@ export class X86BootstrapEncoder {
     a.emit(0x51);             // push rcx (User RIP)
     a.emit(0x41, 0x53);       // push r11 (User RFLAGS)
     a.emit(0x53);             // push rbx
+    a.emit(0x52);             // push rdx (scratch register; keep the caller's value)
+    // Four 8-byte saves restore 16-byte alignment before helper CALLs.
 
     // Dispatch: 2 = SYS_PROCESS_ID, 6 = SYS_CONSOLE_WRITE, 1 = SYS_PROCESS_EXIT
     a.emit(0x48, 0x83, 0xf8, 0x02); // cmp rax, 2
@@ -1597,7 +1932,9 @@ export class X86BootstrapEncoder {
     a.loadMem64Abs(Reg64.RAX, this.STATE_SYSCALL_FLAGS);
     a.emit(0x48, 0x83, 0xc8, 0x01); // or rax, 1
     a.storeMem64Abs(this.STATE_SYSCALL_FLAGS, Reg64.RAX);
+    a.emit(0x56, 0x57); // push rsi, rdi; keep syscall argument registers around diagnostic output
     a.printLabel64('msg_usermode_entered', 'print_serial64');
+    a.emit(0x5f, 0x5e); // pop rdi, rsi
     a.loadMem64Abs(Reg64.RAX, this.STATE_CURRENT_PID);
     a.jmp('syscall_return');
 
@@ -1649,8 +1986,10 @@ export class X86BootstrapEncoder {
     a.loadMem64Abs(Reg64.RAX, this.STATE_SYSCALL_FLAGS);
     a.emit(0x48, 0x83, 0xc8, 0x02); // or rax, 2
     a.storeMem64Abs(this.STATE_SYSCALL_FLAGS, Reg64.RAX);
+    a.emit(0x56, 0x57); // push rsi, rdi; keep buffer/count arguments around diagnostic output
     a.printLabel64('msg_syscall_ok', 'print_serial64');
-    a.emit(0x48, 0x89, 0xf0); // mov rax, rsi (return bytes written)
+    a.emit(0x5f, 0x5e); // pop rdi, rsi
+    a.emit(0x48, 0x89, 0xf0); // mov rax, rsi (return original bytes written)
     a.jmp('syscall_return');
 
     a.label('sys_write_efault');
@@ -1668,9 +2007,35 @@ export class X86BootstrapEncoder {
     a.emit(0xff, 0xe0); // jmp rax
 
     a.label('syscall_return');
+
+    // Phase 52: validasi universal frame sebelum SYSRETQ. RCX dan user RSP
+    // harus berada di lower canonical user half (0x1000..0x00007FFFFFFFFFFF).
+    // Gunakan RBX sebagai scratch karena nilai user RBX sudah tersimpan di stack.
+    a.emit(0x48, 0x8b, 0x5c, 0x24, 0x18); // mov rbx, [rsp+24] (saved user RIP; RDX and RBX occupy first 16 bytes)
+    a.movRegImm64(Reg64.RDX, 0x0000_8000_0000_0000n);
+    a.emit(0x48, 0x39, 0xd3); // cmp rbx, rdx
+    a.jae('panic64_syscall');
+    a.movRegImm64(Reg64.RDX, 0x1000n);
+    a.emit(0x48, 0x39, 0xd3); // cmp rbx, rdx
+    a.jb('panic64_syscall');
+
+    a.emit(0x65, 0x48, 0x8b, 0x1c, 0x25, 0x08, 0x00, 0x00, 0x00); // mov rbx, gs:[8] (saved user RSP)
+    a.movRegImm64(Reg64.RDX, 0x0000_8000_0000_0000n);
+    a.emit(0x48, 0x39, 0xd3); // cmp rbx, rdx
+    a.jae('panic64_syscall');
+    a.movRegImm64(Reg64.RDX, 0x1000n);
+    a.emit(0x48, 0x39, 0xd3); // cmp rbx, rdx
+    a.jb('panic64_syscall');
+
+    // SYSRETQ memulihkan RFLAGS dari R11. Tolak IOPL, NT, dan VM dari user,
+    // lalu pastikan reserved bit 1 selalu bernilai satu.
+    a.emit(0x48, 0x81, 0x64, 0x24, 0x10, 0xff, 0x8f, 0xfc, 0xff); // and qword [rsp+16], ~0x37000
+    a.emit(0x48, 0x83, 0x4c, 0x24, 0x10, 0x02); // or qword [rsp+16], 2
+
+    a.emit(0x5a);             // pop rdx (restore caller scratch register)
     a.emit(0x5b);             // pop rbx
-    a.emit(0x41, 0x5b);       // pop r11
-    a.emit(0x59);             // pop rcx
+    a.emit(0x41, 0x5b);       // pop r11 (sanitized user RFLAGS)
+    a.emit(0x59);             // pop rcx (validated user RIP)
     a.emit(0x65, 0x48, 0x8b, 0x24, 0x25, 0x08, 0x00, 0x00, 0x00); // mov rsp, gs:[8] (restore user RSP)
     a.emit(0x0f, 0x01, 0xf8); // swapgs: restore user GS before SYSRETQ
     a.emit(0x48, 0x0f, 0x07); // sysretq (Ring 0 -> Ring 3, CS=0x23, SS=0x1B)
@@ -1925,6 +2290,71 @@ export class X86BootstrapEncoder {
     a.emit(0x5b);                   // pop rbx
     a.emit(0xc3);                   // ret
 
+    // -------------------------------------------------------------------------
+    // Phase 90 native PMM API (System V AMD64):
+    // allocate: RAX=physical frame, 0 on exhaustion.
+    // free: RDI=physical frame, EAX=1 on success, 0 on invalid/double-free.
+    // This bootstrap implementation is single-CPU; SMP locking is a later phase.
+    // -------------------------------------------------------------------------
+    a.align(16);
+    a.label('pmm_allocate_frame');
+    a.emit(0x53, 0x57); // push rbx; push rdi
+    a.emit(0x31, 0xc0); // xor eax,eax (frame index)
+    a.label('pmm_allocate_scan');
+    a.emit(0x3d); a.emit32(X86_BOOTSTRAP_PMM_BITMAP_MANAGED_FRAMES);
+    a.jae('pmm_allocate_oom');
+    a.emit(0x89, 0xc2, 0xc1, 0xea, 0x05); // edx = frame / 32
+    a.emit(0x8d, 0x3c, 0x95); a.emit32(X86_BOOTSTRAP_PMM_BITMAP_BASE);
+    a.emit(0x89, 0xc1, 0x83, 0xe1, 0x1f); // ecx = frame % 32
+    a.emit(0xf0, 0x0f, 0xab, 0x0f); // lock bts [rdi],ecx; CF=old free bit
+    a.jb('pmm_allocate_next');
+    // Claim the parallel ownership bit. An unexpected set bit is corruption.
+    a.emit(0x8d, 0x3c, 0x95); a.emit32(X86_BOOTSTRAP_PMM_ALLOCATED_BITMAP_BASE);
+    a.emit(0xf0, 0x0f, 0xab, 0x0f);
+    a.jb('pmm_allocate_rollback');
+    a.emit(0xf0, 0xff, 0x0c, 0x25); a.emit32(X86_BOOTSTRAP_PMM_BITMAP_FREE_COUNT_ADDRESS); // lock dec [free count]
+    a.emit(0xc1, 0xe0, 0x0c); // eax = physical frame address
+    a.emit(0x5f, 0x5b, 0xc3); // pop rdi; pop rbx; ret
+    a.label('pmm_allocate_rollback');
+    a.emit(0x8d, 0x3c, 0x95); a.emit32(X86_BOOTSTRAP_PMM_BITMAP_BASE);
+    a.emit(0xf0, 0x0f, 0xb3, 0x0f); // restore free bit
+    a.jmp('pmm_allocate_oom');
+    a.label('pmm_allocate_next');
+    a.emit(0xff, 0xc0); // inc eax
+    a.jmp('pmm_allocate_scan');
+    a.label('pmm_allocate_oom');
+    a.emit(0x31, 0xc0);
+    a.emit(0x5f, 0x5b, 0xc3);
+
+    a.align(16);
+    a.label('pmm_free_frame');
+    // Reject addresses outside the 64 MiB managed window or not page-aligned.
+    a.emit(0x48, 0x81, 0xff); a.emit32(X86_BOOTSTRAP_PMM_BITMAP_LIMIT_BYTES);
+    a.jae('pmm_free_invalid');
+    a.emit(0xf7, 0xc7); a.emit32(X86_BOOTSTRAP_PMM_BITMAP_PAGE_SIZE - 1);
+    a.jne('pmm_free_invalid');
+    a.emit(0x89, 0xf8); // eax = edi (physical address)
+    a.emit(0xc1, 0xe8, 0x0c); // eax = frame index
+    a.emit(0x89, 0xc2, 0xc1, 0xea, 0x05); // edx = frame / 32
+    a.emit(0x89, 0xc1, 0x83, 0xe1, 0x1f); // ecx = frame % 32
+    // Ownership must be set; clearing it atomically rejects double-free.
+    a.emit(0x8d, 0x3c, 0x95); a.emit32(X86_BOOTSTRAP_PMM_ALLOCATED_BITMAP_BASE);
+    a.emit(0xf0, 0x0f, 0xb3, 0x0f); // lock btr allocated bit
+    a.jae('pmm_free_invalid');
+    // Free bitmap must currently be set. If not, restore ownership and fail closed.
+    a.emit(0x8d, 0x3c, 0x95); a.emit32(X86_BOOTSTRAP_PMM_BITMAP_BASE);
+    a.emit(0xf0, 0x0f, 0xb3, 0x0f); // lock btr free bit
+    a.jae('pmm_free_restore_ownership');
+    a.emit(0xf0, 0xff, 0x04, 0x25); a.emit32(X86_BOOTSTRAP_PMM_BITMAP_FREE_COUNT_ADDRESS); // lock inc [free count]
+    a.emit(0xb8, 0x01, 0x00, 0x00, 0x00);
+    a.emit(0xc3);
+    a.label('pmm_free_restore_ownership');
+    a.emit(0x8d, 0x3c, 0x95); a.emit32(X86_BOOTSTRAP_PMM_ALLOCATED_BITMAP_BASE);
+    a.emit(0xf0, 0x0f, 0xab, 0x0f); // restore ownership bit
+    a.label('pmm_free_invalid');
+    a.emit(0x31, 0xc0);
+    a.emit(0xc3);
+
     // =========================================================================
     // BAGIAN 8: DATA STRINGS, EMBEDDED USER ELF64, & GDT64
     // =========================================================================
@@ -1939,6 +2369,10 @@ export class X86BootstrapEncoder {
     a.label('msg_mb2_extents_merged');  a.emitCString('NUSANTARA_MULTIBOOT2_EXTENTS_MERGED_OK\r\n');
     a.label('msg_mb2_reservations_catalogued'); a.emitCString('NUSANTARA_MULTIBOOT2_RESERVATIONS_CATALOGUED_OK\r\n');
     a.label('msg_mb2_reservations_normalized'); a.emitCString('NUSANTARA_MULTIBOOT2_RESERVATIONS_NORMALIZED_OK\r\n');
+    a.label('msg_mb2_reservations_subtracted'); a.emitCString('NUSANTARA_MULTIBOOT2_RESERVATIONS_SUBTRACTED_OK\r\n');
+    a.label('msg_mb2_final_extents_validated'); a.emitCString('NUSANTARA_MULTIBOOT2_FINAL_EXTENTS_VALIDATED_OK\r\n');
+    a.label('msg_mb2_final_extents_crosschecked'); a.emitCString('NUSANTARA_MULTIBOOT2_FINAL_EXTENTS_CROSSCHECK_OK\r\n');
+    a.label('msg_mb2_pmm_bitmap_initialized'); a.emitCString('NUSANTARA_PMM_BITMAP_INITIALIZED_OK\r\n');
     a.label('msg_diag_mmap_begin');      a.emitCString('NUSANTARA_DIAG_MMAP_BEGIN\r\n');
     a.label('msg_diag_mmap_done');       a.emitCString('NUSANTARA_DIAG_MMAP_DONE\r\n');
     a.label('msg_diag_module_begin');    a.emitCString('NUSANTARA_DIAG_MODULE_BEGIN\r\n');
@@ -1963,6 +2397,7 @@ export class X86BootstrapEncoder {
     a.label('msg_idt_ok');               a.emitCString(this.STAGE_7_IDT);
     a.label('msg_mem_ok');               a.emitCString(this.STAGE_8_MEM);
     a.label('msg_direct_map_ok');        a.emitCString(this.STAGE_8B_DIRECT_MAP);
+    a.label('msg_pmm_native_api_ok');    a.emitCString('NUSANTARA_PMM_NATIVE_ALLOC_FREE_OK\\r\\n');
     a.label('msg_main_entered');         a.emitCString(this.STAGE_9_MAIN);
     a.label('msg_boot_ok');              a.emitCString(sentinel);
     a.label('msg_usermode_entered');     a.emitCString(this.STAGE_11_USERMODE_ENTERED);
@@ -2041,6 +2476,9 @@ export class X86BootstrapEncoder {
     return {
       codeBytes,
       entryPoint: BigInt(baseAddr),
+      /** Callable Ring 0 System V AMD64 entrypoints embedded in codeBytes. */
+      pmmAllocateFrameAddress: BigInt(baseAddr + a.getLabelOffset('pmm_allocate_frame')),
+      pmmFreeFrameAddress: BigInt(baseAddr + a.getLabelOffset('pmm_free_frame')),
       sentinel,
     };
   }

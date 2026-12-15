@@ -1,0 +1,16 @@
+import fs from 'node:fs';
+import { buatPengelolaProses } from './proses.js';
+import { buatPencatatLog } from '../../fase-08-logging-kernel/src/logging.js';
+const baca=(p)=>JSON.parse(fs.readFileSync(new URL(p,import.meta.url),'utf8'));
+const cpu=baca('../../fase-04-arsitektur-cpu/konfigurasi/arsitektur-cpu.json');
+const mem=baca('../../fase-05-manajemen-memori/konfigurasi/memori.json');
+const log=buatPencatatLog();
+const sistem=buatPengelolaProses({konfigurasiCpu:cpu,petaMemori:[{dasar:0x100000,ukuran:0x4000000,jenis:'tersedia'}],konfigurasiPenjadwal:{kuantum:5,jumlahCpu:1},pencatatLog:log});
+const induk=sistem.buat({nama:'Layanan desktop',arsitektur:'x86_64',memoriAwalHalaman:8});
+const anak=sistem.buat({nama:'Pengelola berkas',arsitektur:'x86_64',indukPid:induk.proses.pid,memoriAwalHalaman:4});
+const t=sistem.buatThread(anak.proses.pid,{nama:'Thread utama',titikMasuk:0x400000,mode:'pengguna'});
+const jalan=sistem.dispatch(0);
+const verifikasi=sistem.verifikasi();
+const berhasil=induk.valid&&anak.valid&&t.valid&&jalan.valid&&jalan.thread?.prosesId===anak.proses.pid&&verifikasi.valid;
+console.log(JSON.stringify({produk:'NUSANTARA OS',fase:12,status:berhasil?'VALID':'TIDAK_VALID',proses:sistem.daftar(),statistik:sistem.statistik(),verifikasi,log:log.statistik(),batas:sistem.batasImplementasi(),ukuranHalaman:mem.ukuranHalamanByte},null,2));
+if(!berhasil)process.exitCode=1;

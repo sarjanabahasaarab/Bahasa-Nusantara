@@ -1,0 +1,82 @@
+name: "NUSANTARA OS — ISO Release Hardening (Phase 520)"
+
+on:
+  pull_request:
+    branches: ["main"]
+    paths:
+      - "scripts/make-iso"
+      - "scripts/build-kernel"
+      - "src/index.ts"
+      - "src/compiler/targets/kernel/**"
+      - "src/runtime/os/**"
+      - "package.json"
+      - "package-lock.json"
+      - "assets/branding/**"
+      - "pengujian/os/uji_make_iso_branding_fase214.sh"
+      - "pengujian/os/uji_iso_release_hardening_fase520.sh"
+      - ".github/workflows/iso-release-hardening-phase520.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-and-verify-iso:
+    name: "Build BIOS/UEFI ISO and validate release artifact"
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+
+      - name: Install ISO and kernel build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            clang lld llvm gcc nasm make \
+            grub-common grub-pc-bin grub-efi-amd64-bin \
+            xorriso mtools
+
+      - name: Install project dependencies
+        run: npm ci
+
+      - name: Run ISO script regression tests
+        run: |
+          bash -n scripts/make-iso
+          bash -n pengujian/os/uji_make_iso_branding_fase214.sh
+          bash -n pengujian/os/uji_iso_release_hardening_fase520.sh
+          bash pengujian/os/uji_make_iso_branding_fase214.sh
+          bash pengujian/os/uji_iso_release_hardening_fase520.sh
+
+      - name: Build kernel and require GRUB UEFI support
+        run: |
+          mkdir -p artifacts/phase520
+          bash scripts/build-kernel artifacts/phase520/nusantara-kernel.elf
+          NUSANTARA_REQUIRE_UEFI=1 \
+            bash scripts/make-iso artifacts/phase520/nusantara-kernel.elf artifacts/phase520/nusantara-os.iso
+
+      - name: Verify release image
+        run: |
+          test -s artifacts/phase520/nusantara-os.iso
+          grub-file --is-x86-multiboot2 artifacts/phase520/nusantara-kernel.elf
+          xorriso -indev artifacts/phase520/nusantara-os.iso -report_el_torito plain | tee artifacts/phase520/el-torito-report.txt
+          sha256sum artifacts/phase520/nusantara-kernel.elf artifacts/phase520/nusantara-os.iso > artifacts/phase520/SHA256SUMS
+          sha256sum -c artifacts/phase520/SHA256SUMS
+
+      - name: Upload verified ISO release artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: nusantara-os-phase520-pc-iso
+          path: |
+            artifacts/phase520/nusantara-os.iso
+            artifacts/phase520/nusantara-kernel.elf
+            artifacts/phase520/el-torito-report.txt
+            artifacts/phase520/SHA256SUMS
+          if-no-files-found: error
+          retention-days: 30

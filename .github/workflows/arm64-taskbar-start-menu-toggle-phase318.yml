@@ -1,0 +1,17 @@
+name: ARM64 NUSANTARA Taskbar Indonesian App Labels Phase 330
+on:
+  pull_request:
+    paths:
+      - 'src/runtime/os/arch/arm64/desktop-taskbar-v1.*'
+      - 'pengujian/os/uji_arm64_file_manager_start_menu_launch_fase316.c'
+      - '.github/workflows/arm64-taskbar-start-menu-toggle-phase318.yml'
+      - 'docs/os/PHASE-330-TASKBAR-INDONESIAN-APP-LABELS.md'
+jobs:
+  taskbar-indonesian-app-labels:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compile and test Indonesian taskbar application labels
+        run: |
+          clang -std=c11 -Wall -Wextra -Werror -pedantic -fsanitize=address,undefined -ffunction-sections -fdata-sections -Wl,--gc-sections -iquote src/runtime/os/arch/arm64 pengujian/os/uji_arm64_file_manager_start_menu_launch_fase316.c src/runtime/os/arch/arm64/file-manager-start-menu-launch-v1.c src/runtime/os/arch/arm64/desktop-start-menu-actions-v1.c src/runtime/os/arch/arm64/desktop-start-menu-v1.c src/runtime/os/arch/arm64/desktop-taskbar-v1.c src/runtime/os/arch/arm64/desktop-text-renderer-v1.c src/runtime/os/arch/arm64/desktop-window-manager-v1.c src/runtime/os/arch/arm64/desktop-input-router-v1.c src/runtime/os/arch/arm64/desktop-pointer-controller-v1.c src/runtime/os/arch/arm64/desktop-keyboard-controller-v1.c src/runtime/os/arch/arm64/file-manager-app-lifecycle-v1.c src/runtime/os/arch/arm64/file-manager-renderer-mount-v1.c src/runtime/os/arch/arm64/file-manager-mount-gate-v1.c -o /tmp/taskbar-application-icons
+          /tmp/taskbar-application-icons

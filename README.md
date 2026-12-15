@@ -29,6 +29,24 @@
 
 ---
 
+## Identitas Visual NUSANTARA OS
+
+Logo resmi NUSANTARA OS beserta semboyan **BERSATU • MANDIRI • BERDAULAT**:
+
+<p align="center">
+  <img src="https://raw.githubusercontent.com/sarjanabahasaarab/Bahasa-Nusantara/main/assets/branding/nusantara-os-logo.svg" alt="Logo resmi NUSANTARA OS — Bersatu, Mandiri, Berdaulat" width="620" />
+</p>
+
+Ikon resmi aplikasi dan sistem:
+
+<p align="center">
+  <img src="https://raw.githubusercontent.com/sarjanabahasaarab/Bahasa-Nusantara/main/public/nusantara-os-mark.svg" alt="Ikon aplikasi NUSANTARA OS" width="180" />
+</p>
+
+Pratinjau [wallpaper desktop](assets/branding/nusantara-os-desktop.svg) · [layar masuk](assets/branding/nusantara-os-login.svg) · [layar boot](assets/branding/nusantara-os-boot.svg).
+
+Panduan lengkap: [identitas visual](docs/os/BRANDING-NUSANTARA-OS.md) · [integrasi desktop dan boot](docs/os/DESKTOP-BRANDING-NUSANTARA-OS.md).
+
 ## 1. Tentang NUSANTARA OS
 
 **NUSANTARA OS** adalah proyek sistem operasi mandiri yang menargetkan kernel, layanan inti, driver, sistem berkas, jaringan, antarmuka grafis, aplikasi bawaan, dan ekosistem pengembang yang dibangun untuk berjalan langsung pada perangkat keras yang didukung. Kernel NUSANTARA tidak menggunakan Linux, Windows, atau macOS sebagai kernel induk.
@@ -48,19 +66,20 @@ Kompatibilitas aplikasi Windows, Linux, Android, dan macOS merupakan sasaran ber
 
 ## 2. Status Perkembangan Proyek & Roadmap
 
-- **Status Baseline:** **v0.50.0 + Phase 51 (Kernel–Userland ABI) telah tercatat di repositori; PR #68 dan pemulihan build Phase 23 melalui PR #69 sudah digabung. Ini bukan sertifikasi bahwa seluruh OS siap digunakan.**
-- **Total Fase Diaudit:** 50 Fase (Phase 1 s/d Phase 50).
-  - 🟢 **Selesai Penuh (42 Fase):** Phase 1–2, Phase 4–35, dan Phase 43–50. Phase 23 telah memperoleh sertifikasi CI **6/6 target desktop** (`CERTIFIED`, PASS=6, NOT_VERIFIED=0, FAIL=0, MISSING=0, CORRUPT=0) pada workflow PR #66; Phase 49–50 telah dibuktikan melalui build ISO dan boot QEMU headless dengan 18 sentinel.
-  - 🟠 **Selesai Sebagian (8 Fase):** Phase 3 (tata kelola dan perlindungan branch belum dapat disertifikasi), serta Phase 36–42 (fitur inti dan suite otomatis tersedia; GUI desktop serta build/launch Android Emulator dan iOS Simulator telah lulus CI, tetapi display server/perangkat fisik, sensor perangkat, layanan cloud dan toko produksi, serta OTA pada perangkat nyata masih memerlukan verifikasi eksternal).
-- **Rangkaian Pengujian (`npm test`):** 50 langkah pemeriksaan terintegrasi, terdiri dari inventaris fondasi, skrip penerimaan semantik Phase 1 (8 pemeriksaan), Phase 2 (9 pemeriksaan), Phase 3 (10 pemeriksaan), Phase 4 (12 pemeriksaan), dan 45 suite TypeScript. Hasil aktual harus merujuk workflow GitHub Actions pada commit yang sedang diperiksa; suite tambahan fallback peramban SQLite (`npm run test:database-browser-v29`) dan Demo Terpadu (`npm run test:demo-terpadu`) dijalankan terpisah.
-- **Pemisahan Status Verifikasi Lingkungan:**
-  - **SQLite Native (`node:sqlite`):** `26/26` lulus lokal pada Node.js 22 LTS Linux; tidak diam-diam fallback in-memory di Node.js.
-  - **Phase 23 — Matriks Native Desktop:** Workflow PR #66 (`45269752705`) menghasilkan laporan sertifikasi **6/6 target PASS** untuk Windows x86-64/ARM64, Linux x86-64/ARM64, dan macOS x86-64/ARM64. Regresi otomatis Ubuntu, Windows, dan macOS Intel juga lulus; perubahan runner macOS Intel telah tergabung ke `main` melalui PR #66.
-  - **Phase 36–42 — GUI & Mobile CI:** Job GUI desktop lintas OS lulus; workflow Mobile Native Validation (`45269752652`) lulus untuk build Android APK/AAB + Android Emulator serta iOS SwiftUI build + Simulator. Bukti simulator tidak disamakan dengan pengujian sensor atau penggunaan pada perangkat fisik.
-  - **Build ISO & Eksekusi QEMU:** Build ISO dan boot kernel/user-mode telah lulus pada workflow OS CI dengan 18 sentinel; pengujian perangkat keras fisik tetap belum dilakukan.
-- **Audit Terakhir:** 24 November 2026.
-- **Dokumen arah produk:** [Visi dan Arsitektur Induk](docs/os/00-visi-dan-arsitektur-induk.md), [Roadmap Phase 51–100](docs/os/ROADMAP-PHASE-51-100.md), [Rencana Audit Ulang Phase 1–50](docs/os/RENCANA-AUDIT-ULANG-PHASE-1-50.md), dan [Matriks Kompatibilitas](docs/os/MATRIKS-KOMPATIBILITAS.md).
-- **Roadmap historis:** [ROADMAP.md](ROADMAP.md) memuat catatan fase terdahulu; status lama tetap harus dibaca bersama bukti CI dan laporan audit terkini.
+> **Catatan status (11 Desember 2026):** nomor fase pada roadmap arsitektur/fitur adalah penanda pekerjaan, bukan bukti bahwa seluruh fase sebelumnya sudah selesai. Status setiap kemampuan harus dibaca berdasarkan implementasi, pengujian, dan workflow CI pada commit yang sama.
+
+- **Versi paket:** `0.50.0` masih menjadi metadata versi pada `package.json`. Angka ini bukan nomor fase OS terbaru dan bukan pernyataan bahwa NUSANTARA OS sudah siap produksi.
+- **Pekerjaan terbaru yang telah digabung:**
+  - [PR #528](https://github.com/sarjanabahasaarab/Bahasa-Nusantara/pull/528) menambahkan pengujian pemulihan jurnal pembaruan paket `.NAS`.
+  - [PR #529](https://github.com/sarjanabahasaarab/Bahasa-Nusantara/pull/529) memasukkan pengujian pemulihan `.NAS` ke rangkaian `npm test`.
+  - [PR #530](https://github.com/sarjanabahasaarab/Bahasa-Nusantara/pull/530) memasukkan pengujian Multiboot2 Phase 76–79 ke rangkaian `npm test`.
+- **Bukti CI yang telah lulus pada workflow terkait:** pemeriksaan statis, pengujian kompilator inti, kernel Phase 48, boot Phase 49, user mode Phase 50, build ELF/ISO, validasi QEMU x86-64 dengan 19 sentinel pada satu workflow, kontrak boot QEMU ARM64, Kernel–Userland ABI Phase 51, ARM64 QEMU Boot Phase 92, Desktop Window Manager Phase 225, dan Android WebView Native Compositor Bridge Phase 237.
+- **Pemeriksaan yang masih harus ditunggu atau diulang pada commit terbaru:** workflow CI utama lintas platform, validasi QEMU x86-64, serta validasi Android dan iOS. Status lulus dari commit atau workflow lain tidak otomatis membuktikan commit terbaru lulus.
+- **Batasan ARM64 yang terdokumentasi:** [Phase 242 — Manifest Identitas Boot ARM64](docs/os/arm64/PHASE-242-LIVE-BOOT-IDENTITY-MANIFEST.md) masih menyatakan pemetaan MMU wajib belum lengkap. MMU, pemetaan stack/metadata/workspace, dan framebuffer pada jalur boot aktif belum boleh diklaim selesai.
+- **Batasan kesiapan produk:** boot QEMU dan uji simulator bukan sertifikasi perangkat keras fisik. Dukungan driver, desktop pada perangkat nyata, sensor ponsel, layanan produksi, OTA perangkat, serta kompatibilitas aplikasi lintas ekosistem tetap harus diuji pada target masing-masing.
+- **Roadmap dan audit:** [Visi dan Arsitektur Induk](docs/os/00-visi-dan-arsitektur-induk.md), [Roadmap Phase 51–100](docs/os/ROADMAP-PHASE-51-100.md), [Strategi Percepatan Paralel](docs/os/STRATEGI-PERCEPATAN-PARALEL.md), [Rencana Audit Ulang Phase 1–50](docs/os/RENCANA-AUDIT-ULANG-PHASE-1-50.md), dan [Matriks Kompatibilitas](docs/os/MATRIKS-KOMPATIBILITAS.md).
+
+Status CI bersifat dinamis. Periksa [GitHub Actions](https://github.com/sarjanabahasaarab/Bahasa-Nusantara/actions) dan commit yang diuji sebelum menyimpulkan suatu fitur lulus.
 ---
 
 ## 3. Fitur yang Benar-Benar Sudah Tersedia

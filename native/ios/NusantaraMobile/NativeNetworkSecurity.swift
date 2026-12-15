@@ -4,7 +4,7 @@ import CryptoKit
 
 /// URLSession delegate enforcing SHA-256 SPKI pins for configured DNS hosts.
 /// The normal Apple trust evaluation is always performed before pin comparison.
-public final class NativeNetworkSecurity: NSObject, URLSessionDelegate {
+public final class NativeNetworkSecurity: NSObject, URLSessionDelegate, URLSessionTaskDelegate {
     private let pinsByHost: [String: Set<String>]
 
     public lazy var session: URLSession = {
@@ -19,6 +19,8 @@ public final class NativeNetworkSecurity: NSObject, URLSessionDelegate {
                   !normalized.contains("/"),
                   !normalized.contains(":"),
                   !normalized.contains("*"),
+                  !normalized.hasSuffix("."),
+                  normalized.utf8.count <= 253,
                   !pins.isEmpty else {
                 throw NSError(domain: "NusantaraSPKI", code: 1, userInfo: [NSLocalizedDescriptionKey: "Exact hostname and at least one SPKI pin are required."])
             }
@@ -33,6 +35,43 @@ public final class NativeNetworkSecurity: NSObject, URLSessionDelegate {
         }
         self.pinsByHost = validated
         super.init()
+    }
+
+    /// Only same-origin HTTPS redirects are followed. Cross-host redirects are
+    /// denied so a pinned service cannot silently move a request to an unpinned host.
+    func allowsRedirect(from originalURL: URL?, to newURL: URL?) -> Bool {
+        guard let original = Self.httpsOrigin(originalURL),
+              let destination = Self.httpsOrigin(newURL) else { return false }
+        return original == destination
+    }
+
+    public func urlSession(
+        _ session: URLSession,
+        task: URLSessionTask,
+        willPerformHTTPRedirection response: HTTPURLResponse,
+        newRequest request: URLRequest,
+        completionHandler: @escaping (URLRequest?) -> Void
+    ) {
+        guard allowsRedirect(from: task.originalRequest?.url, to: request.url) else {
+            completionHandler(nil)
+            return
+        }
+        completionHandler(request)
+    }
+
+    private static func httpsOrigin(_ url: URL?) -> String? {
+        guard let url = url,
+              let components = URLComponents(url: url, resolvingAgainstBaseURL: false),
+              components.scheme?.lowercased() == "https",
+              let host = components.host?.lowercased(),
+              !host.isEmpty,
+              components.user == nil,
+              components.password == nil,
+              components.port.map({ (1...65535).contains($0) }) ?? true else {
+            return nil
+        }
+        let port = components.port ?? 443
+        return host + ":" + String(port)
     }
 
     public func urlSession(

@@ -1,0 +1,44 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+#ifndef NUSANTARA_ARM64_FILE_MANAGER_NAVIGATION_V1_H
+#define NUSANTARA_ARM64_FILE_MANAGER_NAVIGATION_V1_H
+#include "file-manager-vfs-v1.h"
+#define NUSANTARA_ARM64_FILE_MANAGER_HISTORY_MAX 16u
+#define NUSANTARA_ARM64_FILE_MANAGER_ENTRY_MAX 128u
+typedef enum nusantara_arm64_file_manager_nav_status {
+ NUSANTARA_ARM64_FILE_MANAGER_NAV_OK=0,
+ NUSANTARA_ARM64_FILE_MANAGER_NAV_INVALID_ARGUMENT,
+ NUSANTARA_ARM64_FILE_MANAGER_NAV_NOT_FOUND,
+ NUSANTARA_ARM64_FILE_MANAGER_NAV_NOT_DIRECTORY,
+ NUSANTARA_ARM64_FILE_MANAGER_NAV_LIMIT_REACHED,
+ NUSANTARA_ARM64_FILE_MANAGER_NAV_VFS_ERROR
+} nusantara_arm64_file_manager_nav_status_t;
+typedef struct nusantara_arm64_file_manager_navigation {
+ char history[NUSANTARA_ARM64_FILE_MANAGER_HISTORY_MAX][NUSANTARA_ARM64_VFS_MAX_PATH];
+ size_t history_count;
+ size_t history_index;
+} nusantara_arm64_file_manager_navigation_t;
+nusantara_arm64_file_manager_nav_status_t
+nusantara_arm64_file_manager_navigation_init_v1(
+ nusantara_arm64_file_manager_navigation_t *nav,
+ const nusantara_arm64_vfs_entry_t *entries,size_t entry_count,
+ const char *initial_path);
+nusantara_arm64_file_manager_nav_status_t
+nusantara_arm64_file_manager_navigation_open_v1(
+ nusantara_arm64_file_manager_navigation_t *nav,
+ const nusantara_arm64_vfs_entry_t *entries,size_t entry_count,
+ const char *child_directory);
+nusantara_arm64_file_manager_nav_status_t
+nusantara_arm64_file_manager_navigation_back_v1(
+ nusantara_arm64_file_manager_navigation_t *nav,
+ const nusantara_arm64_vfs_entry_t *entries,size_t entry_count);
+nusantara_arm64_file_manager_nav_status_t
+nusantara_arm64_file_manager_navigation_forward_v1(
+ nusantara_arm64_file_manager_navigation_t *nav,
+ const nusantara_arm64_vfs_entry_t *entries,size_t entry_count);
+const char *nusantara_arm64_file_manager_navigation_path_v1(
+ const nusantara_arm64_file_manager_navigation_t *nav);
+int nusantara_arm64_file_manager_navigation_can_back_v1(
+ const nusantara_arm64_file_manager_navigation_t *nav);
+int nusantara_arm64_file_manager_navigation_can_forward_v1(
+ const nusantara_arm64_file_manager_navigation_t *nav);
+#endif

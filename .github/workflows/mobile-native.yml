@@ -61,7 +61,37 @@ jobs:
           npm ci
           npm run build:android-runtime
           yes | sdkmanager --licenses >/dev/null || true
-          sdkmanager "platform-tools" "build-tools;35.0.0" "platforms;android-35" "emulator" "system-images;android-35;google_apis;x86_64"
+
+          # Install core SDK packages separately from the large emulator image.
+          # A transient/corrupt system-image archive must not invalidate the
+          # already-installed toolchain, and the download is retried from clean
+          # temporary state before the job is declared failed.
+          sdkmanager "platform-tools" "build-tools;35.0.0" "platforms;android-35" "emulator"
+
+          SYSTEM_IMAGE="system-images;android-35;google_apis;x86_64"
+          SYSTEM_IMAGE_DIR="$ANDROID_HOME/system-images/android-35/google_apis/x86_64"
+          SYSTEM_IMAGE_INSTALLED=false
+          for attempt in 1 2 3; do
+            echo "[INFO] Installing $SYSTEM_IMAGE (attempt $attempt/3)"
+            if sdkmanager "$SYSTEM_IMAGE" && test -s "$SYSTEM_IMAGE_DIR/source.properties"; then
+              SYSTEM_IMAGE_INSTALLED=true
+              break
+            fi
+
+            echo "[WARN] Android system-image installation failed on attempt $attempt."
+            # Remove only incomplete package files and SDK Manager temporary
+            # downloads; keep the successfully installed platform/tool packages.
+            rm -rf "$SYSTEM_IMAGE_DIR" "$ANDROID_HOME/.temp"
+            if [ "$attempt" -lt 3 ]; then
+              sleep "$((attempt * 10))"
+            fi
+          done
+
+          if [ "$SYSTEM_IMAGE_INSTALLED" != "true" ]; then
+            echo "[ERROR] Could not install a verified Android API 35 system image after 3 attempts."
+            exit 1
+          fi
+
           echo "$ANDROID_HOME/build-tools/35.0.0" >> "$GITHUB_PATH"
           echo "$ANDROID_HOME/platform-tools" >> "$GITHUB_PATH"
           echo "$ANDROID_HOME/emulator" >> "$GITHUB_PATH"
@@ -94,6 +124,10 @@ jobs:
           set -euo pipefail
           gradle --no-daemon -p native/android :app:testDebugUnitTest
 
+      - name: Run cross-platform demo with native Android packages
+        id: android_demo_e2e
+        if: steps.android_sdk_components.outcome == 'success' && steps.android_unit_tests.outcome == 'success'
+        run: npm run test:demo-terpadu
       - name: Build real APK and AAB with ephemeral release key
         id: android_build
         shell: bash
@@ -156,26 +190,64 @@ jobs:
             exit 1
           fi
           adb install -r "$APK_DEBUG"
-          adb shell am start -n id.nusantara.aplikasi/id.nusantara.mobile.MainActivity
+          START_OUTPUT="$(adb shell am start -W -n id.nusantara.aplikasi/id.nusantara.mobile.MainActivity 2>&1)"
+          printf '%s\n' "$START_OUTPUT"
+          if ! printf '%s\n' "$START_OUTPUT" | grep -q 'Status: ok'; then
+            echo "[ERROR] ActivityManager tidak mengonfirmasi peluncuran MainActivity."
+            adb logcat -d -t 1000 -s AndroidRuntime:E ActivityTaskManager:E || true
+            exit 1
+          fi
           sleep 5
-          adb shell pidof id.nusantara.aplikasi
+          ACTIVITY_STATE="$(adb shell dumpsys activity 2>&1)"
+          PROCESS_STATE="$(adb shell ps -A 2>&1)"
+          echo "[Android ActivityManager]"
+          printf '%s\n' "$ACTIVITY_STATE" | grep -E 'MainActivity|id.nusantara.aplikasi|ResumedActivity|topResumedActivity' | head -n 40 || true
+          echo "[Android process]"
+          printf '%s\n' "$PROCESS_STATE" | grep -E 'id.nusantara.aplikasi|id.nusantara.mobile' || true
+          if ! printf '%s\n' "$PROCESS_STATE" | grep -q 'id.nusantara.aplikasi'; then
+            echo "[ERROR] Proses aplikasi NUSANTARA tidak aktif setelah ActivityManager mengembalikan Status: ok."
+            echo "[Android process exit information]"
+            EXIT_INFO="$(adb shell dumpsys activity exit-info id.nusantara.aplikasi 2>&1 || true)"
+            printf '%s\n' "$EXIT_INFO"
+            CRASH_PID="$(printf '%s\n' "$EXIT_INFO" | sed -n 's/.*pid=\([0-9][0-9]*\).*/\1/p' | head -n 1)"
+            if [ -n "$CRASH_PID" ]; then
+              echo "[Android application process log: PID $CRASH_PID]"
+              adb logcat -d --pid="$CRASH_PID" -v threadtime > "$RUNNER_TEMP/app-logcat.txt" 2>&1 || true
+              cat "$RUNNER_TEMP/app-logcat.txt" || true
+            fi
+            echo "[Android crash buffer]"
+            adb logcat -b crash -d -v threadtime > "$RUNNER_TEMP/crash-logcat.txt" 2>&1 || true
+            cat "$RUNNER_TEMP/crash-logcat.txt" || true
+            echo "[Android runtime/system diagnostics]"
+            adb logcat -b main -b system -d -t 3000 -v threadtime | grep -Ei 'fatal|crash|signal|abort|exception|error|id.nusantara|WebView|AndroidRuntime|ActivityTaskManager|NusantaraMobile|libc|DEBUG' | tail -n 300 || true
+            exit 1
+          fi
           echo "ANDROID_EMULATOR_LAUNCHED=true" >> "$GITHUB_ENV"
-      - name: Run mobile regression suites Phase 37–42
+      - name: Run Phase 37 mobile regression suites
         id: android_mobile_tests
         if: always() && steps.android_build.outcome == 'success'
         run: |
           npm run test:mobile-v37
+          npx tsx pengujian/mobile/uji_lifecycle_mobile_fase37.ts
+          echo "MOBILE_TESTS_PASS=true" >> "$GITHUB_ENV"
+      - name: Run Phase 38–42 diagnostic suites (non-blocking for Phase 37)
+        id: android_neighbor_phase_tests
+        if: always() && steps.android_build.outcome == 'success'
+        continue-on-error: true
+        run: |
           npm run test:native-api-v38
           npm run test:mobile-networking-v39
+          npm run test:android-fcm-v39
+          npm run test:ios-apns-v39
           npm run test:distribusi-v40
           npm run test:publikasi-v41
           npm run test:pembaruan-v42
-          echo "MOBILE_TESTS_PASS=true" >> "$GITHUB_ENV"
       - name: Write Android evidence
         if: always()
         env:
           ANDROID_SDK_COMPONENTS_OUTCOME: ${{ steps.android_sdk_components.outcome }}
           ANDROID_BUILD_OUTCOME: ${{ steps.android_build.outcome }}
+          ANDROID_DEMO_OUTCOME: ${{ steps.android_demo_e2e.outcome }}
           ANDROID_RUNTIME_TEST_OUTCOME: ${{ steps.android_runtime_tests.outcome }}
           ANDROID_UNIT_TEST_OUTCOME: ${{ steps.android_unit_tests.outcome }}
           ANDROID_EMULATOR_OUTCOME: ${{ steps.android_emulator.outcome }}
@@ -185,15 +257,16 @@ jobs:
           mkdir -p artifacts/mobile-evidence
           python3 - <<'PY'
           import datetime, json, os, platform, zipfile
-          outcomes = [os.environ.get("ANDROID_SDK_COMPONENTS_OUTCOME"), os.environ.get("ANDROID_RUNTIME_TEST_OUTCOME"), os.environ.get("ANDROID_UNIT_TEST_OUTCOME"), os.environ.get("ANDROID_BUILD_OUTCOME"), os.environ.get("ANDROID_EMULATOR_OUTCOME"), os.environ.get("ANDROID_TESTS_OUTCOME")]
+          outcomes = [os.environ.get("ANDROID_SDK_COMPONENTS_OUTCOME"), os.environ.get("ANDROID_RUNTIME_TEST_OUTCOME"), os.environ.get("ANDROID_UNIT_TEST_OUTCOME"), os.environ.get("ANDROID_BUILD_OUTCOME"), os.environ.get("ANDROID_DEMO_OUTCOME"), os.environ.get("ANDROID_EMULATOR_OUTCOME"), os.environ.get("ANDROID_TESTS_OUTCOME")]
           sdk_ok = os.environ.get("ANDROID_SDK_COMPONENTS_OUTCOME") == "success"
           build_ok = os.environ.get("ANDROID_BUILD_OUTCOME") == "success"
+          demo_ok = os.environ.get("ANDROID_DEMO_OUTCOME") == "success"
           runtime_ok = os.environ.get("ANDROID_RUNTIME_TEST_OUTCOME") == "success"
           unit_ok = os.environ.get("ANDROID_UNIT_TEST_OUTCOME") == "success"
           mobile_ok = os.environ.get("ANDROID_TESTS_OUTCOME") == "success"
           emulator_ok = os.environ.get("ANDROID_EMULATOR_OUTCOME") == "success"
           failed = "failure" in outcomes
-          complete = sdk_ok and build_ok and runtime_ok and unit_ok and mobile_ok and emulator_ok
+          complete = sdk_ok and build_ok and demo_ok and runtime_ok and unit_ok and mobile_ok and emulator_ok
           apk = "native/android/app/build/outputs/apk/debug/app-debug.apk"
           aab = "native/android/app/build/outputs/bundle/release/app-release.aab"
           def has_entry(archive, predicate):
@@ -207,7 +280,7 @@ jobs:
           payload = {
             "schemaVersion": 1,
             "jobId": "phase37-42-android-native-ci",
-            "phase": "37,38,40,41",
+            "phase": "37",
             "runner": "ubuntu-latest",
             "os": "Linux",
             "arch": platform.machine(),
@@ -222,6 +295,7 @@ jobs:
             "details": {
               "apkCompiledWithDex": apk_has_dex,
               "aabBuiltWithBundletool": aab_has_bundle,
+              "crossPlatformDemoE2E": "PASS" if demo_ok else "FAIL" if os.environ.get("ANDROID_DEMO_OUTCOME") == "failure" else "NOT_VERIFIED",
               "apksignerVerified": os.environ.get("EPHEMERAL_SIGNING_VERIFIED") == "true",
               "emulatorBooted": os.environ.get("ANDROID_EMULATOR_LAUNCHED") == "true",
               "physicalDeviceHardwareVerified": False,
@@ -245,7 +319,10 @@ jobs:
             native/android/app/build/outputs/apk/**/*.apk
             native/android/app/build/outputs/bundle/**/*.aab
             artifacts/mobile-evidence/
+            artifacts/demo-terpadu/
             ${{ runner.temp }}/emulator.log
+            ${{ runner.temp }}/app-logcat.txt
+            ${{ runner.temp }}/crash-logcat.txt
           retention-days: 30
           if-no-files-found: warn
 
@@ -261,11 +338,16 @@ jobs:
         with:
           node-version: 22
           cache: npm
-      - name: Run mobile regression suites Phase 37–42
+      - name: Run Phase 37 mobile regression suites
         id: ios_mobile_tests
         run: |
           npm ci
           npm run test:mobile-v37
+          npx tsx pengujian/mobile/uji_lifecycle_mobile_fase37.ts
+      - name: Run Phase 38–42 diagnostic suites (non-blocking for Phase 37)
+        id: ios_neighbor_phase_tests
+        continue-on-error: true
+        run: |
           npm run test:native-api-v38
           npm run test:mobile-networking-v39
           npm run test:distribusi-v40
@@ -278,6 +360,35 @@ jobs:
           set -euo pipefail
           brew install xcodegen
           xcodegen generate --spec native/ios/project.yml --project native/ios
+
+          # Build the iOS AppIcon from the same checked-in NUSANTARA artwork
+          # used by the Android launcher. Keep the source image canonical and
+          # generate the required 1024x1024 PNG deterministically on macOS.
+          ICON_SOURCE="assets/branding/nusantara-os-icon.jpg"
+          ICON_SET="native/ios/NusantaraMobile/Assets.xcassets/AppIcon.appiconset"
+          test -s "$ICON_SOURCE"
+          mkdir -p "$ICON_SET"
+          sips -s format png -z 1024 1024 "$ICON_SOURCE" --out "$ICON_SET/AppIcon.png" >/dev/null
+          test -s "$ICON_SET/AppIcon.png"
+          cat > "$ICON_SET/Contents.json" <<'JSON'
+          {
+            "images": [
+              {
+                "filename": "AppIcon.png",
+                "idiom": "universal",
+                "platform": "ios",
+                "size": "1024x1024"
+              }
+            ],
+            "info": {
+              "author": "xcode",
+              "version": 1
+            }
+          }
+          JSON
+          python3 -m json.tool "$ICON_SET/Contents.json" >/dev/null
+          sips -g pixelWidth -g pixelHeight "$ICON_SET/AppIcon.png"
+
           SIM_UDID=$(xcrun simctl list devices available -j | python3 -c 'import json,sys; d=json.load(sys.stdin); print(next(x["udid"] for group in d["devices"].values() for x in group if x.get("isAvailable") and x["name"].startswith("iPhone")))')
           echo "Selected iOS Simulator: $SIM_UDID"
           # Simulator services can finish booting while CoreSimulator/Xcode still

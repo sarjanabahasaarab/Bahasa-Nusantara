@@ -1,0 +1,21 @@
+name: ARM64 MMU transition preflight — Phase 175
+on:
+  pull_request:
+    paths:
+      - 'src/runtime/os/arch/arm64/mmu-transition-preflight.*'
+      - 'src/runtime/os/arch/arm64/mmu-activation-preflight.*'
+      - 'src/runtime/os/arch/arm64/exception-mapping-preflight.*'
+      - 'src/runtime/os/arch/arm64/boot-identity-map.*'
+      - 'src/runtime/os/arch/arm64/mmu.*'
+      - 'pengujian/os/uji_arm64_mmu_transition_preflight_fase175.c'
+      - '.github/workflows/arm64-mmu-transition-preflight-phase175.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  transition-preflight:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compile and test transition gate
+        run: cc -std=c11 -O2 -Wall -Wextra -Werror -pedantic -Isrc/runtime/os/arch/arm64 src/runtime/os/arch/arm64/mmu.c src/runtime/os/arch/arm64/boot-identity-map.c src/runtime/os/arch/arm64/mmu-activation-preflight.c src/runtime/os/arch/arm64/exception-mapping-preflight.c src/runtime/os/arch/arm64/mmu-transition-preflight.c pengujian/os/uji_arm64_mmu_transition_preflight_fase175.c -o /tmp/nusantara-arm64-transition-phase175 && /tmp/nusantara-arm64-transition-phase175

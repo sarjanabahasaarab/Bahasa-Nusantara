@@ -1,0 +1,34 @@
+name: ARM64 File Manager Dialog Input Phase 284
+on:
+  pull_request:
+    paths:
+      - 'src/runtime/os/arch/arm64/file-manager-dialog-input-v1.*'
+      - 'src/runtime/os/arch/arm64/file-manager-dialogs-v1.*'
+      - 'src/runtime/os/arch/arm64/file-manager-actions-v1.*'
+      - 'src/runtime/os/arch/arm64/file-manager-operations-v1.*'
+      - 'pengujian/os/uji_arm64_file_manager_dialog_input_fase284.c'
+      - '.github/workflows/arm64-file-manager-dialog-input-phase284.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'src/runtime/os/arch/arm64/file-manager-dialog-input-v1.*'
+      - 'src/runtime/os/arch/arm64/file-manager-dialogs-v1.*'
+      - 'src/runtime/os/arch/arm64/file-manager-actions-v1.*'
+      - 'src/runtime/os/arch/arm64/file-manager-operations-v1.*'
+      - 'pengujian/os/uji_arm64_file_manager_dialog_input_fase284.c'
+      - '.github/workflows/arm64-file-manager-dialog-input-phase284.yml'
+jobs:
+  uji-dialog-input:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Kompilasi dan uji interaksi dialog
+        run: |
+          clang -iquote src/runtime/os/arch/arm64 -std=c11 -Wall -Wextra -Werror -pedantic -fsanitize=address,undefined \
+            src/runtime/os/arch/arm64/file-manager-operations-v1.c \
+            src/runtime/os/arch/arm64/file-manager-actions-v1.c \
+            src/runtime/os/arch/arm64/file-manager-dialogs-v1.c \
+            src/runtime/os/arch/arm64/file-manager-dialog-input-v1.c \
+            pengujian/os/uji_arm64_file_manager_dialog_input_fase284.c \
+            -o /tmp/uji-dialog-input-fase284
+          /tmp/uji-dialog-input-fase284

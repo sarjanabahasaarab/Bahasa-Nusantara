@@ -8,6 +8,7 @@
 
 import { DefinisiRelasi, KelasModel, InstansiModel } from './types';
 import { GalatBasisdata, JenisGalatBasisdata } from '../database/jenis';
+import { validasiIdentifierSQL } from '../database/queryBuilder';
 
 export function memilikiSatu(
   nama: string,
@@ -15,6 +16,9 @@ export function memilikiSatu(
   foreignKey: string,
   localKey: string = 'id'
 ): DefinisiRelasi {
+  validasiIdentifierSQL(nama);
+  validasiIdentifierSQL(foreignKey);
+  validasiIdentifierSQL(localKey);
   return {
     nama,
     jenis: 'memilikiSatu',
@@ -30,6 +34,9 @@ export function memilikiBanyak(
   foreignKey: string,
   localKey: string = 'id'
 ): DefinisiRelasi {
+  validasiIdentifierSQL(nama);
+  validasiIdentifierSQL(foreignKey);
+  validasiIdentifierSQL(localKey);
   return {
     nama,
     jenis: 'memilikiBanyak',
@@ -45,6 +52,9 @@ export function milikDari(
   foreignKey: string,
   localKey: string = 'id'
 ): DefinisiRelasi {
+  validasiIdentifierSQL(nama);
+  validasiIdentifierSQL(foreignKey);
+  validasiIdentifierSQL(localKey);
   return {
     nama,
     jenis: 'milikDari',
@@ -59,13 +69,20 @@ export function banyakKeBanyak(
   modelTarget: () => KelasModel<any>,
   tabelPivot: string,
   pivotForeignKey: string,
-  pivotOtherKey: string
+  pivotOtherKey: string,
+  localKey: string = 'id'
 ): DefinisiRelasi {
+  validasiIdentifierSQL(nama);
+  validasiIdentifierSQL(tabelPivot);
+  validasiIdentifierSQL(pivotForeignKey);
+  validasiIdentifierSQL(pivotOtherKey);
+  validasiIdentifierSQL(localKey);
   return {
     nama,
     jenis: 'banyakKeBanyak',
     modelTarget,
     foreignKey: pivotForeignKey,
+    localKey,
     tabelPivot,
     pivotForeignKey,
     pivotOtherKey,
@@ -113,13 +130,15 @@ export function muatRelasiUntukInstansi(
       const idLokal = instansi.dapatkan(localKey);
       if (idLokal === undefined || idLokal === null) return [];
 
-      const tabelPivot = relasi.tabelPivot!;
-      const pivotFk = relasi.pivotForeignKey!;
-      const pivotOther = relasi.pivotOtherKey!;
+      const tabelTarget = validasiIdentifierSQL(TargetModel.namaTabel);
+      const kolomPrimaryTarget = validasiIdentifierSQL(TargetModel.primaryKey);
+      const tabelPivot = validasiIdentifierSQL(relasi.tabelPivot || '');
+      const pivotFk = validasiIdentifierSQL(relasi.pivotForeignKey || '');
+      const pivotOther = validasiIdentifierSQL(relasi.pivotOtherKey || '');
       const adaptor = TargetModel.dapatkanAdaptor();
 
-      // Query JOIN melalui tabel pivot
-      const sql = `SELECT t.* FROM "${TargetModel.namaTabel}" t INNER JOIN "${tabelPivot}" p ON t."id" = p."${pivotOther}" WHERE p."${pivotFk}" = ?`;
+      // Semua identifier divalidasi dan primary key target mengikuti konfigurasi model.
+      const sql = `SELECT t.* FROM ${tabelTarget} AS t INNER JOIN ${tabelPivot} AS p ON t.${kolomPrimaryTarget} = p.${pivotOther} WHERE p.${pivotFk} = ?`;
       const rows = adaptor.ambilSemua(sql, [idLokal]);
       return rows.map((r: any) => TargetModel.hidupkan(r));
     }

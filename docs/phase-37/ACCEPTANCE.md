@@ -2,7 +2,7 @@
 
 | Criterion | Status | Evidence |
 | :--- | :---: | :--- |
-| Core lifecycle, manifest config validation, reactive state, singleton context | **PASS** | `uji_mobile_fase37.ts` `[1]` (4/4) |
+| Core lifecycle, manifest config validation, reactive state, singleton context | **PASS** | `uji_mobile_fase37.ts` `[1]` (4/4) + suite regresi lifecycle khusus Phase 37 |
 | Dynamic permission & AES-256 encrypted storage baseline | **PASS** | `uji_mobile_fase37.ts` `[2]` (2/2) |
 | UI primitives, overlays, responsive breakpoints, safe area, stack/tab/bottom nav, deep linking | **PASS** | `uji_mobile_fase37.ts` `[3]`–`[5]`, `[15.3]` |
 | `std:mobile` execution of 7 mobile demo programs (`hello_mobile` .. `daftar_tugas_mobile`) | **PASS** | `uji_mobile_fase37.ts` `[10]` (8/8) |

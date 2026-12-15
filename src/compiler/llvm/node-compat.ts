@@ -32,6 +32,33 @@ function getRuntimeNodeModule<T = any>(moduleName: string): T | null {
   return null;
 }
 
+export const safeCrypto = {
+  generateEd25519KeyPair(): { privateKey: string; publicKey: string } {
+    const crypto = getRuntimeNodeModule('crypto');
+    if (!crypto || typeof crypto.generateKeyPairSync !== 'function') {
+      throw new Error('Kriptografi Ed25519 hanya tersedia pada runtime Node.js yang mendukung modul crypto.');
+    }
+    const pair = crypto.generateKeyPairSync('ed25519', {
+      privateKeyEncoding: { type: 'pkcs8', format: 'pem' },
+      publicKeyEncoding: { type: 'spki', format: 'pem' },
+    });
+    return { privateKey: pair.privateKey, publicKey: pair.publicKey };
+  },
+
+  signEd25519(data: Uint8Array, privateKeyPem: string): string {
+    const crypto = getRuntimeNodeModule('crypto');
+    if (!crypto || typeof crypto.sign !== 'function') throw new Error('Fungsi tanda tangan Ed25519 tidak tersedia.');
+    return crypto.sign(null, data, privateKeyPem).toString('base64');
+  },
+
+  verifyEd25519(data: Uint8Array, signatureBase64: string, publicKeyPem: string): boolean {
+    const crypto = getRuntimeNodeModule('crypto');
+    if (!crypto || typeof crypto.verify !== 'function') throw new Error('Fungsi verifikasi Ed25519 tidak tersedia.');
+    const signature = Uint8Array.from(atob(signatureBase64), (character) => character.charCodeAt(0));
+    return crypto.verify(null, data, publicKeyPem, signature);
+  },
+};
+
 export const safeCP = {
   spawnSync(
     command: string,
@@ -102,12 +129,29 @@ export const safeFS = {
     }
   },
 
-  statSync(filePath: string): { size: number; isDirectory: () => boolean; mode: number } | null {
+  statSync(filePath: string): { size: number; isDirectory: () => boolean; isFile: () => boolean; mode: number } | null {
     const fs = getRuntimeNodeModule('fs');
     if (fs && typeof fs.statSync === 'function') {
       return fs.statSync(filePath);
     }
     return null;
+  },
+
+  lstatSync(filePath: string): { size: number; isDirectory: () => boolean; isFile: () => boolean; isSymbolicLink: () => boolean; mode: number } | null {
+    const fs = getRuntimeNodeModule('fs');
+    if (fs && typeof fs.lstatSync === 'function') {
+      return fs.lstatSync(filePath);
+    }
+    return null;
+  },
+
+  renameSync(oldPath: string, newPath: string): void {
+    const fs = getRuntimeNodeModule('fs');
+    if (fs && typeof fs.renameSync === 'function') {
+      fs.renameSync(oldPath, newPath);
+      return;
+    }
+    throw new Error('Operasi rename tidak didukung pada lingkungan ini.');
   },
 
   readdirSync(dirPath: string): string[] {

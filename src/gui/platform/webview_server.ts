@@ -14,6 +14,9 @@ import { PengelolaInputGUI } from '../events/input_router';
 import { JembatanDesktopWebview } from './bridge';
 import { pengelolaTemaGlobal } from '../styling/theme';
 import { muatModulNode } from './node_bridge';
+import { izinkanKoneksiWebViewIPC } from './webview_ipc_security';
+import type { HostAPIv1 } from '../../host/host-api-v1';
+import { jalankanPermintaanHostAPIV1, statusHostAPIV1 } from '../../host/router-host-api-v1';
 
 export class AdaptorDesktopWebviewServer implements AdaptorPlatformGUI {
   public readonly jembatan = new JembatanDesktopWebview();
@@ -24,6 +27,8 @@ export class AdaptorDesktopWebviewServer implements AdaptorPlatformGUI {
   private wss: any = null;
   private portAktif: number = 0;
   private urlAktif: string = '';
+  private tokenSesiIPC: string = '';
+  private hostAPIv1: HostAPIv1 | null = null;
 
   constructor(private readonly portDiminta: number = 0) {}
 
@@ -44,12 +49,35 @@ export class AdaptorDesktopWebviewServer implements AdaptorPlatformGUI {
     return this.portAktif;
   }
 
+  /** Hanya bootstrap host tepercaya yang boleh memasang API ini. */
+  public pasangHostAPIv1(api: HostAPIv1 | null): void {
+    if (api && (api.versiApi !== 1 || !api.aplikasi || typeof api.aplikasi.listar !== 'function')) {
+      throw new Error('Host API v1 tidak valid; pemasangan ditolak.');
+    }
+    this.hostAPIv1 = api;
+    this.siarkanStatusHostAPIv1();
+  }
+
+  private siarkanStatusHostAPIv1(): void {
+    if (!this.wss) return;
+    const payload = JSON.stringify({ tipe: 'host:tersedia', status: statusHostAPIV1(this.hostAPIv1) });
+    for (const klien of this.wss.clients) {
+      if (klien.readyState === 1) klien.send(payload);
+    }
+  }
+
   public async inisialisasi(_konfig: KonfigurasiAplikasiGUI): Promise<void> {
     if (this.httpServer) return;
     const http = muatModulNode<any>('http');
     if (!http) {
       throw new Error('Modul Node.js http tidak tersedia pada lingkungan saat ini.');
     }
+
+    const crypto = muatModulNode<any>('crypto');
+    if (!crypto || typeof crypto.randomBytes !== 'function' || typeof crypto.timingSafeEqual !== 'function') {
+      throw new Error('Sumber acak kriptografis tidak tersedia; server IPC dihentikan demi keamanan.');
+    }
+    this.tokenSesiIPC = crypto.randomBytes(32).toString('hex');
 
     let wsMod = muatModulNode<any>('ws');
     if (!wsMod) {
@@ -87,7 +115,7 @@ export class AdaptorDesktopWebviewServer implements AdaptorPlatformGUI {
         return;
       }
 
-      const wsUrl = `ws://127.0.0.1:${this.portAktif}/ipc`;
+      const wsUrl = `ws://127.0.0.1:${this.portAktif}/ipc?token=${this.tokenSesiIPC}`;
       const html = this.perender.renderKeHTML(jendela, wsUrl, {
         skemaWarna: pengelolaTemaGlobal.dapatkanSkema(),
       });
@@ -112,24 +140,52 @@ export class AdaptorDesktopWebviewServer implements AdaptorPlatformGUI {
         path: '/ipc',
         maxPayload: 256 * 1024,
         verifyClient: (info: any) => {
-          const origin = info?.origin || info?.req?.headers?.origin;
-          if (!origin) return true; // Non-browser native/Node client
-          return (
-            origin === `http://127.0.0.1:${this.portAktif}` ||
-            origin === `http://localhost:${this.portAktif}`
-          );
+          const req = info?.req;
+          const cryptoMod = muatModulNode<any>('crypto');
+          if (!req || !cryptoMod || !this.tokenSesiIPC) return false;
+          const tokenAman = (a: string, b: string): boolean => {
+            const aa = Buffer.from(a);
+            const bb = Buffer.from(b);
+            return aa.length === bb.length && cryptoMod.timingSafeEqual(aa, bb);
+          };
+          return izinkanKoneksiWebViewIPC({
+            origin: info?.origin || req.headers?.origin,
+            url: req.url,
+            host: req.headers?.host,
+          }, this.tokenSesiIPC, tokenAman, this.portAktif);
         },
       });
       this.wss.on('connection', (socket: any) => {
+        let permintaanHostAktif = 0;
+        socket.send(JSON.stringify({ tipe: 'host:tersedia', status: statusHostAPIV1(this.hostAPIv1) }));
         socket.on('message', async (raw: any) => {
           try {
             const msg = JSON.parse(String(raw));
             if (!msg || typeof msg !== 'object' || Array.isArray(msg)) {
               throw new Error('Format muatan IPC harus berupa objek JSON.');
             }
+            if (msg.tipe === 'host:permintaan') {
+              if (permintaanHostAktif >= 16) {
+                if (socket.readyState === 1) socket.send(JSON.stringify({
+                  tipe: 'host:respons', id: typeof msg.id === 'string' ? msg.id.slice(0, 64) : 'permintaan-tidak-valid',
+                  berhasil: false, galat: 'Terlalu banyak permintaan host yang sedang diproses.',
+                }));
+                return;
+              }
+              permintaanHostAktif++;
+              try {
+                const respons = await jalankanPermintaanHostAPIV1(this.hostAPIv1, msg);
+                if (socket.readyState === 1) socket.send(JSON.stringify(respons));
+              } finally {
+                permintaanHostAktif--;
+              }
+              return;
+            }
             await this.tanganiPesanKlien(msg);
-          } catch (err) {
-            this.jembatan.siarkan('desktop:error', { galat: String(err) });
+          } catch {
+            if (socket.readyState === 1) {
+              socket.send(JSON.stringify({ tipe: 'desktop:error', galat: 'Pesan IPC tidak valid.' }));
+            }
           }
         });
       });
@@ -231,6 +287,8 @@ export class AdaptorDesktopWebviewServer implements AdaptorPlatformGUI {
       });
       this.httpServer = null;
     }
+    this.tokenSesiIPC = '';
+    this.hostAPIv1 = null;
     this.jendelaMap.clear();
     this.inputMap.clear();
     this.jembatan.bersihkan();
