@@ -21,8 +21,10 @@ if (
   (process.argv[1].endsWith('index.ts') || process.argv[1].endsWith('index.js'))
 ) {
   const cli = new NusantaraCLI();
-  const kodeKeluar = cli.jalankan(process.argv.slice(2));
-  if (kodeKeluar !== 0) {
-    process.exit(kodeKeluar);
-  }
+  void cli.jalankanAsinkron(process.argv.slice(2)).then((kodeKeluar) => {
+    process.exitCode = kodeKeluar;
+  }).catch((err: unknown) => {
+    console.error('Kegagalan menjalankan CLI NUSANTARA:', err);
+    process.exitCode = 1;
+  });
 }

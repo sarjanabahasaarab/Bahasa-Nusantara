@@ -1,0 +1,26 @@
+{
+  "produk": "NUSANTARA OS",
+  "fase": 2,
+  "namaArsitektur": "Arsitektur Kernel Mandiri NUSANTARA",
+  "modelKernel": "monolitik-modular",
+  "basisKernel": "mandiri",
+  "kernelInduk": null,
+  "arsitekturTarget": ["x86_64", "aarch64"],
+  "modeEksekusi": {
+    "x86_64": { "modeAwal": "real-mode", "modeKernel": "long-mode", "tingkatPrivilegi": ["ring0", "ring3"] },
+    "aarch64": { "modeAwal": "el1", "modeKernel": "el1", "tingkatPrivilegi": ["el1", "el0"] }
+  },
+  "kontrakBoot": {
+    "tahap": ["masuk-boot", "validasi-informasi-perangkat", "inisialisasi-konsol", "inisialisasi-memori", "serah-terima-kernel"],
+    "formatInformasi": "struktur-terdefinisi",
+    "alamatMasuk": "simbol-kernel-entry"
+  },
+  "lapisan": ["arsitektur", "boot", "cpu", "memori", "interupsi", "penjadwal", "perangkat", "sistem-berkas", "layanan"],
+  "aturan": {
+    "bahasaUtama": "id-ID",
+    "dependensiKernelInduk": false,
+    "isolasiRuangPengguna": true,
+    "driverDiLuarKernelDiutamakan": true,
+    "perangkatKerasNyataWajibDiujiSebelumKlaimDukungan": true
+  }
+}

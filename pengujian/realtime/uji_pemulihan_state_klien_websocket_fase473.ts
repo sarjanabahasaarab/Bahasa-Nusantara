@@ -1,0 +1,35 @@
+/** @license SPDX-License-Identifier: Apache-2.0 — Uji Fase 473. */
+import assert from 'node:assert/strict';
+import { PelacakPemulihanKlienWebSocket } from '../../src/realtime/websocket/websocketClientRecoveryState';
+const state=new PelacakPemulihanKlienWebSocket(3);
+state.ikuti('Kelas-7',4);state.ikuti('projek:os',9);state.ikuti('kelas-7',4);
+assert.deepEqual(state.ambilKonteks(),{ruang:['kelas-7','projek:os'],urutanTerakhirDiakui:4});
+assert.throws(()=>state.akui('kelas-7',6),/melompati/);
+state.akui('kelas-7',5);
+assert.equal(state.ambilCursorRuang()['kelas-7'],5);
+assert.throws(()=>state.akui('kelas-7',4),/mundur/);
+assert.throws(()=>state.ikuti('ruang-ketiga',-1),/Cursor/);
+state.ikuti('ruang-ketiga',0);
+assert.throws(()=>state.ikuti('keempat',0),/Batas/);
+const gagal=await state.pulihkan({idNodeTujuan:'node-b',pulihkanRuang:async({ruang,setelahUrutan})=>{
+ if(ruang==='projek:os')throw new Error('replay gagal');
+ return {ruang,cursorAkhir:setelahUrutan+2};
+}});
+assert.equal(gagal,false);
+assert.equal(state.ambilCursorRuang()['kelas-7'],5,'cursor tidak boleh commit sebagian saat salah satu ruang gagal');
+const sukses=await state.pulihkan({idNodeTujuan:'node-b',pulihkanRuang:async({ruang,setelahUrutan})=>({ruang,cursorAkhir:setelahUrutan+3})});
+assert.equal(sukses,true);
+assert.equal(state.ambilCursorRuang()['kelas-7'],8);
+assert.equal(state.ambilCursorRuang()['projek:os'],12);
+assert.equal(state.tinggalkan('ruang-ketiga'),true);
+assert.equal(state.status().jumlahRuang,2);
+let lepas!:()=>void;
+const perubahan=state.pulihkan({idNodeTujuan:'node-c',pulihkanRuang:({ruang,setelahUrutan})=>new Promise(resolve=>{lepas=()=>resolve({ruang,cursorAkhir:setelahUrutan+10});})});
+await Promise.resolve();
+state.ikuti('ruang-baru',0);
+lepas();
+assert.equal(await perubahan,false,'perubahan daftar ruang saat pemulihan membatalkan commit');
+assert.equal(state.ambilCursorRuang()['kelas-7'],8);
+assert.equal(await state.pulihkan({idNodeTujuan:'node-b',pulihkanRuang:async({ruang,setelahUrutan})=>({ruang,cursorAkhir:setelahUrutan})}),true);
+assert.equal(await state.pulihkan({idNodeTujuan:'bad space',pulihkanRuang:async({ruang,setelahUrutan})=>({ruang,cursorAkhir:setelahUrutan})}).catch(()=>false),false);
+console.log('Fase 473: 12 pemeriksaan pemulihan state klien selesai.');

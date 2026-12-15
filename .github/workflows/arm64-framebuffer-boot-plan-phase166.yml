@@ -1,0 +1,31 @@
+name: ARM64 framebuffer boot plan — Phase 166
+on:
+  pull_request:
+    paths:
+      - 'src/runtime/os/arch/arm64/framebuffer-boot-plan.*'
+      - 'src/runtime/os/arch/arm64/framebuffer-boot-handoff.*'
+      - 'src/runtime/os/arch/arm64/kernel-va-layout.*'
+      - 'src/runtime/os/arch/arm64/framebuffer-window-layout-bind.*'
+      - 'pengujian/os/uji_arm64_framebuffer_boot_plan_fase166.c'
+      - '.github/workflows/arm64-framebuffer-boot-plan-phase166.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  framebuffer-boot-plan:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compile strict C11 boot-plan contract
+        run: |
+          cc -std=c11 -O2 -Wall -Wextra -Werror -pedantic \
+            -Isrc/runtime/os/arch/arm64 \
+            src/runtime/os/arch/arm64/kernel-va-layout.c \
+            src/runtime/os/arch/arm64/framebuffer-window.c \
+            src/runtime/os/arch/arm64/framebuffer-window-layout-bind.c \
+            src/runtime/os/arch/arm64/framebuffer-boot-plan.c \
+            src/runtime/os/arch/arm64/fdt-framebuffer.c \
+            src/runtime/os/arch/arm64/framebuffer-reservation.c \
+            pengujian/os/uji_arm64_framebuffer_boot_plan_fase166.c \
+            -o /tmp/nusantara-framebuffer-boot-plan-phase166
+          /tmp/nusantara-framebuffer-boot-plan-phase166

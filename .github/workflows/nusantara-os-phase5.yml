@@ -1,0 +1,26 @@
+name: NUSANTARA OS - Fase 5 Memori
+on:
+  pull_request:
+    paths:
+      - 'os-mandiri/fase-05-manajemen-memori/**'
+      - '.github/workflows/nusantara-os-phase5.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'os-mandiri/fase-05-manajemen-memori/**'
+      - '.github/workflows/nusantara-os-phase5.yml'
+  workflow_dispatch:
+jobs:
+  uji-fase-5:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Ambil kode
+        uses: actions/checkout@v4
+      - name: Siapkan Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Periksa fondasi memori
+        run: node os-mandiri/fase-05-manajemen-memori/src/utama.js
+      - name: Jalankan pengujian otomatis
+        run: node --test os-mandiri/fase-05-manajemen-memori/test/memori.test.js

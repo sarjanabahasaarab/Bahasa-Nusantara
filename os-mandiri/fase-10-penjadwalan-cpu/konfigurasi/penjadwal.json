@@ -1,0 +1,21 @@
+{
+  "produk": "NUSANTARA OS",
+  "fase": 10,
+  "nama": "Sistem Penjadwalan Prosesor",
+  "versi": "0.1.0",
+  "bahasa": "id-ID",
+  "arsitekturDidukung": [
+    "x86_64",
+    "aarch64"
+  ],
+  "kuantum": 5,
+  "jumlahCpu": 1,
+  "prioritas": {
+    "minimum": 0,
+    "maksimum": 7,
+    "tertinggi": 7
+  },
+  "algoritma": "prioritas-preemptif-dengan-round-robin-per-tingkat",
+  "tumpukanBawaanByte": 16384,
+  "statusImplementasi": "kontrak-dan-simulasi-ruang-pengguna"
+}

@@ -1,0 +1,39 @@
+name: ARM64 File Manager Scroll Input Phase 292
+on:
+  pull_request:
+    paths:
+      - 'src/runtime/os/arch/arm64/desktop-input-router-v1.*'
+      - 'src/runtime/os/arch/arm64/desktop-file-manager-events-v1.*'
+      - 'src/runtime/os/arch/arm64/file-manager-event-bridge-v1.*'
+      - 'src/runtime/os/arch/arm64/file-manager-input-v1.*'
+      - 'src/runtime/os/arch/arm64/file-manager-scroll-*.?'
+      - 'pengujian/os/uji_arm64_file_manager_scroll_input_fase292.c'
+      - '.github/workflows/arm64-file-manager-scroll-input-phase292.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'src/runtime/os/arch/arm64/desktop-input-router-v1.*'
+      - 'src/runtime/os/arch/arm64/desktop-file-manager-events-v1.*'
+      - 'src/runtime/os/arch/arm64/file-manager-event-bridge-v1.*'
+      - 'src/runtime/os/arch/arm64/file-manager-input-v1.*'
+      - 'src/runtime/os/arch/arm64/file-manager-scroll-*.?'
+      - 'pengujian/os/uji_arm64_file_manager_scroll_input_fase292.c'
+      - '.github/workflows/arm64-file-manager-scroll-input-phase292.yml'
+jobs:
+  strict-c11:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build and test scroll-aware selection
+        run: |
+          clang -std=c11 -Wall -Wextra -Werror -pedantic -fsanitize=address,undefined -iquote src/runtime/os/arch/arm64 \
+            src/runtime/os/arch/arm64/file-manager-operations-v1.c \
+            src/runtime/os/arch/arm64/file-manager-actions-v1.c \
+            src/runtime/os/arch/arm64/file-manager-interaction-v1.c \
+            src/runtime/os/arch/arm64/file-manager-grid-v1.c \
+            src/runtime/os/arch/arm64/file-manager-scroll-v1.c \
+            src/runtime/os/arch/arm64/file-manager-input-v1.c \
+            src/runtime/os/arch/arm64/file-manager-scroll-renderer-v1.c \
+            pengujian/os/uji_arm64_file_manager_scroll_input_fase292.c \
+            -o /tmp/uji-scroll-input-fase292
+          /tmp/uji-scroll-input-fase292

@@ -1,0 +1,32 @@
+name: Manajemen izin aplikasi Fase 510
+on:
+  pull_request:
+    paths:
+      - "src/desktop/settings/kontrak-host-native.ts"
+      - "src/desktop/settings/layanan-izin-aplikasi.ts"
+      - "src/desktop/ManajemenIzinAplikasi.tsx"
+      - "src/desktop/PusatPengaturan.tsx"
+      - "src/desktop/settings/katalog-pengaturan.ts"
+      - "pengujian/desktop/uji_izin_aplikasi_fase510.ts"
+      - "docs/os/PHASE-510-APP-PERMISSIONS.md"
+      - ".github/workflows/app-permissions-phase510.yml"
+  push:
+    branches: [main]
+    paths:
+      - "src/desktop/settings/layanan-izin-aplikasi.ts"
+      - "pengujian/desktop/uji_izin_aplikasi_fase510.ts"
+permissions:
+  contents: read
+jobs:
+  uji-izin-aplikasi:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npx tsx pengujian/desktop/uji_izin_aplikasi_fase510.ts
+      - run: npm run lint
+      - run: npm run build

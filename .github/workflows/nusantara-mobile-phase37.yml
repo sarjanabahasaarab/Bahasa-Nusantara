@@ -1,0 +1,44 @@
+name: NUSANTARA Mobile Framework Phase 37
+
+on:
+  pull_request:
+    branches: [main, master]
+    paths:
+      - 'src/mobile/**'
+      - 'pengujian/mobile/**'
+      - 'docs/phase-37/**'
+      - '.github/workflows/nusantara-mobile-phase37.yml'
+  push:
+    branches: [main, master]
+    paths:
+      - 'src/mobile/**'
+      - 'pengujian/mobile/**'
+      - 'docs/phase-37/**'
+      - '.github/workflows/nusantara-mobile-phase37.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: nusantara-mobile-phase37-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  lifecycle-regression:
+    name: Mobile Lifecycle Regression
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci
+      - name: TypeScript lint
+        run: npm run lint
+      - name: Existing Phase 37 suite
+        run: npm run test:mobile-v37
+      - name: Lifecycle transition regression
+        run: npx tsx pengujian/mobile/uji_lifecycle_mobile_fase37.ts

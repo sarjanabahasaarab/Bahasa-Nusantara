@@ -1,0 +1,35 @@
+name: IPC Message Queue Isolation
+
+on:
+  pull_request:
+    paths:
+      - "src/runtime/os/ipc/message-queue.ts"
+      - "src/runtime/os/ipc/types.ts"
+      - "pengujian/os/uji_ipc_message_queue.ts"
+      - ".github/workflows/ipc-message-queue.yml"
+  push:
+    branches: [main]
+    paths:
+      - "src/runtime/os/ipc/message-queue.ts"
+      - "src/runtime/os/ipc/types.ts"
+      - "pengujian/os/uji_ipc_message_queue.ts"
+      - ".github/workflows/ipc-message-queue.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  test-ipc-message-queue:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Ambil sumber
+        uses: actions/checkout@v4
+      - name: Siapkan Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: Pasang dependensi
+        run: npm ci
+      - name: Uji antrean pesan IPC
+        run: npx tsx pengujian/os/uji_ipc_message_queue.ts

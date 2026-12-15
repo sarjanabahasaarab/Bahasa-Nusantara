@@ -1,0 +1,26 @@
+name: ARM64 secondary CPU plan — Phase 200
+on:
+  pull_request:
+    paths:
+      - 'src/runtime/os/arch/arm64/secondary-cpu-plan.*'
+      - 'src/runtime/os/arch/arm64/fdt-cpus.h'
+      - 'src/runtime/os/arch/arm64/psci.h'
+      - 'pengujian/os/uji_arm64_secondary_cpu_plan_fase200.c'
+      - '.github/workflows/arm64-secondary-cpu-plan-phase200.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  secondary-cpu-plan:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compile planner with strict C11
+        run: |
+          cc -std=c11 -O2 -Wall -Wextra -Werror -pedantic \
+            -Isrc/runtime/os/arch/arm64 \
+            src/runtime/os/arch/arm64/secondary-cpu-plan.c \
+            pengujian/os/uji_arm64_secondary_cpu_plan_fase200.c \
+            -o /tmp/nusantara-phase200-cpu-plan
+      - name: Test bounded secondary CPU planning
+        run: /tmp/nusantara-phase200-cpu-plan
