@@ -580,8 +580,8 @@ uji('10.1 Pengujian kompilasi objek nyata + tautan biner native + inspeksi + eks
       `Eksekusi executable harus keluar 0 (stderr=${execRes.stderr || ''})`
     );
     pastikan(
-      (execRes.stdout || '').includes('NUSANTARA_PHASE45_LINKER_OK'),
-      `Stdout executable tidak memuat sentinel NUSANTARA_PHASE45_LINKER_OK (aktual='${execRes.stdout || ''}')`
+      /^NUSANTARA_PHASE45_LINKER_OK\r?\n$/.test(execRes.stdout || ''),
+      `Stdout executable harus tepat sentinel NUSANTARA_PHASE45_LINKER_OK diikuti baris baru (aktual=${JSON.stringify(execRes.stdout || '')})`
     );
   } finally {
     safeFS.rmSync(tmpDir, { recursive: true, force: true });
@@ -628,10 +628,12 @@ console.log('===================================================================
 console.log(
   `HASIL PENGUJIAN PHASE 45: ${ujiLulus} LULUS, ${ujiGagal} GAGAL, ${ujiSkipped} SKIPPED (Total: ${jumlahUji})`
 );
-if (ujiGagal === 0) {
-  console.log('Semua pengujian Fase 45 BERHASIL 100%! (Tanpa mock palsu)');
-} else {
+if (ujiGagal > 0) {
   console.error('Terdapat pengujian Fase 45 yang GAGAL!');
   process.exit(1);
+} else if (ujiSkipped > 0) {
+  console.log(`Semua ${ujiLulus} pengujian yang dijalankan lulus; ${ujiSkipped} pengujian dilewati dan belum tersertifikasi.`);
+} else {
+  console.log('Semua pengujian Fase 45 BERHASIL 100%! (Tanpa mock palsu)');
 }
 console.log('======================================================================');

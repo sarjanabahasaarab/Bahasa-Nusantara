@@ -1,0 +1,12 @@
+import {buatPengelolaProses} from '../../fase-12-manajemen-proses/src/proses.js';
+import {buatPengelolaIsolasiMemori} from '../../fase-13-isolasi-memori/src/isolasi.js';
+import {buatPengelolaVMM} from './vmm.js';
+import fs from 'node:fs';
+const cpu=JSON.parse(fs.readFileSync(new URL('../../fase-04-arsitektur-cpu/konfigurasi/arsitektur-cpu.json',import.meta.url),'utf8'));
+const proses=buatPengelolaProses({konfigurasiCpu:cpu,petaMemori:[{dasar:0x100000,ukuran:0x4000000,jenis:'tersedia'}]});
+const aplikasi=proses.buat({nama:'Aplikasi Contoh NUSANTARA',arsitektur:'x86_64'});
+const isolasi=buatPengelolaIsolasiMemori({pengelolaProses:proses,petaMemori:[{dasar:0x10000000,ukuran:0x4000000,jenis:'tersedia'}]});
+const vmm=buatPengelolaVMM({isolasiMemori:isolasi});
+const pemetaan=vmm.petakanOtomatis(aplikasi.proses.pid,{jumlahHalaman:2,izin:['baca','tulis'],jenis:'data'});
+if(!pemetaan.valid)throw new Error(pemetaan.errors.join(' '));
+console.log(JSON.stringify({produk:'NUSANTARA OS',fase:14,pemetaan:pemetaan.pemetaan,terjemahan:vmm.terjemahkan(aplikasi.proses.pid,pemetaan.pemetaan.alamatVirtual+128),statistik:vmm.statistik(),verifikasi:vmm.verifikasi(),batas:vmm.batasImplementasi()},null,2));

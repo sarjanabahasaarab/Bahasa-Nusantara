@@ -1,0 +1,67 @@
+name: NUSANTARA Redis WebSocket Integration
+
+on:
+  pull_request:
+    paths:
+      - 'src/realtime/websocket/**'
+      - 'src/web/**'
+      - 'pengujian/web/**'
+      - 'src/desktop/**'
+      - 'pengujian/desktop/**'
+      - 'pengujian/realtime/**'
+      - '.github/workflows/realtime-redis-integration.yml'
+      - 'package.json'
+      - 'package-lock.json'
+  push:
+    branches: [main]
+    paths:
+      - 'src/realtime/websocket/**'
+      - 'src/web/**'
+      - 'pengujian/web/**'
+      - 'src/desktop/**'
+      - 'pengujian/desktop/**'
+      - 'pengujian/realtime/**'
+      - '.github/workflows/realtime-redis-integration.yml'
+      - 'package.json'
+      - 'package-lock.json'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: realtime-redis-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  redis-live-integration:
+    name: Redis nyata dan pengujian WebSocket yang terdaftar
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: Pasang dependensi proyek dan klien Redis
+        run: |
+          npm ci
+          npm install --no-save --package-lock=false redis@^5
+      - name: Pasang server Redis
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y redis-server
+          redis-server --version
+      - name: Uji inbox Redis idempoten Fase 478
+        run: npm run test:realtime-inbox-idempotency-v478
+      - name: Uji integrasi Redis nyata Fase 445
+        run: npm run test:realtime-redis-live-v445
+      - name: Uji sesi perangkat WebSocket Fase 449
+        run: npm run test:realtime-device-sessions-v449
+      - name: Uji outbox WebSocket lintas platform Fase 485
+        run: npm run test:realtime-websocket-outbox-platform-v485
+      - name: Uji batas sesi outbox WebSocket Fase 486
+        run: npm run test:realtime-websocket-outbox-session-v486
+      - name: Pemeriksaan tipe TypeScript
+        run: npx tsc --noEmit

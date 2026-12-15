@@ -1,0 +1,27 @@
+name: NUSANTARA OS - Uji Fase 26
+on:
+  pull_request:
+    paths:
+      - 'os-mandiri/fase-26-idt-isr/**'
+      - 'os-mandiri/fase-25-interrupt-controller/**'
+      - '.github/workflows/nusantara-os-phase26.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'os-mandiri/fase-26-idt-isr/**'
+      - '.github/workflows/nusantara-os-phase26.yml'
+  workflow_dispatch:
+jobs:
+  uji-fase-26:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Ambil kode sumber
+        uses: actions/checkout@v4
+      - name: Siapkan Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Uji IDT dan ISR
+        run: node --test os-mandiri/fase-26-idt-isr/test/idt-isr.test.js
+      - name: Jalankan demonstrasi
+        run: node os-mandiri/fase-26-idt-isr/src/utama.js

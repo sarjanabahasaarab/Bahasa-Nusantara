@@ -151,6 +151,45 @@ uji('2.4 Memblokir berkas template yang mencoba keluar dari batas direktori proy
   pastikan(tertolak, 'Path traversal berkas harus memicu galat');
 });
 
+uji('2.5 Menolak traversal pada segmen tunggal, segmen internal, dan jalur drive Windows', () => {
+  const fs = new PembacaBerkasMemori({}, '/proyek');
+  for (const jalur of ['..', 'folder/../rahasia.txt', 'C:/rahasia.txt', '\\\\server\\share\\rahasia.txt']) {
+    let tertolak = false;
+    try {
+      periksaJalurBerkasAman(fs, '/proyek/app', jalur);
+    } catch {
+      tertolak = true;
+    }
+    pastikan(tertolak, `Jalur berbahaya '${jalur}' harus ditolak`);
+  }
+});
+
+uji('2.6 Menolak penulisan melalui symbolic link di dalam proyek', () => {
+  const fs = new PembacaBerkasMemori({}, '/proyek');
+  (fs as any).apakahSymbolicLink = (jalur: string) => jalur === '/proyek/app/keluar';
+  let tertolak = false;
+  try {
+    periksaJalurBerkasAman(fs, '/proyek/app', 'keluar/rahasia.txt');
+  } catch (err: any) {
+    tertolak = true;
+    pastikan(err.message.includes('symbolic link'), 'Pesan harus menjelaskan symbolic link');
+  }
+  pastikan(tertolak, 'Direktori symbolic link harus ditolak');
+});
+
+uji('2.7 Menolak akar proyek yang berada di bawah symbolic link leluhur', () => {
+  const fs = new PembacaBerkasMemori({}, '/proyek');
+  (fs as any).apakahSymbolicLink = (jalur: string) => jalur === '/proyek';
+  let tertolak = false;
+  try {
+    periksaJalurBerkasAman(fs, '/proyek/app', 'src/utama.nusantara');
+  } catch (err: any) {
+    tertolak = true;
+    pastikan(err.message.includes('symbolic link'), 'Pesan harus menjelaskan symbolic link leluhur');
+  }
+  pastikan(tertolak, 'Symbolic link pada leluhur akar harus ditolak');
+});
+
 // -----------------------------------------------------------------------------
 // GRUP 3: Template Renderer & Whitelist Placeholder
 // -----------------------------------------------------------------------------
@@ -441,6 +480,126 @@ uji('7.5 Perintah CLI nusantara template info menampilkan rincian template', () 
   pastikan(out.includes('INFORMASI TEMPLATE'), 'Harus menampilkan judul informasi');
   pastikan(out.includes('Aplikasi Basis Data & ORM'), 'Harus menampilkan nama template');
   pastikan(out.includes('nusantara db migrasi'), 'Harus menampilkan petunjuk db migrasi');
+});
+
+uji('7.7 Perintah Bahasa Indonesia nusantara aplikasi baru membuat proyek aplikasi', () => {
+  const fs = new PembacaBerkasMemori({}, '/workspace');
+  const logList: string[] = [];
+  const cli = new NusantaraCLI({
+    pembaca: fs,
+    log: (m) => logList.push(m),
+    error: (m) => logList.push(m),
+  });
+
+  const exitCode = cli.jalankan([
+    'aplikasi', 'baru', 'aplikasi-indonesia',
+    '--template', 'basic',
+    '--deskripsi', 'Aplikasi pertama berbahasa Indonesia',
+  ]);
+
+  samaDengan(exitCode, 0, 'Perintah aplikasi baru harus berhasil');
+  pastikan(
+    fs.apakahAda('/workspace/aplikasi-indonesia/src/utama.nusantara'),
+    'Entry point aplikasi harus dibuat'
+  );
+  const kode = fs.baca('/workspace/aplikasi-indonesia/src/utama.nusantara');
+  pastikan(kode.includes('program AplikasiIndonesia'), 'Kode awal harus memakai sintaks NUSANTARA');
+  pastikan(logList.join('\\n').includes('[✓ SUKSES]'), 'CLI harus menampilkan hasil sukses');
+});
+
+uji('7.8 Perintah Bahasa Indonesia nusantara aplikasi templat menampilkan pilihan', () => {
+  const fs = new PembacaBerkasMemori({}, '/workspace');
+  const logList: string[] = [];
+  const cli = new NusantaraCLI({
+    pembaca: fs,
+    log: (m) => logList.push(m),
+  });
+
+  const exitCode = cli.jalankan(['aplikasi', 'templat']);
+  samaDengan(exitCode, 0, 'Daftar templat aplikasi harus berhasil');
+  const out = logList.join('\\n');
+  pastikan(out.includes('basic'), 'Harus menampilkan templat dasar');
+  pastikan(out.includes('desktop'), 'Harus menampilkan templat desktop');
+  pastikan(out.includes('mobile'), 'Harus menampilkan templat mobile');
+  pastikan(out.includes('web'), 'Harus menampilkan templat web');
+});
+
+uji('7.9 Perintah Bahasa Indonesia aplikasi periksa memvalidasi proyek', () => {
+  const fs = new PembacaBerkasMemori({}, '/workspace');
+  const generator = new ProjectGenerator(fs);
+  generator.buatProyek({
+    namaProyek: 'proyek-periksa',
+    templateId: 'basic',
+    direktoriBasis: '/workspace',
+  });
+  const logList: string[] = [];
+  const cli = new NusantaraCLI({
+    pembaca: fs,
+    log: (m) => logList.push(m),
+    error: (m) => logList.push(m),
+  });
+
+  const exitCode = cli.jalankan(['aplikasi', 'periksa', '/workspace/proyek-periksa']);
+  samaDengan(exitCode, 0, 'Pemeriksaan aplikasi harus berhasil');
+  pastikan(logList.join('\\n').includes('Proyek valid'), 'Harus memakai pemeriksa proyek yang sama');
+});
+
+uji('7.10 Perintah Bahasa Indonesia aplikasi jalankan mengeksekusi entry point', () => {
+  const fs = new PembacaBerkasMemori({}, '/workspace');
+  const generator = new ProjectGenerator(fs);
+  generator.buatProyek({
+    namaProyek: 'proyek-jalankan',
+    templateId: 'basic',
+    direktoriBasis: '/workspace',
+  });
+  const cli = new NusantaraCLI({
+    pembaca: fs,
+    log: () => {},
+    error: () => {},
+  });
+
+  const exitCode = cli.jalankan(['aplikasi', 'jalankan', '/workspace/proyek-jalankan']);
+  samaDengan(exitCode, 0, 'Entry point aplikasi harus dapat dijalankan');
+});
+
+uji('7.12 Perintah Bahasa Indonesia aplikasi bangun memilih pipeline native', () => {
+  const fs = new PembacaBerkasMemori({}, '/workspace');
+  const logList: string[] = [];
+  const cli = new NusantaraCLI({
+    pembaca: fs,
+    log: (m) => logList.push(m),
+    error: (m) => logList.push(m),
+  });
+
+  // Sumber yang belum ada harus ditolak oleh validasi build native,
+  // bukan dialihkan ke build launcher distribusi OS.
+  const exitCode = cli.jalankan([
+    'aplikasi', 'bangun', '/workspace/proyek-belum-ada', '--json',
+  ]);
+  samaDengan(exitCode, 1, 'Build native harus gagal jika entry point belum tersedia');
+  const hasil = logList.join('\\n');
+  pastikan(hasil.includes('GALAT_KOMPILASI'), 'Harus melaporkan galat kompilasi native');
+  pastikan(!hasil.includes('script-launcher'), 'Tidak boleh jatuh kembali ke build launcher');
+});
+
+uji('7.11 Perintah Bahasa Indonesia aplikasi uji memakai pelari pengujian proyek', () => {
+  const fs = new PembacaBerkasMemori({}, '/workspace');
+  const generator = new ProjectGenerator(fs);
+  generator.buatProyek({
+    namaProyek: 'proyek-uji',
+    templateId: 'basic',
+    direktoriBasis: '/workspace',
+  });
+  const logList: string[] = [];
+  const cli = new NusantaraCLI({
+    pembaca: fs,
+    log: (m) => logList.push(m),
+    error: (m) => logList.push(m),
+  });
+
+  const exitCode = cli.jalankan(['aplikasi', 'uji', '/workspace/proyek-uji']);
+  samaDengan(exitCode, 0, 'Perintah uji tanpa berkas uji harus aman');
+  pastikan(logList.join('\\n').includes('Tidak ada berkas pengujian'), 'Harus memberi informasi jika proyek belum memiliki uji');
 });
 
 uji('7.6 Perintah CLI nusantara check pada proyek yang baru di-generate', () => {

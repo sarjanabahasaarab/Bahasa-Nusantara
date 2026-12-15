@@ -1,0 +1,36 @@
+name: NUSANTARA OS - Uji Fondasi Fase 1
+
+on:
+  push:
+    branches:
+      - "rebuild/**"
+    paths:
+      - "os-mandiri/fase-01-fondasi/**"
+      - ".github/workflows/nusantara-os-fase01.yml"
+  pull_request:
+    paths:
+      - "os-mandiri/fase-01-fondasi/**"
+      - ".github/workflows/nusantara-os-fase01.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  uji-fondasi:
+    name: Uji fondasi mandiri (Node.js 22)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: os-mandiri/fase-01-fondasi
+    steps:
+      - name: Ambil sumber
+        uses: actions/checkout@v4
+      - name: Siapkan Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Uji otomatis
+        run: npm test
+      - name: Jalankan pemeriksaan fondasi
+        run: npm run mulai

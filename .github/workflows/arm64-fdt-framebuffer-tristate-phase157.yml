@@ -1,0 +1,31 @@
+name: ARM64 FDT framebuffer tri-state contract — Phase 157
+on:
+  pull_request:
+    paths:
+      - 'src/runtime/os/arch/arm64/fdt-simple-framebuffer.*'
+      - 'src/runtime/os/arch/arm64/fdt-framebuffer.*'
+      - 'src/runtime/os/arch/arm64/fdt-header.*'
+      - 'src/runtime/os/arch/arm64/boot-main.c'
+      - 'src/runtime/os/arch/arm64/framebuffer-reservation.*'
+      - 'pengujian/os/uji_arm64_fdt_simple_framebuffer_fase154.c'
+      - '.github/workflows/arm64-fdt-framebuffer-tristate-phase157.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  parser-contract:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compile and test tri-state FDT parser
+        run: |
+          cc -std=c11 -O2 -Wall -Wextra -Werror -pedantic \
+            -Isrc/runtime/os/arch/arm64 \
+            -Isrc/runtime/os/memory \
+            src/runtime/os/arch/arm64/fdt-header.c \
+            src/runtime/os/arch/arm64/framebuffer-reservation.c \
+            src/runtime/os/arch/arm64/fdt-framebuffer.c \
+            src/runtime/os/arch/arm64/fdt-simple-framebuffer.c \
+            pengujian/os/uji_arm64_fdt_simple_framebuffer_fase154.c \
+            -o /tmp/nusantara-fdt-framebuffer-tristate
+          /tmp/nusantara-fdt-framebuffer-tristate

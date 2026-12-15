@@ -1,0 +1,25 @@
+name: Transaksi Pemasangan NAS Aman Fase 515
+on:
+  pull_request:
+    paths:
+      - "src/desktop/settings/layanan-operasi-nas.ts"
+      - "pengujian/desktop/uji_transaksi_pemasangan_nas_fase515.ts"
+      - "pengujian/desktop/uji_kesiapan_operasi_nas_fase400.ts"
+      - "docs/os/PHASE-515-SAFE-NAS-TRANSACTIONS.md"
+      - ".github/workflows/safe-nas-transactions-phase515.yml"
+permissions:
+  contents: read
+jobs:
+  transaksi-nas:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npx tsx pengujian/desktop/uji_transaksi_pemasangan_nas_fase515.ts
+      - run: npx tsx pengujian/desktop/uji_kesiapan_operasi_nas_fase400.ts
+      - run: npm run lint
+      - run: npm run build

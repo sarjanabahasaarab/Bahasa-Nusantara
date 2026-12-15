@@ -1,0 +1,35 @@
+name: Desktop WebSocket Outbox SQLite — Fase 484
+
+on:
+  pull_request:
+    paths:
+      - "native/desktop/linux/websocket_outbox_sqlite.*"
+      - "pengujian/desktop/uji_websocket_outbox_sqlite_fase484.*"
+      - "pengujian/desktop/uji_websocket_outbox_sqlite_fase484.sh"
+      - ".github/workflows/desktop-websocket-outbox-phase484.yml"
+  push:
+    branches: [main]
+    paths:
+      - "native/desktop/linux/websocket_outbox_sqlite.*"
+      - "pengujian/desktop/uji_websocket_outbox_sqlite_fase484.*"
+      - "pengujian/desktop/uji_websocket_outbox_sqlite_fase484.sh"
+      - ".github/workflows/desktop-websocket-outbox-phase484.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  sqlite-outbox:
+    name: SQLite outbox native Desktop (C)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Install SQLite development headers
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y build-essential libsqlite3-dev
+      - name: Compile and run Fase 484 tests
+        run: sh pengujian/desktop/uji_websocket_outbox_sqlite_fase484.sh

@@ -1,0 +1,29 @@
+name: File Manager VFS directory operations (Phase 498)
+
+on:
+  pull_request:
+    paths:
+      - "src/runtime/os/filesystem/vfs.ts"
+      - "pengujian/os/uji_vfs_operasi_direktori_fase498.ts"
+      - "docs/os/PHASE-498-VFS-DIRECTORY-OPS.md"
+      - ".github/workflows/file-manager-directory-ops-phase498.yml"
+  push:
+    branches: [main]
+    paths:
+      - "src/runtime/os/filesystem/vfs.ts"
+      - "pengujian/os/uji_vfs_operasi_direktori_fase498.ts"
+      - "docs/os/PHASE-498-VFS-DIRECTORY-OPS.md"
+      - ".github/workflows/file-manager-directory-ops-phase498.yml"
+
+jobs:
+  vfs-directory-ops:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npx tsx pengujian/os/uji_vfs_operasi_direktori_fase498.ts
+      - run: npm run lint

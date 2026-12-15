@@ -1,0 +1,21 @@
+name: ARM64 exception vector and stack mapping preflight — Phase 174
+on:
+  pull_request:
+    paths:
+      - 'src/runtime/os/arch/arm64/exception-mapping-preflight.*'
+      - 'src/runtime/os/arch/arm64/mmu.*'
+      - 'src/runtime/os/arch/arm64/boot-identity-map.*'
+      - 'pengujian/os/uji_arm64_exception_mapping_preflight_fase174.c'
+      - '.github/workflows/arm64-exception-mapping-preflight-phase174.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  exception-mapping:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compile and test exception mapping gate
+        run: |
+          cc -std=c11 -O2 -Wall -Wextra -Werror -pedantic -Isrc/runtime/os/arch/arm64 src/runtime/os/arch/arm64/mmu.c src/runtime/os/arch/arm64/boot-identity-map.c src/runtime/os/arch/arm64/exception-mapping-preflight.c pengujian/os/uji_arm64_exception_mapping_preflight_fase174.c -o /tmp/nusantara-exception-mapping-phase174
+          /tmp/nusantara-exception-mapping-phase174

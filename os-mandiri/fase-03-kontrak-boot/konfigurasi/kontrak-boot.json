@@ -1,0 +1,32 @@
+{
+  "produk": "NUSANTARA OS",
+  "fase": 3,
+  "versiKontrak": "0.1.0",
+  "bahasa": "id-ID",
+  "arsitektur": ["x86_64", "aarch64"],
+  "tahap": [
+    "terima-kendali-bootloader",
+    "validasi-metadata",
+    "siapkan-konsol",
+    "petakan-memori",
+    "siapkan-lingkungan-kernel",
+    "serahkan-kendali"
+  ],
+  "metadataWajib": ["versiKontrak", "arsitektur", "petaMemori", "alamatKernel", "ukuranKernel"],
+  "rentangMemori": {
+    "alamatMinimum": 65536,
+    "alamatMaksimum": 4294967295,
+    "selarasByte": 4096
+  },
+  "aturanSerahKendali": {
+    "alamatKernelHarusSelaras": 4096,
+    "interupsiDinonaktifkanSaatSerahKendali": true,
+    "registerStackHarusValid": true,
+    "registerBootInfoHarusDitetapkan": true
+  },
+  "registerMasuk": {
+    "x86_64": {"registerBootInfo": "rdi", "registerStack": "rsp"},
+    "aarch64": {"registerBootInfo": "x0", "registerStack": "sp"}
+  },
+  "statusImplementasi": "spesifikasi-dan-validator"
+}

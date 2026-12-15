@@ -1,0 +1,27 @@
+name: NUSANTARA OS mapped framebuffer splash gate — Phase 219
+on:
+  pull_request:
+    paths:
+      - 'src/runtime/os/drivers/mapped-framebuffer.ts'
+      - 'src/runtime/os/drivers/nusantara-boot-splash.ts'
+      - 'pengujian/os/uji_mapped_framebuffer_splash_fase219.ts'
+      - '.github/workflows/mapped-framebuffer-splash-phase219.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  mapped-splash-gate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Uji aktivasi splash setelah pemetaan
+        run: npx tsx pengujian/os/uji_mapped_framebuffer_splash_fase219.ts
+      - name: Uji renderer Phase 218
+        run: npx tsx pengujian/os/uji_nusantara_boot_splash_fase218.ts
+      - name: Pemeriksaan tipe
+        run: npx tsc --noEmit
