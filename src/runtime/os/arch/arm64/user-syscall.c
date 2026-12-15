@@ -1,9 +1,11 @@
 /* SPDX-License-Identifier: Apache-2.0 */
 #include "user-syscall.h"
 #include <limits.h>
+#include <stdatomic.h>
 
 static nusantara_arm64_user_syscall_ops_t active_ops;
-static uint8_t active;
+/* One-shot compatibility publication: 0=empty, 1=writer, 2=ready. */
+static atomic_uint active_state = ATOMIC_VAR_INIT(0u);
 
 static int valid_ops(const nusantara_arm64_user_syscall_ops_t *ops)
 {
@@ -24,15 +26,21 @@ int nusantara_arm64_user_syscall_service_prepare(
 
 int nusantara_arm64_user_syscall_prepare(const nusantara_arm64_user_syscall_ops_t *ops)
 {
+ unsigned int expected = 0u;
  if (!valid_ops(ops)) return 0;
+ if (!atomic_compare_exchange_strong_explicit(
+         &active_state, &expected, 1u,
+         memory_order_acq_rel, memory_order_acquire))
+  return 0;
  active_ops = *ops;
- active = 1u;
+ atomic_store_explicit(&active_state, 2u, memory_order_release);
  return 1;
 }
 
 void *nusantara_arm64_user_syscall_context(void)
 {
- return active ? (void *)&active_ops : 0;
+ return atomic_load_explicit(&active_state, memory_order_acquire) == 2u
+        ? (void *)&active_ops : 0;
 }
 
 int nusantara_arm64_user_syscall_init(const nusantara_arm64_user_syscall_ops_t *ops)
@@ -111,6 +119,7 @@ nusantara_arm64_exception_frame_t *nusantara_arm64_user_syscall_handle_exception
 {
  nusantara_arm64_user_syscall_ops_t *ops =
      (nusantara_arm64_user_syscall_ops_t *)context;
- if (!active || !ops) return 0;
+ if (atomic_load_explicit(&active_state, memory_order_acquire) != 2u ||
+     ops != &active_ops) return 0;
  return dispatch_syscall(ops, frame);
 }
