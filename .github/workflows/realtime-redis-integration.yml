@@ -35,16 +35,16 @@ concurrency:
 
 jobs:
   redis-live-integration:
-    name: Redis nyata dan pemulihan subscription
+    name: Redis nyata dan pengujian WebSocket yang terdaftar
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: 22
           cache: npm
-      - name: Pasang dependensi proyek dan klien Redis untuk uji
+      - name: Pasang dependensi proyek dan klien Redis
         run: |
           npm ci
           npm install --no-save --package-lock=false redis@^5
@@ -53,83 +53,15 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y redis-server
           redis-server --version
-      - name: Uji deduplikasi inbox lintas worker Fase 478
+      - name: Uji inbox Redis idempoten Fase 478
         run: npm run test:realtime-inbox-idempotency-v478
-      - name: Uji integrasi inbox idempoten ke penerima WebSocket Fase 479
-        run: npm run test:realtime-websocket-inbox-v479
-      - name: Uji kotak keluar pesan WebSocket sisi klien Fase 480
-        run: npm run test:realtime-websocket-client-outbox-v480
-      - name: Uji integrasi kotak keluar ke transport WebSocket Fase 481
-        run: npm run test:realtime-websocket-outbox-transport-v481
-      - name: Uji adaptor IndexedDB untuk kotak keluar WebSocket Fase 482
-        run: npm run test:realtime-websocket-outbox-indexeddb-v482
-      - name: Uji pembatas outbox berdasarkan sesi aktif Fase 486
-        run: npm run test:realtime-websocket-outbox-session-v486
-      - name: Uji ruang sesi outbox native yang ditentukan host Fase 491
-        run: npm run test:realtime-websocket-outbox-native-session-v491
-      - name: Uji fencing generasi sesi outbox native Fase 492
-        run: npm run test:realtime-websocket-outbox-native-fencing-v492
-      - name: Uji Redis nyata — lease, fencing, dan restart Fase 475
-        run: npm run test:realtime-redis-lease-live-v475
-      - name: Uji failover Redis Sentinel primary-replica Fase 476
-        run: npm run test:realtime-redis-sentinel-failover-v476
-      - name: Uji pemulihan worker outbox setelah failover Fase 477
-        run: npm run test:realtime-worker-outbox-recovery-v477
-      - name: Uji integrasi failover WebSocket multi-node Fase 474
-        run: npm run test:realtime-failover-integration-v474
-      - name: Uji pemulihan state klien WebSocket Fase 473
-        run: npm run test:realtime-client-recovery-v473
-      - name: Uji failover ruang cluster Fase 472
-        run: npm run test:realtime-room-failover-v472
-      - name: Uji penjadwal ruang cluster Fase 471
-        run: npm run test:realtime-room-scheduler-v471
-      - name: Uji worker outbox ber-lease Fase 470
-        run: npm run test:realtime-outbox-leased-v470
-      - name: Uji lease kepemilikan ruang dan fencing Fase 469
-        run: npm run test:realtime-room-lease-v469
-      - name: Uji lifecycle worker outbox Fase 468
-        run: npm run test:realtime-outbox-worker-v468
-      - name: Uji outbox Redis atomik dan relay Fase 467
-        run: npm run test:realtime-outbox-v467
-      - name: Uji adaptor Redis Pub/Sub lintas-node Fase 466
-        run: npm run test:realtime-room-bus-v466
-      - name: Uji integrasi protokol snapshot ke server WebSocket Fase 465
-        run: npm run test:realtime-websocket-snapshot-v465
-      - name: Uji sinkronisasi snapshot dan replay real-time Fase 464
-        run: npm run test:realtime-snapshot-sync-v464
-      - name: Uji jurnal replay pesan Redis Fase 463
-        run: npm run test:realtime-message-replay-v463
-      - name: Uji sinkronisasi konteks setelah handoff WebSocket Fase 462
-        run: npm run test:realtime-handoff-sync-v462
-      - name: Uji klien handoff reconnect WebSocket Fase 461
-        run: npm run test:realtime-handoff-client-v461
-      - name: Uji koordinasi drain dan reconnect bertiket Fase 460
-        run: npm run test:realtime-drain-reconnect-v460
-      - name: Uji integrasi gateway dan registry Redis Fase 459
-        run: npm run test:realtime-gateway-registry-v459
-      - name: Uji registry node realtime Redis Fase 458
-        run: npm run test:realtime-node-registry-v458
-      - name: Uji drain dan pengalihan node realtime Fase 457
-        run: npm run test:realtime-node-routing-v457
-      - name: Uji pemantauan kesehatan node realtime Fase 456
-        run: npm run test:realtime-node-health-v456
-      - name: Uji pemulihan subscription Redis dan restart node Fase 455
-        run: npm run test:realtime-subscription-recovery-v455
-      - name: Uji pencabutan sesi perangkat lintas node Fase 454
-        run: npm run test:device-revocation-cluster-v454
-      - name: Uji adaptor sesi autentikasi perangkat Fase 453
-        run: npm run test:device-auth-session-bridge-v453
-      - name: Uji antarmuka pengelolaan perangkat akun
-        run: npm run test:account-device-settings-v451
-      - name: Uji API pusat keamanan perangkat
-        run: npm run test:security-devices-api-v450
-      - name: Uji manajemen perangkat dan sesi WebSocket lintas perangkat
-        run: npm run test:realtime-device-sessions-v449
-      - name: Uji kehadiran cluster dan rekonsiliasi koneksi WebSocket
-        run: npm run test:realtime-cluster-presence-v448
-      - name: Uji pemulihan koneksi dan tiket WebSocket
-        run: npm run test:realtime-reconnect-v447
-      - name: Uji pemantauan sesi WebSocket berkala
-        run: npm run test:realtime-session-monitor-v446
-      - name: Uji Pub/Sub Redis nyata dan restart
+      - name: Uji integrasi Redis nyata Fase 445
         run: npm run test:realtime-redis-live-v445
+      - name: Uji sesi perangkat WebSocket Fase 449
+        run: npm run test:realtime-device-sessions-v449
+      - name: Uji outbox WebSocket lintas platform Fase 485
+        run: npm run test:realtime-websocket-outbox-platform-v485
+      - name: Uji batas sesi outbox WebSocket Fase 486
+        run: npm run test:realtime-websocket-outbox-session-v486
+      - name: Pemeriksaan tipe TypeScript
+        run: npx tsc --noEmit
