@@ -38,6 +38,7 @@ import {
 import { Interpreter } from '../../src/interpreter/interpreter';
 import { PenulisOutputBuffer } from '../../src/interpreter/outputWriter';
 import { VERSI_NUSANTARA } from '../../src/konstanta/versi';
+import { KodeGalatNative } from '../../src/mobile/native/core/result';
 
 let totalUji = 0;
 let totalLulus = 0;
@@ -402,9 +403,81 @@ async function jalankanSemuaUji() {
     samaDengan(resUnduh.data, 'Isi dokumen uji coba mobile cloud storage.');
   });
 
-  uji('8.2 Adaptor S3 Compatible Storage', () => {
-    const s3 = new AdaptorStorageS3('https://s3.ap-southeast-1.amazonaws.com', 'bucket-nusantara');
-    samaDengan(s3.namaPenyedia, 's3_compatible');
+  await ujiAsync('8.2 S3 menandatangani SigV4 dan menjalankan PUT/GET/HEAD/DELETE/List', async () => {
+    const calls: Array<{ url: URL; init?: RequestInit }> = [];
+    const fetcher: typeof fetch = async (input, init) => {
+      const url = new URL(input instanceof Request ? input.url : input.toString());
+      calls.push({ url, init });
+      switch (init?.method) {
+        case 'PUT': return new Response(null, { status: 200, headers: { etag: '"etag-uji"' } });
+        case 'GET':
+          if (url.searchParams.has('list-type')) {
+            return new Response('<ListBucketResult><Contents><Key>dokumen/laporan.txt</Key><Size>13</Size><ETag>"etag-uji"</ETag><LastModified>2026-12-14T12:00:00.000Z</LastModified></Contents></ListBucketResult>', { status: 200 });
+          }
+          return new Response('konten-s3-uji', { status: 200, headers: { 'content-type': 'text/plain' } });
+        case 'HEAD': return new Response(null, { status: 200, headers: { 'content-length': '13', 'content-type': 'text/plain', etag: '"etag-uji"' } });
+        case 'DELETE': return new Response(null, { status: 204 });
+        default: return new Response('Not found', { status: 404 });
+      }
+    };
+    const s3 = new AdaptorStorageS3('https://s3.example.test', 'bucket-nusantara', {
+      accessKeyId: 'AKIAUJI123456',
+      secretAccessKey: 'secret-uji-tidak-boleh-bocor',
+      sessionToken: 'token-sesi-uji',
+      region: 'ap-southeast-1',
+      fetcher,
+      sekarang: () => new Date('2026-12-14T12:00:00.000Z'),
+    });
+    const uploaded = await s3.unggah({ namaBerkas: 'laporan.txt', folder: 'dokumen', konten: 'konten-s3-uji', mimeType: 'text/plain' });
+    samaDengan(uploaded.sukses, true);
+    pastikan(Boolean(uploaded.berkas?.etag), 'ETag server harus disimpan');
+    const headers = calls[0].init?.headers as Record<string, string>;
+    pastikan(headers.authorization.startsWith('AWS4-HMAC-SHA256 Credential=AKIAUJI123456/20261214/ap-southeast-1/s3/aws4_request'),
+      'Authorization harus memiliki credential scope SigV4');
+    pastikan(headers.authorization.includes('SignedHeaders=host;content-type;x-amz-content-sha256;x-amz-date;x-amz-security-token'),
+      'Semua header relevan harus ditandatangani');
+    pastikan(!headers.authorization.includes('secret-uji-tidak-boleh-bocor'), 'Secret key tidak boleh bocor ke header');
+    samaDengan(headers['x-amz-security-token'], 'token-sesi-uji');
+    const downloaded = await s3.unduh('dokumen/laporan.txt');
+    samaDengan(downloaded.sukses, true);
+    samaDengan(String(downloaded.data), 'konten-s3-uji');
+    samaDengan(downloaded.mimeType, 'text/plain');
+    samaDengan((await s3.dapatkanMetadata('dokumen/laporan.txt'))?.ukuran, 13);
+    samaDengan((await s3.daftarBerkas('dokumen')).length, 1);
+    samaDengan(await s3.hapus('dokumen/laporan.txt'), true);
+    samaDengan(calls.length, 5);
+    pastikan(calls.every(call => call.url.protocol === 'https:'), 'Seluruh permintaan harus memakai HTTPS');
+  });
+
+  await ujiAsync('8.3 S3 gagal tertutup tanpa kredensial dan menolak path traversal/HTTP gagal', async () => {
+    const tanpaKredensial = new AdaptorStorageS3('https://s3.example.test', 'bucket-nusantara');
+    const hasil = await tanpaKredensial.unggah({ namaBerkas: 'laporan.txt', konten: 'data' });
+    samaDengan(hasil.sukses, false);
+    pastikan(Boolean(hasil.galat?.includes('Kredensial S3 belum dikonfigurasi')), 'Kredensial kosong harus ditolak');
+    let dipanggil = false;
+    const s3 = new AdaptorStorageS3('https://s3.example.test', 'bucket-nusantara', {
+      accessKeyId: 'AKIAUJI123456', secretAccessKey: 'secret',
+      fetcher: (async () => { dipanggil = true; return new Response(null, { status: 200 }); }) as typeof fetch,
+    });
+    samaDengan((await s3.unduh('../rahasia')).sukses, false);
+    samaDengan(dipanggil, false, 'Path traversal tidak boleh mencapai jaringan');
+    const forbidden = new AdaptorStorageS3('https://s3.example.test', 'bucket-nusantara', {
+      accessKeyId: 'AKIAUJI123456', secretAccessKey: 'secret',
+      fetcher: (async () => new Response(null, { status: 403, statusText: 'Forbidden' })) as typeof fetch,
+    });
+    samaDengan((await forbidden.unduh('dokumen.txt')).sukses, false, 'HTTP 403 tidak boleh dianggap sukses');
+  });
+
+  uji('8.4 Validasi endpoint dan kredensial S3', () => {
+    let httpDitolak = false;
+    let bucketDitolak = false;
+    let kredensialDitolak = false;
+    try { new AdaptorStorageS3('http://s3.example.com', 'bucket-uji'); } catch { httpDitolak = true; }
+    try { new AdaptorStorageS3('https://s3.example.com', '../bucket'); } catch { bucketDitolak = true; }
+    try { new AdaptorStorageS3('https://s3.example.com', 'bucket-uji', { accessKeyId: '', secretAccessKey: 'x' }); } catch { kredensialDitolak = true; }
+    pastikan(httpDitolak, 'Endpoint HTTP wajib ditolak');
+    pastikan(bucketDitolak, 'Bucket invalid wajib ditolak');
+    pastikan(kredensialDitolak, 'Kredensial kosong wajib ditolak');
   });
 
   // ---------------------------------------------------------------------------
@@ -594,8 +667,17 @@ async function jalankanSemuaUji() {
   console.log('\n[11] Fondasi Push Notifications (FCM / APNs)');
   uji('11.1 Token perangkat, penerimaan notifikasi, dan deep link', () => {
     const push = PengelolaNotifikasiPushMobile.dapatkanInstance();
+    push.hapusToken();
+    let tokenPalsuDitolak = false;
+    try { push.dapatkanToken(); } catch { tokenPalsuDitolak = true; }
+    pastikan(tokenPalsuDitolak, 'Token tidak boleh dibuat secara acak sebelum diterbitkan FCM/APNs');
+    let tokenKosongDitolak = false;
+    try { push.perbaruiToken('\n'); } catch { tokenKosongDitolak = true; }
+    pastikan(tokenKosongDitolak, 'Token kosong/berkarakter kontrol harus ditolak');
+    const tokenAsliUji = 'provider-issued-token-uji-123456';
+    push.perbaruiToken(tokenAsliUji);
     const token = push.dapatkanToken();
-    pastikan(token.startsWith('fcm_token_'), 'Token perangkat harus valid');
+    samaDengan(token, tokenAsliUji, 'Token harus berasal dari provider dan tersimpan aman');
 
     let notifDiterima = false;
     let deepLinkDiterima = '';
@@ -618,6 +700,21 @@ async function jalankanSemuaUji() {
 
     stopNotif();
     stopDL();
+  });
+
+  ujiAsync('11.2 Pendaftaran push memakai bridge provider dan gagal tertutup', async () => {
+    const push = PengelolaNotifikasiPushMobile.dapatkanInstance(); push.hapusToken();
+    const android: any = { namaPlatform: 'android', daftarkanPush: async () => ({ sukses:true,status:'sukses',data:{token:'token-fcm-asli-uji-123456',provider:'fcm'},stempelWaktu:Date.now() }), hapusPendaftaranPush: async () => ({ sukses:true,status:'sukses',stempelWaktu:Date.now() }) };
+    const ok = await push.daftarkanPerangkat(android); pastikan(ok.sukses,'Token FCM dari bridge Android harus diterima');
+    samaDengan(push.dapatkanToken(),'token-fcm-asli-uji-123456');
+    const mismatch: any = { ...android, daftarkanPush: async () => ({ sukses:true,status:'sukses',data:{token:'token-apns-uji-123456',provider:'apns'},stempelWaktu:Date.now() }) };
+    const hasilMismatch = await push.daftarkanPerangkat(mismatch);
+    samaDengan(hasilMismatch.sukses,false,'Token APNs tidak boleh diterima platform Android');
+    samaDengan(hasilMismatch.kodeGalat,KodeGalatNative.KESALAHAN_KONFIGURASI,'Mismatch provider harus memakai kode galat konfigurasi resmi');
+    const gagalCabut: any = { ...android, hapusPendaftaranPush: async () => ({ sukses:false,status:'gagal',pesan:'Provider unavailable',stempelWaktu:Date.now() }) };
+    await push.hapusPendaftaranPerangkat(gagalCabut); samaDengan(push.dapatkanToken(),'token-fcm-asli-uji-123456','Token lokal dipertahankan jika provider gagal mencabut');
+    await push.hapusPendaftaranPerangkat(android);
+    let kosong=false; try { push.dapatkanToken(); } catch { kosong=true; } pastikan(kosong,'Token lokal dihapus setelah pencabutan provider berhasil');
   });
 
   // ---------------------------------------------------------------------------

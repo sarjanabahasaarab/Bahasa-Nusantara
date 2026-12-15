@@ -1,29 +1,62 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-KERNEL_ELF="${1:-bin/nusantara-kernel.elf}"
-ISO_OUT="${2:-bin/nusantara-kernel.iso}"
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+
+resolve_repo_path() {
+    local value="$1"
+    if [[ "$value" = /* ]]; then
+        printf '%s\n' "$value"
+    else
+        printf '%s/%s\n' "$REPO_ROOT" "$value"
+    fi
+}
+
+KERNEL_ELF="$(resolve_repo_path "${1:-bin/nusantara-kernel.elf}")"
+ISO_OUT="$(resolve_repo_path "${2:-bin/nusantara-kernel.iso}")"
 BRANDING_DIR="$REPO_ROOT/assets/branding"
 
 if [ ! -f "$KERNEL_ELF" ]; then
     echo "Biner kernel belum ada. Membangun terlebih dahulu..."
-    "$REPO_ROOT/scripts/build-kernel" "$KERNEL_ELF"
+    bash "$REPO_ROOT/scripts/build-kernel" "$KERNEL_ELF"
 fi
 
-if ! command -v grub-mkrescue >/dev/null 2>&1; then
-    echo "[GAGAL] grub-mkrescue tidak ditemukan. Pasang grub-pc-bin/grub-common dan xorriso."
+for tool in grub-mkrescue grub-file xorriso; do
+    if ! command -v "$tool" >/dev/null 2>&1; then
+        echo "[GAGAL] Tool wajib '$tool' tidak ditemukan. Pasang grub-common, grub-pc-bin, dan xorriso." >&2
+        exit 1
+    fi
+done
+
+if ! grub-file --is-x86-multiboot2 "$KERNEL_ELF"; then
+    echo "[GAGAL] Kernel bukan ELF Multiboot2 x86 yang valid: $KERNEL_ELF" >&2
     exit 1
 fi
 
-if [ ! -f "$BRANDING_DIR/nusantara-os-icon.jpg" ] ||
-   [ ! -f "$BRANDING_DIR/nusantara-os-logo.svg" ] ||
-   [ ! -f "$BRANDING_DIR/nusantara-os-boot.svg" ] ||
-   [ ! -f "$BRANDING_DIR/nusantara-os-desktop.svg" ] ||
-   [ ! -f "$BRANDING_DIR/nusantara-os-login.svg" ]; then
-    echo "[GAGAL] Aset identitas visual NUSANTARA OS tidak lengkap di $BRANDING_DIR."
-    exit 1
+# GRUB UEFI modules are supplied by grub-efi-amd64-bin on Debian/Ubuntu.
+UEFI_MODULE_DIR=""
+for candidate in /usr/lib/grub/x86_64-efi /usr/lib/grub2/x86_64-efi; do
+    if [ -f "$candidate/modinfo.sh" ]; then
+        UEFI_MODULE_DIR="$candidate"
+        break
+    fi
+done
+if [ -z "$UEFI_MODULE_DIR" ]; then
+    if [ "${NUSANTARA_REQUIRE_UEFI:-0}" = "1" ]; then
+        echo "[GAGAL] Modul GRUB x86_64-efi tidak ditemukan. Pasang grub-efi-amd64-bin." >&2
+        exit 1
+    fi
+    echo "[PERINGATAN] Modul GRUB UEFI tidak ditemukan; ISO mungkin hanya dapat boot melalui BIOS. Pasang grub-efi-amd64-bin untuk media PC UEFI." >&2
+else
+    echo "[OK] Modul GRUB UEFI ditemukan: $UEFI_MODULE_DIR"
 fi
+
+for asset in nusantara-os-icon.jpg nusantara-os-logo.svg nusantara-os-boot.svg nusantara-os-desktop.svg nusantara-os-login.svg; do
+    if [ ! -s "$BRANDING_DIR/$asset" ]; then
+        echo "[GAGAL] Aset identitas visual tidak ada atau kosong: $BRANDING_DIR/$asset" >&2
+        exit 1
+    fi
+done
 
 # GRUB gfxterm membutuhkan font. Cari lokasi umum dan izinkan override distro.
 GRUB_FONT="${GRUB_FONT:-}"
@@ -36,7 +69,7 @@ if [ -z "$GRUB_FONT" ]; then
     done
 fi
 if [ -z "$GRUB_FONT" ] || [ ! -f "$GRUB_FONT" ]; then
-    echo "[GAGAL] Font GRUB unicode.pf2 tidak ditemukan. Pasang grub-common atau set GRUB_FONT."
+    echo "[GAGAL] Font GRUB unicode.pf2 tidak ditemukan. Pasang grub-common atau set GRUB_FONT." >&2
     exit 1
 fi
 
@@ -79,5 +112,25 @@ menuentry "NUSANTARA OS (x86_64 Multiboot2 Kernel)" {
 EOF
 
 grub-mkrescue -o "$ISO_OUT" "$ISODIR"
-echo "[SUKSES] ISO NUSANTARA OS dibuat: $ISO_OUT"
-echo "[SUKSES] Ikon, logo, splash, wallpaper desktop, layar masuk, dan font GRUB disertakan di /boot/branding dan /boot/grub/fonts."
+if [ ! -s "$ISO_OUT" ]; then
+    echo "[GAGAL] grub-mkrescue tidak menghasilkan ISO yang valid: $ISO_OUT" >&2
+    exit 1
+fi
+# Pastikan ISO memiliki boot catalog BIOS dan, bila tersedia/diminta,
+# entri UEFI yang benar-benar tertulis pada image hasil build.
+ELTORITO_REPORT="$(xorriso -indev "$ISO_OUT" -report_el_torito plain 2>&1)"
+printf '%s\\n' "$ELTORITO_REPORT"
+if ! grep -Eiq 'BIOS' <<<"$ELTORITO_REPORT"; then
+    echo "[GAGAL] Katalog El Torito ISO tidak menunjukkan entri boot BIOS." >&2
+    exit 1
+fi
+if [ -n "$UEFI_MODULE_DIR" ] && ! grep -Eiq 'UEFI' <<<"$ELTORITO_REPORT"; then
+    echo "[GAGAL] Modul GRUB UEFI tersedia tetapi ISO tidak memiliki entri boot UEFI." >&2
+    exit 1
+fi
+
+echo "[SUKSES] ISO NUSANTARA OS dibuat dan katalog boot El Torito telah divalidasi: $ISO_OUT"
+echo "[SUKSES] Kernel Multiboot2 dan aset branding telah divalidasi."
+if [ -n "$UEFI_MODULE_DIR" ]; then
+    echo "[OK] Entri boot BIOS dan UEFI terdeteksi."
+fi

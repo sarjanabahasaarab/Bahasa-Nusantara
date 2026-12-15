@@ -36,8 +36,16 @@ export class KonteksAplikasiMobile {
     return KonteksAplikasiMobile.instance;
   }
 
-  public static resetKonteks(): void {
-    if (KonteksAplikasiMobile.instance) {
+  /** Membuat konteks terisolasi untuk satu instans aplikasi mobile. */
+  public static buatKonteksBaru(): KonteksAplikasiMobile {
+    const konteks = new KonteksAplikasiMobile();
+    KonteksAplikasiMobile.instance = konteks;
+    return konteks;
+  }
+
+  /** Reset hanya konteks yang dimiliki pemanggil; jangan menghapus konteks aplikasi lain. */
+  public static resetKonteks(konteksYangDiharapkan?: KonteksAplikasiMobile): void {
+    if (KonteksAplikasiMobile.instance && (!konteksYangDiharapkan || KonteksAplikasiMobile.instance === konteksYangDiharapkan)) {
       KonteksAplikasiMobile.instance.bersihkan();
       KonteksAplikasiMobile.instance = null;
     }

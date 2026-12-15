@@ -6,3 +6,6 @@
    - Di host non-macOS (`linux`), `ArchiveManager` mempersiapkan struktur direktori `.xcarchive` (`Info.plist`) dan `ExportOptions.plist`, sementara kompilasi Mach-O ARM64 dan penandatanganan CMS Apple resmi hanya dapat dilakukan di macOS melalui `xcodebuild`.
 3. **Aset Branding Mobile**:
    - Konfigurasi default kini menunjuk ke aset branding yang benar-benar tersedia di repositori: `assets/branding/nusantara-os-icon.jpg` dan `assets/branding/nusantara-os-logo.svg`. Proyek turunan tetap harus menyediakan ikon dan splash miliknya sendiri; `AssetValidator` melaporkan berkas yang hilang tanpa mengarang dimensi piksel.
+
+
+4. **Verifikasi Android Keystore & Apple Provisioning Profile (hardening Phase 40):** alias Android tidak dianggap terverifikasi tanpa pembacaan sertifikat oleh `keytool`; fingerprint sintetis dihapus. Apple provisioning profile hanya diverifikasi di macOS melalui `security cms -D`; host lain melaporkan `NOT_VERIFIED` dan file biasa/tiruan ditolak. Pengujian CMS nyata tetap membutuhkan profil sah dari akun Apple Developer.

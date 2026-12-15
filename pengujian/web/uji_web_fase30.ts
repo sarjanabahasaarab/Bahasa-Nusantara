@@ -420,6 +420,42 @@ Daftar Buah:
       pastikanSama(resEnv.status, 403);
       pastikan(resEnv.json().galat.includes('AKSES_JALUR_ILEGAL'));
     });
+    await uji('Penolakan symbolic link yang menunjuk ke luar root statis', async () => {
+      const rahasiaDiLuar = path.join(path.dirname(folderUjiStatis), 'temp_rahasia_fase30.txt');
+      const tautanKeluar = path.join(folderUjiStatis, 'tautan-keluar.txt');
+      fs.writeFileSync(rahasiaDiLuar, 'ISI RAHASIA');
+      try {
+        fs.symlinkSync(rahasiaDiLuar, tautanKeluar);
+        const app = new AplikasiWeb();
+        app.berkasStatis('/aset', folderUjiStatis);
+        const hasil = await app.uji({ jalur: '/aset/tautan-keluar.txt' });
+        pastikanSama(hasil.status, 403);
+        pastikan(hasil.json().galat.includes('AKSES_JALUR_ILEGAL'));
+      } finally {
+        try { fs.unlinkSync(tautanKeluar); } catch {}
+        try { fs.unlinkSync(rahasiaDiLuar); } catch {}
+      }
+    });
+
+    await uji('Berkas statis biner dikirim tanpa korupsi UTF-8', async () => {
+      const biner = path.join(folderUjiStatis, 'contoh.bin');
+      const byteAsli = Buffer.from([0x00, 0xff, 0x80, 0x41, 0x42]);
+      fs.writeFileSync(biner, byteAsli);
+      try {
+        const penangan = new PenanganBerkasStatis({ direktoriRoot: folderUjiStatis, prefixUrl: '/aset' });
+        const { ResponsWebImpl, PermintaanWebImpl } = await import('../../src/web/server');
+        const req = new PermintaanWebImpl('GET', '/aset/contoh.bin', {}, '127.0.0.1');
+        const chunks: Buffer[] = [];
+        const res = new ResponsWebImpl({
+          setHeader: () => {},
+          end: (data?: any) => { if (data) chunks.push(Buffer.from(data)); },
+        } as any);
+        pastikan(penangan.tangani(req, res), 'Berkas biner harus ditangani');
+        pastikanSama(Buffer.concat(chunks).toString('hex'), byteAsli.toString('hex'));
+      } finally {
+        fs.unlinkSync(biner);
+      }
+    });
   } finally {
     try {
       fs.rmSync(folderUjiStatis, { recursive: true, force: true });

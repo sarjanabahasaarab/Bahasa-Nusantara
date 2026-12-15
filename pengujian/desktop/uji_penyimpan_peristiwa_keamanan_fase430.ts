@@ -42,6 +42,13 @@ async function utama() {
     });
     assert.equal((await setelahMulaiUlang.verifikasi()).jumlah, 3);
 
+    // Baris terakhir tanpa newline harus ditolak sebagai rekaman terpotong.
+    const isiUtuh = await readFile(path, 'utf8');
+    const pathTerpotong = join(dir, 'peristiwa-terpotong.jsonl');
+    await writeFile(pathTerpotong, isiUtuh.slice(0, -1), { mode: 0o600 });
+    const jurnalTerpotong = buatPenyimpanPeristiwaKeamananNode(pathTerpotong);
+    await assert.rejects(() => jurnalTerpotong.verifikasi(), /rekaman terakhir yang terpotong/);
+
     // Perubahan byte pada rekaman harus terdeteksi sebelum data diterima/ditambah.
     const isi = await readFile(path, 'utf8');
     await writeFile(path, isi.replace('DNS sistem berhasil diperbarui.', 'DNS sistem telah diubah!'), { mode: 0o600 });

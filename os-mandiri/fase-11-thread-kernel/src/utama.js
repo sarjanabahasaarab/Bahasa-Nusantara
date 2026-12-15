@@ -1,0 +1,15 @@
+import fs from 'node:fs';
+import { buatPengelolaThread } from './thread.js';
+import { buatPencatatLog } from '../../fase-08-logging-kernel/src/logging.js';
+const konfigurasiCpu=JSON.parse(fs.readFileSync(new URL('../../fase-04-arsitektur-cpu/konfigurasi/arsitektur-cpu.json',import.meta.url),'utf8'));
+const konfigurasi=JSON.parse(fs.readFileSync(new URL('../konfigurasi/thread.json',import.meta.url),'utf8'));
+const pencatatLog=buatPencatatLog();
+const pengelola=buatPengelolaThread({konfigurasiCpu,konfigurasiPenjadwal:{kuantum:5,jumlahCpu:1},pencatatLog});
+const proses=pengelola.buatProses({nama:'Layanan inti',arsitektur:'x86_64',ruangAlamatId:1});
+const thread=pengelola.buatThread({prosesId:proses.proses.id,nama:'Thread utama',titikMasuk:4096,stackAtas:65536,mode:'kernel',prioritas:7});
+const dispatch=pengelola.dispatch(0);
+const yieldThread=pengelola.yield(thread.thread.id);
+const valid=pengelola.verifikasi();
+const berhasil=proses.valid&&thread.valid&&dispatch.valid&&dispatch.thread.id===thread.thread.id&&yieldThread.valid&&valid.valid;
+console.log(JSON.stringify({produk:'NUSANTARA OS',fase:11,status:berhasil?'VALID':'TIDAK_VALID',statistik:pengelola.statistik(),verifikasi:valid,log:pencatatLog.statistik(),batas:pengelola.batasImplementasi()},null,2));
+if(!berhasil)process.exitCode=1;

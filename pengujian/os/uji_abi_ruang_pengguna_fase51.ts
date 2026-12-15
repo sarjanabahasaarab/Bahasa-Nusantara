@@ -5,6 +5,7 @@
  */
 import assert from 'node:assert/strict';
 import { KernelABI, SyscallTable, UserlandABI, type RegisterContext } from '../../src/runtime/os/index.js';
+import { X86BootstrapEncoder } from '../../src/compiler/targets/kernel/x86-bootstrap-encoder.js';
 
 let passed = 0;
 let failed = 0;
@@ -135,6 +136,27 @@ test('51.22 preserves existing kernel ABI helpers', () => {
   assert.equal(KernelABI.isUserPointerValid(0x10000n, 8), true);
   assert.equal(KernelABI.isUserPointerValid(0xFFFF800000000000n, 8), false);
 });
+test('51.24 native SYSCALL frame preserves RDX and maintains helper-call alignment', () => {
+  const code = X86BootstrapEncoder.generateBootstrapBinary().codeBytes;
+  const find = (needle: readonly number[]) => {
+    outer: for (let i = 0; i <= code.length - needle.length; i++) {
+      for (let j = 0; j < needle.length; j++) if (code[i + j] !== needle[j]) continue outer;
+      return i;
+    }
+    return -1;
+  };
+  assert.ok(find([0x51, 0x41, 0x53, 0x53, 0x52]) >= 0,
+    'SYSCALL entry saves RCX, R11, RBX, and RDX (four pushes)');
+  assert.ok(find([0x48, 0x8b, 0x5c, 0x24, 0x18]) >= 0,
+    'saved user RIP is read from the updated frame offset');
+  assert.ok(find([0x48, 0x81, 0x64, 0x24, 0x10, 0xff, 0x8f, 0xfc, 0xff]) >= 0,
+    'saved user RFLAGS is sanitized at the updated frame offset');
+  assert.ok(find([0x5a, 0x5b, 0x41, 0x5b, 0x59]) >= 0,
+    'RDX, RBX, R11, and RCX are restored in reverse stack order');
+  assert.ok(find([0x56, 0x57]) >= 0 && find([0x5f, 0x5e]) >= 0,
+    'RSI and RDI syscall arguments are saved/restored around serial diagnostics');
+});
+
 test('51.23 syscall manifest is generated from the active registry', () => {
   const local = new SyscallTable();
   assert.equal(UserlandABI.createManifest(local).syscalls.length, local.getAll().size);
