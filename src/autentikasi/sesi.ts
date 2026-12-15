@@ -192,6 +192,16 @@ export class PengelolaSesi {
     return hasil.barisTerpengaruh > 0;
   }
 
+  /** Menghapus sesi berdasarkan ID internal yang hanya diperoleh dari sesi server terverifikasi. */
+  public hapusSesiBerdasarkanId(idSesi: string): boolean {
+    if (typeof idSesi !== 'string' || !/^[a-f0-9]{32}$/i.test(idSesi)) return false;
+    const hasil = this.db.eksekusi(
+      `DELETE FROM ${this.namaTabel} WHERE id = ?`,
+      [idSesi]
+    );
+    return hasil.barisTerpengaruh > 0;
+  }
+
   /**
    * Menghapus semua sesi milik pengguna tertentu (misal saat reset password).
    */

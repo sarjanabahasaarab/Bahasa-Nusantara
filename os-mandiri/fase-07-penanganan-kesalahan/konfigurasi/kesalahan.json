@@ -1,0 +1,34 @@
+{
+  "produk": "NUSANTARA OS",
+  "fase": 7,
+  "nama": "Sistem Penanganan Kesalahan dan Panic Kernel",
+  "versi": "0.1.0",
+  "bahasa": "id-ID",
+  "arsitekturDidukung": [
+    "x86_64",
+    "aarch64"
+  ],
+  "tingkatKeparahan": [
+    "informasi",
+    "peringatan",
+    "kesalahan",
+    "fatal"
+  ],
+  "kategori": [
+    "memori",
+    "interupsi",
+    "prosesor",
+    "perangkat",
+    "berkas",
+    "kernel",
+    "tidak-dikenal"
+  ],
+  "kebijakan": {
+    "kapasitasLog": 256,
+    "panicUntukKesalahanFatal": true,
+    "panicHanyaSekali": true,
+    "lanjutSetelahFatal": false,
+    "pesanBahasa": "id-ID"
+  },
+  "statusImplementasi": "kontrak-dan-simulasi"
+}

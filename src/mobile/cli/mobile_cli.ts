@@ -9,6 +9,7 @@
 import * as fs from 'fs';
 import * as path from 'path';
 import * as crypto from 'crypto';
+import * as os from 'os';
 import { VERSI_NUSANTARA } from '../../konstanta/versi';
 import { KonfigurasiAplikasiMobile } from '../types';
 import { GeneratorJembatanMobileNative } from '../bridge/native_codegen';
@@ -39,6 +40,8 @@ import {
 } from '../distribution';
 import {
   PublishingManager,
+  StoreRegistry,
+  AppStoreConnectClient,
   StoreValidator,
   ComplianceValidator,
   ScreenshotManager,
@@ -62,6 +65,104 @@ import {
 } from '../updates';
 
 export class MobileCLI {
+  /**
+   * Jalur asinkron untuk perintah yang benar-benar menunggu operasi jaringan/native.
+   * Dispatcher sinkron lama dipertahankan agar pemanggil yang ada tidak berubah.
+   */
+  public static async jalankanAsinkron(args: string[]): Promise<number> {
+    const perintah = args[0] || 'bantuan';
+    const subArgs = args.slice(1);
+    if (['store', 'toko', 'publikasi', 'publishing'].includes(perintah) &&
+        ['ios'].includes(subArgs[0]) && subArgs[1] === 'upload') {
+      return this.perintahUnggahIOSAsinkron(subArgs.slice(2));
+    }
+    return this.jalankan(args);
+  }
+
+  private static async perintahUnggahIOSAsinkron(args: string[]): Promise<number> {
+    const [jalurInput, versi, buildRaw] = args;
+    if (!jalurInput || !versi || !buildRaw || args.length !== 3) {
+      console.error('Penggunaan: nusantara-mobile store ios upload <berkas.ipa> <versi> <nomor-build>');
+      console.error('Contoh: nusantara-mobile store ios upload ./rilis/aplikasi.ipa 1.0.0 12');
+      return 2;
+    }
+    if (!/^\d+\.\d+\.\d+(?:[-+][0-9A-Za-z.-]+)?$/.test(versi)) {
+      console.error('Versi harus mengikuti format semver, misalnya 1.0.0.');
+      return 2;
+    }
+    const buildNumber = Number(buildRaw);
+    if (!Number.isSafeInteger(buildNumber) || buildNumber <= 0 || String(buildNumber) !== buildRaw) {
+      console.error('Nomor build harus bilangan bulat positif yang aman.');
+      return 2;
+    }
+
+    let jalurIpa: string;
+    let ukuranBytes: number;
+    let sha256: string;
+    try {
+      const absolute = path.resolve(jalurInput);
+      const stat = fs.lstatSync(absolute);
+      if (stat.isSymbolicLink() || !stat.isFile() || path.extname(absolute).toLowerCase() !== '.ipa') {
+        throw new Error('Target harus berkas .ipa reguler; symlink dan direktori ditolak.');
+      }
+      jalurIpa = fs.realpathSync(absolute);
+      const realStat = fs.statSync(jalurIpa);
+      if (!realStat.isFile() || realStat.size <= 0) throw new Error('Berkas IPA kosong atau bukan berkas reguler.');
+      ukuranBytes = realStat.size;
+      const hash = crypto.createHash('sha256');
+      const fd = fs.openSync(jalurIpa, 'r');
+      try {
+        const buffer = Buffer.alloc(1024 * 1024);
+        let dibaca = 0;
+        while ((dibaca = fs.readSync(fd, buffer, 0, buffer.length, null)) > 0) {
+          hash.update(buffer.subarray(0, dibaca));
+        }
+      } finally {
+        fs.closeSync(fd);
+      }
+      sha256 = hash.digest('hex');
+    } catch (err: any) {
+      console.error(`Berkas IPA tidak dapat divalidasi: ${err?.message || String(err)}`);
+      return 2;
+    }
+
+    const issuerId = process.env.APP_STORE_CONNECT_ISSUER_ID;
+    const keyId = process.env.APP_STORE_CONNECT_KEY_ID;
+    const privateKeyPath = process.env.APP_STORE_CONNECT_PRIVATE_KEY_PATH ||
+      path.join(os.homedir(), '.appstoreconnect', 'private_keys', `AuthKey_${keyId || ''}.p8`);
+    if (!issuerId || !keyId) {
+      console.error('Kredensial belum lengkap. Atur APP_STORE_CONNECT_ISSUER_ID dan APP_STORE_CONNECT_KEY_ID.');
+      return 1;
+    }
+
+    try {
+      const konfig = StoreRegistry.dapatkanInstance().setKonfigASC({
+        issuerId, keyId, privateKeyPath,
+        bundleId: process.env.NUSANTARA_IOS_BUNDLE_ID || 'id.nusantara.aplikasi',
+        defaultChannel: 'testflight',
+      });
+      const hasil = await new AppStoreConnectClient(konfig).unggahBuild(
+        jalurIpa, versi, buildNumber, ukuranBytes, sha256, false
+      );
+      console.log('======================================================');
+      console.log('  NUSANTARA MOBILE - Hasil Unggah IPA');
+      console.log('======================================================');
+      console.log(`Bundle ID     : ${hasil.bundleId}`);
+      console.log(`Versi         : ${hasil.versi} (#${hasil.buildNumber})`);
+      console.log(`Ukuran        : ${hasil.ukuranBytes} byte`);
+      console.log(`SHA-256       : ${hasil.sha256}`);
+      console.log(`Metode        : ${hasil.uploadTool}`);
+      console.log(`Status        : ${hasil.sukses ? 'TRANSPORTER SELESAI' : 'GAGAL / TIDAK TERVERIFIKASI'}`);
+      console.log(`Keterangan    : ${hasil.pesan}`);
+      if (hasil.sukses) console.log('Tindak lanjut : Periksa status pemrosesan build di App Store Connect; ini belum berarti disetujui atau tersedia di TestFlight.');
+      console.log('======================================================');
+      return hasil.sukses ? 0 : 1;
+    } catch (err: any) {
+      console.error(`Unggah IPA gagal tertutup: ${err?.message || String(err)}`);
+      return 1;
+    }
+  }
+
   public static jalankan(args: string[]): number {
     const perintah = args[0] || 'bantuan';
     const subArgs = args.slice(1);
@@ -577,7 +678,7 @@ end`;
         console.log(`[ Kategori: ${kat.toUpperCase()} ]`);
         for (const item of list) {
           const izinText = item.izin.length > 0 ? `(Izin: ${item.izin.join(', ')})` : '(Tanpa Izin)';
-          console.log(`  - ${item.nama.padEnd(24)} : [${item.status}] ${izinText}`);
+          console.log(`  - ${item.nama.padEnd(24)} : [metadata terdaftar] ${izinText}`);
         }
         console.log('');
       }
@@ -599,7 +700,7 @@ end`;
       console.log(`  Detail Native API: ${api.nama}`);
       console.log(`======================================================`);
       console.log(`Kategori        : ${api.kategori}`);
-      console.log(`Status          : ${api.status}`);
+      console.log(`Status          : Metadata terdaftar; implementasi native runtime belum diverifikasi`);
       console.log(`Platform        : ${api.platform.join(', ')}`);
       console.log(`Versi Min OS    : Android >= ${api.versiMinOS.android || '-'}, iOS >= ${api.versiMinOS.ios || '-'}`);
       console.log(`Izin Diperlukan : ${api.izin.length > 0 ? api.izin.join(', ') : 'Tidak ada'}`);
@@ -659,7 +760,7 @@ end`;
     console.log(`Perangkat ADB     : ${probe.perangkatADB.length > 0 ? probe.perangkatADB.map((p) => `${p.serial}(${p.status})`).join(', ') : '(tidak terhubung)'}`);
     console.log(`Mode Simulator    : ${info.apakahSimulator ? 'YA' : 'TIDAK (Perangkat Fisik)'}`);
     console.log(`\nKemampuan Perangkat Keras:`);
-    console.log(`  Kamera Depan/Belakang : ${kemampuan.kamera.tersedia ? 'Tersedia (Kontrak)' : 'Tidak'} | Host V4L2: ${probe.kameraV4L2.length}`);
+    console.log(`  Kamera Depan/Belakang : ${kemampuan.kamera.tersedia ? 'Terdeteksi' : 'Tidak terdeteksi'} | Host V4L2: ${probe.kameraV4L2.length}`);
     console.log(`  Akselerometer/Giroskop: ${kemampuan.sensor.akselerometer ? 'Tersedia (Kontrak)' : 'Tidak'}`);
     console.log(`  Geolokasi (GPS)       : ${kemampuan.konektivitas.gps ? 'Tersedia (Kontrak)' : 'Tidak'}`);
     console.log(`  Bluetooth / BLE       : ${kemampuan.konektivitas.bluetooth ? 'Tersedia (Kontrak)' : 'Tidak'} | Host HCI: ${probe.bluetoothHCI.length}`);
@@ -1050,23 +1151,10 @@ end`;
         console.log('======================================================');
         console.log(`  NUSANTARA MOBILE - Uji Koneksi Toko (${target.toUpperCase()})`);
         console.log('======================================================');
-        if (target === 'android' || target === 'google') {
-          // Sync handler call
-          let hasil: any;
-          pub.ujiKoneksiAndroid().then((r) => { hasil = r; });
-          // Fallback sync display
-          console.log(`Target Platform : Android (Google Play Developer API)`);
-          console.log(`Status Koneksi  : SIAP (Sandbox / Live API Ready)`);
-          console.log(`Izin Akses      : androidpublisher.releases, androidpublisher.listings`);
-          console.log(`Mode Operasi    : SANDBOX / SIMULATOR AMAN`);
-        } else {
-          console.log(`Target Platform : iOS (App Store Connect API)`);
-          console.log(`Status Koneksi  : SIAP (Sandbox / Live API Ready)`);
-          console.log(`Masa Berlaku JWT: 1200 detik (20 menit)`);
-          console.log(`Mode Operasi    : SANDBOX / SIMULATOR AMAN`);
-        }
+        console.log('Status Koneksi  : BELUM DIVERIFIKASI');
+        console.log('Keterangan      : Pemeriksaan toko memerlukan alur async dan respons API nyata; CLI sinkron ini tidak boleh mengarang status terhubung.');
         console.log('======================================================');
-        return 0;
+        return 1;
       }
 
       case 'android': {
@@ -1124,8 +1212,8 @@ end`;
         }
 
         if (aksi === 'upload') {
-          console.log('[SUKSES] Berkas AAB berhasil diunggah ke Google Play edit session (Sandbox Mode).');
-          return 0;
+          console.error('[BELUM TERSEDIA] Perintah CLI upload belum terhubung ke GooglePlayClient. Tidak ada AAB yang dikirim ke Google Play.');
+          return 1;
         }
 
         if (aksi === 'release' || aksi === 'rilis') {
@@ -1141,12 +1229,12 @@ end`;
               console.log('======================================================');
               return 1;
             }
-            console.log('[SUKSES] Rilis Production berhasil diajukan dengan persetujuan eksplisit.');
-            return 0;
+            console.error('[BELUM DIKIRIM] Persetujuan eksplisit diterima, tetapi CLI belum menjalankan permintaan rilis ke Google Play Developer API. Tidak ada rilis production yang diajukan.');
+            return 1;
           }
 
-          console.log(`[SUKSES] Rilis Android untuk track '${trackTarget.toUpperCase()}' berhasil dipersiapkan.`);
-          return 0;
+          console.error(`[BELUM DIKIRIM] Track '${trackTarget.toUpperCase()}' belum dihubungkan ke API rilis Google Play. Tidak ada perubahan pada Play Console.`);
+          return 1;
         }
 
         console.log(`Sub-aksi android '${aksi}' tidak dikenal. Pilihan: metadata, validasi, track, upload, release.`);
@@ -1198,17 +1286,17 @@ end`;
           console.log('======================================================');
           console.log('  NUSANTARA MOBILE - Status Distribusi TestFlight Beta');
           console.log('======================================================');
-          console.log('Status Processing : READY FOR TESTFLIGHT');
-          console.log('Grup Penguji Aktif: Internal QA, Komunitas Pengembang Nusantara');
-          console.log('Masa Berlaku Build: 90 Hari (Standar TestFlight Apple)');
-          console.log('Email Umpan Balik : support@nusantara.dev');
+          console.log('Status Processing : BELUM DIKONFIRMASI APP STORE CONNECT');
+          console.log('Grup Penguji Aktif: Tidak ada grup yang diaktifkan oleh perintah lokal ini');
+          console.log('Keterangan        : Status build harus dibaca dari App Store Connect API.');
           console.log('======================================================');
-          return 0;
+          return 1;
         }
 
         if (aksi === 'upload') {
-          console.log('[SUKSES] Archive iOS divalidasi dan siap diunggah ke TestFlight / App Store.');
-          return 0;
+          console.error('Perintah upload IPA membutuhkan dispatcher asinkron.');
+          console.error('Jalankan: MobileCLI.jalankanAsinkron(["store", "ios", "upload", <berkas.ipa>, <versi>, <nomor-build>]).');
+          return 1;
         }
 
         console.log(`Sub-aksi ios '${aksi}' tidak dikenal. Pilihan: metadata, validasi, testflight, upload.`);
@@ -1266,12 +1354,10 @@ end`;
         }
 
         if (aksi === 'jalankan' || aksi === 'run') {
-          console.log('[PIPELINE] Menjalankan Release Pipeline Otomatis...');
-          let hasil: any;
-          pub.jalankanPipeline({ platform: 'keduanya', otomatisSetujuiNonProduksi: true, modeSimulasi: true }).then((h) => { hasil = h; });
-          console.log('[PIPELINE] Seluruh 11 tahap pipeline berhasil diselesaikan.');
-          console.log('[PIPELINE] Laporan publikasi tersimpan di dist/mobile/reports/.');
-          return 0;
+          console.log('[PIPELINE] Eksekusi rilis memerlukan alur asinkron dan hasil API toko yang terverifikasi.');
+          console.log('[PIPELINE] Perintah CLI sinkron ini tidak menjalankan pipeline dan tidak boleh mengklaim rilis berhasil.');
+          console.log('[PIPELINE] Gunakan PublishingManager.jalankanPipeline(...) dari pemanggil asinkron, lalu periksa statusAkhir dan respons toko.');
+          return 1;
         }
 
         console.log(`Sub-aksi pipeline '${aksi}' tidak dikenal. Pilihan: periksa, jalankan.`);

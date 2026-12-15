@@ -29,6 +29,7 @@ import { ProcessFaultHandler } from '../src/runtime/os/interrupt/fault-handler';
 import { SegmentSelector } from '../src/runtime/os/hal/gdt-tss';
 import { ProcessManager } from '../src/runtime/os/process/manager';
 import { ProcessState } from '../src/runtime/os/process/types';
+import { buatKonfigurasiGrubNusantara } from '../src/runtime/os/boot/grub-branding';
 
 function commandExists(bin: string): boolean {
   const res = spawnSync('which', [bin], { encoding: 'utf-8' });
@@ -150,23 +151,28 @@ async function generatePhase50Artifacts() {
       fs.copyFileSync(kernelPath, path.join(tmpIsoDir, 'boot', 'kernel.elf'));
       fs.copyFileSync(userTestPath, path.join(tmpIsoDir, 'boot', 'user-test.elf'));
       fs.copyFileSync(userFaultPath, path.join(tmpIsoDir, 'boot', 'user-fault-test.elf'));
-      fs.writeFileSync(
-        path.join(bootGrubDir, 'grub.cfg'),
-        [
-          'set timeout=0',
-          'set default=0',
-          '',
-          'serial --unit=0 --speed=115200',
-          'terminal_input serial console',
-          'terminal_output serial console',
-          '',
-          'menuentry "NUSANTARA OS (x86_64 Multiboot2 Kernel)" {',
-          '    multiboot2 /boot/kernel.elf',
-          '    boot',
-          '}',
-          '',
-        ].join('\n')
-      );
+
+      // Sertakan aset identitas resmi; ikon JPG dipakai sebagai splash bootloader GRUB.
+      // Ini belum menggantikan renderer grafis kernel.
+      const brandingSourceDir = path.resolve('assets', 'branding');
+      const brandingTargetDir = path.join(tmpIsoDir, 'boot', 'branding');
+      const brandingAssets = [
+        'nusantara-os-icon.jpg',
+        'nusantara-os-logo.svg',
+        'nusantara-os-boot.svg',
+      ];
+      fs.mkdirSync(brandingTargetDir, { recursive: true });
+      for (const asset of brandingAssets) {
+        const source = path.join(brandingSourceDir, asset);
+        if (!fs.existsSync(source)) {
+          console.error(`[GALAT FATAL] Aset branding ISO wajib tidak ditemukan: ${source}`);
+          process.exit(1);
+        }
+        fs.copyFileSync(source, path.join(brandingTargetDir, asset));
+      }
+      console.log('       -> Aset branding resmi disertakan di /boot/branding/');
+
+      fs.writeFileSync(path.join(bootGrubDir, 'grub.cfg'), buatKonfigurasiGrubNusantara());
 
       if (fs.existsSync(isoPath)) fs.unlinkSync(isoPath);
       if (fs.existsSync(isoAliasPath)) fs.unlinkSync(isoAliasPath);

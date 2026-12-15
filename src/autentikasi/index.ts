@@ -14,3 +14,5 @@ export * from './rbac';
 export * from './csrf';
 export * from './layanan';
 export * from './middleware';
+
+export * from './adaptorPerangkat';

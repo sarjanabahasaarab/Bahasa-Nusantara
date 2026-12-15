@@ -1,0 +1,28 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+#ifndef NUSANTARA_ARM64_DESKTOP_TASKBAR_V1_H
+#define NUSANTARA_ARM64_DESKTOP_TASKBAR_V1_H
+#include <stddef.h>
+#include <stdint.h>
+#include "desktop-window-manager-v1.h"
+#include "desktop-compositor-native-bridge.h"
+#define NUSANTARA_ARM64_DESKTOP_TASKBAR_HEIGHT 40u
+#define NUSANTARA_ARM64_DESKTOP_TASKBAR_LAUNCHER_WIDTH 48u
+#define NUSANTARA_ARM64_DESKTOP_TASKBAR_LABEL_MAX_COMMANDS (NUSANTARA_ARM64_DESKTOP_WINDOW_TITLE_MAX_CHARS * 21u)
+#define NUSANTARA_ARM64_DESKTOP_TASKBAR_MAX_COMMANDS (9u + NUSANTARA_ARM64_DESKTOP_WINDOW_CAPACITY * (5u + NUSANTARA_ARM64_DESKTOP_TASKBAR_LABEL_MAX_COMMANDS))
+#define NUSANTARA_ARM64_DESKTOP_TASKBAR_ITEM_GAP 4u
+#define NUSANTARA_ARM64_DESKTOP_TASKBAR_MIN_ITEM_WIDTH 72u
+typedef enum nusantara_arm64_desktop_taskbar_status { NUSANTARA_ARM64_DESKTOP_TASKBAR_OK=0, NUSANTARA_ARM64_DESKTOP_TASKBAR_INVALID_ARGUMENT, NUSANTARA_ARM64_DESKTOP_TASKBAR_BUFFER_TOO_SMALL, NUSANTARA_ARM64_DESKTOP_TASKBAR_WINDOW_ERROR, NUSANTARA_ARM64_DESKTOP_TASKBAR_NOT_FOUND } nusantara_arm64_desktop_taskbar_status_t;
+typedef struct nusantara_arm64_desktop_taskbar_scroll_v1 {
+ size_t first_visible;
+ size_t visible_count;
+ size_t total_count;
+} nusantara_arm64_desktop_taskbar_scroll_v1_t;
+const char *nusantara_arm64_desktop_taskbar_app_label_v1(uint32_t app_id);
+nusantara_arm64_desktop_taskbar_status_t nusantara_arm64_desktop_taskbar_build_v1(const nusantara_arm64_window_manager_v1_t *,uint32_t,nusantara_arm64_desktop_draw_command_t *,size_t,size_t *);
+nusantara_arm64_desktop_taskbar_status_t nusantara_arm64_desktop_taskbar_activate_at_v1(nusantara_arm64_window_manager_v1_t *,uint32_t,int32_t,int32_t,uint32_t *);
+nusantara_arm64_desktop_taskbar_status_t nusantara_arm64_desktop_taskbar_scroll_init_v1(nusantara_arm64_desktop_taskbar_scroll_v1_t *);
+nusantara_arm64_desktop_taskbar_status_t nusantara_arm64_desktop_taskbar_scroll_by_v1(nusantara_arm64_desktop_taskbar_scroll_v1_t *,const nusantara_arm64_window_manager_v1_t *,uint32_t,int32_t);
+nusantara_arm64_desktop_taskbar_status_t nusantara_arm64_desktop_taskbar_build_scrolled_v1(const nusantara_arm64_window_manager_v1_t *,uint32_t,const nusantara_arm64_desktop_taskbar_scroll_v1_t *,nusantara_arm64_desktop_draw_command_t *,size_t,size_t *);
+nusantara_arm64_desktop_taskbar_status_t nusantara_arm64_desktop_taskbar_activate_scrolled_at_v1(nusantara_arm64_window_manager_v1_t *,uint32_t,nusantara_arm64_desktop_taskbar_scroll_v1_t *,int32_t,int32_t,uint32_t *);
+nusantara_arm64_desktop_taskbar_status_t nusantara_arm64_desktop_taskbar_scroll_control_hit_test_v1(const nusantara_arm64_window_manager_v1_t *,const nusantara_arm64_desktop_taskbar_scroll_v1_t *,int32_t,int32_t,int *);
+#endif

@@ -1,0 +1,23 @@
+name: Validasi Ulang Dependensi NAS Fase 517
+on:
+  pull_request:
+    paths:
+      - 'src/desktop/settings/layanan-dependensi-nas.ts'
+      - 'src/desktop/OperasiPaketNAS.tsx'
+      - 'pengujian/desktop/uji_pemeriksaan_dependensi_nas_fase516.ts'
+      - 'docs/os/PHASE-517-NAS-DEPENDENCY-REVALIDATION.md'
+      - '.github/workflows/nas-dependency-revalidation-phase517.yml'
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npx tsx pengujian/desktop/uji_pemeriksaan_dependensi_nas_fase516.ts
+      - run: npx tsx pengujian/desktop/uji_transaksi_pemasangan_nas_fase515.ts
+      - run: npm run lint
+      - run: npm run build

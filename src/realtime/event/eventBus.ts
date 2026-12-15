@@ -128,6 +128,34 @@ export class BusPeristiwa {
     return peristiwa;
   }
 
+
+  /**
+   * Jalur ketat untuk pemrosesan durable: kegagalan satu listener diteruskan
+   * kepada pemanggil agar lease inbox dapat dilepas dan pesan dicoba ulang.
+   * Berbeda dari terbitkan(), ID baru dicatat setelah seluruh listener sukses.
+   */
+  public async terbitkanKetat<T = any>(
+    jenisAtauObjek: string | any,
+    payload?: T,
+    opsi?: OpsiPenerbitan
+  ): Promise<Peristiwa<T>> {
+    const { jenis, isi, opsiGabungan } = this.ekstrakParameter(jenisAtauObjek, payload, opsi);
+    const peristiwa = this.validasiDanBangunPeristiwa(jenis, isi, opsiGabungan);
+    if (opsiGabungan?.cegahDuplikasi && this.riwayatPeristiwaId.has(peristiwa.id)) return peristiwa;
+    const gagal: unknown[] = [];
+    for (const penangan of this.kumpulkanListener(jenis)) {
+      try {
+        await penangan(peristiwa);
+      } catch (galat) {
+        gagal.push(galat);
+        try { this.pencatatGalat(`Kesalahan penangan peristiwa pada '${jenis}':`, galat); } catch { /* isolasi pencatat */ }
+      }
+    }
+    if (gagal.length) throw new AggregateError(gagal, `Satu atau lebih penangan peristiwa '${jenis}' gagal.`);
+    this.catatIdPeristiwa(peristiwa.id);
+    return peristiwa;
+  }
+
   /** Alias untuk penerbitan asinkron */
   public async terbitkanAsync<T = any>(
     jenisAtauObjek: string | any,

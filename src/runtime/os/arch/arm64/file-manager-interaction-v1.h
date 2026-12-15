@@ -1,0 +1,29 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+#ifndef NUSANTARA_ARM64_FILE_MANAGER_INTERACTION_V1_H
+#define NUSANTARA_ARM64_FILE_MANAGER_INTERACTION_V1_H
+#include "file-manager-actions-v1.h"
+#define NUSANTARA_ARM64_FM_SELECTION_MAX NUSANTARA_ARM64_FM_VIEW_MAX
+typedef enum nusantara_arm64_fm_menu_flag {
+ NUSANTARA_ARM64_FM_MENU_COPY=1u,
+ NUSANTARA_ARM64_FM_MENU_MOVE=2u,
+ NUSANTARA_ARM64_FM_MENU_RENAME=4u,
+ NUSANTARA_ARM64_FM_MENU_DELETE=8u
+} nusantara_arm64_fm_menu_flag_t;
+typedef struct nusantara_arm64_fm_interaction {
+ nusantara_arm64_fm_controller_t *controller;
+ unsigned char selected[NUSANTARA_ARM64_FM_SELECTION_MAX];
+ size_t selection_count;
+ size_t context_index;
+ unsigned int context_menu_flags;
+ int context_menu_open;
+ int delete_confirmation_open;
+} nusantara_arm64_fm_interaction_t;
+nusantara_arm64_fm_status_t nusantara_arm64_fm_interaction_init_v1(nusantara_arm64_fm_interaction_t *,nusantara_arm64_fm_controller_t *);
+nusantara_arm64_fm_status_t nusantara_arm64_fm_interaction_select_v1(nusantara_arm64_fm_interaction_t *,size_t,int);
+nusantara_arm64_fm_status_t nusantara_arm64_fm_interaction_clear_selection_v1(nusantara_arm64_fm_interaction_t *);
+nusantara_arm64_fm_status_t nusantara_arm64_fm_interaction_open_context_v1(nusantara_arm64_fm_interaction_t *,size_t);
+nusantara_arm64_fm_status_t nusantara_arm64_fm_interaction_close_context_v1(nusantara_arm64_fm_interaction_t *);
+nusantara_arm64_fm_status_t nusantara_arm64_fm_interaction_request_delete_v1(nusantara_arm64_fm_interaction_t *);
+nusantara_arm64_fm_status_t nusantara_arm64_fm_interaction_cancel_delete_v1(nusantara_arm64_fm_interaction_t *);
+nusantara_arm64_fm_status_t nusantara_arm64_fm_interaction_confirm_delete_v1(nusantara_arm64_fm_interaction_t *);
+#endif

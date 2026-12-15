@@ -4,6 +4,7 @@
  */
 
 import React, { useState, useMemo } from 'react';
+import nusantaraOsMark from '../assets/branding/nusantara-os-mark.svg';
 import {
   Folder,
   FileCode,
@@ -107,9 +108,11 @@ import StudioPembaruanMobile from './komponen/StudioPembaruanMobile';
 import { StudioCicdWorkflow } from './komponen/StudioCicdWorkflow';
 import { StudioDebugger } from './komponen/StudioDebugger';
 import StudioIDE from './komponen/ide/StudioIDE';
+import StudioPerancangVisual from './komponen/StudioPerancangVisual';
+import StudioPusatAplikasiNAS from './komponen/StudioPusatAplikasiNAS';
 
 export default function App() {
-  const [activeTab, setActiveTab] = useState<'ide' | 'pembaruan-mobile' | 'publikasi-mobile' | 'distribusi-mobile' | 'debugger' | 'cicd' | 'distribusi' | 'ekosistem' | 'testing' | 'lsp' | 'toolchain' | 'diagnostik' | 'stdlib' | 'paket' | 'struktur-data' | 'fungsi' | 'perulangan' | 'percabangan' | 'operator' | 'tipe' | 'ast' | 'token' | 'panduan' | 'berkas' | 'roadmap' | 'git'>('ide');
+  const [activeTab, setActiveTab] = useState<'pusat-aplikasi' | 'perancang-visual' | 'ide' | 'pembaruan-mobile' | 'publikasi-mobile' | 'distribusi-mobile' | 'debugger' | 'cicd' | 'distribusi' | 'ekosistem' | 'testing' | 'lsp' | 'toolchain' | 'diagnostik' | 'stdlib' | 'paket' | 'struktur-data' | 'fungsi' | 'perulangan' | 'percabangan' | 'operator' | 'tipe' | 'ast' | 'token' | 'panduan' | 'berkas' | 'roadmap' | 'git'>('ide');
   const [selectedFile, setSelectedFile] = useState<BerkasRepo>(BERKAS_REPOSITORI[0]);
   const [copiedText, setCopiedText] = useState<string | null>(null);
   const [playgroundCode, setPlaygroundCode] = useState<string>(
@@ -985,21 +988,37 @@ pastikan_sama(aktual, target, "Nilai aktual tidak memenuhi target ekspektasi")`,
       <header className="border-b border-slate-800 bg-slate-900/90 backdrop-blur sticky top-0 z-50">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-gradient-to-tr from-rose-600 via-indigo-600 to-teal-500 flex items-center justify-center font-bold text-lg text-white shadow-lg shadow-teal-950/40">
-              ID
+            <div className="w-10 h-10 rounded-xl bg-[#10182D] border border-[#D6A84F]/50 p-1 shadow-lg shadow-black/30 flex items-center justify-center overflow-hidden">
+              <img
+                src={nusantaraOsMark}
+                alt="Lambang resmi NUSANTARA OS"
+                className="w-full h-full object-contain"
+                width="40"
+                height="40"
+                fetchPriority="high"
+              />
             </div>
             <div>
               <div className="flex items-center gap-2">
-                <span className="font-extrabold tracking-wider text-white text-base">NUSANTARA</span>
+                <span className="font-extrabold tracking-wider text-white text-base">NUSANTARA OS</span>
                 <span className="text-[10px] uppercase font-bold tracking-widest px-2 py-0.5 rounded bg-indigo-500/20 text-indigo-300 border border-indigo-500/30">
-                  Phase 25 (v0.25.0)
+                  SISTEM OPERASI
                 </span>
               </div>
-              <p className="text-xs text-slate-400">Bahasa Pemrograman Indonesia</p>
+              <p className="text-xs text-slate-400">Sistem Operasi Mandiri Indonesia</p>
             </div>
           </div>
 
           <nav className="hidden md:flex items-center gap-6 text-sm">
+            <button
+              onClick={() => setActiveTab('pusat-aplikasi')}
+              className={`hover:text-white transition-colors cursor-pointer flex items-center gap-1.5 ${
+                activeTab === 'pusat-aplikasi' ? 'text-amber-400 font-semibold' : 'text-slate-400'
+              }`}
+            >
+              <Store className="w-4 h-4 text-amber-400" />
+              Pusat Aplikasi NAS
+            </button>
             <button
               onClick={() => setActiveTab('ide')}
               className={`hover:text-white transition-colors cursor-pointer flex items-center gap-1.5 ${
@@ -1241,6 +1260,15 @@ pastikan_sama(aktual, target, "Nilai aktual tidak memenuhi target ekspektasi")`,
         {/* Navigation Sub-Tabs */}
         <div className="flex items-center gap-2 border-b border-slate-800 pb-4 mb-6 overflow-x-auto text-sm">
           <button
+            onClick={() => setActiveTab('perancang-visual')}
+            className={`px-4 py-2 rounded-lg font-medium transition-colors whitespace-nowrap cursor-pointer flex items-center gap-2 ${
+              activeTab === 'perancang-visual' ? 'bg-emerald-950 text-emerald-200 border border-emerald-700/60 font-semibold' : 'text-slate-400 hover:text-white hover:bg-slate-900'
+            }`}
+          >
+            <Layers className="w-4 h-4 text-emerald-400" />
+            <span>Perancang Aplikasi Visual</span>
+          </button>
+          <button
             onClick={() => setActiveTab('ide')}
             className={`px-4 py-2 rounded-lg font-medium transition-colors whitespace-nowrap cursor-pointer flex items-center gap-2 ${
               activeTab === 'ide' ? 'bg-emerald-950 text-emerald-200 border border-emerald-700/60 font-semibold' : 'text-slate-400 hover:text-white hover:bg-slate-900'
@@ -1248,6 +1276,15 @@ pastikan_sama(aktual, target, "Nilai aktual tidak memenuhi target ekspektasi")`,
           >
             <Code2 className="w-4 h-4 text-emerald-400" />
             <span>IDE &amp; DevTools (Phase 26)</span>
+          </button>
+          <button
+            onClick={() => setActiveTab('pusat-aplikasi')}
+            className={`px-4 py-2 rounded-lg font-medium transition-colors whitespace-nowrap cursor-pointer flex items-center gap-2 ${
+              activeTab === 'pusat-aplikasi' ? 'bg-amber-950 text-amber-200 border border-amber-700/60 font-semibold' : 'text-slate-400 hover:text-white hover:bg-slate-900'
+            }`}
+          >
+            <Store className="w-4 h-4 text-amber-400" />
+            <span>Pusat Aplikasi NAS</span>
           </button>
           <button
             onClick={() => setActiveTab('debugger')}
@@ -1466,6 +1503,12 @@ pastikan_sama(aktual, target, "Nilai aktual tidak memenuhi target ekspektasi")`,
             <span>Peta Jalan 36 Fase</span>
           </button>
         </div>
+
+        {/* PUSAT APLIKASI NAS — UI TERHUBUNG SETELAH ADAPTER RUNTIME TERSEDIA */}
+        {activeTab === 'pusat-aplikasi' && <StudioPusatAplikasiNAS />}
+
+        {/* STUDIO PERANCANG APLIKASI VISUAL */}
+        {activeTab === 'perancang-visual' && <StudioPerancangVisual />}
 
         {/* TAB 0000000: NUSANTARA IDE & DEVTOOLS (PHASE 26) */}
         {activeTab === 'ide' && <StudioIDE />}

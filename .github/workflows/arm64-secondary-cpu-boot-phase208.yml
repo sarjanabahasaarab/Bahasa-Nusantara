@@ -1,0 +1,28 @@
+name: ARM64 FDT-to-secondary CPU boot coordinator — Phase 208
+on:
+  pull_request:
+    paths:
+      - 'src/runtime/os/arch/arm64/secondary-cpu-boot.*'
+      - 'src/runtime/os/arch/arm64/fdt-boot-plan.*'
+      - 'src/runtime/os/arch/arm64/secondary-cpu-discovery-plan.*'
+      - 'src/runtime/os/arch/arm64/secondary-cpu-plan.*'
+      - 'src/runtime/os/arch/arm64/secondary-cpu-launch.*'
+      - 'src/runtime/os/arch/arm64/secondary-cpu-resources.*'
+      - 'src/runtime/os/arch/arm64/secondary-cpu-batch-start.*'
+      - 'src/runtime/os/arch/arm64/secondary-boot.*'
+      - 'src/runtime/os/arch/arm64/percpu.*'
+      - 'src/runtime/os/arch/arm64/psci.*'
+      - 'pengujian/os/uji_arm64_secondary_cpu_boot_fase208.c'
+      - '.github/workflows/arm64-secondary-cpu-boot-phase208.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  secondary-cpu-boot:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compile strict C11 integration test
+        run: cc -std=c11 -O2 -Wall -Wextra -Werror -pedantic -Isrc/runtime/os/arch/arm64 src/runtime/os/arch/arm64/secondary-cpu-boot.c src/runtime/os/arch/arm64/fdt-boot-plan.c src/runtime/os/arch/arm64/fdt-header.c src/runtime/os/arch/arm64/fdt-cpus.c src/runtime/os/arch/arm64/fdt-psci.c src/runtime/os/arch/arm64/fdt-gicv3.c src/runtime/os/arch/arm64/secondary-cpu-discovery-plan.c src/runtime/os/arch/arm64/secondary-cpu-plan.c src/runtime/os/arch/arm64/secondary-cpu-launch.c src/runtime/os/arch/arm64/secondary-cpu-resources.c src/runtime/os/arch/arm64/secondary-cpu-batch-start.c src/runtime/os/arch/arm64/secondary-boot.c src/runtime/os/arch/arm64/percpu.c src/runtime/os/arch/arm64/psci.c src/runtime/os/arch/arm64/freestanding/memory.c pengujian/os/uji_arm64_secondary_cpu_boot_fase208.c -o /tmp/nusantara-phase208
+      - name: Run FDT-to-secondary CPU boot contract
+        run: /tmp/nusantara-phase208

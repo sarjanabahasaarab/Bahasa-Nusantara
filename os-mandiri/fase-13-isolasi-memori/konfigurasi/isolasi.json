@@ -1,0 +1,41 @@
+{
+  "produk": "NUSANTARA OS",
+  "fase": 13,
+  "nama": "Manajemen Ruang Alamat dan Isolasi Memori",
+  "versi": "0.1.0",
+  "bahasa": "id-ID",
+  "arsitekturDidukung": [
+    "x86_64",
+    "aarch64"
+  ],
+  "ukuranHalamanByte": 4096,
+  "izinMemori": [
+    "baca",
+    "tulis",
+    "eksekusi"
+  ],
+  "jenisPemetaan": [
+    "program",
+    "data",
+    "stack",
+    "heap",
+    "bersama",
+    "kernel"
+  ],
+  "kebijakan": {
+    "ruangAlamatTerpisahPerProses": true,
+    "aksesLintasProsesDitolak": true,
+    "pemetaanHarusSelarasHalaman": true,
+    "laranganWPlusX": true,
+    "memoriKernelHanyaModeKernel": true,
+    "alokasiHanyaDariWilayahTersedia": true
+  },
+  "statusImplementasi": "validator-dan-simulasi-isolasi-ruang-pengguna",
+  "batas": [
+    "belum ada page table aktif",
+    "belum ada MMU atau TLB",
+    "belum ada fault handler",
+    "belum ada copy-on-write",
+    "belum ada shared memory lintas proses"
+  ]
+}
