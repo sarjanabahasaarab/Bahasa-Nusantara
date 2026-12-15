@@ -56,7 +56,7 @@ interface PesanPencabutanSesi {
 
 const validasiIdSesiRedis = (idSesi: unknown): idSesi is string =>
   typeof idSesi === 'string' && idSesi.trim().length > 0 &&
-  idSesi.length <= 256 && !/[\\u0000-\\u001f\\u007f]/.test(idSesi);
+  idSesi.length <= 256 && !/[\u0000-\u001f\u007f]/.test(idSesi);
 
 /** Implementasi nyata Redis Pub/Sub tanpa mengunci proyek pada satu paket klien. */
 export class SaluranPencabutanSesiRedis implements SaluranPencabutanSesiWebSocket {
