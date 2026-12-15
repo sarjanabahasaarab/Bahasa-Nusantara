@@ -628,10 +628,12 @@ console.log('===================================================================
 console.log(
   `HASIL PENGUJIAN PHASE 45: ${ujiLulus} LULUS, ${ujiGagal} GAGAL, ${ujiSkipped} SKIPPED (Total: ${jumlahUji})`
 );
-if (ujiGagal === 0) {
-  console.log('Semua pengujian Fase 45 BERHASIL 100%! (Tanpa mock palsu)');
-} else {
+if (ujiGagal > 0) {
   console.error('Terdapat pengujian Fase 45 yang GAGAL!');
   process.exit(1);
+} else if (ujiSkipped > 0) {
+  console.log(`Semua ${ujiLulus} pengujian yang dijalankan lulus; ${ujiSkipped} pengujian dilewati dan belum tersertifikasi.`);
+} else {
+  console.log('Semua pengujian Fase 45 BERHASIL 100%! (Tanpa mock palsu)');
 }
 console.log('======================================================================');
