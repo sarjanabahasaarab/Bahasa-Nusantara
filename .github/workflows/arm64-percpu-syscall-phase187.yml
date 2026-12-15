@@ -1,0 +1,53 @@
+name: NUSANTARA OS — ARM64 Per-CPU Syscall Dispatch Phase 187
+on:
+  pull_request:
+    paths:
+      - "src/runtime/os/arch/arm64/exception-router.*"
+      - "src/runtime/os/arch/arm64/exception.h"
+      - "src/runtime/os/arch/arm64/percpu.*"
+      - "src/runtime/os/arch/arm64/user-syscall.*"
+      - "pengujian/os/uji_arm64_percpu_exception_dispatch_fase176.c"
+      - "docs/os/arm64/PHASE-187-PERCPU-SYSCALL-DISPATCH.md"
+      - ".github/workflows/arm64-percpu-syscall-phase187.yml"
+  push:
+    branches: [main]
+    paths:
+      - "src/runtime/os/arch/arm64/exception-router.*"
+      - "src/runtime/os/arch/arm64/exception.h"
+      - "src/runtime/os/arch/arm64/percpu.*"
+      - "src/runtime/os/arch/arm64/user-syscall.*"
+      - "pengujian/os/uji_arm64_percpu_exception_dispatch_fase176.c"
+      - "docs/os/arm64/PHASE-187-PERCPU-SYSCALL-DISPATCH.md"
+      - ".github/workflows/arm64-percpu-syscall-phase187.yml"
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  percpu-syscall:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install compilers
+        run: sudo apt-get update && sudo apt-get install -y gcc clang
+      - name: Host per-CPU exception and syscall isolation tests
+        run: |
+          gcc -std=c11 -Wall -Wextra -Werror -pedantic \
+            -Isrc/runtime/os/arch/arm64 \
+            src/runtime/os/arch/arm64/exception.c \
+            src/runtime/os/arch/arm64/percpu.c \
+            src/runtime/os/arch/arm64/exception-router.c \
+            src/runtime/os/arch/arm64/user-syscall.c \
+            pengujian/os/uji_arm64_percpu_exception_dispatch_fase176.c \
+            -o /tmp/nusantara-phase187
+          /tmp/nusantara-phase187
+      - name: AArch64 freestanding compile
+        run: |
+          for file in src/runtime/os/arch/arm64/exception.c \
+            src/runtime/os/arch/arm64/percpu.c \
+            src/runtime/os/arch/arm64/exception-router.c \
+            src/runtime/os/arch/arm64/user-syscall.c; do
+            clang --target=aarch64-none-elf -std=c11 -ffreestanding \
+              -Wall -Wextra -Werror -pedantic \
+              -Isrc/runtime/os/arch/arm64 \
+              -c "$file" -o "/tmp/$(basename "$file").o"
+          done

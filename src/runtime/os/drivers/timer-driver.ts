@@ -13,6 +13,8 @@ export class TimerDriver implements IDriver {
   public static readonly PIT_BASE_FREQUENCY = 1193182; // 1.193182 MHz
   public static readonly PIT_CHANNEL0_DATA = 0x40;
   public static readonly PIT_COMMAND_PORT = 0x43;
+  public static readonly MIN_FREQUENCY_HZ = TimerDriver.PIT_BASE_FREQUENCY / 65535;
+  public static readonly MAX_FREQUENCY_HZ = TimerDriver.PIT_BASE_FREQUENCY;
 
   public readonly descriptor: DriverDescriptor = {
     id: 'driver.timer.pit8254',
@@ -46,12 +48,17 @@ export class TimerDriver implements IDriver {
   }
 
   public setFrequency(hz: number): void {
-    if (hz <= 0 || !this.hal) return;
+    // PIT 8254 hanya dapat merepresentasikan divisor 16-bit nonzero.
+    // Tolak nilai di luar rentang agar konfigurasi dan status tidak menyesatkan.
+    if (
+      !this.hal ||
+      !Number.isFinite(hz) ||
+      hz < TimerDriver.MIN_FREQUENCY_HZ ||
+      hz > TimerDriver.MAX_FREQUENCY_HZ
+    ) return;
     this.frequencyHz = hz;
 
-    let divisor = Math.floor(TimerDriver.PIT_BASE_FREQUENCY / hz);
-    if (divisor < 1) divisor = 1;
-    if (divisor > 65535) divisor = 65535;
+    const divisor = Math.floor(TimerDriver.PIT_BASE_FREQUENCY / hz);
 
     // Kanal 0, akses byte rendah lalu tinggi, mode 3 (gelombang kotak), biner 16-bit
     this.hal.outb(TimerDriver.PIT_COMMAND_PORT, 0x36);

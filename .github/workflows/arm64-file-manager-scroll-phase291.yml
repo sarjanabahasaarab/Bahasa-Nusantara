@@ -1,0 +1,28 @@
+name: ARM64 File Manager Scrolling Phase 291
+on:
+  pull_request:
+    paths:
+      - 'src/runtime/os/arch/arm64/file-manager-scroll-v1.*'
+      - 'src/runtime/os/arch/arm64/file-manager-grid-v1.*'
+      - 'pengujian/os/uji_arm64_file_manager_scroll_fase291.c'
+      - '.github/workflows/arm64-file-manager-scroll-phase291.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'src/runtime/os/arch/arm64/file-manager-scroll-v1.*'
+      - 'src/runtime/os/arch/arm64/file-manager-grid-v1.*'
+      - 'pengujian/os/uji_arm64_file_manager_scroll_fase291.c'
+      - '.github/workflows/arm64-file-manager-scroll-phase291.yml'
+jobs:
+  strict-c11:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Kompilasi dan uji scroll
+        run: |
+          clang -std=c11 -Wall -Wextra -Werror -pedantic -fsanitize=address,undefined -iquote src/runtime/os/arch/arm64 \
+            src/runtime/os/arch/arm64/file-manager-grid-v1.c \
+            src/runtime/os/arch/arm64/file-manager-scroll-v1.c \
+            pengujian/os/uji_arm64_file_manager_scroll_fase291.c \
+            -o /tmp/uji-scroll-fase291
+          /tmp/uji-scroll-fase291

@@ -8,6 +8,7 @@
  */
 
 import * as fs from 'fs';
+import * as crypto from 'crypto';
 import * as os from 'os';
 import * as path from 'path';
 import { execFileSync } from 'child_process';
@@ -158,9 +159,11 @@ async function jalankanSemuaUji(): Promise<void> {
       skemaSigning: ['v2', 'v3'],
     }, false);
 
-    pastikan(res.adaAlias, 'Alias harus terdeteksi');
+    samaDengan(res.adaAlias, false, 'Alias belum boleh dianggap terverifikasi tanpa keystore dan keytool');
+    samaDengan(res.valid, false, 'Signing tidak boleh dinyatakan valid tanpa sertifikat yang diverifikasi');
+    samaDengan(res.sidikJariSha256, undefined, 'Fingerprint sintetis tidak boleh dibuat dari nama alias');
+    pastikan(res.pesanPeringatan.some(p => p.includes('Alias hanya terkonfigurasi')), 'Ketiadaan keystore harus dijelaskan');
     samaDengan(res.skemaAktif.includes('v2'), true, 'Skema v2 harus aktif');
-    pastikan(Boolean(res.sidikJariSha256), 'Sidik jari SHA-256 harus dihasilkan');
   });
 
   uji('3.2 Peringatan saat variabel lingkungan sandi keystore belum diatur', () => {
@@ -178,29 +181,80 @@ async function jalankanSemuaUji(): Promise<void> {
     pastikan(panduan.includes('.gitignore'), 'Harus mengingatkan penambahan ke .gitignore');
   });
 
+  uji('3.4 Provisioning profile kosong/tiruan tidak boleh dianggap valid', () => {
+    const direktori = fs.mkdtempSync(path.join(os.tmpdir(), 'nusantara-phase40-profile-'));
+    const file = path.join(direktori, 'palsu.mobileprovision');
+    try {
+      fs.writeFileSync(file, 'file tidak kosong tetapi bukan CMS Apple');
+      const hasil = ProvisioningManager.periksaProfil(file);
+      samaDengan(hasil.ada, true, 'File yang tersedia boleh dilaporkan ada');
+      samaDengan(hasil.valid, false, 'File biasa tidak boleh dianggap provisioning profile valid');
+      pastikan(!hasil.info, 'Metadata profil tidak boleh direkayasa');
+    } finally {
+      fs.rmSync(direktori, { recursive: true, force: true });
+    }
+  });
+
+  uji('3.5 Kesiapan signing iOS tidak boleh lulus tanpa identitas nyata', () => {
+    const hasil = CodeSigningManager.validasiCodeSigning({ ...konfig.ios.signing, identitasSigning: '' }, false);
+    samaDengan(hasil.adaIdentitas, false, 'Identitas Apple Distribution belum dikonfigurasi pada fixture');
+    samaDengan(hasil.valid, false, 'Konfigurasi tanpa identitas signing tidak boleh dianggap valid');
+  });
+
+  uji('3.6 Pencocokan Bundle ID provisioning harus ketat', () => {
+    pastikan(
+      CodeSigningManager.cocokkanBundleIdentifier('TEAM123.com.nusantara.app', 'com.nusantara.app'),
+      'Application ID dengan Bundle ID yang sama harus diterima'
+    );
+    pastikan(
+      !CodeSigningManager.cocokkanBundleIdentifier('TEAM123.com.nusantara.*', 'com.nusantara.app'),
+      'Wildcard provisioning tidak boleh diterima untuk rilis App Store'
+    );
+    pastikan(
+      CodeSigningManager.cocokkanBundleIdentifier('TEAM123.com.nusantara.*', 'com.nusantara.app', true),
+      'Wildcard terbatas hanya boleh cocok pada prefix yang benar untuk build non-rilis'
+    );
+    pastikan(
+      !CodeSigningManager.cocokkanBundleIdentifier('TEAM123.com.lain.*', 'com.nusantara.app', true),
+      'Wildcard dari prefix aplikasi lain harus ditolak'
+    );
+  });
+
   // ---------------------------------------------------------------------------
   // [4] Android Build (APK & AAB Builders)
   // ---------------------------------------------------------------------------
   console.log('\n[4] Android Build (APK & AAB Builders)');
-  uji('4.1 Pembuatan APK Debug & Release dengan validasi artefak', () => {
+  // Builder APK/AAB menggunakan Gradle + Android SDK/JDK sebagai prasyarat
+  // build. AAPT2, D8, apksigner, dan zipalign tetap diperiksa terpisah oleh
+  // ReleaseValidator untuk sertifikasi rilis; biner tersebut tidak harus
+  // tersedia sebagai executable di PATH jika Gradle mengelolanya dari SDK.
+  const androidNativeBuildAvailable =
+    AndroidDistributionManager.periksaLingkungan().siapBuildNative;
+
+  uji('4.1 Build APK: native Gradle nyata atau penolakan fail-closed', () => {
     const hasilAPK = APKBuilder.bangunAPK(konfig, 'debug');
-    pastikan(hasilAPK.sukses, 'Build APK Debug harus sukses');
-    pastikan(Boolean(hasilAPK.artefak), 'Artefak APK harus dihasilkan');
+    if (!androidNativeBuildAvailable) {
+      pastikan(!hasilAPK.sukses && !hasilAPK.artefak, 'Tanpa Gradle/Android SDK, builder wajib menolak dan tidak membuat APK sintetis');
+      return;
+    }
+    pastikan(hasilAPK.sukses && Boolean(hasilAPK.artefak), 'APK harus dihasilkan Gradle native');
     samaDengan(hasilAPK.artefak?.platform, 'android', 'Platform harus android');
     samaDengan(hasilAPK.artefak?.format, 'apk', 'Format harus apk');
-    pastikan(hasilAPK.artefak!.ukuranBytes > 0, 'Ukuran berkas APK harus > 0');
+    pastikan(hasilAPK.artefak!.ukuranBytes > 0, 'Ukuran APK nyata harus > 0');
     samaDengan(hasilAPK.artefak!.sha256.length, 64, 'SHA-256 harus 64 karakter heksadesimal');
-
-    const validasiBiner = BuildValidator.validasiArtefak(hasilAPK.artefak!);
-    pastikan(validasiBiner.valid, 'Biner APK harus lolos validasi integritas');
+    pastikan(BuildValidator.validasiArtefak(hasilAPK.artefak!).valid, 'APK native harus lolos validasi integritas');
   });
 
-  uji('4.2 Pembuatan Android App Bundle (.aab) untuk Google Play', () => {
+  uji('4.2 Build AAB: bundletool Gradle nyata atau penolakan fail-closed', () => {
     const hasilAAB = AABBuilder.bangunAAB(konfig, true);
-    pastikan(hasilAAB.sukses, 'Build AAB harus sukses');
-    pastikan(Boolean(hasilAAB.artefak), 'Artefak AAB harus dihasilkan');
+    if (!androidNativeBuildAvailable) {
+      pastikan(!hasilAAB.sukses && !hasilAAB.artefak, 'Tanpa Gradle/Android SDK, builder wajib menolak dan tidak membuat AAB sintetis');
+      return;
+    }
+    pastikan(hasilAAB.sukses && Boolean(hasilAAB.artefak), 'AAB harus dihasilkan Gradle native');
     samaDengan(hasilAAB.artefak?.format, 'aab', 'Format harus aab');
-    pastikan(hasilAAB.artefak!.ukuranBytes > 0, 'Ukuran berkas AAB harus > 0');
+    pastikan(hasilAAB.artefak!.ukuranBytes > 0, 'Ukuran AAB nyata harus > 0');
+    pastikan(hasilAAB.artefak!.sha256.length === 64, 'AAB harus memiliki SHA-256 aktual');
   });
 
   // ---------------------------------------------------------------------------
@@ -227,7 +281,9 @@ async function jalankanSemuaUji(): Promise<void> {
     pastikan(hasilArchive.sukses, 'Persiapan archive iOS harus sukses');
     pastikan(Boolean(hasilArchive.artefak), 'Artefak archive harus ada');
     samaDengan(hasilArchive.artefak?.format, 'xcarchive', 'Format harus xcarchive');
-    pastikan(hasilArchive.siapTestFlight, 'Harus memenuhi kriteria kesiapan TestFlight');
+    pastikan(!hasilArchive.siapTestFlight, 'Archive struktural tanpa xcodebuild dan Mach-O tidak boleh diklaim siap TestFlight');
+    pastikan(!hasilArchive.siapAppStore, 'Archive struktural tidak boleh diklaim siap App Store');
+    pastikan(!hasilArchive.artefak!.apakahDitandatangani, 'Metadata signing tidak membuktikan archive benar-benar ditandatangani');
   });
 
   uji('5.4 Daftar checklist persiapan Apple App Store', () => {
@@ -278,7 +334,29 @@ async function jalankanSemuaUji(): Promise<void> {
     const val = ReleaseValidator.periksaKesiapanRilis(konfig);
     pastikan(val.totalPemeriksaan >= 8, 'Harus ada minimal 8 item pemeriksaan rilis');
     pastikan(val.totalLulus > 0, 'Harus ada pemeriksaan yang lulus');
+    const cekIosEnvironment = val.checklist.find((item) => item.id === 'ios-environment');
+    pastikan(Boolean(cekIosEnvironment?.wajib), 'Toolchain iOS harus menjadi prasyarat wajib rilis lintas platform');
+    if (process.platform !== 'darwin') {
+      pastikan(cekIosEnvironment?.status !== 'lulus', 'Host non-macOS tidak boleh dinyatakan siap untuk native iOS');
+      pastikan(!val.ringkasanIOS.siap, 'Ringkasan iOS harus belum siap tanpa macOS dan Xcode');
+      pastikan(!val.siapRilis, 'Rilis lintas platform tidak boleh dinyatakan siap tanpa toolchain iOS');
+    }
 
+
+
+    const cekAndroidToolchain = val.checklist.find((item) => item.id === 'android-native-toolchain');
+    pastikan(Boolean(cekAndroidToolchain?.wajib), 'SDK/JDK/AAPT2/D8/apksigner/zipalign harus menjadi prasyarat rilis Android');
+    const androidEnv = AndroidDistributionManager.periksaLingkungan();
+    const toolchainAndroidSiap = Boolean(androidEnv.siapBuildNative && androidEnv.adaAapt2 && androidEnv.adaD8 && androidEnv.adaApksigner && androidEnv.adaZipalign);
+    if (!toolchainAndroidSiap) {
+      pastikan(cekAndroidToolchain?.status !== 'lulus', 'Host tanpa toolchain native Android lengkap tidak boleh dinyatakan siap');
+      pastikan(!val.siapRilis, 'Rilis tidak boleh siap ketika toolchain native Android belum lengkap');
+    }
+    const cekAsetWajib = val.checklist.find((item) => item.id === 'release-required-assets');
+    pastikan(Boolean(cekAsetWajib?.wajib), 'Ikon aplikasi dan splash screen harus menjadi prasyarat rilis');
+    if (cekAsetWajib && cekAsetWajib.status !== 'lulus') {
+      pastikan(!val.siapRilis, 'Aset aplikasi yang hilang tidak boleh menghasilkan status SIAP DIRILIS');
+    }
     const teksLaporan = ReleaseValidator.formatLaporanTeks(val);
     pastikan(teksLaporan.includes('HASIL VALIDASI KESIAPAN RILIS MOBILE'), 'Harus memuat header teks laporan');
   });
@@ -347,7 +425,7 @@ async function jalankanSemuaUji(): Promise<void> {
     pastikan(statusAset === 0 || statusAset === 1, 'distribusi aset harus keluar status terdefinisi');
 
     const statusChecklist = MobileCLI.jalankan(['distribusi', 'rilis', 'checklist']);
-    samaDengan(statusChecklist, 0, 'distribusi rilis checklist harus keluar kode 0');
+    samaDengan(statusChecklist, 1, 'Checklist rilis staging harus mengembalikan kode 1 ketika toolchain/aset wajib belum terpenuhi');
   });
 
   // ---------------------------------------------------------------------------
@@ -375,6 +453,11 @@ async function jalankanSemuaUji(): Promise<void> {
     const cfg = mgr.dapatkanKonfigurasi();
     const resApk = AndroidDistributionManager.bangunDebugAPK(cfg);
     const resAab = AndroidDistributionManager.bangunReleaseAAB(cfg);
+    if (!androidNativeBuildAvailable) {
+      pastikan(!resApk.sukses && !resApk.artefak, 'Tanpa toolchain Android lengkap, build APK wajib ditolak tanpa artefak sintetis');
+      pastikan(!resAab.sukses && !resAab.artefak, 'Tanpa toolchain Android lengkap, build AAB wajib ditolak tanpa artefak sintetis');
+      return;
+    }
     pastikan(resApk.sukses && Boolean(resApk.artefak?.jalurLokal), 'Build APK harus sukses');
     pastikan(resAab.sukses && Boolean(resAab.artefak?.jalurLokal), 'Build AAB harus sukses');
 
@@ -452,6 +535,10 @@ print('ZIP_OK')`,
         android: { ...konfig.android, outputDir: tmpDir },
       };
       const built = APKBuilder.bangunAPK(cfgTmp, 'debug');
+      if (!androidNativeBuildAvailable) {
+        pastikan(!built.sukses && !built.artefak, 'Tanpa toolchain Android lengkap, build APK sementara wajib ditolak tanpa artefak sintetis');
+        return;
+      }
       pastikan(built.sukses && Boolean(built.artefak), 'APK sementara harus terbuat');
       const artefak = built.artefak!;
 
@@ -496,6 +583,11 @@ print('ZIP_OK')`,
       pastikan(arc.sukses && Boolean(arc.artefak), 'Persiapan .xcarchive harus sukses');
       const cekDir = BuildValidator.validasiArtefak(arc.artefak!);
       pastikan(cekDir.valid && cekDir.adaBerkas, 'BuildValidator wajib mendukung direktori .xcarchive berisi Info.plist');
+      const infoPlistPath = path.join(arc.artefak!.jalurLokal, 'Info.plist');
+      fs.appendFileSync(infoPlistPath, '\n<!-- tamper -->');
+      const cekDirTamper = BuildValidator.validasiArtefak(arc.artefak!);
+      pastikan(!cekDirTamper.valid && !cekDirTamper.sha256Sah, 'BuildValidator wajib mendeteksi perubahan Info.plist setelah digest dibuat');
+
     } finally {
       fs.rmSync(tmpIos, { recursive: true, force: true });
     }
@@ -510,6 +602,34 @@ print('ZIP_OK')`,
 
     const cekEnvSafe = SigningValidator.periksaKeamananKredensial('storePasswordEnv="NUSANTARA_RELEASE_KEYSTORE_PASS"');
     pastikan(cekEnvSafe.aman, 'Nama variabel env storePasswordEnv tidak boleh memicu false positive');
+  });
+
+  uji('12.5 SHA256SUMS menolak symlink escape, direktori, dan entri duplikat', () => {
+    const root = fs.mkdtempSync(path.join(os.tmpdir(), 'nusantara-v40-sums-root-'));
+    const outside = fs.mkdtempSync(path.join(os.tmpdir(), 'nusantara-v40-sums-outside-'));
+    try {
+      const rahasia = path.join(outside, 'payload.bin');
+      fs.writeFileSync(rahasia, 'data di luar direktori artefak');
+      const hash = crypto.createHash('sha256').update(fs.readFileSync(rahasia)).digest('hex');
+      fs.symlinkSync(rahasia, path.join(root, 'payload.bin'));
+      const symlinkCheck = BuildValidator.verifikasiSha256Sums(hash + '  payload.bin\n', root);
+      pastikan(!symlinkCheck.valid, 'SHA256SUMS wajib menolak symlink yang menunjuk ke luar direktori artefak');
+
+      fs.mkdirSync(path.join(root, 'folder'));
+      const directoryCheck = BuildValidator.verifikasiSha256Sums(hash + '  folder\n', root);
+      pastikan(!directoryCheck.valid, 'Direktori tidak boleh dilewati sebagai entri checksum yang valid');
+
+      fs.writeFileSync(path.join(root, 'payload.txt'), 'konten aman');
+      const fileHash = crypto.createHash('sha256').update('konten aman').digest('hex');
+      const duplicateCheck = BuildValidator.verifikasiSha256Sums(
+        fileHash + '  payload.txt\n' + fileHash + '  payload.txt\n',
+        root
+      );
+      pastikan(!duplicateCheck.valid, 'Entri checksum duplikat wajib ditolak');
+    } finally {
+      fs.rmSync(root, { recursive: true, force: true });
+      fs.rmSync(outside, { recursive: true, force: true });
+    }
   });
 
   console.log('\n======================================================================');

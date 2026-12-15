@@ -1,0 +1,14 @@
+import fs from 'node:fs';
+import { buatBusPesan, buatMutex, buatSemaphore, buatPenghalang, buatPengelolaSumberDaya } from './sinkronisasi.js';
+import { buatPencatatLog } from '../../fase-08-logging-kernel/src/logging.js';
+const konfigurasi=JSON.parse(fs.readFileSync(new URL('../konfigurasi/sinkronisasi.json',import.meta.url),'utf8'));
+const log=buatPencatatLog(); const bus=buatBusPesan({kapasitasAntrean:konfigurasi.kebijakan.kapasitasAntreanBawaan,pencatatLog:log});
+const pelanggan=bus.berlangganan('kernel.perintah','kernel');
+const pengiriman=bus.kirim({dari:'cpu',ke:'kernel',kanal:'kernel.perintah',jenis:'PERMINTAAN_STATUS',muatan:{sumber:'cpu-0'}});
+const mutex=buatMutex(); const kunci=mutex.kunci('cpu-0'); const buka=mutex.buka('cpu-0');
+const semaphore=buatSemaphore({jumlahAwal:2,maksimum:2}); const izin=semaphore.ambil('driver-penyimpanan');
+const penghalang=buatPenghalang(2); penghalang.tiba('cpu-0'); const sinkron=penghalang.tiba('cpu-1');
+const sumber=buatPengelolaSumberDaya(); sumber.daftar('memori.global');
+const berhasil=pengiriman.valid && bus.terima(pelanggan).pesan?.jenis==='PERMINTAAN_STATUS' && kunci.diperoleh && buka.valid && izin.diperoleh && sinkron.terbuka && sumber.kunci('memori.global','cpu-0').diperoleh;
+console.log(JSON.stringify({produk:konfigurasi.produk,fase:konfigurasi.fase,status:berhasil?'VALID':'TIDAK_VALID',contoh:{pesanAntarmodul:pengiriman.valid,mutex:buka.valid,semaphore:izin.diperoleh,penghalang:sinkron.terbuka},log:log.statistik(),batas:'simulasi ruang pengguna; belum memakai atomik CPU, spinlock, scheduler, interrupt masking, atau sinkronisasi SMP hardware'},null,2));
+if(!berhasil)process.exitCode=1;

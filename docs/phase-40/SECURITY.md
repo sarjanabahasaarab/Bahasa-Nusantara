@@ -11,3 +11,5 @@
   - Nilai aplikasi yang diisikan ke `AndroidManifest.xml` dan `Info.plist` di-*escape* terhadap `&`, `<`, `>`, `"`, dan `'` guna mencegah XML injection.
 - **Audit Kredensial Tanpa Plaintext Secret (`SigningValidator`, `ReleaseValidator`)**:
   - Mendeteksi kata sandi hardcoded, `storePassword`, `keyPassword`, `keystorePassword`, `apiSecret`, dan blok kunci privat PEM (`RSA`, `PKCS8`, `EC`, `OPENSSH`), sembari menganjurkan penyimpanan rahasia melalui variabel lingkungan (`*Env`).
+- Android keystore/alias hanya diverifikasi melalui `keytool` dan fingerprint diambil dari sertifikat aktual; tidak ada fingerprint sintetis.
+- Apple `.mobileprovision` hanya valid setelah `security cms -D` berhasil pada macOS, field identitas wajib lengkap, dan tanggal kedaluwarsa masih berlaku. File kosong/tiruan dan host tanpa verifikator ditolak.

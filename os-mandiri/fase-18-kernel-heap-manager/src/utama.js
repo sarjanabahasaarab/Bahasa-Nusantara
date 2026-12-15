@@ -1,0 +1,12 @@
+import {buatPengelolaMemori} from '../../fase-05-manajemen-memori/src/memori.js';
+import {buatPengelolaKeamananAlokasi} from '../../fase-17-keamanan-alokasi-memori/src/memory-guard.js';
+import {buatPengelolaHeapKernel} from './kernel-heap.js';
+const allocator=buatPengelolaMemori([{dasar:0x100000,ukuran:0x400000,jenis:'tersedia'}]);
+const keamanan=buatPengelolaKeamananAlokasi({allocator,batasHalamanPerPemilik:1024});
+const heap=buatPengelolaHeapKernel({keamanan});
+const a=heap.alokasikan({pemilik:1,ukuranByte:256,kelas:'kernel',tag:'objek-kernel'});
+if(!a.valid)throw new Error(a.errors.join(' '));
+const akses=heap.akses({id:a.blok.id,generasi:a.blok.generasi,pemilik:1,offset:0,operasi:'tulis'});
+const free=heap.lepaskan({id:a.blok.id,generasi:a.blok.generasi,pemilik:1});
+const hasil={produk:'NUSANTARA OS',fase:18,status:akses.valid&&free.valid&&heap.verifikasi().valid?'VALID':'TIDAK_VALID',alokasi:a,akses,pelepasan:free,statistik:heap.statistik(),verifikasi:heap.verifikasi(),batas:heap.batasImplementasi()};
+console.log(JSON.stringify(hasil,null,2));if(hasil.status!=='VALID')process.exitCode=1;

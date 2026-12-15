@@ -41,11 +41,12 @@ export class KernelScheduler {
   }
 
   public getProcessCount(): number {
-    return this.readyQueue.size() > 0 ? 1 : (this.currentThread ? 1 : 0);
+    return this.readyQueue.getRunnableProcessCount(this.currentThread);
   }
 
   public getThreadCount(): number {
-    return (this.currentThread ? 1 : 0) + this.readyQueue.size();
+    return (this.currentThread?.state === ThreadState.RUNNING ? 1 : 0)
+      + this.readyQueue.getRunnableThreadCount();
   }
 
   public schedule(): Thread | null {
@@ -55,11 +56,8 @@ export class KernelScheduler {
       this.readyQueue.enqueue(oldThread);
     }
     const nextThread = this.readyQueue.dequeue();
-    if (nextThread) {
-      nextThread.state = ThreadState.RUNNING;
-      this.currentThread = nextThread;
-      this.totalSwitches++;
-    }
+    this.currentThread = nextThread;
+    if (nextThread) this.totalSwitches++;
     return this.currentThread;
   }
 
@@ -94,6 +92,13 @@ export class KernelScheduler {
         this.currentThread = next;
         this.totalSwitches++;
       }
+      return;
+    }
+
+    // Thread yang dihentikan tidak boleh terus menerima kuota CPU.
+    if (this.currentThread.state !== ThreadState.RUNNING) {
+      this.currentThread = null;
+      this.tick();
       return;
     }
 

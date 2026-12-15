@@ -94,7 +94,8 @@ export class ManajerRBAC {
    * Memeriksa kecocokan peran.
    */
   public apakahCocokPeran(peranPengguna: string, peranDibutuhkan: string): boolean {
-    if (peranPengguna === 'admin') return true; // Admin memiliki hierarki tertinggi
-    return peranPengguna.trim().toLowerCase() === peranDibutuhkan.trim().toLowerCase();
+    const peranBersih = peranPengguna.trim().toLowerCase();
+    if (peranBersih === 'admin') return true; // Admin memiliki hierarki tertinggi
+    return peranBersih === peranDibutuhkan.trim().toLowerCase();
   }
 }

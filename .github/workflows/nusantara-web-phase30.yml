@@ -1,0 +1,26 @@
+name: NUSANTARA Web — Phase 30
+on:
+  pull_request:
+    paths:
+      - 'src/web/**'
+      - 'pengujian/web/**'
+      - '.github/workflows/nusantara-web-phase30.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'src/web/**'
+      - 'pengujian/web/**'
+      - '.github/workflows/nusantara-web-phase30.yml'
+jobs:
+  phase-30-web:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: Pasang dependensi terkunci
+        run: npm ci
+      - name: Uji Web Framework Phase 30
+        run: npm run test:web-v30

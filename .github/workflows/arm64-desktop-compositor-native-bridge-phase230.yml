@@ -1,0 +1,32 @@
+name: ARM64 Desktop Compositor Native Bridge — Phase 230
+on:
+  pull_request:
+    paths:
+      - 'src/runtime/os/arch/arm64/desktop-compositor-native-bridge.*'
+      - 'src/runtime/os/arch/arm64/framebuffer-native-surface.*'
+      - 'pengujian/os/uji_arm64_desktop_compositor_native_bridge_fase230.c'
+      - '.github/workflows/arm64-desktop-compositor-native-bridge-phase230.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'src/runtime/os/arch/arm64/desktop-compositor-native-bridge.*'
+      - 'src/runtime/os/arch/arm64/framebuffer-native-surface.*'
+      - 'pengujian/os/uji_arm64_desktop_compositor_native_bridge_fase230.c'
+      - '.github/workflows/arm64-desktop-compositor-native-bridge-phase230.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  native-bridge:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compile strict C11 native compositor bridge
+        run: |
+          cc -std=c11 -O2 -Wall -Wextra -Werror -pedantic \
+            -Isrc/runtime/os/arch/arm64 \
+            src/runtime/os/arch/arm64/framebuffer-native-surface.c \
+            src/runtime/os/arch/arm64/desktop-compositor-native-bridge.c \
+            pengujian/os/uji_arm64_desktop_compositor_native_bridge_fase230.c \
+            -o /tmp/nusantara-arm64-desktop-compositor-native-bridge-phase230
+          /tmp/nusantara-arm64-desktop-compositor-native-bridge-phase230

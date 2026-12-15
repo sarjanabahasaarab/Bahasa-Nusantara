@@ -1,0 +1,40 @@
+name: NUSANTARA Phase 523 — Concurrent ARM64 Per-CPU Syscalls
+on:
+  pull_request:
+    paths:
+      - "src/runtime/os/arch/arm64/exception.c"
+      - "src/runtime/os/arch/arm64/percpu.*"
+      - "src/runtime/os/arch/arm64/exception-router.*"
+      - "src/runtime/os/arch/arm64/user-syscall.*"
+      - "pengujian/os/uji_arm64_concurrent_percpu_syscall_fase523.c"
+      - ".github/workflows/phase-523-concurrent-arm64-percpu-syscall.yml"
+  push:
+    branches: [main]
+    paths:
+      - "src/runtime/os/arch/arm64/exception.c"
+      - "src/runtime/os/arch/arm64/percpu.*"
+      - "src/runtime/os/arch/arm64/exception-router.*"
+      - "src/runtime/os/arch/arm64/user-syscall.*"
+      - "pengujian/os/uji_arm64_concurrent_percpu_syscall_fase523.c"
+      - ".github/workflows/phase-523-concurrent-arm64-percpu-syscall.yml"
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  concurrent-percpu-syscall:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compile strict C11 concurrent regression
+        run: >-
+          cc -std=c11 -O2 -Wall -Wextra -Werror -pedantic -pthread
+          -Isrc/runtime/os/arch/arm64
+          src/runtime/os/arch/arm64/exception.c
+          src/runtime/os/arch/arm64/percpu.c
+          src/runtime/os/arch/arm64/exception-router.c
+          src/runtime/os/arch/arm64/user-syscall.c
+          pengujian/os/uji_arm64_concurrent_percpu_syscall_fase523.c
+          -o /tmp/nusantara-phase523
+      - name: Run two-CPU concurrent syscall isolation regression
+        run: /tmp/nusantara-phase523
