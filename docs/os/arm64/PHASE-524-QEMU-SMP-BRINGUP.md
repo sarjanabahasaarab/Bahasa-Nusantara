@@ -6,11 +6,11 @@ This phase adds an isolated bare-metal AArch64 test image, separate from the pro
 
 The first runtime attempt compiled and linked successfully, and the primary CPU printed NUSANTARA_ARM64_SMP_PRIMARY_ONLINE, but no secondary ONLINE marker appeared before the QEMU timeout. The test therefore failed and did not prove SMP.
 
-A test-only build define, NUSANTARA_ARM64_SMP_ENTRY_DIAGNOSTIC, now enables a UART breadcrumb at the very first instruction of the production secondary entry trampoline. The Phase 524 workflow compiles that assembly file with the define and requires NUSANTARA_SMP_ENTRY_REACHED. This separates two failure classes:
+A test-only build define, NUSANTARA_ARM64_SMP_ENTRY_DIAGNOSTIC, enables a UART breadcrumb immediately after the secondary assembly trampoline has validated the handoff and entered the C bootstrap. The marker is emitted by the test harness through a shared atomic UART writer, not by raw assembly writes, so it cannot interleave byte-by-byte with primary diagnostics. The Phase 524 workflow requires NUSANTARA_SMP_ENTRY_REACHED. This separates two failure classes:
 - Breadcrumb absent: PSCI did not transfer control to the requested entry, or the entry address/conduit/platform contract is wrong.
 - Breadcrumb present but ONLINE absent: inspect descriptor visibility, stack handoff, secondary bootstrap, and per-CPU validation.
 
-The diagnostic is disabled in normal builds and does not change production entry behavior when the define is absent.
+The diagnostic callback is compiled only into the isolated Phase 524 test image; normal production builds do not reference it.
 
 ## What a passing run proves
 
