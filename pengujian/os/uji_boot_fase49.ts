@@ -48,16 +48,17 @@ import * as fs from 'fs';
 let totalUji = 0;
 let totalLulus = 0;
 let totalGagal = 0;
+let totalSkipped = 0;
 
 interface ButirUji {
   nama: string;
   kelompok?: string;
-  fn: () => void | Promise<void>;
+  fn: () => void | 'SKIPPED' | Promise<void | 'SKIPPED'>;
 }
 
 const daftarUji: ButirUji[] = [];
 
-function uji(nama: string, fn: () => void | Promise<void>, kelompok?: string): void {
+function uji(nama: string, fn: () => void | 'SKIPPED' | Promise<void | 'SKIPPED'>, kelompok?: string): void {
   daftarUji.push({ nama, fn, kelompok });
 }
 
@@ -333,7 +334,11 @@ uji('7.2 QEMURunner menangani deteksi QEMU dan ketiadaan berkas secara benar', a
 
 uji('7.3 QEMURunner menjalankan kernel biner x86_64 nyata jika QEMU dan GRUB tersedia', async () => {
   const toolchain = ToolchainDetector.detect();
-  if (toolchain.hasQEMU && toolchain.hasGRUB && toolchain.hasXorriso) {
+  if (!toolchain.hasQEMU || !toolchain.hasGRUB || !toolchain.hasXorriso) {
+    console.log('    [SKIPPED] QEMU, GRUB, atau Xorriso tidak tersedia; boot nyata harus dibuktikan oleh job CI khusus.');
+    return 'SKIPPED';
+  }
+  {
     const elf = new KernelELFBuilder({ kernelName: 'uji-qemu-real' }).build();
     const tmpElf = '/tmp/uji-qemu-kernel.elf';
     const tmpIso = '/tmp/uji-qemu-kernel.iso';
@@ -447,9 +452,14 @@ async function jalankanSemua() {
   for (const butir of daftarUji) {
     totalUji++;
     try {
-      await butir.fn();
-      totalLulus++;
-      console.log(`  [✓ LULUS] ${butir.nama}`);
+      const hasil = await butir.fn();
+      if (hasil === 'SKIPPED') {
+        totalSkipped++;
+        console.log(`  [⚪ SKIPPED] ${butir.nama}`);
+      } else {
+        totalLulus++;
+        console.log(`  [✓ LULUS] ${butir.nama}`);
+      }
     } catch (err: any) {
       totalGagal++;
       console.error(`  [✗ GAGAL] ${butir.nama}`);
@@ -458,7 +468,7 @@ async function jalankanSemua() {
   }
 
   console.log('======================================================================');
-  console.log(`HASIL PENGUJIAN PHASE 49: ${totalLulus} LULUS, ${totalGagal} GAGAL (Total: ${totalUji})`);
+  console.log(`HASIL PENGUJIAN PHASE 49: ${totalLulus} LULUS, ${totalSkipped} SKIPPED, ${totalGagal} GAGAL (Total: ${totalUji})`);
   if (totalGagal > 0) {
     console.error('Pengujian Fase 49 GAGAL.');
     process.exit(1);
