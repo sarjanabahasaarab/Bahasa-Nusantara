@@ -1,0 +1,35 @@
+name: NUSANTARA OS — Uji Fase 2
+
+on:
+  pull_request:
+    paths:
+      - 'os-mandiri/fase-02-arsitektur-kernel/**'
+      - '.github/workflows/nusantara-os-phase2.yml'
+  push:
+    branches:
+      - main
+    paths:
+      - 'os-mandiri/fase-02-arsitektur-kernel/**'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  uji-arsitektur:
+    name: Validasi arsitektur kernel mandiri
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Ambil kode sumber
+        uses: actions/checkout@v4
+      - name: Siapkan Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Jalankan program pemeriksa
+        working-directory: os-mandiri/fase-02-arsitektur-kernel
+        run: node src/utama.js
+      - name: Jalankan 15 pengujian otomatis
+        working-directory: os-mandiri/fase-02-arsitektur-kernel
+        run: node --test test/arsitektur.test.js

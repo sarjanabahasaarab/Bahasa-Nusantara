@@ -11,17 +11,24 @@ import { Thread } from './thread';
 import { ProcessID, ProcessState, ThreadID, ThreadState } from './types';
 import { AddressSpace } from '../memory/address-space';
 
+import type { SyscallContext } from '../syscall/types';
+import { ProcessCapabilityRegistry, type ProcessCapability } from '../security/process-capabilities';
+
 export class ProcessManager {
   private static instance?: ProcessManager;
   private readonly processes: Map<ProcessID, Process> = new Map();
   private readonly waitingParents: Map<ProcessID, ((code: number) => void)[]> = new Map();
+  private readonly capabilityRegistry = new ProcessCapabilityRegistry();
+  private readonly processExitHooks = new Set<(pid: ProcessID) => void>();
 
-  constructor() {
+  constructor(private readonly currentProcessId: () => ProcessID | null = () => null) {
     this.initKernelProcess();
   }
 
   public static getInstance(): ProcessManager {
     if (!this.instance) {
+      // Singleton global tidak memiliki provider CPU-local; semua grant tetap ditolak (fail-closed).
+      // Runtime yang memakai scheduler harus menyuntikkan provider pada instance yang dibuat di composition root.
       this.instance = new ProcessManager();
     }
     return this.instance;
@@ -36,8 +43,21 @@ export class ProcessManager {
     // PID 0: Kernel Idle / System Process
     const kernelProc = new Process(0, 'kernel_system', undefined, true, 0);
     kernelProc.state = ProcessState.RUNNING;
-    kernelProc.createThread(0n, 5, false);
+    // Idle kernel thread memakai prioritas terendah agar tidak men-starve proses siap.
+    kernelProc.createThread(0n, 1, false);
     this.processes.set(0, kernelProc);
+  }
+
+  /** Daftarkan pembersih resource kernel yang dipanggil saat proses berakhir. */
+  public register_process_exit_hook(hook: (pid: ProcessID) => void): () => void {
+    this.processExitHooks.add(hook);
+    return () => this.processExitHooks.delete(hook);
+  }
+
+  private notifyProcessExit(pid: ProcessID): void {
+    for (const hook of this.processExitHooks) {
+      try { hook(pid); } catch { /* Hook tidak boleh menggagalkan terminasi proses. */ }
+    }
   }
 
   /**
@@ -49,11 +69,14 @@ export class ProcessManager {
     isKernelProcess: boolean = false,
     addressSpace?: AddressSpace
   ): Process {
+    if (isKernelProcess) {
+      throw new Error('Proses kernel hanya dapat dibuat oleh jalur bootstrap kernel.');
+    }
     const proc = new Process(
       undefined,
       name,
       addressSpace ?? new AddressSpace(),
-      isKernelProcess,
+      false,
       parentPid
     );
     this.processes.set(proc.pid, proc);
@@ -67,6 +90,12 @@ export class ProcessManager {
     const proc = this.processes.get(pid);
     if (!proc || proc.state === ProcessState.TERMINATED) {
       return false;
+    }
+    // process_create intentionally allocates only a PCB. Starting a process
+    // without an explicitly-created thread must materialize its initial user
+    // thread before publishing READY, otherwise the scheduler receives no TCB.
+    if (proc.getThreadCount() === 0) {
+      proc.createThread(0n, 3, true);
     }
     proc.state = ProcessState.READY;
     for (const thread of proc.getAllThreads()) {
@@ -84,6 +113,8 @@ export class ProcessManager {
     const proc = this.processes.get(pid);
     if (!proc) return;
 
+    this.notifyProcessExit(pid);
+    this.capabilityRegistry.revokeAll(pid);
     proc.terminate(exitCode);
     proc.state = ProcessState.ZOMBIE;
 
@@ -133,6 +164,8 @@ export class ProcessManager {
     const proc = this.processes.get(pid);
     if (!proc) return false;
 
+    this.notifyProcessExit(pid);
+    this.capabilityRegistry.revokeAll(pid);
     proc.terminate(-9);
     proc.state = ProcessState.TERMINATED;
     return true;
@@ -175,8 +208,72 @@ export class ProcessManager {
     return false;
   }
 
+  /**
+   * Membangun konteks syscall dari PCB/TCB yang terdaftar.
+   * Pemanggil tidak dapat menyisipkan AddressSpace milik proses lain atau
+   * menaikkan hak akses: kedua nilai diturunkan dari proses terdaftar.
+   */
+  public createSyscallContext(pid: ProcessID, tid: ThreadID): SyscallContext | null {
+    const process = this.processes.get(pid);
+    if (!process || process.state === ProcessState.TERMINATED) return null;
+    const thread = process.getThread(tid);
+    if (!thread || thread.state === ThreadState.TERMINATED) return null;
+
+    return {
+      callingProcessId: process.pid,
+      callingThreadId: thread.tid,
+      isKernelCaller: process.isKernelProcess,
+      addressSpace: process.addressSpace,
+    };
+  }
+
   public getAllProcesses(): Process[] {
     return Array.from(this.processes.values());
+  }
+
+  /**
+   * Hanya konteks proses kernel yang dibaca dari provider tepercaya yang dapat memberi kapabilitas.
+   * Tanpa provider identitas proses aktif, operasi ditolak (fail-closed).
+   */
+  public grant_capability(targetPid: ProcessID, capability: ProcessCapability, scope = '/'): boolean {
+    let actorPid: ProcessID | null;
+    try { actorPid = this.currentProcessId(); } catch { return false; }
+    if (actorPid === null || !Number.isSafeInteger(actorPid) || actorPid < 0) return false;
+    const actor = this.processes.get(actorPid);
+    const target = this.processes.get(targetPid);
+    if (!actor?.isKernelProcess || !target || target.state === ProcessState.TERMINATED || target.state === ProcessState.ZOMBIE) return false;
+    return this.capabilityRegistry.grant(targetPid, capability, scope);
+  }
+
+  /** Pencabutan kapabilitas memakai identitas proses aktif dari provider tepercaya. */
+  public revoke_capability(targetPid: ProcessID, capability: ProcessCapability, scope = '/'): boolean {
+    let actorPid: ProcessID | null;
+    try { actorPid = this.currentProcessId(); } catch { return false; }
+    if (actorPid === null || !Number.isSafeInteger(actorPid) || actorPid < 0) return false;
+    const actor = this.processes.get(actorPid);
+    if (!actor?.isKernelProcess || !this.processes.has(targetPid)) return false;
+    return this.capabilityRegistry.revoke(targetPid, capability, scope);
+  }
+
+  /** Identitas proses aktif selalu dibaca dari provider kernel; tidak menerima PID dari pemanggil. */
+  public get_current_process_id(): ProcessID | null {
+    let pid: ProcessID | null;
+    try { pid = this.currentProcessId(); } catch { return null; }
+    if (pid === null || !Number.isSafeInteger(pid) || pid < 0) return null;
+    const process = this.processes.get(pid);
+    if (!process || process.state === ProcessState.TERMINATED || process.state === ProcessState.ZOMBIE) return null;
+    return pid;
+  }
+
+  public has_current_capability(capability: ProcessCapability, resourcePath = '/'): boolean {
+    const pid = this.get_current_process_id();
+    return pid !== null && this.has_capability(pid, capability, resourcePath);
+  }
+
+  public has_capability(pid: ProcessID, capability: ProcessCapability, resourcePath = '/'): boolean {
+    const process = this.processes.get(pid);
+    if (!process || process.state === ProcessState.TERMINATED || process.state === ProcessState.ZOMBIE) return false;
+    return this.capabilityRegistry.has(pid, capability, resourcePath);
   }
 
   public getActiveProcessCount(): number {

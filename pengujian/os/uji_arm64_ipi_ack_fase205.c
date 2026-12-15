@@ -18,7 +18,7 @@ int main(void){_Alignas(64)static nusantara_arm64_ipi_mailbox_t m;probe_t p={0};
  C(nusantara_arm64_ipi_wait_ack(&m,seq,2u)==NUSANTARA_ARM64_IPI_OK);
  C(nusantara_arm64_ipi_wait_ack(&m,seq,0u)==NUSANTARA_ARM64_IPI_INVALID_ARGUMENT);
  C(nusantara_arm64_ipi_send_tracked(&m,NUSANTARA_ARM64_IPI_CALL_FUNCTION,2u,&t,pub,&p,&seq)==NUSANTARA_ARM64_IPI_OK);
- p.fail=1;C(nusantara_arm64_ipi_handle_sgi(&d,2u)==0);
+ p.fail=1;C(nusantara_arm64_ipi_handle_sgi(&d,2u)==1);
  C(nusantara_arm64_ipi_wait_ack(&m,seq,2u)==NUSANTARA_ARM64_IPI_ACK_TIMEOUT);
  C(nusantara_arm64_ipi_take_pending(&m)==(UINT64_C(1)<<NUSANTARA_ARM64_IPI_CALL_FUNCTION));
  puts("Phase 205 IPI acknowledgement: PASS");return 0;}

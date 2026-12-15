@@ -24,7 +24,7 @@ int main(void)
     _Alignas(16) unsigned char kernel_stack[1024];
     nusantara_arm64_exception_frame_t *el0 = 0;
     nusantara_arm64_exception_frame_t *el1 = 0;
-    nusantara_arm64_exception_router_t router;
+    nusantara_arm64_exception_router_t router = {0};
     route_counts_t irq = {0u}, syscall = {0u};
 
     assert(sizeof(nusantara_arm64_exception_frame_t) == 304u);

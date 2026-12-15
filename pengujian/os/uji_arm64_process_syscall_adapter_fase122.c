@@ -5,8 +5,6 @@
 #include <string.h>
 #include "process-syscall-adapter.h"
 
-static nusantara_arm64_exception_handler_fn registered_handler;
-static void *registered_context;
 static uint64_t active_root;
 static unsigned writes;
 
@@ -20,13 +18,6 @@ nusantara_arm64_address_space_status_t nusantara_arm64_process_bootstrap_destroy
     return NUSANTARA_ARM64_AS_OK;
 }
 
-int nusantara_arm64_exception_set_handler(
-    nusantara_arm64_exception_handler_fn handler, void *context)
-{
-    registered_handler = handler;
-    registered_context = context;
-    return handler != 0;
-}
 
 static int install_root(void *context, uint64_t root)
 {
@@ -80,8 +71,9 @@ int main(void)
     nusantara_arm64_process_bootstrap_t process_a = {0}, process_b = {0};
     nusantara_arm64_address_space_t kernel_space = {0};
     nusantara_arm64_process_syscall_adapter_t adapter = {0};
+    nusantara_arm64_user_syscall_service_t syscall_service = {0};
     nusantara_arm64_user_syscall_ops_t syscall_ops = {
-        0, validate, write_user, 0, 0, 0, 0
+        0, validate, write_user, 0, 0, 0, 0, 0
     };
     _Alignas(16) nusantara_arm64_exception_frame_t frame_a, frame_b, idle;
     nusantara_arm64_exception_frame_t *selected;
@@ -95,12 +87,14 @@ int main(void)
 
     nusantara_os_scheduler_init(&task_scheduler);
     assert(nusantara_arm64_address_space_manager_init(&spaces, &page_ops, 0));
+    process_a.process_id = 1221u;
     process_a.address_space.manager = &spaces;
     process_a.address_space.id = 1u;
     process_a.address_space.root_physical = 0x1000u;
     process_a.address_space.initialized = 1u;
     process_a.initial_frame = &frame_a;
     process_a.initialized = 1u;
+    process_b.process_id = 1222u;
     process_b.address_space.manager = &spaces;
     process_b.address_space.id = 2u;
     process_b.address_space.root_physical = 0x2000u;
@@ -144,28 +138,56 @@ int main(void)
 
     assert(nusantara_arm64_process_syscall_adapter_init(
         &adapter, &process_scheduler, &syscall_ops, &idle));
-    assert(nusantara_arm64_user_syscall_init(&syscall_ops));
-    assert(registered_handler != 0);
+
+    /* Adapter initialization is one-shot: retries must not wrap callbacks
+     * around the adapter itself and create recursive user-memory dispatch. */
+    {
+        nusantara_arm64_process_syscall_adapter_t second_adapter = {0};
+        assert(!nusantara_arm64_process_syscall_adapter_init(
+            &adapter, &process_scheduler, &syscall_ops, &idle));
+        assert(!nusantara_arm64_process_syscall_adapter_init(
+            &second_adapter, &process_scheduler, &syscall_ops, &idle));
+        assert(second_adapter.initialized == 0u);
+    }
+
+    assert(nusantara_arm64_user_syscall_service_prepare(
+        &syscall_service, &syscall_ops));
+
+    /* GETPID must return the scheduler-owned PID, not a caller register. */
+    setup_svc(&frame_a, NUSANTARA_ARM64_SYSCALL_GETPID);
+    frame_a.x[0] = UINT64_C(0xdeadbeef);
+    assert(nusantara_arm64_user_syscall_service_handle(&syscall_service, &frame_a) == &frame_a);
+    assert(frame_a.x[0] == 1221u);
 
     setup_svc(&frame_a, NUSANTARA_ARM64_SYSCALL_WRITE);
     frame_a.x[0] = 0x4000u;
     frame_a.x[1] = 4u;
-    assert(registered_handler(registered_context, &frame_a) == &frame_a);
+    assert(nusantara_arm64_user_syscall_service_handle(&syscall_service, &frame_a) == &frame_a);
     assert((int64_t)frame_a.x[0] == 4 && writes == 1u);
 
     setup_svc(&frame_a, NUSANTARA_ARM64_SYSCALL_YIELD);
-    assert(registered_handler(registered_context, &frame_a) == &frame_b);
+    assert(nusantara_arm64_user_syscall_service_handle(&syscall_service, &frame_a) == &frame_b);
     assert(active_root == 0x2000u);
+
+    setup_svc(&frame_b, NUSANTARA_ARM64_SYSCALL_GETPID);
+    frame_b.x[0] = UINT64_C(0xaaaaaaaa);
+    assert(nusantara_arm64_user_syscall_service_handle(&syscall_service, &frame_b) == &frame_b);
+    assert(frame_b.x[0] == 1222u);
 
     setup_svc(&frame_b, NUSANTARA_ARM64_SYSCALL_EXIT);
     frame_b.x[0] = 7u;
-    assert(registered_handler(registered_context, &frame_b) == &frame_a);
+    assert(nusantara_arm64_user_syscall_service_handle(&syscall_service, &frame_b) == &frame_a);
     assert(active_root == 0x1000u);
     assert(binding_b.exited && binding_b.exit_status == 7);
 
+    setup_svc(&frame_a, NUSANTARA_ARM64_SYSCALL_GETPID);
+    frame_a.x[0] = UINT64_C(0xbbbbbbbb);
+    assert(nusantara_arm64_user_syscall_service_handle(&syscall_service, &frame_a) == &frame_a);
+    assert(frame_a.x[0] == 1221u);
+
     setup_svc(&frame_a, NUSANTARA_ARM64_SYSCALL_EXIT);
     frame_a.x[0] = 0u;
-    assert(registered_handler(registered_context, &frame_a) == &idle);
+    assert(nusantara_arm64_user_syscall_service_handle(&syscall_service, &frame_a) == &idle);
     assert(active_root == 0x3000u);
     assert(binding_a.exited && binding_a.exit_status == 0);
     /* The exit syscall from replacement task A acknowledged task B after

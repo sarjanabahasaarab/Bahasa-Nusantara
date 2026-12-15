@@ -490,35 +490,71 @@ export class GooglePlayClient {
    * Membaca status rilis pada track tertentu (internal, closed, open, production).
    */
   public async dapatkanStatusTrack(track: GooglePlayTrack, modeSimulasi: boolean = true): Promise<InfoRilisTrackPlay> {
-    if (!modeSimulasi && this.editIdAktif) {
-      const authHdr = await this.pastikanHeaderOtorisasi();
-      const url = `${this.baseUrl}/${encodeURIComponent(this.konfig.packageName)}/edits/${encodeURIComponent(this.editIdAktif)}/tracks/${encodeURIComponent(track)}`;
-      const res = await fetch(url, { method: 'GET', headers: { ...authHdr } });
-      if (!res.ok) {
-        throw new Error(`Gagal membaca status track Google Play '${track}' (HTTP ${res.status}).`);
-      }
-      const json: any = await res.json();
-      const rilis = Array.isArray(json.releases) && json.releases[0] ? json.releases[0] : {};
+    if (modeSimulasi) {
+      return {
+        track,
+        name: `[SIMULASI] Rilis ${track.toUpperCase()}`,
+        versionCodes: [],
+        status: 'draft',
+        releaseNotes: {},
+      };
+    }
+
+    if (!this.editIdAktif) {
+      throw new Error('Status track live tidak dapat dibaca tanpa Edit ID Google Play yang aktif.');
+    }
+
+    const authHdr = await this.pastikanHeaderOtorisasi();
+    const url = `${this.baseUrl}/${encodeURIComponent(this.konfig.packageName)}/edits/${encodeURIComponent(this.editIdAktif)}/tracks/${encodeURIComponent(track)}`;
+    const res = await fetch(url, { method: 'GET', headers: { ...authHdr } });
+    if (!res.ok) {
+      throw new Error(`Gagal membaca status track Google Play '${track}' (HTTP ${res.status}).`);
+    }
+
+    const json: any = await res.json();
+    if (!json || json.track !== track || !Array.isArray(json.releases)) {
+      throw new Error('Respons Google Play track tidak valid atau tidak sesuai dengan track yang diminta.');
+    }
+
+    const rilis = json.releases[0];
+    if (!rilis) {
       return {
         track,
         name: `Rilis ${track.toUpperCase()}`,
-        versionCodes: Array.isArray(rilis.versionCodes) ? rilis.versionCodes.map(Number) : [1],
-        status: (rilis.status as any) || 'completed',
-        releaseNotes: { id: 'Pembaruan terkini aplikasi Nusantara.' },
-        updateTime: new Date().toISOString(),
+        versionCodes: [],
+        status: 'draft',
+        releaseNotes: {},
       };
+    }
+
+    const statusDiizinkan = new Set(['draft', 'inProgress', 'halted', 'completed']);
+    if (typeof rilis.status !== 'string' || !statusDiizinkan.has(rilis.status)) {
+      throw new Error('Google Play mengembalikan status rilis yang tidak dikenal; status tidak akan ditebak.');
+    }
+    const versionCodes = Array.isArray(rilis.versionCodes)
+      ? rilis.versionCodes.map((value: unknown) => {
+          const parsed = Number(value);
+          if (!Number.isSafeInteger(parsed) || parsed < 1) {
+            throw new Error('Google Play mengembalikan versionCode yang tidak valid.');
+          }
+          return parsed;
+        })
+      : [];
+    const releaseNotes: Record<string, string> = {};
+    if (Array.isArray(rilis.releaseNotes)) {
+      for (const note of rilis.releaseNotes) {
+        if (note && typeof note.language === 'string' && typeof note.text === 'string') {
+          releaseNotes[note.language] = note.text;
+        }
+      }
     }
 
     return {
       track,
-      name: `Rilis ${track.toUpperCase()}`,
-      versionCodes: [1],
-      status: 'completed',
-      releaseNotes: {
-        id: 'Pembaruan terkini aplikasi Nusantara.',
-        en: 'Latest Nusantara application update.',
-      },
-      updateTime: new Date().toISOString(),
+      name: typeof rilis.name === 'string' && rilis.name ? rilis.name : `Rilis ${track.toUpperCase()}`,
+      versionCodes,
+      status: rilis.status,
+      releaseNotes,
     };
   }
 

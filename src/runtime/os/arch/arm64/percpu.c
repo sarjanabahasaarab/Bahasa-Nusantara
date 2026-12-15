@@ -3,7 +3,8 @@
 #include <stddef.h>
 
 #if !defined(__aarch64__)
-static nusantara_arm64_percpu_t *host_current_cpu;
+/* Each host thread models one PE; a process-global pointer races in SMP tests. */
+static _Thread_local nusantara_arm64_percpu_t *host_current_cpu;
 #endif
 
 _Static_assert(_Alignof(nusantara_arm64_percpu_t) >= 16u,

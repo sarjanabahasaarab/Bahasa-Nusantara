@@ -1,0 +1,34 @@
+{
+  "produk": "NUSANTARA OS",
+  "fase": 9,
+  "nama": "Sistem Sinkronisasi dan Komunikasi Antarbagian Kernel",
+  "versi": "0.1.0",
+  "bahasa": "id-ID",
+  "arsitekturDidukung": [
+    "x86_64",
+    "aarch64"
+  ],
+  "mekanisme": [
+    "bus-pesan",
+    "antrean-fifo-terbatas",
+    "mutex",
+    "semaphore",
+    "penghalang"
+  ],
+  "komponenTerhubung": [
+    "cpu",
+    "memori",
+    "interupsi",
+    "perangkat",
+    "kernel",
+    "berkas",
+    "layanan"
+  ],
+  "kebijakan": {
+    "kapasitasAntreanBawaan": 128,
+    "mutexAntrean": "fifo",
+    "pesanValidasiKetat": true,
+    "catatAktivitas": true
+  },
+  "statusImplementasi": "kontrak-dan-simulasi-ruang-pengguna"
+}

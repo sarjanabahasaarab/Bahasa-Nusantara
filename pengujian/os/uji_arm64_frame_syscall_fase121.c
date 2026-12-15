@@ -26,7 +26,7 @@ static void setup(nusantara_arm64_exception_frame_t *f,uint64_t n){
 }
 int main(void){
  _Alignas(16) nusantara_arm64_exception_frame_t current;
- nusantara_arm64_user_syscall_ops_t ops={0,validate,write_cb,legacy_exit,legacy_yield,exit_frame,yield_frame};
+ nusantara_arm64_user_syscall_ops_t ops={0,validate,write_cb,legacy_exit,legacy_yield,exit_frame,yield_frame, 0};
  assert(nusantara_arm64_user_syscall_init(&ops));assert(registered!=0);
  setup(&current,NUSANTARA_ARM64_SYSCALL_YIELD);
  assert(registered(registered_context,&current)==&next_frame);

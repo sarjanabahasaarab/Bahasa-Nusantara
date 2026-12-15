@@ -8,6 +8,7 @@
  */
 
 import * as fs from 'fs';
+import { createHash } from 'node:crypto';
 import * as http from 'http';
 import * as https from 'https';
 import * as os from 'os';
@@ -37,6 +38,7 @@ import {
 import { Interpreter } from '../../src/interpreter/interpreter';
 import { PenulisOutputBuffer } from '../../src/interpreter/outputWriter';
 import { VERSI_NUSANTARA } from '../../src/konstanta/versi';
+import { KodeGalatNative } from '../../src/mobile/native/core/result';
 
 let totalUji = 0;
 let totalLulus = 0;
@@ -275,6 +277,28 @@ async function jalankanSemuaUji() {
     samaDengan(res.status, 200);
   });
 
+  await ujiAsync('5.3 Klien REST menolak redirect HTTP secara default', async () => {
+    const fetchAsli = globalThis.fetch;
+    let opsiFetch: RequestInit | undefined;
+    try {
+      globalThis.fetch = (async (_input: RequestInfo | URL, init?: RequestInit) => {
+        opsiFetch = init;
+        return new Response(JSON.stringify({ aman: true }), {
+          status: 200,
+          headers: { 'content-type': 'application/json' },
+        });
+      }) as typeof fetch;
+
+      const klien = new KlienAPIMobile({ baseUrl: 'https://api.example.com' });
+      const hasil = await klien.dapatkan('/v1/status', { lewatiAntreanOffline: true });
+      samaDengan(hasil.status, 200);
+      samaDengan(opsiFetch?.redirect, 'error',
+        'Fetch harus menolak redirect agar origin tujuan tidak berubah diam-diam');
+    } finally {
+      globalThis.fetch = fetchAsli;
+    }
+  });
+
   // ---------------------------------------------------------------------------
   // [6] Klien Autentikasi & Penyimpanan Token Aman
   // ---------------------------------------------------------------------------
@@ -293,17 +317,24 @@ async function jalankanSemuaUji() {
     samaDengan(auth.dapatkanTokenAkses(), undefined);
   });
 
-  uji('6.2 Pembuatan parameter OAuth 2.0 PKCE (code_verifier & code_challenge S256)', () => {
-    const pkce = KlienAutentikasiMobile.buatKonfigurasiPKCE(
-      'klien_mobile_01',
-      'https://auth.nusantara.id/oauth/authorize',
-      'https://auth.nusantara.id/oauth/token',
-      'nusantara://oauth/callback'
-    );
+  uji('6.2 PKCE memakai CSPRNG dan SHA-256 S256 yang benar tanpa Math.random', () => {
+    const randomAsli = Math.random;
+    try {
+      Math.random = () => { throw new Error('Math.random dilarang untuk token dan PKCE'); };
+      const pkce = KlienAutentikasiMobile.buatKonfigurasiPKCE(
+        'klien_mobile_01',
+        'https://auth.nusantara.id/oauth/authorize',
+        'https://auth.nusantara.id/oauth/token',
+        'nusantara://oauth/callback'
+      );
 
-    pastikan(pkce.codeVerifier.length >= 43, 'code_verifier minimal 43 karakter');
-    pastikan(pkce.codeChallenge.length > 0, 'code_challenge harus dihasilkan');
-    pastikan(pkce.state.length > 0, 'state harus dihasilkan');
+      pastikan(pkce.codeVerifier.length >= 43, 'code_verifier minimal 43 karakter');
+      pastikan(pkce.codeChallenge === createHash('sha256').update(pkce.codeVerifier).digest('base64url'),
+        'code_challenge harus SHA-256(code_verifier) dalam Base64URL');
+      pastikan(pkce.state.length > 0, 'state harus dihasilkan');
+    } finally {
+      Math.random = randomAsli;
+    }
   });
 
   // ---------------------------------------------------------------------------
@@ -372,31 +403,247 @@ async function jalankanSemuaUji() {
     samaDengan(resUnduh.data, 'Isi dokumen uji coba mobile cloud storage.');
   });
 
-  uji('8.2 Adaptor S3 Compatible Storage', () => {
-    const s3 = new AdaptorStorageS3('https://s3.ap-southeast-1.amazonaws.com', 'bucket-nusantara');
-    samaDengan(s3.namaPenyedia, 's3_compatible');
+  await ujiAsync('8.2 S3 menandatangani SigV4 dan menjalankan PUT/GET/HEAD/DELETE/List', async () => {
+    const calls: Array<{ url: URL; init?: RequestInit }> = [];
+    const fetcher: typeof fetch = async (input, init) => {
+      const url = new URL(input instanceof Request ? input.url : input.toString());
+      calls.push({ url, init });
+      switch (init?.method) {
+        case 'PUT': return new Response(null, { status: 200, headers: { etag: '"etag-uji"' } });
+        case 'GET':
+          if (url.searchParams.has('list-type')) {
+            return new Response('<ListBucketResult><Contents><Key>dokumen/laporan.txt</Key><Size>13</Size><ETag>"etag-uji"</ETag><LastModified>2026-12-14T12:00:00.000Z</LastModified></Contents></ListBucketResult>', { status: 200 });
+          }
+          return new Response('konten-s3-uji', { status: 200, headers: { 'content-type': 'text/plain' } });
+        case 'HEAD': return new Response(null, { status: 200, headers: { 'content-length': '13', 'content-type': 'text/plain', etag: '"etag-uji"' } });
+        case 'DELETE': return new Response(null, { status: 204 });
+        default: return new Response('Not found', { status: 404 });
+      }
+    };
+    const s3 = new AdaptorStorageS3('https://s3.example.test', 'bucket-nusantara', {
+      accessKeyId: 'AKIAUJI123456',
+      secretAccessKey: 'secret-uji-tidak-boleh-bocor',
+      sessionToken: 'token-sesi-uji',
+      region: 'ap-southeast-1',
+      fetcher,
+      sekarang: () => new Date('2026-12-14T12:00:00.000Z'),
+    });
+    const uploaded = await s3.unggah({ namaBerkas: 'laporan.txt', folder: 'dokumen', konten: 'konten-s3-uji', mimeType: 'text/plain' });
+    samaDengan(uploaded.sukses, true);
+    pastikan(Boolean(uploaded.berkas?.etag), 'ETag server harus disimpan');
+    const headers = calls[0].init?.headers as Record<string, string>;
+    pastikan(headers.authorization.startsWith('AWS4-HMAC-SHA256 Credential=AKIAUJI123456/20261214/ap-southeast-1/s3/aws4_request'),
+      'Authorization harus memiliki credential scope SigV4');
+    pastikan(headers.authorization.includes('SignedHeaders=host;content-type;x-amz-content-sha256;x-amz-date;x-amz-security-token'),
+      'Semua header relevan harus ditandatangani');
+    pastikan(!headers.authorization.includes('secret-uji-tidak-boleh-bocor'), 'Secret key tidak boleh bocor ke header');
+    samaDengan(headers['x-amz-security-token'], 'token-sesi-uji');
+    const downloaded = await s3.unduh('dokumen/laporan.txt');
+    samaDengan(downloaded.sukses, true);
+    samaDengan(String(downloaded.data), 'konten-s3-uji');
+    samaDengan(downloaded.mimeType, 'text/plain');
+    samaDengan((await s3.dapatkanMetadata('dokumen/laporan.txt'))?.ukuran, 13);
+    samaDengan((await s3.daftarBerkas('dokumen')).length, 1);
+    samaDengan(await s3.hapus('dokumen/laporan.txt'), true);
+    samaDengan(calls.length, 5);
+    pastikan(calls.every(call => call.url.protocol === 'https:'), 'Seluruh permintaan harus memakai HTTPS');
+  });
+
+  await ujiAsync('8.3 S3 gagal tertutup tanpa kredensial dan menolak path traversal/HTTP gagal', async () => {
+    const tanpaKredensial = new AdaptorStorageS3('https://s3.example.test', 'bucket-nusantara');
+    const hasil = await tanpaKredensial.unggah({ namaBerkas: 'laporan.txt', konten: 'data' });
+    samaDengan(hasil.sukses, false);
+    pastikan(Boolean(hasil.galat?.includes('Kredensial S3 belum dikonfigurasi')), 'Kredensial kosong harus ditolak');
+    let dipanggil = false;
+    const s3 = new AdaptorStorageS3('https://s3.example.test', 'bucket-nusantara', {
+      accessKeyId: 'AKIAUJI123456', secretAccessKey: 'secret',
+      fetcher: (async () => { dipanggil = true; return new Response(null, { status: 200 }); }) as typeof fetch,
+    });
+    samaDengan((await s3.unduh('../rahasia')).sukses, false);
+    samaDengan(dipanggil, false, 'Path traversal tidak boleh mencapai jaringan');
+    const forbidden = new AdaptorStorageS3('https://s3.example.test', 'bucket-nusantara', {
+      accessKeyId: 'AKIAUJI123456', secretAccessKey: 'secret',
+      fetcher: (async () => new Response(null, { status: 403, statusText: 'Forbidden' })) as typeof fetch,
+    });
+    samaDengan((await forbidden.unduh('dokumen.txt')).sukses, false, 'HTTP 403 tidak boleh dianggap sukses');
+  });
+
+  uji('8.4 Validasi endpoint dan kredensial S3', () => {
+    let httpDitolak = false;
+    let bucketDitolak = false;
+    let kredensialDitolak = false;
+    try { new AdaptorStorageS3('http://s3.example.com', 'bucket-uji'); } catch { httpDitolak = true; }
+    try { new AdaptorStorageS3('https://s3.example.com', '../bucket'); } catch { bucketDitolak = true; }
+    try { new AdaptorStorageS3('https://s3.example.com', 'bucket-uji', { accessKeyId: '', secretAccessKey: 'x' }); } catch { kredensialDitolak = true; }
+    pastikan(httpDitolak, 'Endpoint HTTP wajib ditolak');
+    pastikan(bucketDitolak, 'Bucket invalid wajib ditolak');
+    pastikan(kredensialDitolak, 'Kredensial kosong wajib ditolak');
   });
 
   // ---------------------------------------------------------------------------
   // [9] WebSocket & Realtime Mobile
   // ---------------------------------------------------------------------------
   console.log('\n[9] WebSocket Mobile & Penanganan Status Latar Belakang');
-  uji('9.1 Siklus hidup WebSocket, heartbeat, dan penangguhan latar belakang', () => {
-    const ws = new KlienWebSocketMobile({
-      url: 'wss://realtime.nusantara.internal/ws',
-      intervalHeartbeatMs: 10000,
-    });
+  uji('9.1 Status terbuka hanya setelah WebSocket benar-benar membuka koneksi', () => {
+    const WebSocketAsli = globalThis.WebSocket;
+    class WebSocketPalsu {
+      static terakhir: WebSocketPalsu | undefined;
+      onopen: ((event: any) => void) | null = null;
+      onmessage: ((event: any) => void) | null = null;
+      onclose: ((event: any) => void) | null = null;
+      onerror: ((event: any) => void) | null = null;
+      pesan: string[] = [];
+      constructor(_url: string, _protokol?: string | string[]) {
+        WebSocketPalsu.terakhir = this;
+      }
+      send(data: string) { this.pesan.push(data); }
+      close() {}
+      bukaNyataUntukUji() { this.onopen?.({}); }
+    }
+    try {
+      globalThis.WebSocket = WebSocketPalsu as unknown as typeof WebSocket;
+      const ws = new KlienWebSocketMobile({
+        url: 'wss://realtime.nusantara.internal/ws',
+        intervalHeartbeatMs: 10000,
+        autoReconnect: false,
+      });
 
-    ws.buka();
-    samaDengan(ws.dapatkanStatus(), 'terbuka');
+      ws.buka();
+      samaDengan(ws.dapatkanStatus(), 'menghubungkan',
+        'Host .internal tidak boleh otomatis dianggap tersambung');
+      pastikan(Boolean(WebSocketPalsu.terakhir), 'Konstruktor WebSocket harus dipanggil');
+      WebSocketPalsu.terakhir!.bukaNyataUntukUji();
+      samaDengan(ws.dapatkanStatus(), 'terbuka',
+        'Status terbuka hanya boleh muncul setelah onopen');
 
-    // Uji penangguhan saat aplikasi ke background
-    ws.tanganiAplikasiKeLatarBelakang();
-    // Uji pemulihan saat aplikasi kembali ke foreground
-    ws.tanganiAplikasiKeLatarDepan();
+      ws.tanganiAplikasiKeLatarBelakang();
+      ws.tanganiAplikasiKeLatarDepan();
+      pastikan(WebSocketPalsu.terakhir!.pesan.length > 0,
+        'Pemulihan foreground harus mengirim ping melalui socket aktif');
 
-    ws.tutup();
-    samaDengan(ws.dapatkanStatus(), 'ditutup');
+      ws.tutup();
+      samaDengan(ws.dapatkanStatus(), 'ditutup');
+    } finally {
+      globalThis.WebSocket = WebSocketAsli;
+    }
+  });
+
+  uji('9.2 Tanpa implementasi WebSocket, klien tidak boleh melaporkan koneksi palsu', () => {
+    const WebSocketAsli = globalThis.WebSocket;
+    try {
+      globalThis.WebSocket = undefined as unknown as typeof WebSocket;
+      const ws = new KlienWebSocketMobile({
+        url: 'wss://realtime.nusantara.internal/ws',
+        autoReconnect: false,
+      });
+      ws.buka();
+      samaDengan(ws.dapatkanStatus(), 'terputus');
+    } finally {
+      globalThis.WebSocket = WebSocketAsli;
+    }
+  });
+
+  uji('9.3 Batas ukuran pesan masuk/keluar dan penolakan JSON rusak', () => {
+    const WebSocketAsli = globalThis.WebSocket;
+    class WebSocketPalsu {
+      static terakhir: WebSocketPalsu | undefined;
+      onopen: ((event: any) => void) | null = null;
+      onmessage: ((event: any) => void) | null = null;
+      onclose: ((event: any) => void) | null = null;
+      onerror: ((event: any) => void) | null = null;
+      pesan: string[] = [];
+      constructor() { WebSocketPalsu.terakhir = this; }
+      send(data: string) { this.pesan.push(data); }
+      close() {}
+    }
+    try {
+      globalThis.WebSocket = WebSocketPalsu as unknown as typeof WebSocket;
+      const ws = new KlienWebSocketMobile({
+        url: 'wss://realtime.nusantara.internal/ws',
+        autoReconnect: false,
+        maxUkuranPesanByte: 16,
+      });
+      const diterima: any[] = [];
+      ws.padaPesan((data) => diterima.push(data));
+      ws.buka();
+      const socket = WebSocketPalsu.terakhir!;
+      socket.onopen?.({});
+
+      samaDengan(ws.kirim('1234567890123456'), true, 'Pesan tepat pada batas harus diterima');
+      samaDengan(ws.kirim('12345678901234567'), false, 'Pesan keluar di atas batas harus ditolak');
+      samaDengan(ws.kirim({ siklus: undefined, toJSON: () => { throw new Error('gagal serialisasi'); } }), false,
+        'Kegagalan serialisasi tidak boleh dianggap berhasil');
+      samaDengan(socket.pesan.length, 1, 'Hanya satu pesan valid yang boleh dikirim');
+
+      socket.onmessage?.({ data: '{"ok":true}' });
+      socket.onmessage?.({ data: '{json-rusak' });
+      socket.onmessage?.({ data: '12345678901234567' });
+      socket.onmessage?.({ data: 'teks biasa' });
+      samaDengan(diterima.length, 2, 'JSON rusak dan pesan terlalu besar tidak boleh diteruskan');
+      samaDengan(diterima[0].ok, true);
+      samaDengan(diterima[1], 'teks biasa');
+      ws.tutup();
+    } finally {
+      globalThis.WebSocket = WebSocketAsli;
+    }
+  });
+
+  uji('9.4 Payload biner dengan UTF-8 tidak valid dan tipe tak didukung ditolak', () => {
+    const WebSocketAsli = globalThis.WebSocket;
+    class WebSocketPalsu {
+      static terakhir: WebSocketPalsu | undefined;
+      onopen: ((event: any) => void) | null = null;
+      onmessage: ((event: any) => void) | null = null;
+      onclose: ((event: any) => void) | null = null;
+      onerror: ((event: any) => void) | null = null;
+      constructor() { WebSocketPalsu.terakhir = this; }
+      send(_data: string) {}
+      close() {}
+    }
+    try {
+      globalThis.WebSocket = WebSocketPalsu as unknown as typeof WebSocket;
+      const ws = new KlienWebSocketMobile({ url: 'wss://realtime.nusantara.internal/ws', autoReconnect: false });
+      const diterima: any[] = [];
+      ws.padaPesan((data) => diterima.push(data));
+      ws.buka();
+      const socket = WebSocketPalsu.terakhir!;
+      socket.onopen?.({});
+      socket.onmessage?.({ data: new Uint8Array([0xff, 0xfe]).buffer });
+      socket.onmessage?.({ data: new Blob(['payload']) });
+      samaDengan(diterima.length, 0, 'Payload biner rusak dan Blob tidak boleh diteruskan');
+      ws.tutup();
+    } finally {
+      globalThis.WebSocket = WebSocketAsli;
+    }
+  });
+
+  uji('9.5 Autentikasi wajib menolak konfigurasi tanpa penyedia tiket', () => {
+    let ditolak = false;
+    try { new KlienWebSocketMobile({ url: 'wss://realtime.nusantara.internal/ws', autentikasiWajib: true }); } catch { ditolak = true; }
+    samaDengan(ditolak, true);
+  });
+
+  await ujiAsync('9.6 Tiket WebSocket dikirim sebagai subprotokol khusus, bukan bagian URL', async () => {
+    const WebSocketAsli = globalThis.WebSocket;
+    let urlDibuka = '';
+    let protokolDikirim: string[] = [];
+    class WebSocketPalsu {
+      static terakhir: WebSocketPalsu | undefined;
+      onopen: ((event: any) => void) | null = null; onmessage: ((event: any) => void) | null = null;
+      onclose: ((event: any) => void) | null = null; onerror: ((event: any) => void) | null = null;
+      constructor(url: string, protocols?: string[]) { urlDibuka = url; protokolDikirim = protocols || []; WebSocketPalsu.terakhir = this; }
+      send(_data: string) {} close() {}
+    }
+    try {
+      globalThis.WebSocket = WebSocketPalsu as unknown as typeof WebSocket;
+      const ws = new KlienWebSocketMobile({ url: 'wss://realtime.nusantara.internal/ws', autoReconnect: false,
+        autentikasiWajib: true, ambilTiketAutentikasi: async () => 'tiket-uji-aman-123456', protokol: ['nusantara-app-v1'] });
+      await ws.buka();
+      pastikan(protokolDikirim.includes('nusantara-auth.tiket-uji-aman-123456'), 'Tiket autentikasi harus dikirim melalui subprotokol.');
+      pastikan(protokolDikirim.includes('nusantara-app-v1'), 'Subprotokol aplikasi harus tetap disertakan.');
+      pastikan(!urlDibuka.includes('tiket-uji-aman'), 'Tiket autentikasi tidak boleh bocor ke URL.');
+      ws.tutup();
+    } finally { globalThis.WebSocket = WebSocketAsli; }
   });
 
   // ---------------------------------------------------------------------------
@@ -420,8 +667,17 @@ async function jalankanSemuaUji() {
   console.log('\n[11] Fondasi Push Notifications (FCM / APNs)');
   uji('11.1 Token perangkat, penerimaan notifikasi, dan deep link', () => {
     const push = PengelolaNotifikasiPushMobile.dapatkanInstance();
+    push.hapusToken();
+    let tokenPalsuDitolak = false;
+    try { push.dapatkanToken(); } catch { tokenPalsuDitolak = true; }
+    pastikan(tokenPalsuDitolak, 'Token tidak boleh dibuat secara acak sebelum diterbitkan FCM/APNs');
+    let tokenKosongDitolak = false;
+    try { push.perbaruiToken('\n'); } catch { tokenKosongDitolak = true; }
+    pastikan(tokenKosongDitolak, 'Token kosong/berkarakter kontrol harus ditolak');
+    const tokenAsliUji = 'provider-issued-token-uji-123456';
+    push.perbaruiToken(tokenAsliUji);
     const token = push.dapatkanToken();
-    pastikan(token.startsWith('fcm_token_'), 'Token perangkat harus valid');
+    samaDengan(token, tokenAsliUji, 'Token harus berasal dari provider dan tersimpan aman');
 
     let notifDiterima = false;
     let deepLinkDiterima = '';
@@ -444,6 +700,21 @@ async function jalankanSemuaUji() {
 
     stopNotif();
     stopDL();
+  });
+
+  ujiAsync('11.2 Pendaftaran push memakai bridge provider dan gagal tertutup', async () => {
+    const push = PengelolaNotifikasiPushMobile.dapatkanInstance(); push.hapusToken();
+    const android: any = { namaPlatform: 'android', daftarkanPush: async () => ({ sukses:true,status:'sukses',data:{token:'token-fcm-asli-uji-123456',provider:'fcm'},stempelWaktu:Date.now() }), hapusPendaftaranPush: async () => ({ sukses:true,status:'sukses',stempelWaktu:Date.now() }) };
+    const ok = await push.daftarkanPerangkat(android); pastikan(ok.sukses,'Token FCM dari bridge Android harus diterima');
+    samaDengan(push.dapatkanToken(),'token-fcm-asli-uji-123456');
+    const mismatch: any = { ...android, daftarkanPush: async () => ({ sukses:true,status:'sukses',data:{token:'token-apns-uji-123456',provider:'apns'},stempelWaktu:Date.now() }) };
+    const hasilMismatch = await push.daftarkanPerangkat(mismatch);
+    samaDengan(hasilMismatch.sukses,false,'Token APNs tidak boleh diterima platform Android');
+    samaDengan(hasilMismatch.kodeGalat,KodeGalatNative.KESALAHAN_KONFIGURASI,'Mismatch provider harus memakai kode galat konfigurasi resmi');
+    const gagalCabut: any = { ...android, hapusPendaftaranPush: async () => ({ sukses:false,status:'gagal',pesan:'Provider unavailable',stempelWaktu:Date.now() }) };
+    await push.hapusPendaftaranPerangkat(gagalCabut); samaDengan(push.dapatkanToken(),'token-fcm-asli-uji-123456','Token lokal dipertahankan jika provider gagal mencabut');
+    await push.hapusPendaftaranPerangkat(android);
+    let kosong=false; try { push.dapatkanToken(); } catch { kosong=true; } pastikan(kosong,'Token lokal dihapus setelah pencabutan provider berhasil');
   });
 
   // ---------------------------------------------------------------------------

@@ -539,7 +539,13 @@ console.log('\n=================================================================
 console.log(
   `HASIL PENGUJIAN PHASE 44: ${ujiBerhasil} LULUS, ${ujiGagal} GAGAL, ${ujiSkipped} SKIPPED (Total: ${totalUji})`
 );
-console.log('Semua pengujian Fase 44 BERHASIL 100%! (Tanpa mock palsu)');
+if (ujiGagal > 0) {
+  console.error('Terdapat pengujian Fase 44 yang GAGAL!');
+} else if (ujiSkipped > 0) {
+  console.log(`Semua ${ujiBerhasil} pengujian yang dijalankan lulus; ${ujiSkipped} pengujian dilewati dan belum tersertifikasi.`);
+} else {
+  console.log('Semua pengujian Fase 44 BERHASIL 100%! (Tanpa mock palsu)');
+}
 console.log('======================================================================');
 
 if (ujiGagal > 0) {

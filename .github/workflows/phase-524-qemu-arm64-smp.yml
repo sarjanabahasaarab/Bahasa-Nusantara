@@ -1,0 +1,60 @@
+name: NUSANTARA Phase 524 — Real QEMU ARM64 SMP Bring-up
+on:
+  pull_request:
+    paths:
+      - "pengujian/os/qemu_arm64_smp_phase524.S"
+      - "pengujian/os/qemu_arm64_smp_phase524.c"
+      - "pengujian/os/qemu_arm64_smp_phase524.ld"
+      - ".github/workflows/phase-524-qemu-arm64-smp.yml"
+      - "src/runtime/os/arch/arm64/secondary-boot.*"
+      - "src/runtime/os/arch/arm64/secondary-entry.S"
+      - "src/runtime/os/arch/arm64/percpu.*"
+      - "src/runtime/os/arch/arm64/psci.*"
+  push:
+    branches: [main]
+    paths:
+      - "pengujian/os/qemu_arm64_smp_phase524.S"
+      - "pengujian/os/qemu_arm64_smp_phase524.c"
+      - "pengujian/os/qemu_arm64_smp_phase524.ld"
+      - ".github/workflows/phase-524-qemu-arm64-smp.yml"
+      - "src/runtime/os/arch/arm64/secondary-boot.*"
+      - "src/runtime/os/arch/arm64/secondary-entry.S"
+      - "src/runtime/os/arch/arm64/percpu.*"
+      - "src/runtime/os/arch/arm64/psci.*"
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  qemu-smp:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install AArch64 toolchain and QEMU
+        run: sudo apt-get update && sudo apt-get install -y clang lld llvm qemu-system-arm
+      - name: Build isolated SMP smoke image
+        run: |
+          mkdir -p /tmp/nusantara-phase524
+          clang --target=aarch64-none-elf -mcpu=cortex-a57 -std=c11 -ffreestanding -fno-builtin -fno-stack-protector -mgeneral-regs-only -Wall -Wextra -Werror -Isrc/runtime/os/arch/arm64 -c pengujian/os/qemu_arm64_smp_phase524.S -o /tmp/nusantara-phase524/entry.o
+          clang --target=aarch64-none-elf -mcpu=cortex-a57 -std=c11 -ffreestanding -fno-builtin -fno-stack-protector -mgeneral-regs-only -Wall -Wextra -Werror -DNUSANTARA_ARM64_SMP_ENTRY_DIAGNOSTIC=1 -Isrc/runtime/os/arch/arm64 -c pengujian/os/qemu_arm64_smp_phase524.c -o /tmp/nusantara-phase524/test.o
+          clang --target=aarch64-none-elf -mcpu=cortex-a57 -std=c11 -ffreestanding -fno-builtin -fno-stack-protector -mgeneral-regs-only -Wall -Wextra -Werror -Isrc/runtime/os/arch/arm64 -c src/runtime/os/arch/arm64/secondary-entry.S -o /tmp/nusantara-phase524/secondary-entry.S.o
+          clang --target=aarch64-none-elf -mcpu=cortex-a57 -std=c11 -ffreestanding -fno-builtin -fno-stack-protector -mgeneral-regs-only -Wall -Wextra -Werror -DNUSANTARA_ARM64_SMP_ENTRY_DIAGNOSTIC=1 -Isrc/runtime/os/arch/arm64 -c src/runtime/os/arch/arm64/secondary-boot.c -o /tmp/nusantara-phase524/secondary-boot.c.o
+          for source in percpu.c psci.c; do
+            clang --target=aarch64-none-elf -mcpu=cortex-a57 -std=c11 -ffreestanding -fno-builtin -fno-stack-protector -mgeneral-regs-only -Wall -Wextra -Werror -Isrc/runtime/os/arch/arm64 -c "src/runtime/os/arch/arm64/$source" -o "/tmp/nusantara-phase524/$source.o"
+          done
+          ld.lld -m aarch64elf -nostdlib --no-undefined -T pengujian/os/qemu_arm64_smp_phase524.ld -o /tmp/nusantara-phase524/smp.elf /tmp/nusantara-phase524/entry.o /tmp/nusantara-phase524/test.o /tmp/nusantara-phase524/secondary-entry.S.o /tmp/nusantara-phase524/secondary-boot.c.o /tmp/nusantara-phase524/percpu.c.o /tmp/nusantara-phase524/psci.c.o
+          llvm-objcopy -O binary /tmp/nusantara-phase524/smp.elf /tmp/nusantara-phase524/smp.img
+      - name: Boot two Cortex-A57 CPUs and verify PSCI ONLINE marker
+        shell: bash
+        run: |
+          set +e
+          timeout 12s qemu-system-aarch64 -machine virt,virtualization=on,gic-version=3 -cpu cortex-a57 -smp 2 -m 512M -nographic -serial stdio -monitor none -nic none -kernel /tmp/nusantara-phase524/smp.img -no-reboot -no-shutdown > /tmp/nusantara-phase524/qemu.log 2>&1
+          qemu_status=$?
+          set -e
+          cat /tmp/nusantara-phase524/qemu.log
+          grep -Fq 'NUSANTARA_ARM64_SMP_PRIMARY_ONLINE' /tmp/nusantara-phase524/qemu.log
+          grep -Fq 'NUSANTARA_SMP_ENTRY_REACHED' /tmp/nusantara-phase524/qemu.log
+          grep -Fq 'NUSANTARA_ARM64_SMP_SECONDARY_ONLINE' /tmp/nusantara-phase524/qemu.log
+          grep -Fq 'NUSANTARA_ARM64_SMP_TWO_CPUS_ONLINE' /tmp/nusantara-phase524/qemu.log
+          if grep -Fq 'NUSANTARA_ARM64_SMP_FAIL:' /tmp/nusantara-phase524/qemu.log; then exit 1; fi
+          if [ "$qemu_status" -ne 124 ] && [ "$qemu_status" -ne 0 ]; then exit "$qemu_status"; fi

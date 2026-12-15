@@ -1,6 +1,8 @@
 /* SPDX-License-Identifier: Apache-2.0 */
 #include "process-syscall-adapter.h"
 
+#include <stdint.h>
+
 /*
  * These callbacks run after an EL0 exception has entered the currently
  * executing task's kernel stack. That makes this a valid post-ERET point to
@@ -35,6 +37,20 @@ static int64_t adapter_write(void *context, uintptr_t address, size_t length)
         !adapter_acknowledge_previous_switches(adapter))
         return NUSANTARA_ARM64_SYSCALL_EFAULT;
     return adapter->write(adapter->io_context, address, length);
+}
+
+static int64_t adapter_getpid(void *context)
+{
+    nusantara_arm64_process_syscall_adapter_t *adapter =
+        (nusantara_arm64_process_syscall_adapter_t *)context;
+    uint64_t process_id = 0u;
+    if (adapter == 0 || !adapter->initialized ||
+        !adapter_acknowledge_previous_switches(adapter) ||
+        nusantara_arm64_process_scheduler_current_process_id(
+            adapter->process_scheduler, &process_id) !=
+            NUSANTARA_ARM64_PROCESS_SCHEDULER_OK)
+        return NUSANTARA_ARM64_SYSCALL_EFAULT;
+    return (int64_t)process_id;
 }
 
 static nusantara_arm64_exception_frame_t *adapter_yield_frame(
@@ -78,8 +94,12 @@ int nusantara_arm64_process_syscall_adapter_init(
     nusantara_arm64_user_syscall_ops_t *ops,
     nusantara_arm64_exception_frame_t *idle_frame)
 {
-    if (adapter == 0 || scheduler == 0 || !scheduler->initialized ||
-        ops == 0 || ops->validate_user_range == 0 || ops->write == 0)
+    if (adapter == 0 || adapter->initialized != 0u ||
+        scheduler == 0 || !scheduler->initialized ||
+        ops == 0 || ops->validate_user_range == 0 || ops->write == 0 ||
+        /* Do not wrap an already adapted callback table a second time. */
+        ops->validate_user_range == adapter_validate ||
+        ops->write == adapter_write)
         return 0;
     if (idle_frame != 0 &&
         ((((uintptr_t)idle_frame & 15u) != 0u) ||
@@ -101,5 +121,6 @@ int nusantara_arm64_process_syscall_adapter_init(
     ops->yield = 0;
     ops->exit_frame = adapter_exit_frame;
     ops->yield_frame = adapter_yield_frame;
+    ops->getpid = adapter_getpid;
     return 1;
 }

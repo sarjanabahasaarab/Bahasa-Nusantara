@@ -84,7 +84,7 @@ int main(void)
     const nusantara_arm64_user_syscall_ops_t syscall_ops = {
         &syscall_probe, syscall_validate, syscall_write,
         syscall_exit, syscall_yield, 0, 0
-    };
+    , 0};
     nusantara_os_task_t *first = 0;
     uint64_t id_a = 0u, id_b = 0u;
 

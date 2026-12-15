@@ -22,16 +22,22 @@ nusantara_arm64_exception_mapping_status_t nusantara_arm64_exception_mapping_pre
  uint64_t vb,uint64_t vl,uint64_t sb,uint64_t sl,uint64_t tb,uint64_t tl)
 {
  const nusantara_arm64_boot_identity_range_t *kernel,*stack;
- const uint32_t needed=NUSANTARA_ARM64_BOOT_IDENTITY_ROLE_BIT(NUSANTARA_ARM64_BOOT_IDENTITY_KERNEL_IMAGE)|NUSANTARA_ARM64_BOOT_IDENTITY_ROLE_BIT(NUSANTARA_ARM64_BOOT_IDENTITY_STACK);
+ const uint32_t stack_needed=NUSANTARA_ARM64_BOOT_IDENTITY_ROLE_BIT(NUSANTARA_ARM64_BOOT_IDENTITY_STACK);
+ const uint32_t kernel_image=NUSANTARA_ARM64_BOOT_IDENTITY_ROLE_BIT(NUSANTARA_ARM64_BOOT_IDENTITY_KERNEL_IMAGE);
+ const uint32_t kernel_text=NUSANTARA_ARM64_BOOT_IDENTITY_ROLE_BIT(NUSANTARA_ARM64_BOOT_IDENTITY_KERNEL_TEXT);
  nusantara_arm64_exception_mapping_status_t s;
  if(mmu==0||mmu->root.entries==0||plan==0||plan->count==0u||plan->count>NUSANTARA_ARM64_BOOT_IDENTITY_MAX_RANGES)return NUSANTARA_ARM64_EXCEPTION_MAPPING_INVALID_ARGUMENT;
- if((plan->present_mask&needed)!=needed)return NUSANTARA_ARM64_EXCEPTION_MAPPING_MISSING_ROLE;
+ if((plan->present_mask&stack_needed)==0u||
+    (plan->present_mask&(kernel_image|kernel_text))==0u)
+  return NUSANTARA_ARM64_EXCEPTION_MAPPING_MISSING_ROLE;
  if((vb&(NUSANTARA_ARM64_EXCEPTION_VECTOR_ALIGNMENT-1u))!=0u||vl!=NUSANTARA_ARM64_EXCEPTION_VECTOR_BYTES||
     (sb&(NUSANTARA_ARM64_PAGE_SIZE-1u))!=0u||sl==0u||(sl&(NUSANTARA_ARM64_PAGE_SIZE-1u))!=0u||
     sb>UINT64_MAX-sl||((sb+sl)&UINT64_C(15))!=0u||
     (tb&(NUSANTARA_ARM64_PAGE_SIZE-1u))!=0u||tl==0u||(tl&(NUSANTARA_ARM64_PAGE_SIZE-1u))!=0u)
   return NUSANTARA_ARM64_EXCEPTION_MAPPING_INVALID_ARGUMENT;
- kernel=find_role(plan,NUSANTARA_ARM64_BOOT_IDENTITY_KERNEL_IMAGE); stack=find_role(plan,NUSANTARA_ARM64_BOOT_IDENTITY_STACK);
+ kernel=find_role(plan,NUSANTARA_ARM64_BOOT_IDENTITY_KERNEL_TEXT);
+ if(kernel==0)kernel=find_role(plan,NUSANTARA_ARM64_BOOT_IDENTITY_KERNEL_IMAGE);
+ stack=find_role(plan,NUSANTARA_ARM64_BOOT_IDENTITY_STACK);
  if(!contained(vb,vl,kernel)||!contained(tb,tl,kernel)||!contained(sb,sl,stack))return NUSANTARA_ARM64_EXCEPTION_MAPPING_NOT_COVERED;
  s=verify(mmu,vb&~(NUSANTARA_ARM64_PAGE_SIZE-1u),((vb&(NUSANTARA_ARM64_PAGE_SIZE-1u))+vl+NUSANTARA_ARM64_PAGE_SIZE-1u)&~(uint64_t)(NUSANTARA_ARM64_PAGE_SIZE-1u),1);
  if(s!=NUSANTARA_ARM64_EXCEPTION_MAPPING_READY)return s;

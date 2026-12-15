@@ -108,7 +108,8 @@ export class KernelLogger {
   }
 
   public getEntries(): ReadonlyArray<LogEntry> {
-    return this.entries;
+    // Berikan snapshot agar pemanggil tidak dapat mengubah riwayat internal logger.
+    return this.entries.map((entry) => ({ ...entry }));
   }
 
   public clear(): void {
