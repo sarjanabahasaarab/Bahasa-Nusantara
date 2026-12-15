@@ -23,13 +23,19 @@ interface RamFSNode {
 export class RamFS implements IFileSystem {
   readonly name = 'ramfs';
   readonly rootPath: string;
+  /** Batas ukuran satu berkas untuk mencegah alokasi sparse yang tidak terkendali. */
+  readonly maxFileSizeBytes: number;
 
   private mounted = false;
   private nextInode = 1;
   private root: RamFSNode;
 
-  constructor(rootPath = '/') {
+  constructor(rootPath = '/', maxFileSizeBytes = 64 * 1024 * 1024) {
+    if (!Number.isSafeInteger(maxFileSizeBytes) || maxFileSizeBytes < 1 || maxFileSizeBytes > 1024 * 1024 * 1024) {
+      throw new RangeError('Batas ukuran berkas RamFS harus berupa bilangan bulat aman antara 1 byte dan 1 GiB.');
+    }
     this.rootPath = this.normalizePath(rootPath);
+    this.maxFileSizeBytes = maxFileSizeBytes;
     this.root = {
       inode: this.nextInode++,
       name: '',
@@ -140,6 +146,10 @@ export class RamFS implements IFileSystem {
 
   create(path: string, type: FileType, permissions = 0o644): boolean {
     if (!this.validPath(path)) return false;
+    if (type !== 'regular' && type !== 'directory' && type !== 'character_device') return false;
+    // Simpan hanya bit izin yang dikenal; tolak NaN, pecahan, nilai negatif,
+    // dan bit di luar mode Unix yang didukung.
+    if (!Number.isSafeInteger(permissions) || permissions < 0 || permissions > 0o7777) return false;
     const loc = this.findParentNode(path);
     if (!loc) return false;
     if (loc.parent.type !== 'directory') return false;
@@ -184,7 +194,7 @@ export class RamFS implements IFileSystem {
     if (!Number.isSafeInteger(offset) || offset < 0) return -1;
     if (!(data instanceof Uint8Array)) return -1;
     const reqSize = offset + data.byteLength;
-    if (!Number.isSafeInteger(reqSize)) return -1;
+    if (!Number.isSafeInteger(reqSize) || reqSize > this.maxFileSizeBytes) return -1;
     // Penulisan kosong tidak boleh membuat sparse file raksasa atau mengubah mtime.
     if (data.byteLength === 0) return 0;
 
