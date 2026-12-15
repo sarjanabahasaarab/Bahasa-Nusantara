@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=NUSANTARA OS
+Comment=Sistem operasi Nusantara
+Exec=/usr/lib/nusantara/launch.sh
+Terminal=false
+Categories=System;Utility;
+StartupNotify=true

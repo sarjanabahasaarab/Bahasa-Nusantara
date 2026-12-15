@@ -20,6 +20,7 @@ export class ReadyQueue {
   }
 
   public enqueue(thread: Thread): void {
+    if (thread.state === ThreadState.TERMINATED) return;
     thread.state = ThreadState.READY;
     const q = this.queues.get(thread.priority) ?? this.queues.get(3)!;
     q.push(thread);
@@ -27,19 +28,48 @@ export class ReadyQueue {
   }
 
   public dequeue(): Thread | null {
-    if (this.count === 0) return null;
-
-    // Prioritas 5 tertinggi turun ke 1 terendah
-    for (let p = 5; p >= 1; p--) {
-      const q = this.queues.get(p)!;
-      if (q.length > 0) {
-        this.count--;
-        const thread = q.shift()!;
-        thread.state = ThreadState.RUNNING;
-        return thread;
+    while (this.count > 0) {
+      // Prioritas 5 tertinggi turun ke 1 terendah.
+      for (let p = 5; p >= 1; p--) {
+        const q = this.queues.get(p)!;
+        while (q.length > 0) {
+          this.count--;
+          const thread = q.shift()!;
+          // Thread dapat dihentikan setelah masuk antrean. Jangan hidupkan kembali
+          // TCB yang sudah tidak READY akibat terminasi atau transisi lifecycle lain.
+          if (thread.state !== ThreadState.READY) continue;
+          thread.state = ThreadState.RUNNING;
+          return thread;
+        }
       }
     }
     return null;
+  }
+
+
+  /** Jumlah thread runnable; entri stale yang sudah tidak READY tidak dihitung. */
+  public getRunnableThreadCount(): number {
+    let total = 0;
+    for (const queue of this.queues.values()) {
+      for (const thread of queue) {
+        if (thread.state === ThreadState.READY) total++;
+      }
+    }
+    return total;
+  }
+
+  /** Jumlah proses unik yang memiliki thread runnable di antrean atau sedang berjalan. */
+  public getRunnableProcessCount(currentThread: Thread | null = null): number {
+    const processIds = new Set<number>();
+    if (currentThread?.state === ThreadState.RUNNING) {
+      processIds.add(currentThread.pid);
+    }
+    for (const queue of this.queues.values()) {
+      for (const thread of queue) {
+        if (thread.state === ThreadState.READY) processIds.add(thread.pid);
+      }
+    }
+    return processIds.size;
   }
 
   public size(): number {

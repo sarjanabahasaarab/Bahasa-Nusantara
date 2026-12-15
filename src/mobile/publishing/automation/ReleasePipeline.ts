@@ -117,6 +117,35 @@ export class ReleasePipeline {
   public async jalankan(opsi: OpsiPipelineRilis = { platform: 'keduanya' }): Promise<HasilEksekusiPipeline> {
     const waktuMulai = new Date().toISOString();
     const mulaiMs = Date.now();
+
+    // Pipeline ini belum memiliki adapter eksekusi yang mengikat build/signing/upload
+    // ke artefak dan akun toko nyata. Tanpa mode simulasi eksplisit, hentikan
+    // sebelum membuat approval atau mengklaim tahap eksternal telah berhasil.
+    if (opsi.modeSimulasi !== true) {
+      const tahapAwal = this.laporanTahap.get('validasi_konfigurasi')!;
+      const pesan = 'Eksekusi rilis nyata belum tersedia: adapter build, signing, validasi artefak, dan API toko belum diikat ke pipeline. Aktifkan modeSimulasi hanya untuk pengujian; rilis produksi harus memakai integrasi terverifikasi.';
+      tahapAwal.waktuMulai = waktuMulai;
+      tahapAwal.waktuSelesai = new Date().toISOString();
+      tahapAwal.durasiMs = Date.now() - mulaiMs;
+      tahapAwal.status = 'failed';
+      tahapAwal.pesan = pesan;
+      tahapAwal.daftarGalat.push(pesan);
+      return {
+        idPipeline: this.idPipeline,
+        platform: opsi.platform,
+        sukses: false,
+        statusAkhir: 'gagal',
+        tahapSelesai: 0,
+        totalTahap: DAFTAR_TAHAP_PIPELINE.length,
+        daftarTahap: this.dapatkanSemuaTahap(),
+        membutuhkanPersetujuan: false,
+        ringkasan: `Pipeline ${this.idPipeline} dihentikan: integrasi rilis nyata belum tersedia.`,
+        waktuMulai,
+        waktuSelesai: new Date().toISOString(),
+        durasiTotalMs: Date.now() - mulaiMs,
+      };
+    }
+
     let tahapSelesai = 0;
     let statusAkhir: 'berhasil' | 'gagal' | 'dihentikan' | 'menunggu_persetujuan' = 'berhasil';
     let permintaanPersetujuan = undefined;

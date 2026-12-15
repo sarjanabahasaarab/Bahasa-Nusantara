@@ -1,0 +1,20 @@
+name: ARM64 File Manager File Extents — Phase 307
+on:
+  pull_request:
+    paths: ['src/runtime/os/arch/arm64/file-manager-file-extents-v1.*','src/runtime/os/arch/arm64/file-manager-block-reclaim-v1.c','pengujian/os/uji_arm64_file_manager_file_extents_fase307.c','.github/workflows/arm64-file-manager-file-extents-phase307.yml']
+  push:
+    branches: [main]
+    paths: ['src/runtime/os/arch/arm64/file-manager-file-extents-v1.*','src/runtime/os/arch/arm64/file-manager-block-reclaim-v1.c','pengujian/os/uji_arm64_file_manager_file_extents_fase307.c','.github/workflows/arm64-file-manager-file-extents-phase307.yml']
+permissions: { contents: read }
+jobs:
+  file-extents:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Uji pemetaan extent dan perbaikan Fase 306
+        run: |
+          set -euo pipefail
+          clang -iquote src/runtime/os/arch/arm64 -std=c11 -Wall -Wextra -Werror -pedantic -fsanitize=address,undefined pengujian/os/uji_arm64_file_manager_file_extents_fase307.c src/runtime/os/arch/arm64/file-manager-file-extents-v1.c src/runtime/os/arch/arm64/file-manager-operations-v1.c src/runtime/os/arch/arm64/file-manager-block-allocator-v1.c src/runtime/os/arch/arm64/file-manager-block-storage-v1.c -o /tmp/uji-file-extents
+          /tmp/uji-file-extents
+          clang -iquote src/runtime/os/arch/arm64 -std=c11 -Wall -Wextra -Werror -pedantic -fsanitize=address,undefined pengujian/os/uji_arm64_file_manager_block_reclaim_fase306.c src/runtime/os/arch/arm64/file-manager-block-reclaim-v1.c src/runtime/os/arch/arm64/file-manager-block-allocator-v1.c src/runtime/os/arch/arm64/file-manager-block-storage-v1.c -o /tmp/uji-block-reclaim
+          /tmp/uji-block-reclaim

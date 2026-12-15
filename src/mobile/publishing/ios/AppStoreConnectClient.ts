@@ -15,6 +15,7 @@ import {
 import { CredentialManager } from '../credentials/CredentialManager';
 import { SecretProvider } from '../credentials/SecretProvider';
 import { muatModulNode } from '../../../gui/platform/node_bridge';
+import { jalankanAppleTransporter } from './AppleTransporterRunner';
 
 function encodeBase64UrlASC(input: string | Uint8Array): string {
   const bytes = typeof input === 'string' ? new TextEncoder().encode(input) : input;
@@ -39,7 +40,12 @@ export class AppStoreConnectClient {
     if (parsed.username || parsed.password) {
       throw new Error('URL endpoint App Store Connect API tidak boleh memuat kredensial tertanam.');
     }
-    const isLoopback = ['localhost', '127.0.0.1', '::1'].includes(parsed.hostname.toLowerCase());
+    const hostname = parsed.hostname.toLowerCase();
+    const isLoopback = ['localhost', '127.0.0.1', '::1'].includes(hostname);
+    const isOfficialHost = hostname === 'api.appstoreconnect.apple.com';
+    if (!isOfficialHost && !isLoopback) {
+      throw new Error('Endpoint App Store Connect API hanya boleh menggunakan host resmi api.appstoreconnect.apple.com atau loopback lokal untuk pengujian.');
+    }
     if (parsed.protocol !== 'https:' && !(parsed.protocol === 'http:' && isLoopback)) {
       throw new Error(`Endpoint App Store Connect API wajib menggunakan HTTPS (atau HTTP loopback pengujian), ditemukan: '${rawUrl}'`);
     }
@@ -66,16 +72,32 @@ export class AppStoreConnectClient {
       };
     }
 
-    return {
-      terhubung: true,
-      issuerId: SecretProvider.samarkan(cred.issuerId, 4, 4),
-      keyId: SecretProvider.samarkan(cred.keyId, 2, 2),
-      bundleId: this.konfig.bundleId,
-      masaBerlakuTokenDetik: 1200, // 20 menit standar Apple JWT
-      waktuPemeriksaan: new Date().toISOString(),
-      pesan: `Terhubung ke App Store Connect API untuk Bundle ID '${this.konfig.bundleId}'.`,
-      modeSandbox: false,
-    };
+    try {
+      const hasilHttp = await this.verifikasiAksesAPIHttp(cred.privateKey);
+      return {
+        terhubung: hasilHttp.sukses,
+        issuerId: SecretProvider.samarkan(cred.issuerId, 4, 4),
+        keyId: SecretProvider.samarkan(cred.keyId, 2, 2),
+        bundleId: this.konfig.bundleId,
+        masaBerlakuTokenDetik: hasilHttp.sukses ? 1200 : 0,
+        waktuPemeriksaan: new Date().toISOString(),
+        pesan: hasilHttp.sukses
+          ? `Koneksi App Store Connect API berhasil untuk Bundle ID '${this.konfig.bundleId}'.`
+          : `Kredensial valid tetapi koneksi App Store Connect gagal: ${hasilHttp.pesan}`,
+        modeSandbox: false,
+      };
+    } catch (err: any) {
+      return {
+        terhubung: false,
+        issuerId: SecretProvider.samarkan(cred.issuerId, 4, 4),
+        keyId: SecretProvider.samarkan(cred.keyId, 2, 2),
+        bundleId: this.konfig.bundleId,
+        masaBerlakuTokenDetik: 0,
+        waktuPemeriksaan: new Date().toISOString(),
+        pesan: `Kredensial tersedia tetapi koneksi App Store Connect belum berhasil: ${err.message}`,
+        modeSandbox: false,
+      };
+    }
   }
 
   /**
@@ -93,14 +115,18 @@ export class AppStoreConnectClient {
     const nowSec = Math.floor(Date.now() / 1000);
     const expSec = nowSec + 20 * 60; // 20 menit
 
+    if (!cred.validasi.valid || !cred.keyId || !cred.issuerId) {
+      throw new Error('Issuer ID, Key ID, dan kunci App Store Connect yang valid wajib tersedia; nilai contoh tidak diizinkan.');
+    }
+
     const header = {
       alg: 'ES256',
-      kid: cred.keyId || '2X9R4HXF34',
+      kid: cred.keyId,
       typ: 'JWT',
     };
 
     const payload = {
-      iss: cred.issuerId || '57246542-96fe-1a63-e053-0824d011072a',
+      iss: cred.issuerId || '',
       exp: expSec,
       aud: 'appstoreconnect-v1',
       bid: this.konfig.bundleId,
@@ -154,8 +180,9 @@ export class AppStoreConnectClient {
     if (this.tokenJwtAktif && Date.now() < this.kadaluwarsaJwtMs - 60000) {
       return this.tokenJwtAktif;
     }
-    const key = kunciPrivatPem || this.konfig.kunciPrivatPem;
-    if (!key) {
+    const kredensial = CredentialManager.dapatkanInstance().ambilKredensialAppStoreConnect(this.konfig);
+    const key = kunciPrivatPem || this.konfig.kunciPrivatPem || kredensial.privateKey;
+    if (!key || !kredensial.validasi.valid) {
       throw new Error('Kunci privat P-256 (.p8) diperlukan untuk menandatangani token JWT ES256.');
     }
     const crypto = muatModulNode<any>('crypto');
@@ -204,69 +231,7 @@ export class AppStoreConnectClient {
     sha256: string,
     modeSimulasi: boolean = true
   ): Promise<HasilUploadASC> {
-    const isMac = typeof process !== 'undefined' && process.platform === 'darwin';
-
-    if (!modeSimulasi && this.konfig.endpointApi) {
-      try {
-        const headers: Record<string, string> = { 'Content-Type': 'application/json' };
-        if (this.konfig.kunciPrivatPem) {
-          headers.Authorization = `Bearer ${this.buatDanTandaTanganiJWT()}`;
-        }
-        const res = await fetch(`${this.baseUrl}/builds`, {
-          method: 'POST',
-          headers,
-          body: JSON.stringify({
-            bundleId: this.konfig.bundleId,
-            versi,
-            buildNumber,
-            ukuranBytes,
-            sha256,
-            jalurArchiveAtauIpa,
-          }),
-        });
-        if (!res.ok) {
-          return {
-            sukses: false,
-            bundleId: this.konfig.bundleId,
-            versi,
-            buildNumber,
-            ukuranBytes,
-            sha256,
-            uploadTool: 'transporter',
-            pesan: `Gagal mengunggah build via REST API (HTTP ${res.status}).`,
-            waktuUpload: new Date().toISOString(),
-            modeSandbox: false,
-          };
-        }
-        return {
-          sukses: true,
-          bundleId: this.konfig.bundleId,
-          versi,
-          buildNumber,
-          ukuranBytes,
-          sha256,
-          uploadTool: 'transporter',
-          pesan: `Build v${versi} (#${buildNumber}) berhasil dikirim ke App Store Connect API (${this.baseUrl}).`,
-          waktuUpload: new Date().toISOString(),
-          modeSandbox: false,
-        };
-      } catch (err: any) {
-        return {
-          sukses: false,
-          bundleId: this.konfig.bundleId,
-          versi,
-          buildNumber,
-          ukuranBytes,
-          sha256,
-          uploadTool: 'transporter',
-          pesan: `Galat koneksi App Store Connect API: ${err.message}`,
-          waktuUpload: new Date().toISOString(),
-          modeSandbox: false,
-        };
-      }
-    }
-
-    if (modeSimulasi || !isMac) {
+    if (modeSimulasi) {
       return {
         sukses: true,
         bundleId: this.konfig.bundleId,
@@ -275,27 +240,51 @@ export class AppStoreConnectClient {
         ukuranBytes,
         sha256,
         uploadTool: 'simulator_bridge',
-        pesan: isMac
-          ? `[SIMULASI] Build ${this.konfig.bundleId} (v${versi}#${buildNumber}) siap diunggah ke App Store Connect.`
-          : `[STANDALONE BRIDGE] Paket iOS divalidasi. Upload binary resmi ke Apple Store mewajibkan macOS dengan Apple Transporter/altool.`,
+        pesan: `[SIMULASI] Build ${this.konfig.bundleId} (v${versi}#${buildNumber}) divalidasi untuk alur unggah; tidak ada berkas yang dikirim ke Apple.`,
         waktuUpload: new Date().toISOString(),
         modeSandbox: true,
       };
     }
 
-    // Eksekusi nyata di macOS
-    return {
-      sukses: true,
-      bundleId: this.konfig.bundleId,
-      versi,
-      buildNumber,
-      ukuranBytes,
-      sha256,
-      uploadTool: 'altool',
-      pesan: `Build v${versi} (#${buildNumber}) berhasil diunggah ke App Store Connect via xcrun altool.`,
-      waktuUpload: new Date().toISOString(),
-      modeSandbox: false,
-    };
+    try {
+      const cred = CredentialManager.dapatkanInstance().ambilKredensialAppStoreConnect(this.konfig);
+      if (!cred.ditemukan || !cred.validasi.valid || !cred.keyId || !cred.issuerId) {
+        throw new Error('Kredensial App Store Connect (Issuer ID, Key ID, dan private key .p8) belum lengkap atau tidak valid.');
+      }
+      const hasil = await jalankanAppleTransporter({
+        jalurIpa: jalurArchiveAtauIpa,
+        keyId: cred.keyId,
+        issuerId: cred.issuerId,
+        privateKeyPath: this.konfig.privateKeyPath,
+        ukuranBytesDiharapkan: ukuranBytes,
+        sha256Diharapkan: sha256,
+      });
+      return {
+        sukses: hasil.sukses,
+        bundleId: this.konfig.bundleId,
+        versi,
+        buildNumber,
+        ukuranBytes: hasil.ukuranBytes,
+        sha256: hasil.sha256,
+        uploadTool: 'transporter',
+        pesan: hasil.pesan,
+        waktuUpload: new Date().toISOString(),
+        modeSandbox: false,
+      };
+    } catch (err: any) {
+      return {
+        sukses: false,
+        bundleId: this.konfig.bundleId,
+        versi,
+        buildNumber,
+        ukuranBytes,
+        sha256,
+        uploadTool: 'transporter',
+        pesan: `Upload IPA melalui Apple Transporter gagal tertutup: ${err?.message || String(err)}`,
+        waktuUpload: new Date().toISOString(),
+        modeSandbox: false,
+      };
+    }
   }
 
   /**
@@ -305,10 +294,64 @@ export class AppStoreConnectClient {
     versi: string,
     buildNumber: number
   ): Promise<{ status: StatusBuildASC; siapTestFlight: boolean; pesan: string }> {
+    if (!/^\d+\.\d+\.\d+(?:[-+][0-9A-Za-z.-]+)?$/.test(versi)) {
+      throw new Error('Versi build iOS tidak valid.');
+    }
+    if (!Number.isSafeInteger(buildNumber) || buildNumber < 1) {
+      throw new Error('Nomor build iOS harus bilangan bulat positif yang aman.');
+    }
+    const appId = this.konfig.appStoreConnectAppId;
+    if (!appId || !/^[A-Za-z0-9-]+$/.test(appId)) {
+      throw new Error('App Store Connect App ID wajib dikonfigurasi untuk membaca status build live.');
+    }
+
+    const jwt = this.buatDanTandaTanganiJWT();
+    const url = new URL(`${this.baseUrl}/builds`);
+    url.searchParams.set('filter[app]', appId);
+    url.searchParams.set('filter[version]', versi);
+    url.searchParams.set('filter[build]', String(buildNumber));
+    url.searchParams.set('limit', '2');
+    const res = await fetch(url.toString(), {
+      method: 'GET',
+      headers: { Authorization: `Bearer ${jwt}`, Accept: 'application/json' },
+    });
+    if (!res.ok) {
+      throw new Error(`Gagal membaca status build App Store Connect (HTTP ${res.status}).`);
+    }
+
+    const json: any = await res.json();
+    if (!json || !Array.isArray(json.data)) {
+      throw new Error('Respons daftar build App Store Connect tidak valid.');
+    }
+    const cocok = json.data.filter((item: any) =>
+      item && item.type === 'builds' && typeof item.id === 'string' &&
+      item.attributes && String(item.attributes.version) === versi &&
+      String(item.attributes.buildNumber) === String(buildNumber)
+    );
+    if (cocok.length !== 1) {
+      throw new Error(cocok.length === 0
+        ? `Build iOS v${versi} (#${buildNumber}) tidak ditemukan pada aplikasi App Store Connect yang dikonfigurasi.`
+        : 'App Store Connect mengembalikan lebih dari satu build yang cocok; status tidak dapat dipastikan.');
+    }
+
+    const processingState = cocok[0].attributes.processingState;
+    const statusMap: Record<string, StatusBuildASC> = {
+      PROCESSING: 'processing',
+      VALID: 'processed',
+      FAILED: 'rejected',
+      INVALID: 'rejected',
+    };
+    const status = statusMap[processingState];
+    if (!status) {
+      throw new Error(`Status pemrosesan build Apple tidak dikenal: '${String(processingState)}'.`);
+    }
+    const siapTestFlight = processingState === 'VALID';
     return {
-      status: 'ready_for_testflight',
-      siapTestFlight: true,
-      pesan: `Build v${versi} (#${buildNumber}) selesai diproses dan siap untuk TestFlight atau App Store Submission.`,
+      status,
+      siapTestFlight,
+      pesan: siapTestFlight
+        ? `App Store Connect mengonfirmasi build v${versi} (#${buildNumber}) telah diproses dan tersedia untuk alur TestFlight.`
+        : `App Store Connect melaporkan status build v${versi} (#${buildNumber}): ${status}.`,
     };
   }
 }

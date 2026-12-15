@@ -52,6 +52,7 @@ import {
   AdaptorDesktopLinux,
   AdaptorDesktopWindows,
   AdaptorDesktopMacOS,
+  mulaiProsesHostNative,
   PengemasAplikasiDesktop,
   sesuaikanShortcutOS,
   buatAtributAria,
@@ -590,6 +591,11 @@ async function main() {
   // --- 14. LOOPBACK HTTP + WEBSOCKET DESKTOP HOST RUNTIME ---
   await uji('14.1 AdaptorDesktopWebviewServer melayani HTTP HTML & IPC WebSocket nyata', async () => {
     const srv = new AdaptorDesktopWebviewServer(0);
+    srv.pasangHostAPIv1({
+      versiApi: 1,
+      aplikasi: { async listar() { return { berhasil: true, aplikasi: [] }; } },
+      pengaturan: { async bacaKapabilitas() { return { gui: true }; } },
+    });
     const jendela = new JendelaGUI({ judul: 'Live Host', lebar: 500, tinggi: 300 });
     let diklik = false;
     const btn = new TombolWidget('Tekan WebSocket', () => { diklik = true; });
@@ -607,17 +613,37 @@ async function main() {
       const resHtml = await fetch(url);
       const html = await resHtml.text();
       pastikan(resHtml.status === 200 && html.includes('Tekan WebSocket'), 'GET / harus menyajikan HTML antarmuka jendela');
+      pastikan(html.includes('nusantaraHostPanggil') && html.includes('window'), 'Renderer harus menyediakan klien RPC Host API');
 
-      const wsUrl = url.replace('http://', 'ws://') + '/ipc';
+      const wsMatch = html.match(/new WebSocket\(("ws:[^"]+")\)/);
+      pastikan(!!wsMatch, 'HTML harus menyediakan URL WebSocket dengan token sesi');
+      const wsUrl = JSON.parse(wsMatch![1]) as string;
+      const tokenSesi = new URL(wsUrl).searchParams.get('token') || '';
+      pastikan(tokenSesi.length === 64, 'Token IPC harus acak 256-bit dalam format hex');
+      const statusKesehatan = await (await fetch(`${url}/health`)).text();
+      pastikan(!statusKesehatan.includes(tokenSesi), 'Endpoint kesehatan tidak boleh membocorkan token sesi IPC');
       await new Promise<void>((resolve, reject) => {
         const client = new WebSocket(wsUrl);
+        let hostStatusDiterima = false;
+        let hostTerjawab = false;
         client.on('open', () => {
+          client.send(JSON.stringify({
+            tipe: 'host:permintaan', id: 'uji_host_gui',
+            layanan: 'aplikasi', metode: 'listar', argumen: [],
+          }));
           client.send(JSON.stringify({ tipe: 'peristiwa', jenis: 'teks_berubah', idWidget: inp.id, nilaiTeks: 'Dari Klien' }));
           client.send(JSON.stringify({ tipe: 'peristiwa', jenis: 'klik', idWidget: btn.id }));
         });
         client.on('message', (raw) => {
           const msg = JSON.parse(String(raw));
-          if (msg.tipe === 'sinkronisasi' && diklik && inp.getNilai() === 'Dari Klien') {
+          if (msg.tipe === 'host:tersedia') {
+            hostStatusDiterima = !!msg.status?.aplikasi;
+          }
+          if (msg.tipe === 'host:respons' && msg.id === 'uji_host_gui') {
+            hostTerjawab = msg.berhasil === true && msg.data?.berhasil === true;
+          }
+          if (msg.tipe === 'sinkronisasi' && diklik && inp.getNilai() === 'Dari Klien' &&
+              hostStatusDiterima && hostTerjawab) {
             client.close();
             resolve();
           }
@@ -652,7 +678,10 @@ async function main() {
       pastikan(!html.includes('<title>Sec <script>'), 'Judul HTML wajib di-escape terhadap XSS');
 
       // Tolak Cross-Site WebSocket Hijacking dari Origin eksternal
-      const wsUrl = url.replace('http://', 'ws://') + '/ipc';
+      const wsMatch = html.match(/new WebSocket\(("ws:[^"]+")\)/);
+      pastikan(!!wsMatch, 'HTML harus menyediakan URL WebSocket dengan token sesi');
+      const wsUrl = JSON.parse(wsMatch![1]) as string;
+      pastikan(new URL(wsUrl).searchParams.get('token')?.length === 64, 'Token IPC harus acak 256-bit dalam format hex');
       await new Promise<void>((resolve, reject) => {
         const evilClient = new WebSocket(wsUrl, { headers: { Origin: 'https://evil.example' } });
         evilClient.on('open', () => {
@@ -796,6 +825,39 @@ async function main() {
     } finally {
       fs.rmSync(tmpDir, { recursive: true, force: true });
     }
+  });
+
+  await uji('15.3 Peluncuran host native menunggu event spawn dan menangani error proses', async () => {
+    const callback = new Map<string, (nilai?: any) => void>();
+    const prosesPalsu = {
+      once: (nama: string, fn: (nilai?: any) => void) => { callback.set(nama, fn); return prosesPalsu; },
+      kill: () => undefined,
+    };
+    const cpBerhasil = {
+      spawn: () => {
+        queueMicrotask(() => callback.get('spawn')?.());
+        return prosesPalsu;
+      },
+    };
+    const hasil = await mulaiProsesHostNative(cpBerhasil, 'host-uji', [], {}, 500);
+    pastikan(hasil === prosesPalsu, 'Helper harus mengembalikan proses setelah event spawn');
+
+    let errorDitangani = false;
+    const cpGagal = {
+      spawn: () => {
+        queueMicrotask(() => callback.get('error')?.(new Error('executable tidak ditemukan')));
+        return prosesPalsu;
+      },
+    };
+    try {
+      await mulaiProsesHostNative(cpGagal, 'host-hilang', [], {}, 500);
+    } catch (galat: any) {
+      errorDitangani = galat.message.includes('tidak ditemukan');
+    }
+    pastikan(errorDitangani, 'Event error harus diteruskan sebagai kegagalan peluncuran');
+    let batasDitolak = false;
+    try { await mulaiProsesHostNative(cpBerhasil, 'host-uji', [], {}, 0); } catch { batasDitolak = true; }
+    pastikan(batasDitolak, 'Batas waktu nol harus ditolak');
   });
 
   console.log('='.repeat(70));

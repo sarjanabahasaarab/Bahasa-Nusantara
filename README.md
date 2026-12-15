@@ -1,13 +1,15 @@
-# NUSANTARA
+# NUSANTARA OS
 
-> **Bahasa Pemrograman 100% Bahasa Indonesia untuk Komputasi Modern, Terbuka, dan Berkelanjutan.**
+> **Sistem operasi mandiri dengan kernel NUSANTARA, ekosistem aplikasi lintas-platform, dan pengalaman pengguna berbahasa Indonesia.**
+>
+> Bahasa pemrograman NUSANTARA adalah bahasa resmi dan toolchain utama untuk membangun ekosistem sistem operasi ini. Fokus produk repositori adalah mewujudkan OS mandiri, bukan berhenti pada bahasa pemrograman.
 
-[![Status](https://img.shields.io/badge/status-fase_50:_nusantara_os_process_isolation_&_user_mode-emerald.svg)](ROADMAP.md)
+[![Status](https://img.shields.io/badge/product-independent_NUSANTARA_OS-blue.svg)](ROADMAP.md)
 [![Versi](https://img.shields.io/badge/versi-v0.50.0-emerald.svg)](PERUBAHAN.md)
-[![CI/CD](https://img.shields.io/badge/CI%2FCD-passing-brightgreen.svg)](.github/workflows/ci.yml)
+[![CI/CD](https://github.com/sarjanabahasaarab/Bahasa-Nusantara/actions/workflows/ci.yml/badge.svg)](https://github.com/sarjanabahasaarab/Bahasa-Nusantara/actions/workflows/ci.yml)
 [![Lisensi](https://img.shields.io/badge/lisensi-Apache_2.0-blue.svg)](LISENSI)
 [![Tata Bahasa](https://img.shields.io/badge/grammar-EBNF_ISO--14977-purple.svg)](dokumentasi/GRAMMAR-EBNF.md)
-[![Testing](https://img.shields.io/badge/testing-46_suites_lulus_100%25-green.svg)](pengujian/README.md)
+[![Testing](https://img.shields.io/badge/testing-51_langkah_terintegrasi-blue.svg)](pengujian/README.md)
 [![Nusantara OS](https://img.shields.io/badge/os_user_mode-ring0_ring3_process_isolation-blue.svg)](docs/os/01-arsitektur-kernel.md)
 [![Game SDK](https://img.shields.io/badge/game_sdk-2d%2F3d_ecs_physics_audio-blue.svg)](docs/game-sdk/01_pendahuluan_arsitektur.md)
 [![Actor Concurrency](https://img.shields.io/badge/concurrency-actor_model_&_structured_async-blue.svg)](docs/runtime/actor-model.md)
@@ -27,34 +29,57 @@
 
 ---
 
-## 1. Tentang NUSANTARA
+## Identitas Visual NUSANTARA OS
 
-**NUSANTARA** adalah bahasa pemrograman serba guna (*general-purpose programming language*) tingkat tinggi yang dirancang dan dikembangkan dari nol menggunakan 100% tata bahasa, kata kunci teknis, dan leksikon Bahasa Indonesia.
+Logo resmi NUSANTARA OS beserta semboyan **BERSATU • MANDIRI • BERDAULAT**:
 
-NUSANTARA bukan sekadar terjemahan sintaksis atau praprosesor teks atas bahasa asing, melainkan rekayasa perangkat lunak mandiri yang mencakup arsitektur kompilasi lengkap: *Lexer*, *Parser (Recursive Descent AST)*, *Sistem Tipe Statis & Inferensi*, *Pohon Sintaksis Abstrak*, *Interpreter Eksekusi*, *CLI Toolkit*, *Pustaka Standar (std)*, *Ekosistem Aplikasi Web & Desktop*, *Platform Mobile Lintas-Platform (Android & iOS)*, *Nusantara Intermediate Representation (NIR) berbasis SSA & CFG*, *LLVM Backend & Kompilasi Native Ahead-of-Time (AOT)*, *Sistem Linker & Standalone Executable Generator*, *Sistem Konkurensi Performa Tinggi berbasis Actor Model*, *Nusantara Game Development Kit (Game SDK)*, hingga *Nusantara OS: Process Isolation & User Mode*.
+<p align="center">
+  <img src="https://raw.githubusercontent.com/sarjanabahasaarab/Bahasa-Nusantara/main/assets/branding/nusantara-os-logo.svg" alt="Logo resmi NUSANTARA OS — Bersatu, Mandiri, Berdaulat" width="620" />
+</p>
+
+Ikon resmi aplikasi dan sistem:
+
+<p align="center">
+  <img src="https://raw.githubusercontent.com/sarjanabahasaarab/Bahasa-Nusantara/main/public/nusantara-os-mark.svg" alt="Ikon aplikasi NUSANTARA OS" width="180" />
+</p>
+
+Pratinjau [wallpaper desktop](assets/branding/nusantara-os-desktop.svg) · [layar masuk](assets/branding/nusantara-os-login.svg) · [layar boot](assets/branding/nusantara-os-boot.svg).
+
+Panduan lengkap: [identitas visual](docs/os/BRANDING-NUSANTARA-OS.md) · [integrasi desktop dan boot](docs/os/DESKTOP-BRANDING-NUSANTARA-OS.md).
+
+## 1. Tentang NUSANTARA OS
+
+**NUSANTARA OS** adalah proyek sistem operasi mandiri yang menargetkan kernel, layanan inti, driver, sistem berkas, jaringan, antarmuka grafis, aplikasi bawaan, dan ekosistem pengembang yang dibangun untuk berjalan langsung pada perangkat keras yang didukung. Kernel NUSANTARA tidak menggunakan Linux, Windows, atau macOS sebagai kernel induk.
+
+Bahasa pemrograman **NUSANTARA** tetap dikembangkan sebagai bahasa resmi dan toolchain utama untuk membuat aplikasi serta komponen sistem. Compiler, runtime, NIR, linker, SDK, dan pustaka yang sudah ada menjadi fondasi yang akan diaudit dan diintegrasikan sesuai kebutuhan OS.
+
+Kompatibilitas aplikasi Windows, Linux, Android, dan macOS merupakan sasaran bertahap melalui loader, ABI, API, runtime, pustaka, dan layanan kompatibilitas. Dukungan tidak dianggap tersedia sebelum aplikasi nyata diuji pada arsitektur dan perangkat yang dinyatakan. Menjalankan aplikasi Android tanpa emulator berarti membangun runtime dan layanan Android yang kompatibel langsung di atas NUSANTARA OS, bukan menghilangkan kebutuhan runtime.
 
 ### Visi & Misi Proyek
-- **Kedaulatan Teknologi & Bahasa:** Memberikan kemandirian dalam ekosistem perangkat lunak nasional melalui bahasa pemrograman formal berstandar internasional (ISO/IEC 14977 EBNF).
-- **Akselerasi Edukasi Komputasi:** Menghilangkan batasan bahasa asing bagi pelajar dan pengembang di seluruh Nusantara dalam memahami konsep algoritma, struktur data, dan rekayasa perangkat lunak.
-- **Produksi Industri & Multiplatform:** Mampu digunakan untuk membangun utilitas terminal, layanan API web, aplikasi desktop GUI, aplikasi seluler produksi, game 2D/3D deterministik, hingga biner kompilasi native yang dioptimalkan.
-- **Evolusi Menuju Sistem Operasi:** Menjadi fondasi runtime dan bahasa pemrograman utama bagi proyek jangka panjang **NusantaraOS**.
+- **Kemandirian sistem:** membangun kernel dan layanan OS sendiri, bukan sekadar distribusi Linux atau modifikasi Windows/macOS.
+- **Bahasa Indonesia sebagai pengalaman utama:** antarmuka, pengaturan, pesan, dokumentasi, installer, dan aplikasi resmi mengutamakan Bahasa Indonesia.
+- **Satu ekosistem lintas perangkat:** mengembangkan dukungan x86-64 dan ARM64 secara bertahap untuk PC, laptop, tablet, dan perangkat seluler yang dapat diport.
+- **Kompatibilitas terbuka:** menjalankan aplikasi dari ekosistem lain melalui lapisan kompatibilitas yang diuji, tanpa menjadikan kernel OS lain sebagai fondasi.
+- **Pengembang terbuka:** menyediakan Bahasa NUSANTARA, SDK, API, dokumentasi, dan alat kontribusi untuk membangun aplikasi asli.
 
 ---
 
 ## 2. Status Perkembangan Proyek & Roadmap
 
-- **Status Saat Ini:** **🟠 Phase 50: Nusantara OS: Process Isolation & User Mode — PARTIAL (CI_READY) (Milestone v0.50.0)**.
-- **Total Fase Diaudit:** 50 Fase (Phase 1 s/d Phase 50).
-  - 🟢 **Selesai Penuh (40 Fase):** Phase 1–22, Phase 24–35, dan Phase 43–48 berstatus implementasi penuh dan lulus seluruh pengujian unit, integrasi, serta E2E (catatan: 3 skenario biner native LLVM/Linker/Actor pada Phase 44–46 ditandai *skipped* transparan di container tanpa `clang`/`llc`/`lld`).
-  - 🟠 **Selesai Sebagian / PARTIAL (10 Fase):** Phase 23 & 36–42 (implementasi inti & protokol nyata aktif dan teruji via loopback HTTP/WebSocket, kripto Ed25519/RS256/ES256, & PKZIP CRC-32; perangkat keras fisik, display server, Android SDK, Xcode, serta toko produksi memerlukan toolchain/kredensial eksternal) dan Phase 49–50 (93 pengujian OS kernel/usermode [42+23+28] lulus 100% dan artefak `artifacts/phase50/` tervalidasi; pembuatan ISO GRUB2 & eksekusi boot bare-metal QEMU siap di GitHub Actions karena container lokal tidak memiliki `qemu-system-x86_64`, `grub-mkrescue`, dan `xorriso`).
-- **Rangkaian Pengujian (`npm test`):** 46 perintah uji otomatis berjalan 100% tanpa kegagalan di Linux x86_64 (`Node.js v22.23.2`): 167 pemeriksaan dokumen fondasi + 1.387 skenario TypeScript di 45 suite (1.381 lulus, 0 gagal, 3 *skipped* transparan pada LLVM/Linker/Actor + 3 `BELUM DIVERIFIKASI` pada Phase 23 native host build tanpa `clang` & sandbox PowerShell tanpa `pwsh` = **1.554 pemeriksaan gabungan terverifikasi**), ditambah 3 uji terpisah fallback peramban (`npm run test:database-browser-v29`) dan 7 uji E2E lintas platform (`npm run test:demo-terpadu`, total **1.564 pemeriksaan**).
-- **Pemisahan Status Verifikasi Lingkungan:**
-  - **SQLite Native (`node:sqlite`):** `26/26` lulus lokal pada Node.js 22 LTS Linux; tidak diam-diam fallback in-memory di Node.js.
-  - **Regresi Lintas Platform, Matriks 6 Target & Gerbang Sertifikasi (Phase 23.1–23.10):** Linux lulus lokal; perbaikan simbol string LLVM IR `@.str.*`, linker probe nyata Windows ARM64, validasi installer `StandalonePackager` per-OS, host triple macOS Apple Silicon `arm64-apple-darwin`, verifikasi SHA-256 `.NET` bebas `Get-FileHash` & receipt JSON bebas UTF-8 BOM (`install.ps1`), perbaikan `package-lock.json` binding native lintas platform, dependensi C runtime Ubuntu (`libc6-dev`/`build-essential`), preflight sysroot lintas OS pada `NativeBuildPipeline`, agregator sertifikasi 6 target + QEMU user-mode ARM64, keselarasan `nusantara.toml`/`release.yml`/`versi.ts` (`0.50.0` & 6 target kanonik), serta gerbang sertifikasi 6/6 `CERTIFIED` pada `.github/workflows/ci.yml` dengan **Node.js 22 LTS** & `NUSANTARA_REQUIRE_CLANG=1` (runner Windows, macOS, dan Linux ARM64 menunggu eksekusi GitHub Actions).
-  - **Build ISO & Eksekusi QEMU:** Biner `kernel.elf`/`user-test.elf`/`user-fault-test.elf` tervalidasi ELF64/Multiboot2, namun ISO GRUB2 (`NOT_BUILT`) dan QEMU (`NOT EXECUTED`) menunggu runner Ubuntu di GitHub Actions.
-- **Audit Terakhir:** 16 November 2026.
-- **Dokumentasi Roadmap Lengkap:** Silakan baca [ROADMAP.md](ROADMAP.md) untuk tabel detail status fase 1 hingga 50, catatan verifikasi faktual, dan garis besar Master Roadmap 150 Fase.
+> **Catatan status (11 Desember 2026):** nomor fase pada roadmap arsitektur/fitur adalah penanda pekerjaan, bukan bukti bahwa seluruh fase sebelumnya sudah selesai. Status setiap kemampuan harus dibaca berdasarkan implementasi, pengujian, dan workflow CI pada commit yang sama.
 
+- **Versi paket:** `0.50.0` masih menjadi metadata versi pada `package.json`. Angka ini bukan nomor fase OS terbaru dan bukan pernyataan bahwa NUSANTARA OS sudah siap produksi.
+- **Pekerjaan terbaru yang telah digabung:**
+  - [PR #528](https://github.com/sarjanabahasaarab/Bahasa-Nusantara/pull/528) menambahkan pengujian pemulihan jurnal pembaruan paket `.NAS`.
+  - [PR #529](https://github.com/sarjanabahasaarab/Bahasa-Nusantara/pull/529) memasukkan pengujian pemulihan `.NAS` ke rangkaian `npm test`.
+  - [PR #530](https://github.com/sarjanabahasaarab/Bahasa-Nusantara/pull/530) memasukkan pengujian Multiboot2 Phase 76–79 ke rangkaian `npm test`.
+- **Bukti CI yang telah lulus pada workflow terkait:** pemeriksaan statis, pengujian kompilator inti, kernel Phase 48, boot Phase 49, user mode Phase 50, build ELF/ISO, validasi QEMU x86-64 dengan 19 sentinel pada satu workflow, kontrak boot QEMU ARM64, Kernel–Userland ABI Phase 51, ARM64 QEMU Boot Phase 92, Desktop Window Manager Phase 225, dan Android WebView Native Compositor Bridge Phase 237.
+- **Pemeriksaan yang masih harus ditunggu atau diulang pada commit terbaru:** workflow CI utama lintas platform, validasi QEMU x86-64, serta validasi Android dan iOS. Status lulus dari commit atau workflow lain tidak otomatis membuktikan commit terbaru lulus.
+- **Batasan ARM64 yang terdokumentasi:** [Phase 242 — Manifest Identitas Boot ARM64](docs/os/arm64/PHASE-242-LIVE-BOOT-IDENTITY-MANIFEST.md) masih menyatakan pemetaan MMU wajib belum lengkap. MMU, pemetaan stack/metadata/workspace, dan framebuffer pada jalur boot aktif belum boleh diklaim selesai.
+- **Batasan kesiapan produk:** boot QEMU dan uji simulator bukan sertifikasi perangkat keras fisik. Dukungan driver, desktop pada perangkat nyata, sensor ponsel, layanan produksi, OTA perangkat, serta kompatibilitas aplikasi lintas ekosistem tetap harus diuji pada target masing-masing.
+- **Roadmap dan audit:** [Visi dan Arsitektur Induk](docs/os/00-visi-dan-arsitektur-induk.md), [Roadmap Phase 51–100](docs/os/ROADMAP-PHASE-51-100.md), [Strategi Percepatan Paralel](docs/os/STRATEGI-PERCEPATAN-PARALEL.md), [Rencana Audit Ulang Phase 1–50](docs/os/RENCANA-AUDIT-ULANG-PHASE-1-50.md), dan [Matriks Kompatibilitas](docs/os/MATRIKS-KOMPATIBILITAS.md).
+
+Status CI bersifat dinamis. Periksa [GitHub Actions](https://github.com/sarjanabahasaarab/Bahasa-Nusantara/actions) dan commit yang diuji sebelum menyimpulkan suatu fitur lulus.
 ---
 
 ## 3. Fitur yang Benar-Benar Sudah Tersedia

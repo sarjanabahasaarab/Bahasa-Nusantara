@@ -1,0 +1,63 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
+TMP="$(mktemp -d)"
+trap 'rm -rf "$TMP"' EXIT
+REPO="$TMP/repo"
+mkdir -p "$REPO/scripts" "$REPO/assets/branding" "$REPO/fixture" "$TMP/bin"
+cp "$ROOT/scripts/make-iso" "$REPO/scripts/make-iso"
+cp "$ROOT/assets/branding/"* "$REPO/assets/branding/"
+printf 'fake-kernel' > "$REPO/fixture/kernel.elf"
+printf 'fake-font' > "$TMP/unicode.pf2"
+
+cat > "$TMP/bin/grub-file" <<'MOCK'
+#!/usr/bin/env bash
+set -euo pipefail
+[ "$1" = "--is-x86-multiboot2" ]
+[ -s "$2" ]
+[ "${INVALID_KERNEL:-0}" != "1" ]
+MOCK
+
+cat > "$TMP/bin/grub-mkrescue" <<'MOCK'
+#!/usr/bin/env bash
+set -euo pipefail
+[ "$1" = "-o" ]
+OUT="$2"
+ISO_DIR="$3"
+test -s "$ISO_DIR/boot/kernel.elf"
+test -s "$ISO_DIR/boot/grub/fonts/unicode.pf2"
+test -s "$ISO_DIR/boot/branding/nusantara-os-icon.jpg"
+grep -q 'multiboot2 /boot/kernel.elf' "$ISO_DIR/boot/grub/grub.cfg"
+printf 'mock-iso' > "$OUT"
+MOCK
+
+cat > "$TMP/bin/xorriso" <<'MOCK'
+#!/usr/bin/env bash
+set -euo pipefail
+[ "$1" = "-indev" ]
+test -s "$2"
+[ "$3" = "-report_el_torito" ]
+[ "$4" = "plain" ]
+printf 'El Torito boot image: BIOS\nEl Torito boot image: UEFI\n'
+
+MOCK
+
+chmod +x "$TMP/bin/"*
+(
+    cd "$TMP"
+    PATH="$TMP/bin:$PATH" GRUB_FONT="$TMP/unicode.pf2" \
+        bash "$REPO/scripts/make-iso" fixture/kernel.elf fixture/output.iso
+)
+test "$(cat "$REPO/fixture/output.iso")" = "mock-iso"
+
+if (
+    cd "$TMP"
+    PATH="$TMP/bin:$PATH" GRUB_FONT="$TMP/unicode.pf2" INVALID_KERNEL=1 \
+        bash "$REPO/scripts/make-iso" fixture/kernel.elf fixture/invalid.iso
+) >/dev/null 2>&1; then
+    echo "[GAGAL] Kernel non-Multiboot2 seharusnya ditolak." >&2
+    exit 1
+fi
+
+echo "LULUS: path relatif berbasis root repo, validasi Multiboot2, dan inspeksi El Torito."

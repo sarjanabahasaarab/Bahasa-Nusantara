@@ -6,9 +6,10 @@
  * Fondasi Integrasi Push Notification Mobile (FCM & APNs)
  */
 
-import * as crypto from 'node:crypto';
 import { NotifikasiPushMasuk } from '../types';
 import { PenyimpananAmanMobile } from '../../security/secure_storage';
+import type { AdaptorPlatformNative } from '../../native/adapters/platform_adapter';
+import { HasilOperasiNative, buatHasilGagal, KodeGalatNative } from '../../native/core/result';
 
 export class PengelolaNotifikasiPushMobile {
   private static instance: PengelolaNotifikasiPushMobile;
@@ -28,24 +29,49 @@ export class PengelolaNotifikasiPushMobile {
     return this.instance;
   }
 
+  /**
+   * Mengembalikan token yang diterbitkan FCM/APNs oleh adapter native.
+   * Token push tidak boleh dibuat sendiri: token acak lokal bukan token provider.
+   */
   public dapatkanToken(): string {
-      let acak = '';
-      try {
-        if (typeof (crypto as any)?.randomBytes === 'function') {
-          acak = (crypto as any).randomBytes(24).toString('hex');
-        }
-      } catch {}
-      if (!acak) {
-        acak = Math.random().toString(16).substring(2) + Math.random().toString(16).substring(2);
-      }
-      this.tokenPerangkat = `fcm_token_${acak}`;
-      PenyimpananAmanMobile.simpan(this.kunciPenyimpananToken, this.tokenPerangkat);
+    if (!this.tokenPerangkat) {
+      throw new Error('Token push belum tersedia. Daftarkan perangkat melalui adapter native FCM/APNs terlebih dahulu.');
+    }
     return this.tokenPerangkat;
   }
 
+  /** Simpan token asli yang diterbitkan FCM/APNs. */
   public perbaruiToken(tokenBaru: string): void {
-    this.tokenPerangkat = tokenBaru;
-    PenyimpananAmanMobile.simpan(this.kunciPenyimpananToken, tokenBaru);
+    if (typeof tokenBaru !== 'string' || !tokenBaru.trim() ||
+      tokenBaru.length > 4096 || /[\r\n\0]/.test(tokenBaru)) {
+      throw new Error('Token push dari provider tidak valid.');
+    }
+    const token = tokenBaru.trim();
+    if (!PenyimpananAmanMobile.simpan(this.kunciPenyimpananToken, token)) {
+      throw new Error('Token push tidak dapat disimpan pada penyimpanan aman.');
+    }
+    this.tokenPerangkat = token;
+  }
+
+  /** Hapus token saat logout, pencabutan izin, atau unregister perangkat. */
+  public hapusToken(): void {
+    PenyimpananAmanMobile.hapus(this.kunciPenyimpananToken);
+    this.tokenPerangkat = undefined;
+  }
+
+  public async daftarkanPerangkat(adaptor: AdaptorPlatformNative): Promise<HasilOperasiNative<{ token: string; provider: 'fcm' | 'apns' }>> {
+    const hasil = await adaptor.daftarkanPush();
+    if (!hasil.sukses || !hasil.data) return hasil;
+    const providerDiharapkan = adaptor.namaPlatform === 'android' ? 'fcm' : adaptor.namaPlatform === 'ios' ? 'apns' : undefined;
+    if (!providerDiharapkan || hasil.data.provider !== providerDiharapkan) return buatHasilGagal('Provider token push tidak sesuai dengan platform aktif.', KodeGalatNative.KESALAHAN_KONFIGURASI, 'kesalahan_konfigurasi', { platform: adaptor.namaPlatform, provider: hasil.data.provider });
+    try { this.perbaruiToken(hasil.data.token); return hasil; }
+    catch (err: any) { return buatHasilGagal(err?.message || 'Token push tidak dapat disimpan.', KodeGalatNative.ENKRIPSI_GAGAL, 'kesalahan_sistem'); }
+  }
+
+  public async hapusPendaftaranPerangkat(adaptor: AdaptorPlatformNative): Promise<HasilOperasiNative<void>> {
+    const hasil = await adaptor.hapusPendaftaranPush();
+    if (hasil.sukses) this.hapusToken();
+    return hasil;
   }
 
   /**

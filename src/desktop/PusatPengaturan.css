@@ -1,0 +1,241 @@
+.nsp-root{height:100%;min-height:0;display:flex;flex-direction:column;gap:12px;padding:16px;color:var(--nd-text,#172033);overflow:hidden;background:var(--nd-panel,#fff)}
+.nsp-header{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap}
+.nsp-heading{display:flex;align-items:center;gap:11px;min-width:210px}
+.nsp-logo{width:38px;height:38px;border-radius:12px;display:grid;place-items:center;background:linear-gradient(145deg,#0b79bd,#24b9a5);color:white;font-weight:800;font-size:20px}
+.nsp-heading h2,.nsp-heading p,.nsp-category-heading h3,.nsp-category-heading p,.nsp-detail h3,.nsp-detail p{margin:0}
+.nsp-heading h2{font-size:20px}.nsp-heading p{font-size:11px;opacity:.68;margin-top:3px}
+.nsp-search{height:36px;display:flex;align-items:center;gap:8px;padding:0 11px;border:1px solid #d6deea;border-radius:10px;min-width:220px;flex:1;max-width:420px;color:#65748a;background:#f7f9fc}
+.nsp-search input{border:0;outline:0;background:transparent;width:100%;min-width:0;color:inherit;font:inherit;font-size:12px}
+.nsp-summary{display:flex;gap:8px;flex-wrap:wrap}
+.nsp-summary span{background:#f1f5f9;border-radius:8px;padding:6px 9px;font-size:10px;color:#536174}.nsp-summary b{color:#14253c}
+.nsp-layout{display:grid;grid-template-columns:minmax(170px,220px) minmax(0,1fr);gap:12px;min-height:0;flex:1}
+.nsp-categories{overflow:auto;min-height:0;border:1px solid #e0e6ef;border-radius:12px;padding:6px;display:flex;flex-direction:column;gap:3px}
+.nsp-categories button{border:0;background:transparent;border-radius:8px;padding:8px;display:flex;align-items:center;gap:8px;text-align:left;color:inherit;cursor:pointer;font:inherit;min-width:0}
+.nsp-categories button.active{background:#e8f2fb;color:#075c96}
+.nsp-category-icon{display:flex;flex-shrink:0}.nsp-category-icon svg{width:17px;height:17px}
+.nsp-category-name{font-size:11px;flex:1;min-width:0}.nsp-categories button small{font-size:9px;opacity:.6}
+.nsp-content{overflow:auto;min-height:0;display:flex;flex-direction:column;gap:10px;padding-right:2px}
+.nsp-category-heading{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.nsp-category-heading h3{font-size:17px}.nsp-category-heading p{font-size:10px;opacity:.65;margin-top:4px}.nsp-category-heading>span{font-size:10px;opacity:.6;white-space:nowrap}
+.nsp-modules{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+.nsp-module{display:flex;align-items:center;justify-content:space-between;gap:8px;min-width:0;padding:10px;border:1px solid #e1e7ef;border-radius:10px;background:#fff;color:inherit;text-align:left;cursor:pointer}
+.nsp-module.selected{border-color:#2994ce;background:#f0f8fd;box-shadow:0 0 0 1px #2994ce inset}
+.nsp-module-copy{display:flex;flex-direction:column;gap:4px;min-width:0}.nsp-module-copy b{font-size:11px}.nsp-module-copy small{font-size:9px;line-height:1.4;opacity:.65}
+.nsp-status{font-size:8px;white-space:nowrap;border-radius:20px;padding:4px 6px;align-self:flex-start}
+.nsp-status.partial{background:#e4f5ec;color:#177347}.nsp-status.planned{background:#fff3dd;color:#95610c}
+.nsp-detail{border:1px solid #e1e7ef;border-radius:12px;padding:12px;background:#fbfcfe}
+.nsp-detail-title{display:flex;align-items:center;justify-content:space-between;gap:10px}.nsp-detail-title small{font-size:9px;opacity:.6}.nsp-detail h3{font-size:15px;margin-top:3px}
+.nsp-detail>p{font-size:10px;line-height:1.5;margin-top:8px;opacity:.75}
+.nsp-detail h4{font-size:10px;margin:12px 0 5px}.nsp-detail ul{margin:0;padding-left:17px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 12px}
+.nsp-detail li{font-size:10px;line-height:1.4}
+.nsp-notice{margin-top:10px;padding:9px;border-radius:8px;background:#f0f4f8;color:#526176;font-size:9px;line-height:1.5}
+.nsp-empty{font-size:11px;opacity:.65;padding:12px}
+@media(max-width:620px){.nsp-root{padding:10px;gap:9px}.nsp-layout{grid-template-columns:118px minmax(0,1fr);gap:8px}.nsp-category-name{font-size:9px}.nsp-categories button{gap:5px;padding:7px 5px}.nsp-modules{grid-template-columns:1fr}.nsp-module{padding:8px}.nsp-detail ul{grid-template-columns:1fr}.nsp-summary span{font-size:9px;padding:5px 7px}.nsp-search{max-width:none;min-width:100%}}
+
+/* Fase 338 — inventaris aplikasi di dalam Pusat Pengaturan */
+.nsp-app-manager{display:flex;flex-direction:column;gap:10px;border:1px solid #e1e7ef;border-radius:12px;padding:12px;background:#fff;min-width:0}
+.nsp-app-toolbar{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.nsp-app-toolbar h3,.nsp-app-toolbar p{margin:0}.nsp-app-toolbar h3{font-size:15px}.nsp-app-toolbar p{font-size:10px;opacity:.65;margin-top:4px}
+.nsp-app-toolbar button{display:flex;align-items:center;gap:6px;border:1px solid #d8e1ec;border-radius:8px;padding:7px 10px;background:#f7f9fc;color:inherit;cursor:pointer;font:inherit;font-size:10px}
+.nsp-app-toolbar button:disabled{opacity:.55;cursor:wait}
+.nsp-app-filter{width:100%;box-sizing:border-box;border:1px solid #d8e1ec;border-radius:8px;padding:9px 10px;font:inherit;font-size:11px;outline-color:#2994ce}
+.nsp-app-status{display:flex;align-items:flex-start;gap:8px;padding:10px;border-radius:9px;background:#fff5e5;color:#80530a;font-size:10px;line-height:1.5}
+.nsp-app-status.ready{background:#eaf7ef;color:#17633d}.nsp-app-status svg{flex-shrink:0}
+.nsp-app-count{font-size:10px;color:#66758a}
+.nsp-app-list{display:flex;flex-direction:column;gap:7px;max-height:240px;overflow:auto}
+.nsp-app-item{display:flex;align-items:center;gap:9px;padding:9px;border:1px solid #e2e8f0;border-radius:9px;min-width:0}
+.nsp-app-icon{width:34px;height:34px;border-radius:9px;display:grid;place-items:center;background:#eaf3fb;color:#17699d;flex-shrink:0}
+.nsp-app-main{display:flex;flex-direction:column;gap:3px;min-width:0;flex:1}.nsp-app-main b{font-size:11px}.nsp-app-main small{font-size:9px;opacity:.68;overflow-wrap:anywhere}
+.nsp-app-health{font-size:8px;padding:4px 6px;border-radius:20px;background:#eef2f6;color:#596579;white-space:nowrap}
+.nsp-app-health.sehat{background:#e5f5eb;color:#17633d}.nsp-app-health.perlu-perhatian{background:#fff1df;color:#89590c}
+.nsp-app-limits{padding:10px;border-radius:9px;background:#f2f5f9;color:#536174;font-size:9px;line-height:1.55}.nsp-app-limits b{color:#243449}.nsp-app-limits p{margin:4px 0 0}
+
+/* Fase 339 — alur transaksi paket aplikasi NAS */
+.nsp-nas-operations{display:flex;flex-direction:column;gap:10px;border:1px solid #dbe4ef;border-radius:11px;padding:12px;background:var(--panel,#fff);min-width:0}
+.nsp-nas-operations>header{display:flex;justify-content:space-between;align-items:center;gap:9px;flex-wrap:wrap}
+.nsp-nas-operations h3{font-size:13px;margin:0}.nsp-nas-operations header p{font-size:9px;opacity:.65;margin:4px 0 0}
+.nsp-nas-operations button{display:inline-flex;align-items:center;justify-content:center;gap:6px;border:1px solid #d5dfeb;border-radius:8px;padding:7px 10px;background:#f5f8fc;color:inherit;font:inherit;font-size:10px;cursor:pointer}
+.nsp-nas-operations button:disabled{opacity:.45;cursor:not-allowed}
+.nsp-nas-preview,.nsp-nas-uninstall{display:flex;flex-direction:column;gap:8px;padding:10px;border:1px solid #e1e8f0;border-radius:9px;min-width:0}
+.nsp-nas-preview-title{display:flex;align-items:center;gap:9px}.nsp-nas-preview-title div{display:flex;flex-direction:column;gap:3px}.nsp-nas-preview-title b,.nsp-nas-uninstall>b{font-size:11px}.nsp-nas-preview-title small{font-size:9px;opacity:.65;overflow-wrap:anywhere}
+.nsp-nas-preview>p{font-size:9px;margin:0;opacity:.75}
+.nsp-nas-checks{display:flex;flex-wrap:wrap;gap:5px}.nsp-nas-checks span{font-size:8px;padding:5px 7px;border-radius:15px;background:#eef3f8;color:#42546a}
+.nsp-nas-permissions{display:flex;flex-direction:column;gap:6px}.nsp-nas-permissions>b,.nsp-nas-uninstall label{font-size:9px}.nsp-nas-permissions label{display:flex;align-items:center;gap:7px;font-size:9px}
+.nsp-nas-warning{display:flex;align-items:flex-start;gap:6px;font-size:9px;color:#8a590c;margin:0}.nsp-nas-warning svg{flex-shrink:0}
+.nsp-nas-primary{background:#176b9b!important;color:#fff!important;border-color:#176b9b!important;align-self:flex-start}
+.nsp-nas-uninstall select,.nsp-nas-uninstall input{width:100%;box-sizing:border-box;border:1px solid #d8e1ec;border-radius:7px;padding:8px;background:transparent;color:inherit;font:inherit;font-size:10px}
+.nsp-nas-danger{background:#fff1f0!important;color:#a32d2d!important;border-color:#f0ceca!important;align-self:flex-start}
+.nsp-nas-operation-status{display:flex;gap:7px;align-items:flex-start;padding:8px;border-radius:8px;background:#eef6fb;color:#31566d;font-size:9px;line-height:1.5}.nsp-nas-operation-status svg{flex-shrink:0}
+.nsp-nas-safety{font-size:8px;line-height:1.5;opacity:.65;margin:0}
+
+/* Status kemampuan backend native Pengaturan. */
+.nsp-native-banner{display:flex;flex-direction:column;gap:3px;padding:9px 11px;border:1px solid #e2e8f0;border-radius:9px;background:#f7f9fc;color:#526176;font-size:10px;line-height:1.45}
+.nsp-native-banner b{font-size:11px;color:#344256}
+.nsp-native-banner.available{border-color:#b9e4cf;background:#effaf4;color:#246344}
+.nsp-native-banner.available b{color:#17613c}
+
+/* Fase 344 — riwayat aktivitas paket NAS di Pusat Keamanan. */
+.nsp-audit{display:flex;flex-direction:column;gap:10px;border:1px solid #e1e7ef;border-radius:12px;padding:12px;background:#fff;min-width:0}
+.nsp-audit-toolbar{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.nsp-audit-toolbar h3{font-size:14px;margin:0}.nsp-audit-toolbar p{font-size:10px;opacity:.65;margin:4px 0 0}
+.nsp-audit-toolbar button{display:flex;align-items:center;gap:6px;border:1px solid #d6deea;background:#f7f9fc;color:inherit;border-radius:8px;padding:7px 9px;font:inherit;font-size:10px;cursor:pointer}
+.nsp-audit-toolbar button:disabled{opacity:.55;cursor:wait}
+.nsp-audit-status{display:flex;align-items:center;gap:8px;padding:9px 10px;border:1px solid #f0d7a4;border-radius:9px;background:#fff9eb;color:#825b13;font-size:10px;line-height:1.45}
+.nsp-audit-status.ready{border-color:#b9e4cf;background:#effaf4;color:#246344}
+.nsp-audit-count{display:flex;align-items:center;gap:6px;font-size:10px;color:#526176}
+.nsp-audit-list{list-style:none;padding:0;margin:0;display:flex;flex-direction:column;gap:7px}
+.nsp-audit-item{display:flex;gap:10px;padding:10px;border:1px solid #e1e7ef;border-radius:9px;min-width:0}
+.nsp-audit-icon{width:30px;height:30px;flex:none;display:grid;place-items:center;border-radius:8px;background:#eef4fa;color:#42627e}
+.nsp-audit-main{min-width:0;flex:1}.nsp-audit-title{display:flex;align-items:center;justify-content:space-between;gap:8px}.nsp-audit-title b{font-size:11px}
+.nsp-audit-result{font-size:9px;border-radius:20px;padding:3px 7px;white-space:nowrap}.nsp-audit-result.success{background:#e4f5ec;color:#177347}.nsp-audit-result.failure{background:#fff0ed;color:#a33b2e}
+.nsp-audit-main>small{display:block;font-size:9px;color:#64748b;margin-top:4px}.nsp-audit-main>p{font-size:10px;line-height:1.45;margin:6px 0;color:#405066;overflow-wrap:anywhere}
+.nsp-audit-main time{display:flex;align-items:center;gap:5px;font-size:9px;color:#778397}
+.nsp-audit-empty,.nsp-audit-note{font-size:10px;line-height:1.5;color:#68768a;margin:0}
+.nsp-audit-note{padding:9px;border-radius:8px;background:#f6f8fb}
+@media(max-width:720px){.nsp-audit-toolbar{align-items:flex-start}.nsp-audit-toolbar button{width:100%;justify-content:center}}
+
+.nsp-audit-key{margin-top:20px;padding:16px;border:1px solid var(--nsp-border,#d8dee8);border-radius:12px;background:var(--nsp-surface,#fff)}
+.nsp-audit-key .nsp-audit-toolbar h3{display:flex;align-items:center;gap:8px}
+.nsp-audit-key-actions{display:flex;flex-wrap:wrap;align-items:end;gap:10px;margin-top:12px}
+.nsp-audit-key-actions label{display:grid;gap:6px;min-width:min(100%,260px);font-size:13px}
+.nsp-audit-key-actions input{min-height:36px;padding:7px 10px;border:1px solid var(--nsp-border,#cbd5e1);border-radius:8px;background:var(--nsp-input,#fff);color:inherit}
+.nsp-audit-key-actions button{display:inline-flex;align-items:center;gap:7px;min-height:36px;padding:7px 11px;border:1px solid var(--nsp-border,#cbd5e1);border-radius:8px;background:var(--nsp-button,#f8fafc);color:inherit;cursor:pointer}
+.nsp-audit-key-actions button:disabled{opacity:.55;cursor:not-allowed}
+.nsp-audit-key code{overflow-wrap:anywhere}
+
+.nsp-audit-compat{margin-top:12px;padding:12px;border:1px solid var(--nsp-border,#cbd5e1);border-radius:9px}
+.nsp-audit-compat.ready{border-color:var(--nsp-success-border,#86b99b)}
+.nsp-audit-compat.warning{border-color:var(--nsp-warning-border,#d7a34b)}
+.nsp-audit-compat p{margin:6px 0}
+.nsp-audit-compat ul{margin:8px 0 0;padding-left:20px}
+.nsp-audit-compat li{overflow-wrap:anywhere;margin:5px 0}
+
+
+/* Fase 389 — kontrol Pengaturan native yang mengikuti kapabilitas host. */
+.nsp-native-controls { display: grid; gap: 14px; margin-top: 18px; }
+.nsp-native-controls-status, .nsp-native-control { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 14px 16px; border: 1px solid var(--nsp-border, #d8dee8); border-radius: 12px; background: var(--nsp-surface, #fff); }
+.nsp-native-controls-status { flex-wrap: wrap; }
+.nsp-native-controls-status span { flex: 1 1 240px; color: var(--nsp-muted, #64748b); font-size: .9rem; }
+.nsp-native-control-copy { display: grid; gap: 4px; min-width: 0; }
+.nsp-native-control-copy small, .nsp-native-controls-note { color: var(--nsp-muted, #64748b); font-size: .82rem; }
+.nsp-native-control-input { display: flex; align-items: center; justify-content: flex-end; gap: 12px; flex-wrap: wrap; }
+.nsp-native-control-input label { display: flex; align-items: center; gap: 8px; }
+.nsp-native-control-input input[type="range"] { width: 130px; }
+.nsp-native-control-input input[type="text"], .nsp-native-control-input select { max-width: 180px; min-height: 34px; padding: 6px 9px; border: 1px solid var(--nsp-border, #d8dee8); border-radius: 7px; background: var(--nsp-surface, #fff); color: inherit; }
+.nsp-native-control-input button, .nsp-native-controls-status button { border: 1px solid var(--nsp-border, #d8dee8); border-radius: 8px; padding: 7px 12px; background: var(--nsp-surface, #fff); color: inherit; cursor: pointer; }
+.nsp-native-control-input button:disabled, .nsp-native-controls-status button:disabled { opacity: .5; cursor: not-allowed; }
+.nsp-native-controls-note { margin: 0; }
+@media (max-width: 640px) { .nsp-native-control { align-items: flex-start; flex-direction: column; } .nsp-native-control-input { width: 100%; justify-content: space-between; } }
+
+/* Fase 399 — filter sumber paket dengan jumlah dari inventaris tervalidasi. */
+.nsp-app-sources{display:flex;gap:6px;flex-wrap:wrap}
+.nsp-app-source{display:inline-flex;align-items:center;gap:7px;border:1px solid #dce4ee;border-radius:20px;padding:6px 9px;background:#f8fafc;color:#526174;font:inherit;font-size:9px;cursor:pointer}
+.nsp-app-source b{min-width:15px;text-align:center;border-radius:10px;padding:2px 4px;background:#e8edf3;color:#344256;font-size:8px}
+.nsp-app-source.active{border-color:#278bc3;background:#eaf5fc;color:#075c96}
+.nsp-app-source.active b{background:#d3eaf8;color:#075c96}
+.nsp-app-source:focus-visible{outline:2px solid #278bc3;outline-offset:2px}
+@media(max-width:520px){.nsp-app-sources{gap:5px}.nsp-app-source{padding:6px 8px}}
+
+/* Fase 400 — operasi paket tetap tersembunyi sampai kesiapan host terverifikasi. */
+.nsp-nas-locked{display:grid;gap:9px;margin-top:14px;padding:13px;border:1px solid #e5c98c;border-radius:12px;background:#fffaf0;color:#664b16}
+.nsp-nas-locked header{display:flex;align-items:flex-start;gap:9px}
+.nsp-nas-locked header svg{flex:0 0 auto;margin-top:2px}
+.nsp-nas-locked header b{font-size:12px}
+.nsp-nas-locked p{margin:4px 0 0;font-size:10px;line-height:1.5}
+.nsp-nas-locked ul{margin:0;padding-left:20px;font-size:10px;line-height:1.5}
+.nsp-nas-locked small{font-size:9px;line-height:1.5;color:#79622e}
+
+/* Fase 403 — identitas asal platform pada daftar aplikasi. */
+.nsp-app-platform-meta{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:6px}
+.nsp-app-platform-meta>span{font-size:8px;line-height:1.4;color:#64748b}
+.nsp-app-platform-meta .nsp-app-platform-badge{padding:3px 7px;border:1px solid #d7e1eb;border-radius:20px;background:#f1f5f9;color:#334155;font-weight:700}
+.nsp-app-platform-badge.platform-linux{background:#eaf5fc;color:#075c96;border-color:#c5e2f4}
+.nsp-app-platform-badge.platform-windows{background:#edf2ff;color:#344d9a;border-color:#d4ddfb}
+.nsp-app-platform-badge.platform-macos{background:#f2effa;color:#60468a;border-color:#e0d7f1}
+.nsp-app-platform-badge.platform-android{background:#edf8ef;color:#28663a;border-color:#cfe8d3}
+.nsp-app-platform-badge.platform-nusantara{background:#fff5e8;color:#86520c;border-color:#f0dfbd}
+
+/* Fase 404 — filter platform digabungkan dengan filter sumber dan pencarian. */
+.nsp-app-platform-filters{display:flex;gap:6px;flex-wrap:wrap;margin-top:7px}
+.nsp-app-platform-filter{display:inline-flex;align-items:center;gap:7px;border:1px solid #dce4ee;border-radius:20px;padding:6px 9px;background:#f8fafc;color:#526174;font:inherit;font-size:9px;cursor:pointer}
+.nsp-app-platform-filter b{min-width:15px;text-align:center;border-radius:10px;padding:2px 4px;background:#e8edf3;color:#344256;font-size:8px}
+.nsp-app-platform-filter.active{border-color:#278bc3;background:#eaf5fc;color:#075c96}
+.nsp-app-platform-filter.active b{background:#d3eaf8;color:#075c96}
+.nsp-app-platform-filter:focus-visible{outline:2px solid #278bc3;outline-offset:2px}
+@media(max-width:520px){.nsp-app-platform-filters{gap:5px}.nsp-app-platform-filter{padding:6px 8px}}
+
+/* Fase 425 — inventaris keamanan perangkat di Pusat Keamanan. */
+.nsp-device-security{display:flex;flex-direction:column;gap:10px;padding:12px;border:1px solid #e1e7ef;border-radius:12px;background:#fff;min-width:0}
+.nsp-device-security-toolbar{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.nsp-device-security-toolbar h3{display:flex;align-items:center;gap:7px;margin:0;font-size:14px}
+.nsp-device-security-toolbar p{font-size:10px;line-height:1.5;opacity:.65;margin:4px 0 0;max-width:560px}
+.nsp-device-security-toolbar button{display:flex;align-items:center;gap:6px;border:1px solid #d6deea;background:#f7f9fc;color:inherit;border-radius:8px;padding:7px 9px;font:inherit;font-size:10px;cursor:pointer}
+.nsp-device-security-toolbar button:disabled{opacity:.55;cursor:wait}
+.nsp-device-security-status{display:flex;align-items:flex-start;gap:8px;padding:9px 10px;border:1px solid #f0d7a4;border-radius:9px;background:#fff9eb;color:#825b13;font-size:10px;line-height:1.45}
+.nsp-device-security-status.available{border-color:#b9e4cf;background:#effaf4;color:#246344}
+.nsp-device-security-status svg{flex:none}
+.nsp-device-security-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin:0}
+.nsp-device-security-grid>div{padding:9px;border:1px solid #e4eaf1;border-radius:8px;min-width:0}
+.nsp-device-security-grid dt{font-size:9px;color:#64748b}
+.nsp-device-security-grid dd{font-size:10px;font-weight:650;margin:4px 0 0;overflow-wrap:anywhere}
+.nsp-device-security-grid .nsp-device-security-full{grid-column:1/-1}
+.nsp-device-security-grid .not-ready{color:#9a5a0b}
+.nsp-device-security-note{margin:0;padding:9px;border-radius:8px;background:#f6f8fb;color:#68768a;font-size:9px;line-height:1.55}
+@media(max-width:520px){.nsp-device-security-grid{grid-template-columns:1fr}.nsp-device-security-grid .nsp-device-security-full{grid-column:auto}}
+
+/* Fase 426 — ringkasan terpadu Pusat Keamanan. */
+.nsp-unified-security{display:flex;flex-direction:column;gap:10px;padding:12px;border:1px solid #dfe6ef;border-radius:12px;background:var(--nsp-panel,#fff);margin-bottom:12px}
+.nsp-unified-security>header{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;flex-wrap:wrap}
+.nsp-unified-security>header h3{display:flex;align-items:center;gap:7px;margin:0;font-size:14px}
+.nsp-unified-security>header p{font-size:10px;opacity:.68;line-height:1.5;margin:4px 0 0}
+.nsp-unified-security>header button{display:flex;align-items:center;gap:6px;border:1px solid #d6deea;background:#f7f9fc;color:inherit;border-radius:8px;padding:7px 9px;font:inherit;font-size:10px}
+.nsp-unified-security-banner{padding:9px 10px;border:1px solid #efcf9b;border-radius:8px;background:#fff8e9;color:#805716;font-size:10px;line-height:1.5}
+.nsp-unified-security-banner.ready{border-color:#b9e4cf;background:#effaf4;color:#246344}
+.nsp-unified-security-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px}
+.nsp-unified-security-grid>div{display:flex;flex-direction:column;gap:5px;padding:9px;border:1px solid #e4eaf1;border-radius:8px;min-width:0}
+.nsp-unified-security-grid small{font-size:9px;color:#64748b;line-height:1.4}
+.nsp-unified-security-grid b{font-size:15px;overflow-wrap:anywhere}
+.nsp-unified-security h4{font-size:11px;margin:2px 0 -3px}
+.nsp-unified-security-device{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;margin:0}
+.nsp-unified-security-device>div{padding:9px;border:1px solid #e4eaf1;border-radius:8px;min-width:0}
+.nsp-unified-security-device dt{font-size:9px;color:#64748b}
+.nsp-unified-security-device dd{font-size:10px;font-weight:650;margin:4px 0 0;overflow-wrap:anywhere}
+.nsp-unified-security-note{margin:0;padding:9px;border-radius:8px;background:#f6f8fb;color:#68768a;font-size:9px;line-height:1.55}
+@media(max-width:600px){.nsp-unified-security-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.nsp-unified-security-device{grid-template-columns:1fr}}
+
+/* Fase 427 — pratinjau riwayat audit NAS pada Pusat Keamanan terpadu. */
+.nsp-unified-audit{display:flex;flex-direction:column;gap:8px;padding-top:10px;border-top:1px solid #e5eaf0}
+.nsp-unified-audit>header{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.nsp-unified-audit>header h4{display:flex;align-items:center;gap:6px;margin:0;font-size:11px}
+.nsp-unified-audit>header p{font-size:9px;line-height:1.45;color:#64748b;margin:4px 0 0}
+.nsp-unified-audit-count{font-size:9px;padding:4px 7px;border:1px solid #dce4ee;border-radius:20px;color:#526174}
+.nsp-unified-audit-status{font-size:9px;line-height:1.45;padding:7px 9px;border-radius:7px;border:1px solid #efcf9b;background:#fff8e9;color:#805716}
+.nsp-unified-audit-status.ready{border-color:#b9e4cf;background:#effaf4;color:#246344}
+.nsp-unified-audit-list{display:flex;flex-direction:column;gap:7px;list-style:none;padding:0;margin:0}
+.nsp-unified-audit-list>li{display:flex;gap:8px;padding:8px;border:1px solid #e5eaf0;border-radius:8px;min-width:0}
+.nsp-unified-audit-icon{display:flex;align-items:center;justify-content:center;flex:none;width:26px;height:26px;border-radius:7px;background:#f1f5f9;color:#526174}
+.nsp-unified-audit-list>li>div{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:3px 8px;min-width:0;flex:1}
+.nsp-unified-audit-list b{font-size:10px}
+.nsp-unified-audit-list span.success,.nsp-unified-audit-list span.failure{font-size:9px;font-weight:700}
+.nsp-unified-audit-list span.success{color:#247348}
+.nsp-unified-audit-list span.failure{color:#b42318}
+.nsp-unified-audit-list small,.nsp-unified-audit-list p{grid-column:1/-1;font-size:9px;line-height:1.45;color:#64748b;margin:0;overflow-wrap:anywhere}
+.nsp-unified-audit-empty{font-size:9px;color:#64748b;margin:0;padding:8px}
+
+/* Fase 428 — transparansi cakupan penyedia audit per domain. */
+.nsp-audit-coverage{display:flex;flex-direction:column;gap:9px;padding:12px;border:1px solid #e1e7ef;border-radius:12px;background:#fff;min-width:0}
+.nsp-audit-coverage>header{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;flex-wrap:wrap}
+.nsp-audit-coverage h4{font-size:12px;margin:0}
+.nsp-audit-coverage header p,.nsp-audit-coverage>p{font-size:9px;line-height:1.5;opacity:.68;margin:4px 0 0}
+.nsp-audit-coverage header>span{font-size:9px;color:#526176;white-space:nowrap}
+.nsp-audit-coverage ul{list-style:none;padding:0;margin:0;display:grid;gap:6px}
+.nsp-audit-coverage li{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;padding:8px;border:1px solid #e7ebf1;border-radius:8px}
+.nsp-audit-coverage li>div{display:grid;gap:3px;min-width:0}
+.nsp-audit-coverage li b{font-size:10px}
+.nsp-audit-coverage li small{font-size:9px;line-height:1.45;opacity:.68}
+.nsp-audit-coverage li>span{flex:none;font-size:8px;padding:4px 6px;border-radius:20px;white-space:nowrap}
+.nsp-audit-coverage li>span.available{background:#e4f5ec;color:#177347}
+.nsp-audit-coverage li>span.unavailable{background:#fff3dd;color:#95610c}
+@media(max-width:560px){.nsp-audit-coverage li{flex-direction:column;gap:6px}}
+
+

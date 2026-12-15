@@ -1,0 +1,19 @@
+name: NUSANTARA OS scheduler latency and deadlines — Phase 134
+on:
+  pull_request:
+    paths:
+      - 'src/runtime/os/scheduler/scheduler.*'
+      - 'pengujian/os/uji_scheduler_latency_fase134.c'
+      - '.github/workflows/os-scheduler-latency-phase134.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  scheduler-latency-contract:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compile strict C11 scheduler latency contract
+        run: cc -std=c11 -Wall -Wextra -Werror -pedantic -Isrc/runtime/os/scheduler src/runtime/os/scheduler/scheduler.c pengujian/os/uji_scheduler_latency_fase134.c -o /tmp/uji-scheduler-latency
+      - name: Run scheduler latency and deadline contract
+        run: /tmp/uji-scheduler-latency

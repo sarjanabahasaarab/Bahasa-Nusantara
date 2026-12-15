@@ -1,0 +1,38 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {buatPengelolaMemori} from '../../fase-05-manajemen-memori/src/memori.js';
+import {buatPengelolaKeamananAlokasi} from '../src/memory-guard.js';
+const peta=[{dasar:0x100000,ukuran:0x100000,jenis:'tersedia'}];
+function setup(opts={}){const allocator=buatPengelolaMemori(peta);const guard=buatPengelolaKeamananAlokasi({allocator,...opts});return {allocator,guard};}
+function alok(guard,ops={}){return guard.alokasikan({pemilik:7,kelas:'pengguna',jumlahHalaman:2,izin:['baca','tulis'],tag:'uji',...ops});}
+test('allocator wajib tersedia',()=>assert.throws(()=>buatPengelolaKeamananAlokasi(),TypeError));
+test('pemilik wajib valid',()=>{const {guard}=setup();assert.equal(guard.alokasikan({jumlahHalaman:1}).kode,'PEMILIK_TIDAK_VALID');});
+test('kelas hanya kernel atau pengguna',()=>{const {guard}=setup();assert.equal(alok(guard,{kelas:'rahasia'}).kode,'KELAS_TIDAK_VALID');});
+test('jumlah halaman harus positif',()=>{const {guard}=setup();assert.equal(alok(guard,{jumlahHalaman:0}).kode,'JUMLAH_HALAMAN_TIDAK_VALID');});
+test('izin kosong ditolak',()=>{const {guard}=setup();assert.equal(alok(guard,{izin:[]}).kode,'IZIN_TIDAK_VALID');});
+test('izin asing ditolak',()=>{const {guard}=setup();assert.equal(alok(guard,{izin:['baca','admin']}).valid,false);});
+test('W+X dilarang',()=>{const {guard}=setup();assert.equal(alok(guard,{izin:['tulis','eksekusi']}).kode,'W_X_DILARANG');});
+test('tag terlalu panjang ditolak',()=>{const {guard}=setup();assert.equal(alok(guard,{tag:'x'.repeat(81)}).valid,false);});
+test('alokasi valid menghasilkan handle generasi',()=>{const {guard}=setup();const r=alok(guard);assert.equal(r.valid,true);assert.ok(r.blok.id);assert.ok(r.blok.generasi>0);});
+test('akses baca dan tulis sesuai izin',()=>{const {guard}=setup();const b=alok(guard).blok;assert.equal(guard.akses({id:b.id,pemilik:7,offset:0,operasi:'baca'}).valid,true);assert.equal(guard.akses({id:b.id,pemilik:7,offset:1,operasi:'tulis'}).valid,true);});
+test('akses eksekusi tanpa izin ditolak',()=>{const {guard}=setup();const b=alok(guard).blok;assert.equal(guard.akses({id:b.id,pemilik:7,operasi:'eksekusi'}).kode,'IZIN_DITOLAK');});
+test('akses offset di luar batas ditolak',()=>{const {guard}=setup();const b=alok(guard).blok;assert.equal(guard.akses({id:b.id,offset:b.ukuranByte}).kode,'OFFSET_DI_LUAR_BATAS');});
+test('akses pemilik lain ditolak',()=>{const {guard}=setup();const b=alok(guard).blok;assert.equal(guard.akses({id:b.id,pemilik:8}).kode,'PEMILIK_TIDAK_COCOK');});
+test('alokasi kernel terlindungi dari mode pengguna',()=>{const {guard}=setup();const b=alok(guard,{kelas:'kernel'}).blok;assert.equal(guard.akses({id:b.id,pemilik:7,mode:'pengguna'}).kode,'PROTEKSI_MEMORI_KERNEL');});
+test('alokasi kernel dapat diakses mode kernel',()=>{const {guard}=setup();const b=alok(guard,{kelas:'kernel'}).blok;assert.equal(guard.akses({id:b.id,pemilik:7,mode:'kernel'}).valid,true);});
+test('kuota pemilik ditegakkan',()=>{const {guard}=setup({batasHalamanPerPemilik:2});alok(guard);assert.equal(alok(guard,{jumlahHalaman:1}).kode,'KUOTA_TERLAMPAUI');});
+test('pelepasan mengembalikan halaman ke allocator',()=>{const {guard,allocator}=setup();const b=alok(guard).blok;const before=allocator.statistik().halamanBebas;assert.equal(guard.lepaskan({id:b.id,pemilik:7}).valid,true);assert.equal(allocator.statistik().halamanBebas,before+2);});
+test('double-free ditolak dan dihitung',()=>{const {guard}=setup();const b=alok(guard).blok;guard.lepaskan({id:b.id});assert.equal(guard.lepaskan({id:b.id}).kode,'DOUBLE_FREE');assert.equal(guard.statistik().doubleFree,1);});
+test('use-after-free ditolak dan dihitung',()=>{const {guard}=setup();const b=alok(guard).blok;guard.lepaskan({id:b.id});assert.equal(guard.akses({id:b.id,offset:0}).kode,'USE_AFTER_FREE');assert.equal(guard.statistik().useAfterFree,1);});
+test('generasi handle lama ditolak',()=>{const {guard}=setup();const b=alok(guard).blok;assert.equal(guard.akses({id:b.id,generasi:b.generasi+1}).kode,'GENERASI_TIDAK_COCOK');});
+test('pelepasan oleh pemilik lain ditolak',()=>{const {guard}=setup();const b=alok(guard).blok;assert.equal(guard.lepaskan({id:b.id,pemilik:99}).kode,'PEMILIK_TIDAK_COCOK');});
+test('izin dapat diturunkan',()=>{const {guard}=setup();const b=alok(guard).blok;assert.equal(guard.ubahIzin({id:b.id,izin:['baca']}).valid,true);assert.equal(guard.akses({id:b.id,operasi:'tulis'}).kode,'IZIN_DITOLAK');});
+test('izin W+X tidak dapat diterapkan',()=>{const {guard}=setup();const b=alok(guard).blok;assert.equal(guard.ubahIzin({id:b.id,izin:['tulis','eksekusi']}).kode,'W_X_DILARANG');});
+test('inspeksi menampilkan blok aktif',()=>{const {guard}=setup();alok(guard);assert.equal(guard.inspeksi({pemilik:7}).length,1);});
+test('pelaporan kebocoran menemukan blok belum dilepas',()=>{const {guard}=setup();alok(guard);assert.equal(guard.cariKebocoran({pemilik:7}).jumlahKebocoran,1);});
+test('pelaporan kebocoran kosong setelah pelepasan',()=>{const {guard}=setup();const b=alok(guard).blok;guard.lepaskan({id:b.id});assert.equal(guard.cariKebocoran({pemilik:7}).jumlahKebocoran,0);});
+test('verifikasi konsisten sebelum dan sesudah pelepasan',()=>{const {guard}=setup();const b=alok(guard).blok;assert.equal(guard.verifikasi().valid,true);guard.lepaskan({id:b.id});assert.equal(guard.verifikasi().valid,true);});
+test('audit memiliki batas kapasitas',()=>{const {guard}=setup({kapasitasAudit:2});alok(guard);alok(guard,{izin:['baca','eksekusi']});alok(guard,{jumlahHalaman:0});assert.equal(guard.ambilAudit({batas:2}).audit.length,2);});
+test('statistik menghitung alokasi dan pelepasan',()=>{const {guard}=setup();const b=alok(guard).blok;guard.lepaskan({id:b.id});const s=guard.statistik();assert.equal(s.alokasiBerhasil,1);assert.equal(s.pelepasanBerhasil,1);assert.equal(s.jumlahBlokAktif,0);});
+test('alokasi gagal jika allocator kehabisan memori',()=>{const {guard}=setup();assert.equal(alok(guard,{jumlahHalaman:65536}).kode,'ALOKATOR_GAGAL');});
+test('batas implementasi menjelaskan poisoning simulasi',()=>{const {guard}=setup();assert.ok(guard.batasImplementasi().some(x=>x.includes('byte poisoning')));});

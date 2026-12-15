@@ -125,6 +125,25 @@ uji('Resolver mendeteksi dan menggagalkan serangan Path Traversal (../)', () => 
   mengandung(pesanGalat, 'Pelanggaran keamanan jalur direktori');
 });
 
+uji('Resolver menolak target direktori induk dan sibling yang hanya berbagi prefiks akar', () => {
+  const fs = new PembacaBerkasMemori({
+    '/rahasia.nusantara': 'modul rahasia',
+    '/proyek/utama.nusantara': 'program utama',
+    '/proyek-lain/rahasia.nusantara': 'modul di luar proyek',
+  });
+  const resolver = new ResolverModul(fs, { direktoriAkarProyek: '/proyek' });
+
+  for (const target of ['../..', '/proyek-lain/rahasia']) {
+    let tertangkap = false;
+    try {
+      resolver.selesaikan(target);
+    } catch (err: any) {
+      tertangkap = err instanceof GalatModul && err.jenis === JenisGalatModul.JALUR_TIDAK_AMAN;
+    }
+    samaDengan(tertangkap, true, `Resolver harus menolak target di luar akar proyek: ${target}`);
+  }
+});
+
 // -----------------------------------------------------------------------------
 // KELOMPOK 2: PARSER & STRUKTUR AST MODUL
 // -----------------------------------------------------------------------------
@@ -552,14 +571,14 @@ uji('Menyajikan informasi modul, baris, dan kolom saat terjadi error pembagian d
   const fs = new PembacaBerkasMemori({
     '/proyek/matematika.nusantara': `modul matematika
 
-ekspor fungsi bagi(a : bilangan, b : bilangan) : bilangan
+ekspor fungsi bagi(a : bilangan, b : bilangan) : desimal
 mulai
     kembalikan a / b
 selesai`,
     '/proyek/utama.nusantara': `program Utama
 gunakan matematika
 mulai
-    hasil : bilangan = matematika.bagi(10, 0)
+    hasil : desimal = matematika.bagi(10, 0)
 selesai`,
   });
   const buffer = new PenulisOutputBuffer();
@@ -700,14 +719,14 @@ uji('Jejak tumpukan pemanggilan (Stack Trace) mempertahankan riwayat konteks mod
   const fs = new PembacaBerkasMemori({
     '/proyek/kalkulator.nusantara': `modul kalkulator
 
-ekspor fungsi hitung(x : bilangan, y : bilangan) : bilangan
+ekspor fungsi hitung(x : bilangan, y : bilangan) : desimal
 mulai
     kembalikan x / y
 selesai`,
     '/proyek/layanan.nusantara': `modul layanan
 gunakan kalkulator
 
-ekspor fungsi proses(a : bilangan) : bilangan
+ekspor fungsi proses(a : bilangan) : desimal
 mulai
     kembalikan kalkulator.hitung(a, 0)
 selesai`,
