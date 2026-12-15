@@ -36,7 +36,7 @@ jobs:
         run: |
           mkdir -p /tmp/nusantara-phase524
           clang --target=aarch64-none-elf -mcpu=cortex-a57 -std=c11 -ffreestanding -fno-builtin -fno-stack-protector -mgeneral-regs-only -Wall -Wextra -Werror -Isrc/runtime/os/arch/arm64 -c pengujian/os/qemu_arm64_smp_phase524.S -o /tmp/nusantara-phase524/entry.o
-          clang --target=aarch64-none-elf -mcpu=cortex-a57 -std=c11 -ffreestanding -fno-builtin -fno-stack-protector -mgeneral-regs-only -Wall -Wextra -Werror -Isrc/runtime/os/arch/arm64 -c pengujian/os/qemu_arm64_smp_phase524.c -o /tmp/nusantara-phase524/test.o
+          clang --target=aarch64-none-elf -mcpu=cortex-a57 -std=c11 -ffreestanding -fno-builtin -fno-stack-protector -mgeneral-regs-only -Wall -Wextra -Werror -DNUSANTARA_ARM64_SMP_ENTRY_DIAGNOSTIC=1 -Isrc/runtime/os/arch/arm64 -c pengujian/os/qemu_arm64_smp_phase524.c -o /tmp/nusantara-phase524/test.o
           clang --target=aarch64-none-elf -mcpu=cortex-a57 -std=c11 -ffreestanding -fno-builtin -fno-stack-protector -mgeneral-regs-only -Wall -Wextra -Werror -Isrc/runtime/os/arch/arm64 -c src/runtime/os/arch/arm64/secondary-entry.S -o /tmp/nusantara-phase524/secondary-entry.S.o
           clang --target=aarch64-none-elf -mcpu=cortex-a57 -std=c11 -ffreestanding -fno-builtin -fno-stack-protector -mgeneral-regs-only -Wall -Wextra -Werror -DNUSANTARA_ARM64_SMP_ENTRY_DIAGNOSTIC=1 -Isrc/runtime/os/arch/arm64 -c src/runtime/os/arch/arm64/secondary-boot.c -o /tmp/nusantara-phase524/secondary-boot.c.o
           for source in percpu.c psci.c; do
