@@ -12,6 +12,7 @@ pitch dengan padding, dan clipping pada batas layar.
 - Latar navy bergradasi.
 - Lambang prosedural bergaya gerbang Nusantara dengan aksen emas.
 - Pita merah-putih di bawah lambang.
+- Dua garis indikator pemuatan merah-putih di area bawah layar; frame dapat digambar ulang secara deterministik dengan penghitung frame, bergerak berlawanan arah dan membungkus tanpa timer internal.
 - Geometri diskalakan berdasarkan resolusi dan seluruh penulisan melewati
   `LinearFramebufferSurface`.
 - Resolusi di bawah 64×48 ditolak tanpa menulis ke buffer.
@@ -24,6 +25,8 @@ menganggap descriptor framebuffer yang sekadar tervalidasi sebagai framebuffer
 yang siap ditulis. Pemanggil native hanya boleh mengadaptasikan permukaan ini
 setelah pemetaan framebuffer berhasil dan rentang memori dinyatakan aman.
 
+`drawNusantaraBootSplashFrame(surface, frame)` menyediakan frame animasi yang dapat dipanggil oleh loop boot; `MappedFramebuffer.tampilkanSplashNusantara(frame)` hanya menerima frame setelah mapping aktif. Fungsi ini tidak membuat timer atau loop sendiri, dan belum dipanggil dari entry boot kernel.
+
 Renderer juga belum memuat SVG/JPEG atau menggambar teks/font. Lambang yang
 digambar adalah bentuk prosedural ringkas, bukan rasterisasi persis dari SVG
 branding. Tahap berikutnya perlu menghubungkan adapter native setelah kontrak
@@ -32,6 +35,6 @@ memvalidasi tampilan melalui QEMU dan perangkat nyata.
 
 ## Pengujian
 
-Workflow Phase 218 menjalankan tes RGB 32-bit, BGR 24-bit, pitch padding,
+Workflow Phase 218 menjalankan tes RGB 32-bit, BGR 24-bit, gerak indikator antar-frame, validasi nomor frame, pitch padding,
 resolusi minimum, clipping, serta validasi argumen. Pemeriksaan ini membuktikan
 kontrak buffer host-side, bukan bukti boot visual pada perangkat keras.

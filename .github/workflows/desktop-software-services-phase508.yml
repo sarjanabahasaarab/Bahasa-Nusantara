@@ -1,0 +1,37 @@
+name: Pengaturan perangkat lunak dan layanan Fase 508
+on:
+  pull_request:
+    paths:
+      - "src/desktop/ManajemenPerangkatLunak.tsx"
+      - "src/desktop/settings/inventaris-perangkat-lunak.ts"
+      - "src/desktop/settings/kontrak-host-native.ts"
+      - "src/desktop/settings/katalog-pengaturan.ts"
+      - "src/desktop/PusatPengaturan.tsx"
+      - "src/desktop/PusatPengaturan.css"
+      - "pengujian/desktop/uji_inventaris_perangkat_lunak_fase508.ts"
+      - ".github/workflows/desktop-software-services-phase508.yml"
+  push:
+    branches: [main]
+    paths:
+      - "src/desktop/ManajemenPerangkatLunak.tsx"
+      - "src/desktop/settings/inventaris-perangkat-lunak.ts"
+      - "src/desktop/settings/kontrak-host-native.ts"
+      - "src/desktop/settings/katalog-pengaturan.ts"
+      - "src/desktop/PusatPengaturan.tsx"
+      - "src/desktop/PusatPengaturan.css"
+      - "pengujian/desktop/uji_inventaris_perangkat_lunak_fase508.ts"
+permissions:
+  contents: read
+jobs:
+  uji-perangkat-lunak:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npx tsx pengujian/desktop/uji_inventaris_perangkat_lunak_fase508.ts
+      - run: npm run lint
+      - run: npm run build

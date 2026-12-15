@@ -1,0 +1,27 @@
+name: NUSANTARA OS - Uji Fase 24
+on:
+  pull_request:
+    paths:
+      - 'os-mandiri/fase-24-acpi-firmware/**'
+      - 'os-mandiri/fase-23-pci-hardware-access/src/pci-access.js'
+      - '.github/workflows/nusantara-os-phase24.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'os-mandiri/fase-24-acpi-firmware/**'
+      - '.github/workflows/nusantara-os-phase24.yml'
+  workflow_dispatch:
+jobs:
+  uji-fase-24:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Ambil kode sumber
+        uses: actions/checkout@v4
+      - name: Siapkan Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Uji ACPI Firmware Interface
+        run: node --test os-mandiri/fase-24-acpi-firmware/test/acpi-firmware.test.js
+      - name: Jalankan demonstrasi integrasi ECAM
+        run: node os-mandiri/fase-24-acpi-firmware/src/utama.js

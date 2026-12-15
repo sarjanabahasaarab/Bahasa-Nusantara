@@ -487,18 +487,78 @@ export class PerenderDesktop {
   <main id="nusantara-root" style="padding:16px;">${body}</main>
   <script>
     const ws = ${wsUrl ? `new WebSocket(${JSON.stringify(wsUrl)})` : 'null'};
+    const hostPending = new Map();
+    let hostSequence = 0;
     function nusantaraKirim(jenis, data) {
       if (ws && ws.readyState === 1) ws.send(JSON.stringify({ tipe: 'peristiwa', jenis, ...data }));
+    }
+    function nusantaraHostPanggil(layanan, metode, argumen) {
+      if (!ws || ws.readyState !== 1) return Promise.reject(new Error('Jembatan host belum tersambung.'));
+      const id = 'host_' + Date.now().toString(36) + '_' + (++hostSequence).toString(36);
+      return new Promise((resolve, reject) => {
+        const batasWaktu = setTimeout(() => {
+          hostPending.delete(id);
+          reject(new Error('Permintaan host melewati batas waktu.'));
+        }, 15000);
+        hostPending.set(id, { resolve, reject, batasWaktu });
+        ws.send(JSON.stringify({ tipe: 'host:permintaan', id, layanan, metode, argumen }));
+      });
+    }
+    function nusantaraPasangAPIHost(status) {
+      const api = { versiApi: 1 };
+      if (status && status.aplikasi) {
+        api.aplikasi = Object.freeze({
+          listar: () => nusantaraHostPanggil('aplikasi', 'listar', [])
+        });
+      }
+      if (status && status.pengaturan) {
+        const pengaturan = {};
+        if (status.pengaturan.bacaKapabilitas) {
+          pengaturan.bacaKapabilitas = () => nusantaraHostPanggil('pengaturan', 'bacaKapabilitas', []);
+        }
+        if (status.pengaturan.baca) {
+          pengaturan.baca = (kunci) => nusantaraHostPanggil('pengaturan', 'baca', [kunci]);
+        }
+        if (status.pengaturan.terapkan) {
+          pengaturan.terapkan = (kunci, nilai) => nusantaraHostPanggil('pengaturan', 'terapkan', [kunci, nilai]);
+        }
+        if (Object.keys(pengaturan).length) api.pengaturan = Object.freeze(pengaturan);
+      }
+      if (api.aplikasi || api.pengaturan) {
+        Object.defineProperty(window, 'nusantaraNative', {
+          value: Object.freeze(api), configurable: true, enumerable: true, writable: false
+        });
+      } else {
+        try { delete window.nusantaraNative; } catch {}
+      }
     }
     if (ws) {
       ws.onmessage = (ev) => {
         try {
           const msg = JSON.parse(ev.data);
-          if (msg.tipe === 'sinkronisasi' && msg.html) {
+          if (msg.tipe === 'host:tersedia') {
+            nusantaraPasangAPIHost(msg.status);
+          } else if (msg.tipe === 'host:respons' && typeof msg.id === 'string') {
+            const tunggu = hostPending.get(msg.id);
+            if (tunggu) {
+              clearTimeout(tunggu.batasWaktu);
+              hostPending.delete(msg.id);
+              if (msg.berhasil) tunggu.resolve(msg.data);
+              else tunggu.reject(new Error(msg.galat || 'Permintaan host ditolak.'));
+            }
+          } else if (msg.tipe === 'sinkronisasi' && msg.html) {
             document.getElementById('nusantara-root').innerHTML = msg.html;
           }
         } catch {}
       };
+      ws.addEventListener('close', () => {
+        for (const tunggu of hostPending.values()) {
+          clearTimeout(tunggu.batasWaktu);
+          tunggu.reject(new Error('Koneksi host terputus.'));
+        }
+        hostPending.clear();
+        try { delete window.nusantaraNative; } catch {}
+      });
     }
   </script>
 </body>

@@ -26,3 +26,9 @@ export * from './nas-runtime';
 export * from './nas-interpreter-runtime';
 
 export * from './nas-process-capabilities';
+
+export * from './nas-catalog';
+
+export * from './nas-host-bridge';
+export * from './nas-manager';
+export * from './nas-history';

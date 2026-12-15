@@ -1,0 +1,18 @@
+import {buatDriverRegistry} from './driver-registry.js';
+const registry=buatDriverRegistry();
+const jejak=[];
+const driverInput={inisialisasi:async({perangkat})=>{jejak.push('inisialisasi:'+perangkat.length);return {valid:true};},operasi:async p=>({valid:true,diterima:p.jenis}),matikan:async()=>({valid:true}),gantung:async()=>({valid:true}),bangun:async()=>({valid:true}),interupsi:async()=>({valid:true,ditangani:true})};
+const hasil=[];
+hasil.push(registry.daftarkanDriver({nama:'driver-input-uji',kategori:'INPUT',versi:'1.0.0',driver:driverInput}));
+hasil.push(registry.daftarkanPerangkat({id:'keyboard-uji',kategori:'INPUT',vendorId:1,deviceId:2,irq:1}));
+hasil.push(registry.pasangkanDriver('keyboard-uji','driver-input-uji'));
+hasil.push(await registry.inisialisasiSemua());
+hasil.push(await registry.jalankanSemua());
+hasil.push(await registry.operasi('driver-input-uji',{jenis:'baca-masukan'}));
+hasil.push(await registry.gantung('driver-input-uji'));
+hasil.push(await registry.bangun('driver-input-uji'));
+hasil.push(await registry.matikanSemua());
+const verifikasi=registry.verifikasi();
+const valid=hasil.every(x=>x.valid)&&verifikasi.valid;
+console.log(JSON.stringify({produk:'NUSANTARA OS',fase:21,status:valid?'VALID':'TIDAK_VALID',hasil,driver:registry.daftarDriver(),perangkat:registry.daftarPerangkat(),statistik:registry.statistik(),verifikasi,catatan:'Framework dan operasi perangkat memakai kontrak driver simulasi; belum melakukan akses port I/O, MMIO, DMA, IRQ controller, atau perangkat keras nyata.'},null,2));
+if(!valid)process.exitCode=1;

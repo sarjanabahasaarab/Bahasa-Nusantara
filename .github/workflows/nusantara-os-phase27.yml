@@ -1,0 +1,23 @@
+name: NUSANTARA OS - Uji Fase 27
+on:
+  pull_request:
+    paths:
+      - 'os-mandiri/fase-27-kernel-exception-management/**'
+      - '.github/workflows/nusantara-os-phase27.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'os-mandiri/fase-27-kernel-exception-management/**'
+      - '.github/workflows/nusantara-os-phase27.yml'
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Uji unit Phase 27
+        run: node --test os-mandiri/fase-27-kernel-exception-management/test/exception-manager.test.js
+      - name: Uji demo integrasi
+        run: node os-mandiri/fase-27-kernel-exception-management/src/utama.js

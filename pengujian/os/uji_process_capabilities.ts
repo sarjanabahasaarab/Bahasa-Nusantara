@@ -4,6 +4,7 @@
  * Uji kapabilitas proses, konteks scheduler aktif, dan adapter otorisasi shell.
  */
 import assert from 'node:assert/strict';
+import { ProcessCapabilityRegistry } from '../../src/runtime/os/security/process-capabilities.js';
 import { berikanKapabilitasProsesNAS } from '../../src/paket/nas-process-capabilities.js';
 import {
   ProcessManager,
@@ -175,3 +176,24 @@ assert.equal(metricsScheduler.getProcessCount(), 1);
 metricsThreadA1.state = ThreadState.TERMINATED;
 assert.equal(metricsScheduler.getThreadCount(), 0);
 assert.equal(metricsScheduler.getProcessCount(), 0);
+
+
+/* Validasi runtime registry: API tetap fail-closed meski dipanggil dari JavaScript atau input tak tepercaya. */
+const registry = new ProcessCapabilityRegistry();
+assert.equal(registry.grant(7, 'filesystem.read', '/data'), true);
+assert.equal(registry.has(7, 'filesystem.read', '/data/file.txt'), true);
+assert.equal(registry.has(-1, 'filesystem.read', '/data/file.txt'), false);
+assert.equal(registry.has(1.5, 'filesystem.read', '/data/file.txt'), false);
+assert.equal(registry.has(Number.MAX_SAFE_INTEGER + 1, 'filesystem.read', '/data/file.txt'), false);
+assert.equal(registry.revoke(-1, 'filesystem.read', '/data'), false);
+assert.equal(registry.revoke(7, 'filesystem.read', '/data/../'), false);
+assert.equal(registry.grant(8, 'filesystem.root' as never, '/'), false,
+  'kapabilitas di luar daftar resmi harus ditolak saat runtime');
+assert.equal(registry.has(7, 'filesystem.root' as never, '/data/file.txt'), false);
+assert.equal(registry.revoke(7, 'filesystem.root' as never, '/data'), false);
+registry.revokeAll(-1);
+assert.equal(registry.has(7, 'filesystem.read', '/data/file.txt'), true,
+  'revokeAll dengan PID tidak valid tidak boleh menghapus grant proses lain');
+registry.revokeAll(7);
+assert.equal(registry.has(7, 'filesystem.read', '/data/file.txt'), false);
+console.log('[LULUS] Uji validasi input registry kapabilitas selesai.');

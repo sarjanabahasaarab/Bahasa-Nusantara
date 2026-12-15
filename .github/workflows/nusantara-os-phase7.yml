@@ -1,0 +1,26 @@
+name: NUSANTARA OS - Fase 7 Penanganan Kesalahan
+on:
+  pull_request:
+    paths:
+      - 'os-mandiri/fase-07-penanganan-kesalahan/**'
+      - '.github/workflows/nusantara-os-phase7.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'os-mandiri/fase-07-penanganan-kesalahan/**'
+      - '.github/workflows/nusantara-os-phase7.yml'
+  workflow_dispatch:
+jobs:
+  uji-fase-7:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Ambil kode
+        uses: actions/checkout@v4
+      - name: Siapkan Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Periksa sistem penanganan kesalahan
+        run: node os-mandiri/fase-07-penanganan-kesalahan/src/utama.js
+      - name: Jalankan pengujian otomatis
+        run: node --test os-mandiri/fase-07-penanganan-kesalahan/test/kesalahan.test.js

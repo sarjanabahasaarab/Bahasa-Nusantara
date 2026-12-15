@@ -30,15 +30,19 @@ int main(void)
  r[4].role=NUSANTARA_ARM64_BOOT_IDENTITY_DTB;r[4].virtual_base=0x41000000;r[4].physical_base=0x41000000;r[4].length=PAGE;r[4].attribute_index=0;
  for(i=0;i<5;i++)required|=NUSANTARA_ARM64_BOOT_IDENTITY_ROLE_BIT(r[i].role);
  assert(nusantara_arm64_boot_identity_plan_build(r,5,required,&plan)==NUSANTARA_ARM64_BOOT_IDENTITY_OK);
- /* Map all manifest pages through the production mapper. */
+ /* Apply the same role-specific policy used by the production manifest. */
  for(i=0;i<plan.count;i++){
   uint64_t off;
   for(off=0;off<plan.ranges[i].length;off+=PAGE){
    const nusantara_arm64_boot_identity_range_t *x=&plan.ranges[i];
-   int ok=x->attribute_index==1
-    ? nusantara_arm64_mmu_map_device_page(&mmu,x->virtual_base+off,x->physical_base+off)
-    : nusantara_arm64_mmu_map_page(&mmu,x->virtual_base+off,x->physical_base+off,
-       NUSANTARA_ARM64_PAGE_KERNEL_RW,x->role==NUSANTARA_ARM64_BOOT_IDENTITY_KERNEL_IMAGE);
+   int ok;
+   if(x->attribute_index==1u)
+    ok=nusantara_arm64_mmu_map_device_page(&mmu,x->virtual_base+off,x->physical_base+off);
+   else
+    ok=nusantara_arm64_mmu_map_page(&mmu,x->virtual_base+off,x->physical_base+off,
+       x->role==NUSANTARA_ARM64_BOOT_IDENTITY_DTB
+        ? NUSANTARA_ARM64_PAGE_KERNEL_RO : NUSANTARA_ARM64_PAGE_KERNEL_RW,
+       x->role==NUSANTARA_ARM64_BOOT_IDENTITY_KERNEL_IMAGE);
    assert(ok==NUSANTARA_ARM64_MMU_OK);
   }
  }
@@ -51,6 +55,6 @@ int main(void)
   plan.present_mask=saved_mask;
  }
  plan.ranges[0].attribute_index=1;
- assert(nusantara_arm64_mmu_activation_preflight(&mmu,&plan,0x800000,required)==NUSANTARA_ARM64_MMU_ACTIVATION_MAPPING_MISMATCH);
+ assert(nusantara_arm64_mmu_activation_preflight(&mmu,&plan,0x800000,required)==NUSANTARA_ARM64_MMU_ACTIVATION_INVALID_ARGUMENT);
  return 0;
 }

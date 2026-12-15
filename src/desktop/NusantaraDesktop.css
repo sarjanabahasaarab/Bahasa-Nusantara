@@ -19,3 +19,34 @@
 .nd-start{position:absolute;z-index:40;left:50%;bottom:88px;transform:translateX(-50%);width:min(520px,calc(100vw - 28px));padding:20px;border:1px solid #ffffff30;border-radius:18px;background:#111e32ed;backdrop-filter:blur(28px);box-shadow:0 20px 70px #0008}.nd-start-head{justify-content:space-between}.nd-user{gap:10px}.nd-user-avatar{width:37px;height:37px;border-radius:12px;font-size:21px}.nd-user b,.nd-user small{display:block}.nd-user b{font-size:12px;letter-spacing:1px}.nd-user small{font-size:10px;color:#aebbd0;margin-top:3px}.nd-start-head>button{color:#dbe5f2}.nd-search{height:42px;margin:18px 0;display:flex;align-items:center;gap:10px;padding:0 13px;border:1px solid #ffffff35;border-radius:9px;background:#ffffff12;color:#b9c7d9}.nd-search input{width:100%;border:0;outline:0;background:transparent;color:white;font:12px Inter}.nd-search input::placeholder{color:#aebbd0}.nd-start-label{justify-content:space-between;font-size:12px;font-weight:600;margin-bottom:12px}.nd-start-label button{display:flex;align-items:center;gap:3px;border:0;background:transparent;color:#c6d3e5;font-size:10px;cursor:pointer}.nd-app-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}.nd-app-grid button{display:flex;flex-direction:column;align-items:center;gap:8px;padding:12px 4px;border:1px solid transparent;border-radius:10px;background:transparent;color:#f5f7fb;cursor:pointer}.nd-app-grid button:hover{background:#ffffff16;border-color:#ffffff19}.nd-app-grid .nd-app-icon{width:38px;height:38px}.nd-app-grid small{font-size:10px}.nd-start-bottom{justify-content:space-between;margin:16px -20px -20px;padding:13px 20px;border-top:1px solid #ffffff1b;font-size:10px;color:#bdc9d9}.nd-start-bottom button{width:32px;height:30px;display:grid;place-items:center;border:0;border-radius:8px;background:#ffffff12;color:#fff;cursor:pointer}
 .nd-quick{position:absolute;z-index:42;right:14px;top:48px;width:270px;padding:18px;border:1px solid #ffffff30;border-radius:15px;background:#111e32ed;backdrop-filter:blur(25px);box-shadow:0 15px 45px #0008}.nd-quick h3{font-size:13px;margin:0 0 15px}.nd-quick-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}.nd-quick-grid button{display:flex;align-items:center;gap:8px;padding:12px 8px;border:1px solid #ffffff19;border-radius:9px;background:#ffffff12;color:#fff;font-size:11px;cursor:pointer}.nd-quick-grid svg{width:16px}.nd-quick p{font-size:10px;color:#aebbd0;margin:15px 0 0}.nd-desktop-hint{position:absolute;right:20px;bottom:92px;color:#ffffff75;font-size:10px}
 @media(max-width:700px){.nd-top-center,.nd-desktop-icons{display:none}.nd-window{left:8px!important;top:52px!important;width:calc(100vw - 16px)!important;height:calc(100vh - 150px)!important;min-width:0}.nd-files,.nd-settings{grid-template-columns:120px 1fr}.nd-files aside,.nd-settings aside{padding:12px 6px}.nd-files section,.nd-settings section{padding:14px}.nd-dock{max-width:calc(100vw - 12px);gap:4px;padding:0 7px}.nd-dock-app{width:36px}.nd-dock-app .nd-app-icon{width:32px;height:32px}.nd-dock-notify{width:34px}.nd-app-grid{grid-template-columns:repeat(3,1fr)}.nd-start{bottom:84px}.nd-wallpapers{flex-wrap:wrap}.nd-wallpaper{min-width:90px;flex:1}}
+
+
+/* Phase 331 — Pusat Pengaturan dengan navigasi dan preferensi lokal. */
+.nd-settings-nav button{display:flex;align-items:center;gap:10px;padding:10px 9px;border:0;border-radius:8px;background:transparent;color:#536176;text-align:left;font:inherit;font-size:12px;cursor:pointer}
+.nd-settings-nav button:hover{background:#e3eaf2}
+.nd-settings-nav button.selected{background:#dce6f2;color:#1b4d7a;font-weight:600}
+.nd-settings-nav button svg{width:16px;height:16px;flex:none}
+.nd-settings-page h2{margin:0 0 8px;font-size:20px;color:#1b2638}
+.nd-settings-page h3{margin:24px 0 10px;font-size:13px;color:#344258}
+.nd-settings-page>p{font-size:12px;color:#718096;line-height:1.6}
+.nd-setting-row{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:15px 0;border-bottom:1px solid #e5eaf0}
+.nd-setting-row span b,.nd-setting-row span small{display:block}
+.nd-setting-row span b{font-size:12px;color:#29384d}
+.nd-setting-row span small{margin-top:5px;font-size:11px;color:#8290a2}
+.nd-setting-row select{padding:8px 10px;border:1px solid #d5dde7;border-radius:7px;background:#fff;color:#344258;font:inherit;font-size:11px}
+.nd-switch{min-width:66px;padding:7px 10px;border:1px solid #d6dee8;border-radius:20px;background:#e8edf3;color:#526075;font-size:11px;cursor:pointer}
+.nd-switch.on{border-color:#347d66;background:#d8f0e5;color:#176448}
+.nd-notice{margin-top:18px;padding:12px;border-radius:8px;background:#f0f4f8;color:#718096!important;font-size:11px!important;line-height:1.6}
+.nd-volume{display:block;margin:24px 0;padding:18px;border:1px solid #e0e6ee;border-radius:10px}
+.nd-volume span{display:flex;justify-content:space-between;font-size:12px;color:#526075}
+.nd-volume input{width:100%;margin-top:18px;accent-color:#347d8b}
+.nd-account-field{display:flex;flex-direction:column;gap:8px;margin:22px 0;font-size:12px;color:#526075}
+.nd-account-field input{max-width:360px;padding:11px 12px;border:1px solid #d5dde7;border-radius:8px;color:#29384d;font:inherit}
+.nd-account-preview{display:flex;align-items:center;gap:12px;padding:14px;border:1px solid #e0e6ee;border-radius:10px}
+.nd-account-preview b,.nd-account-preview small{display:block;font-size:12px;color:#344258}
+.nd-account-preview small{margin-top:4px;font-size:10px;color:#8290a2}
+
+
+/* Phase 333 — status integrasi layanan native. */
+.nd-native-status{display:flex;flex-direction:column;gap:5px;margin:0 0 18px;padding:12px 13px;border:1px solid #e7d6ad;border-radius:9px;background:#fff8e8;color:#72551c;font-size:11px;line-height:1.5}
+.nd-native-status b{font-size:12px}.nd-native-status span{color:#806f4e}.nd-native-status.available{border-color:#b8dfca;background:#effaf3;color:#236243}.nd-native-status.available span{color:#547762}

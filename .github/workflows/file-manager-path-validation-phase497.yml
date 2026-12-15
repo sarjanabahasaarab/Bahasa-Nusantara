@@ -1,0 +1,29 @@
+name: File Manager RamFS path validation (Phase 497)
+
+on:
+  pull_request:
+    paths:
+      - "src/runtime/os/filesystem/ramfs.ts"
+      - "pengujian/os/uji_ramfs_validasi_jalur_fase497.ts"
+      - "docs/os/PHASE-497-RAMFS-PATH-VALIDATION.md"
+      - ".github/workflows/file-manager-path-validation-phase497.yml"
+  push:
+    branches: [main]
+    paths:
+      - "src/runtime/os/filesystem/ramfs.ts"
+      - "pengujian/os/uji_ramfs_validasi_jalur_fase497.ts"
+      - "docs/os/PHASE-497-RAMFS-PATH-VALIDATION.md"
+      - ".github/workflows/file-manager-path-validation-phase497.yml"
+
+jobs:
+  ramfs-path-validation:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npx tsx pengujian/os/uji_ramfs_validasi_jalur_fase497.ts
+      - run: npm run lint

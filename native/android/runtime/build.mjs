@@ -16,6 +16,8 @@ await build({
   globalName: "NusantaraRuntime",
   outfile: "native/android/app/src/main/assets/nusantara-runtime.js",
   alias: {
+    "node:os": shim("os"),
+    "os": shim("os"),
     "node:fs": shim("fs"),
     "fs": shim("fs"),
     "node:path": shim("path"),

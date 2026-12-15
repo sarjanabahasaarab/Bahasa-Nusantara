@@ -6,6 +6,9 @@
 import { PengelolaPaket, OpsiPengelolaPaket } from './pengelolaPaket';
 import { buatPaketNAS, periksaPaketNAS, pasangPaketNAS, perbaruiPaketNAS, pulihkanPembaruanNAS, hapusPaketNAS, TargetNAS } from './nas';
 import { buatKunciPenerbitNAS, tandatanganiPaketNAS } from './nas-signature';
+import { bacaTrustStoreNAS, percayaKunciPenerbitNAS, cabutKunciPenerbitNAS, rotasiKunciPenerbitNAS } from './nas-trust-store';
+import { daftarAplikasiNAS, periksaIntegritasInstalasiNAS, periksaKesehatanAplikasiNAS } from './nas-manager';
+import { simpanRiwayatVersiNAS, daftarRiwayatVersiNAS, pulihkanVersiRiwayatNAS } from './nas-history';
 import { Parser } from '../parser/parser';
 import { PemeriksaTipe } from '../tipe/pemeriksaTipe';
 import { Interpreter } from '../interpreter/interpreter';
@@ -164,6 +167,17 @@ export class NusantaraCLI {
     return this.jalankan(args);
   }
 
+  /**
+   * Dispatcher asinkron untuk perintah CLI yang harus menunggu proses native.
+   * Semua perintah lain tetap memakai dispatcher sinkron yang sudah ada.
+   */
+  public async jalankanAsinkron(args: string[]): Promise<number> {
+    if (args[0] === 'mobile' || args[0] === 'seluler') {
+      return MobileCLI.jalankanAsinkron(args.slice(1));
+    }
+    return this.jalankan(args);
+  }
+
   public jalankan(args: string[]): number {
     if (!args || args.length === 0) {
       this.cetakBantuan();
@@ -318,6 +332,8 @@ export class NusantaraCLI {
             'desktop',
             'aplikasi',
             'pengembangan',
+            'penerbit',
+            'publisher',
           ].includes(perintah) &&
             this.pembaca.apakahAda(perintah)))
       ) {
@@ -522,6 +538,11 @@ export class NusantaraCLI {
           });
         }
 
+        case 'penerbit':
+        case 'publisher': {
+          return this.eksekusiPenerbitNAS(args.slice(1), { json: opsiJSON });
+        }
+
         case 'paket':
         case 'package': {
           const subPerintah = argumenTambahan[0]?.toLowerCase();
@@ -668,7 +689,7 @@ export class NusantaraCLI {
   nusantara aplikasi pasang <berkas.nas> --ke <direktori> [--wajib-tanda-tangan]
       Memasang paket .NAS; dapat mewajibkan tanda tangan dan kunci penerbit tepercaya.
   nusantara aplikasi perbarui <berkas.nas> --ke <direktori> [--wajib-tanda-tangan]
-      Memperbarui aplikasi .NAS dengan penggantian direktori dan jurnal pemulihan.
+      Membuat snapshot versi aktif, lalu memperbarui aplikasi .NAS dengan jurnal pemulihan.
   nusantara aplikasi pulihkan <direktori>
       Memeriksa jurnal transaksi .NAS dan memulihkan atau membersihkan transaksi tertinggal.
   nusantara aplikasi hapus <direktori> [--id <id>]
@@ -798,6 +819,98 @@ Contoh:
             }
             const hasil = pulihkanPembaruanNAS(direktori);
             this.log(opsiJSON ? JSON.stringify(hasil, null, 2) : hasil.pesan);
+            return hasil.sukses ? 0 : 1;
+          }
+
+          if (sub === 'simpan-versi' || sub === 'snapshot-versi') {
+            const direktori = argumenTambahan[1];
+            if (!direktori) { this.error('Gunakan: nusantara aplikasi simpan-versi <direktori-terpasang>'); return 2; }
+            const hasil = simpanRiwayatVersiNAS(direktori);
+            this.log(opsiJSON ? JSON.stringify(hasil, null, 2) : hasil.pesan);
+            return hasil.sukses ? 0 : 1;
+          }
+
+          if (sub === 'riwayat-versi' || sub === 'riwayat') {
+            const direktori = argumenTambahan[1];
+            if (!direktori) { this.error('Gunakan: nusantara aplikasi riwayat-versi <direktori-terpasang>'); return 2; }
+            const hasil = daftarRiwayatVersiNAS(direktori);
+            if (opsiJSON) this.log(JSON.stringify(hasil, null, 2));
+            else {
+              this.log(hasil.pesan);
+              for (const versi of hasil.riwayat) this.log(`  v${versi.versi} — ${versi.ukuranByte} byte — ${versi.arsip}`);
+            }
+            return hasil.sukses ? 0 : 1;
+          }
+
+          if (sub === 'pulihkan-versi' || sub === 'restore-version') {
+            const direktori = argumenTambahan[1];
+            const versi = argumenTambahan[2];
+            if (!direktori || !versi) { this.error('Gunakan: nusantara aplikasi pulihkan-versi <direktori-terpasang> <versi>'); return 2; }
+            const wajibDitandatangani = argumenTambahan.includes('--wajib-tanda-tangan');
+            const kunciIdx = argumenTambahan.indexOf('--kunci-publik-tepercaya');
+            const kunciPublikTepercayaPEM = kunciIdx >= 0 && argumenTambahan[kunciIdx + 1]
+              ? safeFS.readFileSync(argumenTambahan[kunciIdx + 1]) : undefined;
+            const hasil = pulihkanVersiRiwayatNAS(direktori, versi, { wajibDitandatangani, kunciPublikTepercayaPEM });
+            this.log(opsiJSON ? JSON.stringify(hasil, null, 2) : hasil.pesan);
+            return hasil.sukses ? 0 : 1;
+          }
+
+          if (sub === 'kesehatan' || sub === 'status-kesehatan' || sub === 'health') {
+            const direktori = argumenTambahan[1];
+            if (!direktori) {
+              this.error('Gunakan: nusantara aplikasi kesehatan <direktori-aplikasi>');
+              return 2;
+            }
+            const hasil = periksaKesehatanAplikasiNAS(direktori);
+            if (opsiJSON) this.log(JSON.stringify(hasil, null, 2));
+            else {
+              this.log(hasil.pesan);
+              for (const temuan of hasil.temuan) this.error('  [INVENTARIS] ' + temuan);
+              for (const aplikasi of hasil.aplikasi) {
+                this.log(`  ${aplikasi.sehat ? '[SEHAT]' : '[PERLU PERHATIAN]'} ${aplikasi.nama} v${aplikasi.versi}`);
+                this.log(`    Berkas diperiksa: ${aplikasi.jumlahBerkasDiperiksa}`);
+                this.log(`    Cadangan: ${aplikasi.versiCadangan.length ? aplikasi.versiCadangan.join(', ') : 'tidak ada'}`);
+                if (aplikasi.tindakanDisarankan !== 'tidak-ada') this.log(`    Tindakan: ${aplikasi.tindakanDisarankan}`);
+                for (const temuan of aplikasi.temuan) this.error('    [NAS] ' + temuan);
+              }
+            }
+            return hasil.sukses && hasil.temuan.length === 0 && hasil.aplikasi.every(x => x.sehat) ? 0 : hasil.sukses ? 1 : 2;
+          }
+
+          if (sub === 'periksa-terpasang' || sub === 'audit-terpasang' || sub === 'verify-installed') {
+            const direktori = argumenTambahan[1];
+            if (!direktori) {
+              this.error('Gunakan: nusantara aplikasi periksa-terpasang <direktori-terpasang>');
+              return 2;
+            }
+            const hasil = periksaIntegritasInstalasiNAS(direktori);
+            if (opsiJSON) this.log(JSON.stringify(hasil, null, 2));
+            else {
+              this.log(hasil.pesan);
+              for (const temuan of hasil.temuan) this.error('[NAS] ' + temuan);
+            }
+            return hasil.sukses && hasil.valid ? 0 : 1;
+          }
+
+          if (sub === 'terpasang' || sub === 'daftar-terpasang' || sub === 'installed') {
+            const direktori = argumenTambahan[1];
+            if (!direktori) {
+              this.error('Gunakan: nusantara aplikasi terpasang <direktori-aplikasi>');
+              return 2;
+            }
+            const hasil = daftarAplikasiNAS(direktori);
+            if (opsiJSON) {
+              this.log(JSON.stringify(hasil, null, 2));
+            } else {
+              this.log(hasil.pesan);
+              for (const aplikasi of hasil.aplikasi) {
+                this.log(`  ${aplikasi.nama} (${aplikasi.id}) v${aplikasi.versi} — ${aplikasi.target}`);
+                this.log(`    Direktori: ${aplikasi.direktori}`);
+                if (aplikasi.abi) this.log(`    ABI: ${aplikasi.abi}`);
+                this.log(`    Izin: ${aplikasi.izin.length ? aplikasi.izin.join(', ') : 'tidak ada'}`);
+              }
+              for (const temuan of hasil.temuan) this.error(`[NAS] ${temuan}`);
+            }
             return hasil.sukses ? 0 : 1;
           }
 
@@ -3011,6 +3124,84 @@ Contoh:
   // PHASE 22: EKOSISTEM PAKET & REGISTRI
   // ==========================================================================
 
+  /** Administrasi trust store penerbit paket NAS melalui CLI. */
+  private eksekusiPenerbitNAS(
+    args: string[],
+    opsi: { json?: boolean },
+  ): number {
+    const ambilStore = (): string => {
+      const flag = args.find(item => item.startsWith('--store='));
+      const lokasi = flag ? flag.slice('--store='.length) : '.nusantara/nas-trust-store.json';
+      if (!lokasi.trim()) throw new Error('Lokasi trust store tidak boleh kosong.');
+      return safePath.resolve(lokasi);
+    };
+    const sub = args[0]?.toLowerCase();
+    try {
+      const lokasi = ambilStore();
+      const posisi = args.filter(item => !item.startsWith('--store=') && item !== '--json' && item !== '--format=json').slice(1);
+      if (sub === 'daftar' || sub === 'list' || sub === 'lihat') {
+        const store = bacaTrustStoreNAS(lokasi);
+        const hasil = store.penerbit.flatMap(penerbit => penerbit.kunci.map(kunci => ({
+          idPenerbit: penerbit.id,
+          sidikJari: kunci.sidikJari,
+          status: kunci.status,
+          ditambahkanPada: kunci.ditambahkanPada,
+          dicabutPada: kunci.dicabutPada,
+          alasanPencabutan: kunci.alasanPencabutan,
+          digantiDengan: kunci.digantiDengan,
+        })));
+        if (opsi.json) this.log(JSON.stringify({ lokasi, jumlah: hasil.length, kunci: hasil }, null, 2));
+        else {
+          this.log('Daftar Kunci Penerbit NAS:');
+          this.log(`  Trust store: ${lokasi}`);
+          if (hasil.length === 0) this.log('  Belum ada kunci penerbit terdaftar.');
+          for (const item of hasil) {
+            this.log(`  ${item.idPenerbit} | ${item.status.toUpperCase()} | ${item.sidikJari}`);
+          }
+        }
+        return 0;
+      }
+      if (sub === 'percaya' || sub === 'trust') {
+        const [id, berkasKunci] = posisi;
+        if (!id || !berkasKunci) throw new Error('Penggunaan: nusantara penerbit percaya <id-penerbit> <kunci-publik.pem> [--store=lokasi].');
+        const stat = safeFS.lstatSync(safePath.resolve(berkasKunci));
+        if (!stat || !stat.isFile() || stat.isSymbolicLink()) throw new Error('Berkas kunci publik harus berupa berkas biasa, bukan tautan simbolik.');
+        const pem = safeFS.readFileSync(safePath.resolve(berkasKunci));
+        const hasil = percayaKunciPenerbitNAS(lokasi, id, pem);
+        if (!hasil.sukses) throw new Error(hasil.pesan);
+        if (opsi.json) this.log(JSON.stringify(hasil, null, 2));
+        else this.log(`[✓] ${hasil.pesan}\n  Penerbit: ${id}\n  SHA-256: ${hasil.sidikJari}`);
+        return 0;
+      }
+      if (sub === 'cabut' || sub === 'revoke') {
+        const [id, fingerprint, ...alasanBagian] = posisi;
+        if (!id || !fingerprint) throw new Error('Penggunaan: nusantara penerbit cabut <id-penerbit> <fingerprint> [alasan...] [--store=lokasi].');
+        const hasil = cabutKunciPenerbitNAS(lokasi, id, fingerprint, alasanBagian.join(' ') || 'Dicabut melalui CLI NUSANTARA.');
+        if (!hasil.sukses) throw new Error(hasil.pesan);
+        if (opsi.json) this.log(JSON.stringify(hasil, null, 2));
+        else this.log('[✓] ' + hasil.pesan);
+        return 0;
+      }
+      if (sub === 'rotasi' || sub === 'rotate') {
+        const [berkasPernyataan] = posisi;
+        if (!berkasPernyataan) throw new Error('Penggunaan: nusantara penerbit rotasi <pernyataan-rotasi.json> [--store=lokasi].');
+        const stat = safeFS.lstatSync(safePath.resolve(berkasPernyataan));
+        if (!stat || !stat.isFile() || stat.isSymbolicLink()) throw new Error('Berkas pernyataan rotasi harus berupa berkas biasa, bukan tautan simbolik.');
+        const pernyataan = JSON.parse(safeFS.readFileSync(safePath.resolve(berkasPernyataan)));
+        const hasil = rotasiKunciPenerbitNAS(lokasi, pernyataan);
+        if (!hasil.sukses) throw new Error(hasil.pesan);
+        if (opsi.json) this.log(JSON.stringify(hasil, null, 2));
+        else this.log(`[✓] ${hasil.pesan}\n  SHA-256 baru: ${hasil.sidikJariBaru}`);
+        return 0;
+      }
+      this.error(`Subperintah penerbit NAS tidak dikenal.\nPenggunaan: nusantara penerbit <daftar|percaya|cabut|rotasi> [argumen] [--store=lokasi]`);
+      return 2;
+    } catch (error: any) {
+      this.error(`[NAS PENERBIT] ${error?.message || String(error)}`);
+      return 1;
+    }
+  }
+
   private eksekusiPaket(
     subPerintah: string | undefined,
     argumen: string[],
@@ -4249,6 +4440,13 @@ Perintah Eksekusi, Toolchain, Testing & Developer Tools:
   nir <berkas>           Hasilkan dan periksa Nusantara Intermediate Representation (Phase 43)
   bahasa-server, lsp     Menjalankan Language Server Protocol (LSP) via stdio untuk IDE/Editor
 
+Perintah Kepercayaan Penerbit Paket NAS:
+  penerbit daftar [--store=lokasi]                         Menampilkan daftar kunci penerbit dan status kepercayaannya
+  penerbit percaya <id> <kunci-publik.pem> [--store=lokasi] Mendaftarkan kunci publik penerbit secara eksplisit
+  penerbit cabut <id> <fingerprint> [alasan] [--store=lokasi] Mencabut kunci penerbit dan menyimpan jejak audit
+  penerbit rotasi <pernyataan.json> [--store=lokasi]       Memproses bukti rotasi yang ditandatangani kunci lama
+  Lokasi trust store default: .nusantara/nas-trust-store.json
+
 Perintah Ekosistem Paket & Dependency Management (Phase 16, 22 & 27):
   paket <subperintah>    Kelola paket & registri (bangun, cek, terbit, cari, info, pasang, tambah, hapus, pohon, audit)
   terbit [<target>]      Menerbitkan paket ke registri (rilis immutable dengan SHA-256)
@@ -4450,9 +4648,11 @@ if (
   (process.argv[1].endsWith('cli.ts') || process.argv[1].endsWith('cli.js'))
 ) {
   const cli = new NusantaraCLI();
-  const kodeKeluar = cli.jalankan(process.argv.slice(2));
-  if (kodeKeluar !== 0) {
-    process.exit(kodeKeluar);
-  }
+  void cli.jalankanAsinkron(process.argv.slice(2)).then((kodeKeluar) => {
+    process.exitCode = kodeKeluar;
+  }).catch((err: unknown) => {
+    console.error('Kegagalan menjalankan CLI NUSANTARA:', err);
+    process.exitCode = 1;
+  });
 }
 

@@ -4,6 +4,7 @@ on:
     paths:
       - 'src/runtime/os/arch/arm64/boot-identity-map.*'
       - 'src/runtime/os/arch/arm64/boot-identity-sources.*'
+      - 'src/runtime/os/arch/arm64/boot-identity-linker-layout.*'
       - 'src/runtime/os/arch/arm64/boot-page-table-identity.*'
       - 'pengujian/os/uji_arm64_boot_identity_sources_fase223.c'
       - '.github/workflows/arm64-complete-identity-manifest-phase223.yml'
@@ -22,6 +23,7 @@ jobs:
             src/runtime/os/arch/arm64/boot-identity-map.c \
             src/runtime/os/arch/arm64/boot-page-table-identity.c \
             src/runtime/os/arch/arm64/boot-identity-sources.c \
+            src/runtime/os/arch/arm64/boot-identity-linker-layout.c \
             pengujian/os/uji_arm64_boot_identity_sources_fase223.c \
             -o /tmp/nusantara-arm64-complete-identity-manifest-phase223
           /tmp/nusantara-arm64-complete-identity-manifest-phase223

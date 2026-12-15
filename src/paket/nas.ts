@@ -8,6 +8,8 @@
  */
 import { ArchiveBuilder } from '../build/archive-builder';
 import { safeCrypto, safeFS, safeOS, safePath } from '../compiler/llvm/node-compat';
+import { simpanRiwayatVersiNAS } from './nas-history';
+import { jalurRelatifAman, kunciJalurPortabel } from './nas-path';
 
 export type TargetNAS = 'pc-x86_64' | 'pc-arm64' | 'mobile-arm64' | 'lintas-platform' | 'sumber-nusantara';
 export type IzinNAS = 'berkas-baca' | 'berkas-tulis' | 'jaringan' | 'kamera' | 'mikrofon' | 'lokasi' | 'notifikasi';
@@ -54,6 +56,7 @@ export interface HasilNAS {
   manifest?: ManifestNAS;
   jumlahBerkas?: number;
   ukuranByte?: number;
+  snapshotRiwayat?: string;
   pesan: string;
 }
 
@@ -62,11 +65,7 @@ const BATAS_TOTAL_DEFAULT = 256 * 1024 * 1024;
 const TARGET_VALID = new Set<TargetNAS>(['pc-x86_64','pc-arm64','mobile-arm64','lintas-platform','sumber-nusantara']);
 const IZIN_VALID = new Set<IzinNAS>(['berkas-baca','berkas-tulis','jaringan','kamera','mikrofon','lokasi','notifikasi']);
 
-function jalurRelatifAman(jalur: string): boolean {
-  if (!jalur || jalur.includes('\\') || jalur.startsWith('/') || /^[A-Za-z]:/.test(jalur)) return false;
-  const bagian = jalur.split('/');
-  return bagian.every(p => p.length > 0 && p !== '.' && p !== '..');
-}
+
 
 function hash(bytes: Uint8Array): string {
   return ArchiveBuilder.computeSha256(bytes);
@@ -82,6 +81,7 @@ function validasiIdentitas(nama: string, id: string, versi: string): void {
 
 function kumpulkanBerkas(root: string, maxEntries: number, maxBytes: number): Array<{ jalur: string; bytes: Uint8Array; mode: number }> {
   const hasil: Array<{ jalur: string; bytes: Uint8Array; mode: number }> = [];
+  const jalurPortabel = new Set<string>();
   let total = 0;
   const kunjungi = (direktori: string, awalan: string) => {
     for (const nama of safeFS.readdirSync(direktori).sort()) {
@@ -97,6 +97,9 @@ function kumpulkanBerkas(root: string, maxEntries: number, maxBytes: number): Ar
         continue;
       }
       if (!st.isFile()) throw new Error(`Jenis berkas tidak didukung dalam paket NAS: ${rel}`);
+      const portableKey = kunciJalurPortabel(rel);
+      if (jalurPortabel.has(portableKey)) throw new Error('Jalur berkas bertabrakan setelah normalisasi lintas platform: ' + rel);
+      jalurPortabel.add(portableKey);
       const bytes = safeFS.readFileBufferSync(absolut);
       total += bytes.length;
       if (hasil.length + 1 > maxEntries) throw new Error(`Jumlah berkas melebihi batas ${maxEntries}.`);
@@ -168,10 +171,14 @@ export function periksaPaketNAS(berkasNAS: string, opsi: { wajibDitandatangani?:
     if (!Array.isArray(manifest.berkas) || !Array.isArray(manifest.izin) || manifest.berkas.length === 0) throw new Error('Struktur manifest NAS tidak valid.');
     if (!TARGET_VALID.has(manifest.target)) throw new Error('Target aplikasi pada manifest tidak dikenal.');
     const seen = new Set<string>();
+    const seenPortable = new Set<string>();
     let total = 0;
     for (const item of manifest.berkas) {
       if (!jalurRelatifAman(item.jalur) || seen.has(item.jalur)) throw new Error(`Jalur manifest tidak aman atau duplikat: ${item.jalur}`);
+      const portableKey = kunciJalurPortabel(item.jalur);
+      if (seenPortable.has(portableKey)) throw new Error('Jalur manifest bertabrakan setelah normalisasi lintas platform: ' + item.jalur);
       seen.add(item.jalur);
+      seenPortable.add(portableKey);
       const file = safePath.join(sementara, item.jalur);
       if (!safeFS.existsSync(file)) throw new Error(`Berkas paket hilang: ${item.jalur}`);
       const content = safeFS.readFileBufferSync(file);
@@ -181,7 +188,7 @@ export function periksaPaketNAS(berkasNAS: string, opsi: { wajibDitandatangani?:
     if (!seen.has(manifest.titikMasuk)) throw new Error('Titik masuk aplikasi tidak terdaftar pada manifest.');
     const expectedEntries = new Set(['manifest.nas.json', ...seen]);
     if (safeFS.existsSync(safePath.join(sementara, 'signature.nas.json'))) expectedEntries.add('signature.nas.json');
-    const actualEntries = extracted.map(file => safePath.relative(sementara, file).replace(/\\\\/g, '/'));
+    const actualEntries = extracted.map(file => safePath.relative(sementara, file).replace(/\\/g, '/'));
     if (actualEntries.length !== expectedEntries.size || actualEntries.some(file => !expectedEntries.has(file))) {
       throw new Error('Isi arsip tidak cocok dengan daftar berkas pada manifest NAS.');
     }
@@ -197,8 +204,20 @@ export function periksaPaketNAS(berkasNAS: string, opsi: { wajibDitandatangani?:
       if (typeof metadata.idPenerbit !== 'string' || !metadata.idPenerbit.trim() || metadata.idPenerbit.length > 160) {
         throw new Error('Identitas penerbit pada tanda tangan tidak valid.');
       }
+      if (typeof metadata.kunciPublikPEM !== 'string' || !metadata.kunciPublikPEM.includes('PUBLIC KEY') ||
+          typeof metadata.tandaTangan !== 'string' || !metadata.tandaTangan.trim() ||
+          typeof metadata.sidikJariKunci !== 'string' || !/^[a-f0-9]{64}$/i.test(metadata.sidikJariKunci)) {
+        throw new Error('Metadata kunci atau tanda tangan NAS tidak valid.');
+      }
+      if (typeof metadata.ditandatanganiPada !== 'string') {
+        throw new Error('Waktu penandatanganan NAS tidak valid.');
+      }
+      const waktuTandaTangan = Date.parse(metadata.ditandatanganiPada);
+      if (!Number.isFinite(waktuTandaTangan) || new Date(waktuTandaTangan).toISOString() !== metadata.ditandatanganiPada) {
+        throw new Error('Waktu penandatanganan NAS harus berupa timestamp ISO 8601 UTC yang valid.');
+      }
       const fingerprint = ArchiveBuilder.computeSha256(new TextEncoder().encode(metadata.kunciPublikPEM));
-      if (fingerprint !== metadata.sidikJariKunci) throw new Error('Sidik jari kunci penerbit tidak cocok.');
+      if (fingerprint !== metadata.sidikJariKunci.toLowerCase()) throw new Error('Sidik jari kunci penerbit tidak cocok.');
       if (opsi.kunciPublikTepercayaPEM && opsi.kunciPublikTepercayaPEM !== metadata.kunciPublikPEM) {
         throw new Error('Kunci penerbit tidak cocok dengan kunci publik tepercaya.');
       }
@@ -425,6 +444,12 @@ export function perbaruiPaketNAS(
       maxEntries: 5001,
       maxTotalBytes: BATAS_TOTAL_DEFAULT + 1024 * 1024,
     });
+    // Snapshot dibuat setelah validasi dan staging, tepat sebelum direktori lama dipindahkan.
+    const snapshotVersiLama = simpanRiwayatVersiNAS(tujuan, { gunakanJikaSudahAda: true });
+    if (!snapshotVersiLama.sukses || !snapshotVersiLama.jalur) {
+      throw new Error('Pembaruan dibatalkan karena snapshot versi lama gagal dibuat: ' + snapshotVersiLama.pesan);
+    }
+
     cadangan = safePath.join(sementara, 'versi-sebelumnya');
     const jalurJurnal = jalurJurnalNAS(tujuan);
     const namaSementara = safePath.basename(sementara);
@@ -460,7 +485,8 @@ export function perbaruiPaketNAS(
       jalur: tujuan,
       manifest: valid.manifest,
       jumlahBerkas: valid.jumlahBerkas,
-      pesan: `Aplikasi NAS ${valid.manifest.nama} berhasil diperbarui dari ${versiLama.versi} ke ${valid.manifest.versi}. Versi lama dibersihkan setelah penggantian berhasil.`,
+      snapshotRiwayat: snapshotVersiLama.jalur,
+      pesan: `Aplikasi NAS ${valid.manifest.nama} berhasil diperbarui dari ${versiLama.versi} ke ${valid.manifest.versi}. Snapshot versi lama tersimpan di ${snapshotVersiLama.jalur}.`,
     };
   } catch (error: any) {
     return { sukses: false, jalur: cadanganHarusDipertahankan ? cadangan : tujuan, manifest: versiLama, pesan: error?.message || String(error) };

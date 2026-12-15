@@ -97,6 +97,8 @@ jobs:
           run_step NPM_CI npm ci
           run_step LINT npm run lint
           run_step BUILD npm run build
+          # Suite terkurasi ini menjadi bukti khusus Phase 1–50; npm test juga mencakup fase sesudahnya.
+          run_step PHASE1_50 npm run test:phase1-50
           run_step TEST npm test
           # Demo Android native memerlukan SDK/Gradle; jalankan pada mobile-native.yml.
           run_step CERT_GATE npm run test:cert-gate
@@ -121,6 +123,7 @@ jobs:
               "npm_ci": $EXIT_NPM_CI,
               "npm_run_lint": $EXIT_LINT,
               "npm_run_build": $EXIT_BUILD,
+              "npm_run_test_phase1_50": $EXIT_PHASE1_50,
               "npm_test": $EXIT_TEST,
               "npm_run_test_cert_gate": $EXIT_CERT_GATE,
               "npm_run_test_demo_terpadu": null,

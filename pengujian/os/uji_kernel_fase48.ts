@@ -106,6 +106,36 @@ async function jalankanSemuaPengujian() {
   console.log('======================================================================');
   console.log('    NUSANTARA QUALITY GATE - SUITE PENGUJIAN PHASE 48: KERNEL OS     ');
   console.log('======================================================================\n');
+  uji('0.1 Riwayat KernelLogger tidak dapat dimutasi melalui snapshot pembacaan', () => {
+    const logger = new KernelLogger();
+    logger.info('BOOT', 'Kernel siap', 12);
+    const snapshot = logger.getEntries();
+    pastikan(snapshot.length === 1, 'Snapshot harus memuat satu entri');
+    (snapshot[0] as any).message = 'riwayat dimanipulasi';
+    (snapshot as any[]).pop();
+    const afterMutation = logger.getEntries();
+    samaDengan(afterMutation.length, 1, 'Mutasi snapshot tidak boleh menghapus entri internal');
+    samaDengan(afterMutation[0].message, 'Kernel siap', 'Mutasi objek snapshot tidak boleh mengubah pesan internal');
+    pastikan(afterMutation !== logger.getEntries(), 'Setiap pembacaan harus menghasilkan array snapshot baru');
+    pastikan(afterMutation[0] !== logger.getEntries()[0], 'Setiap pembacaan harus menghasilkan objek entri baru');
+  });
+
+  uji('0.2 Riwayat fault KernelDiagnostics tidak dapat dimutasi melalui snapshot', () => {
+    const diagnostics = new KernelDiagnostics();
+    diagnostics.tick(7);
+    diagnostics.recordFault('PAGE_FAULT', 'alamat tidak valid');
+    const snapshot = diagnostics.getFaultHistory();
+    pastikan(snapshot.length === 1, 'Snapshot harus memuat satu fault');
+    (snapshot[0] as any).details = 'riwayat dimanipulasi';
+    (snapshot as any[]).pop();
+    const afterMutation = diagnostics.getFaultHistory();
+    samaDengan(afterMutation.length, 1, 'Mutasi snapshot tidak boleh menghapus fault internal');
+    samaDengan(afterMutation[0].details, 'alamat tidak valid', 'Mutasi objek snapshot tidak boleh mengubah detail fault internal');
+    samaDengan(afterMutation[0].timestampTicks, 7, 'Timestamp fault internal harus tetap utuh');
+    pastikan(afterMutation !== diagnostics.getFaultHistory(), 'Setiap pembacaan harus menghasilkan array snapshot baru');
+    pastikan(afterMutation[0] !== diagnostics.getFaultHistory()[0], 'Setiap pembacaan harus menghasilkan objek fault baru');
+  });
+
 
   // ---------------------------------------------------------------------------
   // KELOMPOK 1: KERNEL ABI & MEMORY LAYOUT ISOLATION
@@ -423,11 +453,64 @@ async function jalankanSemuaPengujian() {
     samaDengan(written, 12, '12 byte harus tertulis ke UART');
   });
 
+  uji('7.1a Driver Serial menggunakan alamat dasar UART yang dikonfigurasi', () => {
+    const hal = new X86_64HAL();
+    const serial = new SerialDriver(0x2F8);
+    samaDengan(serial.init(hal), true, 'UART COM2 harus berhasil diinisialisasi');
+    serial.writeByte(0x41);
+    samaDengan(hal.inb(0x2F8), 0x41, 'Byte harus dikirim melalui alamat dasar COM2');
+    samaDengan(hal.inb(0x3F8), 0, 'Driver COM2 tidak boleh menulis ke COM1');
+    samaDengan(serial.getStatus().port, '0x2f8', 'Status harus menampilkan alamat port yang dikonfigurasi');
+  });
+
+  uji('7.1b Driver Serial menolak alamat dasar UART yang tidak valid', () => {
+    let rejected = false;
+    try {
+      new SerialDriver(0xFFFB);
+    } catch (error) {
+      rejected = error instanceof RangeError;
+    }
+    pastikan(rejected, 'Alamat dasar yang melampaui rentang register UART harus ditolak');
+    rejected = false;
+    try {
+      new SerialDriver(3.5);
+    } catch (error) {
+      rejected = error instanceof RangeError;
+    }
+    pastikan(rejected, 'Alamat dasar non-integer harus ditolak');
+  });
+
   uji('7.2 Driver PIT 8254 Timer konfigurasi frekuensi', () => {
     const pit = new TimerDriver();
     samaDengan(pit.init(), true, 'Inisialisasi PIT harus sukses');
     pit.setFrequency(100); // 100 Hz = 10 ms
     samaDengan(pit.getFrequency(), 100, 'Frekuensi PIT harus 100 Hz');
+  });
+
+  uji('7.2a Driver PIT menolak frekuensi yang tidak dapat direpresentasikan', () => {
+    const hal = new X86_64HAL();
+    const pit = new TimerDriver();
+    pit.init(hal);
+    pit.setFrequency(250);
+    const validFrequency = pit.getFrequency();
+    const command = hal.inb(TimerDriver.PIT_COMMAND_PORT);
+    const lowByte = hal.inb(TimerDriver.PIT_CHANNEL0_DATA);
+
+    const invalidFrequencies = [
+      0,
+      -1,
+      Number.NaN,
+      Number.POSITIVE_INFINITY,
+      Number.NEGATIVE_INFINITY,
+      TimerDriver.MIN_FREQUENCY_HZ / 2,
+      TimerDriver.MAX_FREQUENCY_HZ + 1,
+    ];
+    for (const frequency of invalidFrequencies) {
+      pit.setFrequency(frequency);
+      samaDengan(pit.getFrequency(), validFrequency, 'Frekuensi invalid tidak boleh mengubah konfigurasi aktif');
+      samaDengan(hal.inb(TimerDriver.PIT_COMMAND_PORT), command, 'Frekuensi invalid tidak boleh menulis command PIT');
+      samaDengan(hal.inb(TimerDriver.PIT_CHANNEL0_DATA), lowByte, 'Frekuensi invalid tidak boleh mengubah divisor PIT');
+    }
   });
 
   uji('7.3 Driver PS/2 Keyboard dan scancode translation', () => {
@@ -436,6 +519,45 @@ async function jalankanSemuaPengujian() {
     // Simulasikan penekanan tombol 'A' (Set 1 make code: 0x1E)
     const char = kbd.processScancode(0x1E);
     samaDengan(char, 'a', 'Scancode 0x1E harus diterjemahkan menjadi huruf a');
+  });
+
+  uji('7.3a Driver PS/2 hanya membaca data saat output buffer siap', () => {
+    const hal = new X86_64HAL();
+    const kbd = new KeyboardDriver();
+    kbd.init(hal);
+    samaDengan(kbd.handleInterrupt(), null, 'Tidak boleh membaca data ketika status output buffer kosong');
+    samaDengan(kbd.getBufferedScancodeCount(), 0, 'Buffer harus tetap kosong');
+    let eventCode = -1;
+    let eventReleased = true;
+    kbd.setKeyCallback((code, released) => {
+      eventCode = code;
+      eventReleased = released;
+    });
+    hal.outb(KeyboardDriver.DATA_PORT, 0x1E);
+    hal.outb(KeyboardDriver.STATUS_PORT, 0x01);
+    samaDengan(kbd.handleInterrupt(), 0x1E, 'Scancode harus dibaca saat output buffer siap');
+    samaDengan(eventCode, 0x1E, 'Callback harus menerima kode tombol');
+    samaDengan(eventReleased, false, 'Callback harus menandai tombol sebagai ditekan');
+    samaDengan(kbd.readBufferedScancode(), 0x1E, 'Scancode harus dapat diambil dari antrean');
+    samaDengan(kbd.readBufferedScancode(), null, 'Antrean kosong harus menghasilkan null');
+    kbd.shutdown();
+    samaDengan(kbd.handleInterrupt(), null, 'Driver tersuspensi tidak boleh membaca port');
+  });
+
+  uji('7.3b Driver PS/2 membatasi buffer dan menolak scancode invalid', () => {
+    const hal = new X86_64HAL();
+    const kbd = new KeyboardDriver();
+    kbd.init(hal);
+    for (let i = 0; i < KeyboardDriver.MAX_BUFFERED_SCANCODES + 1; i++) {
+      hal.outb(KeyboardDriver.DATA_PORT, i & 0xFF);
+      hal.outb(KeyboardDriver.STATUS_PORT, 0x01);
+      kbd.handleInterrupt();
+    }
+    samaDengan(kbd.getBufferedScancodeCount(), KeyboardDriver.MAX_BUFFERED_SCANCODES, 'Buffer tidak boleh melebihi kapasitas maksimum');
+    samaDengan(kbd.readBufferedScancode(), 1, 'Saat penuh, scancode tertua harus dibuang agar data terbaru tetap tersimpan');
+    samaDengan(kbd.processScancode(-1), null, 'Scancode negatif harus ditolak');
+    samaDengan(kbd.processScancode(0x11E), null, 'Scancode di atas satu byte harus ditolak');
+    samaDengan(kbd.processScancode(1.5), null, 'Scancode pecahan harus ditolak');
   });
 
   uji('7.4 Driver Framebuffer VGA text mode 80x25', () => {

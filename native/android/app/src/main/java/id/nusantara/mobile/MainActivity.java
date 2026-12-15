@@ -1,6 +1,8 @@
 package id.nusantara.mobile;
 
 import android.app.Activity;
+import android.content.Intent;
+import android.net.Uri;
 import android.app.AlertDialog;
 import android.graphics.Color;
 import android.graphics.Bitmap;
@@ -30,6 +32,8 @@ import org.json.JSONObject;
 import java.io.File;
 import java.io.FileInputStream;
 import java.io.FileOutputStream;
+import java.io.InputStream;
+import java.util.UUID;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
@@ -57,6 +61,9 @@ public final class MainActivity extends Activity {
     private ImageView nativeCompositorPreview;
     private Bitmap lastNativeCompositorFrame;
     private boolean runtimeReady;
+    private NativeNASJavascriptBridge nativeNASBridge;
+    private static final int REQUEST_IMPORT_NAS = 701;
+    private static final long MAX_NAS_IMPORT_BYTES = 257L * 1024L * 1024L;
     private String activeFile = "program.nusantara";
     private final List<String> terminalLines = new ArrayList<>();
 
@@ -107,6 +114,10 @@ public final class MainActivity extends Activity {
         });
         runtimeWebView.addJavascriptInterface(
             new NativeCompositorJavascriptBridge(this), "NusantaraNativeCompositor");
+        nativeNASBridge = new NativeNASJavascriptBridge(this);
+        runtimeWebView.addJavascriptInterface(nativeNASBridge, "NusantaraNASBridge");
+        runtimeWebView.addJavascriptInterface(
+            new NativePushJavascriptBridge(this, runtimeWebView), "NusantaraPushBridge");
         runtimeWebView.loadUrl("file:///android_asset/runtime-host.html");
     }
 
@@ -175,6 +186,9 @@ public final class MainActivity extends Activity {
         addNav(nav, "Editor", page);
         addNav(nav, "Terminal", page);
         addNav(nav, "Berkas", page);
+        addNav(nav, "Aplikasi", page);
+        addNav(nav, "Keamanan", page);
+        addNav(nav, "Izin", page);
         addNav(nav, "Info", page);
         root.addView(nav, lp(-1, 62));
 
@@ -182,6 +196,9 @@ public final class MainActivity extends Activity {
             case "Editor": renderEditor(); break;
             case "Terminal": renderTerminal(); break;
             case "Berkas": renderFiles(); break;
+            case "Aplikasi": renderNASApps(); break;
+            case "Keamanan": renderNASSecurityCenter(); break;
+            case "Izin": renderNASPermissionCenter(); break;
             case "Info": renderInfo(); break;
             default: renderHome();
         }
@@ -464,6 +481,436 @@ public final class MainActivity extends Activity {
             activeFile = "program-" + System.currentTimeMillis() + ".nusantara";
             showShell("Editor");
         }), lp(-1, -2));
+    }
+
+    private void renderNASSecurityCenter() {
+        section("Pusat Keamanan NAS", "Ringkasan pemeriksaan lokal. Data dibaca dari katalog privat, inventaris aplikasi, dan trust store perangkat.");
+        try {
+            JSONObject catalog = new JSONObject(nativeNASBridge.bacaKatalog());
+            JSONObject installed = new JSONObject(nativeNASBridge.bacaAplikasiTerpasang());
+            JSONObject health = new JSONObject(nativeNASBridge.periksaKesehatan());
+            JSONObject trusted = new JSONObject(nativeNASBridge.daftarPenerbitTepercaya());
+            JSONObject summary = NativeNASSecuritySummary.summarize(catalog, installed, health, trusted);
+            if (!summary.optBoolean("sukses")) throw new IllegalStateException(summary.optString("pesan"));
+            card(text("Ringkasan keamanan", 16, TEXT, true));
+            card(text("Paket katalog: " + summary.optInt("jumlahPaket")
+                + "\nTanda tangan valid + penerbit tepercaya: " + summary.optInt("ditandatanganiTepercaya")
+                + "\nTanda tangan valid, penerbit belum dipercaya: " + summary.optInt("ditandatanganiBelumTepercaya")
+                + "\nPaket tanpa tanda tangan: " + summary.optInt("tanpaTandaTangan")
+                + "\nTemuan katalog: " + summary.optInt("temuanKatalog")
+                + "\nPenerbit tepercaya lokal: " + summary.optInt("jumlahPenerbit")
+                + "\nAplikasi terpasang: " + summary.optInt("jumlahTerpasang")
+                + "\nIntegritas instalasi sehat: " + summary.optInt("instalasiSehat")
+                + "\nInstalasi perlu perhatian: " + summary.optInt("instalasiBermasalah")
+                + "\nAplikasi terpasang: tanda tangan valid & tepercaya: " + summary.optInt("instalasiDitandatanganiTepercaya")
+                + "\nAplikasi terpasang: penerbit tidak lagi tepercaya: " + summary.optInt("instalasiDitandatanganiBelumTepercaya")
+                + "\nAplikasi terpasang: tanpa tanda tangan: " + summary.optInt("instalasiTanpaTandaTangan")
+                + "\nAplikasi terpasang: tanda tangan tidak valid: " + summary.optInt("instalasiTandaTanganTidakValid")
+                + "\nAplikasi terpasang: trust store tidak tersedia: " + summary.optInt("instalasiTrustStoreTidakTersedia"), 13, TEXT, false));
+            card(text("Status penerbit tepercaya", 15, TEXT, true));
+            JSONArray publishers = trusted.optJSONArray("penerbit");
+            if (publishers != null && publishers.length() > 0) {
+                for (int i = 0; i < publishers.length(); i++) {
+                    JSONObject publisher = publishers.getJSONObject(i);
+                    card(text(publisher.optString("idPenerbit")
+                        + "\nSHA-256: " + publisher.optString("sidikJariKunci"), 12, MUTED, false));
+                }
+            } else {
+                card(text("Belum ada penerbit tepercaya pada perangkat ini.", 12, MUTED, false));
+            }
+            card(text("Pemeriksaan paket katalog", 15, TEXT, true));
+            JSONArray packages = catalog.optJSONArray("paket");
+            if (packages != null) for (int i = 0; i < packages.length(); i++) {
+                JSONObject item = packages.getJSONObject(i);
+                boolean signed = item.optBoolean("ditandatangani");
+                boolean trustedKey = item.optBoolean("tepercaya");
+                String status = signed ? (trustedKey ? "TANDA TANGAN VALID • PENERBIT TEPERCAYA"
+                    : "TANDA TANGAN VALID • PENERBIT BELUM DIPERCAYA") : "TANPA TANDA TANGAN";
+                StringBuilder detail = new StringBuilder(item.optString("nama"))
+                    .append(" (").append(item.optString("id")).append(")\nVersi: ")
+                    .append(item.optString("versi")).append("\n").append(status);
+                if (item.has("penerbit") && !item.isNull("penerbit")) {
+                    detail.append("\nPenerbit: ").append(item.optString("penerbit"));
+                }
+                if (item.has("sidikJariKunci") && !item.isNull("sidikJariKunci")) {
+                    detail.append("\nSHA-256: ").append(item.optString("sidikJariKunci"));
+                }
+                JSONArray permissions = item.optJSONArray("izin");
+                if (permissions != null && permissions.length() > 0) {
+                    detail.append("\nDeklarasi izin NAS: ");
+                    for (int j = 0; j < permissions.length(); j++) {
+                        if (j > 0) detail.append(", ");
+                        detail.append(permissions.optString(j));
+                    }
+                } else detail.append("\nDeklarasi izin NAS: tidak ada");
+                card(text(detail.toString(), 12, TEXT, false));
+            }
+            JSONArray catalogFindings = catalog.optJSONArray("temuan");
+            if (catalogFindings != null) for (int i = 0; i < catalogFindings.length(); i++) {
+                card(text("Temuan katalog: " + catalogFindings.optString(i), 12, Color.rgb(245, 190, 100), false));
+            }
+            card(text("Integritas aplikasi terpasang", 15, TEXT, true));
+            JSONArray rows = health.optJSONArray("aplikasi");
+            if (rows != null && rows.length() > 0) for (int i = 0; i < rows.length(); i++) {
+                JSONObject row = rows.getJSONObject(i);
+                boolean healthy = row.optBoolean("sehat");
+                String signatureState = row.optString("statusTandaTangan", "tidak-diketahui");
+                String signatureLabel;
+                if ("valid-tepercaya".equals(signatureState)) signatureLabel = "TANDA TANGAN VALID • PENERBIT TEPERCAYA";
+                else if ("valid-tidak-tepercaya".equals(signatureState)) signatureLabel = "TANDA TANGAN VALID • PENERBIT TIDAK LAGI DIPERCAYA";
+                else if ("tanpa-tanda-tangan".equals(signatureState)) signatureLabel = "TANPA TANDA TANGAN";
+                else if ("tanda-tangan-tidak-valid".equals(signatureState)) signatureLabel = "TANDA TANGAN TIDAK VALID";
+                else if ("trust-store-tidak-tersedia".equals(signatureState)) signatureLabel = "TRUST STORE TIDAK DAPAT DIPERIKSA";
+                else signatureLabel = "STATUS TANDA TANGAN TIDAK DIKETAHUI";
+                String detail = row.optString("nama") + " • " + row.optString("versi")
+                    + "\n" + (healthy ? "INTEGRITAS BERKAS SEHAT" : "PERLU PERHATIAN")
+                    + "\nBerkas diperiksa: " + row.optInt("jumlahBerkasDiperiksa")
+                    + "\n" + signatureLabel;
+                if (row.has("penerbit")) detail += "\nPenerbit: " + row.optString("penerbit");
+                if (row.has("sidikJariKunci")) detail += "\nSHA-256: " + row.optString("sidikJariKunci");
+                if (row.has("temuanKepercayaan")) detail += "\nTemuan kepercayaan: " + row.optString("temuanKepercayaan");
+                JSONArray issues = row.optJSONArray("temuan");
+                if (issues != null) for (int j = 0; j < issues.length(); j++) detail += "\n- " + issues.optString(j);
+                boolean trustProblem = !"valid-tepercaya".equals(signatureState);
+                card(text(detail, 12, healthy && !trustProblem ? TEXT : Color.rgb(245, 150, 150), false));
+            } else {
+                card(text("Belum ada aplikasi terpasang untuk diaudit.", 12, MUTED, false));
+            }
+            card(text("Batas pemeriksaan: audit ini memeriksa struktur paket, tanda tangan katalog, trust store lokal, dan integritas berkas instalasi. Ini bukan pemindai malware, bukan pemantauan izin Android yang sedang aktif, dan bukan sandbox kernel. Rotasi/pencabutan kunci tidak otomatis menonaktifkan aplikasi yang sudah terpasang.", 12, MUTED, false));
+            content.addView(action("Perbarui pemeriksaan", () -> showShell("Keamanan")), lp(-1, -2));
+        } catch (Exception error) {
+            card(text("Pusat Keamanan gagal membaca data: " + error.getMessage(), 13, Color.rgb(245, 150, 150), false));
+        }
+    }
+
+    private void renderNASPermissionCenter() {
+        section("Pusat Izin Aplikasi NAS",
+            "Tinjau kemampuan yang diminta setiap paket sebelum penggunaan. Risiko adalah klasifikasi deklarasi manifest, bukan bukti akses aktif.");
+        try {
+            JSONObject catalog = new JSONObject(nativeNASBridge.bacaKatalog());
+            JSONObject installed = new JSONObject(nativeNASBridge.bacaAplikasiTerpasang());
+            if (!catalog.optBoolean("sukses") || !installed.optBoolean("sukses")) {
+                throw new IllegalStateException("Katalog atau inventaris aplikasi tidak dapat dibaca.");
+            }
+            JSONArray packages = catalog.optJSONArray("paket");
+            JSONArray applications = installed.optJSONArray("aplikasi");
+            JSONObject catalogSummary = NativeNASPermissionCenter.summarize(packages);
+            JSONObject installedSummary = NativeNASPermissionCenter.summarize(applications);
+            card(text("Ringkasan deklarasi izin", 16, TEXT, true));
+            card(text("Paket di katalog: " + catalogSummary.optInt("jumlahAplikasi")
+                + "\nDeklarasi izin katalog: " + catalogSummary.optInt("jumlahIzin")
+                + "\nIzin berisiko tinggi: " + catalogSummary.optInt("risikoTinggi")
+                + "\nIzin berisiko sedang: " + catalogSummary.optInt("risikoSedang")
+                + "\nIzin berisiko rendah: " + catalogSummary.optInt("risikoRendah")
+                + "\nIzin tidak dikenal: " + catalogSummary.optInt("izinTidakDikenal")
+                + "\n\nAplikasi terpasang: " + installedSummary.optInt("jumlahAplikasi")
+                + "\nDeklarasi izin terpasang: " + installedSummary.optInt("jumlahIzin"), 13, TEXT, false));
+            renderNASPermissionRows("Izin yang diminta paket katalog", catalogSummary.optJSONArray("aplikasi"));
+            renderNASPermissionRows("Izin yang dideklarasikan aplikasi terpasang", installedSummary.optJSONArray("aplikasi"));
+            card(text("Penting: tahap ini hanya membaca manifest dan menampilkan peringatan. Persetujuan yang tampil di sini belum disimpan sebagai keputusan pengguna dan belum memblokir pemanggilan kamera, mikrofon, lokasi, jaringan, atau berkas. NAS Android saat ini belum menjalankan aplikasi NAS dengan capability broker atau sandbox yang menegakkan izin.", 12, Color.rgb(245, 190, 100), false));
+            content.addView(action("Perbarui daftar izin", () -> showShell("Izin")), lp(-1, -2));
+        } catch (Exception error) {
+            card(text("Pusat Izin NAS gagal membaca data: " + error.getMessage(), 13, Color.rgb(245, 150, 150), false));
+        }
+    }
+
+    private void renderNASPermissionRows(String heading, JSONArray applications) throws Exception {
+        card(text(heading, 15, TEXT, true));
+        if (applications == null || applications.length() == 0) {
+            card(text("Tidak ada aplikasi untuk ditampilkan.", 12, MUTED, false));
+            return;
+        }
+        for (int i = 0; i < applications.length(); i++) {
+            JSONObject app = applications.getJSONObject(i);
+            StringBuilder detail = new StringBuilder(app.optString("nama"))
+                .append(" (").append(app.optString("id")).append(")");
+            JSONArray permissions = app.optJSONArray("izin");
+            if (permissions == null || permissions.length() == 0) {
+                detail.append("\nTidak meminta izin NAS.");
+            } else {
+                for (int j = 0; j < permissions.length(); j++) {
+                    JSONObject permission = permissions.getJSONObject(j);
+                    detail.append("\n\n").append(permission.optString("izin"))
+                        .append(" • Risiko ").append(permission.optString("risiko").toUpperCase(java.util.Locale.ROOT))
+                        .append("\nKelompok: ").append(permission.optString("kelompok"))
+                        .append("\n").append(permission.optString("keterangan"));
+                }
+            }
+            card(text(detail.toString(), 12, TEXT, false));
+        }
+    }
+
+    private void renderNASApps() {
+        section("Pusat Aplikasi NAS", "Katalog paket .NAS dan inventaris aplikasi pada penyimpanan privat Android.");
+        content.addView(action("Impor paket .NAS", this::pilihPaketNAS), lp(-1, -2));
+        content.addView(action("Buka Pusat Keamanan NAS", () -> showShell("Keamanan")), lp(-1, -2));
+        content.addView(action("Segarkan katalog", () -> showShell("Aplikasi")), lp(-1, -2));
+        content.addView(action("Tambahkan penerbit tepercaya", this::dialogTambahPenerbitTepercaya), lp(-1, -2));
+        content.addView(action("Lihat penerbit tepercaya", this::lihatPenerbitTepercaya), lp(-1, -2));
+        content.addView(action("Cabut kepercayaan penerbit", this::dialogCabutPenerbitTepercaya), lp(-1, -2));
+        content.addView(action("Rotasi kunci penerbit (bukti Ed25519)", this::dialogRotasiPenerbitTepercaya), lp(-1, -2));
+        content.addView(action("Pulihkan transaksi NAS tertunda", () -> {
+            new Thread(() -> {
+                String raw = nativeNASBridge.pulihkanTransaksi();
+                runOnUiThread(() -> {
+                    try {
+                        JSONObject result = new JSONObject(raw);
+                        new AlertDialog.Builder(this)
+                            .setTitle(result.optBoolean("sukses") ? "Pemeriksaan transaksi selesai" : "Pemulihan perlu perhatian")
+                            .setMessage(result.optString("pesan") + "\nTransaksi dipulihkan: " + result.optInt("transaksiDipulihkan")
+                                + "\nJurnal yang masih tertunda: " + result.optInt("jurnalTertunda"))
+                            .setPositiveButton("Tutup", (d, w) -> showShell("Aplikasi"))
+                            .show();
+                    } catch (Exception error) {
+                        Toast.makeText(this, "Pemulihan NAS gagal: " + error.getMessage(), Toast.LENGTH_LONG).show();
+                    }
+                });
+            }, "nusantara-nas-recovery").start();
+        }), lp(-1, -2));
+        try {
+            JSONObject catalogResult = new JSONObject(nativeNASBridge.bacaKatalog());
+            JSONArray packages = catalogResult.optJSONArray("paket");
+            int packageCount = packages == null ? 0 : packages.length();
+            card(text("Katalog: " + packageCount + " paket lolos validasi", 15, TEXT, true));
+            if (packages != null) {
+                for (int i = 0; i < packages.length(); i++) {
+                    JSONObject item = packages.getJSONObject(i);
+                    boolean signed = item.optBoolean("ditandatangani");
+                    boolean trusted = item.optBoolean("tepercaya");
+                    String signatureStatus = signed ? (trusted ? "Ed25519 valid • penerbit tepercaya: " + item.optString("penerbit") : "Ed25519 valid • penerbit belum dipercaya") : "Belum ditandatangani";
+                    String detail = item.optString("id") + "  •  versi " + item.optString("versi")
+                        + "\nTarget: " + item.optString("target") + "  •  " + item.optLong("ukuranByte") + " byte"
+                        + "\nTanda tangan: " + signatureStatus
+                        + (item.has("sidikJariKunci") && !item.isNull("sidikJariKunci") ? "\nSidik jari: " + item.optString("sidikJariKunci") : "");
+                    card(text(item.optString("nama") + "\n" + detail, 13, TEXT, false));
+                    final String packageId = item.optString("id");
+                    final String packageVersion = item.optString("versi");
+                    content.addView(action("Pasang " + packageId, () -> konfirmasiPasangNAS(packageId, packageVersion)), lp(-1, -2));
+                }
+            }
+            JSONArray findings = catalogResult.optJSONArray("temuan");
+            if (findings != null) for (int i = 0; i < findings.length(); i++) {
+                card(text("Temuan: " + findings.optString(i), 12, Color.rgb(245, 190, 100), false));
+            }
+            JSONObject installedResult = new JSONObject(nativeNASBridge.bacaAplikasiTerpasang());
+            JSONArray installed = installedResult.optJSONArray("aplikasi");
+            card(text("Aplikasi terpasang: " + (installed == null ? 0 : installed.length()), 15, TEXT, true));
+            if (installed != null) for (int i = 0; i < installed.length(); i++) {
+                JSONObject item = installed.getJSONObject(i);
+                card(text(item.optString("nama") + "  •  " + item.optString("versi")
+                    + "\n" + item.optString("id") + "  •  " + item.optString("target"), 13, TEXT, false));
+            }
+            content.addView(action("Periksa kesehatan aplikasi", () -> {
+                try {
+                    JSONObject health = new JSONObject(nativeNASBridge.periksaKesehatan());
+                    JSONArray rows = health.optJSONArray("aplikasi");
+                    StringBuilder report = new StringBuilder(health.optString("pesan"));
+                    if (rows != null) for (int i = 0; i < rows.length(); i++) {
+                        JSONObject row = rows.getJSONObject(i);
+                        report.append("\n\n").append(row.optString("nama")).append(": ")
+                            .append(row.optBoolean("sehat") ? "SEHAT" : "PERLU PERHATIAN");
+                        JSONArray issues = row.optJSONArray("temuan");
+                        if (issues != null) for (int j = 0; j < issues.length(); j++) report.append("\n- ").append(issues.optString(j));
+                    }
+                    new AlertDialog.Builder(this).setTitle("Hasil pemeriksaan NAS")
+                        .setMessage(report.toString()).setPositiveButton("Tutup", null).show();
+                } catch (Exception error) {
+                    Toast.makeText(this, "Audit gagal: " + error.getMessage(), Toast.LENGTH_LONG).show();
+                }
+            }), lp(-1, -2));
+            card(text("Keamanan: paket bertanda tangan hanya dapat dipasang jika Ed25519 valid dan kuncinya sudah dipercaya secara eksplisit pada perangkat ini. Paket tanpa tanda tangan tetap memerlukan konfirmasi risiko. Pemasangan belum menjalankan aplikasi NAS.", 12, MUTED, false));
+        } catch (Exception error) {
+            card(text("Layanan NAS Android belum dapat dibaca: " + error.getMessage(), 13, Color.rgb(245, 150, 150), false));
+        }
+    }
+
+
+    private void dialogTambahPenerbitTepercaya() {
+        EditText input = new EditText(this);
+        input.setMinLines(5);
+        input.setGravity(android.view.Gravity.TOP | android.view.Gravity.START);
+        input.setHint("ID penerbit, lalu baris baru, lalu kunci publik PEM dari kanal resmi");
+        new AlertDialog.Builder(this)
+            .setTitle("Tambahkan kunci penerbit tepercaya")
+            .setMessage("Masukkan ID penerbit dan kunci publik Ed25519 yang diperoleh melalui kanal terpisah dan tepercaya. Jangan mempercayai kunci hanya karena disertakan di dalam paket NAS.")
+            .setView(input)
+            .setNegativeButton("Batal", null)
+            .setPositiveButton("Percayai kunci ini", (dialog, which) -> {
+                String value = input.getText().toString().trim();
+                int newline = value.indexOf('\n');
+                if (newline <= 0) {
+                    Toast.makeText(this, "Format harus berisi ID penerbit pada baris pertama dan PEM setelahnya.", Toast.LENGTH_LONG).show();
+                    return;
+                }
+                String publisher = value.substring(0, newline).trim();
+                String pem = value.substring(newline + 1).trim() + "\n";
+                String raw = nativeNASBridge.trustPublisher(publisher, pem);
+                try {
+                    JSONObject result = new JSONObject(raw);
+                    new AlertDialog.Builder(this)
+                        .setTitle(result.optBoolean("sukses") ? "Penerbit tepercaya ditambahkan" : "Kunci ditolak")
+                        .setMessage(result.optString("pesan") + (result.has("sidikJariKunci") ? "\nSidik jari SHA-256: " + result.optString("sidikJariKunci") : ""))
+                        .setPositiveButton("Tutup", (d, w) -> showShell("Aplikasi"))
+                        .show();
+                } catch (Exception error) {
+                    Toast.makeText(this, "Respons trust store tidak valid: " + error.getMessage(), Toast.LENGTH_LONG).show();
+                }
+            }).show();
+    }
+
+    private void lihatPenerbitTepercaya() {
+        try {
+            JSONObject result = new JSONObject(nativeNASBridge.daftarPenerbitTepercaya());
+            JSONArray publishers = result.optJSONArray("penerbit");
+            StringBuilder text = new StringBuilder("Daftar penerbit yang dipercaya pada perangkat ini:");
+            if (publishers != null) for (int i = 0; i < publishers.length(); i++) {
+                JSONObject item = publishers.getJSONObject(i);
+                text.append("\n\n").append(item.optString("idPenerbit"))
+                    .append("\nSHA-256: ").append(item.optString("sidikJariKunci"));
+            }
+            if (publishers == null || publishers.length() == 0) text.append("\n\nBelum ada penerbit tepercaya.");
+            new AlertDialog.Builder(this).setTitle("Penerbit tepercaya")
+                .setMessage(text.toString()).setPositiveButton("Tutup", null).show();
+        } catch (Exception error) {
+            Toast.makeText(this, "Trust store gagal dibaca: " + error.getMessage(), Toast.LENGTH_LONG).show();
+        }
+    }
+
+    private void dialogCabutPenerbitTepercaya() {
+        EditText input = new EditText(this);
+        input.setMinLines(3);
+        input.setGravity(android.view.Gravity.TOP | android.view.Gravity.START);
+        input.setHint("ID penerbit\nSidik jari SHA-256 (64 karakter)");
+        new AlertDialog.Builder(this)
+            .setTitle("Cabut penerbit tepercaya")
+            .setMessage("Salin ID penerbit dan sidik jari SHA-256 dari daftar penerbit tepercaya. Pencabutan hanya berlaku pada perangkat ini dan akan menolak paket bertanda tangan dari kunci tersebut untuk pemasangan baru.")
+            .setView(input)
+            .setNegativeButton("Batal", null)
+            .setPositiveButton("Cabut kepercayaan", (dialog, which) -> {
+                String[] values = input.getText().toString().trim().split("\\r?\n", 2);
+                if (values.length != 2) {
+                    Toast.makeText(this, "Masukkan ID penerbit dan sidik jari pada dua baris.", Toast.LENGTH_LONG).show();
+                    return;
+                }
+                String raw = nativeNASBridge.cabutPenerbitTepercaya(values[0].trim(), values[1].trim());
+                try {
+                    JSONObject result = new JSONObject(raw);
+                    new AlertDialog.Builder(this)
+                        .setTitle(result.optBoolean("sukses") ? "Kepercayaan dicabut" : "Pencabutan gagal")
+                        .setMessage(result.optString("pesan"))
+                        .setPositiveButton("Tutup", (d, w) -> showShell("Aplikasi"))
+                        .show();
+                } catch (Exception error) {
+                    Toast.makeText(this, "Respons pencabutan tidak valid: " + error.getMessage(), Toast.LENGTH_LONG).show();
+                }
+            }).show();
+    }
+
+    private void dialogRotasiPenerbitTepercaya() {
+        EditText input = new EditText(this);
+        input.setMinLines(7);
+        input.setGravity(android.view.Gravity.TOP | android.view.Gravity.START);
+        input.setHint("Tempel JSON pernyataan rotasi yang ditandatangani kunci lama");
+        new AlertDialog.Builder(this)
+            .setTitle("Rotasi kunci penerbit")
+            .setMessage("Pernyataan harus memuat ID penerbit, sidik jari kunci lama, PEM kunci baru, sidik jari kunci baru, dan tanda tangan Ed25519 kunci lama. Jangan menerima berkas rotasi dari sumber yang tidak tepercaya.")
+            .setView(input)
+            .setNegativeButton("Batal", null)
+            .setPositiveButton("Verifikasi dan rotasi", (dialog, which) -> {
+                String statement = input.getText().toString().trim();
+                String raw = nativeNASBridge.rotasiPenerbitTepercaya(statement);
+                try {
+                    JSONObject result = new JSONObject(raw);
+                    String detail = result.optString("pesan");
+                    if (result.optBoolean("sukses")) {
+                        detail += "\nSidik jari lama: " + result.optString("sidikJariKunciLama") +
+                            "\nSidik jari baru: " + result.optString("sidikJariKunciBaru");
+                    }
+                    new AlertDialog.Builder(this)
+                        .setTitle(result.optBoolean("sukses") ? "Rotasi kunci berhasil" : "Rotasi kunci ditolak")
+                        .setMessage(detail)
+                        .setPositiveButton("Tutup", (d, w) -> showShell("Aplikasi"))
+                        .show();
+                } catch (Exception error) {
+                    Toast.makeText(this, "Pernyataan rotasi tidak valid: " + error.getMessage(), Toast.LENGTH_LONG).show();
+                }
+            }).show();
+    }
+
+    private void konfirmasiPasangNAS(String appId, String version) {
+        JSONObject selected = null;
+        try {
+            JSONArray packages = new JSONObject(nativeNASBridge.bacaKatalog()).optJSONArray("paket");
+            if (packages != null) for (int i = 0; i < packages.length(); i++) {
+                JSONObject candidate = packages.getJSONObject(i);
+                if (appId.equals(candidate.optString("id")) && version.equals(candidate.optString("versi"))) selected = candidate;
+            }
+        } catch (Exception ignored) { }
+        final boolean trustedSigned = selected != null && selected.optBoolean("ditandatangani") && selected.optBoolean("tepercaya");
+        final boolean unsigned = selected == null || !selected.optBoolean("ditandatangani");
+        String warning = trustedSigned
+            ? "Tanda tangan Ed25519 valid dan penerbit dipercaya pada perangkat ini."
+            : "Paket ini tidak memiliki tanda tangan penerbit yang dipercaya. Instalasi akan ditolak jika tanda tangan ada tetapi tidak valid atau belum dipercaya.";
+        new AlertDialog.Builder(this)
+            .setTitle("Konfirmasi pemasangan NAS")
+            .setMessage("Paket " + appId + " versi " + version + "\n\n" + warning + "\n\nPemasangan hanya menyalin dan memvalidasi berkas ke penyimpanan privat. Aplikasi TIDAK akan dijalankan. Lanjutkan?")
+            .setNegativeButton("Batal", null)
+            .setPositiveButton("Pasang", (dialog, which) -> {
+                Toast.makeText(this, "Memasang paket NAS…", Toast.LENGTH_SHORT).show();
+                new Thread(() -> {
+                    String raw = nativeNASBridge.pasangPaket(appId, version, unsigned);
+                    runOnUiThread(() -> {
+                        try {
+                            JSONObject result = new JSONObject(raw);
+                            new AlertDialog.Builder(this)
+                                .setTitle(result.optBoolean("sukses") ? "Pemasangan selesai" : "Pemasangan ditolak")
+                                .setMessage(result.optString("pesan", "Tidak ada keterangan dari host NAS."))
+                                .setPositiveButton("Tutup", (d, w) -> showShell("Aplikasi"))
+                                .show();
+                        } catch (Exception error) {
+                            new AlertDialog.Builder(this).setTitle("Respons host tidak valid")
+                                .setMessage(error.getMessage()).setPositiveButton("Tutup", null).show();
+                        }
+                    });
+                }, "nusantara-nas-install").start();
+            })
+            .show();
+    }
+
+    private void pilihPaketNAS() {
+        Intent intent = new Intent(Intent.ACTION_OPEN_DOCUMENT);
+        intent.addCategory(Intent.CATEGORY_OPENABLE);
+        intent.setType("*/*");
+        intent.putExtra(Intent.EXTRA_MIME_TYPES, new String[] {
+            "application/zip", "application/x-zip-compressed", "application/octet-stream"
+        });
+        startActivityForResult(intent, REQUEST_IMPORT_NAS);
+    }
+
+    @Override protected void onActivityResult(int requestCode, int resultCode, Intent data) {
+        super.onActivityResult(requestCode, resultCode, data);
+        if (requestCode != REQUEST_IMPORT_NAS || resultCode != RESULT_OK || data == null) return;
+        Uri uri = data.getData();
+        if (uri == null) return;
+        File destination = new File(nativeNASBridge.getCatalogDirectory(), "impor-" + UUID.randomUUID() + ".nas");
+        try (InputStream input = getContentResolver().openInputStream(uri);
+             FileOutputStream output = new FileOutputStream(destination)) {
+            if (input == null) throw new IllegalStateException("Berkas sumber tidak dapat dibuka.");
+            byte[] buffer = new byte[8192];
+            long total = 0;
+            int count;
+            while ((count = input.read(buffer)) != -1) {
+                total += count;
+                if (total > MAX_NAS_IMPORT_BYTES) throw new IllegalArgumentException("Paket melebihi batas 257 MiB.");
+                output.write(buffer, 0, count);
+            }
+            output.flush();
+            Toast.makeText(this, "Paket disalin ke katalog. Buka kembali halaman untuk memvalidasi.", Toast.LENGTH_LONG).show();
+            showShell("Aplikasi");
+        } catch (Exception error) {
+            destination.delete();
+            Toast.makeText(this, "Impor paket gagal: " + error.getMessage(), Toast.LENGTH_LONG).show();
+        }
     }
 
     private void renderInfo() {

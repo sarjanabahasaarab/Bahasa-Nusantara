@@ -1,0 +1,107 @@
+name: NUSANTARA Linux WebKit Native Host — Phase 391
+on:
+  pull_request:
+    paths:
+      - 'native/desktop/linux/**'
+      - 'src/desktop/ManajemenAplikasiPengaturan.tsx'
+      - 'src/desktop/PusatPengaturan.css'
+      - 'pengujian/desktop/uji_filter_sumber_aplikasi_fase399.ts'
+      - 'pengujian/desktop/uji_kesiapan_operasi_nas_fase400.ts'
+      - 'pengujian/desktop/uji_bridge_nas_linux_fase401.ts'
+      - 'src/desktop/settings/katalog-aplikasi-lintas-platform.ts'
+      - 'pengujian/desktop/uji_katalog_aplikasi_lintas_platform_fase402.ts'
+      - 'docs/os/PHASE-402-UNIFIED-APP-CATALOG.md'
+      - 'pengujian/desktop/uji_identitas_platform_manajemen_aplikasi_fase403.ts'
+      - 'pengujian/desktop/uji_filter_platform_aplikasi_fase404.ts'
+      - 'src/desktop/settings/mesin-pemasangan-terpadu.ts'
+      - 'pengujian/desktop/uji_mesin_pemasangan_terpadu_fase405.ts'
+      - 'src/desktop/settings/adapter-pemasangan-linux.ts'
+      - 'pengujian/desktop/uji_adapter_pemasangan_linux_fase406.ts'
+      - 'src/desktop/settings/verifikasi-integritas-paket-native.ts'
+      - 'pengujian/desktop/uji_verifikasi_integritas_paket_native_fase407.ts'
+      - 'pengujian/desktop/uji_pemeriksa_paket_native_fase408.ts'
+      - 'pengujian/desktop/uji_trust_store_native_fase409.ts'
+      - 'native/desktop/linux/verifikasi_ed25519.*'
+      - 'native/desktop/linux/uji_verifikasi_ed25519.c'
+      - 'native/desktop/linux/uji_ed25519.sh'
+      - 'docs/os/PHASE-410-ED25519-SIGNATURE-CORE.md'
+      - 'docs/os/PHASE-408-NATIVE-PACKAGE-HASH.md'
+      - 'docs/os/PHASE-409-PROTECTED-LINUX-TRUST-STORE.md'
+      - 'docs/os/PHASE-407-NATIVE-PACKAGE-INTEGRITY.md'
+      - 'docs/os/PHASE-406-LINUX-INSTALLER-PREVIEW.md'
+      - 'docs/os/PHASE-405-UNIFIED-INSTALLER-SECURITY.md'
+      - 'docs/os/PHASE-404-APP-PLATFORM-FILTERS.md'
+      - 'docs/os/PHASE-403-APP-PLATFORM-MANAGEMENT-UI.md'
+      - 'src/desktop/settings/layanan-operasi-nas.ts'
+      - 'src/desktop/settings/kontrak-host-native.ts'
+      - 'package.json'
+      - '.github/workflows/linux-webkit-host.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'native/desktop/linux/**'
+      - '.github/workflows/linux-webkit-host.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  linux-webkit-native-host:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Pasang dependensi JavaScript
+        run: npm ci
+      - name: Uji kontrak launcher desktop Linux
+        run: npm run test:linux-desktop-launcher-v395
+      - name: Uji inventaris aplikasi Linux hanya-baca
+        run: npm run test:linux-app-inventory-v396
+      - name: Uji inventaris multi-sumber Linux Fase 398
+        run: npm run test:linux-app-inventory-v398
+      - name: Uji filter sumber aplikasi di Pengaturan Fase 399
+        run: npm run test:desktop-app-source-filters-v399
+      - name: Uji gerbang kesiapan operasi NAS Fase 400
+        run: npm run test:desktop-nas-readiness-v400
+      - name: Uji kontrak bridge NAS Linux Fase 401
+        run: npm run test:linux-nas-bridge-v401
+      - name: Uji katalog identitas aplikasi lintas platform Fase 402
+        run: npm run test:unified-app-catalog-v402
+      - name: Uji identitas platform Manajemen Aplikasi Fase 403
+        run: npm run test:desktop-app-platform-ui-v403
+      - name: Uji filter platform aplikasi Fase 404
+        run: npm run test:desktop-app-platform-filters-v404
+      - name: Uji kontrak keamanan mesin pemasangan terpadu Fase 405
+        run: npm run test:unified-installer-security-v405
+      - name: Uji adapter pratinjau pemasangan Linux Fase 406
+        run: npm run test:linux-installer-preview-v406
+      - name: Uji attestation integritas paket native Fase 407
+        run: npm run test:native-package-integrity-v407
+      - name: Uji pemilih paket dan SHA-256 native Fase 408
+        run: npm run test:native-package-hash-v408
+      - name: Uji trust store Linux terlindungi Fase 409
+        run: npm run test:linux-trust-store-v409
+      - name: Pasang dependensi native termasuk OpenSSL
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y build-essential pkg-config libgtk-3-dev libwebkit2gtk-4.1-dev libjson-glib-dev libssl-dev xvfb
+      - name: Uji kriptografi Ed25519 Fase 410
+        run: sh native/desktop/linux/uji_ed25519.sh
+      - name: Uji tanda tangan root metadata Fase 414
+        run: npm run test:root-metadata-signatures-v414
+      - name: Kompilasi executable native
+        run: sh native/desktop/linux/build.sh
+      - name: Uji startup host pada display virtual
+        run: |
+          set +e
+          timeout 12s xvfb-run -a env LIBGL_ALWAYS_SOFTWARE=1 WEBKIT_DISABLE_COMPOSITING_MODE=1 build/linux-webkit/nusantara-webkit-host "file://$PWD/native/desktop/linux/smoke.html" > /tmp/nusantara-webkit.log 2>&1
+          code=$?
+          set -e
+          cat /tmp/nusantara-webkit.log
+          if [ "$code" -ne 124 ] && [ "$code" -ne 0 ]; then
+            echo "Host native keluar dengan kode $code"
+            exit 1
+          fi
+          grep -q 'NUSANTARA_WEBKIT_HOST_MAIN' /tmp/nusantara-webkit.log
+          grep -q 'NUSANTARA_WEBKIT_HOST_ACTIVATE' /tmp/nusantara-webkit.log

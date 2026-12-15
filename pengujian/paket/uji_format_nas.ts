@@ -7,7 +7,7 @@ import * as os from 'node:os';
 import * as path from 'node:path';
 import { buatPaketNAS, periksaPaketNAS, pasangPaketNAS, perbaruiPaketNAS, pulihkanPembaruanNAS, hapusPaketNAS } from '../../src/paket/nas';
 import { ArchiveBuilder } from '../../src/build/archive-builder';
-import { buatKunciPenerbitNAS, tandatanganiPaketNAS } from '../../src/paket/nas-signature';
+import { buatKunciPenerbitNAS, tandatanganiPaketNAS, buatPernyataanRotasiKunciNAS, verifikasiPernyataanRotasiKunciNAS, verifikasiTandaTanganNAS } from '../../src/paket/nas-signature';
 
 let lulus = 0;
 function pastikan(kondisi: unknown, pesan: string): asserts kondisi {
@@ -43,6 +43,78 @@ try {
   pastikan(diperiksa.manifest?.id === 'id.nusantara.halo', 'Manifest harus mempertahankan ID aplikasi.');
   pastikan(diperiksa.manifest?.versi === '1.2.3', 'Manifest harus mempertahankan versi aplikasi.');
   pastikan(diperiksa.manifest?.izin[0] === 'berkas-baca', 'Manifest harus mempertahankan daftar izin.');
+  // Nama berbeda pada Linux dapat bertabrakan pada filesystem case-insensitive.
+  const bytesX = new TextEncoder().encode('x');
+  const bytesA = new TextEncoder().encode('konten A');
+  const bytesB = new TextEncoder().encode('konten B');
+  const manifestKolisi = { format: 'NUSANTARA-APP', versiFormat: 1, id: 'id.nusantara.kolisi',
+    nama: 'Uji Kolisi', versi: '1.0.0', target: 'sumber-nusantara', titikMasuk: 'utama.nusantara', izin: [],
+    berkas: [
+      { jalur: 'utama.nusantara', ukuran: 1, sha256: ArchiveBuilder.computeSha256(bytesX) },
+      { jalur: 'Readme.txt', ukuran: bytesA.length, sha256: ArchiveBuilder.computeSha256(bytesA) },
+      { jalur: 'README.TXT', ukuran: bytesB.length, sha256: ArchiveBuilder.computeSha256(bytesB) },
+    ] };
+  const paketKolisi = path.join(sementara, 'jalur-bertabrakan.nas');
+  // Buat ZIP valid dengan nama unik, lalu ubah kedua header ZIP untuk
+  // mensimulasikan arsip berbahaya yang dibuat pihak luar. ArchiveBuilder
+  // sendiri memang harus menolak benturan nama sebelum arsip dibuat.
+  const arsipNamaUnik = Buffer.from(ArchiveBuilder.createZip([
+    { name: 'manifest.nas.json', content: JSON.stringify(manifestKolisi) },
+    { name: 'utama.nusantara', content: bytesX },
+    { name: 'Readme.txt', content: bytesA },
+    { name: 'Xeadme.txt', content: bytesB },
+  ]));
+  const namaAsal = Buffer.from('Xeadme.txt', 'ascii');
+  const namaBertabrakan = Buffer.from('README.TXT', 'ascii');
+  let offsetNama = 0;
+  let jumlahNamaDiganti = 0;
+  while ((offsetNama = arsipNamaUnik.indexOf(namaAsal, offsetNama)) !== -1) {
+    namaBertabrakan.copy(arsipNamaUnik, offsetNama);
+    offsetNama += namaAsal.length;
+    jumlahNamaDiganti++;
+  }
+  pastikan(jumlahNamaDiganti === 2, 'Fixture ZIP harus mengganti nama pada local header dan central directory.');
+  let pembuatMenolakKolisi = false;
+  try {
+    ArchiveBuilder.createZip([
+      { name: 'Readme.txt', content: bytesA },
+      { name: 'README.TXT', content: bytesB },
+    ]);
+  } catch {
+    pembuatMenolakKolisi = true;
+  }
+  pastikan(pembuatMenolakKolisi, 'ArchiveBuilder harus menolak benturan nama lintas platform saat membuat arsip.');
+  fs.writeFileSync(paketKolisi, arsipNamaUnik);
+  const hasilKolisi = periksaPaketNAS(paketKolisi);
+  pastikan(!hasilKolisi.sukses && hasilKolisi.pesan.includes('bertabrakan setelah normalisasi'),
+    'Verifier harus menolak nama berkas yang bertabrakan lintas platform.');
+
+  const paketNamaPerangkat = path.join(sementara, 'nama-perangkat-windows.nas');
+  const manifestNamaPerangkat = { ...manifestKolisi, berkas: [
+    { jalur: 'utama.nusantara', ukuran: 1, sha256: ArchiveBuilder.computeSha256(bytesX) },
+    { jalur: 'CON.txt', ukuran: 1, sha256: ArchiveBuilder.computeSha256(bytesX) },
+  ] };
+  // Buat ZIP dengan nama aman, lalu ubah nama pada kedua header ZIP untuk
+  // menguji arsip eksternal yang memakai nama perangkat Windows terlarang.
+  const arsipNamaPerangkat = Buffer.from(ArchiveBuilder.createZip([
+    { name: 'manifest.nas.json', content: JSON.stringify(manifestNamaPerangkat) },
+    { name: 'utama.nusantara', content: bytesX },
+    { name: 'XON.txt', content: bytesX },
+  ]));
+  const namaAmanPerangkat = Buffer.from('XON.txt', 'ascii');
+  const namaTerlarangPerangkat = Buffer.from('CON.txt', 'ascii');
+  let offsetPerangkat = 0;
+  let jumlahNamaPerangkatDiganti = 0;
+  while ((offsetPerangkat = arsipNamaPerangkat.indexOf(namaAmanPerangkat, offsetPerangkat)) !== -1) {
+    namaTerlarangPerangkat.copy(arsipNamaPerangkat, offsetPerangkat);
+    offsetPerangkat += namaAmanPerangkat.length;
+    jumlahNamaPerangkatDiganti++;
+  }
+  pastikan(jumlahNamaPerangkatDiganti === 2, 'Fixture nama perangkat harus mengubah local header dan central directory.');
+  fs.writeFileSync(paketNamaPerangkat, arsipNamaPerangkat);
+  const hasilNamaPerangkat = periksaPaketNAS(paketNamaPerangkat);
+  pastikan(!hasilNamaPerangkat.sukses,
+    'Verifier harus menolak nama perangkat Windows yang dicadangkan (sebelum atau saat ekstraksi aman).');
 
   const paketTanpaTandaTangan = path.join(sementara, 'Halo-tanpa-tanda-tangan.nas');
   fs.copyFileSync(paket, paketTanpaTandaTangan);
@@ -52,6 +124,46 @@ try {
   pastikan(tandaTangan.sukses, `Paket harus dapat ditandatangani: ${tandaTangan.pesan}`);
   const verifikasiTandaTangan = periksaPaketNAS(paket, { wajibDitandatangani: true, kunciPublikTepercayaPEM: kunci.kunciPublikPEM });
   pastikan(verifikasiTandaTangan.sukses && verifikasiTandaTangan.ditandatangani && verifikasiTandaTangan.tepercaya, 'Paket harus lolos verifikasi tanda tangan dan kunci tepercaya.');
+
+  // Timestamp metadata adalah bukti audit dan harus mengikuti format UTC kanonis.
+  const direktoriTandaTanganRusak = path.join(sementara, 'uji-timestamp-tanda-tangan');
+  fs.mkdirSync(direktoriTandaTanganRusak, { recursive: true });
+  ArchiveBuilder.extractZip(fs.readFileSync(paket), direktoriTandaTanganRusak, { maxEntries: 5001, maxTotalBytes: 257 * 1024 * 1024 });
+  const metadataTandaTanganPath = path.join(direktoriTandaTanganRusak, 'signature.nas.json');
+  const metadataTandaTangan = JSON.parse(fs.readFileSync(metadataTandaTanganPath, 'utf8'));
+  metadataTandaTangan.ditandatanganiPada = 'bukan-timestamp';
+  const hasilHelperTimestampRusak = verifikasiTandaTanganNAS(
+    metadataTandaTangan,
+    fs.readFileSync(path.join(direktoriTandaTanganRusak, 'manifest.nas.json'), 'utf8'),
+  );
+  pastikan(!hasilHelperTimestampRusak.valid && hasilHelperTimestampRusak.pesan.includes('timestamp ISO 8601 UTC'),
+    'Helper verifikasi runtime harus menolak timestamp metadata tanda tangan yang tidak valid.');
+  fs.writeFileSync(metadataTandaTanganPath, JSON.stringify(metadataTandaTangan));
+  const entriTimestampRusak: Array<{ name: string; content: Uint8Array; mode: number }> = [];
+  const kumpulkanTimestampRusak = (direktori: string, awalan = '') => {
+    for (const nama of fs.readdirSync(direktori).sort()) {
+      const absolut = path.join(direktori, nama);
+      const relatif = awalan ? awalan + '/' + nama : nama;
+      const stat = fs.lstatSync(absolut);
+      if (stat.isDirectory()) kumpulkanTimestampRusak(absolut, relatif);
+      else if (stat.isFile()) entriTimestampRusak.push({ name: relatif, content: fs.readFileSync(absolut), mode: stat.mode & 0o777 });
+    }
+  };
+  kumpulkanTimestampRusak(direktoriTandaTanganRusak);
+  const paketTimestampRusak = path.join(sementara, 'timestamp-tanda-tangan-rusak.nas');
+  fs.writeFileSync(paketTimestampRusak, ArchiveBuilder.createZip(entriTimestampRusak));
+  const hasilTimestampRusak = periksaPaketNAS(paketTimestampRusak, { wajibDitandatangani: true });
+  pastikan(!hasilTimestampRusak.sukses && hasilTimestampRusak.pesan.includes('timestamp ISO 8601 UTC'),
+    'Verifier harus menolak metadata tanda tangan dengan timestamp audit yang tidak valid.');
+  const kunciBaruPenerbit = buatKunciPenerbitNAS();
+  const pernyataanRotasi = buatPernyataanRotasiKunciNAS(
+    'NUSANTARA Publisher Test', kunci, kunciBaruPenerbit.kunciPublikPEM,
+  );
+  pastikan(verifikasiPernyataanRotasiKunciNAS(pernyataanRotasi, kunci.kunciPublikPEM).valid,
+    'Pernyataan rotasi harus dapat diverifikasi dengan kunci penerbit lama.');
+  const rotasiDiubah = { ...pernyataanRotasi, idPenerbit: 'penerbit-palsu' };
+  pastikan(!verifikasiPernyataanRotasiKunciNAS(rotasiDiubah, kunci.kunciPublikPEM).valid,
+    'Perubahan identitas penerbit harus membatalkan bukti rotasi.');
   const kunciLain = buatKunciPenerbitNAS();
   pastikan(!periksaPaketNAS(paket, { kunciPublikTepercayaPEM: kunciLain.kunciPublikPEM }).sukses, 'Kunci publik yang tidak tepercaya harus ditolak.');
 
@@ -87,6 +199,11 @@ try {
   const manifestBaru = JSON.parse(fs.readFileSync(path.join(tujuan, 'manifest.nas.json'), 'utf8'));
   pastikan(manifestBaru.versi === '1.2.4', 'Manifest terpasang harus menunjukkan versi baru.');
   pastikan(fs.readFileSync(path.join(tujuan, 'BACA-SAYA.txt'), 'utf8') === 'Versi baru.', 'Payload versi lama harus diganti oleh payload versi baru.');
+  const snapshotVersiLama = path.join(path.dirname(tujuan), '.nusantara-nas-history', 'id.nusantara.halo', '1.2.3.nas');
+  pastikan(fs.existsSync(snapshotVersiLama), 'API perbaruiPaketNAS harus otomatis menyimpan snapshot versi lama.');
+  pastikan(diperbarui.snapshotRiwayat === snapshotVersiLama, 'Hasil API harus mengembalikan lokasi snapshot versi lama.');
+  const arsipSnapshot = periksaPaketNAS(snapshotVersiLama);
+  pastikan(arsipSnapshot.sukses && arsipSnapshot.manifest?.versi === '1.2.3', 'Snapshot otomatis harus berupa paket lama yang valid.');
 
   const paketDowngrade = path.join(sementara, 'Halo-downgrade.nas');
   const dibuatDowngrade = buatPaketNAS({
@@ -97,6 +214,8 @@ try {
   pastikan(dibuatDowngrade.sukses, 'Paket uji downgrade harus berhasil dibuat.');
   const downgrade = perbaruiPaketNAS(paketDowngrade, tujuan);
   pastikan(!downgrade.sukses, 'Pembaruan harus menolak downgrade.');
+  const snapshotDowngradeTidakDibuat = path.join(path.dirname(tujuan), '.nusantara-nas-history', 'id.nusantara.halo', '1.2.4.nas');
+  pastikan(!fs.existsSync(snapshotDowngradeTidakDibuat), 'Validasi downgrade harus gagal sebelum membuat snapshot versi aktif.');
   pastikan(JSON.parse(fs.readFileSync(path.join(tujuan, 'manifest.nas.json'), 'utf8')).versi === '1.2.4', 'Penolakan downgrade harus mempertahankan versi terpasang.');
 
   const proyekIdLain = path.join(sementara, 'proyek-id-lain');
@@ -129,6 +248,30 @@ try {
   const korup = perbaruiPaketNAS(paketKorup, tujuan);
   pastikan(!korup.sukses, 'Pembaruan harus menolak arsip paket yang korup.');
   pastikan(JSON.parse(fs.readFileSync(path.join(tujuan, 'manifest.nas.json'), 'utf8')).versi === '1.2.4', 'Paket korup tidak boleh mengubah instalasi lama.');
+
+  // Kegagalan membuat snapshot karena direktori riwayat tidak aman harus membatalkan update.
+  const tujuanRiwayatTidakAman = path.join(sementara, 'uji-riwayat-tidak-aman', 'halo');
+  const dipasangUjiRiwayat = pasangPaketNAS(paket, tujuanRiwayatTidakAman);
+  pastikan(dipasangUjiRiwayat.sukses, 'Instalasi uji untuk kegagalan snapshot harus berhasil.');
+  const proyekVersi125 = path.join(sementara, 'proyek-versi-125');
+  fs.mkdirSync(path.join(proyekVersi125, 'src'), { recursive: true });
+  fs.writeFileSync(path.join(proyekVersi125, 'src', 'utama.nusantara'), 'program Halo\nmulai\n tampilkan("Versi 1.2.5")\nselesai\n');
+  const paketVersi125 = path.join(sementara, 'Halo-1.2.5.nas');
+  const dibuat125 = buatPaketNAS({
+    direktoriSumber: proyekVersi125, berkasKeluaran: paketVersi125, nama: 'Halo Nusantara',
+    id: 'id.nusantara.halo', versi: '1.2.5', target: 'sumber-nusantara',
+    titikMasuk: 'src/utama.nusantara',
+  });
+  pastikan(dibuat125.sukses, 'Paket versi 1.2.5 untuk uji kegagalan snapshot harus berhasil dibuat.');
+  const luarRiwayatUpdate = path.join(sementara, 'luar-riwayat-update');
+  fs.mkdirSync(luarRiwayatUpdate, { recursive: true });
+  const dasarRiwayatUpdate = path.join(path.dirname(tujuanRiwayatTidakAman), '.nusantara-nas-history');
+  fs.symlinkSync(luarRiwayatUpdate, dasarRiwayatUpdate, process.platform === 'win32' ? 'junction' : 'dir');
+  const updateRiwayatTidakAman = perbaruiPaketNAS(paketVersi125, tujuanRiwayatTidakAman);
+  pastikan(!updateRiwayatTidakAman.sukses, 'Update harus dibatalkan jika direktori riwayat berupa symlink.');
+  pastikan(JSON.parse(fs.readFileSync(path.join(tujuanRiwayatTidakAman, 'manifest.nas.json'), 'utf8')).versi === '1.2.3',
+    'Kegagalan snapshot harus mempertahankan instalasi versi lama tanpa perubahan.');
+  pastikan(fs.readdirSync(luarRiwayatUpdate).length === 0, 'Update yang dibatalkan tidak boleh menulis snapshot ke lokasi symlink di luar.');
 
   // Simulasikan proses mati setelah instalasi lama dipindah ke direktori cadangan.
   const direktoriPulih = path.join(sementara, 'uji-pemulihan', 'aplikasi');

@@ -63,8 +63,16 @@ export class VirtualFileSystem {
     const idx = this.mounts.findIndex((m) => m.prefix === norm);
     if (idx === -1) return false;
 
-    const [removed] = this.mounts.splice(idx, 1);
-    removed.fs.unmount();
+    const target = this.mounts[idx];
+    // Jangan lepaskan filesystem selama descriptor dari proses mana pun masih aktif.
+    if (this.hasOpenHandlesForFileSystem(target.fs)) return false;
+
+    this.mounts.splice(idx, 1);
+    // Satu instance filesystem dapat dipasang pada beberapa prefix. Lepaskan
+    // backend hanya setelah referensi mount terakhir dihapus.
+    if (!this.mounts.some((mount) => mount.fs === target.fs)) {
+      target.fs.unmount();
+    }
     return true;
   }
 
@@ -89,6 +97,16 @@ export class VirtualFileSystem {
    * Cari filesystem dan relpath yang cocok dengan path yang diberikan.
    */
   resolve(path: string): { fs: IFileSystem; relPath: string } | null {
+    // Validasi pada batas VFS sebelum normalisasi agar input runtime yang
+    // bukan string atau mengandung karakter kontrol tidak memicu exception.
+    if (typeof path !== 'string' || path.length === 0) return null;
+    if (/[\u0000-\u001F\u007F]/u.test(path)) return null;
+    const encoder = new TextEncoder();
+    if (encoder.encode(path).byteLength > 4096) return null;
+    for (const segment of path.split('/')) {
+      if (segment === '' || segment === '.' || segment === '..') continue;
+      if (encoder.encode(segment).byteLength > 255) return null;
+    }
     const norm = this.normalize(path);
     for (const mount of this.mounts) {
       if (norm === mount.prefix) {
@@ -118,6 +136,7 @@ export class VirtualFileSystem {
     if (!res) return -1;
 
     let meta = res.fs.lookup(res.relPath);
+    const alreadyExisted = meta !== null;
     if (!meta) {
       if (mode === 'w' || mode === 'rw' || mode === 'a') {
         const created = res.fs.create(res.relPath, 'regular');
@@ -131,6 +150,9 @@ export class VirtualFileSystem {
 
     const fd = this.nextFd.get(processId) ?? 3;
     if (!Number.isSafeInteger(fd) || fd < 3 || fd >= Number.MAX_SAFE_INTEGER) return -1;
+    // Mode w memiliki semantik truncate: isi lama dikosongkan saat open,
+    // bukan sekadar menimpa byte dari offset nol dan menyisakan ekor berkas.
+    if (mode === 'w' && alreadyExisted && !res.fs.truncate?.(res.relPath)) return -1;
     this.nextFd.set(processId, fd + 1);
     handles.set(fd, {
       ownerProcessId: processId,
@@ -138,7 +160,7 @@ export class VirtualFileSystem {
       path: this.normalize(path),
       mode,
       fs: res.fs,
-      offset: mode === 'a' ? meta.size : 0,
+      offset: 0,
     });
     return fd;
   }
@@ -190,6 +212,12 @@ export class VirtualFileSystem {
     if (handle.mode === 'r') return -1;
     const res = this.resolve(handle.path);
     if (!res || res.fs !== handle.fs) return -1;
+    // Mode append selalu menulis di EOF, meskipun descriptor telah dipakai membaca atau seek.
+    if (handle.mode === 'a') {
+      const meta = res.fs.lookup(res.relPath);
+      if (!meta) return -1;
+      handle.offset = meta.size;
+    }
     const written = res.fs.write(res.relPath, handle.offset, data);
     if (written > 0) handle.offset += written;
     return written;
@@ -227,14 +255,65 @@ export class VirtualFileSystem {
   }
 
   mkdir(path: string, permissions = 0o755): boolean {
+    if (!Number.isSafeInteger(permissions) || permissions < 0 || permissions > 0o7777) return false;
     const res = this.resolve(path);
-    if (!res) return false;
+    if (!res || res.relPath === '/') return false;
     return res.fs.create(res.relPath, 'directory', permissions);
   }
 
+  /**
+   * Hapus direktori kosong secara eksplisit. Berbeda dari unlink, operasi ini
+   * tidak pernah menghapus berkas reguler dan tidak pernah menghapus root.
+   */
+  rmdir(path: string): boolean {
+    const res = this.resolve(path);
+    if (!res || res.relPath === '/') return false;
+    const metadata = res.fs.stat(res.relPath);
+    if (!metadata || metadata.type !== 'directory') return false;
+    const normalizedPath = this.normalize(path);
+    if (this.hasOpenHandlesAtOrBelow(res.fs, normalizedPath)) return false;
+    const entries = res.fs.readdir(res.relPath);
+    if (!entries || entries.length !== 0) return false;
+    return res.fs.remove(res.relPath);
+  }
+
+  /** Periksa descriptor aktif untuk seluruh mount yang memakai instance filesystem ini. */
+  private hasOpenHandlesForFileSystem(fs: IFileSystem): boolean {
+    for (const handles of this.openFiles.values()) {
+      for (const handle of handles.values()) {
+        if (handle.fs === fs) return true;
+      }
+    }
+    return false;
+  }
+
+  /**
+   * Periksa apakah jalur memiliki descriptor terbuka pada filesystem yang sama.
+   * Pemeriksaan prefix juga melindungi seluruh isi direktori.
+   */
+  private hasOpenHandlesAtOrBelow(fs: IFileSystem, normalizedPath: string): boolean {
+    for (const handles of this.openFiles.values()) {
+      for (const handle of handles.values()) {
+        if (handle.fs !== fs) continue;
+        if (handle.path === normalizedPath || handle.path.startsWith(normalizedPath + '/')) {
+          return true;
+        }
+      }
+    }
+    return false;
+  }
+
+  /**
+   * unlink hanya menghapus berkas reguler. Berkas yang masih terbuka ditolak
+   * sampai seluruh proses menutup descriptor-nya.
+   */
   unlink(path: string): boolean {
     const res = this.resolve(path);
-    if (!res) return false;
+    if (!res || res.relPath === '/') return false;
+    const metadata = res.fs.stat(res.relPath);
+    if (!metadata || metadata.type !== 'regular') return false;
+    const normalizedPath = this.normalize(path);
+    if (this.hasOpenHandlesAtOrBelow(res.fs, normalizedPath)) return false;
     return res.fs.remove(res.relPath);
   }
 
@@ -244,7 +323,25 @@ export class VirtualFileSystem {
     const destination = this.resolve(destinationPath);
     if (!source || !destination || source.fs !== destination.fs || !source.fs.rename) return false;
     if (source.relPath === '/' || destination.relPath === '/') return false;
-    return source.fs.rename(source.relPath, destination.relPath);
+    const sourceNormalized = this.normalize(sourcePath);
+    const destinationNormalized = this.normalize(destinationPath);
+    if (sourceNormalized === destinationNormalized) return false;
+    const moved = source.fs.rename(source.relPath, destination.relPath);
+    if (!moved) return false;
+
+    // Descriptor terbuka tetap menunjuk entri yang sama setelah rename/move.
+    // Untuk direktori, perbarui juga seluruh jalur descriptor di bawahnya.
+    for (const handles of this.openFiles.values()) {
+      for (const handle of handles.values()) {
+        if (handle.fs !== source.fs) continue;
+        if (handle.path === sourceNormalized) {
+          handle.path = destinationNormalized;
+        } else if (handle.path.startsWith(sourceNormalized + '/')) {
+          handle.path = destinationNormalized + handle.path.slice(sourceNormalized.length);
+        }
+      }
+    }
+    return true;
   }
 
   readdir(path: string): DirectoryEntry[] | null {

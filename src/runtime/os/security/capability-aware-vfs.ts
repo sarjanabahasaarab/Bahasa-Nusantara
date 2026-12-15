@@ -60,12 +60,17 @@ export class CapabilityAwareVfs {
 
   open(path: string, mode: FileMode = 'r'): FileDescriptor {
     const pid = this.context(), canonical = canonicalPath(path);
-    if (pid === null || canonical === null || !this.canTraverseParent(pid, canonical)) return -1;
+    if (pid === null || canonical === null ||
+        (mode !== 'r' && mode !== 'w' && mode !== 'rw' && mode !== 'a') ||
+        !this.canTraverseParent(pid, canonical)) return -1;
     const exists = this.vfs.stat(canonical) !== null;
     if (mode === 'r') {
       if (!exists || !this.allowed(pid, 'filesystem.read', canonical)) return -1;
     } else {
       if (!this.allowed(pid, 'filesystem.write', canonical)) return -1;
+      // VFS permits reads from both "rw" and append ("a") handles.
+      // Do not let a write-only grant silently authorize a readable descriptor.
+      if ((mode === 'rw' || mode === 'a') && !this.allowed(pid, 'filesystem.read', canonical)) return -1;
       if (!exists && !this.allowed(pid, 'filesystem.create', canonical)) return -1;
     }
     const fd = this.vfs.openForProcess(pid, canonical, mode);

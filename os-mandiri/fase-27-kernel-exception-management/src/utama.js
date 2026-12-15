@@ -1,0 +1,12 @@
+import {buatPengelolaExceptionKernel} from './exception-manager.js';
+const handlers=new Map();
+const idt={registerHandler(v,fn){if(handlers.has(v))return {valid:false,errors:['duplikat']};handlers.set(v,fn);return {valid:true};}};
+const selesai=[];
+const kernel=buatPengelolaExceptionKernel({idt,karantinaProses:({pid})=>({valid:true,pid}),akhiriProses:({pid})=>{selesai.push(pid);return {valid:true};}});
+const setup=kernel.daftarkanKeIDT();
+if(!setup.valid)throw new Error(setup.errors.join('; '));
+const hasil=await handlers.get(6)({vector:6,errorCode:0n,cs:0x23,rip:0x400010n,rsp:0x7fff0000n,registers:{rax:0n},metadata:{pid:101}});
+if(!hasil.valid||hasil.status!=='PROSES_DIHENTIKAN'||selesai[0]!==101)throw new Error('Demo isolasi proses gagal.');
+const status=kernel.verifikasi();
+if(!status.valid)throw new Error(status.errors.join('; '));
+console.log(JSON.stringify({status:'VALID',fase:27,handlerException:setup.jumlah,hasil:hasil.status,pidDihentikan:selesai[0],panicKernel:kernel.status().panic,verifikasi:status.valid}));

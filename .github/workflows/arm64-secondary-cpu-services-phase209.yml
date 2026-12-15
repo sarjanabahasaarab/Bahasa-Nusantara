@@ -8,6 +8,8 @@ on:
       - 'src/runtime/os/arch/arm64/ipi.*'
       - 'src/runtime/os/arch/arm64/secondary-boot.*'
       - 'src/runtime/os/arch/arm64/percpu.*'
+      - 'src/runtime/os/arch/arm64/psci.*'
+      - 'src/runtime/os/arch/arm64/gicv3.*'
       - 'pengujian/os/uji_arm64_secondary_cpu_services_fase209.c'
       - '.github/workflows/arm64-secondary-cpu-services-phase209.yml'
   workflow_dispatch:
@@ -19,6 +21,6 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Compile strict C11 integration test
-        run: cc -std=c11 -O2 -Wall -Wextra -Werror -pedantic -Isrc/runtime/os/arch/arm64 src/runtime/os/arch/arm64/secondary-cpu-services.c src/runtime/os/arch/arm64/gicv3-secondary-batch.c src/runtime/os/arch/arm64/ipi.c src/runtime/os/arch/arm64/secondary-boot.c src/runtime/os/arch/arm64/percpu.c pengujian/os/uji_arm64_secondary_cpu_services_fase209.c -o /tmp/nusantara-phase209
+        run: cc -std=c11 -O2 -Wall -Wextra -Werror -pedantic -Isrc/runtime/os/arch/arm64 src/runtime/os/arch/arm64/secondary-cpu-services.c src/runtime/os/arch/arm64/gicv3-secondary-batch.c src/runtime/os/arch/arm64/ipi.c src/runtime/os/arch/arm64/secondary-boot.c src/runtime/os/arch/arm64/percpu.c src/runtime/os/arch/arm64/psci.c src/runtime/os/arch/arm64/gicv3.c pengujian/os/uji_arm64_secondary_cpu_services_fase209.c -o /tmp/nusantara-phase209
       - name: Run secondary CPU services contract
         run: /tmp/nusantara-phase209

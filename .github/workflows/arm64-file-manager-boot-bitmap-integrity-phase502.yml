@@ -1,0 +1,30 @@
+name: ARM64 File Manager Boot Bitmap Integrity Phase 502
+on:
+  pull_request:
+    paths:
+      - 'src/runtime/os/arch/arm64/file-manager-boot-recovery-v1.c'
+      - 'pengujian/os/uji_arm64_file_manager_boot_recovery_fase310.c'
+      - 'docs/os/PHASE-502-BOOT-BITMAP-PADDING-INTEGRITY.md'
+      - '.github/workflows/arm64-file-manager-boot-bitmap-integrity-phase502.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'src/runtime/os/arch/arm64/file-manager-boot-recovery-v1.c'
+      - 'pengujian/os/uji_arm64_file_manager_boot_recovery_fase310.c'
+jobs:
+  boot-bitmap-integrity:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compile and test with sanitizers
+        run: |
+          clang -std=c11 -Wall -Wextra -Werror -pedantic -fsanitize=address,undefined \
+            -iquote src/runtime/os/arch/arm64 \
+            pengujian/os/uji_arm64_file_manager_boot_recovery_fase310.c \
+            src/runtime/os/arch/arm64/file-manager-boot-recovery-v1.c \
+            src/runtime/os/arch/arm64/file-manager-superblock-v1.c \
+            src/runtime/os/arch/arm64/file-manager-block-storage-v1.c \
+            src/runtime/os/arch/arm64/file-manager-delete-journal-v1.c \
+            src/runtime/os/arch/arm64/file-manager-journal-v1.c \
+            -o /tmp/fm-boot-recovery
+          /tmp/fm-boot-recovery

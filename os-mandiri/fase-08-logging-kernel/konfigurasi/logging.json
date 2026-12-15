@@ -1,0 +1,35 @@
+{
+  "produk": "NUSANTARA OS",
+  "fase": 8,
+  "nama": "Sistem Logging Kernel dan Diagnostik Perangkat",
+  "versi": "0.1.0",
+  "bahasa": "id-ID",
+  "arsitekturDidukung": [
+    "x86_64",
+    "aarch64"
+  ],
+  "tingkat": [
+    "DEBUG",
+    "INFO",
+    "WARNING",
+    "ERROR",
+    "FATAL"
+  ],
+  "komponen": [
+    "cpu",
+    "memori",
+    "interupsi",
+    "perangkat",
+    "kernel",
+    "berkas",
+    "layanan"
+  ],
+  "kebijakan": {
+    "kapasitasBuffer": 512,
+    "pertahankanUrutan": true,
+    "catatWaktuUtc": true,
+    "pesanBahasa": "id-ID",
+    "logFatalSebelumPanic": true
+  },
+  "statusImplementasi": "kontrak-dan-simulasi-ruang-pengguna"
+}

@@ -32,16 +32,16 @@ export class RegistriPenyediaCloud {
       id: 'supabase',
       nama: 'Supabase Cloud Services',
       layanan: ['auth', 'storage', 'database', 'realtime'],
-      status: 'didukung',
-      deskripsi: 'Integrasi backend Supabase via PostgREST, GoTrue Auth PKCE, dan Storage API.',
+      status: 'eksperimental',
+      deskripsi: 'Kontrak integrasi Supabase via PostgREST, GoTrue Auth PKCE, dan Storage API; belum disertifikasi end-to-end pada layanan produksi.',
     });
 
     this.daftarkan({
       id: 'firebase',
       nama: 'Google Firebase Mobile Suite',
       layanan: ['auth', 'storage', 'database', 'notification'],
-      status: 'didukung',
-      deskripsi: 'Integrasi Firebase REST (Auth, Firestore, Cloud Storage, dan Firebase Cloud Messaging).',
+      status: 'eksperimental',
+      deskripsi: 'Kontrak integrasi Firebase REST (Auth, Firestore, Cloud Storage, dan FCM); belum disertifikasi end-to-end pada layanan produksi.',
     });
 
     this.daftarkan({

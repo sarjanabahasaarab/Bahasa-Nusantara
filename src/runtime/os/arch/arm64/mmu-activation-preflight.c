@@ -9,6 +9,17 @@ static const nusantara_arm64_boot_identity_range_t *find_role(
         if (plan->ranges[i].role==role) return &plan->ranges[i];
     return 0;
 }
+static int role_executable(nusantara_arm64_boot_identity_role_t role)
+{
+    return role==NUSANTARA_ARM64_BOOT_IDENTITY_KERNEL_IMAGE ||
+           role==NUSANTARA_ARM64_BOOT_IDENTITY_KERNEL_TEXT;
+}
+static int role_read_only(nusantara_arm64_boot_identity_role_t role)
+{
+    return role==NUSANTARA_ARM64_BOOT_IDENTITY_KERNEL_TEXT ||
+           role==NUSANTARA_ARM64_BOOT_IDENTITY_KERNEL_RODATA ||
+           role==NUSANTARA_ARM64_BOOT_IDENTITY_DTB;
+}
 nusantara_arm64_mmu_activation_status_t
 nusantara_arm64_mmu_activation_preflight(
     const nusantara_arm64_mmu_t *mmu,
@@ -37,7 +48,13 @@ nusantara_arm64_mmu_activation_preflight(
             (r->virtual_base&(NUSANTARA_ARM64_PAGE_SIZE-1u))!=0u ||
             (r->physical_base&(NUSANTARA_ARM64_PAGE_SIZE-1u))!=0u ||
             (r->length&(NUSANTARA_ARM64_PAGE_SIZE-1u))!=0u ||
-            r->attribute_index>1u ||
+            r->attribute_index>2u ||
+            (r->role==NUSANTARA_ARM64_BOOT_IDENTITY_UART&&r->attribute_index!=1u) ||
+            (r->role==NUSANTARA_ARM64_BOOT_IDENTITY_FRAMEBUFFER&&
+             r->attribute_index!=1u&&r->attribute_index!=2u) ||
+            (r->role!=NUSANTARA_ARM64_BOOT_IDENTITY_UART&&
+             r->role!=NUSANTARA_ARM64_BOOT_IDENTITY_FRAMEBUFFER&&
+             r->attribute_index!=0u) ||
             r->virtual_base>=NUSANTARA_ARM64_BOOT_IDENTITY_VA_LIMIT ||
             r->length>NUSANTARA_ARM64_BOOT_IDENTITY_VA_LIMIT-r->virtual_base ||
             r->physical_base>=NUSANTARA_ARM64_BOOT_IDENTITY_PA_LIMIT ||
@@ -48,13 +65,16 @@ nusantara_arm64_mmu_activation_preflight(
             uint64_t pa=d&NUSANTARA_ARM64_PA_MASK;
             unsigned attr=(unsigned)((d>>2)&7u);
             uint64_t xn=d&(NUSANTARA_ARM64_DESC_PXN|NUSANTARA_ARM64_DESC_UXN);
-            uint64_t expected_xn=(r->role==NUSANTARA_ARM64_BOOT_IDENTITY_KERNEL_IMAGE)
+            uint64_t expected_xn=role_executable(r->role)
                 ? NUSANTARA_ARM64_DESC_UXN
                 : (NUSANTARA_ARM64_DESC_PXN|NUSANTARA_ARM64_DESC_UXN);
+            uint64_t ap=d&(UINT64_C(3)<<6);
+            uint64_t expected_ap=role_read_only(r->role)
+                ? (UINT64_C(2)<<6) : 0u;
             if ((d&NUSANTARA_ARM64_DESC_VALID)==0u ||
                 pa!=r->physical_base+offset || attr!=r->attribute_index)
                 return NUSANTARA_ARM64_MMU_ACTIVATION_MAPPING_MISMATCH;
-            if (xn!=expected_xn)
+            if (xn!=expected_xn || ap!=expected_ap)
                 return NUSANTARA_ARM64_MMU_ACTIVATION_PERMISSION_MISMATCH;
         }
     }

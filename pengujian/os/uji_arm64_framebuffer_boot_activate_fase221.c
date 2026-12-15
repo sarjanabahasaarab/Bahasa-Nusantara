@@ -4,6 +4,9 @@
 #include <string.h>
 #include "framebuffer-boot-activate.h"
 static uint8_t pixels[64u * 48u * 4u];
+static uint8_t frame_zero[sizeof(pixels)];
+static uint8_t frame_five[sizeof(pixels)];
+static uint8_t frame_wrap[sizeof(pixels)];
 static int map_mode;
 int nusantara_arm64_fdt_framebuffer_validate(
     const nusantara_arm64_fdt_framebuffer_t *fb, uint64_t page,
@@ -29,8 +32,8 @@ nusantara_arm64_framebuffer_map_range_with_kind(
     mapping->byte_length = fb->byte_length;
     mapping->mapped_pages = map_mode == 2 ? 1u : (map_mode == 1 ? 0u : 3u);
     mapping->memory_kind = kind;
-    return map_mode == 1 ? NUSANTARA_ARM64_FRAMEBUFFER_MAP_MMU_FAILURE :
-           NUSANTARA_ARM64_FRAMEBUFFER_MAP_OK;
+    return map_mode == 0 ? NUSANTARA_ARM64_FRAMEBUFFER_MAP_OK :
+           NUSANTARA_ARM64_FRAMEBUFFER_MAP_MMU_FAILURE;
 }
 int main(void)
 {
@@ -63,6 +66,19 @@ int main(void)
     assert(splash == NUSANTARA_ARM64_FRAMEBUFFER_SPLASH_OK);
     assert(mapping.active == 1 && mapping.lease.generation != 0u);
     assert(pixels[0] != 0u || pixels[1] != 0u || pixels[2] != 0u);
+    assert(nusantara_arm64_framebuffer_boot_splash_render_frame(&plan, &mapping, 0u) ==
+           NUSANTARA_ARM64_FRAMEBUFFER_SPLASH_OK);
+    memcpy(frame_zero, pixels, sizeof(pixels));
+    assert(nusantara_arm64_framebuffer_boot_splash_render_frame(&plan, &mapping, 5u) ==
+           NUSANTARA_ARM64_FRAMEBUFFER_SPLASH_OK);
+    memcpy(frame_five, pixels, sizeof(pixels));
+    assert(memcmp(frame_zero, frame_five, sizeof(pixels)) != 0);
+    assert(nusantara_arm64_framebuffer_boot_splash_render_frame(&plan, &mapping, 44u) ==
+           NUSANTARA_ARM64_FRAMEBUFFER_SPLASH_OK);
+    memcpy(frame_wrap, pixels, sizeof(pixels));
+    assert(memcmp(frame_zero, frame_wrap, sizeof(pixels)) == 0);
+    assert(nusantara_arm64_framebuffer_boot_splash_render_frame(NULL, &mapping, 1u) ==
+           NUSANTARA_ARM64_FRAMEBUFFER_SPLASH_INVALID_ARGUMENT);
 
     /* A partial PTE install is reported and its lease remains reserved. */
     assert(nusantara_arm64_framebuffer_window_init(

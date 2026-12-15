@@ -37,6 +37,8 @@ export interface IFileSystem {
   create(path: string, type: FileType, permissions?: number): boolean;
   read(path: string, offset: number, length: number): Uint8Array | null;
   write(path: string, offset: number, data: Uint8Array): number;
+  /** Kosongkan berkas reguler secara atomik; tidak mengubah entri lain. */
+  truncate?(path: string): boolean;
   remove(path: string): boolean;
   /** Pemindahan dalam filesystem yang sama; implementasi wajib menolak tujuan yang sudah ada. */
   rename?(sourcePath: string, destinationPath: string): boolean;
@@ -48,7 +50,7 @@ export interface OpenFileHandle {
   /** Identitas proses tepercaya yang memiliki descriptor ini. */
   readonly ownerProcessId: number;
   readonly fd: FileDescriptor;
-  readonly path: string;
+  path: string;
   readonly mode: FileMode;
   readonly fs: IFileSystem;
   offset: number;

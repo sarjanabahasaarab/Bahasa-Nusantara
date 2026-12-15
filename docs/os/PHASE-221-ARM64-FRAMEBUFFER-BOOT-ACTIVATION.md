@@ -2,14 +2,18 @@
 
 ## Delivered
 - Adds a native activation coordinator that consumes the validated framebuffer
-  boot plan, maps its reserved virtual window, and invokes the native splash
-  renderer only after a complete mapping is reported.
+  boot plan, maps its reserved virtual window, and invokes animation frame 0
+  only after a complete mapping is reported.
+- Adds `nusantara_arm64_framebuffer_boot_splash_render_frame()` so a boot-progress
+  loop can draw later frames through the retained mapping; it validates the
+  boot plan before delegating to the guarded renderer.
 - Retains the window lease and mapping in caller-owned state for the display
   lifetime.
 - Preserves partial page-table installation as a recovery-required state;
   it never draws on a partial mapping or releases its lease.
 - Adds strict C11 tests for successful map-and-draw, partial mapping, clean
-  mapping failure, and invalid boot plans.
+  mapping failure, and invalid boot plans. It also verifies that frames differ, the animation
+wraps deterministically, and invalid plan arguments are rejected.
 
 ## Required call order
 1. Decode and publish the FDT framebuffer handoff.
