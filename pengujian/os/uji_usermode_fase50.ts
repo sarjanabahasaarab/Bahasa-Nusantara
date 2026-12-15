@@ -592,7 +592,7 @@ async function main(): Promise<void> {
     pastikan(ditemukan, 'Handler SYS_CONSOLE_WRITE harus menyalin RDI (pointer) ke RBX, bukan RSI (panjang)');
   });
 
-  await uji('11.7 QEMUSentinelValidator meluluskan log 19/19 berurutan dengan exit code 1', () => {
+
     const validLog = QEMUSentinelValidator.OFFICIAL_SENTINELS.join('\r\n') + '\r\n';
     const report = QEMUSentinelValidator.validate({
       serialLog: validLog,
