@@ -15,7 +15,6 @@
 #include <fcntl.h>
 #include <unistd.h>
 #include <errno.h>
-#include <dirent.h>
 
 typedef struct {
   const gchar *uri;
@@ -459,7 +458,7 @@ static gchar *verifikasi_paket_native(HostState *state) {
   gchar *path = pilihan == GTK_RESPONSE_ACCEPT ? gtk_file_chooser_get_filename(GTK_FILE_CHOOSER(dialog)) : NULL;
   gtk_widget_destroy(dialog);
   if (!path) return g_strdup("{\"berhasil\":false,\"kode\":\"DIBATALKAN\"}");
-  gint fd = open(path, O_RDONLY | O_CLOEXEC | O_NOFOLLOW | O_NONBLOCK);
+
   g_free(path);
   if (fd < 0) return g_strdup("{\"berhasil\":false,\"kode\":\"BERKAS_TIDAK_DAPAT_DIBUKA\"}");
   struct stat awal, akhir;
@@ -481,9 +480,7 @@ static gchar *verifikasi_paket_native(HostState *state) {
     g_checksum_update(checksum, buffer, (gsize)n);
   }
   if (fstat(fd, &akhir) != 0 || awal.st_dev != akhir.st_dev || awal.st_ino != akhir.st_ino ||
-      awal.st_size != akhir.st_size || awal.st_mtim.tv_sec != akhir.st_mtim.tv_sec ||
-      awal.st_mtim.tv_nsec != akhir.st_mtim.tv_nsec || awal.st_ctim.tv_sec != akhir.st_ctim.tv_sec ||
-      awal.st_ctim.tv_nsec != akhir.st_ctim.tv_nsec || total != (guint64)awal.st_size) berhasil = FALSE;
+
   close(fd);
   if (!berhasil) {
     g_checksum_free(checksum);
@@ -495,55 +492,6 @@ static gchar *verifikasi_paket_native(HostState *state) {
   return hasil;
 }
 
-
-
-/* Fase 409: audit trust store Ed25519 berbasis kunci publik mentah 32 byte.
- * Direktori dan setiap kunci harus dimiliki root serta tidak writable oleh
- * group/others. Tidak ada kunci yang dibuat atau dipercaya otomatis oleh host.
- */
-static gchar *periksa_trust_store_native(void) {
-  const gchar *lokasi = "/etc/nusantara/trust.d";
-  gint dfd = open(lokasi, O_RDONLY | O_CLOEXEC | O_DIRECTORY | O_NOFOLLOW);
-  if (dfd < 0)
-    return g_strdup("{\"tersedia\":false,\"jumlahKunci\":0,\"alasan\":\"Direktori trust store tidak tersedia atau tidak aman.\"}");
-  struct stat ds;
-  if (fstat(dfd, &ds) != 0 || !S_ISDIR(ds.st_mode) || ds.st_uid != 0 || (ds.st_mode & 0022) != 0) {
-    close(dfd);
-    return g_strdup("{\"tersedia\":false,\"jumlahKunci\":0,\"alasan\":\"Direktori trust store harus berupa direktori milik root dan tidak writable oleh group/others.\"}");
-  }
-  DIR *dir = fdopendir(dfd);
-  if (!dir) {
-    close(dfd);
-    return g_strdup("{\"tersedia\":false,\"jumlahKunci\":0,\"alasan\":\"Direktori trust store tidak dapat diperiksa.\"}");
-  }
-  gint jumlah = 0;
-  gboolean aman = TRUE;
-  struct dirent *ent;
-  while ((ent = readdir(dir)) != NULL) {
-    gsize n = strlen(ent->d_name);
-    if (n <= 4 || strcmp(ent->d_name + n - 4, ".pub") != 0) continue;
-    for (const gchar *p = ent->d_name; *p; p++) {
-      if (!(g_ascii_isalnum(*p) || *p == '_' || *p == '-' || *p == '.')) aman = FALSE;
-    }
-    if (!aman) break;
-    gint fd = openat(dirfd(dir), ent->d_name, O_RDONLY | O_CLOEXEC | O_NOFOLLOW | O_NONBLOCK);
-    if (fd < 0) { aman = FALSE; break; }
-    struct stat st;
-    guint8 kunci[33];
-    ssize_t dibaca = -1;
-    if (fstat(fd, &st) == 0 && S_ISREG(st.st_mode) && st.st_uid == 0 &&
-        (st.st_mode & 0022) == 0 && st.st_size == 32) {
-      do { dibaca = read(fd, kunci, sizeof(kunci)); } while (dibaca < 0 && errno == EINTR);
-    }
-    close(fd);
-    if (dibaca != 32) { aman = FALSE; break; }
-    jumlah++;
-  }
-  closedir(dir);
-  if (!aman || jumlah == 0)
-    return g_strdup_printf("{\"tersedia\":false,\"jumlahKunci\":%d,\"alasan\":\"Kunci harus berupa berkas reguler Ed25519 32-byte milik root, tanpa symlink, dan tidak writable oleh group/others.\"}", jumlah);
-  return g_strdup_printf("{\"tersedia\":true,\"algoritma\":\"Ed25519\",\"jumlahKunci\":%d,\"direktori\":\"/etc/nusantara/trust.d\",\"alasan\":[]}", jumlah);
-}
 
 static gboolean id_valid(const gchar *id) {
   if (!id || !*id || strlen(id) > 64) return FALSE;
@@ -608,8 +556,7 @@ static void pesan_host(WebKitUserContentManager *manager,
     data = tolak_operasi_nas_linux("hapus");
   } else if (g_strcmp0(method, "nasVerifikasiPaket") == 0 && (!args || json_array_get_length(args) == 0)) {
     data = verifikasi_paket_native(state);
-  } else if (g_strcmp0(method, "periksaTrustStore") == 0 && (!args || json_array_get_length(args) == 0)) {
-    data = periksa_trust_store_native();
+
   } else if (g_strcmp0(method, "bacaKapabilitas") == 0 && (!args || json_array_get_length(args) == 0)) {
     data = kapabilitas();
   } else if (g_strcmp0(method, "baca") == 0 && args && json_array_get_length(args) == 1) {
