@@ -163,3 +163,79 @@
 .nsp-app-platform-filter.active b{background:#d3eaf8;color:#075c96}
 .nsp-app-platform-filter:focus-visible{outline:2px solid #278bc3;outline-offset:2px}
 @media(max-width:520px){.nsp-app-platform-filters{gap:5px}.nsp-app-platform-filter{padding:6px 8px}}
+
+/* Fase 425 — inventaris keamanan perangkat di Pusat Keamanan. */
+.nsp-device-security{display:flex;flex-direction:column;gap:10px;padding:12px;border:1px solid #e1e7ef;border-radius:12px;background:#fff;min-width:0}
+.nsp-device-security-toolbar{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.nsp-device-security-toolbar h3{display:flex;align-items:center;gap:7px;margin:0;font-size:14px}
+.nsp-device-security-toolbar p{font-size:10px;line-height:1.5;opacity:.65;margin:4px 0 0;max-width:560px}
+.nsp-device-security-toolbar button{display:flex;align-items:center;gap:6px;border:1px solid #d6deea;background:#f7f9fc;color:inherit;border-radius:8px;padding:7px 9px;font:inherit;font-size:10px;cursor:pointer}
+.nsp-device-security-toolbar button:disabled{opacity:.55;cursor:wait}
+.nsp-device-security-status{display:flex;align-items:flex-start;gap:8px;padding:9px 10px;border:1px solid #f0d7a4;border-radius:9px;background:#fff9eb;color:#825b13;font-size:10px;line-height:1.45}
+.nsp-device-security-status.available{border-color:#b9e4cf;background:#effaf4;color:#246344}
+.nsp-device-security-status svg{flex:none}
+.nsp-device-security-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin:0}
+.nsp-device-security-grid>div{padding:9px;border:1px solid #e4eaf1;border-radius:8px;min-width:0}
+.nsp-device-security-grid dt{font-size:9px;color:#64748b}
+.nsp-device-security-grid dd{font-size:10px;font-weight:650;margin:4px 0 0;overflow-wrap:anywhere}
+.nsp-device-security-grid .nsp-device-security-full{grid-column:1/-1}
+.nsp-device-security-grid .not-ready{color:#9a5a0b}
+.nsp-device-security-note{margin:0;padding:9px;border-radius:8px;background:#f6f8fb;color:#68768a;font-size:9px;line-height:1.55}
+@media(max-width:520px){.nsp-device-security-grid{grid-template-columns:1fr}.nsp-device-security-grid .nsp-device-security-full{grid-column:auto}}
+
+/* Fase 426 — ringkasan terpadu Pusat Keamanan. */
+.nsp-unified-security{display:flex;flex-direction:column;gap:10px;padding:12px;border:1px solid #dfe6ef;border-radius:12px;background:var(--nsp-panel,#fff);margin-bottom:12px}
+.nsp-unified-security>header{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;flex-wrap:wrap}
+.nsp-unified-security>header h3{display:flex;align-items:center;gap:7px;margin:0;font-size:14px}
+.nsp-unified-security>header p{font-size:10px;opacity:.68;line-height:1.5;margin:4px 0 0}
+.nsp-unified-security>header button{display:flex;align-items:center;gap:6px;border:1px solid #d6deea;background:#f7f9fc;color:inherit;border-radius:8px;padding:7px 9px;font:inherit;font-size:10px}
+.nsp-unified-security-banner{padding:9px 10px;border:1px solid #efcf9b;border-radius:8px;background:#fff8e9;color:#805716;font-size:10px;line-height:1.5}
+.nsp-unified-security-banner.ready{border-color:#b9e4cf;background:#effaf4;color:#246344}
+.nsp-unified-security-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px}
+.nsp-unified-security-grid>div{display:flex;flex-direction:column;gap:5px;padding:9px;border:1px solid #e4eaf1;border-radius:8px;min-width:0}
+.nsp-unified-security-grid small{font-size:9px;color:#64748b;line-height:1.4}
+.nsp-unified-security-grid b{font-size:15px;overflow-wrap:anywhere}
+.nsp-unified-security h4{font-size:11px;margin:2px 0 -3px}
+.nsp-unified-security-device{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;margin:0}
+.nsp-unified-security-device>div{padding:9px;border:1px solid #e4eaf1;border-radius:8px;min-width:0}
+.nsp-unified-security-device dt{font-size:9px;color:#64748b}
+.nsp-unified-security-device dd{font-size:10px;font-weight:650;margin:4px 0 0;overflow-wrap:anywhere}
+.nsp-unified-security-note{margin:0;padding:9px;border-radius:8px;background:#f6f8fb;color:#68768a;font-size:9px;line-height:1.55}
+@media(max-width:600px){.nsp-unified-security-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.nsp-unified-security-device{grid-template-columns:1fr}}
+
+/* Fase 427 — pratinjau riwayat audit NAS pada Pusat Keamanan terpadu. */
+.nsp-unified-audit{display:flex;flex-direction:column;gap:8px;padding-top:10px;border-top:1px solid #e5eaf0}
+.nsp-unified-audit>header{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.nsp-unified-audit>header h4{display:flex;align-items:center;gap:6px;margin:0;font-size:11px}
+.nsp-unified-audit>header p{font-size:9px;line-height:1.45;color:#64748b;margin:4px 0 0}
+.nsp-unified-audit-count{font-size:9px;padding:4px 7px;border:1px solid #dce4ee;border-radius:20px;color:#526174}
+.nsp-unified-audit-status{font-size:9px;line-height:1.45;padding:7px 9px;border-radius:7px;border:1px solid #efcf9b;background:#fff8e9;color:#805716}
+.nsp-unified-audit-status.ready{border-color:#b9e4cf;background:#effaf4;color:#246344}
+.nsp-unified-audit-list{display:flex;flex-direction:column;gap:7px;list-style:none;padding:0;margin:0}
+.nsp-unified-audit-list>li{display:flex;gap:8px;padding:8px;border:1px solid #e5eaf0;border-radius:8px;min-width:0}
+.nsp-unified-audit-icon{display:flex;align-items:center;justify-content:center;flex:none;width:26px;height:26px;border-radius:7px;background:#f1f5f9;color:#526174}
+.nsp-unified-audit-list>li>div{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:3px 8px;min-width:0;flex:1}
+.nsp-unified-audit-list b{font-size:10px}
+.nsp-unified-audit-list span.success,.nsp-unified-audit-list span.failure{font-size:9px;font-weight:700}
+.nsp-unified-audit-list span.success{color:#247348}
+.nsp-unified-audit-list span.failure{color:#b42318}
+.nsp-unified-audit-list small,.nsp-unified-audit-list p{grid-column:1/-1;font-size:9px;line-height:1.45;color:#64748b;margin:0;overflow-wrap:anywhere}
+.nsp-unified-audit-empty{font-size:9px;color:#64748b;margin:0;padding:8px}
+
+/* Fase 428 — transparansi cakupan penyedia audit per domain. */
+.nsp-audit-coverage{display:flex;flex-direction:column;gap:9px;padding:12px;border:1px solid #e1e7ef;border-radius:12px;background:#fff;min-width:0}
+.nsp-audit-coverage>header{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;flex-wrap:wrap}
+.nsp-audit-coverage h4{font-size:12px;margin:0}
+.nsp-audit-coverage header p,.nsp-audit-coverage>p{font-size:9px;line-height:1.5;opacity:.68;margin:4px 0 0}
+.nsp-audit-coverage header>span{font-size:9px;color:#526176;white-space:nowrap}
+.nsp-audit-coverage ul{list-style:none;padding:0;margin:0;display:grid;gap:6px}
+.nsp-audit-coverage li{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;padding:8px;border:1px solid #e7ebf1;border-radius:8px}
+.nsp-audit-coverage li>div{display:grid;gap:3px;min-width:0}
+.nsp-audit-coverage li b{font-size:10px}
+.nsp-audit-coverage li small{font-size:9px;line-height:1.45;opacity:.68}
+.nsp-audit-coverage li>span{flex:none;font-size:8px;padding:4px 6px;border-radius:20px;white-space:nowrap}
+.nsp-audit-coverage li>span.available{background:#e4f5ec;color:#177347}
+.nsp-audit-coverage li>span.unavailable{background:#fff3dd;color:#95610c}
+@media(max-width:560px){.nsp-audit-coverage li{flex-direction:column;gap:6px}}
+
+

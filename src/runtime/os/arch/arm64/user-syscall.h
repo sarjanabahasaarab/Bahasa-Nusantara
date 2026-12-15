@@ -42,9 +42,12 @@ int nusantara_arm64_user_syscall_service_prepare(
  const nusantara_arm64_user_syscall_ops_t *ops);
 nusantara_arm64_exception_frame_t *nusantara_arm64_user_syscall_service_handle(
  void *context,nusantara_arm64_exception_frame_t *frame);
-/* Configure syscall operations without taking ownership of the exception dispatcher. */
+/* One-shot compatibility publication: first valid call wins; concurrent or later
+ * attempts are rejected. The operations and callback context remain immutable
+ * and must outlive all dispatches. Publish during serialized primary-CPU boot.
+ * This does not install or replace the exception dispatcher. */
 int nusantara_arm64_user_syscall_prepare(const nusantara_arm64_user_syscall_ops_t *ops);
-/* Stable context pointer for router registration after prepare(). */
+/* Stable context pointer for router registration after successful prepare(). */
 void *nusantara_arm64_user_syscall_context(void);
 /* Compatibility helper that also installs the syscall handler globally. */
 int nusantara_arm64_user_syscall_init(const nusantara_arm64_user_syscall_ops_t *ops);

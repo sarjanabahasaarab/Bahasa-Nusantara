@@ -8,6 +8,7 @@
 
 import * as crypto from 'crypto';
 import * as fs from 'fs';
+import { execFileSync } from 'child_process';
 import { KonfigurasiSigningAndroid } from '../types';
 
 export interface HasilValidasiSigningAndroid {
@@ -50,10 +51,33 @@ export class AndroidSigningManager {
       }
     }
 
-    // 2. Pemeriksaan Key Alias
-    const adaAlias = Boolean(konfig.keyAlias && konfig.keyAlias.trim().length > 0);
-    if (!adaAlias && apakahWajibRelease) {
-      daftarGalat.push('Key alias untuk penandatanganan rilis belum ditentukan.');
+    // 2. Verifikasi alias dan sertifikat secara nyata dengan keytool.
+    const aliasDikonfigurasi = Boolean(konfig.keyAlias && konfig.keyAlias.trim().length > 0);
+    let adaAlias = false;
+    let sidikJariSha256: string | undefined;
+    if (!aliasDikonfigurasi) {
+      if (apakahWajibRelease) daftarGalat.push('Key alias untuk penandatanganan rilis belum ditentukan.');
+    } else if (adaKeystore) {
+      const storePassEnv = konfig.storePasswordEnv || 'NUSANTARA_RELEASE_KEYSTORE_PASS';
+      if (!process.env[storePassEnv]) {
+        pesanPeringatan.push('Alias belum diverifikasi: environment password keystore belum tersedia.');
+      } else {
+        try {
+          const output = execFileSync('keytool', [
+            '-list', '-v', '-keystore', jalurKeystore!, '-alias', konfig.keyAlias!,
+            '-storepass:env', storePassEnv,
+          ], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], timeout: 15000, env: process.env });
+          const fingerprint = output.match(/SHA256:\s*([A-Fa-f0-9:]{64,95})/);
+          if (!fingerprint) throw new Error('Keytool tidak mengembalikan sidik jari SHA-256 sertifikat.');
+          sidikJariSha256 = fingerprint[1].toUpperCase();
+          adaAlias = true;
+        } catch {
+          daftarGalat.push('Keystore/alias tidak dapat diverifikasi oleh keytool atau password tidak cocok.');
+        }
+      }
+    } else {
+      pesanPeringatan.push('Alias hanya terkonfigurasi; keystore tidak ditemukan sehingga sertifikat belum diverifikasi.');
+      if (apakahWajibRelease) daftarGalat.push('Keystore rilis tidak ditemukan; alias dan sertifikat tidak dapat diverifikasi.');
     }
 
     // 3. Pemeriksaan Kredensial Environment Variables (Anti-Hardcoded Secret)
@@ -79,25 +103,10 @@ export class AndroidSigningManager {
       pesanPeringatan.push('Rilis Android modern mewajibkan APK Signature Scheme v2 atau v3.');
     }
 
-    // 5. Perhitungan Sidik Jari SHA-256 Deterministic (Berdasarkan data sertifikat / nama alias)
-    let sidikJariSha256 = konfig.sidikJariSha256;
-    if (!sidikJariSha256 && adaAlias) {
-      let hex = '';
-      try {
-        if (typeof (crypto as any)?.createHash === 'function') {
-          const hash = (crypto as any).createHash('sha256');
-          hash.update(`NUSANTARA-KEYSTORE:${konfig.keyAlias}:${konfig.keystorePath || 'default'}`);
-          hex = hash.digest('hex');
-        }
-      } catch {}
-      if (!hex) {
-        hex = Array.from(new TextEncoder().encode(`NUSANTARA-KEYSTORE:${konfig.keyAlias}:${konfig.keystorePath || 'default'}`))
-          .map(b => b.toString(16).padStart(2, '0')).join('').padEnd(64, '0').slice(0, 64);
-      }
-      sidikJariSha256 = hex.toUpperCase().match(/.{1,2}/g)?.join(':');
-    }
+    // Sidik jari hanya berasal dari sertifikat yang benar-benar dibaca keytool.
+    // Jangan pernah membuat fingerprint sintetis dari nama alias/path.
 
-    const valid = daftarGalat.length === 0;
+    const valid = daftarGalat.length === 0 && adaKeystore && adaAlias;
 
     return {
       valid,

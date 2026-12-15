@@ -14,8 +14,8 @@ export type PengaturanKunci =
 export type NilaiPengaturan = boolean | number | string;
 
 export type StatusLayanan<T> =
-  | { berhasil: true; nilai: T }
-  | { berhasil: false; kode: 'TIDAK_DIDUKUNG' | 'NILAI_TIDAK_VALID' | 'LAYANAN_GAGAL'; pesan: string };
+  | { berhasil: true; nilai: T; peringatanAudit?: string }
+  | { berhasil: false; kode: 'TIDAK_DIDUKUNG' | 'NILAI_TIDAK_VALID' | 'LAYANAN_GAGAL'; pesan: string; peringatanAudit?: string };
 
 export type KapabilitasPengaturan = Partial<Record<PengaturanKunci, boolean>>;
 

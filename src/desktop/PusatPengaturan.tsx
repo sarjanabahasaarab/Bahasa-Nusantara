@@ -5,8 +5,17 @@ import {
 } from 'lucide-react';
 import { KATALOG_PENGATURAN, cariModulPengaturanGlobal, hitungCakupanPengaturan } from './settings/katalog-pengaturan';
 import ManajemenAplikasiPengaturan from './ManajemenAplikasiPengaturan';
+import PengaturanTentangSistem from './PengaturanTentangSistem';
+import PengaturanJaringan from './PengaturanJaringan';
+import ManajemenPerangkatKeras from './ManajemenPerangkatKeras';
+import ManajemenPerangkatLunak from './ManajemenPerangkatLunak';
+import ManajemenIzinAplikasi from './ManajemenIzinAplikasi';
+import AplikasiBawaanPengaturan from './AplikasiBawaanPengaturan';
 import PanelPengaturanNative from './PanelPengaturanNative';
 import RiwayatAktivitasNAS from './RiwayatAktivitasNAS';
+import StatusKeamananPerangkatPanel from './StatusKeamananPerangkatPanel';
+import PusatKeamananTerpaduPanel from './PusatKeamananTerpaduPanel';
+import ManajemenPerangkatAkunPanel from './ManajemenPerangkatAkunPanel';
 import './PusatPengaturan.css';
 
 const ikonKategori: Record<string, React.ReactNode> = {
@@ -87,7 +96,8 @@ export default function PusatPengaturan({ nativeSettingsAvailable = false }: { n
           {kata && hasilGlobal.length === 0 && <p className="nsp-empty">Tidak ada modul yang cocok di seluruh Pengaturan.</p>}
           {!kata && modulTerlihat.length === 0 && <p className="nsp-empty">Tidak ada modul yang cocok di kategori ini.</p>}
         </div>
-        {modul && modul.id === 'aplikasi-terpasang' ? <ManajemenAplikasiPengaturan /> : modul && modul.id === 'pusat-keamanan' ? <RiwayatAktivitasNAS /> : modul && ['koneksi', 'sesi-keamanan', 'profil', 'volume-ui', 'skala-layar'].includes(modul.id) ? <PanelPengaturanNative modulId={modul.id as 'koneksi' | 'sesi-keamanan' | 'profil' | 'volume-ui' | 'skala-layar'} /> : modul && <article className="nsp-detail">
+
+        {modul ? (modul.id === 'aplikasi-terpasang' ? <ManajemenAplikasiPengaturan /> : modul.id === 'pusat-keamanan' ? <><PusatKeamananTerpaduPanel /><RiwayatAktivitasNAS /></> : <article className="nsp-module-detail">
           <div className="nsp-detail-title"><div><small>Rincian modul</small><h3>{modul.nama}</h3></div><span className={'nsp-status '+(modul.statusAwal === 'bertahap' ? 'partial' : 'planned')}>{modul.statusAwal === 'bertahap' ? 'Implementasi bertahap' : 'Belum tersedia'}</span></div>
           <p>{modul.ringkasan}</p>
           <h4>Cakupan fitur</h4>
@@ -95,7 +105,7 @@ export default function PusatPengaturan({ nativeSettingsAvailable = false }: { n
           <div className="nsp-notice">{modul.statusAwal === 'bertahap'
             ? 'Sebagian preferensi atau antarmuka sudah tersedia. Integrasi native akan ditampilkan sesuai kapabilitas layanan yang benar-benar terdeteksi.'
             : 'Modul sudah masuk katalog pusat Pengaturan, tetapi layanan operasionalnya belum diaktifkan. Tidak ada perubahan perangkat yang diklaim berhasil dari halaman ini.'}</div>
-        </article>}
+        </article>) : <p className="nsp-empty">Pilih modul pengaturan untuk melihat rinciannya.</p>}
       </section>
     </div>
   </div>;

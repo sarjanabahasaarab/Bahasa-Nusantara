@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { RefreshCw, Package, ShieldCheck, AlertTriangle } from 'lucide-react';
 import { bacaInventarisAplikasiNative, type AplikasiTerpasangDesktop } from './settings/layanan-manajemen-aplikasi';
 import OperasiPaketNAS from './OperasiPaketNAS';
+import StatusAdapterAplikasiTerpadu from './StatusAdapterAplikasiTerpadu';
 import { bacaKesiapanHostNASDesktop, type KesiapanHostNASDesktop } from './settings/layanan-operasi-nas';
 import { klasifikasikanAplikasiLintasPlatform, labelPlatformAplikasi, type PlatformAsalAplikasi } from './settings/katalog-aplikasi-lintas-platform';
 
@@ -107,6 +108,7 @@ export default function ManajemenAplikasiPengaturan() {
       <span className={'nsp-app-health ' + item.status}>{item.status === 'sehat' ? 'Sehat' : item.status === 'perlu-perhatian' ? 'Perlu perhatian' : 'Tidak diketahui'}</span>
     </article>)}</div>}
     {tersedia && terlihat.length === 0 && <p className="nsp-empty">Tidak ada aplikasi yang cocok dengan pencarian.</p>}
+    <StatusAdapterAplikasiTerpadu />
     {kesiapanNAS.tersedia
       ? <OperasiPaketNAS aplikasi={aplikasi} onComplete={() => void muat()} />
       : <section className="nsp-nas-locked" aria-labelledby="nsp-nas-locked-title">

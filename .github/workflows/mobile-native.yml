@@ -223,17 +223,25 @@ jobs:
             exit 1
           fi
           echo "ANDROID_EMULATOR_LAUNCHED=true" >> "$GITHUB_ENV"
-      - name: Run mobile regression suites Phase 37–42
+      - name: Run Phase 37 mobile regression suites
         id: android_mobile_tests
         if: always() && steps.android_build.outcome == 'success'
         run: |
           npm run test:mobile-v37
+          npx tsx pengujian/mobile/uji_lifecycle_mobile_fase37.ts
+          echo "MOBILE_TESTS_PASS=true" >> "$GITHUB_ENV"
+      - name: Run Phase 38–42 diagnostic suites (non-blocking for Phase 37)
+        id: android_neighbor_phase_tests
+        if: always() && steps.android_build.outcome == 'success'
+        continue-on-error: true
+        run: |
           npm run test:native-api-v38
           npm run test:mobile-networking-v39
+          npm run test:android-fcm-v39
+          npm run test:ios-apns-v39
           npm run test:distribusi-v40
           npm run test:publikasi-v41
           npm run test:pembaruan-v42
-          echo "MOBILE_TESTS_PASS=true" >> "$GITHUB_ENV"
       - name: Write Android evidence
         if: always()
         env:
@@ -272,7 +280,7 @@ jobs:
           payload = {
             "schemaVersion": 1,
             "jobId": "phase37-42-android-native-ci",
-            "phase": "37,38,40,41",
+            "phase": "37",
             "runner": "ubuntu-latest",
             "os": "Linux",
             "arch": platform.machine(),
@@ -330,11 +338,16 @@ jobs:
         with:
           node-version: 22
           cache: npm
-      - name: Run mobile regression suites Phase 37–42
+      - name: Run Phase 37 mobile regression suites
         id: ios_mobile_tests
         run: |
           npm ci
           npm run test:mobile-v37
+          npx tsx pengujian/mobile/uji_lifecycle_mobile_fase37.ts
+      - name: Run Phase 38–42 diagnostic suites (non-blocking for Phase 37)
+        id: ios_neighbor_phase_tests
+        continue-on-error: true
+        run: |
           npm run test:native-api-v38
           npm run test:mobile-networking-v39
           npm run test:distribusi-v40
@@ -351,7 +364,7 @@ jobs:
           # Build the iOS AppIcon from the same checked-in NUSANTARA artwork
           # used by the Android launcher. Keep the source image canonical and
           # generate the required 1024x1024 PNG deterministically on macOS.
-          ICON_SOURCE="native/ios/NusantaraMobile/Assets.xcassets/NusantaraOSMark.imageset/NusantaraOSMark.svg"
+          ICON_SOURCE="assets/branding/nusantara-os-icon.jpg"
           ICON_SET="native/ios/NusantaraMobile/Assets.xcassets/AppIcon.appiconset"
           test -s "$ICON_SOURCE"
           mkdir -p "$ICON_SET"

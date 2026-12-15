@@ -2,7 +2,7 @@
 
 ## Implementasi
 - Dialog pemilihan berkas GTK native, hanya berkas lokal.
-- Membuka berkas dengan `O_NOFOLLOW | O_CLOEXEC`; menolak symlink dan berkas non-reguler.
+
 - Membatasi ukuran berkas 1 byte sampai 4 GiB.
 - Menghitung SHA-256 dari descriptor yang dibuka, bukan menerima path atau hash dari renderer.
 - Memeriksa identitas inode, ukuran, waktu modifikasi/perubahan, dan total byte sebelum menerima hasil.

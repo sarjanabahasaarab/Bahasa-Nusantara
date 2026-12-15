@@ -39,12 +39,27 @@ interface StatusHostNASDesktop {
     auditPersisten: boolean;
     direktoriTerlindungi: boolean;
     trustStoreTerlindungi: boolean;
+    verifikasiDependensi: boolean;
+    jurnalTransaksi: boolean;
+    pemulihanOtomatis: boolean;
+    isolasiPaket: boolean;
+    validasiDependensiSaatCommit: boolean;
   };
   alasan: string[];
 }
 export interface LayananOperasiNASDesktop {
   pratinjauPemasangan(): Promise<unknown>;
-  pasang(input: { idPratinjau: string; izinDisetujui: string[] }): Promise<unknown>;
+  periksaDependensi(input: { idPratinjau: string }): Promise<unknown>;
+  pasangDenganValidasiDependensi(input: {
+    idPratinjau: string;
+    izinDisetujui: string[];
+    dependensiDiharapkan: Array<{
+      id: string;
+      versiDiminta: string;
+      versiTerpasang: string | null;
+      status: 'terpenuhi';
+    }>;
+  }): Promise<unknown>;
   hapus(input: { idAplikasi: string; konfirmasiId: string }): Promise<unknown>;
 }
 
@@ -57,7 +72,8 @@ function layanan(): LayananOperasiNASDesktop | undefined {
   const host = (window as unknown as { nusantaraNative?: { versiApi: number; nas?: LayananOperasiNASDesktop } }).nusantaraNative;
   if (host?.versiApi !== 1 || !host.nas ||
       typeof host.nas.pratinjauPemasangan !== 'function' ||
-      typeof host.nas.pasang !== 'function' ||
+      typeof host.nas.pasangDenganValidasiDependensi !== 'function' ||
+      typeof host.nas.periksaDependensi !== 'function' ||
       typeof host.nas.hapus !== 'function') return undefined;
   return host.nas;
 }
@@ -77,7 +93,8 @@ export async function bacaKesiapanHostNASDesktop(): Promise<KesiapanHostNASDeskt
   }) | undefined;
   if (!host || host.versiApi !== 1 || typeof host.status !== 'function' ||
       !host.nas || typeof host.nas.pratinjauPemasangan !== 'function' ||
-      typeof host.nas.pasang !== 'function' || typeof host.nas.hapus !== 'function') {
+      typeof host.nas.pasangDenganValidasiDependensi !== 'function' ||
+      typeof host.nas.periksaDependensi !== 'function' || typeof host.nas.hapus !== 'function') {
     return {
       tersedia: false,
       pesan: 'Host desktop belum menghubungkan mesin NAS dan pemeriksaan keamanan native. Pemasangan serta penghapusan tetap dikunci.',
@@ -97,7 +114,8 @@ export async function bacaKesiapanHostNASDesktop(): Promise<KesiapanHostNASDeskt
     const kemampuan = status.kemampuan;
     const wajib: Array<keyof StatusHostNASDesktop['kemampuan']> = [
       'pemilihBerkasNative', 'otorisasiAdministrator', 'auditPersisten',
-      'direktoriTerlindungi', 'trustStoreTerlindungi',
+      'direktoriTerlindungi', 'trustStoreTerlindungi', 'verifikasiDependensi',
+      'jurnalTransaksi', 'pemulihanOtomatis', 'isolasiPaket', 'validasiDependensiSaatCommit',
     ];
     if (status.api !== 1 || typeof status.tersedia !== 'boolean' || !kemampuan ||
         wajib.some(item => typeof kemampuan[item] !== 'boolean') ||
@@ -112,7 +130,7 @@ export async function bacaKesiapanHostNASDesktop(): Promise<KesiapanHostNASDeskt
     return {
       tersedia,
       pesan: tersedia
-        ? 'Host mengonfirmasi pemilih native, otorisasi administrator, direktori, trust store, dan audit persisten siap.'
+        ? 'Host mengonfirmasi pemilih native, otorisasi administrator, direktori, trust store, audit, dependensi, jurnal, pemulihan, dan isolasi paket siap.'
         : 'Pemasangan dan penghapusan .NAS dikunci sampai seluruh pemeriksaan keamanan host lulus.',
       alasan,
     };
@@ -144,6 +162,8 @@ function hasilOperasi(value: unknown): HasilOperasiNASDesktop {
 export async function pratinjauPaketNASDesktop(): Promise<{ tersedia: boolean; pratinjau?: PratinjauPaketNASDesktop; pesan: string }> {
   const host = layanan();
   if (!host) return { tersedia: false, pesan: 'Host belum menyediakan mesin pemasangan NAS API v1.' };
+  const kesiapan = await bacaKesiapanHostNASDesktop();
+  if (!kesiapan.tersedia) return { tersedia: false, pesan: kesiapan.pesan };
   try {
     const value = await host.pratinjauPemasangan();
     if (!value || typeof value !== 'object' || Array.isArray(value)) return { tersedia: true, pesan: 'Pratinjau paket dari host tidak valid.' };
@@ -178,21 +198,41 @@ export async function pratinjauPaketNASDesktop(): Promise<{ tersedia: boolean; p
   }
 }
 
-export async function pasangPaketNASDesktop(idPratinjau: string, izinDisetujui: string[]): Promise<HasilOperasiNASDesktop> {
+export async function pasangPaketNASDesktop(
+  idPratinjau: string,
+  izinDisetujui: string[],
+  dependensiDiharapkan: Array<{ id: string; versiDiminta: string; versiTerpasang: string | null; status: 'terpenuhi' }>,
+): Promise<HasilOperasiNASDesktop> {
   const host = layanan();
   if (!host) return { berhasil:false,pesan:'Mesin pemasangan NAS belum tersedia pada host.' };
+  const kesiapan = await bacaKesiapanHostNASDesktop();
+  if (!kesiapan.tersedia) return { berhasil:false,pesan:kesiapan.pesan };
   if (!TOKEN_VALID.test(idPratinjau) || !Array.isArray(izinDisetujui) ||
       izinDisetujui.length > 128 || !izinDisetujui.every(x => IZIN_VALID.has(x)) ||
-      new Set(izinDisetujui).size !== izinDisetujui.length) {
+      new Set(izinDisetujui).size !== izinDisetujui.length ||
+      !Array.isArray(dependensiDiharapkan) || dependensiDiharapkan.length > 128 ||
+      !dependensiDiharapkan.every(item => item && ID_VALID.test(item.id) &&
+        typeof item.versiDiminta === 'string' && item.versiDiminta.length <= 80 &&
+        (item.versiTerpasang === null || (typeof item.versiTerpasang === 'string' && item.versiTerpasang.length <= 80)) &&
+        item.status === 'terpenuhi') ||
+      new Set(dependensiDiharapkan.map(item => item.id)).size !== dependensiDiharapkan.length) {
     return { berhasil:false,pesan:'Persetujuan pemasangan tidak valid.' };
   }
-  try { return hasilOperasi(await host.pasang({ idPratinjau, izinDisetujui:[...izinDisetujui] })); }
+  try {
+    return hasilOperasi(await host.pasangDenganValidasiDependensi({
+      idPratinjau,
+      izinDisetujui:[...izinDisetujui],
+      dependensiDiharapkan:dependensiDiharapkan.map(item => ({ ...item })),
+    }));
+  }
   catch { return { berhasil:false,pesan:'Pemasangan gagal di host. Periksa jurnal transaksi dan status pemulihan.' }; }
 }
 
 export async function hapusPaketNASDesktop(idAplikasi: string, konfirmasiId: string): Promise<HasilOperasiNASDesktop> {
   const host = layanan();
   if (!host) return { berhasil:false,pesan:'Mesin penghapusan NAS belum tersedia pada host.' };
+  const kesiapan = await bacaKesiapanHostNASDesktop();
+  if (!kesiapan.tersedia) return { berhasil:false,pesan:kesiapan.pesan };
   if (!ID_VALID.test(idAplikasi) || konfirmasiId !== idAplikasi) {
     return { berhasil:false,pesan:'Konfirmasi penghapusan tidak cocok dengan ID aplikasi.' };
   }

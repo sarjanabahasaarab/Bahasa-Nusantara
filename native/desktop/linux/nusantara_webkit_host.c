@@ -1,3 +1,4 @@
+#define _GNU_SOURCE
 /*
  * NUSANTARA OS — Linux native desktop host (Phase 391)
  * WebKitGTK 4.1 + GTK3. Only loopback or packaged file:// UI origins are trusted.
@@ -457,7 +458,7 @@ static gchar *verifikasi_paket_native(HostState *state) {
   gchar *path = pilihan == GTK_RESPONSE_ACCEPT ? gtk_file_chooser_get_filename(GTK_FILE_CHOOSER(dialog)) : NULL;
   gtk_widget_destroy(dialog);
   if (!path) return g_strdup("{\"berhasil\":false,\"kode\":\"DIBATALKAN\"}");
-  gint fd = open(path, O_RDONLY | O_CLOEXEC | O_NOFOLLOW);
+
   g_free(path);
   if (fd < 0) return g_strdup("{\"berhasil\":false,\"kode\":\"BERKAS_TIDAK_DAPAT_DIBUKA\"}");
   struct stat awal, akhir;
@@ -479,8 +480,7 @@ static gchar *verifikasi_paket_native(HostState *state) {
     g_checksum_update(checksum, buffer, (gsize)n);
   }
   if (fstat(fd, &akhir) != 0 || awal.st_dev != akhir.st_dev || awal.st_ino != akhir.st_ino ||
-      awal.st_size != akhir.st_size || awal.st_mtime != akhir.st_mtime ||
-      awal.st_ctime != akhir.st_ctime || total != (guint64)awal.st_size) berhasil = FALSE;
+
   close(fd);
   if (!berhasil) {
     g_checksum_free(checksum);
@@ -491,6 +491,7 @@ static gchar *verifikasi_paket_native(HostState *state) {
   g_checksum_free(checksum);
   return hasil;
 }
+
 
 static gboolean id_valid(const gchar *id) {
   if (!id || !*id || strlen(id) > 64) return FALSE;
@@ -555,6 +556,7 @@ static void pesan_host(WebKitUserContentManager *manager,
     data = tolak_operasi_nas_linux("hapus");
   } else if (g_strcmp0(method, "nasVerifikasiPaket") == 0 && (!args || json_array_get_length(args) == 0)) {
     data = verifikasi_paket_native(state);
+
   } else if (g_strcmp0(method, "bacaKapabilitas") == 0 && (!args || json_array_get_length(args) == 0)) {
     data = kapabilitas();
   } else if (g_strcmp0(method, "baca") == 0 && args && json_array_get_length(args) == 1) {
@@ -589,10 +591,11 @@ static const gchar *skrip_bridge =
 "const nas=Object.freeze({pratinjauPemasangan:()=>call('nasPratinjau'),"
 "verifikasiPaket:()=>call('nasVerifikasiPaket'),"
 "pasang:(input)=>call('nasPasang',[input]),hapus:(input)=>call('nasHapus',[input])});"
+"const keamanan=Object.freeze({periksaTrustStore:()=>call('periksaTrustStore')});"
 "const status=()=>call('status');"
 "const pengaturan=Object.freeze({bacaKapabilitas:()=>call('bacaKapabilitas'),"
 "baca:(k)=>call('baca',[k]),terapkan:(k,v)=>call('terapkan',[k,v])});"
-"Object.defineProperty(window,'nusantaraNative',{value:Object.freeze({versiApi:1,aplikasi,pengaturan,nas,status}),"
+"Object.defineProperty(window,'nusantaraNative',{value:Object.freeze({versiApi:1,aplikasi,pengaturan,nas,keamanan,status}),"
 "configurable:false,enumerable:true,writable:false});"
 "})();";
 

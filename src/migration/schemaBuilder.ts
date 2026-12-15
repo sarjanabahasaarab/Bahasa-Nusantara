@@ -39,6 +39,12 @@ export class CetakBiruTabel {
 
   public teks(nama: string, panjang?: number, opsi: { nullable?: boolean; default?: string; unique?: boolean } = {}): this {
     validasiIdentifierSQL(nama);
+    if (panjang !== undefined && (!Number.isSafeInteger(panjang) || panjang <= 0 || panjang > 1000000)) {
+      throw new GalatBasisdata(
+        JenisGalatBasisdata.PARAMETER_TIDAK_VALID,
+        'Panjang kolom teks harus berupa bilangan bulat positif yang wajar.'
+      );
+    }
     this.kolom.push({
       nama,
       tipeSQL: panjang ? `VARCHAR(${panjang})` : 'TEXT',
@@ -298,13 +304,36 @@ export class SchemaBuilder {
     validasiIdentifierSQL(namaTabel);
     validasiIdentifierSQL(namaKolom);
 
-    const parts: string[] = [`ALTER TABLE "${namaTabel}" ADD COLUMN "${namaKolom}" ${tipeSQL}`];
-    if (!opsi.nullable && opsi.default !== undefined) {
+    const tipeBersih = typeof tipeSQL === 'string' ? tipeSQL.trim().toUpperCase() : '';
+    const tipeDiizinkan =
+      /^(INTEGER|REAL|TEXT|BLOB|NUMERIC|BOOLEAN|DATE|DATETIME)$/.test(tipeBersih) ||
+      /^(VARCHAR|CHAR)\([1-9][0-9]{0,5}\)$/.test(tipeBersih) ||
+      /^DECIMAL\([1-9][0-9]{0,3}(,\s*[0-9]{1,3})?\)$/.test(tipeBersih);
+    if (!tipeDiizinkan) {
+      throw new GalatBasisdata(
+        JenisGalatBasisdata.PARAMETER_TIDAK_VALID,
+        `Tipe kolom SQL tidak diizinkan: '${tipeSQL}'.`
+      );
+    }
+
+    const parts: string[] = [`ALTER TABLE "${namaTabel}" ADD COLUMN "${namaKolom}" ${tipeBersih}`];
+    if (!opsi.nullable) {
       parts.push('NOT NULL');
-      if (typeof opsi.default === 'string') {
+    }
+    if (opsi.default !== undefined) {
+      if (opsi.default === null) {
+        parts.push('DEFAULT NULL');
+      } else if (typeof opsi.default === 'string') {
         parts.push(`DEFAULT '${opsi.default.replace(/'/g, "''")}'`);
-      } else {
+      } else if (typeof opsi.default === 'number' && Number.isFinite(opsi.default)) {
         parts.push(`DEFAULT ${opsi.default}`);
+      } else if (typeof opsi.default === 'boolean') {
+        parts.push(`DEFAULT ${opsi.default ? 1 : 0}`);
+      } else {
+        throw new GalatBasisdata(
+          JenisGalatBasisdata.PARAMETER_TIDAK_VALID,
+          'Nilai default kolom harus berupa teks, angka terbatas, logika, atau null.'
+        );
       }
     }
     this.adaptor.eksekusi(parts.join(' ') + ';');

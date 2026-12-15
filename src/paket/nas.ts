@@ -188,7 +188,7 @@ export function periksaPaketNAS(berkasNAS: string, opsi: { wajibDitandatangani?:
     if (!seen.has(manifest.titikMasuk)) throw new Error('Titik masuk aplikasi tidak terdaftar pada manifest.');
     const expectedEntries = new Set(['manifest.nas.json', ...seen]);
     if (safeFS.existsSync(safePath.join(sementara, 'signature.nas.json'))) expectedEntries.add('signature.nas.json');
-    const actualEntries = extracted.map(file => safePath.relative(sementara, file).replace(/\\\\/g, '/'));
+    const actualEntries = extracted.map(file => safePath.relative(sementara, file).replace(/\\/g, '/'));
     if (actualEntries.length !== expectedEntries.size || actualEntries.some(file => !expectedEntries.has(file))) {
       throw new Error('Isi arsip tidak cocok dengan daftar berkas pada manifest NAS.');
     }

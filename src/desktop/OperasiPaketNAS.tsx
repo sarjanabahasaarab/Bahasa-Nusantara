@@ -5,12 +5,14 @@ import {
   type PratinjauPaketNASDesktop,
 } from './settings/layanan-operasi-nas';
 import type { AplikasiTerpasangDesktop } from './settings/layanan-manajemen-aplikasi';
+import { periksaDependensiPaketNASDesktop, dependensiMasihSama, type HasilPemeriksaanDependensiNAS } from './settings/layanan-dependensi-nas';
 
 export default function OperasiPaketNAS({ aplikasi, onComplete }: {
   aplikasi: AplikasiTerpasangDesktop[];
   onComplete: () => void;
 }) {
   const [pratinjau, setPratinjau] = useState<PratinjauPaketNASDesktop>();
+  const [dependensi, setDependensi] = useState<HasilPemeriksaanDependensiNAS>();
   const [izin, setIzin] = useState<string[]>([]);
   const [pesan, setPesan] = useState('Pemasangan dan penghapusan hanya tersedia melalui host native yang tervalidasi.');
   const [memproses, setMemproses] = useState(false);
@@ -18,24 +20,43 @@ export default function OperasiPaketNAS({ aplikasi, onComplete }: {
   const [konfirmasi, setKonfirmasi] = useState('');
 
   async function periksaPaket() {
-    setMemproses(true); setPratinjau(undefined); setIzin([]);
+    setMemproses(true); setPratinjau(undefined); setDependensi(undefined); setIzin([]);
     const hasil = await pratinjauPaketNASDesktop();
     setPesan(hasil.pesan);
     if (hasil.pratinjau) {
       setPratinjau(hasil.pratinjau);
       setIzin([]);
+      const pemeriksaan = await periksaDependensiPaketNASDesktop(hasil.pratinjau.idPratinjau);
+      setDependensi(pemeriksaan);
+      setPesan(pemeriksaan.pesan);
     }
     setMemproses(false);
   }
 
   async function pasang() {
-    if (!pratinjau || !pratinjau.dapatDipasang ||
+    if (!pratinjau || !pratinjau.dapatDipasang || !dependensi?.dapatDipasang ||
         izin.length !== pratinjau.izin.length) return;
     if (!window.confirm('Pasang ' + pratinjau.nama + ' versi ' + pratinjau.versi + '? Pastikan seluruh izin telah kamu tinjau.')) return;
     setMemproses(true);
-    const hasil = await pasangPaketNASDesktop(pratinjau.idPratinjau, izin);
+    const pemeriksaanTerbaru = await periksaDependensiPaketNASDesktop(pratinjau.idPratinjau);
+    if (!dependensiMasihSama(dependensi, pemeriksaanTerbaru)) {
+      setDependensi(pemeriksaanTerbaru);
+      setPesan('Dependensi berubah sejak pratinjau. Pemasangan dibatalkan; periksa kembali paket dan dependensinya.');
+      setMemproses(false);
+      return;
+    }
+    const hasil = await pasangPaketNASDesktop(
+      pratinjau.idPratinjau,
+      izin,
+      dependensi.daftar.map(item => ({
+        id: item.id,
+        versiDiminta: item.versiDiminta,
+        versiTerpasang: item.versiTerpasang,
+        status: 'terpenuhi' as const,
+      })),
+    );
     setPesan(hasil.pesan);
-    if (hasil.berhasil) { setPratinjau(undefined); setIzin([]); onComplete(); }
+    if (hasil.berhasil) { setPratinjau(undefined); setDependensi(undefined); setIzin([]); onComplete(); }
     setMemproses(false);
   }
 
@@ -64,7 +85,14 @@ export default function OperasiPaketNAS({ aplikasi, onComplete }: {
         {pratinjau.izin.map(item => <label key={item}><input type="checkbox" checked={izin.includes(item)} onChange={event => setIzin(old => event.target.checked ? [...old,item] : old.filter(x => x !== item))}/>{item}</label>)}
       </div>}
       {pratinjau.alasan.map((alasan,i) => <p className="nsp-nas-warning" key={i}><AlertTriangle size={14}/>{alasan}</p>)}
-      <button className="nsp-nas-primary" type="button" onClick={() => void pasang()} disabled={memproses || !pratinjau.dapatDipasang || izin.length !== pratinjau.izin.length}>Setujui izin & pasang</button>
+      <div className="nsp-nas-dependencies" aria-live="polite"><b>Pemeriksaan dependensi & konflik versi</b>
+        {!dependensi ? <p>Dependensi belum diperiksa; pemasangan dikunci.</p> : <><p>{dependensi.pesan}</p>
+          {dependensi.daftar.map(item => <p key={item.id}><span>{item.status === 'terpenuhi' ? '✓' : '⚠'}</span> {item.id} · diminta {item.versiDiminta} · terpasang {item.versiTerpasang ?? 'belum ada'} · {item.status}</p>)}
+          {dependensi.siklus.length > 0 && <p className="nsp-nas-warning">Siklus dependensi: {dependensi.siklus.join(' → ')}</p>}
+          {dependensi.konflik.map((item,i) => <p className="nsp-nas-warning" key={i}>Konflik: {item}</p>)}
+        </>}
+      </div>
+      <button className="nsp-nas-primary" type="button" onClick={() => void pasang()} disabled={memproses || !pratinjau.dapatDipasang || !dependensi?.dapatDipasang || izin.length !== pratinjau.izin.length}>Setujui izin & pasang</button>
     </article>}
     <div className="nsp-nas-uninstall">
       <b>Hapus aplikasi terpasang</b>
