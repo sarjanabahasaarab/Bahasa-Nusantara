@@ -338,8 +338,7 @@ uji('7.3 QEMURunner menjalankan kernel biner x86_64 nyata jika QEMU dan GRUB ter
     console.log('    [SKIPPED] QEMU, GRUB, atau Xorriso tidak tersedia; boot nyata harus dibuktikan oleh job CI khusus.');
     return 'SKIPPED';
   }
-  {
-    const elf = new KernelELFBuilder({ kernelName: 'uji-qemu-real' }).build();
+  const elf = new KernelELFBuilder({ kernelName: 'uji-qemu-real' }).build();
     const tmpElf = '/tmp/uji-qemu-kernel.elf';
     const tmpIso = '/tmp/uji-qemu-kernel.iso';
     fs.writeFileSync(tmpElf, Buffer.from(elf));
@@ -358,8 +357,7 @@ uji('7.3 QEMURunner menjalankan kernel biner x86_64 nyata jika QEMU dan GRUB ter
     for (const stage of phase49Stages) {
       pastikan(hasil.serialLog.includes(stage), `Tahap boot Phase 49 '${stage}' harus ada di serial log`);
     }
-    pastikan((hasil.stagesCompleted?.length ?? 0) >= 10, 'Minimal semua 10 tahapan boot Phase 49 harus terpenuhi');
-  }
+  pastikan((hasil.stagesCompleted?.length ?? 0) >= 10, 'Minimal semua 10 tahapan boot Phase 49 harus terpenuhi');
 });
 
 // -----------------------------------------------------------------------------
