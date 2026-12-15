@@ -31,13 +31,13 @@ async function main(): Promise<void> {
   const host = new HostManajemenPerangkat({
     pengelola, identitasTerverifikasi: () => identitas,
   });
-  const statusApi = statusHostAPIV1({ versiApi: 1, aplikasi: { async listar() { return []; } }, keamanan: host });
+  const statusApi = statusHostAPIV1({ versiApi: 1, aplikasi: { async listar() { return { berhasil: true, aplikasi: [] }; } }, keamanan: host });
   pastikan(statusApi.keamanan.daftarPerangkat && statusApi.keamanan.cabutPerangkat && statusApi.keamanan.cabutPerangkatLain, 'Kapabilitas keamanan muncul pada Host API');
-  const responsApi = await jalankanPermintaanHostAPIV1({ versiApi: 1, aplikasi: { async listar() { return []; } }, keamanan: host }, {
+  const responsApi = await jalankanPermintaanHostAPIV1({ versiApi: 1, aplikasi: { async listar() { return { berhasil: true, aplikasi: [] }; } }, keamanan: host }, {
     tipe: 'host:permintaan', id: 'uji_keamanan', layanan: 'keamanan', metode: 'daftarPerangkat', argumen: [],
   });
   pastikan(responsApi.berhasil, 'Router Host API meneruskan daftar perangkat');
-  const metodeTidakDiizinkan = await jalankanPermintaanHostAPIV1({ versiApi: 1, aplikasi: { async listar() { return []; } }, keamanan: host }, {
+  const metodeTidakDiizinkan = await jalankanPermintaanHostAPIV1({ versiApi: 1, aplikasi: { async listar() { return { berhasil: true, aplikasi: [] }; } }, keamanan: host }, {
     tipe: 'host:permintaan', id: 'uji_keamanan_bebas', layanan: 'keamanan', metode: 'hapusSemua', argumen: [],
   });
   pastikan(!metodeTidakDiizinkan.berhasil, 'Metode keamanan bebas tidak boleh dieksekusi');

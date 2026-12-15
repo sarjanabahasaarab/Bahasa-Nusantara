@@ -221,7 +221,9 @@
     "test:realtime-session-monitor-v446": "tsx pengujian/realtime/uji_pemantau_sesi_websocket_fase446.ts",
     "test:realtime-reconnect-v447": "tsx pengujian/realtime/uji_pemulihan_websocket_fase447.ts",
     "test:realtime-cluster-presence-v448": "tsx pengujian/realtime/uji_kehadiran_cluster_websocket_fase448.ts",
-    "test:realtime-device-sessions-v449": "tsx pengujian/realtime/uji_manajemen_perangkat_sesi_websocket_fase449.ts"
+    "test:realtime-device-sessions-v449": "tsx pengujian/realtime/uji_manajemen_perangkat_sesi_websocket_fase449.ts",
+    "test:host-device-security-v450": "tsx pengujian/host/uji_manajemen_perangkat_host_fase450.ts",
+    "test:realtime-inbox-idempotency-v478": "tsx pengujian/realtime/uji_redis_inbox_idempotency_fase478.ts"
   },
   "dependencies": {
     "@google/genai": "^2.4.0",
