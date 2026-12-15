@@ -10,6 +10,14 @@ export interface JembatanPengaturanNativeV1 {
   berlangganan?(pendengar: (perubahan: unknown) => void): () => void;
 }
 
-  readonly status?: () => Promise<unknown>;
+
+export interface KontrakHostNativeV1 {
+  versiApi: 1;
+  aplikasi?: JembatanAplikasiNativeV1;
+  pengaturan?: JembatanPengaturanNativeV1;
+  status?: () => Promise<unknown>;
 }
-declare global { interface Window { nusantaraNative?: KontrakHostNativeV1; } }
+
+declare global {
+  interface Window { nusantaraNative?: KontrakHostNativeV1; }
+}
