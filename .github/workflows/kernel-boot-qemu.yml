@@ -63,8 +63,8 @@ jobs:
           npm run lint
           npx tsc --noEmit
 
-      - name: "Execute Regression Test Suites (Phase 1–50)"
-        run: npm test
+      - name: "Execute Isolated Regression Test Suites (Phase 1–50)"
+        run: npm run test:phase1-50
 
       - name: "Execute Phase 50 User Mode & Process Isolation Test Suite"
         run: npm run test:usermode-v50
@@ -73,6 +73,9 @@ jobs:
         run: |
           npm run test:boot-v49
           npm run test:os-v48
+
+      - name: "Verify Phase 4 x86_64 Kernel Foundation"
+        run: npm run test:kernel-foundation-v4
 
       - name: "Generate Phase 50 Kernel, User ELFs, and Bootable ISO"
         run: npm run build:artifacts-v50

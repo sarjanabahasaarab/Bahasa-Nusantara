@@ -40,6 +40,7 @@ import {
   StoreRegistry,
 } from '../../src/mobile/publishing';
 import { MobileCLI } from '../../src/mobile/cli/mobile_cli';
+import { NusantaraCLI } from '../../src/paket/cli';
 import { Interpreter } from '../../src/interpreter/interpreter';
 import { PenulisOutputBuffer } from '../../src/interpreter/outputWriter';
 import { Parser } from '../../src/parser/parser';
@@ -431,11 +432,19 @@ async function jalankanSemuaPengujianFase41() {
     pastikan(resPipeAuto.sukses, 'Pipeline dengan auto-approve non-produksi harus berhasil');
     pastikan(resPipeAuto.tahapSelesai === 11, 'Seluruh 11 tahap harus selesai');
 
+    // Mode live wajib gagal tertutup karena adapter build/signing/upload produksi belum tersedia.
+    const pipelineLive = new ReleasePipeline();
+    const resPipeLive = await pipelineLive.jalankan({ platform: 'keduanya' });
+    pastikan(!resPipeLive.sukses && resPipeLive.statusAkhir === 'gagal', 'Pipeline live tanpa adapter nyata wajib gagal tertutup');
+    pastikan(resPipeLive.daftarTahap[0]?.status === 'failed', 'Pipeline live wajib menghentikan tahap pertama yang belum tervalidasi');
+    pastikan(!resPipeLive.membutuhkanPersetujuan, 'Pipeline yang gagal preflight tidak boleh membuat permintaan persetujuan rilis');
+
     // Pipeline dengan mode Hanya-Validasi
     const pipelineValOnly = new ReleasePipeline();
     const resValOnly = await pipelineValOnly.jalankan({
       platform: 'keduanya',
       hanyaValidasi: true,
+      modeSimulasi: true,
     });
     pastikan(resValOnly.sukses, 'Pipeline hanya-validasi harus sukses');
     const tahapUpload = resValOnly.daftarTahap.find((t) => t.tahap === 'upload_toko');
@@ -540,7 +549,11 @@ async function jalankanSemuaPengujianFase41() {
     const pub = PublishingManager.dapatkanInstance();
     const lap = pub.buatLaporanPublikasi();
     pastikan(lap.idLaporan.startsWith('lap_'), 'ID Laporan harus berawalan lap_');
-    pastikan(lap.statusPublikasi === 'siap_diunggah', 'Status publikasi default harus siap_diunggah');
+    pastikan(lap.statusPublikasi === 'belum_dimulai', 'Laporan baru tidak boleh mengklaim siap sebelum validasi dijalankan');
+    pastikan(lap.skorKepatuhan === 0, 'Skor kepatuhan awal harus nol sampai audit benar-benar dijalankan');
+    pastikan(Object.keys(lap.berkasBinary).length === 0, 'Laporan awal tidak boleh mengarang lokasi artefak build');
+    pastikan(lap.akunTujuanMasked === 'Belum dikonfigurasi', 'Laporan awal tidak boleh mengarang identitas akun toko');
+    pastikan(lap.daftarPeringatan.length >= 2, 'Laporan awal harus menyatakan validasi dan unggahan belum diverifikasi');
 
     const md = PublishingReportGenerator.formatKeMarkdown(lap);
     pastikan(md.includes('LAPORAN PUBLIKASI RILIS APLIKASI (NUSANTARA)'), 'Markdown laporan harus memuat judul resmi');
@@ -606,7 +619,7 @@ async function jalankanSemuaPengujianFase41() {
     pastikan(kodePipePeriksa === 0, 'Perintah CLI "store pipeline periksa" harus keluar kode 0');
 
     const kodePipeRun = MobileCLI.jalankan(['store', 'pipeline', 'jalankan']);
-    pastikan(kodePipeRun === 0, 'Perintah CLI "store pipeline jalankan" harus keluar kode 0');
+    pastikan(kodePipeRun === 1, 'CLI sinkron wajib menolak eksekusi pipeline asinkron agar tidak mengklaim rilis palsu');
 
     // nusantara mobile store history & laporan
     const kodeHistory = MobileCLI.jalankan(['store', 'history']);
@@ -711,7 +724,7 @@ async function jalankanSemuaPengujianFase41() {
 
         if (req.method === 'GET' && urlPath === '/play/id.nusantara.test/edits/edit_live_9001/tracks/internal') {
           res.statusCode = 200;
-          res.end(JSON.stringify({ track: 'internal', releases: [{ versionCodes: ['42'], status: 'inProgress' }] }));
+          res.end(JSON.stringify({ track: 'internal', releases: [{ versionCodes: ['42'], status: 'inProgress', releaseNotes: [{ language: 'id', text: 'Uji rilis internal' }] }] }));
           return;
         }
 
@@ -803,6 +816,23 @@ async function jalankanSemuaPengujianFase41() {
 
       const track = await gp.dapatkanStatusTrack('internal', false);
       pastikan(track.versionCodes[0] === 42 && track.status === 'inProgress', 'GooglePlayClient GET track HTTP harus mencerminkan status server');
+      pastikan(track.releaseNotes.id === 'Uji rilis internal', 'Catatan rilis harus berasal dari respons API, bukan teks contoh');
+
+      const gpTanpaEdit = new GooglePlayClient({
+        applicationId: 'id.nusantara.test',
+        packageName: 'id.nusantara.test',
+        defaultTrack: 'internal',
+        autoCommitEdit: false,
+        endpointApi: `http://127.0.0.1:${addr.port}/play`,
+        bearerTokenAkses: 'loopback-no-edit-token',
+      });
+      let statusTanpaEditDitolak = false;
+      try {
+        await gpTanpaEdit.dapatkanStatusTrack('internal', false);
+      } catch {
+        statusTanpaEditDitolak = true;
+      }
+      pastikan(statusTanpaEditDitolak, 'Status track live tanpa Edit ID tidak boleh memakai data simulasi');
 
       const committed = await gp.commitEdit(false);
       pastikan(committed.sukses, 'GooglePlayClient commitEdit HTTP harus berhasil');
@@ -922,11 +952,58 @@ async function jalankanSemuaPengujianFase41() {
     const tokenEs = ascJwtClient.buatDanTandaTanganiJWT();
     const vEsOk = AppStoreConnectClient.verifikasiJWTES256(tokenEs, ecPub, 'appstoreconnect-v1');
     pastikan(vEsOk.valid, 'Verifikasi JWT ES256 sah wajib lulus');
-    const statusBuildBelumDiperiksa = await ascJwtClient.periksaStatusBuild('1.0.0', 42);
-    pastikan(
-      statusBuildBelumDiperiksa.status === 'processing' && !statusBuildBelumDiperiksa.siapTestFlight,
-      'Status build Apple tidak boleh dianggap siap TestFlight tanpa pemeriksaan API'
-    );
+    const statusServer = http.createServer((req, res) => {
+      const auth = String(req.headers.authorization || '');
+      const url = new URL(req.url || '/', 'http://127.0.0.1');
+      res.setHeader('Content-Type', 'application/json');
+      const tokenMasuk = auth.replace(/^Bearer\s+/, '');
+      const bagianJWT = tokenMasuk.split('.');
+      const jwtSah = bagianJWT.length === 3 && crypto.verify(
+        'sha256',
+        Buffer.from(`${bagianJWT[0]}.${bagianJWT[1]}`),
+        { key: ecPub, dsaEncoding: 'ieee-p1363' },
+        Buffer.from(bagianJWT[2], 'base64url')
+      );
+      if (!jwtSah || url.pathname !== '/v1/builds' ||
+          url.searchParams.get('filter[app]') !== 'app-123' ||
+          url.searchParams.get('filter[version]') !== '1.0.0' ||
+          ![ '42', '43' ].includes(url.searchParams.get('filter[build]') || '')) {
+        res.statusCode = 401;
+        res.end(JSON.stringify({ errors: [{ title: 'Unauthorized or invalid build filter' }] }));
+        return;
+      }
+      res.end(JSON.stringify({ data: url.searchParams.get('filter[build]') === '42' ? [{
+        type: 'builds', id: 'build-42',
+        attributes: { version: '1.0.0', buildNumber: '42', processingState: 'VALID' }
+      }] : [] }));
+    });
+    await new Promise<void>((resolve) => statusServer.listen(0, '127.0.0.1', resolve));
+    const statusAddr = statusServer.address() as any;
+    try {
+      const ascStatusLive = new AppStoreConnectClient({
+        bundleId: 'id.nusantara.test',
+        appStoreConnectAppId: 'app-123',
+        defaultChannel: 'testflight',
+        endpointApi: `http://127.0.0.1:${statusAddr.port}/v1`,
+        kunciPrivatPem: ecPriv,
+        issuerId: '57246542-96fe-1a63-e053-0824d011072a',
+        keyId: '2X9R4HXF34',
+      });
+      const statusValid = await ascStatusLive.periksaStatusBuild('1.0.0', 42);
+      pastikan(statusValid.status === 'processed' && statusValid.siapTestFlight,
+        'Status build TestFlight harus berasal dari respons App Store Connect yang cocok');
+      let buildTidakDitemukanDitolak = false;
+      try { await ascStatusLive.periksaStatusBuild('1.0.0', 43); }
+      catch { buildTidakDitemukanDitolak = true; }
+      pastikan(buildTidakDitemukanDitolak,
+        'Build yang tidak ditemukan tidak boleh dilaporkan processing atau siap TestFlight');
+    } finally {
+      await new Promise<void>((resolve, reject) => statusServer.close((err) => err ? reject(err) : resolve()));
+    }
+    let appIdWajib = false;
+    try { await ascJwtClient.periksaStatusBuild('1.0.0', 42); }
+    catch { appIdWajib = true; }
+    pastikan(appIdWajib, 'Status build live wajib menolak konfigurasi tanpa App Store Connect App ID');
 
     let placeholderAscDitolak = false;
     try {
@@ -952,6 +1029,7 @@ async function jalankanSemuaPengujianFase41() {
       platform: 'ios',
       channelIOS: 'appstore',
       otomatisSetujuiNonProduksi: true,
+      modeSimulasi: true,
     });
     pastikan(
       resIosProd.membutuhkanPersetujuan && resIosProd.statusAkhir === 'menunggu_persetujuan',
@@ -991,7 +1069,24 @@ async function jalankanSemuaPengujianFase41() {
     // CLI sinkron tidak boleh mengarang status koneksi, status TestFlight, atau upload IPA.
     pastikan(MobileCLI.jalankan(['store', 'koneksi', 'android']) === 1, 'CLI koneksi Google Play harus tetap belum diverifikasi tanpa respons API nyata');
     pastikan(MobileCLI.jalankan(['store', 'ios', 'testflight']) === 1, 'CLI TestFlight harus menolak klaim siap tanpa konfirmasi App Store Connect');
-    pastikan(MobileCLI.jalankan(['store', 'ios', 'upload']) === 1, 'CLI upload IPA harus menolak klaim sukses sebelum integrasi Transporter tersedia');
+    pastikan(MobileCLI.jalankan(['store', 'ios', 'upload']) === 1, 'Dispatcher sinkron harus menolak upload IPA agar tidak mengklaim selesai sebelum Transporter');
+    pastikan(await MobileCLI.jalankanAsinkron(['store', 'ios', 'upload']) === 2, 'CLI asinkron harus menolak argumen upload IPA yang belum lengkap sebelum menjalankan Transporter');
+    const cliUtama = new NusantaraCLI({ log: () => undefined, error: () => undefined });
+    pastikan(await cliUtama.jalankanAsinkron(['mobile', 'store', 'ios', 'upload']) === 2,
+      'Dispatcher utama nusantara mobile harus meneruskan upload IPA ke jalur asinkron');
+    pastikan(await MobileCLI.jalankanAsinkron(['store', 'ios', 'upload', 'app.ipa', 'versi-salah', '1']) === 2, 'CLI asinkron harus menolak format versi yang tidak sah sebelum menjalankan Transporter');
+    let pesanVersiSah = '';
+    const errorAsli = console.error;
+    console.error = (...args: any[]) => { pesanVersiSah += args.join(' '); };
+    try {
+      const kodeVersiSah = await MobileCLI.jalankanAsinkron([
+        'store', 'ios', 'upload', '__berkas_tidak_ada__.ipa', '1.2.3', '1'
+      ]);
+      pastikan(kodeVersiSah === 2 && pesanVersiSah.includes('Berkas IPA tidak dapat divalidasi'),
+        'CLI asinkron harus menerima semver sah dan melanjutkan ke validasi berkas IPA');
+    } finally {
+      console.error = errorAsli;
+    }
 
     const logRedacted = SecretProvider.bersihkanLogDariRahasia('GET /cb?token=secret123&ok=1');
     pastikan(!logRedacted.includes('secret123'), 'SecretProvider.bersihkanLogDariRahasia wajib menyensor token query string');

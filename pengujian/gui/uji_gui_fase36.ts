@@ -52,6 +52,7 @@ import {
   AdaptorDesktopLinux,
   AdaptorDesktopWindows,
   AdaptorDesktopMacOS,
+  mulaiProsesHostNative,
   PengemasAplikasiDesktop,
   sesuaikanShortcutOS,
   buatAtributAria,
@@ -824,6 +825,39 @@ async function main() {
     } finally {
       fs.rmSync(tmpDir, { recursive: true, force: true });
     }
+  });
+
+  await uji('15.3 Peluncuran host native menunggu event spawn dan menangani error proses', async () => {
+    const callback = new Map<string, (nilai?: any) => void>();
+    const prosesPalsu = {
+      once: (nama: string, fn: (nilai?: any) => void) => { callback.set(nama, fn); return prosesPalsu; },
+      kill: () => undefined,
+    };
+    const cpBerhasil = {
+      spawn: () => {
+        queueMicrotask(() => callback.get('spawn')?.());
+        return prosesPalsu;
+      },
+    };
+    const hasil = await mulaiProsesHostNative(cpBerhasil, 'host-uji', [], {}, 500);
+    pastikan(hasil === prosesPalsu, 'Helper harus mengembalikan proses setelah event spawn');
+
+    let errorDitangani = false;
+    const cpGagal = {
+      spawn: () => {
+        queueMicrotask(() => callback.get('error')?.(new Error('executable tidak ditemukan')));
+        return prosesPalsu;
+      },
+    };
+    try {
+      await mulaiProsesHostNative(cpGagal, 'host-hilang', [], {}, 500);
+    } catch (galat: any) {
+      errorDitangani = galat.message.includes('tidak ditemukan');
+    }
+    pastikan(errorDitangani, 'Event error harus diteruskan sebagai kegagalan peluncuran');
+    let batasDitolak = false;
+    try { await mulaiProsesHostNative(cpBerhasil, 'host-uji', [], {}, 0); } catch { batasDitolak = true; }
+    pastikan(batasDitolak, 'Batas waktu nol harus ditolak');
   });
 
   console.log('='.repeat(70));

@@ -1,0 +1,28 @@
+name: NUSANTARA OS - Uji Fase 14
+on:
+  pull_request:
+    paths:
+      - 'os-mandiri/fase-14-virtual-memory-manager/**'
+      - 'os-mandiri/fase-13-isolasi-memori/**'
+      - 'os-mandiri/fase-12-manajemen-proses/**'
+      - 'os-mandiri/fase-05-manajemen-memori/**'
+      - '.github/workflows/nusantara-os-phase14.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'os-mandiri/fase-14-virtual-memory-manager/**'
+      - '.github/workflows/nusantara-os-phase14.yml'
+jobs:
+  uji-fase-14:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Ambil kode sumber
+        uses: actions/checkout@v4
+      - name: Siapkan Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Uji seluruh tes VMM Fase 14
+        run: node --test os-mandiri/fase-14-virtual-memory-manager/test/vmm.test.js
+      - name: Jalankan demonstrasi
+        run: node os-mandiri/fase-14-virtual-memory-manager/src/utama.js

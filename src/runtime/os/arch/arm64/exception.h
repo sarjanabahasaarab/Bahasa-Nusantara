@@ -25,21 +25,22 @@ typedef nusantara_arm64_exception_frame_t *(*nusantara_arm64_exception_handler_f
     void *context, nusantara_arm64_exception_frame_t *frame);
 int nusantara_arm64_install_exception_vectors(void);
 /*
- * Boot-time registration only: call from the serialized primary-CPU setup
- * before enabling exceptions or bringing secondary CPUs online. The handler
- * and context must remain immutable and alive until all CPUs stop dispatching.
- * This API does not provide concurrent replacement or reclamation semantics.
+ * One-shot boot registration: the first valid registration wins; subsequent
+ * calls are rejected. Register from serialized primary-CPU setup before
+ * enabling exceptions or bringing secondary CPUs online.
+ *
+ * The handler/context pair is atomically published and remains immutable.
+ * Their storage must stay alive until all CPUs have stopped dispatching.
+ * Dynamic replacement and reclamation are intentionally unsupported.
  */
 int nusantara_arm64_exception_set_handler(
     nusantara_arm64_exception_handler_fn handler, void *context);
 nusantara_arm64_exception_frame_t *nusantara_arm64_exception_dispatch(nusantara_arm64_exception_frame_t *frame);
-/* Restore an initial frame; IRQs become visible only when ERET enters the task. */
 void nusantara_arm64_exception_start_first_task(uintptr_t frame_pointer);
 int nusantara_arm64_exception_context_prepare(
     nusantara_arm64_exception_frame_t **initial_frame,
     void *stack, size_t stack_size,
     uintptr_t entry, uintptr_t argument, uintptr_t return_address);
-/* Build a kernel-stack exception frame that enters an already mapped EL0 image. */
 int nusantara_arm64_exception_user_context_prepare(
     nusantara_arm64_exception_frame_t **initial_frame,
     void *kernel_stack, size_t kernel_stack_size,

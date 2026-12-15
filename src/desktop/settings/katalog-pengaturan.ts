@@ -51,14 +51,15 @@ export const KATALOG_PENGATURAN: readonly KategoriPengaturan[] = [
     modul: [
       rencana('aplikasi-terpasang', 'Aplikasi terpasang', 'Daftar, pencarian, ukuran, sumber, dan versi aplikasi.', 'Daftar aplikasi', 'Penyimpanan aplikasi', 'Detail dan dependensi'),
       rencana('pasang-hapus-aplikasi', 'Pasang dan hapus aplikasi', 'Pemasangan, pembaruan, perbaikan, dan uninstall.', 'Pasang paket .NAS', 'Uninstall bersih dan konfirmasi', 'Perbaiki atau pulihkan aplikasi'),
-      rencana('izin-aplikasi', 'Izin aplikasi', 'Kontrol akses aplikasi ke data dan perangkat.', 'Kamera dan mikrofon', 'Berkas dan lokasi', 'Jaringan dan notifikasi'),
-      rencana('aplikasi-bawaan', 'Aplikasi bawaan', 'Pilih aplikasi default untuk jenis berkas dan tautan.', 'Browser bawaan', 'Aplikasi dokumen', 'Asosiasi ekstensi'),
+      bertahap('izin-aplikasi', 'Izin aplikasi', 'Lihat dan kelola akses aplikasi ke data dan perangkat melalui host native.', 'Kamera dan mikrofon', 'Berkas dan lokasi', 'Jaringan dan notifikasi', 'Riwayat perubahan izin'),
+      bertahap('aplikasi-bawaan', 'Aplikasi bawaan', 'Pilih aplikasi bawaan untuk jenis berkas dan protokol melalui host native.', 'Browser dan tautan web', 'Dokumen, gambar, audio, dan video', 'Asosiasi ekstensi dan format NUSANTARA'),
     ],
   },
   {
     id: 'toolbox', nama: 'Toolbox & Perangkat Lunak', ikon: 'tool', ringkasan: 'Kumpulan alat administrasi, diagnostik, dan pengembangan.',
     modul: [
       rencana('toolbox-sistem', 'Toolbox sistem', 'Alat pemeliharaan dan administrasi terpadu.', 'Pemeriksa sistem', 'Pembersih penyimpanan', 'Diagnostik'),
+      bertahap('manajemen-perangkat-lunak', 'Manajemen perangkat lunak', 'Inventaris komponen, runtime, dan layanan perangkat lunak sistem.', 'Komponen sistem', 'Runtime dan pustaka', 'Layanan latar belakang'),
       rencana('alat-pengembang', 'Alat pengembang', 'SDK, runtime, compiler, dan alat pengembangan.', 'SDK dan toolchain', 'Runtime bahasa', 'Pengelola paket pengembang'),
       rencana('sumber-perangkat-lunak', 'Sumber perangkat lunak', 'Repositori, kanal rilis, dan verifikasi paket.', 'Repositori tepercaya', 'Tanda tangan paket', 'Kebijakan pembaruan'),
     ],

@@ -42,7 +42,7 @@ function validasiRekamanMentah(nilai: unknown, sebelumnya: string): RekamanTersi
 }
 function parseJurnal(isi: string): RekamanTersimpan[] {
   if (!isi) return [];
-  if (!isi.endsWith('\\n')) throw new Error('Jurnal peristiwa keamanan memiliki rekaman terakhir yang terpotong.');
+  if (!isi.endsWith('\n')) throw new Error('Jurnal peristiwa keamanan memiliki rekaman terakhir yang terpotong.');
   const hasil: RekamanTersimpan[] = [];
   let sebelumnya = HASH_AWAL;
   const baris = isi.split('\n');

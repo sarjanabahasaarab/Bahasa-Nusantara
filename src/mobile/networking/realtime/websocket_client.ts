@@ -84,6 +84,10 @@ export class KlienWebSocketMobile {
     return this.status;
   }
 
+  private percobaanMasihAktif(generasi: number): boolean {
+    return generasi === this.generasiBuka && this.status === 'menghubungkan';
+  }
+
   public async buka(): Promise<void> {
     if (this.status === 'terbuka' || this.status === 'menghubungkan') return;
     const generasi = ++this.generasiBuka;
@@ -95,7 +99,7 @@ export class KlienWebSocketMobile {
       if (protokol.some((item) => item.startsWith('nusantara-auth.'))) throw new Error('Subprotokol autentikasi tidak boleh ditentukan langsung.');
       if (this.ambilTiketAutentikasi) {
         const tiket = await this.ambilTiketAutentikasi();
-        if (generasi !== this.generasiBuka || this.status !== 'menghubungkan') return;
+        if (!this.percobaanMasihAktif(generasi)) return;
         if (!tiket || tiket.length < 16 || tiket.length > 4096 || !/^[A-Za-z0-9._~-]+$/.test(tiket)) throw new Error('Tiket WebSocket tidak tersedia atau formatnya tidak valid.');
         protokol.push('nusantara-auth.' + tiket);
       } else if (this.autentikasiWajib) throw new Error('Tiket autentikasi WebSocket wajib tersedia.');

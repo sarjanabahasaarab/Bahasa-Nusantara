@@ -23,6 +23,10 @@ export interface AdaptorPlatformNative {
   // Location
   dapatkanLokasi(opsi?: { akurasiTinggi?: boolean; timeoutMs?: number }): Promise<HasilOperasiNative<any>>;
 
+  // Push Notifications (FCM / APNs)
+  daftarkanPush(): Promise<HasilOperasiNative<{ token: string; provider: 'fcm' | 'apns' }>>;
+  hapusPendaftaranPush(): Promise<HasilOperasiNative<void>>;
+
   // Notification
   jadwalkanNotifikasi(notif: { id: string; judul: string; pesan: string; tundaDetik?: number }): Promise<HasilOperasiNative<any>>;
   batalkanNotifikasi(id: string): Promise<HasilOperasiNative<any>>;

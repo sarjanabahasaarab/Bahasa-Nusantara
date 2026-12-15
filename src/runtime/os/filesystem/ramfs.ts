@@ -56,6 +56,23 @@ export class RamFS implements IFileSystem {
     return this.mounted;
   }
 
+  /**
+   * Batas nama mengikuti praktik filesystem umum: total jalur 4096 byte
+   * dan setiap komponen 255 byte. NUL/control character ditolak agar
+   * jalur tidak ambigu saat diteruskan ke backend native.
+   */
+  private validPath(path: unknown): path is string {
+    if (typeof path !== 'string' || path.length === 0) return false;
+    if (/[\u0000-\u001F\u007F]/u.test(path)) return false;
+    const encoder = new TextEncoder();
+    if (encoder.encode(path).byteLength > 4096) return false;
+    for (const segment of path.split('/')) {
+      if (segment === '' || segment === '.' || segment === '..') continue;
+      if (encoder.encode(segment).byteLength > 255) return false;
+    }
+    return true;
+  }
+
   private normalizePath(p: string): string {
     const segments = p.split('/').filter((s) => s.length > 0 && s !== '.');
     const resolved: string[] = [];
@@ -103,6 +120,7 @@ export class RamFS implements IFileSystem {
   }
 
   lookup(path: string): FileMetadata | null {
+    if (!this.validPath(path)) return null;
     const node = this.findNode(path);
     if (!node) return null;
     return {
@@ -121,6 +139,7 @@ export class RamFS implements IFileSystem {
   }
 
   create(path: string, type: FileType, permissions = 0o644): boolean {
+    if (!this.validPath(path)) return false;
     const loc = this.findParentNode(path);
     if (!loc) return false;
     if (loc.parent.type !== 'directory') return false;
@@ -143,10 +162,17 @@ export class RamFS implements IFileSystem {
   }
 
   read(path: string, offset: number, length: number): Uint8Array | null {
+    if (!this.validPath(path)) return null;
+    // Offset/length berasal dari syscall atau lapisan VFS: tolak nilai negatif,
+    // pecahan, tak hingga, dan overflow sebelum menyentuh TypedArray.
+    if (!Number.isSafeInteger(offset) || offset < 0) return null;
+    if (!Number.isSafeInteger(length) || length < 0) return null;
+    if (!Number.isSafeInteger(offset + length)) return null;
+
     const node = this.findNode(path);
     if (!node || node.type !== 'regular') return null;
 
-    if (offset >= node.data.byteLength) {
+    if (length === 0 || offset >= node.data.byteLength) {
       return new Uint8Array(0);
     }
     const end = Math.min(node.data.byteLength, offset + length);
@@ -154,6 +180,14 @@ export class RamFS implements IFileSystem {
   }
 
   write(path: string, offset: number, data: Uint8Array): number {
+    if (!this.validPath(path)) return -1;
+    if (!Number.isSafeInteger(offset) || offset < 0) return -1;
+    if (!(data instanceof Uint8Array)) return -1;
+    const reqSize = offset + data.byteLength;
+    if (!Number.isSafeInteger(reqSize)) return -1;
+    // Penulisan kosong tidak boleh membuat sparse file raksasa atau mengubah mtime.
+    if (data.byteLength === 0) return 0;
+
     let node = this.findNode(path);
     if (!node) {
       // Buat berkas baru secara otomatis
@@ -164,9 +198,14 @@ export class RamFS implements IFileSystem {
 
     if (node.type !== 'regular') return -1;
 
-    const reqSize = offset + data.byteLength;
     if (reqSize > node.data.byteLength) {
-      const newData = new Uint8Array(reqSize);
+      let newData: Uint8Array;
+      try {
+        newData = new Uint8Array(reqSize);
+      } catch {
+        // Gagal alokasi tidak boleh mengubah isi berkas yang sudah ada.
+        return -1;
+      }
       newData.set(node.data, 0);
       node.data = newData;
     }
@@ -178,6 +217,7 @@ export class RamFS implements IFileSystem {
 
   /** Kosongkan isi berkas reguler tanpa mengganti inode atau metadata pembuatannya. */
   truncate(path: string): boolean {
+    if (!this.validPath(path)) return false;
     const node = this.findNode(path);
     if (!node || node.type !== 'regular') return false;
     node.data = new Uint8Array(0);
@@ -187,6 +227,7 @@ export class RamFS implements IFileSystem {
 
   /** Rename atomik pada struktur Map RamFS; tidak menimpa entri yang telah ada. */
   rename(sourcePath: string, destinationPath: string): boolean {
+    if (!this.validPath(sourcePath) || !this.validPath(destinationPath)) return false;
     const source = this.findParentNode(sourcePath);
     const destination = this.findParentNode(destinationPath);
     if (!source || !destination) return false;
@@ -211,6 +252,7 @@ export class RamFS implements IFileSystem {
   }
 
   remove(path: string): boolean {
+    if (!this.validPath(path)) return false;
     const loc = this.findParentNode(path);
     if (!loc) return false;
     const target = loc.parent.children.get(loc.basename);
@@ -227,6 +269,7 @@ export class RamFS implements IFileSystem {
   }
 
   readdir(path: string): DirectoryEntry[] | null {
+    if (!this.validPath(path)) return null;
     const node = this.findNode(path);
     if (!node || node.type !== 'directory') return null;
 

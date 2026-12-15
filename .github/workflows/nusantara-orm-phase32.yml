@@ -1,0 +1,32 @@
+name: NUSANTARA ORM — Phase 32
+on:
+  pull_request:
+    paths:
+      - 'src/orm/**'
+      - 'src/migration/**'
+      - 'src/database/queryBuilder.ts'
+      - 'pengujian/orm/**'
+      - '.github/workflows/nusantara-orm-phase32.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'src/orm/**'
+      - 'src/migration/**'
+      - 'src/database/queryBuilder.ts'
+      - 'pengujian/orm/**'
+      - '.github/workflows/nusantara-orm-phase32.yml'
+jobs:
+  phase-32-orm:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: Pasang dependensi terkunci
+        run: npm ci
+      - name: Uji ORM, relasi, migrasi, dan seeder Phase 32
+        run: npm run test:orm-v32
+      - name: Pemeriksaan tipe TypeScript
+        run: npm run lint

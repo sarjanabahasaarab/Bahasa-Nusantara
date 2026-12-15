@@ -3,6 +3,7 @@ import { RefreshCw, ShieldAlert, ShieldCheck, Clock3, Package, Trash2, SearchChe
 import { bacaRingkasanKeamananNAS, type RingkasanKeamananNAS } from './settings/layanan-pusat-keamanan-terpadu';
 import { bacaRiwayatAuditNAS, type HasilRiwayatAuditNAS, type EntriRiwayatAuditNAS } from './settings/layanan-riwayat-audit-nas';
 import { bacaCakupanAuditKeamanan } from './settings/layanan-cakupan-audit-keamanan';
+import PengelolaanPerangkatAkunPanel from './PengelolaanPerangkatAkunPanel';
 
 const jumlah = (value?: number) => Number.isSafeInteger(value) ? String(value) : 'Tidak diketahui';
 const waktuLokal = (value: string) => new Date(value).toLocaleString('id-ID', { dateStyle: 'medium', timeStyle: 'short' });
@@ -22,7 +23,7 @@ export default function PusatKeamananTerpaduPanel() {
   }, []);
   useEffect(() => { void muat(); }, [muat]);
 
-  return <section className="nsp-unified-security" aria-label="Ringkasan keamanan NAS">
+  return <><PengelolaanPerangkatAkunPanel /><section className="nsp-unified-security" aria-label="Ringkasan keamanan NAS">
     <header><div><h3>{data.sukses ? <ShieldCheck size={16}/> : <ShieldAlert size={16}/>} Pusat Keamanan Terpadu</h3>
       <p>Ringkasan paket, aplikasi terpasang, integritas, penerbit, dan kapabilitas perangkat.</p></div>
       <button type="button" onClick={() => void muat()} disabled={memuat}><RefreshCw size={14}/>{memuat ? 'Memeriksa…' : 'Periksa ulang'}</button>
@@ -79,5 +80,5 @@ export default function PusatKeamananTerpaduPanel() {
       <p>Label API tersedia tidak menjamin seluruh aktivitas domain telah direkam. Domain tanpa penyedia audit tidak ditampilkan sebagai terlacak.</p>
     </section>
     <p className="nsp-unified-security-note">Ringkasan dan aktivitas ini hanya inventaris baca-saja. Penerbit terdaftar tidak berarti semua paketnya aman. Integritas dan tanda tangan dinilai terpisah. Riwayat ini mencakup operasi paket NAS, bukan seluruh aktivitas sistem. Status tidak memberikan izin instalasi atau penghapusan.</p>
-  </section>;
+  </section></>;
 }

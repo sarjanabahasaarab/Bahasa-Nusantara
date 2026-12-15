@@ -48,6 +48,8 @@
     "test:orm-v32": "tsx pengujian/orm/uji_orm_fase32.ts",
     "test:generator-v33": "tsx pengujian/generator/uji_generator_fase33.ts",
     "test:realtime-v34": "tsx pengujian/realtime/uji_realtime_fase34.ts",
+    "test:realtime-websocket-outbox-platform-v485": "tsx pengujian/realtime/uji_outbox_platform_factory_fase485.ts",
+    "test:realtime-websocket-outbox-session-v486": "tsx pengujian/realtime/uji_outbox_session_guard_fase486.ts",
     "test:http-v35": "tsx pengujian/http/uji_http_fase35.ts",
     "test:gui-v36": "tsx pengujian/gui/uji_gui_fase36.ts",
     "test:webview-ipc-v384": "tsx pengujian/gui/uji_gui_fase36.ts",
@@ -56,6 +58,7 @@
     "test:mobile-v37": "tsx pengujian/mobile/uji_mobile_fase37.ts",
     "test:native-api-v38": "tsx pengujian/mobile/uji_native_api_fase38.ts",
     "test:mobile-networking-v39": "tsx pengujian/mobile/uji_mobile_networking_fase39.ts",
+    "test:android-fcm-v39": "tsx pengujian/mobile/uji_adapter_fcm_android_fase39.ts",
     "test:mobile-websocket-v437": "tsx pengujian/mobile/uji_mobile_networking_fase39.ts",
     "test:mobile-websocket-guard-v438": "tsx pengujian/mobile/uji_mobile_networking_fase39.ts",
     "test:realtime-auth-v439": "tsx pengujian/realtime/uji_realtime_fase34.ts",
@@ -219,7 +222,7 @@
     "test:realtime-reconnect-v447": "tsx pengujian/realtime/uji_pemulihan_websocket_fase447.ts",
     "test:realtime-cluster-presence-v448": "tsx pengujian/realtime/uji_kehadiran_cluster_websocket_fase448.ts",
     "test:realtime-device-sessions-v449": "tsx pengujian/realtime/uji_manajemen_perangkat_sesi_websocket_fase449.ts",
-    "test:host-device-security-v450": "tsx pengujian/host/uji_manajemen_perangkat_host_fase450.ts"
+
   },
   "dependencies": {
     "@google/genai": "^2.4.0",
@@ -233,7 +236,8 @@
     "react-dom": "^19.0.1",
     "smol-toml": "^1.9.1",
     "vite": "^8.3.0",
-    "ws": "^8.22.0"
+    "ws": "^8.22.0",
+    "@redis/client": "^5.10.0"
   },
   "devDependencies": {
     "@types/express": "^4.17.21",

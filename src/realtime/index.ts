@@ -34,3 +34,37 @@ export * from './websocket/websocketReconnectManager';
 export * from './websocket/websocketClusterPresence';
 
 export * from './websocket/websocketDeviceSessionManager';
+export * from './websocket/websocketSessionRecovery';
+
+export * from './websocket/websocketNodeHealth';
+
+export * from './websocket/websocketNodeRouting';
+
+export * from './websocket/websocketNodeRegistryRedis';
+
+export * from './websocket/websocketGatewayNodeRegistry';
+
+export * from './websocket/websocketDrainReconnectCoordinator';
+
+
+export * from './websocket/websocketHandoffReconnectClient';
+
+export * from './websocket/websocketMessageReplayRedis';
+
+export * from './websocket/websocketSnapshotSyncCoordinator';
+
+export * from './websocket/websocketRedisRoomBus';
+
+export * from './websocket/websocketRedisOutboxRelay';
+
+export * from './websocket/websocketOutboxWorkerManager';
+
+export * from './websocket/websocketRoomOwnershipLeaseRedis';
+
+export * from './websocket/websocketLeasedOutboxWorker';
+
+export * from './websocket/websocketRoomAssignmentSchedulerRedis';
+
+export * from './websocket/websocketRoomFailoverCoordinator';
+
+export * from './websocket/websocketClientRecoveryState';

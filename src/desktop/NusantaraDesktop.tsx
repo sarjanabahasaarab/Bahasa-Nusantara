@@ -9,6 +9,7 @@ import './NusantaraDesktop.css';
 import { LayananPengaturanDesktop, type KapabilitasPengaturan } from './settings/layanan-pengaturan';
 import { buatAdapterPengaturanNative } from './settings/adapter-pengaturan-native';
 import PusatPengaturan from './PusatPengaturan';
+import PengelolaBerkasNative from './PengelolaBerkasNative';
 
 type AppId = 'berkas' | 'peramban' | 'editor' | 'terminal' | 'pengaturan' | 'tentang' | 'kalkulator' | 'foto';
 type DesktopWindow = { id: AppId; title: string; x: number; y: number; width: number; height: number; minimized?: boolean; maximized?: boolean };
@@ -123,7 +124,7 @@ export default function NusantaraDesktop() {
 
   const renderContent = (id: AppId) => {
     switch (id) {
-      case 'berkas': return <div className="nd-files"><aside><b>Lokasi</b><span>⌂　Beranda</span><span>▣　Dokumen</span><span>▧　Unduhan</span><span>◈　Gambar</span><span>▤　Penyimpanan</span></aside><section><div className="nd-path">Beranda　›　Semua berkas</div><div className="nd-filegrid">{[['Dokumen','folder'],['Gambar','folder'],['Musik','folder'],['Video','folder'],['Proyek NUSANTARA','folder'],['Selamat datang.txt','file'],['Catatan.nusantara','file']].map(([name,type])=><div className="nd-file" key={name}><span>{type === 'folder' ? <Folder /> : <FileText />}</span><small>{name}</small></div>)}</div></section></div>;
+      case 'berkas': return <PengelolaBerkasNative />;
       case 'peramban': return <div className="nd-browser"><div className="nd-address">⌕　https://nusantara.id　 <span>↻</span></div><div className="nd-browser-home"><div className="nd-mark">N</div><h2>Jelajahi dunia bersama NUSANTARA</h2><p>Peramban bawaan untuk aktivitas digitalmu.</p><input placeholder="Cari di internet atau masukkan alamat" /><div className="nd-shortcuts"><span>◎　Pencarian</span><span>◈　Berita</span><span>▦　Pustaka</span></div></div></div>;
       case 'editor': return <div className="nd-editor"><div className="nd-editor-side">PROYEK<br/><br/>▾ proyek-saya<br/>　▤ utama.nusantara<br/>　▤ catatan.nusantara</div><div className="nd-code"><div className="nd-tab">● utama.nusantara</div><pre>{'program HaloNusantara\n\nmulai\n    tampilkan("Halo, Nusantara!")\nselesai'}</pre><div className="nd-editor-foot">Siap　·　Bahasa NUSANTARA</div></div></div>;
       case 'terminal': return <div className="nd-terminal"><pre>{terminalText}</pre><form onSubmit={e => { e.preventDefault(); const form = e.currentTarget; const input = new FormData(form).get('cmd')?.toString() || ''; setTerminalText(t => t + '\n$ ' + input + '\n' + (input === 'bantuan' ? 'Perintah: bantuan, versi, bersihkan' : input === 'versi' ? 'NUSANTARA OS • Pratinjau desktop' : input === 'bersihkan' ? '' : 'Perintah simulasi diterima.')); form.reset(); }}><span>$</span><input name="cmd" aria-label="Perintah terminal" placeholder="Masukkan perintah..." autoComplete="off" /></form></div>;

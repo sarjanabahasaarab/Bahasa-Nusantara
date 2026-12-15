@@ -116,6 +116,8 @@ public final class MainActivity extends Activity {
             new NativeCompositorJavascriptBridge(this), "NusantaraNativeCompositor");
         nativeNASBridge = new NativeNASJavascriptBridge(this);
         runtimeWebView.addJavascriptInterface(nativeNASBridge, "NusantaraNASBridge");
+        runtimeWebView.addJavascriptInterface(
+            new NativePushJavascriptBridge(this, runtimeWebView), "NusantaraPushBridge");
         runtimeWebView.loadUrl("file:///android_asset/runtime-host.html");
     }
 

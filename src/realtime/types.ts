@@ -75,6 +75,8 @@ export interface KoneksiKlienWS {
 }
 
 export interface PesanWebSocket<T = any> {
+  /** ID stabil dari klien untuk retry aman pada event yang sama. */
+  idPesan?: string;
   tipe: 'teks' | 'biner' | 'ping' | 'pong' | 'event' | 'sistem';
   acara?: string; // event name untuk pesan bertipe 'event'
   ruang?: string; // room name jika ditujukan ke ruang tertentu
@@ -84,6 +86,15 @@ export interface PesanWebSocket<T = any> {
 
 export type KoneksiWebSocketNUSANTARA = KoneksiKlienWS;
 
+import type { KoordinatorSinkronisasiSnapshotRealtime } from './websocket/websocketSnapshotSyncCoordinator';
+
+/** Kontrak inbox idempoten; implementasi Redis Fase 478 memenuhi kontrak ini. */
+export interface PenyimpanInboxPesanWebSocket {
+  klaim(input: { ruang: string; id: string; token: string; leaseMs?: number }): Promise<'diklaim' | 'sedang_diproses' | 'selesai'>;
+  tandaiSelesai(input: { ruang: string; id: string; token: string }): Promise<boolean>;
+  lepas(input: { ruang: string; id: string; token: string }): Promise<boolean>;
+}
+
 export interface KonfigurasiWebSocket {
   jalur?: string; // default '/ws'
   asalDiizinkan?: string[]; // Origin whitelist (misal: ['http://localhost:3000'])
@@ -91,6 +102,8 @@ export interface KonfigurasiWebSocket {
   batasUkuranPesanBytes?: number; // default 1MB (1048576 bytes)
   maksUkuranPesanByte?: number; // alias
   batasKoneksiMaksimal?: number; // default 1000
+  /** Admission control node gateway; false/galat menolak handshake baru. */
+  pemeriksaPenerimaanKoneksi?: () => Promise<boolean> | boolean
   maksPesanPerMenit?: number;
   maksPesanPerDetik?: number;
   port?: number;
@@ -104,6 +117,10 @@ export interface KonfigurasiWebSocket {
   /** Interval pemeriksaan ulang sesi koneksi aktif; default 30 detik, 0 menonaktifkan pemantauan berkala. */
   intervalVerifikasiSesiAktifMs?: number;
   otorisasiRuang?: (profil: ProfilPenggunaWS | undefined, namaRuang: string) => Promise<boolean> | boolean;
+  /** Koordinator replay/snapshot; hanya dipanggil setelah sesi dan keanggotaan ruang diverifikasi. */
+  koordinatorSinkronisasiRealtime?: KoordinatorSinkronisasiSnapshotRealtime<any, any>;
+  /** Jika aktif, event masuk wajib membawa idPesan dan berasal dari sesi terautentikasi. */
+  kotakMasukIdempotenRealtime?: PenyimpanInboxPesanWebSocket;
 }
 
 // ============================================================================
