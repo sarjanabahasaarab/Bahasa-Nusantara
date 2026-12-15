@@ -91,7 +91,7 @@ void phase108_main(uintptr_t dtb)
         yield_user,
         0,
         0
-    };
+    , 0};
     nusantara_arm64_exception_frame_t *initial = 0;
     (void)dtb;
     uart_puts("NUSANTARA_PHASE108_BOOT\r\n");

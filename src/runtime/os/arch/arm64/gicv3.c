@@ -199,6 +199,39 @@ nusantara_gicv3_status_t nusantara_gicv3_enable_ppi(nusantara_gicv3_t *gic, uint
     return NUSANTARA_GICV3_OK;
 }
 
+
+nusantara_gicv3_status_t nusantara_gicv3_enable_sgi(
+    nusantara_gicv3_t *gic, uint32_t intid) {
+    if (!gic || !gic->distributor_ready || !gic->redistributor_ready ||
+        gic->redistributor_base == 0u || !gic->mmio.read32 ||
+        !gic->mmio.write32 || !gic->mmio.barrier)
+        return NUSANTARA_GICV3_NOT_INITIALIZED;
+    if (intid > NUSANTARA_GICV3_IRQ_SGI_LAST)
+        return NUSANTARA_GICV3_INVALID_IRQ;
+
+    const uintptr_t group_address =
+        gic->redistributor_base + NUSANTARA_GICR_IGROUPR0;
+    const uint32_t mask = 1u << intid;
+    uint32_t group = gic->mmio.read32(gic->mmio.context, group_address);
+    gic->mmio.write32(gic->mmio.context, group_address, group | mask);
+
+    const uintptr_t priority_address = gic->redistributor_base +
+        NUSANTARA_GICR_IPRIORITYR + (uintptr_t)(intid / 4u) * GICV3_BANK_BYTES;
+    const uint32_t shift = (intid % 4u) * 8u;
+    const uint32_t priority_mask = 0xffu << shift;
+    uint32_t priority = gic->mmio.read32(
+        gic->mmio.context, priority_address);
+    priority = (priority & ~priority_mask) |
+        ((uint32_t)NUSANTARA_GICV3_PRIORITY_DEFAULT << shift);
+    gic->mmio.write32(gic->mmio.context, priority_address, priority);
+    gic->mmio.barrier(gic->mmio.context);
+
+    gic->mmio.write32(gic->mmio.context,
+        gic->redistributor_base + NUSANTARA_GICR_ISENABLER0, mask);
+    gic->mmio.barrier(gic->mmio.context);
+    return NUSANTARA_GICV3_OK;
+}
+
 nusantara_gicv3_status_t nusantara_gicv3_route_spi(
     nusantara_gicv3_t *gic, uint32_t intid, uint64_t affinity_route) {
     if (!gic || !gic->distributor_ready) return NUSANTARA_GICV3_NOT_INITIALIZED;

@@ -1,0 +1,33 @@
+name: ARM64 File Manager Window Input Phase 288
+on:
+  pull_request:
+    paths:
+      - 'src/runtime/os/arch/arm64/desktop-file-manager-events-v1.*'
+      - 'src/runtime/os/arch/arm64/file-manager-window-geometry-v1.*'
+      - 'src/runtime/os/arch/arm64/desktop-window-manager-v1.*'
+      - 'pengujian/os/uji_arm64_desktop_file_manager_events_fase286.c'
+      - '.github/workflows/arm64-file-manager-window-input-phase288.yml'
+jobs:
+  strict-c11:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Uji pemetaan input terhadap jendela bergerak dan berubah ukuran
+        run: |
+          clang -iquote src/runtime/os/arch/arm64 -std=c11 -Wall -Wextra -Werror -pedantic -fsanitize=address,undefined \
+            src/runtime/os/arch/arm64/desktop-window-manager-v1.c \
+            src/runtime/os/arch/arm64/desktop-pointer-controller-v1.c \
+            src/runtime/os/arch/arm64/desktop-keyboard-controller-v1.c \
+            src/runtime/os/arch/arm64/desktop-input-router-v1.c \
+            src/runtime/os/arch/arm64/file-manager-operations-v1.c \
+            src/runtime/os/arch/arm64/file-manager-actions-v1.c \
+            src/runtime/os/arch/arm64/file-manager-interaction-v1.c \
+            src/runtime/os/arch/arm64/file-manager-input-v1.c \
+            src/runtime/os/arch/arm64/file-manager-dialogs-v1.c \
+            src/runtime/os/arch/arm64/file-manager-dialog-input-v1.c \
+            src/runtime/os/arch/arm64/file-manager-event-bridge-v1.c \
+            src/runtime/os/arch/arm64/file-manager-window-geometry-v1.c \
+            src/runtime/os/arch/arm64/desktop-file-manager-events-v1.c \
+            pengujian/os/uji_arm64_desktop_file_manager_events_fase286.c \
+            -o /tmp/uji-fase288
+          /tmp/uji-fase288

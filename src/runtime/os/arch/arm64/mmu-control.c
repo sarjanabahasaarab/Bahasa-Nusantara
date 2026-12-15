@@ -78,3 +78,14 @@ int nusantara_arm64_mmu_decode_fault(uint64_t esr,
         return NUSANTARA_ARM64_MMU_CONTROL_INVALID;
     return NUSANTARA_ARM64_MMU_CONTROL_OK;
 }
+
+int nusantara_arm64_mmu_is_enabled(void)
+{
+#if defined(__aarch64__)
+    uint64_t sctlr;
+    __asm__ volatile("mrs %0, sctlr_el1" : "=r"(sctlr));
+    return (sctlr & NUSANTARA_ARM64_MMU_SCTLR_M) != 0u;
+#else
+    return 0;
+#endif
+}

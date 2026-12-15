@@ -16,7 +16,11 @@ typedef struct nusantara_arm64_exception_router {
     uint8_t initialized;
 } nusantara_arm64_exception_router_t;
 
-/* Prepare a CPU-local router without changing the global exception handler. */
+/*
+ * Prepare a zero-initialized CPU-local router exactly once, without changing
+ * the global exception handler. Callback/context fields are immutable after
+ * publication and must outlive all dispatches through this router.
+ */
 int nusantara_arm64_exception_router_prepare(
     nusantara_arm64_exception_router_t *router,
     nusantara_arm64_exception_handler_fn irq_handler, void *irq_context,
@@ -24,7 +28,8 @@ int nusantara_arm64_exception_router_prepare(
 
 /*
  * Install a CPU-local exception-return hook during serialized CPU setup,
- * before the CPU is marked READY. It may choose a different saved frame;
+ * before the CPU is marked READY. Bind it at most once. It may choose a
+ * different saved frame;
  * it must not perform a context switch or return to privileged assembly itself.
  */
 int nusantara_arm64_exception_router_bind_return_hook(

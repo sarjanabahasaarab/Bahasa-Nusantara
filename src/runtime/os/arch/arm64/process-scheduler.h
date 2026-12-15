@@ -23,6 +23,10 @@ typedef struct nusantara_arm64_process_scheduler {
  uint64_t kernel_root_physical;
  uint8_t initialized;
 } nusantara_arm64_process_scheduler_t;
+/* Read the PID from the owner CPU's currently RUNNING attached process. */
+nusantara_arm64_process_scheduler_status_t
+nusantara_arm64_process_scheduler_current_process_id(
+    const nusantara_arm64_process_scheduler_t *, uint64_t *process_id);
 nusantara_arm64_process_scheduler_status_t nusantara_arm64_process_scheduler_init(
  nusantara_arm64_process_scheduler_t *,nusantara_os_scheduler_t *,
  nusantara_arm64_address_space_manager_t *,uint64_t);
@@ -43,6 +47,18 @@ nusantara_arm64_process_scheduler_status_t nusantara_arm64_process_scheduler_yie
 nusantara_arm64_process_scheduler_status_t nusantara_arm64_process_scheduler_exit(
  nusantara_arm64_process_scheduler_t *,nusantara_arm64_exception_frame_t *,
  int64_t,nusantara_arm64_exception_frame_t **);
+/*
+ * Call from an exception/syscall path executing on the replacement task's
+ * stack. Acknowledges terminated tasks that ceased being current after the
+ * scheduler selected this running replacement context.
+ */
+nusantara_arm64_process_scheduler_status_t
+nusantara_arm64_process_scheduler_acknowledge_previous_switches(
+ nusantara_arm64_process_scheduler_t *);
+/* Call from the kernel idle stack after the final task-to-idle handoff. */
+nusantara_arm64_process_scheduler_status_t
+nusantara_arm64_process_scheduler_acknowledge_idle_current(
+ nusantara_arm64_process_scheduler_t *);
 nusantara_arm64_process_scheduler_status_t nusantara_arm64_process_scheduler_reap(
  nusantara_arm64_process_scheduler_t *,uint64_t);
 #endif

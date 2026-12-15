@@ -7,7 +7,8 @@ int nusantara_arm64_exception_router_prepare(
     nusantara_arm64_exception_handler_fn irq_handler, void *irq_context,
     nusantara_arm64_exception_handler_fn syscall_handler, void *syscall_context)
 {
-    if (router == 0 || irq_handler == 0 || syscall_handler == 0)
+    if (router == 0 || router->initialized != 0u ||
+        irq_handler == 0 || syscall_handler == 0)
         return 0;
     router->irq_handler = irq_handler;
     router->irq_context = irq_context;
@@ -43,7 +44,8 @@ int nusantara_arm64_exception_router_bind_return_hook(
     nusantara_arm64_exception_return_fn hook, void *hook_context)
 {
     if (router == 0 || router->initialized != 1u || hook == 0 ||
-        hook_context == 0)
+        hook_context == 0 || router->exception_return != 0 ||
+        router->exception_return_context != 0)
         return 0;
     /* Boot-time only: callers must finish binding before CPU READY/dispatch. */
     router->exception_return_context = hook_context;

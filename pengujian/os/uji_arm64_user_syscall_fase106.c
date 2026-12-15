@@ -40,14 +40,6 @@ static int64_t yield_user(void *context)
     ++s->yields;
     return 7;
 }
-static unsigned sentinel_calls;
-static nusantara_arm64_exception_frame_t *sentinel_handler(
-    void *context, nusantara_arm64_exception_frame_t *frame)
-{
-    (void)context;
-    ++sentinel_calls;
-    return frame;
-}
 static void make_svc(nusantara_arm64_exception_frame_t *f, uint64_t nr)
 {
     f->vector = 8u;
@@ -61,24 +53,26 @@ int main(void)
     test_state_t state = { 0x1000u, 0x100u, 0u, 0u, 0u, 0 };
     const nusantara_arm64_user_syscall_ops_t ops = {
         &state, validate, write_user, exit_user, yield_user, 0, 0
-    };
+    , 0};
     nusantara_arm64_user_syscall_service_t service_a = {0};
     test_state_t state_b = { 0x2000u, 0x80u, 0u, 0u, 0u, 0 };
     const nusantara_arm64_user_syscall_ops_t ops_b = {
         &state_b, validate, write_user, exit_user, yield_user, 0, 0
-    };
+    , 0};
     nusantara_arm64_user_syscall_service_t service_b = {0};
     assert(nusantara_arm64_exception_context_prepare(
         &frame, stack, sizeof(stack), 0x2000u, 0u, 0x3000u));
-    assert(nusantara_arm64_exception_set_handler(sentinel_handler, 0) == 1);
+    /* Legacy singleton compatibility API is immutable after first publication. */
+    assert(nusantara_arm64_user_syscall_prepare(&ops));
+    assert(nusantara_arm64_user_syscall_context() != 0);
+    assert(!nusantara_arm64_user_syscall_prepare(&ops_b));
     assert(nusantara_arm64_user_syscall_service_prepare(&service_a, &ops));
     assert(nusantara_arm64_user_syscall_service_prepare(&service_b, &ops_b));
-    make_svc(frame, NUSANTARA_ARM64_SYSCALL_WRITE);
-    frame->x[0] = 0x1010u; frame->x[1] = 12u;
-    assert(nusantara_arm64_exception_dispatch(frame) == frame);
-    assert(sentinel_calls == 1u && frame->x[0] == 0x1010u);
+    /* The exception registry is immutable after its first successful publication. */
     assert(nusantara_arm64_exception_set_handler(
         nusantara_arm64_user_syscall_service_handle, &service_a) == 1);
+    assert(nusantara_arm64_exception_set_handler(
+        nusantara_arm64_user_syscall_service_handle, &service_b) == 0);
 
     make_svc(frame, NUSANTARA_ARM64_SYSCALL_WRITE);
     frame->x[0] = 0x1010u; frame->x[1] = 12u;

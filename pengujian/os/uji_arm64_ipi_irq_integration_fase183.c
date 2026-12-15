@@ -85,8 +85,8 @@ int main(void)
     probe.fail_message = NUSANTARA_ARM64_IPI_CALL_FUNCTION;
     probe.iar = 3u;
     if (nusantara_arm64_irq_runtime_handle_one(&runtime) !=
-        NUSANTARA_ARM64_IRQ_RUNTIME_UNHANDLED)
-        return fail("failed message callback status");
+        NUSANTARA_ARM64_IRQ_RUNTIME_IPI_HANDLED)
+        return fail("recognized retry message SGI status");
     if (nusantara_arm64_ipi_take_pending(&mailbox) !=
         (UINT64_C(1) << NUSANTARA_ARM64_IPI_CALL_FUNCTION))
         return fail("failed callback message was not retained");

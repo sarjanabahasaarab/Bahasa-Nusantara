@@ -1,0 +1,15 @@
+import {buatPengelolaMemori} from '../../fase-05-manajemen-memori/src/memori.js';
+import {buatPengelolaKeamananAlokasi} from '../../fase-17-keamanan-alokasi-memori/src/memory-guard.js';
+import {buatPengelolaHeapKernel} from '../../fase-18-kernel-heap-manager/src/kernel-heap.js';
+import {buatPengelolaSlab} from './slab-allocator.js';
+const allocator=buatPengelolaMemori([{dasar:0x100000,ukuran:0x800000,jenis:'tersedia'}]);
+const keamanan=buatPengelolaKeamananAlokasi({allocator,batasHalamanPerPemilik:4096});
+const heap=buatPengelolaHeapKernel({keamanan,batasHalamanPerArena:1024});
+const slab=buatPengelolaSlab({heap});
+const a=slab.alokasikan({pemilik:1,ukuranByte:48,tag:'proses'});
+const b=slab.alokasikan({pemilik:1,ukuranByte:48,tag:'proses'});
+const akses=a.valid?slab.akses({id:a.objek.id,generasi:a.objek.generasi,pemilik:1,offset:0,operasi:'tulis'}):{valid:false};
+const freeA=a.valid?slab.lepaskan({id:a.objek.id,generasi:a.objek.generasi,pemilik:1}):{valid:false};
+const freeB=b.valid?slab.lepaskan({id:b.objek.id,generasi:b.objek.generasi,pemilik:1}):{valid:false};
+const hasil={produk:'NUSANTARA OS',fase:19,status:a.valid&&b.valid&&akses.valid&&freeA.valid&&freeB.valid&&slab.verifikasi().valid?'VALID':'TIDAK_VALID',alokasi:[a,b],akses,pelepasan:[freeA,freeB],statistik:slab.statistik(),verifikasi:slab.verifikasi(),batas:slab.batasImplementasi()};
+console.log(JSON.stringify(hasil,null,2));if(hasil.status!=='VALID')process.exitCode=1;

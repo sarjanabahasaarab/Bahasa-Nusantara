@@ -1909,6 +1909,8 @@ export class X86BootstrapEncoder {
     a.emit(0x51);             // push rcx (User RIP)
     a.emit(0x41, 0x53);       // push r11 (User RFLAGS)
     a.emit(0x53);             // push rbx
+    a.emit(0x52);             // push rdx (scratch register; keep the caller's value)
+    // Four 8-byte saves restore 16-byte alignment before helper CALLs.
 
     // Dispatch: 2 = SYS_PROCESS_ID, 6 = SYS_CONSOLE_WRITE, 1 = SYS_PROCESS_EXIT
     a.emit(0x48, 0x83, 0xf8, 0x02); // cmp rax, 2
@@ -1930,7 +1932,9 @@ export class X86BootstrapEncoder {
     a.loadMem64Abs(Reg64.RAX, this.STATE_SYSCALL_FLAGS);
     a.emit(0x48, 0x83, 0xc8, 0x01); // or rax, 1
     a.storeMem64Abs(this.STATE_SYSCALL_FLAGS, Reg64.RAX);
+    a.emit(0x56, 0x57); // push rsi, rdi; keep syscall argument registers around diagnostic output
     a.printLabel64('msg_usermode_entered', 'print_serial64');
+    a.emit(0x5f, 0x5e); // pop rdi, rsi
     a.loadMem64Abs(Reg64.RAX, this.STATE_CURRENT_PID);
     a.jmp('syscall_return');
 
@@ -1982,8 +1986,10 @@ export class X86BootstrapEncoder {
     a.loadMem64Abs(Reg64.RAX, this.STATE_SYSCALL_FLAGS);
     a.emit(0x48, 0x83, 0xc8, 0x02); // or rax, 2
     a.storeMem64Abs(this.STATE_SYSCALL_FLAGS, Reg64.RAX);
+    a.emit(0x56, 0x57); // push rsi, rdi; keep buffer/count arguments around diagnostic output
     a.printLabel64('msg_syscall_ok', 'print_serial64');
-    a.emit(0x48, 0x89, 0xf0); // mov rax, rsi (return bytes written)
+    a.emit(0x5f, 0x5e); // pop rdi, rsi
+    a.emit(0x48, 0x89, 0xf0); // mov rax, rsi (return original bytes written)
     a.jmp('syscall_return');
 
     a.label('sys_write_efault');
@@ -2001,9 +2007,35 @@ export class X86BootstrapEncoder {
     a.emit(0xff, 0xe0); // jmp rax
 
     a.label('syscall_return');
+
+    // Phase 52: validasi universal frame sebelum SYSRETQ. RCX dan user RSP
+    // harus berada di lower canonical user half (0x1000..0x00007FFFFFFFFFFF).
+    // Gunakan RBX sebagai scratch karena nilai user RBX sudah tersimpan di stack.
+    a.emit(0x48, 0x8b, 0x5c, 0x24, 0x18); // mov rbx, [rsp+24] (saved user RIP; RDX and RBX occupy first 16 bytes)
+    a.movRegImm64(Reg64.RDX, 0x0000_8000_0000_0000n);
+    a.emit(0x48, 0x39, 0xd3); // cmp rbx, rdx
+    a.jae('panic64_syscall');
+    a.movRegImm64(Reg64.RDX, 0x1000n);
+    a.emit(0x48, 0x39, 0xd3); // cmp rbx, rdx
+    a.jb('panic64_syscall');
+
+    a.emit(0x65, 0x48, 0x8b, 0x1c, 0x25, 0x08, 0x00, 0x00, 0x00); // mov rbx, gs:[8] (saved user RSP)
+    a.movRegImm64(Reg64.RDX, 0x0000_8000_0000_0000n);
+    a.emit(0x48, 0x39, 0xd3); // cmp rbx, rdx
+    a.jae('panic64_syscall');
+    a.movRegImm64(Reg64.RDX, 0x1000n);
+    a.emit(0x48, 0x39, 0xd3); // cmp rbx, rdx
+    a.jb('panic64_syscall');
+
+    // SYSRETQ memulihkan RFLAGS dari R11. Tolak IOPL, NT, dan VM dari user,
+    // lalu pastikan reserved bit 1 selalu bernilai satu.
+    a.emit(0x48, 0x81, 0x64, 0x24, 0x10, 0xff, 0x8f, 0xfc, 0xff); // and qword [rsp+16], ~0x37000
+    a.emit(0x48, 0x83, 0x4c, 0x24, 0x10, 0x02); // or qword [rsp+16], 2
+
+    a.emit(0x5a);             // pop rdx (restore caller scratch register)
     a.emit(0x5b);             // pop rbx
-    a.emit(0x41, 0x5b);       // pop r11
-    a.emit(0x59);             // pop rcx
+    a.emit(0x41, 0x5b);       // pop r11 (sanitized user RFLAGS)
+    a.emit(0x59);             // pop rcx (validated user RIP)
     a.emit(0x65, 0x48, 0x8b, 0x24, 0x25, 0x08, 0x00, 0x00, 0x00); // mov rsp, gs:[8] (restore user RSP)
     a.emit(0x0f, 0x01, 0xf8); // swapgs: restore user GS before SYSRETQ
     a.emit(0x48, 0x0f, 0x07); // sysretq (Ring 0 -> Ring 3, CS=0x23, SS=0x1B)

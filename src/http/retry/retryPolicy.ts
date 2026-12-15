@@ -24,6 +24,17 @@ export class PengelolaRetryHTTP {
     this.jedaMaksimalMs = opsi?.jedaMaksimalMs ?? 10000;
     this.gunakanJitter = opsi?.gunakanJitter ?? true;
 
+    if (!Number.isSafeInteger(this.maksimalPercobaan) || this.maksimalPercobaan < 1) {
+      throw new Error('Maksimal percobaan retry harus bilangan bulat positif.');
+    }
+    if (!Number.isFinite(this.jedaAwalMs) || this.jedaAwalMs < 0 ||
+        !Number.isFinite(this.jedaMaksimalMs) || this.jedaMaksimalMs < 0) {
+      throw new Error('Jeda retry harus berupa bilangan finite non-negatif.');
+    }
+    if (!Number.isFinite(this.faktorEksponensial) || this.faktorEksponensial < 1) {
+      throw new Error('Faktor eksponensial retry harus finite dan minimal 1.');
+    }
+
     // Metode aman & idempoten secara default
     this.metodeDiizinkan = new Set<MetodeHTTP>(
       opsi?.metodeDiizinkan ?? (opsi as any)?.metodeBolehCobaUlang ?? ['GET', 'HEAD', 'PUT', 'DELETE', 'OPTIONS']
@@ -33,6 +44,15 @@ export class PengelolaRetryHTTP {
     this.statusBolehUlang = new Set<number>(
       opsi?.statusBolehUlang ?? [408, 429, 500, 502, 503, 504]
     );
+    const metodeSah = new Set<MetodeHTTP>(['GET', 'HEAD', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS']);
+    for (const metode of this.metodeDiizinkan) {
+      if (!metodeSah.has(metode)) throw new Error(`Metode retry tidak dikenal: ${metode}`);
+    }
+    for (const status of this.statusBolehUlang) {
+      if (!Number.isInteger(status) || status < 100 || status > 599) {
+        throw new Error(`Kode status retry tidak valid: ${status}`);
+      }
+    }
   }
 
   /**
@@ -97,9 +117,9 @@ export class PengelolaRetryHTTP {
   private uraiRetryAfter(header: string): number | null {
     const bersih = header.trim();
     // Format detik (misal: '120')
-    const detik = parseInt(bersih, 10);
-    if (!isNaN(detik)) {
-      return detik * 1000;
+    if (/^\d+(?:\.\d+)?$/.test(bersih)) {
+      const detik = Number(bersih);
+      return Number.isFinite(detik) ? detik * 1000 : null;
     }
 
     // Format tanggal HTTP (misal: 'Wed, 21 Oct 2026 07:28:00 GMT')

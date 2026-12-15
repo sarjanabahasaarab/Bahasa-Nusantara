@@ -40,6 +40,9 @@ int nusantara_arm64_mmu_init(nusantara_arm64_mmu_t *mmu,
 int nusantara_arm64_mmu_map_page(nusantara_arm64_mmu_t *mmu,
     uint64_t virtual_address, uint64_t physical_address,
     nusantara_arm64_page_access_t access, int executable);
+/* AttrIdx 1: Device-nGnRE (MAIR_EL1 byte 0x04). */
+int nusantara_arm64_mmu_map_device_page(nusantara_arm64_mmu_t *mmu,
+    uint64_t virtual_address, uint64_t physical_address);
 /* AttrIdx 2: Normal Non-cacheable (MAIR_EL1 byte 0x44). */
 int nusantara_arm64_mmu_map_framebuffer_page(nusantara_arm64_mmu_t *mmu,
     uint64_t virtual_address, uint64_t physical_address);

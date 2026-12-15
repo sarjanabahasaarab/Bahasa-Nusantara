@@ -36,6 +36,7 @@ static void rollback_process(
         manager->active != &process->address_space)
         (void)nusantara_arm64_address_space_destroy(
             manager, &process->address_space);
+    process->process_id = 0u;
     process->initial_frame = 0;
     process->entry_point = 0u;
     process->user_stack_top = 0u;
@@ -117,6 +118,7 @@ nusantara_arm64_process_bootstrap_create(
         return NUSANTARA_ARM64_PROCESS_BOOTSTRAP_CONTEXT_FAILURE;
     }
 
+    process->process_id = process_id;
     process->entry_point = entry;
     process->user_stack_top = user_stack_top;
     process->exit_trampoline = exit_trampoline;
@@ -135,6 +137,7 @@ nusantara_arm64_process_bootstrap_destroy(
     status = nusantara_arm64_address_space_destroy(
         manager, &process->address_space);
     if (status != NUSANTARA_ARM64_AS_OK) return status;
+    process->process_id = 0u;
     process->initial_frame = 0;
     process->entry_point = 0u;
     process->user_stack_top = 0u;

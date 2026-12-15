@@ -18,6 +18,7 @@ Membuktikan bahwa timer fisik EL1 pada QEMU virt menghasilkan IRQ GICv3 yang men
 
 - process_scheduler_activate_task menyediakan aktivasi proses terpilih dari jalur IRQ, dengan validasi status task dan pergantian root address space.
 - irq_scheduler_bind_processes menghubungkan IRQ scheduler dengan process scheduler. Handler menyimpan frame proses aktif sebelum tick, lalu callback mengaktifkan address space dan frame proses hasil pemilihan.
+- Binding process IRQ scheduler kini juga menerima maintenance callback untuk acknowledgement task yang sudah terswitch keluar. Callback dijalankan pada IRQ entry hanya saat current task RUNNING, yaitu setelah CPU masuk ke exception pada stack task pengganti; tidak dijalankan untuk current BLOCKED/TERMINATED.
 - QEMU harness menjalankan dua loop EL0 yang tidak melakukan yield, lalu menuntut beberapa pergantian timer dan pemeriksaan marker privat.
 - Test Phase 120 diperluas untuk mensimulasikan tick A→B→A dan memastikan root address space serta frame yang dikembalikan sesuai.
 

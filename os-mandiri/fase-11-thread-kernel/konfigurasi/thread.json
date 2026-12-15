@@ -1,0 +1,41 @@
+{
+  "produk": "NUSANTARA OS",
+  "fase": 11,
+  "nama": "Implementasi Thread Kernel dan Manajemen Eksekusi",
+  "versi": "0.1.0",
+  "bahasa": "id-ID",
+  "arsitekturDidukung": [
+    "x86_64",
+    "aarch64"
+  ],
+  "statusImplementasi": "deskriptor-dan-simulasi-ruang-pengguna",
+  "integrasi": {
+    "fase4": "kontrak-konteks-cpu",
+    "fase8": "logging-kernel",
+    "fase10": "cpu-scheduler"
+  },
+  "thread": {
+    "mode": [
+      "kernel",
+      "pengguna"
+    ],
+    "status": [
+      "siap",
+      "berjalan",
+      "terblokir",
+      "selesai"
+    ],
+    "ukuranStackMinimumByte": 4096,
+    "ukuranStackBawaanByte": 16384,
+    "selarasStackByte": 16,
+    "prioritasMinimum": 0,
+    "prioritasMaksimum": 7
+  },
+  "batas": [
+    "belum ada thread kernel native",
+    "belum ada syscall",
+    "belum ada penyimpanan register assembly",
+    "belum ada pergantian stack hardware",
+    "belum ada alokasi stack fisik atau page table aktif"
+  ]
+}

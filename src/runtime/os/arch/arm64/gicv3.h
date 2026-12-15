@@ -107,6 +107,8 @@ nusantara_gicv3_status_t nusantara_gicv3_cpu_interface_enable(
     nusantara_gicv3_t *gic, const nusantara_gicv3_cpu_interface_t *cpu);
 nusantara_gicv3_status_t nusantara_gicv3_enable_spi(nusantara_gicv3_t *gic, uint32_t intid);
 nusantara_gicv3_status_t nusantara_gicv3_enable_ppi(nusantara_gicv3_t *gic, uint32_t intid);
+/* Configure one local Group-1 SGI in the current PE's GIC Redistributor. */
+nusantara_gicv3_status_t nusantara_gicv3_enable_sgi(nusantara_gicv3_t *gic, uint32_t intid);
 nusantara_gicv3_status_t nusantara_gicv3_route_spi(
     nusantara_gicv3_t *gic, uint32_t intid, uint64_t affinity_route);
 /* Send one Group-1 SGI to one PE selected by its full MPIDR affinity. */

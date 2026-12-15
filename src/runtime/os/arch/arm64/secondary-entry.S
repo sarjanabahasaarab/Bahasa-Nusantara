@@ -6,6 +6,10 @@
 nusantara_arm64_secondary_entry:
     /* x0 is the PSCI context_id, pointing to a prepared handoff descriptor. */
     cbz     x0, .Lsecondary_halt
+    /* C descriptor validation requires cache-line alignment (64 bytes).
+     * Check it before the first memory access through the firmware context. */
+    tst     x0, #63
+    b.ne    .Lsecondary_halt
     mov     x19, x0
     ldr     x1, [x19, #24]       /* offsetof(stack_top), asserted in C */
     cbz     x1, .Lsecondary_halt

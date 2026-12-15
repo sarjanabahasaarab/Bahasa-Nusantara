@@ -1,0 +1,26 @@
+name: NUSANTARA OS - Fase 13 Isolasi Memori
+on:
+  pull_request:
+    paths:
+      - 'os-mandiri/fase-13-isolasi-memori/**'
+      - '.github/workflows/nusantara-os-phase13.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'os-mandiri/fase-13-isolasi-memori/**'
+      - '.github/workflows/nusantara-os-phase13.yml'
+  workflow_dispatch:
+jobs:
+  uji-fase-13:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Ambil kode
+        uses: actions/checkout@v4
+      - name: Siapkan Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Jalankan contoh integrasi
+        run: node os-mandiri/fase-13-isolasi-memori/src/utama.js
+      - name: Jalankan pengujian otomatis
+        run: node --test os-mandiri/fase-13-isolasi-memori/test/isolasi.test.js

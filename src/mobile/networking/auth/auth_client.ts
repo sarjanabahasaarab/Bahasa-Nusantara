@@ -6,7 +6,7 @@
  * Klien Autentikasi Mobile & Pengelola Token Aman (Mobile Authentication Client)
  */
 
-import * as crypto from 'node:crypto';
+import { acakBytes, sha256Hex } from '../../../autentikasi/kriptoAman';
 import {
   InfoTokenAutentikasi,
   KonfigurasiPKCE,
@@ -17,45 +17,32 @@ import { PenyimpananAmanMobile } from '../../security/secure_storage';
 import { LapisanKeamananMobile } from '../security/cloud_security';
 import { KlienAPIMobile } from '../core/api_client';
 
+function bytesToBase64Url(bytes: Uint8Array): string {
+  if (typeof Buffer !== 'undefined') {
+    return Buffer.from(bytes).toString('base64url');
+  }
+  if (typeof btoa === 'function') {
+    let binary = '';
+    for (const byte of bytes) binary += String.fromCharCode(byte);
+    return btoa(binary).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+  }
+  throw new Error('Encoder Base64URL tidak tersedia pada platform ini.');
+}
+
 function acakHexAman(panjangBytes: number): string {
-  try {
-    if (typeof (crypto as any)?.randomBytes === 'function') {
-      return (crypto as any).randomBytes(panjangBytes).toString('hex');
-    }
-  } catch {}
-  const gCrypto = typeof globalThis !== 'undefined' ? (globalThis.crypto as any) : null;
-  if (gCrypto && typeof gCrypto.getRandomValues === 'function') {
-    const arr = new Uint8Array(panjangBytes);
-    gCrypto.getRandomValues(arr);
-    return Array.from(arr).map((b: number) => b.toString(16).padStart(2, '0')).join('');
-  }
-  let res = '';
-  for (let i = 0; i < panjangBytes; i++) {
-    res += Math.floor(Math.random() * 256).toString(16).padStart(2, '0');
-  }
-  return res;
+  return Array.from(acakBytes(panjangBytes))
+    .map((byte) => byte.toString(16).padStart(2, '0'))
+    .join('');
 }
 
 function acakBase64UrlAman(panjangBytes: number): string {
-  try {
-    if (typeof (crypto as any)?.randomBytes === 'function') {
-      return (crypto as any).randomBytes(panjangBytes).toString('base64url');
-    }
-  } catch {}
-  const hex = acakHexAman(panjangBytes);
-  if (typeof btoa === 'function') {
-    return btoa(hex).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '').substring(0, 43);
-  }
-  return hex.substring(0, 43);
+  return bytesToBase64Url(acakBytes(panjangBytes));
 }
 
 function sha256Base64UrlAman(data: string): string {
-  try {
-    if (typeof (crypto as any)?.createHash === 'function') {
-      return (crypto as any).createHash('sha256').update(data).digest().toString('base64url');
-    }
-  } catch {}
-  return acakBase64UrlAman(32);
+  const hex = sha256Hex(data);
+  const digest = new Uint8Array(hex.match(/.{2}/g)!.map((byte) => parseInt(byte, 16)));
+  return bytesToBase64Url(digest);
 }
 
 export class KlienAutentikasiMobile {

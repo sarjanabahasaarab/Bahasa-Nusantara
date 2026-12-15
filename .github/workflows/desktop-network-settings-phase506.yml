@@ -1,0 +1,40 @@
+name: Pengaturan jaringan dan VFS Fase 506
+
+on:
+  pull_request:
+    paths:
+      - "src/desktop/PengaturanJaringan.tsx"
+      - "src/desktop/settings/status-jaringan.ts"
+      - "src/desktop/settings/kontrak-host-native.ts"
+      - "src/desktop/PusatPengaturan.tsx"
+      - "src/desktop/PusatPengaturan.css"
+      - "src/runtime/os/filesystem/types.ts"
+      - "pengujian/desktop/uji_status_jaringan_fase506.ts"
+      - ".github/workflows/desktop-network-settings-phase506.yml"
+  push:
+    branches: [main]
+    paths:
+      - "src/desktop/PengaturanJaringan.tsx"
+      - "src/desktop/settings/status-jaringan.ts"
+      - "src/desktop/settings/kontrak-host-native.ts"
+      - "src/desktop/PusatPengaturan.tsx"
+      - "src/desktop/PusatPengaturan.css"
+      - "src/runtime/os/filesystem/types.ts"
+      - "pengujian/desktop/uji_status_jaringan_fase506.ts"
+
+permissions:
+  contents: read
+
+jobs:
+  uji-pengaturan:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npx tsx pengujian/desktop/uji_status_jaringan_fase506.ts
+      - run: npm run lint
+      - run: npm run build
