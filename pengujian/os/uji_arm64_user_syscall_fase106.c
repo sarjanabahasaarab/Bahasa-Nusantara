@@ -62,6 +62,10 @@ int main(void)
     nusantara_arm64_user_syscall_service_t service_b = {0};
     assert(nusantara_arm64_exception_context_prepare(
         &frame, stack, sizeof(stack), 0x2000u, 0u, 0x3000u));
+    /* Legacy singleton compatibility API is immutable after first publication. */
+    assert(nusantara_arm64_user_syscall_prepare(&ops));
+    assert(nusantara_arm64_user_syscall_context() != 0);
+    assert(!nusantara_arm64_user_syscall_prepare(&ops_b));
     assert(nusantara_arm64_user_syscall_service_prepare(&service_a, &ops));
     assert(nusantara_arm64_user_syscall_service_prepare(&service_b, &ops_b));
     /* The exception registry is immutable after its first successful publication. */
