@@ -17,9 +17,17 @@ if(!Number.isSafeInteger(base)||base<1024||base>60000)throw new RangeError('Port
 const primaryPort=base,replicaPort=base+1,sentinelPorts=[base+4,base+5,base+6];
 const root=await mkdtemp(join(tmpdir(),'nusantara-redis-sentinel-v476-'));
 const children:ChildProcess[]=[];
+const sentinelProcesses:ChildProcess[]=[];
+const processOutput:string[]=[];
 const checks:string[]=[];
 function start(bin:string,args:string[]):ChildProcess{
- const child=spawn(bin,args,{stdio:'ignore'});child.on('error',()=>{});children.push(child);return child;
+ const child=spawn(bin,args,{stdio:['ignore','pipe','pipe']});
+ child.on('error',error=>processOutput.push(`${bin} spawn error: ${error.message}`));
+ for(const stream of [child.stdout,child.stderr])stream?.on('data',(chunk:Buffer)=>{
+  processOutput.push(...chunk.toString('utf8').split(/\r?\n/).filter(Boolean));
+  if(processOutput.length>300)processOutput.splice(0,processOutput.length-300);
+ });
+ children.push(child);return child;
 }
 async function stop(child:ChildProcess):Promise<void>{
  if(child.exitCode!==null||child.signalCode!==null)return;
@@ -39,12 +47,24 @@ async function waitFor<T>(fn:()=>Promise<T|null>,ok:(v:T)=>boolean,label:string,
 }
 const clientAt=(port:number)=>createClient({url:`redis://127.0.0.1:${port}`,socket:{connectTimeout:1500,reconnectStrategy:(retries:number)=>Math.min(100+retries*100,1000)}});
 async function sentinelMaster(port:number):Promise<number|null>{
- const c=clientAt(port);c.on('error',()=>{});await c.connect();
+ const c=clientAt(port);
+ c.on('error',(error:Error)=>{
+  processOutput.push(`Sentinel client ${port} error: ${error.message}`);
+  if(processOutput.length>300)processOutput.splice(0,processOutput.length-300);
+ });
  try{
+  await c.connect();
+  const pong=await c.ping();
   const raw=await c.sendCommand(['SENTINEL','get-master-addr-by-name','nusantara-main']);
+  processOutput.push(`Sentinel query port=${port} ping=${pong} response=${JSON.stringify(raw)}`);
+  if(processOutput.length>300)processOutput.splice(0,processOutput.length-300);
   if(!Array.isArray(raw)||raw.length<2)return null;
   const p=Number(raw[1]);return Number.isSafeInteger(p)?p:null;
- }finally{await c.quit();}
+ }catch(error){
+  processOutput.push(`Sentinel query port=${port} failed: ${error instanceof Error?error.stack??error.message:String(error)}`);
+  if(processOutput.length>300)processOutput.splice(0,processOutput.length-300);
+  return null;
+ }finally{if(c.isOpen)await c.quit().catch(()=>{});}
 }
 try{
  const primaryDir=join(root,'primary'),replicaDir=join(root,'replica');
@@ -61,12 +81,17 @@ try{
    'sentinel parallel-syncs nusantara-main 1',''
   ].join('\n');
   const path=join(sentinelDirs[i],'sentinel.conf');await writeFile(path,conf);
-  start('redis-server',[path,'--sentinel']);
+  sentinelProcesses.push(start('redis-server',[path,'--sentinel']));
  }
  const client=clientAt(primaryPort);client.on('error',()=>{});await client.connect();
  await waitFor(async()=>await client.ping()==='PONG'?true:null,Boolean,'Redis primary ready');
  await waitFor(async()=>String(await client.sendCommand(['INFO','replication'])),s=>/connected_slaves:1/.test(s),'replica connected');
- await waitFor(async()=>await sentinelMaster(sentinelPorts[0]),p=>p===primaryPort,'Sentinel detects initial primary');
+ try {
+  await waitFor(async()=>await sentinelMaster(sentinelPorts[0]),p=>p===primaryPort,'Sentinel detects initial primary');
+ } catch(error) {
+  const states=sentinelProcesses.map((child,index)=>({port:sentinelPorts[index],pid:child.pid,exitCode:child.exitCode,signalCode:child.signalCode}));
+  throw new Error(`Sentinel initial-primary discovery failed. states=${JSON.stringify(states)}; output=\\n${processOutput.slice(-120).join('\\n')}; cause=${error instanceof Error?error.message:String(error)}`);
+ }
  checks.push('primary, replica, and three Sentinel processes ready');
 
  const lease=new LeaseKepemilikanRuangRedis({jalankanRedis:args=>client.sendCommand([...args]),awalanKunci:'nusantara:phase476',ttlMs:30000});

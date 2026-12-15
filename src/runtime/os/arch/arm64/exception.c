@@ -1,27 +1,48 @@
 /* SPDX-License-Identifier: Apache-2.0 */
 #include "exception.h"
+#include <stdatomic.h>
+
+/* One-shot immutable registry, published before secondary CPUs are enabled. */
+static atomic_uint registry_state = ATOMIC_VAR_INIT(0u);
 static nusantara_arm64_exception_handler_fn active_handler;
 static void *active_context;
+
 int nusantara_arm64_exception_set_handler(
     nusantara_arm64_exception_handler_fn handler, void *context)
 {
+    unsigned int expected = 0u;
+    if (handler == 0)
+        return 0;
+    if (!atomic_compare_exchange_strong_explicit(
+            &registry_state, &expected, 1u,
+            memory_order_acq_rel, memory_order_acquire))
+        return 0;
     active_context = context;
     active_handler = handler;
+    atomic_store_explicit(&registry_state, 2u, memory_order_release);
     return 1;
 }
+
 nusantara_arm64_exception_frame_t *nusantara_arm64_exception_dispatch(
     nusantara_arm64_exception_frame_t *frame)
 {
-    nusantara_arm64_exception_frame_t *selected = frame;
+    nusantara_arm64_exception_frame_t *selected;
+    nusantara_arm64_exception_handler_fn handler;
+    void *context;
     if (frame == 0 || (((uintptr_t)frame & 0x0fu) != 0u))
         return 0;
-    if (active_handler == 0)
+    if (atomic_load_explicit(&registry_state, memory_order_acquire) != 2u)
         return 0;
-    selected = active_handler(active_context, frame);
+    handler = active_handler;
+    context = active_context;
+    if (handler == 0)
+        return 0;
+    selected = handler(context, frame);
     if (selected == 0 || (((uintptr_t)selected & 0x0fu) != 0u))
         return 0;
     return selected;
 }
+
 static int prepare_frame(
     nusantara_arm64_exception_frame_t **initial_frame,
     void *stack, size_t stack_size,
