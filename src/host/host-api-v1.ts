@@ -18,6 +18,8 @@ export interface OpsiKomposisiHostAPIv1 {
   pengaturan?: object;
   /** Modul NAS yang telah dibuat dan diamankan oleh executable tepercaya. */
   nas?: object;
+  /** Layanan keamanan akun/perangkat yang memakai identitas sesi terverifikasi host. */
+  keamanan?: object;
 }
 
 export interface HostAPIv1 {
@@ -25,6 +27,7 @@ export interface HostAPIv1 {
   readonly aplikasi: LayananInventarisAplikasiHost;
   readonly pengaturan?: object;
   readonly nas?: object;
+  readonly keamanan?: object;
 }
 
 /**
@@ -39,5 +42,6 @@ export function buatHostAPIv1(opsi: OpsiKomposisiHostAPIv1 = {}): HostAPIv1 {
     aplikasi: Object.freeze(inventaris.aplikasi),
     ...(opsi.pengaturan ? { pengaturan: opsi.pengaturan } : {}),
     ...(opsi.nas ? { nas: opsi.nas } : {}),
+    ...(opsi.keamanan ? { keamanan: opsi.keamanan } : {}),
   });
 }
