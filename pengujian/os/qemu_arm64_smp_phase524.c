@@ -101,7 +101,7 @@ int nusantara_phase524_main(void)
     start_status = nusantara_arm64_secondary_start(
         &secondary_boot, (uintptr_t)&secondary_boot,
         (uintptr_t)&nusantara_arm64_secondary_entry,
-        NUSANTARA_ARM64_PSCI_CONDUIT_HVC, publish_descriptor, 0,
+        NUSANTARA_ARM64_PSCI_CONDUIT_SMC, publish_descriptor, 0,
         &psci_result);
     uart_puts("NUSANTARA_ARM64_SMP_STAGE=AFTER_PSCI_CPU_ON result=0x");
     uart_puthex((uint64_t)psci_result);
