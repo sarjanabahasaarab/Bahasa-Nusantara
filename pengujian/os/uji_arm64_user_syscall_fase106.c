@@ -40,14 +40,6 @@ static int64_t yield_user(void *context)
     ++s->yields;
     return 7;
 }
-static unsigned sentinel_calls;
-static nusantara_arm64_exception_frame_t *sentinel_handler(
-    void *context, nusantara_arm64_exception_frame_t *frame)
-{
-    (void)context;
-    ++sentinel_calls;
-    return frame;
-}
 static void make_svc(nusantara_arm64_exception_frame_t *f, uint64_t nr)
 {
     f->vector = 8u;
@@ -70,15 +62,13 @@ int main(void)
     nusantara_arm64_user_syscall_service_t service_b = {0};
     assert(nusantara_arm64_exception_context_prepare(
         &frame, stack, sizeof(stack), 0x2000u, 0u, 0x3000u));
-    assert(nusantara_arm64_exception_set_handler(sentinel_handler, 0) == 1);
     assert(nusantara_arm64_user_syscall_service_prepare(&service_a, &ops));
     assert(nusantara_arm64_user_syscall_service_prepare(&service_b, &ops_b));
-    make_svc(frame, NUSANTARA_ARM64_SYSCALL_WRITE);
-    frame->x[0] = 0x1010u; frame->x[1] = 12u;
-    assert(nusantara_arm64_exception_dispatch(frame) == frame);
-    assert(sentinel_calls == 1u && frame->x[0] == 0x1010u);
+    /* The exception registry is immutable after its first successful publication. */
     assert(nusantara_arm64_exception_set_handler(
         nusantara_arm64_user_syscall_service_handle, &service_a) == 1);
+    assert(nusantara_arm64_exception_set_handler(
+        nusantara_arm64_user_syscall_service_handle, &service_b) == 0);
 
     make_svc(frame, NUSANTARA_ARM64_SYSCALL_WRITE);
     frame->x[0] = 0x1010u; frame->x[1] = 12u;
