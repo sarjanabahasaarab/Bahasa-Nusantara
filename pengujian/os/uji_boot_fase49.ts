@@ -48,16 +48,17 @@ import * as fs from 'fs';
 let totalUji = 0;
 let totalLulus = 0;
 let totalGagal = 0;
+let totalSkipped = 0;
 
 interface ButirUji {
   nama: string;
   kelompok?: string;
-  fn: () => void | Promise<void>;
+  fn: () => void | 'SKIPPED' | Promise<void | 'SKIPPED'>;
 }
 
 const daftarUji: ButirUji[] = [];
 
-function uji(nama: string, fn: () => void | Promise<void>, kelompok?: string): void {
+function uji(nama: string, fn: () => void | 'SKIPPED' | Promise<void | 'SKIPPED'>, kelompok?: string): void {
   daftarUji.push({ nama, fn, kelompok });
 }
 
@@ -333,28 +334,30 @@ uji('7.2 QEMURunner menangani deteksi QEMU dan ketiadaan berkas secara benar', a
 
 uji('7.3 QEMURunner menjalankan kernel biner x86_64 nyata jika QEMU dan GRUB tersedia', async () => {
   const toolchain = ToolchainDetector.detect();
-  if (toolchain.hasQEMU && toolchain.hasGRUB && toolchain.hasXorriso) {
-    const elf = new KernelELFBuilder({ kernelName: 'uji-qemu-real' }).build();
-    const tmpElf = '/tmp/uji-qemu-kernel.elf';
-    const tmpIso = '/tmp/uji-qemu-kernel.iso';
-    fs.writeFileSync(tmpElf, Buffer.from(elf));
-
-    const hasil = await QEMURunner.run({
-      kernelPath: tmpElf,
-      isoPath: tmpIso,
-      timeoutMs: 10000,
-      memoryMb: 512,
-    });
-
-    samaDengan(hasil.success, true, 'QEMU boot biner kernel harus berhasil');
-    samaDengan(hasil.status, 'QEMU_BOOT_PASS', 'Status eksekusi harus QEMU_BOOT_PASS');
-    pastikan(hasil.sentinelFound, 'Sentinel NUSANTARA_KERNEL_BOOT_OK harus ditemukan pada serial');
-    const phase49Stages = QEMURunner.STAGES.slice(0, 10);
-    for (const stage of phase49Stages) {
-      pastikan(hasil.serialLog.includes(stage), `Tahap boot Phase 49 '${stage}' harus ada di serial log`);
-    }
-    pastikan((hasil.stagesCompleted?.length ?? 0) >= 10, 'Minimal semua 10 tahapan boot Phase 49 harus terpenuhi');
+  if (!toolchain.hasQEMU || !toolchain.hasGRUB || !toolchain.hasXorriso) {
+    console.log('    [SKIPPED] QEMU, GRUB, atau Xorriso tidak tersedia; boot nyata harus dibuktikan oleh job CI khusus.');
+    return 'SKIPPED';
   }
+  const elf = new KernelELFBuilder({ kernelName: 'uji-qemu-real' }).build();
+  const tmpElf = '/tmp/uji-qemu-kernel.elf';
+  const tmpIso = '/tmp/uji-qemu-kernel.iso';
+  fs.writeFileSync(tmpElf, Buffer.from(elf));
+
+  const hasil = await QEMURunner.run({
+    kernelPath: tmpElf,
+    isoPath: tmpIso,
+    timeoutMs: 10000,
+    memoryMb: 512,
+  });
+
+  samaDengan(hasil.success, true, 'QEMU boot biner kernel harus berhasil');
+  samaDengan(hasil.status, 'QEMU_BOOT_PASS', 'Status eksekusi harus QEMU_BOOT_PASS');
+  pastikan(hasil.sentinelFound, 'Sentinel NUSANTARA_KERNEL_BOOT_OK harus ditemukan pada serial');
+  const phase49Stages = QEMURunner.STAGES.slice(0, 10);
+  for (const stage of phase49Stages) {
+    pastikan(hasil.serialLog.includes(stage), `Tahap boot Phase 49 '${stage}' harus ada di serial log`);
+  }
+  pastikan((hasil.stagesCompleted?.length ?? 0) >= 10, 'Minimal semua 10 tahapan boot Phase 49 harus terpenuhi');
 });
 
 // -----------------------------------------------------------------------------
@@ -447,9 +450,14 @@ async function jalankanSemua() {
   for (const butir of daftarUji) {
     totalUji++;
     try {
-      await butir.fn();
-      totalLulus++;
-      console.log(`  [✓ LULUS] ${butir.nama}`);
+      const hasil = await butir.fn();
+      if (hasil === 'SKIPPED') {
+        totalSkipped++;
+        console.log(`  [⚪ SKIPPED] ${butir.nama}`);
+      } else {
+        totalLulus++;
+        console.log(`  [✓ LULUS] ${butir.nama}`);
+      }
     } catch (err: any) {
       totalGagal++;
       console.error(`  [✗ GAGAL] ${butir.nama}`);
@@ -458,7 +466,7 @@ async function jalankanSemua() {
   }
 
   console.log('======================================================================');
-  console.log(`HASIL PENGUJIAN PHASE 49: ${totalLulus} LULUS, ${totalGagal} GAGAL (Total: ${totalUji})`);
+  console.log(`HASIL PENGUJIAN PHASE 49: ${totalLulus} LULUS, ${totalSkipped} SKIPPED, ${totalGagal} GAGAL (Total: ${totalUji})`);
   if (totalGagal > 0) {
     console.error('Pengujian Fase 49 GAGAL.');
     process.exit(1);

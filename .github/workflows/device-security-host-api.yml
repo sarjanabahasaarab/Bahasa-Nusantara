@@ -1,0 +1,54 @@
+name: NUSANTARA Device Security Host API
+
+on:
+  pull_request:
+    paths:
+      - 'src/host/**'
+      - 'src/realtime/websocket/websocketDeviceSessionManager.ts'
+      - 'src/desktop/ManajemenPerangkatAkunPanel.tsx'
+      - 'src/desktop/PusatPengaturan.tsx'
+      - 'src/desktop/PusatPengaturan.css'
+      - 'pengujian/host/uji_manajemen_perangkat_host_fase450.ts'
+      - 'package.json'
+      - 'package-lock.json'
+      - '.github/workflows/device-security-host-api.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'src/host/**'
+      - 'src/realtime/websocket/websocketDeviceSessionManager.ts'
+      - 'src/desktop/ManajemenPerangkatAkunPanel.tsx'
+      - 'src/desktop/PusatPengaturan.tsx'
+      - 'src/desktop/PusatPengaturan.css'
+      - 'pengujian/host/uji_manajemen_perangkat_host_fase450.ts'
+      - 'package.json'
+      - 'package-lock.json'
+      - '.github/workflows/device-security-host-api.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: device-security-host-api-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  device-security:
+    name: Host API keamanan perangkat dan panel pengaturan
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: Pasang dependensi
+        run: npm ci
+      - name: Uji Host API keamanan perangkat
+        run: npm run test:host-device-security-v450
+      - name: Uji router Host API v1
+        run: npm run test:host-api-router-v385
+      - name: Pemeriksaan TypeScript
+        run: npx tsc --noEmit

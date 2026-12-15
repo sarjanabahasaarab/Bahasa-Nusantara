@@ -9,6 +9,7 @@
  * io_context belongs to the caller's user-memory and console callbacks.
  * idle_frame, when supplied, must be a prepared EL1h frame in the kernel
  * address space. It is selected only after the final process exits.
+ * Zero-initialize adapter storage before use; initialization is one-shot.
  */
 typedef struct nusantara_arm64_process_syscall_adapter {
     nusantara_arm64_process_scheduler_t *process_scheduler;
@@ -20,13 +21,16 @@ typedef struct nusantara_arm64_process_syscall_adapter {
 } nusantara_arm64_process_syscall_adapter_t;
 
 /*
- * Rebind ops in place: preserve its I/O callbacks, install scheduler-aware
- * yield/exit frame callbacks, then pass the resulting ops to syscall_init.
+ * Rebind ops in place: preserve its I/O callbacks and install scheduler-aware
+ * GETPID, yield, and exit callbacks. Prepare the resulting ops in a
+ * caller-owned syscall service, then attach that service to the CPU-local
+ * exception router. This adapter never replaces the global exception handler.
  */
 int nusantara_arm64_process_syscall_adapter_init(
     nusantara_arm64_process_syscall_adapter_t *adapter,
     nusantara_arm64_process_scheduler_t *scheduler,
     nusantara_arm64_user_syscall_ops_t *ops,
     nusantara_arm64_exception_frame_t *idle_frame);
+
 
 #endif

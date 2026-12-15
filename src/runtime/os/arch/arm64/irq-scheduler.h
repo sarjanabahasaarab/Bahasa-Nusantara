@@ -11,6 +11,7 @@ typedef int (*nusantara_arm64_irq_process_save_fn)(
 typedef int (*nusantara_arm64_irq_process_activate_fn)(
     void *context, nusantara_os_task_t *task,
     nusantara_arm64_exception_frame_t **selected_frame);
+typedef int (*nusantara_arm64_irq_process_maintenance_fn)(void *context);
 
 typedef enum nusantara_arm64_irq_scheduler_status {
     NUSANTARA_ARM64_IRQ_SCHEDULER_OK = 0,
@@ -30,13 +31,23 @@ typedef struct nusantara_arm64_irq_scheduler {
     void *process_context;
     nusantara_arm64_irq_process_save_fn save_process_frame;
     nusantara_arm64_irq_process_activate_fn activate_process_task;
+    nusantara_arm64_irq_process_maintenance_fn acknowledge_previous_switches;
     nusantara_arm64_exception_frame_t *selected_frame;
     uint8_t initialized;
 } nusantara_arm64_irq_scheduler_t;
 
 /*
- * Install the EL1h IRQ exception handler and connect IRQ-runtime scheduler
- * callbacks. Call only after the scheduler has selected its first RUNNING task.
+ * Configure IRQ-runtime scheduler callbacks without claiming the architectural
+ * exception dispatcher. Use this when a unified exception router owns dispatch.
+ */
+nusantara_arm64_irq_scheduler_status_t nusantara_arm64_irq_scheduler_prepare(
+    nusantara_arm64_irq_scheduler_t *integration,
+    nusantara_arm64_irq_runtime_t *irq_runtime,
+    nusantara_os_scheduler_t *scheduler);
+
+/*
+ * Compatibility helper: prepare the scheduler and install it as the global
+ * exception handler. Prefer prepare() plus the unified router in a full kernel.
  */
 nusantara_arm64_irq_scheduler_status_t nusantara_arm64_irq_scheduler_init(
     nusantara_arm64_irq_scheduler_t *integration,
@@ -47,7 +58,8 @@ nusantara_arm64_irq_scheduler_status_t nusantara_arm64_irq_scheduler_init(
 nusantara_arm64_irq_scheduler_status_t nusantara_arm64_irq_scheduler_bind_processes(
     nusantara_arm64_irq_scheduler_t *integration, void *process_context,
     nusantara_arm64_irq_process_save_fn save_frame,
-    nusantara_arm64_irq_process_activate_fn activate_task);
+    nusantara_arm64_irq_process_activate_fn activate_task,
+    nusantara_arm64_irq_process_maintenance_fn acknowledge_previous_switches);
 
 /* Exception handler entry, exposed for deterministic host tests. */
 nusantara_arm64_exception_frame_t *nusantara_arm64_irq_scheduler_handle_exception(

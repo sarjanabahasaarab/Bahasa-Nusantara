@@ -28,8 +28,12 @@ typedef struct nusantara_os_task {
  uint64_t max_dispatch_latency_ticks;
  uint64_t dispatch_deadline_ticks;
  uint64_t deadline_misses;
+ uint8_t switch_acknowledged;
 } nusantara_os_task_t;
 typedef struct nusantara_os_scheduler {
+ uint64_t ownership_magic;
+ uint32_t owner_cpu_id;
+ uint32_t ownership_reserved;
  nusantara_os_task_t tasks[NUSANTARA_OS_SCHEDULER_MAX_TASKS];
  size_t count;
  size_t current;
@@ -41,13 +45,25 @@ typedef struct nusantara_os_scheduler {
  uint64_t aging_interval_ticks;
 } nusantara_os_scheduler_t;
 void nusantara_os_scheduler_init(nusantara_os_scheduler_t *);
+/* Claim during serialized boot setup, before the owning CPU is brought online. */
+nusantara_os_scheduler_status_t nusantara_os_scheduler_claim_owner(nusantara_os_scheduler_t *, uint32_t logical_cpu_id);
+/* True for any nonzero ownership marker; use owner_matches() to validate it. */
+int nusantara_os_scheduler_owner_claimed(const nusantara_os_scheduler_t *);
+int nusantara_os_scheduler_owner_matches(const nusantara_os_scheduler_t *, uint32_t logical_cpu_id);
 nusantara_os_scheduler_status_t nusantara_os_scheduler_add(nusantara_os_scheduler_t *,uintptr_t,void *,uint32_t,uint64_t *);
 nusantara_os_scheduler_status_t nusantara_os_scheduler_schedule(nusantara_os_scheduler_t *,nusantara_os_task_t **);
 nusantara_os_scheduler_status_t nusantara_os_scheduler_tick(nusantara_os_scheduler_t *,nusantara_os_task_t **);
 nusantara_os_scheduler_status_t nusantara_os_scheduler_block(nusantara_os_scheduler_t *,uint64_t);
 nusantara_os_scheduler_status_t nusantara_os_scheduler_unblock(nusantara_os_scheduler_t *,uint64_t);
 nusantara_os_scheduler_status_t nusantara_os_scheduler_terminate(nusantara_os_scheduler_t *,uint64_t);
-/* Release a TERMINATED task slot after its external resources have been reaped. */
+/* Call on the owning CPU only after execution has resumed on a different task's stack. */
+nusantara_os_scheduler_status_t nusantara_os_scheduler_acknowledge_switch(nusantara_os_scheduler_t *,uint64_t);
+/* Call only after the CPU has resumed on its kernel idle stack with no runnable task. */
+nusantara_os_scheduler_status_t nusantara_os_scheduler_acknowledge_idle(nusantara_os_scheduler_t *,uint64_t);
+/*
+ * Release only after a replacement context is selected and the architecture
+ * has completed the handoff. A TERMINATED task that remains current is pinned.
+ */
 nusantara_os_scheduler_status_t nusantara_os_scheduler_release_terminated(nusantara_os_scheduler_t *,uint64_t);
 nusantara_os_scheduler_status_t nusantara_os_scheduler_set_priority(nusantara_os_scheduler_t *,uint64_t,uint32_t);
 nusantara_os_scheduler_status_t nusantara_os_scheduler_set_effective_priority(nusantara_os_scheduler_t *,uint64_t,uint32_t);

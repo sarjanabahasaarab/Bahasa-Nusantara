@@ -9,7 +9,7 @@ int main(void)
         (UINT64_C(1) << 10) | (UINT64_C(3) << 12) |
         (UINT64_C(1) << 23) | (UINT64_C(2) << 32);
     assert(nusantara_arm64_mmu_tcr_value() == expected_tcr);
-    assert(nusantara_arm64_mmu_mair_value() == UINT64_C(0x04ff));
+    assert(nusantara_arm64_mmu_mair_value() == UINT64_C(0x4404ff));
     assert(!nusantara_arm64_mmu_enable_el1(UINT64_C(0x40000001)));
     assert(!nusantara_arm64_mmu_enable_el1(UINT64_C(0x100000000000)));
     /* Lower-EL data permission fault, level 3, write access. */

@@ -8,6 +8,7 @@
  */
 import assert from 'node:assert/strict';
 import { X86BootstrapEncoder } from '../../src/compiler/targets/kernel/x86-bootstrap-encoder.js';
+import { Thread } from '../../src/runtime/os/process/thread.js';
 
 const code = X86BootstrapEncoder.generateBootstrapBinary().codeBytes;
 
@@ -27,6 +28,16 @@ function countBytes(needle: readonly number[]): number {
     if (needle.every((value, offset) => code[i + offset] === value)) count++;
   }
   return count;
+}
+
+function findBytes(needle: readonly number[]): number {
+  outer: for (let i = 0; i <= code.length - needle.length; i++) {
+    for (let j = 0; j < needle.length; j++) {
+      if (code[i + j] !== needle[j]) continue outer;
+    }
+    return i;
+  }
+  return -1;
 }
 
 let passed = 0;
@@ -63,4 +74,96 @@ test('54.5 both Ring 3 entries and user-origin page fault switch GS correctly', 
   assert.ok(countBytes([0x0f, 0x01, 0xf8]) >= 5);
 });
 
-console.log(`HASIL PHASE 54.1–54.5: ${passed} LULUS, 0 GAGAL`);
+test('54.6 common SYSRETQ path validates saved user RIP and RSP before returning', () => {
+  const ripGuard = findBytes([0x48, 0x8b, 0x5c, 0x24, 0x18, 0x48, 0xba, 0x00, 0x00, 0x00, 0x00, 0x00, 0x80, 0x00, 0x00, 0x48, 0x39, 0xd3]);
+  const rspGuard = findBytes([0x65, 0x48, 0x8b, 0x1c, 0x25, 0x08, 0x00, 0x00, 0x00, 0x48, 0xba, 0x00, 0x00, 0x00, 0x00, 0x00, 0x80, 0x00, 0x00, 0x48, 0x39, 0xd3]);
+  const flagsMask = findBytes([0x48, 0x81, 0x64, 0x24, 0x10, 0xff, 0x8f, 0xfc, 0xff]);
+  const sysret = findBytes([0x48, 0x0f, 0x07]);
+  assert.ok(ripGuard >= 0, 'saved user RIP must be checked against the lower canonical boundary');
+  assert.ok(rspGuard >= 0, 'saved user RSP must be checked against the lower canonical boundary');
+  assert.ok(flagsMask >= 0, 'IOPL, NT, and VM must be cleared from restored user RFLAGS');
+  assert.ok(ripGuard < rspGuard && rspGuard < flagsMask && flagsMask < sysret,
+    'RIP/RSP validation and RFLAGS sanitization must occur before SYSRETQ');
+});
+
+test('54.7 common SYSRETQ path rejects user RIP/RSP below the unmapped null guard page', () => {
+  assert.ok(findBytes([0x48, 0xba, 0x00, 0x10, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x48, 0x39, 0xd3]) >= 0,
+    'lower bound 0x1000 must be compared against saved user context');
+  assert.ok(countBytes([0x48, 0x39, 0xd3]) >= 4,
+    'both upper and lower canonical bounds must be checked for RIP and RSP');
+});
+
+test('54.8 setiap thread memperoleh rentang stack kernel virtual yang berbeda', () => {
+  const a = new Thread(91001, 910, 0x1000n);
+  const b = new Thread(91002, 910, 0x1000n);
+  assert.notEqual(a.stackBase, b.stackBase, 'dua thread tidak boleh berbagi stack kernel');
+  assert.notEqual(a.kernelStackTop, b.kernelStackTop, 'puncak stack kernel harus unik');
+  assert.ok(a.stackBase >= 0xffff_8000_0000_0000n);
+  assert.ok(b.stackBase >= 0xffff_8000_0000_0000n);
+});
+
+test('54.9 allocator mempertahankan guard gap minimal 4 KiB antarrentang stack', () => {
+  const a = new Thread(92001, 920, 0x1000n);
+  const b = new Thread(92002, 920, 0x1000n);
+  const lower = a.stackBase < b.stackBase ? a : b;
+  const upper = a.stackBase < b.stackBase ? b : a;
+  const end = lower.stackBase + BigInt(lower.stackSize);
+  assert.ok(upper.stackBase - end >= BigInt(Thread.KERNEL_STACK_GUARD_BYTES),
+    'harus ada jarak virtual minimal satu halaman di antara stack');
+});
+
+test('54.10 allocator menolak ukuran stack tidak valid tanpa menghabiskan ruang alamat', () => {
+  assert.throws(() => Thread.allocateKernelStackBase(0), RangeError);
+  assert.throws(() => Thread.allocateKernelStackBase(Number.NaN), RangeError);
+  assert.throws(() => Thread.allocateKernelStackBase(4097), RangeError);
+});
+
+test('54.11 konstruktor menolak stack kernel eksplisit di ruang pengguna', () => {
+  assert.throws(() => new Thread(93001, 930, 0n, 0x0000_0000_0040_0000n), RangeError);
+});
+
+test('54.12 konstruktor menolak basis stack kernel yang tidak selaras halaman', () => {
+  assert.throws(() => new Thread(93002, 930, 0n, 0xffff_8000_3000_0001n), RangeError);
+});
+
+test('54.13 ukuran stack tidak valid tetap ditolak saat basis diberikan eksplisit', () => {
+  assert.throws(() => new Thread(93003, 930, 0n, 0xffff_8000_3000_0000n, 4097), RangeError);
+});
+
+test('54.14 konstruktor menolak rentang stack yang melampaui higher-half', () => {
+  assert.throws(() => new Thread(
+    93004, 930, 0n, 0xffff_ffff_ffff_f000n, 16384
+  ), RangeError);
+});
+
+test('54.15 konstruktor menerima rentang stack kernel eksplisit yang valid', () => {
+  const thread = new Thread(93005, 930, 0n, 0xffff_8000_3000_0000n, 16384);
+  assert.equal(thread.stackBase, 0xffff_8000_3000_0000n);
+  assert.equal(thread.kernelStackTop % 16n, 0n);
+});
+
+test('54.16 dua thread tidak dapat mendaftarkan rentang stack eksplisit yang sama atau bertumpuk', () => {
+  assert.throws(() => new Thread(93006, 930, 0n, 0xffff_8000_3000_0000n, 16384), RangeError);
+  assert.throws(() => new Thread(93007, 930, 0n, 0xffff_8000_3000_1000n, 4096), RangeError);
+});
+
+test('54.17 rentang eksplisit tidak dapat mengambil rentang yang sudah dialokasikan allocator', () => {
+  const allocatedBase = Thread.allocateKernelStackBase(16384);
+  assert.throws(() => new Thread(93008, 930, 0n, allocatedBase, 16384), RangeError);
+});
+
+test('54.18 konstruktor menolak stack baru yang masuk ke guard gap stack sebelumnya', () => {
+  const base = 0xffff_8000_4000_0000n;
+  new Thread(94001, 940, 0n, base, 16384);
+  assert.throws(() => new Thread(94002, 940, 0n, base + 16384n, 4096), RangeError);
+});
+
+test('54.19 konstruktor menerima stack setelah guard gap penuh terlewati', () => {
+  const base = 0xffff_8000_5000_0000n;
+  const first = new Thread(95001, 950, 0n, base, 16384);
+  const second = new Thread(95002, 950, 0n, base + 20480n, 4096);
+  assert.equal(second.stackBase - (first.stackBase + BigInt(first.stackSize)),
+    BigInt(Thread.KERNEL_STACK_GUARD_BYTES));
+});
+
+console.log(`HASIL PHASE 54.1–54.19: ${passed} LULUS, 0 GAGAL`);

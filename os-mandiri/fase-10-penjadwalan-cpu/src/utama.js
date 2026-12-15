@@ -1,0 +1,14 @@
+import fs from 'node:fs';
+import { buatPenjadwal } from './penjadwal.js';
+import { buatPencatatLog } from '../../fase-08-logging-kernel/src/logging.js';
+const konfigurasi=JSON.parse(fs.readFileSync(new URL('../konfigurasi/penjadwal.json',import.meta.url),'utf8'));
+const log=buatPencatatLog();
+const penjadwal=buatPenjadwal({...konfigurasi,pencatatLog:log});
+const tugasLatar=penjadwal.buat({nama:'Layanan latar',prioritas:2});
+const tugasAntarmuka=penjadwal.buat({nama:'Layanan antarmuka',prioritas:7});
+const pilihan=penjadwal.dispatch(0);
+penjadwal.tick(2);
+const konsisten=penjadwal.verifikasi();
+const berhasil=tugasLatar.valid&&tugasAntarmuka.valid&&pilihan.tugas?.id===tugasAntarmuka.tugas.id&&konsisten.valid;
+console.log(JSON.stringify({produk:'NUSANTARA OS',fase:10,status:berhasil?'VALID':'TIDAK_VALID',konfigurasi:penjadwal.konfigurasi(),cpu:penjadwal.cpu(),statistik:penjadwal.statistik(),log:log.statistik(),batas:'simulasi ruang pengguna; belum melakukan context switch register atau penjadwalan interrupt hardware'},null,2));
+if(!berhasil)process.exitCode=1;

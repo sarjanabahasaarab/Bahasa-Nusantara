@@ -56,13 +56,48 @@ jobs:
             -machine virt,gic-version=3 -cpu cortex-a57 -m 256M \
             -nographic -serial stdio -monitor none -nic none \
             -kernel /tmp/nusantara-arm64/Image -no-reboot -no-shutdown \
+            -d guest_errors,cpu_reset -D /tmp/nusantara-arm64-qemu-debug.log \
             > /tmp/nusantara-arm64-qemu.log 2>&1
           qemu_status=$?
           set -e
           cat /tmp/nusantara-arm64-qemu.log
+          if ! grep -Fq 'NUSANTARA_ARM64_ENTRY_REACHED' /tmp/nusantara-arm64-qemu.log; then
+            echo "Earliest ARM64 entry serial marker missing; QEMU diagnostic follows:" >&2
+            cat /tmp/nusantara-arm64-qemu-debug.log >&2 || true
+            exit 1
+          fi
           grep -Fq 'NUSANTARA_ARM64_BOOT_OK' /tmp/nusantara-arm64-qemu.log
-          if grep -Fq 'NUSANTARA_ARM64_BOOT_FAIL' /tmp/nusantara-arm64-qemu.log; then
-            echo "ARM64 kernel reported boot failure" >&2
+          grep -Fq 'NUSANTARA_ARM64_LINKER_WX_MANIFEST_VALID' /tmp/nusantara-arm64-qemu.log
+          grep -Fq 'NUSANTARA_ARM64_IDENTITY_WX_SOURCES_VALID' /tmp/nusantara-arm64-qemu.log
+          grep -Fq 'NUSANTARA_ARM64_PAGE_TABLE_POOL_ALLOCATED' /tmp/nusantara-arm64-qemu.log
+          grep -Fq 'NUSANTARA_ARM64_COMPLETE_IDENTITY_MANIFEST_VALID' /tmp/nusantara-arm64-qemu.log
+          grep -Fq 'NUSANTARA_ARM64_IDENTITY_PTES_APPLIED' /tmp/nusantara-arm64-qemu.log
+          grep -Fq 'NUSANTARA_ARM64_IDENTITY_MAPPING_PREFLIGHT_OK' /tmp/nusantara-arm64-qemu.log
+          grep -Fq 'NUSANTARA_ARM64_EXCEPTION_TRANSITION_HANDOFF_READY' /tmp/nusantara-arm64-qemu.log
+          grep -Fq 'NUSANTARA_ARM64_EXCEPTION_VECTORS_INSTALLED' /tmp/nusantara-arm64-qemu.log
+          if ! grep -Fq 'NUSANTARA_ARM64_FRAMEBUFFER_IDENTITY_MAP_VALID' /tmp/nusantara-arm64-qemu.log && \
+             ! grep -Fq 'NUSANTARA_ARM64_FRAMEBUFFER_IDENTITY_MAP_ABSENT' /tmp/nusantara-arm64-qemu.log; then
+            echo "Framebuffer mapping state was not reported" >&2
+            exit 1
+          fi
+          # QEMU virt normally has no firmware framebuffer. If a valid
+          # framebuffer handoff is present, require the complete post-MMU
+          # mapping and splash path; otherwise require the explicit absence
+          # marker so a silent display-path skip cannot pass.
+          if grep -Fq 'NUSANTARA_ARM64_FRAMEBUFFER_IDENTITY_MAP_VALID' /tmp/nusantara-arm64-qemu.log; then
+            grep -Fq 'NUSANTARA_ARM64_FRAMEBUFFER_HANDOFF_READY' /tmp/nusantara-arm64-qemu.log
+            grep -Fq 'NUSANTARA_ARM64_FRAMEBUFFER_VA_LAYOUT_VALID' /tmp/nusantara-arm64-qemu.log
+            grep -Fq 'NUSANTARA_ARM64_FRAMEBUFFER_BOOT_PLAN_READY' /tmp/nusantara-arm64-qemu.log
+            grep -Fq 'NUSANTARA_ARM64_FRAMEBUFFER_BOOT_SPLASH_ACTIVE' /tmp/nusantara-arm64-qemu.log
+          else
+            grep -Fq 'NUSANTARA_ARM64_FRAMEBUFFER_HANDOFF_ABSENT' /tmp/nusantara-arm64-qemu.log
+          fi
+          grep -Fq 'NUSANTARA_ARM64_MMU_ENABLED' /tmp/nusantara-arm64-qemu.log
+          grep -Fq 'NUSANTARA_ARM64_PMM_READY' /tmp/nusantara-arm64-qemu.log
+          grep -Fq 'NUSANTARA_ARM64_IDENTITY_SOURCES_VALID' /tmp/nusantara-arm64-qemu.log
+          grep -Fq 'NUSANTARA_ARM64_REQUIRED_MAPPINGS_PENDING' /tmp/nusantara-arm64-qemu.log
+          if grep -Eq 'NUSANTARA_ARM64_(BOOT_FAIL|DISPLAY_ACTIVATION_FAILED|FRAMEBUFFER_BOOT_PLAN_FAIL|FRAMEBUFFER_BOOT_SPLASH_FAIL|FRAMEBUFFER_VA_LAYOUT_INVALID)' /tmp/nusantara-arm64-qemu.log; then
+            echo "ARM64 kernel reported a boot or display activation failure" >&2
             exit 1
           fi
           if [ "$qemu_status" -ne 124 ] && [ "$qemu_status" -ne 0 ]; then

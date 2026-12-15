@@ -74,6 +74,53 @@ nusantara_gicv3_status_t nusantara_gicv3_distributor_init(
     return NUSANTARA_GICV3_OK;
 }
 
+static uint32_t gicr_mpidr_affinity(uint64_t mpidr) {
+    return (uint32_t)((((mpidr >> 32u) & 0xffu) << 24u) |
+        (((mpidr >> 16u) & 0xffu) << 16u) |
+        (((mpidr >> 8u) & 0xffu) << 8u) |
+        (mpidr & 0xffu));
+}
+
+nusantara_gicv3_status_t nusantara_gicv3_find_redistributor(
+    uintptr_t region_base, uintptr_t region_size, uint64_t target_mpidr,
+    nusantara_gicv3_read64_fn read64, void *context, uintptr_t *redistributor_base) {
+    if (!read64 || !redistributor_base || region_base == 0u ||
+        (region_base & 0xffffu) != 0u || region_size < NUSANTARA_GICR_FRAME_BYTES ||
+        (target_mpidr & ~NUSANTARA_GICV3_AFFINITY_ROUTE_MASK) != 0u ||
+        region_size > UINTPTR_MAX - region_base) {
+        return NUSANTARA_GICV3_INVALID_ARGUMENT;
+    }
+
+    *redistributor_base = 0u;
+    const uint32_t wanted_affinity = gicr_mpidr_affinity(target_mpidr);
+    uintptr_t offset = 0u;
+    while (offset < region_size) {
+        const uintptr_t remaining = region_size - offset;
+        if (remaining < NUSANTARA_GICR_FRAME_BYTES)
+            return NUSANTARA_GICV3_REDISTRIBUTOR_REGION_TRUNCATED;
+        if (offset > UINTPTR_MAX - region_base ||
+            region_base + offset > UINTPTR_MAX - NUSANTARA_GICR_TYPER)
+            return NUSANTARA_GICV3_INVALID_ARGUMENT;
+
+        const uintptr_t frame_base = region_base + offset;
+        const uint64_t typer = read64(context, frame_base + NUSANTARA_GICR_TYPER);
+        const uint32_t affinity = (uint32_t)(typer >> NUSANTARA_GICR_TYPER_AFFINITY_SHIFT);
+        if (affinity == wanted_affinity) {
+            *redistributor_base = frame_base;
+            return NUSANTARA_GICV3_OK;
+        }
+        if ((typer & NUSANTARA_GICR_TYPER_LAST) != 0u)
+            return NUSANTARA_GICV3_REDISTRIBUTOR_NOT_FOUND;
+
+        const uintptr_t stride = (typer & NUSANTARA_GICR_TYPER_VLPIS) != 0u ?
+            NUSANTARA_GICR_FRAME_BYTES_VLPIS : NUSANTARA_GICR_FRAME_BYTES;
+        if (stride > remaining)
+            return NUSANTARA_GICV3_REDISTRIBUTOR_REGION_TRUNCATED;
+        offset += stride;
+    }
+    return NUSANTARA_GICV3_REDISTRIBUTOR_REGION_TRUNCATED;
+}
+
 nusantara_gicv3_status_t nusantara_gicv3_redistributor_wake(
     nusantara_gicv3_t *gic, uintptr_t redistributor_base) {
     if (!gic || !gic->distributor_ready || !gic->mmio.read32 || !gic->mmio.write32 ||
@@ -152,6 +199,39 @@ nusantara_gicv3_status_t nusantara_gicv3_enable_ppi(nusantara_gicv3_t *gic, uint
     return NUSANTARA_GICV3_OK;
 }
 
+
+nusantara_gicv3_status_t nusantara_gicv3_enable_sgi(
+    nusantara_gicv3_t *gic, uint32_t intid) {
+    if (!gic || !gic->distributor_ready || !gic->redistributor_ready ||
+        gic->redistributor_base == 0u || !gic->mmio.read32 ||
+        !gic->mmio.write32 || !gic->mmio.barrier)
+        return NUSANTARA_GICV3_NOT_INITIALIZED;
+    if (intid > NUSANTARA_GICV3_IRQ_SGI_LAST)
+        return NUSANTARA_GICV3_INVALID_IRQ;
+
+    const uintptr_t group_address =
+        gic->redistributor_base + NUSANTARA_GICR_IGROUPR0;
+    const uint32_t mask = 1u << intid;
+    uint32_t group = gic->mmio.read32(gic->mmio.context, group_address);
+    gic->mmio.write32(gic->mmio.context, group_address, group | mask);
+
+    const uintptr_t priority_address = gic->redistributor_base +
+        NUSANTARA_GICR_IPRIORITYR + (uintptr_t)(intid / 4u) * GICV3_BANK_BYTES;
+    const uint32_t shift = (intid % 4u) * 8u;
+    const uint32_t priority_mask = 0xffu << shift;
+    uint32_t priority = gic->mmio.read32(
+        gic->mmio.context, priority_address);
+    priority = (priority & ~priority_mask) |
+        ((uint32_t)NUSANTARA_GICV3_PRIORITY_DEFAULT << shift);
+    gic->mmio.write32(gic->mmio.context, priority_address, priority);
+    gic->mmio.barrier(gic->mmio.context);
+
+    gic->mmio.write32(gic->mmio.context,
+        gic->redistributor_base + NUSANTARA_GICR_ISENABLER0, mask);
+    gic->mmio.barrier(gic->mmio.context);
+    return NUSANTARA_GICV3_OK;
+}
+
 nusantara_gicv3_status_t nusantara_gicv3_route_spi(
     nusantara_gicv3_t *gic, uint32_t intid, uint64_t affinity_route) {
     if (!gic || !gic->distributor_ready) return NUSANTARA_GICV3_NOT_INITIALIZED;
@@ -161,6 +241,63 @@ nusantara_gicv3_status_t nusantara_gicv3_route_spi(
     gic->mmio.write64(gic->mmio.context, gic->distributor_base + offset, affinity_route);
     gic->mmio.barrier(gic->mmio.context);
     return NUSANTARA_GICV3_OK;
+}
+
+
+nusantara_gicv3_status_t nusantara_gicv3_send_sgi(
+    const nusantara_gicv3_sgi_transport_t *transport,
+    uint64_t target_mpidr, uint32_t intid) {
+    const uint64_t affinity_mask = NUSANTARA_GICV3_AFFINITY_ROUTE_MASK;
+    if (!transport || !transport->write_sgi1r_el1 || !transport->isb)
+        return NUSANTARA_GICV3_INVALID_ARGUMENT;
+    if (intid > NUSANTARA_GICV3_IRQ_SGI_LAST)
+        return NUSANTARA_GICV3_INVALID_IRQ;
+    if ((target_mpidr & ~affinity_mask) != 0u)
+        return NUSANTARA_GICV3_INVALID_AFFINITY;
+
+    const uint64_t aff0 = target_mpidr & 0xffu;
+    const uint64_t aff1 = (target_mpidr >> 8u) & 0xffu;
+    const uint64_t aff2 = (target_mpidr >> 16u) & 0xffu;
+    const uint64_t aff3 = (target_mpidr >> 32u) & 0xffu;
+    const uint64_t range_selector = (aff0 >> 4u) & 0x0fu;
+    const uint64_t target_list = UINT64_C(1) << (aff0 & 0x0fu);
+    const uint64_t value =
+        (aff3 << 48u) |
+        (range_selector << 44u) |
+        (aff2 << 32u) |
+        ((uint64_t)intid << 24u) |
+        (aff1 << 16u) |
+        target_list;
+
+    transport->write_sgi1r_el1(transport->context, value);
+    transport->isb(transport->context);
+    return NUSANTARA_GICV3_OK;
+}
+
+
+#if defined(__aarch64__)
+static void native_write_sgi1r(void *context, uint64_t value) {
+    (void)context;
+    __asm__ volatile("msr ICC_SGI1R_EL1, %0" :: "r"(value) : "memory");
+}
+static void native_sgi_isb(void *context) {
+    (void)context;
+    __asm__ volatile("isb" ::: "memory");
+}
+#endif
+
+nusantara_gicv3_status_t nusantara_gicv3_send_sgi_native(
+    uint64_t target_mpidr, uint32_t intid) {
+#if defined(__aarch64__)
+    const nusantara_gicv3_sgi_transport_t transport = {
+        0, native_write_sgi1r, native_sgi_isb
+    };
+    return nusantara_gicv3_send_sgi(&transport, target_mpidr, intid);
+#else
+    (void)target_mpidr;
+    (void)intid;
+    return NUSANTARA_GICV3_UNSUPPORTED_HOST;
+#endif
 }
 
 uint32_t nusantara_gicv3_acknowledge(const nusantara_gicv3_cpu_interface_t *cpu) {

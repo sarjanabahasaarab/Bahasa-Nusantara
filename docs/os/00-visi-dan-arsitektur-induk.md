@@ -1,6 +1,8 @@
 # Visi dan Arsitektur Induk NUSANTARA OS
 
 > Dokumen arah produk dan arsitektur. Dokumen ini menetapkan sasaran, bukan menyatakan seluruh kemampuan telah tersedia.
+>
+> Persyaratan produk yang mengikat seluruh phase, termasuk Bahasa Indonesia sebagai bahasa utama, kemandirian sistem, kemampuan pengembangan perangkat lunak, dan kompatibilitas lintas ekosistem, dirinci dalam [Konstitusi Produk NUSANTARA OS](KONSTITUSI-PRODUK-NUSANTARA-OS.md).
 
 ## 1. Identitas produk
 

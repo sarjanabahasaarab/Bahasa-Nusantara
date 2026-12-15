@@ -1,0 +1,26 @@
+name: NUSANTARA OS - Fase 6 Interupsi
+on:
+  pull_request:
+    paths:
+      - 'os-mandiri/fase-06-interupsi-pengecualian/**'
+      - '.github/workflows/nusantara-os-phase6.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'os-mandiri/fase-06-interupsi-pengecualian/**'
+      - '.github/workflows/nusantara-os-phase6.yml'
+  workflow_dispatch:
+jobs:
+  uji-fase-6:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Ambil kode
+        uses: actions/checkout@v4
+      - name: Siapkan Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Periksa kontrak interupsi
+        run: node os-mandiri/fase-06-interupsi-pengecualian/src/utama.js
+      - name: Jalankan pengujian otomatis
+        run: node --test os-mandiri/fase-06-interupsi-pengecualian/test/interupsi.test.js

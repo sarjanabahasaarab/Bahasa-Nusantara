@@ -102,6 +102,7 @@ int main(void) {
         size_t i;
 
         assert(spaces.count==1u&&spaces.spaces[0]==&kernel_space&&spaces.active==NULL&&live_frames()==0u);
+        process.process_id = (uint64_t)cycle + 1u;
         assert(nusantara_arm64_address_space_create(
             &spaces,&process.address_space,(uint64_t)cycle+2u)==NUSANTARA_ARM64_AS_OK);
         assert(frame_allocate(NULL,&owned_frame,&owned_alias)&&owned_alias!=NULL);
@@ -135,6 +136,8 @@ int main(void) {
             NUSANTARA_ARM64_PROCESS_SCHEDULER_NO_RUNNABLE);
         assert(selected==NULL&&spaces.active==NULL);
         assert(installed_root==UINT64_C(0x900000));
+
+        assert(nusantara_os_scheduler_acknowledge_idle(&scheduler,task_id)==NUSANTARA_OS_SCHEDULER_OK);
 
         /* Reaping while active is rejected and must release no frames. */
         spaces.active=&process.address_space;

@@ -3,9 +3,10 @@
 #include <stdint.h>
 #include <stdio.h>
 #include "process-scheduler.h"
+static unsigned destroy_calls;
 nusantara_arm64_address_space_status_t nusantara_arm64_process_bootstrap_destroy(
  nusantara_arm64_address_space_manager_t *manager,nusantara_arm64_process_bootstrap_t *process){
- (void)manager;(void)process;return NUSANTARA_ARM64_AS_OK;
+ (void)manager;(void)process;++destroy_calls;return NUSANTARA_ARM64_AS_OK;
 }
 static uint64_t active_root;
 static int install_root(void *ctx,uint64_t root){(void)ctx;active_root=root;return 1;}
@@ -24,8 +25,10 @@ int main(void){
  nusantara_os_task_t *ta=0,*tb=0,*next=0;uint64_t ia=0,ib=0;size_t i;
  nusantara_os_scheduler_init(&sched);
  assert(nusantara_arm64_address_space_manager_init(&spaces,&ops,0));
+ a.process_id=1201u;
  a.address_space.manager=&spaces;a.address_space.id=1;a.address_space.root_physical=0x1000;a.address_space.initialized=1;
  a.initial_frame=&fa;a.initialized=1;
+ b.process_id=1202u;
  b.address_space.manager=&spaces;b.address_space.id=2;b.address_space.root_physical=0x2000;b.address_space.initialized=1;
  b.initial_frame=&fb;b.initialized=1;
  spaces.spaces[0]=&a.address_space;spaces.spaces[1]=&b.address_space;
@@ -71,13 +74,33 @@ int main(void){
  assert(nusantara_arm64_process_scheduler_exit(&ps,&fb,7,&selected)==NUSANTARA_ARM64_PROCESS_SCHEDULER_OK);
  assert(selected==&fa&&active_root==0x1000&&bb.exited&&bb.exit_status==7);
  /* Reaping is legal only after switching away from the exited address space. */
+ /* Reap must not destroy resources before the post-switch acknowledgement. */
+ assert(nusantara_arm64_process_scheduler_reap(&ps,ib)==NUSANTARA_ARM64_PROCESS_SCHEDULER_INVALID_STATE);
+ assert(destroy_calls==0u&&bb.attached&&bb.process==&b);
+ /* Host contract simulation: the replacement task is now the selected active context. */
+ /* The replacement task is now executing: its first maintenance point
+  * acknowledges the exited task only after the real stack handoff. */
+ assert(nusantara_arm64_process_scheduler_acknowledge_previous_switches(&ps)==
+        NUSANTARA_ARM64_PROCESS_SCHEDULER_OK);
+ assert(ta->state==NUSANTARA_OS_TASK_RUNNING&&tb->switch_acknowledged);
  assert(nusantara_arm64_process_scheduler_reap(&ps,ib)==NUSANTARA_ARM64_PROCESS_SCHEDULER_OK);
  assert(nusantara_os_scheduler_find(&sched,ib)==NULL);
  assert(sched.count==1u);
+
+ /* The final task exits; acknowledge it only from the modeled idle-stack point. */
+ assert(nusantara_arm64_process_scheduler_exit(&ps,&fa,0,&selected)==
+        NUSANTARA_ARM64_PROCESS_SCHEDULER_NO_RUNNABLE);
+ assert(selected==NULL&&active_root==0x3000u&&ba.exited);
+ assert(nusantara_arm64_process_scheduler_acknowledge_idle_current(&ps)==
+        NUSANTARA_ARM64_PROCESS_SCHEDULER_OK);
+ assert(nusantara_arm64_process_scheduler_reap(&ps,ia)==
+        NUSANTARA_ARM64_PROCESS_SCHEDULER_OK);
+ assert(nusantara_os_scheduler_find(&sched,ia)==NULL);
+ assert(sched.count==0u);
  {
   uint64_t recycled_id=0u;
   assert(nusantara_os_scheduler_add(&sched,(uintptr_t)0x3000u,0,1u,&recycled_id)==NUSANTARA_OS_SCHEDULER_OK);
-  assert(recycled_id>ib&&sched.count==2u);
+  assert(recycled_id>ib&&sched.count==1u);
   assert(nusantara_os_scheduler_find(&sched,recycled_id)!=NULL);
  }
  puts("Phase 120 ARM64 process scheduler contract: PASS");return 0;

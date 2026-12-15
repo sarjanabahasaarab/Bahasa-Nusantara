@@ -1,0 +1,39 @@
+name: ARM64 framebuffer safe unmap contract — Phase 162
+on:
+  pull_request:
+    paths:
+      - 'src/runtime/os/arch/arm64/mmu.*'
+      - 'src/runtime/os/arch/arm64/framebuffer-map.*'
+      - 'src/runtime/os/arch/arm64/framebuffer-unmap.c'
+      - 'src/runtime/os/arch/arm64/framebuffer-window-map.*'
+      - 'src/runtime/os/arch/arm64/framebuffer-window-unmap.c'
+      - 'src/runtime/os/arch/arm64/framebuffer-window.c'
+      - 'pengujian/os/uji_arm64_mmu_unmap_fase162.c'
+      - 'pengujian/os/uji_arm64_framebuffer_window_unmap_fase162.c'
+      - '.github/workflows/arm64-framebuffer-safe-unmap-phase162.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  mmu-unmap:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compile and run strict C11 MMU unmap test
+        run: |
+          cc -std=c11 -O2 -Wall -Wextra -Werror -pedantic \
+            -Isrc/runtime/os/arch/arm64 \
+            src/runtime/os/arch/arm64/mmu.c \
+            pengujian/os/uji_arm64_mmu_unmap_fase162.c \
+            -o /tmp/nusantara-mmu-unmap-phase162
+          /tmp/nusantara-mmu-unmap-phase162
+      - name: Compile and run framebuffer window teardown test
+        run: |
+          cc -std=c11 -O2 -Wall -Wextra -Werror -pedantic \
+            -Isrc/runtime/os/arch/arm64 \
+            src/runtime/os/arch/arm64/framebuffer-window.c \
+            src/runtime/os/arch/arm64/framebuffer-unmap.c \
+            src/runtime/os/arch/arm64/framebuffer-window-unmap.c \
+            pengujian/os/uji_arm64_framebuffer_window_unmap_fase162.c \
+            -o /tmp/nusantara-framebuffer-window-unmap-phase162
+          /tmp/nusantara-framebuffer-window-unmap-phase162

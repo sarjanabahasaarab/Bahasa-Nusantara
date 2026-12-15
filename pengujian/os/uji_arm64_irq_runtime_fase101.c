@@ -76,6 +76,76 @@ int main(void) {
     assert(nusantara_arm64_irq_runtime_handle_one(&runtime) == NUSANTARA_ARM64_IRQ_RUNTIME_SCHEDULER_IDLE);
     assert(hw.eoi == 30u && hw.eoi_count == 3u && hw.tval > 0u);
 
-    puts("Phase 101: ARM64 IRQ runtime contract tests passed");
+    /* A claimed per-CPU scheduler must never fall back to the legacy global tick. */
+    {
+        nusantara_os_scheduler_t claimed_scheduler;
+        uint64_t claimed_task_id = 0u;
+        uint64_t ticks_before;
+        nusantara_os_scheduler_init(&claimed_scheduler);
+        assert(nusantara_os_scheduler_add(&claimed_scheduler, 0x9000u, 0, 2u,
+               &claimed_task_id) == NUSANTARA_OS_SCHEDULER_OK);
+        assert(nusantara_os_scheduler_schedule(&claimed_scheduler,
+               &(nusantara_os_task_t *){0}) == NUSANTARA_OS_SCHEDULER_OK);
+        assert(nusantara_os_scheduler_claim_owner(&claimed_scheduler, 0u) ==
+               NUSANTARA_OS_SCHEDULER_OK);
+        /* A damaged nonzero ownership marker must also fail closed. */
+        claimed_scheduler.ownership_reserved = 1u;
+        assert(nusantara_os_scheduler_owner_claimed(&claimed_scheduler));
+        assert(nusantara_arm64_irq_runtime_init(&runtime, &timer, &cpu,
+               &claimed_scheduler, 30u, 10u, &hw, selected, unhandled) ==
+               NUSANTARA_ARM64_IRQ_RUNTIME_OK);
+        ticks_before = claimed_scheduler.total_ticks;
+        hw.iar = 30u;
+        hw.control = NUSANTARA_ARM64_TIMER_CTL_ENABLE |
+                     NUSANTARA_ARM64_TIMER_CTL_ISTATUS;
+        assert(nusantara_arm64_irq_runtime_handle_one(&runtime) ==
+               NUSANTARA_ARM64_IRQ_RUNTIME_SCHEDULER_ERROR);
+        assert(claimed_scheduler.total_ticks == ticks_before);
+        assert(hw.eoi == 30u && hw.eoi_count == 4u);
+    }
+
+
+    /* A correctly bound READY CPU must tick only through its local wrapper. */
+    {
+        static nusantara_arm64_percpu_t irq_cpu_local;
+        static nusantara_arm64_scheduler_local_t irq_scheduler_local;
+        static nusantara_os_scheduler_t local_scheduler;
+        static int local_router, local_syscall;
+        _Alignas(16) static unsigned char local_stack[256];
+        uint64_t local_task_id = 0u;
+        uint64_t local_ticks_before;
+        assert(nusantara_arm64_percpu_prepare(&irq_cpu_local, 7u) ==
+               NUSANTARA_ARM64_PERCPU_OK);
+        nusantara_os_scheduler_init(&local_scheduler);
+        assert(nusantara_os_scheduler_add(&local_scheduler, 0xa000u, 0, 2u,
+               &local_task_id) == NUSANTARA_OS_SCHEDULER_OK);
+        assert(nusantara_arm64_scheduler_local_prepare(&irq_scheduler_local,
+               &irq_cpu_local, &local_scheduler) ==
+               NUSANTARA_ARM64_SCHEDULER_LOCAL_OK);
+        assert(nusantara_arm64_percpu_bind(&irq_cpu_local, &local_router,
+               &irq_scheduler_local, &local_syscall,
+               (uintptr_t)(local_stack + sizeof(local_stack))) ==
+               NUSANTARA_ARM64_PERCPU_OK);
+        assert(nusantara_arm64_percpu_mark_ready(&irq_cpu_local) ==
+               NUSANTARA_ARM64_PERCPU_OK);
+        assert(nusantara_arm64_percpu_set_current(&irq_cpu_local) ==
+               NUSANTARA_ARM64_PERCPU_OK);
+        assert(nusantara_arm64_irq_runtime_init(&runtime, &timer, &cpu,
+               &local_scheduler, 30u, 10u, &hw, selected, unhandled) ==
+               NUSANTARA_ARM64_IRQ_RUNTIME_OK);
+        assert(nusantara_arm64_irq_runtime_bind_scheduler_local(&runtime,
+               &irq_scheduler_local) == NUSANTARA_ARM64_IRQ_RUNTIME_OK);
+        local_ticks_before = local_scheduler.total_ticks;
+        hw.iar = 30u;
+        hw.control = NUSANTARA_ARM64_TIMER_CTL_ENABLE |
+                     NUSANTARA_ARM64_TIMER_CTL_ISTATUS;
+        assert(nusantara_arm64_irq_runtime_handle_one(&runtime) ==
+               NUSANTARA_ARM64_IRQ_RUNTIME_OK);
+        assert(local_scheduler.total_ticks == local_ticks_before + 1u);
+        assert(hw.selected_id == local_task_id);
+        assert(hw.eoi == 30u && hw.eoi_count == 5u);
+    }
+
+    puts("Phase 186: per-CPU IRQ ownership and binding tests passed");
     return 0;
 }

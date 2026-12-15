@@ -45,7 +45,7 @@ static void unhandled_irq_callback(void *context, uint32_t intid)
     }
 }
 
-nusantara_arm64_irq_scheduler_status_t nusantara_arm64_irq_scheduler_init(
+nusantara_arm64_irq_scheduler_status_t nusantara_arm64_irq_scheduler_prepare(
     nusantara_arm64_irq_scheduler_t *integration,
     nusantara_arm64_irq_runtime_t *irq_runtime,
     nusantara_os_scheduler_t *scheduler)
@@ -69,6 +69,7 @@ nusantara_arm64_irq_scheduler_status_t nusantara_arm64_irq_scheduler_init(
     integration->process_context = 0;
     integration->save_process_frame = 0;
     integration->activate_process_task = 0;
+    integration->acknowledge_previous_switches = 0;
     integration->selected_frame = 0;
     integration->initialized = 1u;
 
@@ -76,6 +77,18 @@ nusantara_arm64_irq_scheduler_status_t nusantara_arm64_irq_scheduler_init(
     irq_runtime->task_selected = selected_task_callback;
     irq_runtime->unhandled_irq = unhandled_irq_callback;
 
+    return NUSANTARA_ARM64_IRQ_SCHEDULER_OK;
+}
+
+nusantara_arm64_irq_scheduler_status_t nusantara_arm64_irq_scheduler_init(
+    nusantara_arm64_irq_scheduler_t *integration,
+    nusantara_arm64_irq_runtime_t *irq_runtime,
+    nusantara_os_scheduler_t *scheduler)
+{
+    nusantara_arm64_irq_scheduler_status_t status =
+        nusantara_arm64_irq_scheduler_prepare(integration, irq_runtime, scheduler);
+    if (status != NUSANTARA_ARM64_IRQ_SCHEDULER_OK)
+        return status;
     if (nusantara_arm64_exception_set_handler(
             nusantara_arm64_irq_scheduler_handle_exception, integration) == 0) {
         integration->initialized = 0u;
@@ -87,14 +100,17 @@ nusantara_arm64_irq_scheduler_status_t nusantara_arm64_irq_scheduler_init(
 nusantara_arm64_irq_scheduler_status_t nusantara_arm64_irq_scheduler_bind_processes(
     nusantara_arm64_irq_scheduler_t *integration, void *process_context,
     nusantara_arm64_irq_process_save_fn save_frame,
-    nusantara_arm64_irq_process_activate_fn activate_task)
+    nusantara_arm64_irq_process_activate_fn activate_task,
+    nusantara_arm64_irq_process_maintenance_fn acknowledge_previous_switches)
 {
     if (integration == 0 || integration->initialized == 0u ||
-        process_context == 0 || save_frame == 0 || activate_task == 0)
+        process_context == 0 || save_frame == 0 || activate_task == 0 ||
+        acknowledge_previous_switches == 0)
         return NUSANTARA_ARM64_IRQ_SCHEDULER_INVALID_ARGUMENT;
     integration->process_context = process_context;
     integration->save_process_frame = save_frame;
     integration->activate_process_task = activate_task;
+    integration->acknowledge_previous_switches = acknowledge_previous_switches;
     return NUSANTARA_ARM64_IRQ_SCHEDULER_OK;
 }
 
@@ -126,6 +142,19 @@ nusantara_arm64_exception_frame_t *nusantara_arm64_irq_scheduler_handle_exceptio
         current->state != NUSANTARA_OS_TASK_TERMINATED)
         return 0;
 
+    /*
+     * This IRQ frame is executing on the current RUNNING task's kernel stack.
+     * It is therefore a valid post-ERET maintenance point for a task that was
+     * switched out before this context began running. Never acknowledge from
+     * a blocked/terminated current slot (for example, an idle handoff).
+     */
+    if (current->state == NUSANTARA_OS_TASK_RUNNING &&
+        integration->process_context != 0 &&
+        (integration->acknowledge_previous_switches == 0 ||
+         !integration->acknowledge_previous_switches(
+             integration->process_context)))
+        return 0;
+
     /* The interrupted task owns this exact asynchronous exception frame. */
     current->saved_stack_pointer = (uintptr_t)frame;
     if (integration->process_context != 0 &&
@@ -142,6 +171,7 @@ nusantara_arm64_exception_frame_t *nusantara_arm64_irq_scheduler_handle_exceptio
     }
     if (irq_status == NUSANTARA_ARM64_IRQ_RUNTIME_TIMER_ERROR ||
         irq_status == NUSANTARA_ARM64_IRQ_RUNTIME_NOT_INITIALIZED ||
+        irq_status == NUSANTARA_ARM64_IRQ_RUNTIME_SCHEDULER_ERROR ||
         irq_status == NUSANTARA_ARM64_IRQ_RUNTIME_INVALID_ARGUMENT)
         return 0;
 

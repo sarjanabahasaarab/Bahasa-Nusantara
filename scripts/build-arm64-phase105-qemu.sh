@@ -14,6 +14,8 @@ clang "${COMMON[@]}" -c src/runtime/os/arch/arm64/phase105-qemu.c -o "$BUILD/pha
 clang "${COMMON[@]}" -c src/runtime/os/arch/arm64/exception.c -o "$BUILD/exception.o"
 clang "${COMMON[@]}" -c src/runtime/os/arch/arm64/generic_timer.c -o "$BUILD/generic_timer.o"
 clang "${COMMON[@]}" -c src/runtime/os/arch/arm64/irq-runtime.c -o "$BUILD/irq-runtime.o"
+clang "${COMMON[@]}" -c src/runtime/os/arch/arm64/percpu.c -o "$BUILD/percpu.o"
+clang "${COMMON[@]}" -c src/runtime/os/arch/arm64/scheduler-local.c -o "$BUILD/scheduler-local.o"
 clang "${COMMON[@]}" -c src/runtime/os/arch/arm64/gicv3.c -o "$BUILD/gicv3.o"
 clang "${COMMON[@]}" -c src/runtime/os/arch/arm64/irq-scheduler.c -o "$BUILD/irq-scheduler.o"
 clang "${COMMON[@]}" -c src/runtime/os/scheduler/scheduler.c -o "$BUILD/scheduler.o"
@@ -25,7 +27,8 @@ ld.lld -m aarch64elf -nostdlib -T src/runtime/os/arch/arm64/phase105-image.ld \
   -o "$BUILD/nusantara-phase105.elf" \
   "$BUILD/phase105-entry.o" "$BUILD/exception-vectors.o" \
   "$BUILD/phase105-qemu.o" "$BUILD/exception.o" "$BUILD/generic_timer.o" \
-  "$BUILD/irq-runtime.o" "$BUILD/gicv3.o" "$BUILD/irq-scheduler.o" "$BUILD/scheduler.o"
+  "$BUILD/irq-runtime.o" "$BUILD/percpu.o" "$BUILD/scheduler-local.o" \
+  "$BUILD/gicv3.o" "$BUILD/irq-scheduler.o" "$BUILD/scheduler.o"
 llvm-readelf -h "$BUILD/nusantara-phase105.elf" | grep -Eq 'Machine:.*AArch64'
 echo "Phase 105 linked entry symbols:"
 llvm-nm -n "$BUILD/nusantara-phase105.elf" | grep -E '(_start|nusantara_phase105_main|phase105_uart_puts)'

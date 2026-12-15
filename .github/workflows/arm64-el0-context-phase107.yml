@@ -18,6 +18,7 @@ jobs:
             -Isrc/runtime/os/arch/arm64 \
             pengujian/os/uji_arm64_el0_context_router_fase107.c \
             src/runtime/os/arch/arm64/exception-router.c \
+            src/runtime/os/arch/arm64/percpu.c \
             src/runtime/os/arch/arm64/exception.c \
             -o /tmp/uji-arm64-el0-context-fase107
           /tmp/uji-arm64-el0-context-fase107

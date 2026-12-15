@@ -149,7 +149,7 @@ export class PublishingManager {
       akunTarget: 'Google Play & App Store Connect',
       pesan: hasil.ringkasan,
       eksekutor: 'Release Pipeline Engine',
-      modeSandbox: opsi?.modeSimulasi !== false,
+      modeSandbox: opsi?.modeSimulasi === true,
     });
 
     return hasil;
@@ -225,19 +225,22 @@ export class PublishingManager {
       platform: 'keduanya',
       versi: '1.0.0',
       buildNumber: 1,
-      berkasBinary: {
-        android: 'dist/mobile/android/release/id.nusantara.aplikasi-1.0.0.aab',
-        ios: 'dist/mobile/ios/archive/id.nusantara.aplikasi-1.0.0.xcarchive',
-      },
-      trackAtauChannel: 'INTERNAL / TESTFLIGHT',
-      akunTujuanMasked: 'nu***@nusantara.dev / TEAM***',
-      statusPublikasi: 'siap_diunggah',
-      skorKepatuhan: 100,
-      daftarPeringatan: [],
+      // Laporan baru hanya merekam fakta yang diketahui; tidak mengarang artefak,
+      // akun toko, skor kepatuhan, atau status kesiapan sebelum pemeriksaan berjalan.
+      berkasBinary: {},
+      trackAtauChannel: 'Belum ditentukan',
+      akunTujuanMasked: 'Belum dikonfigurasi',
+      statusPublikasi: 'belum_dimulai',
+      skorKepatuhan: 0,
+      daftarPeringatan: [
+        'Belum ada validasi aset, metadata, penandatanganan, atau kebijakan toko yang dijalankan untuk laporan ini.',
+        'Belum ada konfirmasi unggahan atau pemrosesan dari Google Play maupun App Store Connect.',
+      ],
       daftarGalat: [],
       tindakanLanjutan: [
-        'Konfirmasikan otorisasi rilis pada gerbang persetujuan sebelum mengirim ke toko aplikasi.',
-        'Verifikasi bahwa pengujian internal TestFlight dan Google Play Internal Sharing telah berhasil.',
+        'Jalankan validasi kesiapan rilis dengan artefak dan metadata aktual.',
+        'Konfigurasikan akun toko dan kredensial melalui penyimpanan rahasia yang aman.',
+        'Unggah ke jalur pengujian dan verifikasi status dari API toko sebelum menandai publikasi berhasil.',
       ],
       stempelWaktu: new Date().toISOString(),
       modeSandbox: true,

@@ -1,0 +1,26 @@
+name: Adapter Manajemen Aplikasi Terpadu Fase 514
+on:
+  pull_request:
+    paths:
+      - "src/desktop/settings/kontrak-host-native.ts"
+      - "src/desktop/settings/layanan-adapter-aplikasi-terpadu.ts"
+      - "src/desktop/StatusAdapterAplikasiTerpadu.tsx"
+      - "src/desktop/ManajemenAplikasiPengaturan.tsx"
+      - "pengujian/desktop/uji_adapter_aplikasi_terpadu_fase514.ts"
+      - "docs/os/PHASE-514-UNIFIED-APP-ADAPTERS.md"
+      - ".github/workflows/unified-app-adapters-phase514.yml"
+permissions:
+  contents: read
+jobs:
+  uji-adapter-aplikasi:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npx tsx pengujian/desktop/uji_adapter_aplikasi_terpadu_fase514.ts
+      - run: npm run lint
+      - run: npm run build

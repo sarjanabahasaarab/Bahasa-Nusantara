@@ -188,7 +188,7 @@ export function validasiNilaiField(
       break;
 
     case 'float':
-      if (typeof nilai !== 'number' || isNaN(nilai)) {
+      if (typeof nilai !== 'number' || !Number.isFinite(nilai)) {
         return {
           valid: false,
           pesan: `Kolom '${field.nama}' harus bertipe angka/desimal, ditemukan: ${nilai}`,
@@ -213,10 +213,27 @@ export function validasiNilaiField(
             pesan: `Kolom '${field.nama}' harus berformat tanggal/waktu yang valid: '${nilai}'`,
           };
         }
-      } else if (!(nilai instanceof Date)) {
+      } else if (!(nilai instanceof Date) || !Number.isFinite(nilai.getTime())) {
         return {
           valid: false,
           pesan: `Kolom '${field.nama}' harus bertipe waktu atau tanggal, ditemukan: ${typeof nilai}`,
+        };
+      }
+      break;
+
+    case 'json':
+      try {
+        const serialisasi = JSON.stringify(nilai);
+        if (serialisasi === undefined) {
+          return {
+            valid: false,
+            pesan: `Kolom '${field.nama}' harus berisi nilai yang dapat diserialisasi sebagai JSON.`,
+          };
+        }
+      } catch {
+        return {
+          valid: false,
+          pesan: `Kolom '${field.nama}' harus berisi nilai JSON yang valid dan tidak bersiklus.`,
         };
       }
       break;

@@ -12,6 +12,7 @@ COMMON=(--target=aarch64-none-elf -mcpu=cortex-a57 -std=c11 -O2
   -Isrc/runtime/os/arch/arm64)
 clang "${COMMON[@]}" -c src/runtime/os/arch/arm64/phase108-qemu.c -o "$BUILD/phase108-qemu.o"
 clang "${COMMON[@]}" -c src/runtime/os/arch/arm64/exception.c -o "$BUILD/exception.o"
+clang "${COMMON[@]}" -c src/runtime/os/arch/arm64/percpu.c -o "$BUILD/percpu.o"
 clang "${COMMON[@]}" -c src/runtime/os/arch/arm64/exception-router.c -o "$BUILD/exception-router.o"
 clang "${COMMON[@]}" -c src/runtime/os/arch/arm64/user-syscall.c -o "$BUILD/user-syscall.o"
 clang --target=aarch64-none-elf -mcpu=cortex-a57 -ffreestanding -fno-stack-protector \
@@ -23,7 +24,8 @@ clang --target=aarch64-none-elf -mcpu=cortex-a57 -ffreestanding -fno-stack-prote
 ld.lld -m aarch64elf -nostdlib -T src/runtime/os/arch/arm64/phase108-image.ld \
   -o "$BUILD/nusantara-phase108.elf" \
   "$BUILD/phase108-entry.o" "$BUILD/exception-vectors.o" "$BUILD/phase108-user.o" \
-  "$BUILD/phase108-qemu.o" "$BUILD/exception.o" "$BUILD/exception-router.o" "$BUILD/user-syscall.o"
+  "$BUILD/phase108-qemu.o" "$BUILD/exception.o" "$BUILD/percpu.o" \
+  "$BUILD/exception-router.o" "$BUILD/user-syscall.o"
 llvm-readelf -h "$BUILD/nusantara-phase108.elf" | grep -Eq 'Machine:.*AArch64'
 llvm-objcopy -O binary "$BUILD/nusantara-phase108.elf" "$OUT"
 test -s "$OUT"
