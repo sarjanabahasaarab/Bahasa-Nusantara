@@ -5,6 +5,7 @@ on:
     paths:
       - "src/runtime/os/filesystem/ramfs.ts"
       - "pengujian/os/uji_ramfs_batas_io_fase496.ts"
+      - "pengujian/os/uji_ramfs_batas_ukuran_metadata_fase521.ts"
       - "docs/os/PHASE-496-RAMFS-IO-BOUNDS.md"
       - ".github/workflows/file-manager-bounds-phase496.yml"
   push:
@@ -26,4 +27,5 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npx tsx pengujian/os/uji_ramfs_batas_io_fase496.ts
+      - run: npx tsx pengujian/os/uji_ramfs_batas_ukuran_metadata_fase521.ts
       - run: npm run lint
