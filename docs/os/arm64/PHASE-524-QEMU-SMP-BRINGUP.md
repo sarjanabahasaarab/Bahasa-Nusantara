@@ -25,3 +25,6 @@ The diagnostic is disabled in normal builds and does not change production entry
 This is not yet production SMP activation. It does not initialize each secondary GIC redistributor/CPU interface, enable per-CPU interrupt routing, start a scheduler on the secondary, or run concurrent userspace workloads. The production boot-main.c path remains single-core until a separately reviewed integration phase connects FDT discovery, resource allocation, PSCI launch, GIC initialization, and scheduler readiness.
 
 CI must pass before this smoke test is treated as evidence. The test uses QEMU's virtual platform and does not replace physical hardware validation.
+## Target affinity guard
+
+The QEMU smoke test reads `MPIDR_EL1` on the primary and compares the Aff3:Aff0 affinity fields against the requested secondary target before calling PSCI. It fails early if the target resolves to the currently executing PE, preventing a misleading self-launch test. This guard validates the requested topology assumption; it does not itself prove firmware accepted the launch.
