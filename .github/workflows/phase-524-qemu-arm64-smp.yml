@@ -52,7 +52,7 @@ jobs:
           set -e
           cat /tmp/nusantara-phase524/qemu.log
           grep -Fq 'NUSANTARA_ARM64_SMP_PRIMARY_ONLINE' /tmp/nusantara-phase524/qemu.log
-          grep -Fq 'NUSANTARA_ARM64_SMP_SECONDARY_ENTRY_REACHED' /tmp/nusantara-phase524/qemu.log
+          grep -Fq 'NUSANTARA_SMP_ENTRY_REACHED' /tmp/nusantara-phase524/qemu.log
           grep -Fq 'NUSANTARA_ARM64_SMP_SECONDARY_ONLINE' /tmp/nusantara-phase524/qemu.log
           grep -Fq 'NUSANTARA_ARM64_SMP_TWO_CPUS_ONLINE' /tmp/nusantara-phase524/qemu.log
           if grep -Fq 'NUSANTARA_ARM64_SMP_FAIL:' /tmp/nusantara-phase524/qemu.log; then exit 1; fi

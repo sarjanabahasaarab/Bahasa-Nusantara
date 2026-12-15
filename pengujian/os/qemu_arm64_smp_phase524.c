@@ -59,7 +59,13 @@ int nusantara_phase524_main(void)
     const uintptr_t stack_top =
         (uintptr_t)secondary_stack + sizeof(secondary_stack);
 
+    uint64_t primary_mpidr;
+    __asm__ volatile("mrs %0, mpidr_el1" : "=r"(primary_mpidr));
     uart_puts("NUSANTARA_ARM64_SMP_PRIMARY_ONLINE\r\n");
+    uart_puts("NUSANTARA_ARM64_SMP_PRIMARY_MPIDR=0x");
+    uart_puthex(primary_mpidr);
+    uart_puts("\r\n");
+    uart_puts("NUSANTARA_ARM64_SMP_STAGE=PERCPU_SETUP\r\n");
 
     if (nusantara_arm64_percpu_prepare(&secondary_percpu, 1u) !=
             NUSANTARA_ARM64_PERCPU_OK ||
@@ -80,11 +86,11 @@ int nusantara_phase524_main(void)
         return 2;
     }
 
-    uart_puts("NUSANTARA_ARM64_SMP_STAGE=DESCRIPTOR_READY\\r\\n");
+    uart_puts("NUSANTARA_ARM64_SMP_STAGE=DESCRIPTOR_READY\r\n");
     uart_puts("NUSANTARA_ARM64_SMP_TARGET_MPIDR=0x");
     uart_puthex(1u);
-    uart_puts("\\r\\n");
-    uart_puts("NUSANTARA_ARM64_SMP_STAGE=BEFORE_PSCI_CPU_ON\\r\\n");
+    uart_puts("\r\n");
+    uart_puts("NUSANTARA_ARM64_SMP_STAGE=BEFORE_PSCI_CPU_ON\r\n");
     start_status = nusantara_arm64_secondary_start(
         &secondary_boot, (uintptr_t)&secondary_boot,
         (uintptr_t)&nusantara_arm64_secondary_entry,
@@ -94,7 +100,7 @@ int nusantara_phase524_main(void)
     uart_puthex((uint64_t)psci_result);
     uart_puts(" status=0x");
     uart_puthex((uint64_t)start_status);
-    uart_puts("\\r\\n");
+    uart_puts("\r\n");
     if (start_status != NUSANTARA_ARM64_SECONDARY_START_OK ||
         psci_result != 0) {
         uart_puts("NUSANTARA_ARM64_SMP_FAIL: PSCI_CPU_ON\r\n");
@@ -105,7 +111,7 @@ int nusantara_phase524_main(void)
         &secondary_boot, ONLINE_POLL_LIMIT);
     uart_puts("NUSANTARA_ARM64_SMP_STAGE=WAIT_RESULT status=0x");
     uart_puthex((uint64_t)wait_status);
-    uart_puts("\\r\\n");
+    uart_puts("\r\n");
     if (wait_status != NUSANTARA_ARM64_SECONDARY_WAIT_ONLINE) {
         uart_puts("NUSANTARA_ARM64_SMP_FAIL: SECONDARY_NOT_ONLINE\r\n");
         return 4;
