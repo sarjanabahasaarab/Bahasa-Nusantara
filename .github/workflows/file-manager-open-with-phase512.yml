@@ -1,0 +1,26 @@
+name: Pengelola Berkas Buka dengan Fase 512
+on:
+  pull_request:
+    paths:
+      - "src/desktop/settings/kontrak-host-native.ts"
+      - "src/desktop/settings/layanan-pengelola-berkas.ts"
+      - "src/desktop/PengelolaBerkasNative.tsx"
+      - "src/desktop/NusantaraDesktop.tsx"
+      - "pengujian/desktop/uji_pengelola_berkas_buka_dengan_fase512.ts"
+      - "docs/os/PHASE-512-FILE-MANAGER-OPEN-WITH.md"
+      - ".github/workflows/file-manager-open-with-phase512.yml"
+permissions:
+  contents: read
+jobs:
+  uji-pengelola-berkas:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npx tsx pengujian/desktop/uji_pengelola_berkas_buka_dengan_fase512.ts
+      - run: npm run lint
+      - run: npm run build

@@ -1,0 +1,21 @@
+name: ARM64 framebuffer PMM handoff — Phase 99
+on:
+  pull_request:
+    paths:
+      - 'src/runtime/os/arch/arm64/framebuffer-reservation.*'
+      - 'pengujian/os/uji_arm64_framebuffer_reservation_fase99.c'
+      - '.github/workflows/arm64-framebuffer-pmm-phase99.yml'
+  workflow_dispatch:
+jobs:
+  host-contract:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Validate framebuffer reservation and PMM handoff array
+        run: |
+          cc -std=c11 -O2 -Wall -Wextra -Werror -pedantic \
+            -Isrc/runtime/os/arch/arm64 \
+            src/runtime/os/arch/arm64/framebuffer-reservation.c \
+            pengujian/os/uji_arm64_framebuffer_reservation_fase99.c \
+            -o /tmp/nusantara-framebuffer-pmm-handoff
+          /tmp/nusantara-framebuffer-pmm-handoff

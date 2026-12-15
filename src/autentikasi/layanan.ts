@@ -126,11 +126,15 @@ export class LayananAutentikasi {
     username: string,
     email: string,
     passwordPlain: string,
-    role: PeranBawaan = 'pengguna',
-    status: StatusPengguna = 'aktif'
+    /** @deprecated Diabaikan: pendaftaran mandiri selalu memakai peran pengguna. */
+    _role?: PeranBawaan,
+    /** @deprecated Diabaikan: status akun baru selalu aktif. */
+    _status?: StatusPengguna
   ): HasilRegistrasi {
     const hash = this.pengelolaPassword.hash(passwordPlain);
-    const profil = this.repoPengguna.buat(username, email, hash, role, status);
+    // Pendaftaran mandiri tidak boleh menentukan role atau status akun.
+    // Pemberian hak istimewa harus dilakukan melalui alur administrasi tepercaya.
+    const profil = this.repoPengguna.buat(username, email, hash, 'pengguna', 'aktif');
     return {
       sukses: true,
       pengguna: profil,

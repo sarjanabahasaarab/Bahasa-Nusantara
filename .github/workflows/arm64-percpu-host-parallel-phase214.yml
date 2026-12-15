@@ -1,0 +1,38 @@
+name: NUSANTARA OS — ARM64 Host Per-CPU Thread Isolation Phase 214
+on:
+  pull_request:
+    paths:
+      - "src/runtime/os/arch/arm64/percpu.c"
+      - "src/runtime/os/arch/arm64/percpu.h"
+      - "pengujian/os/uji_arm64_percpu_thread_isolation_fase214.c"
+      - ".github/workflows/arm64-percpu-host-parallel-phase214.yml"
+  push:
+    branches: [main]
+    paths:
+      - "src/runtime/os/arch/arm64/percpu.c"
+      - "src/runtime/os/arch/arm64/percpu.h"
+      - "pengujian/os/uji_arm64_percpu_thread_isolation_fase214.c"
+      - ".github/workflows/arm64-percpu-host-parallel-phase214.yml"
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  host-thread-isolation:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Host concurrent PE identity isolation
+        run: |
+          gcc -std=c11 -O2 -Wall -Wextra -Werror -pedantic -pthread \
+            -Isrc/runtime/os/arch/arm64 \
+            src/runtime/os/arch/arm64/percpu.c \
+            pengujian/os/uji_arm64_percpu_thread_isolation_fase214.c \
+            -o /tmp/nusantara-phase214
+          /tmp/nusantara-phase214
+      - name: AArch64 freestanding compile
+        run: |
+          clang --target=aarch64-none-elf -std=c11 -ffreestanding \
+            -Wall -Wextra -Werror -pedantic \
+            -Isrc/runtime/os/arch/arm64 \
+            -c src/runtime/os/arch/arm64/percpu.c \
+            -o /tmp/nusantara-phase214-percpu.o

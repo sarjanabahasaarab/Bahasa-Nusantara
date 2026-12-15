@@ -1,0 +1,26 @@
+name: NUSANTARA Authentication — Phase 31
+on:
+  pull_request:
+    paths:
+      - 'src/autentikasi/**'
+      - 'pengujian/autentikasi/**'
+      - '.github/workflows/nusantara-auth-phase31.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'src/autentikasi/**'
+      - 'pengujian/autentikasi/**'
+      - '.github/workflows/nusantara-auth-phase31.yml'
+jobs:
+  phase-31-auth:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: Pasang dependensi terkunci
+        run: npm ci
+      - name: Uji Authentication, Session & RBAC Phase 31
+        run: npm run test:auth-v31

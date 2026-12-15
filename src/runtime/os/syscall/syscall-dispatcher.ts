@@ -10,6 +10,7 @@ import { SyscallNumber, SYSCALL_NAMES } from './syscall-numbers';
 import { SyscallTable } from './syscall-table';
 import { SyscallContext, SyscallError, SyscallTraceEvent } from './types';
 import { KernelABI } from '../abi/kernel-abi';
+import { UserlandABI } from '../abi/userland-abi';
 import { RegisterContext } from '../abi/types';
 import { UserPointerSecurity } from '../security/user-pointer';
 
@@ -17,16 +18,16 @@ export class SyscallDispatcher {
   private readonly table: SyscallTable;
   private readonly traces: SyscallTraceEvent[] = [];
   private tracingEnabled: boolean = true;
-  private memoryReader?: (addr: bigint, len: number) => Uint8Array | null;
-  private memoryWriter?: (addr: bigint, data: Uint8Array) => boolean;
+  private memoryReader?: (addressSpace: NonNullable<SyscallContext['addressSpace']>, addr: bigint, len: number) => Uint8Array | null;
+  private memoryWriter?: (addressSpace: NonNullable<SyscallContext['addressSpace']>, addr: bigint, data: Uint8Array) => boolean;
 
   constructor(table?: SyscallTable) {
     this.table = table ?? SyscallTable.getInstance();
   }
 
   public setMemoryAccessors(
-    reader: (addr: bigint, len: number) => Uint8Array | null,
-    writer: (addr: bigint, data: Uint8Array) => boolean
+    reader: (addressSpace: NonNullable<SyscallContext['addressSpace']>, addr: bigint, len: number) => Uint8Array | null,
+    writer: (addressSpace: NonNullable<SyscallContext['addressSpace']>, addr: bigint, data: Uint8Array) => boolean
   ): void {
     this.memoryReader = reader;
     this.memoryWriter = writer;
@@ -51,18 +52,20 @@ export class SyscallDispatcher {
    * Hasil dikembalikan pada RAX (jika galat, nilai negatif -E).
    */
   public async dispatchFromRegisters(regs: RegisterContext, ctx: SyscallContext): Promise<bigint> {
-    const syscallNum = Number(regs.rax);
-    const args: bigint[] = [
-      regs.rdi,
-      regs.rsi,
-      regs.rdx,
-      regs.r10,
-      regs.r8,
-      regs.r9,
-    ];
-
-    const result = await this.dispatch(syscallNum, args, ctx);
-    regs.rax = result;
+    let result: bigint;
+    try {
+      // Jangan mengonversi RAX ke Number sebelum rentangnya divalidasi:
+      // nilai bigint di luar integer aman dapat membulat ke nomor syscall lain.
+      const frame = UserlandABI.decodeSyscallFrame(regs);
+      result = await this.dispatch(frame.number, [...frame.args], ctx);
+      // ABI menjanjikan hasil signed 64-bit. Tolak hasil handler yang melampaui
+      // rentang register agar nilai arbitrer tidak bocor ke ruang pengguna.
+      UserlandABI.writeSyscallResult(regs, result);
+    } catch {
+      // Frame tidak sah atau hasil handler di luar signed 64-bit ditolak.
+      result = BigInt(SyscallError.K_EINVAL);
+      UserlandABI.writeSyscallResult(regs, result);
+    }
     return result;
   }
 
@@ -90,7 +93,8 @@ export class SyscallDispatcher {
         if (pointerError !== SyscallError.K_OK) {
           result = BigInt(pointerError);
         } else {
-          result = await entry.handler(args, ctx);
+          const handlerContext = this.createHandlerContext(ctx);
+          result = await entry.handler(args, handlerContext);
         }
       } catch (err: any) {
         result = BigInt(SyscallError.K_EIO);
@@ -117,6 +121,38 @@ export class SyscallDispatcher {
   }
 
   /**
+   * Berikan API copyin/copyout yang selalu memakai address space pemanggil dan
+   * accessor memori yang dipasang oleh lapisan machine/process memory.
+   * API ini tidak menganggap validasi alamat sebagai bukti bahwa byte telah disalin.
+   */
+  private createHandlerContext(ctx: SyscallContext): SyscallContext {
+    if (ctx.isKernelCaller) return ctx;
+    return {
+      ...ctx,
+      userMemory: {
+        copyFromUser: (address, length) => {
+          if (!ctx.addressSpace) return null;
+          const check = UserPointerSecurity.validateUserBuffer(address, length, false, ctx.addressSpace);
+          if (!check.valid || !this.memoryReader) return null;
+          const kernelBuffer = new Uint8Array(length);
+          const copied = UserPointerSecurity.copyFromUser(
+            kernelBuffer, address, length, ctx.addressSpace,
+            (addr, len) => this.memoryReader!(ctx.addressSpace!, addr, len)
+          );
+          return copied ? kernelBuffer : null;
+        },
+        copyToUser: (address, data, length = data.length) => {
+          if (!ctx.addressSpace || !this.memoryWriter) return false;
+          return UserPointerSecurity.copyToUser(
+            address, data, length, ctx.addressSpace,
+            (addr, bytes) => this.memoryWriter!(ctx.addressSpace!, addr, bytes)
+          );
+        },
+      },
+    };
+  }
+
+  /**
    * Validasi pointer pengguna untuk mencegah pointer injection ke ruang kernel (EFAULT)
    */
   private validatePointersForSyscall(
@@ -130,9 +166,10 @@ export class SyscallDispatcher {
 
     // CONSOLE_WRITE(bufferPtr, count)
     if (syscallNumber === SyscallNumber.CONSOLE_WRITE) {
+      if (!ctx.addressSpace) return SyscallError.K_EFAULT;
       const bufferPtr = args[0];
       const count = Number(args[1]);
-      const res = UserPointerSecurity.validateUserBuffer(bufferPtr, count, false);
+      const res = UserPointerSecurity.validateUserBuffer(bufferPtr, count, false, ctx.addressSpace);
       if (!res.valid) {
         return SyscallError.K_EFAULT;
       }
@@ -140,9 +177,10 @@ export class SyscallDispatcher {
 
     // FILE_WRITE(fd, bufferPtr, count)
     if (syscallNumber === SyscallNumber.FILE_WRITE) {
+      if (!ctx.addressSpace) return SyscallError.K_EFAULT;
       const bufferPtr = args[1];
       const count = Number(args[2]);
-      const res = UserPointerSecurity.validateUserBuffer(bufferPtr, count, false);
+      const res = UserPointerSecurity.validateUserBuffer(bufferPtr, count, false, ctx.addressSpace);
       if (!res.valid) {
         return SyscallError.K_EFAULT;
       }
@@ -150,9 +188,10 @@ export class SyscallDispatcher {
 
     // FILE_READ(fd, bufferPtr, count)
     if (syscallNumber === SyscallNumber.FILE_READ) {
+      if (!ctx.addressSpace) return SyscallError.K_EFAULT;
       const bufferPtr = args[1];
       const count = Number(args[2]);
-      const res = UserPointerSecurity.validateUserBuffer(bufferPtr, count, true);
+      const res = UserPointerSecurity.validateUserBuffer(bufferPtr, count, true, ctx.addressSpace);
       if (!res.valid) {
         return SyscallError.K_EFAULT;
       }
@@ -160,8 +199,9 @@ export class SyscallDispatcher {
 
     // FILE_OPEN(pathPtr, flags, mode)
     if (syscallNumber === SyscallNumber.FILE_OPEN) {
+      if (!ctx.addressSpace) return SyscallError.K_EFAULT;
       const pathPtr = args[0];
-      const res = UserPointerSecurity.validateUserAddress(pathPtr, false);
+      const res = UserPointerSecurity.validateUserAddress(pathPtr, false, ctx.addressSpace);
       if (!res.valid) {
         return SyscallError.K_EFAULT;
       }
@@ -169,9 +209,10 @@ export class SyscallDispatcher {
 
     // MEMORY_RELEASE(ptr, size)
     if (syscallNumber === SyscallNumber.MEMORY_RELEASE) {
+      if (!ctx.addressSpace) return SyscallError.K_EFAULT;
       const ptr = args[0];
       const size = Number(args[1]);
-      const res = UserPointerSecurity.validateUserBuffer(ptr, size, false);
+      const res = UserPointerSecurity.validateUserBuffer(ptr, size, false, ctx.addressSpace);
       if (!res.valid) {
         return SyscallError.K_EFAULT;
       }

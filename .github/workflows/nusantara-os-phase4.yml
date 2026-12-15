@@ -1,0 +1,26 @@
+name: NUSANTARA OS - Fase 4 CPU
+on:
+  pull_request:
+    paths:
+      - 'os-mandiri/fase-04-arsitektur-cpu/**'
+      - '.github/workflows/nusantara-os-phase4.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'os-mandiri/fase-04-arsitektur-cpu/**'
+      - '.github/workflows/nusantara-os-phase4.yml'
+  workflow_dispatch:
+jobs:
+  uji-fase-4:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Ambil kode
+        uses: actions/checkout@v4
+      - name: Siapkan Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Periksa konfigurasi CPU
+        run: node os-mandiri/fase-04-arsitektur-cpu/src/utama.js
+      - name: Jalankan pengujian otomatis
+        run: node --test os-mandiri/fase-04-arsitektur-cpu/test/cpu.test.js

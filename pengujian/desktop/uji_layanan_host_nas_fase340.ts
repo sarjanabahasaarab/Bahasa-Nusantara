@@ -1,0 +1,42 @@
+import { buatLayananHostNAS, type MesinPaketHostNAS, type OtorisasiHostNAS, type PratinjauHostNAS } from '../../src/paket/nas-host-service';
+let lulus=0;
+function pastikan(kondisi:unknown,pesan:string):asserts kondisi{if(!kondisi)throw new Error(pesan);lulus++;}
+const pratinjau:PratinjauHostNAS={idAplikasi:'org.nusantara.contoh',nama:'Contoh',versi:'1.0.0',penerbit:'Nusantara',ditandatangani:true,penerbitTepercaya:true,targetKompatibel:true,ukuranByte:4096,izin:['berkas-baca','jaringan'],dapatDipasang:true,alasan:[]};
+let pilihan:string|null='/host/dialog/contoh.nas';let token='token_pratinjau_0001';let waktu=1000;let pasangDipanggil=0;let hapusDipanggil=0;let adminDiizinkan=true;
+const audit:Array<{tindakan:string;berhasil:boolean}>=[];
+const mesin:MesinPaketHostNAS={
+ async pilihPaketNAS(){return pilihan;},async periksaPaketNAS(){return {...pratinjau};},
+ async pasangPaketNAS(jalur,izin){pasangDipanggil++;pastikan(jalur==='/host/dialog/contoh.nas','Jalur berasal dari pemilih native.');pastikan(izin.includes('berkas-baca'),'Izin diteruskan ke mesin.');return{sukses:true,idAplikasi:pratinjau.idAplikasi,nama:pratinjau.nama,versi:pratinjau.versi,pesan:'Terpasang.'};},
+ async daftarAplikasiNAS(){return[{id:pratinjau.idAplikasi,nama:pratinjau.nama,versi:pratinjau.versi}];},
+ async hapusPaketNAS(id){hapusDipanggil++;return{sukses:id===pratinjau.idAplikasi,pesan:'Dihapus.'};}
+};
+const otorisasi:OtorisasiHostNAS={
+ async autorisasiAdministrator(){return adminDiizinkan;},async catatAudit(item){audit.push({tindakan:item.tindakan,berhasil:item.berhasil});},
+ buatTokenAman(){return token;},sekarang(){return waktu;}
+};
+const layanan=buatLayananHostNAS({mesin,otorisasi,masaBerlakuPratinjauMs:100});
+const hasilPratinjau=await layanan.pratinjauPemasangan() as Record<string,unknown>;
+pastikan(hasilPratinjau.idPratinjau===token,'Pratinjau menghasilkan token host.');
+const hasilPasang=await layanan.pasang({idPratinjau:token,izinDisetujui:['berkas-baca']}) as Record<string,unknown>;
+pastikan(hasilPasang.berhasil===true&&Number(pasangDipanggil)===1,'Paket dipasang melalui mesin host.');
+const ulang=await layanan.pasang({idPratinjau:token,izinDisetujui:[]}) as Record<string,unknown>;
+pastikan(ulang.berhasil===false&&Number(pasangDipanggil)===1,'Token tidak dapat dipakai ulang.');
+token='token_pratinjau_0002';mesin.periksaPaketNAS=async()=>({...pratinjau,penerbitTepercaya:false});
+const ditolak=await layanan.pratinjauPemasangan() as Record<string,unknown>;
+pastikan(typeof ditolak.pesan==='string'&&!ditolak.idPratinjau,'Penerbit tidak tepercaya ditolak.');
+mesin.periksaPaketNAS=async()=>({...pratinjau});
+token='token_pratinjau_0003';const kadaluarsa=await layanan.pratinjauPemasangan() as Record<string,unknown>;waktu+=101;
+const hasilKedaluwarsa=await layanan.pasang({idPratinjau:String(kadaluarsa.idPratinjau),izinDisetujui:[]}) as Record<string,unknown>;
+pastikan(hasilKedaluwarsa.berhasil===false&&Number(pasangDipanggil)===1,'Token kedaluwarsa ditolak.');
+const salahIzin=await layanan.pasang({idPratinjau:'token_salah_0000000',izinDisetujui:['root']}) as Record<string,unknown>;
+pastikan(salahIzin.berhasil===false,'Izin di luar allowlist ditolak.');
+const salahKonfirmasi=await layanan.hapus({idAplikasi:pratinjau.idAplikasi,konfirmasiId:'lain'}) as Record<string,unknown>;
+pastikan(salahKonfirmasi.berhasil===false&&Number(hapusDipanggil)===0,'Konfirmasi penghapusan wajib cocok.');
+adminDiizinkan=false;const hapusTanpaAdmin=await layanan.hapus({idAplikasi:pratinjau.idAplikasi,konfirmasiId:pratinjau.idAplikasi}) as Record<string,unknown>;
+pastikan(hapusTanpaAdmin.berhasil===false&&hapusDipanggil===0,'Penghapusan tanpa admin ditolak.');
+adminDiizinkan=true;const hapusBerhasil=await layanan.hapus({idAplikasi:pratinjau.idAplikasi,konfirmasiId:pratinjau.idAplikasi}) as Record<string,unknown>;
+pastikan(hapusBerhasil.berhasil===true&&Number(hapusDipanggil)===1,'Penghapusan memakai inventaris host.');
+pilihan=null;const batal=await layanan.pratinjauPemasangan() as Record<string,unknown>;
+pastikan(batal.pesan==='Pemilihan paket dibatalkan.','Pembatalan dialog tidak mengubah sistem.');
+pastikan(audit.some(item=>item.tindakan==='pasang'&&item.berhasil),'Operasi pemasangan tercatat dalam audit.');
+console.log('Fase 340: '+lulus+' pemeriksaan layanan host NAS lulus.');

@@ -1,0 +1,31 @@
+name: ARM64 Desktop Native Text Renderer — Phase 259
+on:
+  pull_request:
+    paths:
+      - 'src/runtime/os/arch/arm64/desktop-text-renderer-v1.*'
+      - 'src/runtime/os/arch/arm64/desktop-compositor-native-bridge.h'
+      - 'pengujian/os/uji_arm64_desktop_text_renderer_fase259.c'
+      - '.github/workflows/arm64-desktop-text-renderer-phase259.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'src/runtime/os/arch/arm64/desktop-text-renderer-v1.*'
+      - 'src/runtime/os/arch/arm64/desktop-compositor-native-bridge.h'
+      - 'pengujian/os/uji_arm64_desktop_text_renderer_fase259.c'
+      - '.github/workflows/arm64-desktop-text-renderer-phase259.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  native-text:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compile and test native text renderer
+        run: |
+          cc -std=c11 -O2 -Wall -Wextra -Werror -pedantic \
+            -Isrc/runtime/os/arch/arm64 \
+            src/runtime/os/arch/arm64/desktop-text-renderer-v1.c \
+            pengujian/os/uji_arm64_desktop_text_renderer_fase259.c \
+            -o /tmp/nusantara-desktop-text-phase259
+          /tmp/nusantara-desktop-text-phase259

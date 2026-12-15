@@ -1,0 +1,19 @@
+name: NUSANTARA OS priority aging contract — Phase 133
+on:
+  pull_request:
+    paths:
+      - 'src/runtime/os/scheduler/scheduler.*'
+      - 'pengujian/os/uji_priority_aging_fase133.c'
+      - '.github/workflows/os-priority-aging-phase133.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  priority-aging-contract:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compile strict C11 priority aging contract
+        run: cc -std=c11 -Wall -Wextra -Werror -pedantic -Isrc/runtime/os/scheduler src/runtime/os/scheduler/scheduler.c pengujian/os/uji_priority_aging_fase133.c -o /tmp/uji-priority-aging
+      - name: Run priority aging contract
+        run: /tmp/uji-priority-aging

@@ -1,0 +1,25 @@
+name: Pemilih Aplikasi Native Fase 513
+on:
+  pull_request:
+    paths:
+      - "src/desktop/settings/kontrak-host-native.ts"
+      - "src/desktop/settings/layanan-aplikasi-bawaan.ts"
+      - "src/desktop/AplikasiBawaanPengaturan.tsx"
+      - "pengujian/desktop/uji_pemilih_aplikasi_native_fase513.ts"
+      - "docs/os/PHASE-513-NATIVE-APP-PICKER.md"
+      - ".github/workflows/native-app-picker-phase513.yml"
+permissions:
+  contents: read
+jobs:
+  uji-pemilih-aplikasi:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npx tsx pengujian/desktop/uji_pemilih_aplikasi_native_fase513.ts
+      - run: npm run lint
+      - run: npm run build

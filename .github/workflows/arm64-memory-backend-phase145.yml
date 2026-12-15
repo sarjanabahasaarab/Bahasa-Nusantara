@@ -1,0 +1,29 @@
+name: ARM64 PMM-VMM backend integration — Phase 145
+on:
+  pull_request:
+    paths:
+      - 'src/runtime/os/arch/arm64/memory-backend.*'
+      - 'src/runtime/os/memory/physical-frame-allocator.*'
+      - 'src/runtime/os/memory/virtual-memory-manager.*'
+      - 'pengujian/os/uji_arm64_memory_backend_fase145.c'
+      - '.github/workflows/arm64-memory-backend-phase145.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  pmm-vmm-backend:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compile PMM/VMM integration with strict C11
+        run: |
+          cc -std=c11 -O2 -Wall -Wextra -Werror -pedantic \
+            -Isrc/runtime/os/arch/arm64 \
+            -Isrc/runtime/os/memory \
+            src/runtime/os/memory/physical-frame-allocator.c \
+            src/runtime/os/memory/virtual-memory-manager.c \
+            src/runtime/os/arch/arm64/memory-backend.c \
+            pengujian/os/uji_arm64_memory_backend_fase145.c \
+            -o /tmp/nusantara-phase145-memory-backend
+      - name: Verify PMM-backed VMM behavior
+        run: /tmp/nusantara-phase145-memory-backend

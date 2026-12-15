@@ -356,8 +356,8 @@ async function jalankanDemoTerpadu(): Promise<void> {
       }
     });
 
-    // 5. Phase 40 & 41: Bangun Android AAB + iOS xcarchive & Publikasikan ke Loopback Store API dengan JWT RS256/ES256
-    await ujiLangkah('5. Phase 40 & 41: Bangun Android AAB + iOS .xcarchive, verifikasi SHA256SUMS & unggah RS256/ES256', async () => {
+    // 5. Phase 40 & 41: Bangun APK debug + AAB release native dan iOS xcarchive metadata, lalu uji Loopback Store API.
+    await ujiLangkah('5. Phase 40 & 41: Bangun APK/AAB native Gradle + iOS .xcarchive metadata, verifikasi SHA256SUMS & unggah RS256/ES256', async () => {
       const distOut = path.join(tmpRoot, 'mobile-dist');
       const tmpKeystore = path.join(tmpRoot, 'demo-release.jks');
       fs.writeFileSync(tmpKeystore, 'NUSANTARA_TEST_KEYSTORE_PLACEHOLDER');
@@ -399,7 +399,10 @@ async function jalankanDemoTerpadu(): Promise<void> {
         },
       };
 
-      const apk = APKBuilder.bangunAPK(konfigDist, 'release');
+      // Demo E2E membangun APK debug native dan AAB release native. Signing AAB
+      // mengikuti konfigurasi environment: dapat unsigned atau memakai keystore
+      // sementara CI; tidak pernah mengklaim signing produksi/App Store.
+      const apk = APKBuilder.bangunAPK(konfigDist, 'debug');
       const aab = AABBuilder.bangunAAB(konfigDist, true);
       const iosArc = ArchiveManager.siapkanArchive(konfigDist);
       pastikan(
@@ -422,28 +425,32 @@ async function jalankanDemoTerpadu(): Promise<void> {
           nama: path.basename(apk.artefak!.jalurLokal),
           sumberAbsolut: apk.artefak!.jalurLokal,
           jalurRelatifTujuan: `mobile/android/${path.basename(apk.artefak!.jalurLokal)}`,
-          jenisArtefak: 'structural-pkzip-apk-container',
-          kategoriBuild: 'structural',
-          statusValidasi: 'VERIFIED_STRUCTURAL_PKZIP_CRC32',
-          nativeBinary: false,
-          catatan: 'Kontainer PKZIP APK struktural (AndroidManifest.xml, NUSANTARA.json, CERT.SF) TANPA classes.dex/AAPT2; bukan APK terkompilasi Android SDK.',
+          jenisArtefak: 'android-gradle-debug-apk',
+          kategoriBuild: 'archive-bundle',
+          statusValidasi: 'VERIFIED_GRADLE_DEX',
+          nativeBinary: true,
+          catatan: 'APK native hasil Gradle debug dengan classes.dex dan debug keystore; bukan release APK bertanda tangan toko.',
         },
         {
           nama: path.basename(aab.artefak!.jalurLokal),
           sumberAbsolut: aab.artefak!.jalurLokal,
           jalurRelatifTujuan: `mobile/android/${path.basename(aab.artefak!.jalurLokal)}`,
-          jenisArtefak: 'structural-pkzip-aab-container',
-          kategoriBuild: 'structural',
-          statusValidasi: 'VERIFIED_STRUCTURAL_PKZIP_CRC32',
-          nativeBinary: false,
-          catatan: 'Kontainer PKZIP AAB struktural TANPA protobuf bundletool/classes.dex; bukan AAB terkompilasi Android SDK.',
+          jenisArtefak: aab.artefak!.apakahDitandatangani
+            ? 'android-gradle-release-aab-signed-ci'
+            : 'android-gradle-release-aab-unsigned',
+          kategoriBuild: 'archive-bundle',
+          statusValidasi: 'VERIFIED_GRADLE_BUNDLE_DEX',
+          nativeBinary: true,
+          catatan: aab.artefak!.apakahDitandatangani
+            ? 'AAB native hasil Gradle release dengan BundleConfig.pb, DEX, dan signing sementara CI; bukan bukti signing kunci produksi.'
+            : 'AAB native hasil Gradle release dengan BundleConfig.pb dan DEX; belum ditandatangani untuk distribusi Google Play.',
         },
         {
           nama: 'android-SHA256SUMS',
           sumberAbsolut: androidSumsPath,
           jalurRelatifTujuan: 'mobile/android/SHA256SUMS',
           jenisArtefak: 'mobile-android-checksums',
-          kategoriBuild: 'structural',
+          kategoriBuild: 'runtime-output',
           statusValidasi: 'VERIFIED_SHA256',
           nativeBinary: false,
           catatan: 'Checksum SHA-256 artefak kontainer Android demo.',
@@ -457,6 +464,16 @@ async function jalankanDemoTerpadu(): Promise<void> {
           statusValidasi: 'VERIFIED_STRUCTURAL_PLIST_ONLY',
           nativeBinary: false,
           catatan: 'Direktori .xcarchive struktural (Info.plist saja, TANPA biner Mach-O dan BUKAN .ipa); kompilasi .ipa memerlukan macOS + Xcode.',
+        },
+        {
+          nama: 'ExportOptions.plist',
+          sumberAbsolut: path.join(path.dirname(iosArc.artefak!.jalurLokal), 'ExportOptions.plist'),
+          jalurRelatifTujuan: 'mobile/ios/ExportOptions.plist',
+          jenisArtefak: 'structural-ios-export-options',
+          kategoriBuild: 'structural',
+          statusValidasi: 'VERIFIED_STRUCTURAL_EXPORT_OPTIONS_ONLY',
+          nativeBinary: false,
+          catatan: 'Konfigurasi ekspor Xcode untuk dokumentasi; bukan bukti xcodebuild, code signing, atau ekspor IPA berhasil.',
         }
       );
 
@@ -476,8 +493,7 @@ async function jalankanDemoTerpadu(): Promise<void> {
           res.setHeader('Content-Type', 'application/json');
           const token = String(req.headers.authorization || '').replace(/^Bearer\s+/, '');
           if (u.startsWith('/play/')) {
-            const v = GooglePlayClient.verifikasiAssertionJWTRS256(token, rsaPub);
-            if (!v.valid) { res.statusCode = 401; res.end('{}'); return; }
+            if (token !== 'loopback-demo-access-token') { res.statusCode = 401; res.end('{}'); return; }
             if (req.method === 'POST' && u === '/play/id.nusantara.crossdemo/edits') { res.end(JSON.stringify({ id: 'edit_demo_1' })); return; }
             if (req.method === 'POST' && u.endsWith('/bundles')) { res.end(JSON.stringify({ versionCode: 10 })); return; }
             if (req.method === 'PUT' && u.endsWith('/tracks/internal')) { res.end(JSON.stringify({ track: 'internal' })); return; }
@@ -501,15 +517,30 @@ async function jalankanDemoTerpadu(): Promise<void> {
           packageName: 'id.nusantara.crossdemo',
           defaultTrack: 'internal',
           endpointApi: `http://127.0.0.1:${storePort}/play`,
+          // Token dummy eksplisit hanya untuk menguji REST loopback; bukan kredensial produksi.
+          bearerTokenAkses: 'loopback-demo-access-token',
           kunciPrivatPem: rsaPriv,
           autoCommitEdit: false,
         });
+        const assertionUji = gp.buatAssertionJWTRS256(
+          rsaPriv,
+          'https://oauth2.googleapis.com/token',
+          'demo-service-account@nusantara.invalid'
+        );
+        const verifikasiAssertion = GooglePlayClient.verifikasiAssertionJWTRS256(
+          assertionUji,
+          rsaPub,
+          'https://oauth2.googleapis.com/token'
+        );
+        pastikan(verifikasiAssertion.valid, 'JWT assertion RS256 harus lolos verifikasi kriptografis sebelum uji REST loopback');
         const ed = await gp.buatEdit(false);
         const up = await gp.unggahAAB(aabPathForUpload, 10, aab.artefak!.sha256, fs.statSync(aabPathForUpload).size, 'internal', false);
         const cm = await gp.commitEdit(false);
         pastikan(ed.sukses && up.sukses && cm.sukses, 'Siklus edit -> upload AAB -> commit Google Play loopback harus sukses');
 
         const asc = new AppStoreConnectClient({
+          issuerId: '00000000-0000-4000-8000-000000000041',
+          keyId: 'NUSANTARA1',
           bundleId: 'id.nusantara.crossdemo',
           defaultChannel: 'testflight',
           endpointApi: `http://127.0.0.1:${storePort}/asc`,
@@ -751,7 +782,7 @@ async function jalankanDemoTerpadu(): Promise<void> {
             generatedAt: new Date().toISOString(),
             totalArtefak: entriManifest.length,
             peringatanKeterbatasan:
-              'Artefak Android (.apk/.aab) adalah kontainer PKZIP struktural tanpa classes.dex/AAPT2, dan .xcarchive hanya berisi Info.plist tanpa biner Mach-O maupun .ipa. Build native memerlukan Android SDK & macOS/Xcode.',
+              'APK adalah build Gradle debug native dengan debug keystore; AAB adalah build Gradle release native dan status signing-nya dicatat per artefak (bukan otomatis siap Google Play). .xcarchive hanya metadata Info.plist tanpa .app/Mach-O atau .ipa; rilis iOS memerlukan macOS/Xcode dan provisioning/codesign.',
             artefak: entriManifest,
           },
           null,
@@ -779,8 +810,8 @@ async function jalankanDemoTerpadu(): Promise<void> {
         hasilValidasiKetat.valid,
         `Validasi ketat integritas artefak gagal: ${hasilValidasiKetat.temuan.map((t) => `${t.kode}:${t.pesan}`).join(' | ')}`
       );
-      pastikan(hasilValidasiKetat.jumlahNativeBinary === 0, 'Demo kontainer tidak boleh mengklaim nativeBinary=true');
-      pastikan(hasilValidasiKetat.jumlahStruktural >= 4, 'Minimal 4 artefak mobile harus bertanda kategoriBuild=structural');
+      pastikan(hasilValidasiKetat.jumlahNativeBinary === 2, 'APK debug dan AAB Gradle harus dikenali sebagai dua paket native yang mengandung DEX');
+      pastikan(hasilValidasiKetat.jumlahStruktural >= 2, 'Info.plist dan ExportOptions harus tetap ditandai sebagai metadata iOS struktural');
     });
   } finally {
     fs.rmSync(tmpRoot, { recursive: true, force: true });

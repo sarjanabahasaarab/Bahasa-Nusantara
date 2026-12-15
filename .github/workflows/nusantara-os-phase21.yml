@@ -1,0 +1,27 @@
+name: NUSANTARA OS - Uji Fase 21
+on:
+  pull_request:
+    paths:
+      - 'os-mandiri/fase-21-kerangka-driver-perangkat/**'
+      - 'docs/os/09-arsitektur-driver-perangkat.md'
+      - '.github/workflows/nusantara-os-phase21.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'os-mandiri/fase-21-kerangka-driver-perangkat/**'
+      - '.github/workflows/nusantara-os-phase21.yml'
+  workflow_dispatch:
+jobs:
+  uji-fase-21:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Ambil kode sumber
+        uses: actions/checkout@v4
+      - name: Siapkan Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Uji kerangka driver
+        run: node --test os-mandiri/fase-21-kerangka-driver-perangkat/test/driver-registry.test.js
+      - name: Jalankan demonstrasi
+        run: node os-mandiri/fase-21-kerangka-driver-perangkat/src/utama.js

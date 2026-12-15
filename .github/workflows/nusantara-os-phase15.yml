@@ -1,0 +1,29 @@
+name: NUSANTARA OS - Uji Fase 15
+on:
+  pull_request:
+    paths:
+      - 'os-mandiri/fase-15-page-fault-demand-paging/**'
+      - 'os-mandiri/fase-14-virtual-memory-manager/**'
+      - 'os-mandiri/fase-13-isolasi-memori/**'
+      - 'os-mandiri/fase-12-manajemen-proses/**'
+      - '.github/workflows/nusantara-os-phase15.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'os-mandiri/fase-15-page-fault-demand-paging/**'
+      - '.github/workflows/nusantara-os-phase15.yml'
+  workflow_dispatch:
+jobs:
+  uji-fase-15:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Ambil kode sumber
+        uses: actions/checkout@v4
+      - name: Siapkan Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Uji seluruh tes page fault dan demand paging
+        run: node --test os-mandiri/fase-15-page-fault-demand-paging/test/page-fault.test.js
+      - name: Jalankan demonstrasi
+        run: node os-mandiri/fase-15-page-fault-demand-paging/src/utama.js

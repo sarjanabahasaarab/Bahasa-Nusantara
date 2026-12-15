@@ -31,3 +31,8 @@ Setiap payload notifikasi push dapat memuat tautan dalam (*deep link*):
 }
 ```
 Ketika pengguna menyentuh notifikasi, sistem langsung mengarahkan navigator aplikasi ke halaman detail pesanan yang sesuai.
+
+
+## 4. Kontrak Pendaftaran Native di Runtime
+
+Runtime menggunakan `AdaptorPlatformNative.daftarkanPush()` untuk meminta token yang benar-benar diterbitkan provider, dan `hapusPendaftaranPush()` untuk pencabutan. Android harus mengembalikan token FCM; iOS harus mengembalikan token APNs. Runtime memeriksa kesesuaian platform/provider dan hanya menghapus token lokal setelah provider mengonfirmasi pencabutan. Adaptor yang belum memiliki bridge native harus mengembalikan status `tidak_didukung`; tidak boleh membuat token sintetis.

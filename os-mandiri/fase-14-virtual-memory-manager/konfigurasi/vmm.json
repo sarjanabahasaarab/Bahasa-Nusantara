@@ -1,0 +1,40 @@
+{
+  "produk": "NUSANTARA OS",
+  "fase": 14,
+  "nama": "Virtual Memory Manager",
+  "versi": "0.1.0",
+  "bahasa": "id-ID",
+  "arsitekturDidukung": [
+    "x86_64",
+    "aarch64"
+  ],
+  "geometri": {
+    "tingkatTabel": 4,
+    "entriPerTingkat": 512,
+    "ukuranHalamanByte": 4096,
+    "bitIndeks": [
+      9,
+      9,
+      9,
+      9
+    ],
+    "bitOffset": 12,
+    "alamatVirtual": "48-bit kanonis bagian bawah"
+  },
+  "fitur": {
+    "pohonTabelHalamanJarang": true,
+    "penerjemahanVirtualKeFisik": true,
+    "pemeriksaanIzin": true,
+    "cacheTlbSimulasi": true,
+    "invalidasiCacheSaatPerubahan": true,
+    "laranganWPlusX": true
+  },
+  "statusImplementasi": "struktur-perangkat-lunak-dan-simulasi",
+  "batas": [
+    "belum mengaktifkan MMU",
+    "belum memasang CR3 atau TTBR",
+    "belum memakai TLB perangkat keras",
+    "belum mendukung huge page atau LA57",
+    "belum mengalokasikan halaman fisik untuk tabel halaman"
+  ]
+}

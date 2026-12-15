@@ -222,14 +222,16 @@ console.log('===================================================================
 const tmpBase = fs.mkdtempSync(path.join(os.tmpdir(), 'nusa-cert-gate-test-'));
 
 try {
-  uji('1. Validasi artifacts/demo-terpadu/ nyata di disk lulus ketat', () => {
-    const res = validasiIntegritasBundelArtefak(path.resolve('artifacts/demo-terpadu'), {
+  uji('1. Validasi bundel fixture yang dibuat di disk lulus ketat', () => {
+    const demoDir = path.join(tmpBase, 'demo-bundle-valid');
+    buatBundelDummy(demoDir);
+    const res = validasiIntegritasBundelArtefak(demoDir, {
       strictStructuralSeparation: true,
-      minimumArtifacts: 20,
+      minimumArtifacts: 2,
     });
     pastikan(res.valid, `Temuan tak terduga: ${res.temuan.map((t) => t.pesan).join('; ')}`);
-    pastikan(res.totalManifest === 20 && res.totalDisk === 20, 'Harus 20 artefak di manifest & disk');
-    pastikan(res.jumlahNativeBinary === 0 && res.jumlahStruktural === 4, 'Klasifikasi struktural vs native harus tepat');
+    pastikan(res.totalManifest === 2 && res.totalDisk === 2, 'Fixture harus berisi tepat 2 artefak terdaftar');
+    pastikan(res.jumlahNativeBinary === 0 && res.jumlahStruktural === 1, 'APK fixture harus tetap diklasifikasikan struktural, bukan native');
   });
 
   uji('2. Menolak path traversal (../) di manifest.json dan SHA256SUMS', () => {
@@ -295,6 +297,9 @@ try {
     // Buat Android job hanya punya structural APK (tanpa classes.dex / emulator)
     jobs[3].details!.apkCompiledWithDex = false;
     jobs[3].details!.physicalDeviceHardwareVerified = false;
+    // APK DEX tersedia untuk Phase 37, tetapi bukti AAB/apksigner belum lengkap untuk Phase 40/41.
+    jobs[3].details!.aabBuiltWithBundletool = false;
+    jobs[3].details!.apksignerVerified = false;
     jobs[4].details!.physicalDeviceHardwareVerified = false;
     // Buat Phase 36 hanya Xvfb virtual (bukan physical display)
     jobs[0].isNativeHardware = false;
@@ -337,15 +342,33 @@ try {
     pastikan(lapBlocked.overallStatus === 'BLOCKED' && lapBlocked.exitCode === 1 && !lapBlocked.gatePassed, `Status BLOCKED harus gagal; dapat ${lapBlocked.overallStatus}; counts=${JSON.stringify(lapBlocked.counts)}; fase=${JSON.stringify(Object.fromEntries(Object.entries(lapBlocked.phases).map(([id, p]) => [id, p.status])))}; blockers=${lapBlocked.blockers.join(' | ')}`);
   });
 
-  uji('8. Evaluasi snapshot nyata di disk (artifacts/phase23 + artifacts/demo-terpadu) jujur berstatus PARTIAL', () => {
+  uji('8. Evaluasi snapshot Phase 23 dengan bundel fixture jujur berstatus PARTIAL', () => {
+    const demoDir = path.join(tmpBase, 'demo-snapshot-partial');
+    buatBundelDummy(demoDir);
     const { report, corruptEvidenceFiles } = muatDanEvaluasiDariDisk({
       phase23EvidenceDir: path.resolve('artifacts/phase23/evidence'),
-      demoBundleDir: path.resolve('artifacts/demo-terpadu'),
+      demoBundleDir: demoDir,
     });
     pastikan(corruptEvidenceFiles.length === 0, 'Tidak boleh ada berkas evidence rusak');
-    pastikan(report.overallStatus === 'PARTIAL' && report.exitCode === 1, 'Kondisi lokal tanpa SDK/emulator harus jujur PARTIAL (exitCode=1)');
+    pastikan(
+      report.overallStatus === 'PARTIAL' && report.exitCode === 1,
+      `Kondisi snapshot lokal tanpa sertifikasi native harus jujur PARTIAL (exitCode=1); dapat ${report.overallStatus}/${report.exitCode}; fase23=${report.phases['23'].status}; blocker=${report.blockers.join(' | ')}`
+    );
     pastikan(report.artifactReferences[0]?.verified === true, 'Referensi artefak demo terpadu harus terverifikasi valid');
     pastikan(Boolean(report.toolchainVersions.node), 'Versi node harus terdeteksi di toolchainVersions');
+  });
+
+  uji('8B. Status suite CI diteruskan ke Phase 23 saat evaluasi dari disk', () => {
+    const summaryPath = path.join(tmpBase, 'phase23-summary-ci.json');
+    fs.writeFileSync(summaryPath, JSON.stringify(buatPhase23PassSummary()), 'utf-8');
+    const { report, corruptEvidenceFiles } = muatDanEvaluasiDariDisk({
+      phase23SummaryPath: summaryPath,
+      testSuiteStatuses: { staticChecks: 'PASS', testSuite: 'PASS', qualityGate: 'PASS' },
+    });
+    pastikan(corruptEvidenceFiles.length === 0, 'Tidak boleh ada evidence rusak');
+    pastikan(report.phases['23'].unitTestStatus === 'PASS', 'Phase 23 harus memakai status test-suite CI yang diteruskan');
+    pastikan(report.phases['23'].nativeVerificationStatus === 'PASS', 'Matriks 6 target PASS harus tetap dipertahankan');
+    pastikan(report.phases['23'].status === 'PASS', 'Phase 23 harus PASS ketika unit suite dan native matrix sama-sama PASS');
   });
 
   uji('9. Status SKIPPED pada job wajib tidak pernah dihitung PASS & selalu gagalkan gate', () => {
@@ -420,6 +443,55 @@ try {
       testSuiteStatuses: { staticChecks: 'PASS', testSuite: 'PASS', qualityGate: 'PASS' },
     });
     pastikan(lapLocal.overallStatus === 'FAIL' && lapLocal.exitCode === 1, 'Snapshot lokal tanpa commitSha/runId CI tidak boleh lolos mode CI provenance');
+  });
+
+  uji('11. Bukti Android APK/AAB dan iOS Simulator lulus hanya untuk cakupan CI, bukan hardware/store', () => {
+    const demoDir = path.join(tmpBase, 'demo-simulator-only');
+    buatBundelDummy(demoDir);
+    const jobs = buatJobEvidencesFullPass();
+
+    // Linux Xvfb bukan monitor fisik.
+    jobs[0].isNativeHardware = false;
+
+    // Android APK/emulator lulus untuk Phase 37, tetapi bukti distribusi Phase 40/41 sengaja tidak lengkap.
+    // Ini memaksa diagnostik menampilkan nilai DEX/AAB/apksigner, bukan ringkasan PASS.
+    jobs[3].details!.aabBuiltWithBundletool = false;
+    jobs[3].details!.apksignerVerified = false;
+    jobs[3].details!.physicalDeviceHardwareVerified = false;
+
+    // iOS Simulator dan unsigned device .xcarchive valid; tidak ada signed IPA/device signing.
+    jobs[4].details!.physicalDeviceHardwareVerified = false;
+    jobs[4].details!.xcarchiveBuilt = true;
+    jobs[4].details!.ipaProduced = false;
+    jobs[4].details!.adHocOrDevSigned = false;
+
+    // Loopback TLS dan OTA regression pass; native SPKI/store integration tetap belum diverifikasi.
+    jobs[5].details!.nativeSpkiPinningVerified = false;
+    jobs[5].details!.playCoreAndStoreKitVerified = false;
+
+    const lap = evaluasiGerbangSertifikasi({
+      commitSha: 'deadbeef1234',
+      workflowRunId: '999',
+      phase23Summary: buatPhase23PassSummary(),
+      demoBundleDir: demoDir,
+      jobEvidences: jobs,
+      testSuiteStatuses: { staticChecks: 'PASS', testSuite: 'PASS', qualityGate: 'PASS' },
+    });
+
+    pastikan(lap.phases['37'].status === 'PASS', 'APK/emulator dan Mach-O/Simulator yang tervalidasi harus meluluskan Phase 37');
+    pastikan(lap.phases['38'].status === 'NOT_VERIFIED', 'Simulator tidak boleh mengklaim sensor perangkat fisik');
+    pastikan(lap.phases['40'].status === 'NOT_VERIFIED', 'Tanpa .ipa nyata, Phase 40 harus tetap NOT_VERIFIED');
+    const android40 = lap.phases['40'].criteria.find((c) => c.id === 'p40-android-dex-aab-apksigner');
+    const ios40 = lap.phases['40'].criteria.find((c) => c.id === 'p40-ios-xcarchive-macho-ipa');
+    const signing41 = lap.phases['41'].criteria.find((c) => c.id === 'p41-ephemeral-signing-sandbox');
+    pastikan(Boolean(ios40?.catatan?.includes('xcarchiveBuilt=true') && ios40.catatan?.includes('ipaProduced=false')), 'Unsigned .xcarchive harus tercatat tetapi tidak boleh menggantikan IPA');
+    pastikan(Boolean(android40?.catatan?.includes('apkCompiledWithDex=')), 'Diagnostik Android harus menampilkan bukti DEX/AAB/apksigner aktual');
+    pastikan(Boolean(ios40?.catatan?.includes('xcarchiveBuilt=') && ios40.catatan?.includes('ipaProduced=')), 'Diagnostik iOS harus membedakan Simulator .app dari archive/IPA');
+    pastikan(Boolean(signing41?.catatan?.includes('apksignerVerified=') && signing41.catatan?.includes('adHocOrDevSigned=')), 'Diagnostik signing harus melaporkan bukti kedua platform secara terpisah');
+    pastikan(lap.phases['41'].status === 'NOT_VERIFIED', 'Tanpa iOS device signing, Phase 41 harus tetap NOT_VERIFIED');
+    pastikan(lap.phases['39'].status === 'NOT_VERIFIED', 'Tanpa native SPKI, Phase 39 harus tetap NOT_VERIFIED');
+    pastikan(lap.phases['42'].status === 'NOT_VERIFIED', 'Tanpa Play Core/StoreKit, Phase 42 harus tetap NOT_VERIFIED');
+    pastikan(lap.overallStatus === 'PARTIAL' && lap.exitCode === 1, 'Bukti simulator saja tidak boleh membuat seluruh gate CERTIFIED');
   });
 } finally {
   fs.rmSync(tmpBase, { recursive: true, force: true });

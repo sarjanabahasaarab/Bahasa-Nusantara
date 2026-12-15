@@ -1,0 +1,80 @@
+plugins { id 'com.android.application' }
+
+android {
+    namespace 'id.nusantara.mobile'
+    compileSdk 35
+    defaultConfig {
+        applicationId (project.findProperty('applicationId') ?: 'id.nusantara.mobile')
+        minSdk 24
+        targetSdk 35
+        versionCode 1
+        versionName '0.50.0'
+        // ARM64 untuk perangkat Android nyata; x86_64 untuk emulator CI dan desktop virtual.
+        ndk { abiFilters 'arm64-v8a', 'x86_64' }
+    }
+    signingConfigs {
+        release {
+            def ks = System.getenv('NUSANTARA_ANDROID_KEYSTORE')
+            if (ks) {
+                storeFile file(ks)
+                storePassword System.getenv('NUSANTARA_ANDROID_STORE_PASSWORD')
+                keyAlias System.getenv('NUSANTARA_ANDROID_KEY_ALIAS')
+                keyPassword System.getenv('NUSANTARA_ANDROID_KEY_PASSWORD')
+            }
+        }
+    }
+    ndkVersion '27.2.12479018'
+    externalNativeBuild {
+        cmake { path file('src/main/cpp/CMakeLists.txt'); version '3.22.1' }
+    }
+    buildTypes {
+        debug { }
+        release {
+            if (System.getenv('NUSANTARA_ANDROID_KEYSTORE')) signingConfig signingConfigs.release
+            minifyEnabled false
+        }
+    }
+}
+
+
+configurations.configureEach {
+    resolutionStrategy.eachDependency { details ->
+        if (details.requested.group == 'com.google.errorprone' && details.requested.name == 'error_prone_annotations') {
+            details.useVersion '2.18.0'
+            details.because 'Pin to a stable Maven Central release to avoid stale transitive 2.3.1 metadata in hosted Gradle caches.'
+        }
+    }
+}
+
+dependencies {
+    implementation 'androidx.core:core-splashscreen:1.0.1'
+    implementation 'com.squareup.okhttp3:okhttp:4.12.0'
+    // Firebase Cloud Messaging native token registration for Android.
+    implementation 'com.google.firebase:firebase-messaging:24.1.2'
+    // Ed25519 tersedia konsisten pada minSdk 24 melalui implementasi lightweight BC.
+    implementation 'org.bouncycastle:bcprov-jdk18on:1.80'
+    testImplementation 'junit:junit:4.13.2'
+    // JVM unit tests need a real org.json implementation; android.jar exposes throwing stubs.
+    testImplementation 'org.json:json:20240303'
+}
+
+/*
+ * Bundle the repository's official TypeScript interpreter for the Android
+ * WebView host before Android packages assets. Node.js dependencies must be
+ * installed at the repository root (npm ci).
+ */
+tasks.register('bundleNusantaraInterpreter', Exec) {
+    workingDir rootProject.projectDir.parentFile.parentFile
+    // Gradle's ProcessBuilder does not resolve npm.cmd like an interactive
+    // Windows shell. Invoke it through cmd.exe on Windows CI; keep direct npm
+    // execution on POSIX runners.
+    if (System.getProperty('os.name').toLowerCase(Locale.ROOT).contains('windows')) {
+        commandLine 'cmd', '/c', 'npm.cmd', 'run', 'build:android-runtime'
+    } else {
+        commandLine 'npm', 'run', 'build:android-runtime'
+    }
+}
+
+tasks.named('preBuild').configure {
+    dependsOn tasks.named('bundleNusantaraInterpreter')
+}
