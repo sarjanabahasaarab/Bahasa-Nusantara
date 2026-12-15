@@ -15,7 +15,7 @@ The diagnostic is disabled in normal builds and does not change production entry
 ## What a passing run proves
 
 - QEMU launched a two-vCPU AArch64 machine.
-- The primary executed PSCI CPU_ON through the configured HVC conduit.
+- The primary executed PSCI CPU_ON through the configured SMC conduit.
 - The secondary reached the real secondary-entry.S trampoline.
 - The secondary bootstrap validated its descriptor, installed its own TPIDR_EL1 per-CPU pointer, and published ONLINE.
 - The primary observed ONLINE through the shared descriptor.
@@ -28,3 +28,7 @@ CI must pass before this smoke test is treated as evidence. The test uses QEMU's
 ## Target affinity guard
 
 The QEMU smoke test reads `MPIDR_EL1` on the primary and compares the Aff3:Aff0 affinity fields against the requested secondary target before calling PSCI. It fails early if the target resolves to the currently executing PE, preventing a misleading self-launch test. This guard validates the requested topology assumption; it does not itself prove firmware accepted the launch.
+
+## QEMU PSCI conduit correction
+
+The QEMU `virt` machine is launched with virtualization extensions enabled and the primary explicitly transitions from EL2 to EL1. QEMU's `virt` platform selects SMC as the PSCI conduit when the guest has EL2. The smoke test therefore uses `NUSANTARA_ARM64_PSCI_CONDUIT_SMC`; using HVC here traps to EL2 without a PSCI firmware handler and the observed run stops before the post-CPU_ON marker. This is a test-platform contract, not a change to production FDT-driven conduit selection.
