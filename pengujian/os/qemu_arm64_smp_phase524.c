@@ -2,6 +2,7 @@
 #include "secondary-boot.h"
 #include <stddef.h>
 #include <stdint.h>
+#include <stdatomic.h>
 
 #define UART0 ((uintptr_t)0x09000000u)
 #define UART_FR ((uintptr_t)0x18u)
@@ -16,6 +17,17 @@ static _Alignas(16) uint8_t secondary_stack[SECONDARY_STACK_BYTES];
 static int exception_router_storage;
 static int irq_scheduler_storage;
 static int syscall_service_storage;
+static atomic_flag uart_writer = ATOMIC_FLAG_INIT;
+
+static void uart_lock(void)
+{
+    while (atomic_flag_test_and_set_explicit(&uart_writer, memory_order_acquire)) { }
+}
+
+static void uart_unlock(void)
+{
+    atomic_flag_clear_explicit(&uart_writer, memory_order_release);
+}
 
 static void uart_putc(char value)
 {
@@ -27,16 +39,27 @@ static void uart_putc(char value)
 
 static void uart_puts(const char *message)
 {
+    uart_lock();
     while (*message != '\0')
         uart_putc(*message++);
+    uart_unlock();
 }
 
 static void uart_puthex(uint64_t value)
 {
     static const char digits[] = "0123456789ABCDEF";
+    uart_lock();
     for (int shift = 60; shift >= 0; shift -= 4)
         uart_putc(digits[(value >> (unsigned)shift) & 0x0fu]);
+    uart_unlock();
 }
+
+#if defined(NUSANTARA_ARM64_SMP_ENTRY_DIAGNOSTIC)
+void nusantara_phase524_secondary_entry_reached(void)
+{
+    uart_puts("NUSANTARA_SMP_ENTRY_REACHED\r\n");
+}
+#endif
 
 static int publish_descriptor(
     void *context, const nusantara_arm64_secondary_boot_t *boot)
