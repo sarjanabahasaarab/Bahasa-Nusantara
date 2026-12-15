@@ -57,7 +57,7 @@ static void uart_puthex(uint64_t value)
 #if defined(NUSANTARA_ARM64_SMP_ENTRY_DIAGNOSTIC)
 void nusantara_phase524_secondary_entry_reached(void)
 {
-    uart_puts("NUSANTARA_SMP_ENTRY_REACHED\\r\\n");
+    uart_puts("NUSANTARA_SMP_ENTRY_REACHED\r\n");
 }
 #endif
 
