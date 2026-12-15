@@ -339,24 +339,24 @@ uji('7.3 QEMURunner menjalankan kernel biner x86_64 nyata jika QEMU dan GRUB ter
     return 'SKIPPED';
   }
   const elf = new KernelELFBuilder({ kernelName: 'uji-qemu-real' }).build();
-    const tmpElf = '/tmp/uji-qemu-kernel.elf';
-    const tmpIso = '/tmp/uji-qemu-kernel.iso';
-    fs.writeFileSync(tmpElf, Buffer.from(elf));
+  const tmpElf = '/tmp/uji-qemu-kernel.elf';
+  const tmpIso = '/tmp/uji-qemu-kernel.iso';
+  fs.writeFileSync(tmpElf, Buffer.from(elf));
 
-    const hasil = await QEMURunner.run({
-      kernelPath: tmpElf,
-      isoPath: tmpIso,
-      timeoutMs: 10000,
-      memoryMb: 512,
-    });
+  const hasil = await QEMURunner.run({
+    kernelPath: tmpElf,
+    isoPath: tmpIso,
+    timeoutMs: 10000,
+    memoryMb: 512,
+  });
 
-    samaDengan(hasil.success, true, 'QEMU boot biner kernel harus berhasil');
-    samaDengan(hasil.status, 'QEMU_BOOT_PASS', 'Status eksekusi harus QEMU_BOOT_PASS');
-    pastikan(hasil.sentinelFound, 'Sentinel NUSANTARA_KERNEL_BOOT_OK harus ditemukan pada serial');
-    const phase49Stages = QEMURunner.STAGES.slice(0, 10);
-    for (const stage of phase49Stages) {
-      pastikan(hasil.serialLog.includes(stage), `Tahap boot Phase 49 '${stage}' harus ada di serial log`);
-    }
+  samaDengan(hasil.success, true, 'QEMU boot biner kernel harus berhasil');
+  samaDengan(hasil.status, 'QEMU_BOOT_PASS', 'Status eksekusi harus QEMU_BOOT_PASS');
+  pastikan(hasil.sentinelFound, 'Sentinel NUSANTARA_KERNEL_BOOT_OK harus ditemukan pada serial');
+  const phase49Stages = QEMURunner.STAGES.slice(0, 10);
+  for (const stage of phase49Stages) {
+    pastikan(hasil.serialLog.includes(stage), `Tahap boot Phase 49 '${stage}' harus ada di serial log`);
+  }
   pastikan((hasil.stagesCompleted?.length ?? 0) >= 10, 'Minimal semua 10 tahapan boot Phase 49 harus terpenuhi');
 });
 
