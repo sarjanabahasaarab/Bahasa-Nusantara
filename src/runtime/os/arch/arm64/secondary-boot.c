@@ -2,6 +2,10 @@
 #include "secondary-boot.h"
 #include <stddef.h>
 
+#if defined(NUSANTARA_ARM64_SMP_ENTRY_DIAGNOSTIC)
+extern void nusantara_phase524_secondary_entry_reached(void);
+#endif
+
 _Static_assert(offsetof(nusantara_arm64_secondary_boot_t, stack_top) == 24u,
                "secondary trampoline stack_top offset changed");
 _Static_assert(offsetof(nusantara_arm64_secondary_boot_t, percpu) == 32u,
@@ -92,6 +96,11 @@ void nusantara_arm64_secondary_bootstrap(uint64_t context_id)
             NUSANTARA_ARM64_SECONDARY_ENTERED, 0,
             __ATOMIC_ACQ_REL, __ATOMIC_ACQUIRE))
         return;
+
+#if defined(NUSANTARA_ARM64_SMP_ENTRY_DIAGNOSTIC)
+    /* The C trampoline callback serializes this marker with primary UART output. */
+    nusantara_phase524_secondary_entry_reached();
+#endif
 
     if (nusantara_arm64_percpu_set_current(boot->percpu) !=
         NUSANTARA_ARM64_PERCPU_OK) {
