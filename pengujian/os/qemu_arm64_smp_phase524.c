@@ -8,6 +8,7 @@
 #define UART_TXFF (1u << 5)
 #define SECONDARY_STACK_BYTES 16384u
 #define ONLINE_POLL_LIMIT 100000000u
+#define MPIDR_AFFINITY_MASK UINT64_C(0x000000ff00ffffff)
 
 static _Alignas(64) nusantara_arm64_secondary_boot_t secondary_boot;
 static _Alignas(16) nusantara_arm64_percpu_t secondary_percpu;
@@ -58,6 +59,7 @@ int nusantara_phase524_main(void)
     nusantara_arm64_secondary_wait_status_t wait_status;
     const uintptr_t stack_top =
         (uintptr_t)secondary_stack + sizeof(secondary_stack);
+    const uint64_t target_mpidr = UINT64_C(1);
 
     uint64_t primary_mpidr;
     __asm__ volatile("mrs %0, mpidr_el1" : "=r"(primary_mpidr));
@@ -66,6 +68,11 @@ int nusantara_phase524_main(void)
     uart_puthex(primary_mpidr);
     uart_puts("\r\n");
     uart_puts("NUSANTARA_ARM64_SMP_STAGE=PERCPU_SETUP\r\n");
+    if ((primary_mpidr & MPIDR_AFFINITY_MASK) ==
+        (target_mpidr & MPIDR_AFFINITY_MASK)) {
+        uart_puts("NUSANTARA_ARM64_SMP_FAIL: TARGET_IS_PRIMARY\r\n");
+        return 5;
+    }
 
     if (nusantara_arm64_percpu_prepare(&secondary_percpu, 1u) !=
             NUSANTARA_ARM64_PERCPU_OK ||
@@ -80,7 +87,7 @@ int nusantara_phase524_main(void)
     }
 
     if (nusantara_arm64_secondary_prepare(
-            &secondary_boot, 1u, 1u, stack_top, &secondary_percpu) !=
+            &secondary_boot, 1u, target_mpidr, stack_top, &secondary_percpu) !=
         NUSANTARA_ARM64_SECONDARY_PREPARED) {
         uart_puts("NUSANTARA_ARM64_SMP_FAIL: DESCRIPTOR_SETUP\r\n");
         return 2;
@@ -88,7 +95,7 @@ int nusantara_phase524_main(void)
 
     uart_puts("NUSANTARA_ARM64_SMP_STAGE=DESCRIPTOR_READY\r\n");
     uart_puts("NUSANTARA_ARM64_SMP_TARGET_MPIDR=0x");
-    uart_puthex(1u);
+    uart_puthex(target_mpidr);
     uart_puts("\r\n");
     uart_puts("NUSANTARA_ARM64_SMP_STAGE=BEFORE_PSCI_CPU_ON\r\n");
     start_status = nusantara_arm64_secondary_start(
