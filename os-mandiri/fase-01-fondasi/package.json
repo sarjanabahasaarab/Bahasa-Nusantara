@@ -1,0 +1,7 @@
+{
+  "name": "nusantara-os-fase-01",
+  "version": "0.1.0-dev",
+  "private": true,
+  "type": "module",
+  "scripts": { "test": "node --test", "mulai": "node src/utama.js" }
+}

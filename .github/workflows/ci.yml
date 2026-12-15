@@ -97,10 +97,12 @@ jobs:
           run_step NPM_CI npm ci
           run_step LINT npm run lint
           run_step BUILD npm run build
+          # Suite terkurasi ini menjadi bukti khusus Phase 1–50; npm test juga mencakup fase sesudahnya.
+          run_step PHASE1_50 npm run test:phase1-50
           run_step TEST npm test
+          # Demo Android native memerlukan SDK/Gradle; jalankan pada mobile-native.yml.
           run_step CERT_GATE npm run test:cert-gate
-          # Demo distribusi native memerlukan Android SDK/Xcode dan kredensial signing;
-          # validasi native dijalankan oleh mobile-native.yml pada runner khusus.
+          # Build Android/iOS native dan emulator dijalankan pada workflow khusus.
           run_step CICD npm run test:cicd
           run_step QUALITY_GATE npm run quality-gate
 
@@ -121,13 +123,14 @@ jobs:
               "npm_ci": $EXIT_NPM_CI,
               "npm_run_lint": $EXIT_LINT,
               "npm_run_build": $EXIT_BUILD,
+              "npm_run_test_phase1_50": $EXIT_PHASE1_50,
               "npm_test": $EXIT_TEST,
               "npm_run_test_cert_gate": $EXIT_CERT_GATE,
               "npm_run_test_demo_terpadu": null,
               "npm_run_test_cicd": $EXIT_CICD,
               "npm_run_quality_gate": $EXIT_QUALITY_GATE
             },
-            "skippedCommands": ["npm run test:demo-terpadu (dijalankan pada workflow native khusus)"],
+            "skippedCommands": ["npm run test:demo-terpadu (dijalankan pada workflow mobile-native.yml dengan Android SDK/Gradle)"],
             "artifactReferences": [
               {
                 "name": "clean-install-evidence",
@@ -785,6 +788,24 @@ jobs:
         uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.9'
+      - name: Pasang pustaka runtime emulator Android pada Ubuntu
+        shell: bash
+        run: |
+          set -euo pipefail
+          sudo apt-get update -y
+          PULSE_PACKAGE=""
+          for candidate in libpulse0t64 libpulse0; do
+            if apt-cache show "$candidate" >/dev/null 2>&1; then
+              PULSE_PACKAGE="$candidate"
+              break
+            fi
+          done
+          if [ -z "$PULSE_PACKAGE" ]; then
+            echo "[ERROR] Paket runtime PulseAudio (libpulse0t64/libpulse0) tidak tersedia."
+            exit 1
+          fi
+          sudo apt-get install -y --no-install-recommends "$PULSE_PACKAGE"
+          echo "[OK] Runtime PulseAudio terpasang: $PULSE_PACKAGE"
       - name: Instal SDK, emulator, dan system image Android 35
         shell: bash
         run: |
@@ -795,6 +816,13 @@ jobs:
           echo "$ANDROID_HOME/build-tools/35.0.0" >> "$GITHUB_PATH"
           echo "$ANDROID_HOME/platform-tools" >> "$GITHUB_PATH"
           echo "$ANDROID_HOME/emulator" >> "$GITHUB_PATH"
+          # GITHUB_PATH is applied only to later steps. avdmanager may invoke
+          # the emulator binary while creating/validating an AVD, so expose
+          # the installed SDK tools in this shell before calling either tool.
+          export PATH="$ANDROID_HOME/emulator:$ANDROID_HOME/platform-tools:$ANDROID_HOME/cmdline-tools/latest/bin:$PATH"
+          test -x "$ANDROID_HOME/emulator/emulator"
+          test -x "$ANDROID_HOME/cmdline-tools/latest/bin/avdmanager"
+          "$ANDROID_HOME/emulator/emulator" -version
           # Keep AVD metadata and device files in one stable location across steps.
           export ANDROID_USER_HOME="$HOME/.android"
           export ANDROID_AVD_HOME="$ANDROID_USER_HOME/avd"
@@ -802,10 +830,10 @@ jobs:
           echo "ANDROID_USER_HOME=$ANDROID_USER_HOME" >> "$GITHUB_ENV"
           echo "ANDROID_AVD_HOME=$ANDROID_AVD_HOME" >> "$GITHUB_ENV"
           # Create non-interactively and verify persistence before continuing.
-          printf 'no\n' | avdmanager create avd --force --name nusantara-api35 --package "system-images;android-35;google_apis;x86_64"
+          printf 'no\n' | "$ANDROID_HOME/cmdline-tools/latest/bin/avdmanager" create avd --force --name nusantara-api35 --package "system-images;android-35;google_apis;x86_64"
           test -s "$ANDROID_AVD_HOME/nusantara-api35.ini"
           test -d "$ANDROID_AVD_HOME/nusantara-api35.avd"
-          emulator -list-avds | grep -Fx nusantara-api35
+          "$ANDROID_HOME/emulator/emulator" -list-avds | grep -Fx nusantara-api35
       - name: Build APK/AAB native dan verifikasi DEX + tanda tangan ephemeral
         id: android_build
         shell: bash
@@ -838,7 +866,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          emulator -avd nusantara-api35 -no-snapshot -no-window -no-audio -no-boot-anim -gpu swiftshader_indirect > "$RUNNER_TEMP/emulator.log" 2>&1 &
+          "$ANDROID_HOME/emulator/emulator" -avd nusantara-api35 -no-snapshot -no-window -no-audio -no-boot-anim -gpu swiftshader_indirect > "$RUNNER_TEMP/emulator.log" 2>&1 &
           adb wait-for-device
           for attempt in $(seq 1 120); do
             if [ "$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r' || true)" = "1" ]; then break; fi
@@ -954,6 +982,35 @@ jobs:
           set -euo pipefail
           brew install xcodegen
           xcodegen generate --spec native/ios/project.yml --project native/ios
+
+          # Generate the required iOS AppIcon from the canonical NUSANTARA mark.
+          # Keep this CI workflow aligned with mobile-native.yml so certification
+          # does not fail simply because one workflow omitted the generated asset.
+          ICON_SOURCE="native/ios/NusantaraMobile/Assets.xcassets/NusantaraOSMark.imageset/NusantaraOSMark.svg"
+          ICON_SET="native/ios/NusantaraMobile/Assets.xcassets/AppIcon.appiconset"
+          test -s "$ICON_SOURCE"
+          mkdir -p "$ICON_SET"
+          sips -s format png -z 1024 1024 "$ICON_SOURCE" --out "$ICON_SET/AppIcon.png" >/dev/null
+          test -s "$ICON_SET/AppIcon.png"
+          cat > "$ICON_SET/Contents.json" <<'JSON'
+          {
+            "images": [
+              {
+                "filename": "AppIcon.png",
+                "idiom": "universal",
+                "platform": "ios",
+                "size": "1024x1024"
+              }
+            ],
+            "info": {
+              "author": "xcode",
+              "version": 1
+            }
+          }
+          JSON
+          python3 -m json.tool "$ICON_SET/Contents.json" >/dev/null
+          sips -g pixelWidth -g pixelHeight "$ICON_SET/AppIcon.png"
+
           SIM_UDID=$(xcrun simctl list devices available -j | python3 -c 'import json,sys; d=json.load(sys.stdin); print(next(x["udid"] for group in d["devices"].values() for x in group if x.get("isAvailable") and x["name"].startswith("iPhone")))')
           xcrun simctl boot "$SIM_UDID" 2>/dev/null || true
           xcrun simctl bootstatus "$SIM_UDID" -b

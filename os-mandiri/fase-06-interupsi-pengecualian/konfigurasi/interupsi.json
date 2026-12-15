@@ -1,0 +1,27 @@
+{
+  "produk": "NUSANTARA OS",
+  "fase": 6,
+  "nama": "Sistem Interupsi dan Pengecualian CPU",
+  "versi": "0.1.0",
+  "bahasa": "id-ID",
+  "arsitekturDidukung": ["x86_64", "aarch64"],
+  "x86_64": {
+    "jumlahVektor": 256,
+    "rentangPengecualianCPU": [0, 31],
+    "rentangInterupsiEksternal": [32, 255],
+    "vektorContoh": [{"nomor": 0, "nama": "pembagian-nol"}, {"nomor": 14, "nama": "kesalahan-halaman"}, {"nomor": 32, "nama": "jam-sistem"}]
+  },
+  "aarch64": {
+    "kelasPengecualian": ["sinkron", "irq", "fiq", "serror"],
+    "tingkat": ["el0", "el1"],
+    "vektorContoh": [{"kelas": "irq", "tingkatAsal": "el0", "tingkatTujuan": "el1"}]
+  },
+  "kebijakan": {
+    "interupsiNonaktifSaatSerahTerimaBoot": true,
+    "prioritasRentang": [0, 255],
+    "maksimumKedalamanBersarang": 4,
+    "izinkanHandlerTidakDikenal": false,
+    "wajibEndOfInterruptUntukSumberEksternal": true
+  },
+  "statusImplementasi": "kontrak-dan-validator-simulasi"
+}

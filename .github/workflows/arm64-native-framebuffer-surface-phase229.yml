@@ -1,0 +1,35 @@
+name: ARM64 Native Framebuffer Surface — Phase 229
+on:
+  pull_request:
+    paths:
+      - 'src/runtime/os/arch/arm64/framebuffer-native-surface.*'
+      - 'src/runtime/os/arch/arm64/framebuffer-window-map.h'
+      - 'src/runtime/os/arch/arm64/fdt-framebuffer.h'
+      - 'pengujian/os/uji_arm64_native_framebuffer_surface_fase229.c'
+      - 'docs/os/PHASE-229-ARM64-NATIVE-FRAMEBUFFER-SURFACE.md'
+      - '.github/workflows/arm64-native-framebuffer-surface-phase229.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'src/runtime/os/arch/arm64/framebuffer-native-surface.*'
+      - 'src/runtime/os/arch/arm64/framebuffer-window-map.h'
+      - 'src/runtime/os/arch/arm64/fdt-framebuffer.h'
+      - 'pengujian/os/uji_arm64_native_framebuffer_surface_fase229.c'
+      - 'docs/os/PHASE-229-ARM64-NATIVE-FRAMEBUFFER-SURFACE.md'
+      - '.github/workflows/arm64-native-framebuffer-surface-phase229.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  native-surface:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compile strict C11 native framebuffer surface
+        run: |
+          cc -std=c11 -O2 -Wall -Wextra -Werror -pedantic \
+            -Isrc/runtime/os/arch/arm64 \
+            src/runtime/os/arch/arm64/framebuffer-native-surface.c \
+            pengujian/os/uji_arm64_native_framebuffer_surface_fase229.c \
+            -o /tmp/nusantara-arm64-native-framebuffer-surface-phase229
+          /tmp/nusantara-arm64-native-framebuffer-surface-phase229

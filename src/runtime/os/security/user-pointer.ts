@@ -21,6 +21,7 @@ export enum UserSecurityError {
   BUFFER_OVERFLOW = -7,
   BUFFER_TOO_LARGE = -8,
   STRING_NOT_TERMINATED = -9,
+  READ_PROTECTION_VIOLATION = -10,
 }
 
 export class UserPointerSecurity {
@@ -68,7 +69,9 @@ export class UserPointerSecurity {
       if (!check.allowed) {
         const errCode = check.faultReason === 'WRITE_PROTECTION_VIOLATION'
           ? UserSecurityError.WRITE_PROTECTION_VIOLATION
-          : UserSecurityError.UNMAPPED_MEMORY;
+          : check.faultReason === 'READ_PROTECTION_VIOLATION'
+            ? UserSecurityError.READ_PROTECTION_VIOLATION
+            : UserSecurityError.UNMAPPED_MEMORY;
         return {
           valid: false,
           error: errCode,
@@ -139,7 +142,9 @@ export class UserPointerSecurity {
             valid: false,
             error: chk.faultReason === 'WRITE_PROTECTION_VIOLATION'
               ? UserSecurityError.WRITE_PROTECTION_VIOLATION
-              : UserSecurityError.UNMAPPED_MEMORY,
+              : chk.faultReason === 'READ_PROTECTION_VIOLATION'
+                ? UserSecurityError.READ_PROTECTION_VIOLATION
+                : UserSecurityError.UNMAPPED_MEMORY,
             message: `Halaman 0x${p.toString(16)} tidak memiliki izin yang sesuai (${chk.faultReason})`,
           };
         }

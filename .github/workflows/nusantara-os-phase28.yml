@@ -1,0 +1,23 @@
+name: NUSANTARA OS - Uji Fase 28
+on:
+  pull_request:
+    paths:
+      - 'os-mandiri/fase-28-kernel-panic-crash-diagnostics/**'
+      - '.github/workflows/nusantara-os-phase28.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'os-mandiri/fase-28-kernel-panic-crash-diagnostics/**'
+      - '.github/workflows/nusantara-os-phase28.yml'
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Uji unit Phase 28
+        run: node --test os-mandiri/fase-28-kernel-panic-crash-diagnostics/test/panic-manager.test.js
+      - name: Uji demo integrasi
+        run: node os-mandiri/fase-28-kernel-panic-crash-diagnostics/src/utama.js

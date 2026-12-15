@@ -1,0 +1,29 @@
+name: ARM64 File Manager App Lifecycle Phase 313
+on:
+  pull_request:
+    paths:
+      - 'src/runtime/os/arch/arm64/file-manager-app-lifecycle-v1.*'
+      - 'src/runtime/os/arch/arm64/file-manager-renderer-mount-v1.*'
+      - 'pengujian/os/uji_arm64_file_manager_app_lifecycle_fase313.c'
+      - '.github/workflows/arm64-file-manager-app-lifecycle-phase313.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'src/runtime/os/arch/arm64/file-manager-app-lifecycle-v1.*'
+      - 'pengujian/os/uji_arm64_file_manager_app_lifecycle_fase313.c'
+jobs:
+  app-lifecycle:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compile and test
+        run: |
+          clang -std=c11 -Wall -Wextra -Werror -pedantic -fsanitize=address,undefined \
+            -iquote src/runtime/os/arch/arm64 \
+            pengujian/os/uji_arm64_file_manager_app_lifecycle_fase313.c \
+            src/runtime/os/arch/arm64/file-manager-app-lifecycle-v1.c \
+            src/runtime/os/arch/arm64/file-manager-renderer-mount-v1.c \
+            src/runtime/os/arch/arm64/file-manager-mount-gate-v1.c \
+            src/runtime/os/arch/arm64/desktop-window-manager-v1.c \
+            -o /tmp/fm-app-lifecycle
+          /tmp/fm-app-lifecycle

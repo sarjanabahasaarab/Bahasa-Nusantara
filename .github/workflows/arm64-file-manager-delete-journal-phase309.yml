@@ -1,0 +1,19 @@
+name: ARM64 File Manager Journaled Delete Recovery — Phase 309
+on:
+  pull_request:
+    paths: ['src/runtime/os/arch/arm64/file-manager-delete-journal-v1.*','src/runtime/os/arch/arm64/file-manager-delete-reclamation-v1.*','pengujian/os/uji_arm64_file_manager_delete_journal_fase309.c','.github/workflows/arm64-file-manager-delete-journal-phase309.yml']
+  push:
+    branches: [main]
+    paths: ['src/runtime/os/arch/arm64/file-manager-delete-journal-v1.*','src/runtime/os/arch/arm64/file-manager-delete-reclamation-v1.*','pengujian/os/uji_arm64_file_manager_delete_journal_fase309.c','.github/workflows/arm64-file-manager-delete-journal-phase309.yml']
+permissions:
+  contents: read
+jobs:
+  journaled-delete:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compile and test with sanitizers
+        run: |
+          set -euo pipefail
+          clang -iquote src/runtime/os/arch/arm64 -std=c11 -Wall -Wextra -Werror -pedantic -fsanitize=address,undefined pengujian/os/uji_arm64_file_manager_delete_journal_fase309.c src/runtime/os/arch/arm64/file-manager-delete-journal-v1.c src/runtime/os/arch/arm64/file-manager-delete-reclamation-v1.c src/runtime/os/arch/arm64/file-manager-journal-v1.c src/runtime/os/arch/arm64/file-manager-file-extents-v1.c src/runtime/os/arch/arm64/file-manager-operations-v1.c src/runtime/os/arch/arm64/file-manager-block-allocator-v1.c src/runtime/os/arch/arm64/file-manager-block-storage-v1.c -o /tmp/uji-delete-journal
+          /tmp/uji-delete-journal

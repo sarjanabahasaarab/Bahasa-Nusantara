@@ -1,0 +1,28 @@
+name: File Manager Rename Handles Phase 499
+
+on:
+  pull_request:
+    paths:
+      - "src/runtime/os/filesystem/vfs.ts"
+      - "pengujian/os/uji_vfs_rename_descriptor_fase499.ts"
+      - "docs/os/PHASE-499-VFS-RENAME-OPEN-HANDLES.md"
+      - ".github/workflows/file-manager-rename-handles-phase499.yml"
+  push:
+    branches: [main]
+    paths:
+      - "src/runtime/os/filesystem/vfs.ts"
+      - "pengujian/os/uji_vfs_rename_descriptor_fase499.ts"
+      - "docs/os/PHASE-499-VFS-RENAME-OPEN-HANDLES.md"
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npx tsx pengujian/os/uji_vfs_rename_descriptor_fase499.ts
+      - run: npm run lint

@@ -8,6 +8,9 @@
 import { Interpreter } from "../../../src/interpreter/interpreter";
 import { OutputWriter } from "../../../src/interpreter/outputWriter";
 import { PembacaBerkasMemori } from "../../../src/modul/pembacaBerkas";
+import type { PerintahGambarNativeARM64 } from "../../../src/gui/platform/arm64-native-framebuffer-adapter";
+import { FORMAT_PIKSEL_ANDROID_NATIVE, PenghubungKompositorAndroidNative } from "../../../src/gui/platform/android-native-compositor-bridge";
+import type { HasilBatchKompositorAndroid } from "../../../src/gui/platform/android-native-compositor-bridge";
 
 export interface HasilRuntimeAndroid {
   berhasil: boolean;
@@ -115,18 +118,51 @@ export function jalankanKodeAndroid(sumber: string): HasilRuntimeAndroid {
 
 declare global {
   interface Window {
+    NusantaraNASBridge?: {
+      platform(): string;
+      bacaKatalog(): string;
+      bacaAplikasiTerpasang(): string;
+      periksaKesehatan(): string;
+      bacaRiwayatVersi(idAplikasi: string): string;
+    };
+    nusantaraOS?: { nas?: unknown };
+  }
+}
+
+declare global {
+  interface Window {
     NusantaraMobileRuntime?: {
       siap: boolean;
       versi: string;
       jalankan: (sumber: string) => HasilRuntimeAndroid;
+      kompositorNativeTersedia: () => boolean;
+      gambarNative: (commands: readonly PerintahGambarNativeARM64[], width: number, height: number, strideBytes: number, pixelFormat?: number) => HasilBatchKompositorAndroid;
     };
   }
 }
 
 if (typeof window !== "undefined") {
+  const kompositorNative = new PenghubungKompositorAndroidNative();
   window.NusantaraMobileRuntime = {
     siap: true,
     versi: "0.50.0",
     jalankan: jalankanKodeAndroid,
+    kompositorNativeTersedia: () => kompositorNative.tersedia(),
+    gambarNative: (commands, width, height, strideBytes, pixelFormat = FORMAT_PIKSEL_ANDROID_NATIVE.A8R8G8B8) =>
+      kompositorNative.jalankan(commands, width, height, strideBytes, pixelFormat),
   };
+
+  const nativeNAS = window.NusantaraNASBridge;
+  if (nativeNAS) {
+    window.nusantaraOS = {
+      nas: {
+        versiKontrak: 1 as const,
+        platform: nativeNAS.platform() as "mobile-arm64" | "mobile-x86_64" | "pengembangan",
+        bacaKatalog: async () => JSON.parse(nativeNAS.bacaKatalog()),
+        bacaAplikasiTerpasang: async () => JSON.parse(nativeNAS.bacaAplikasiTerpasang()),
+        periksaKesehatan: async () => JSON.parse(nativeNAS.periksaKesehatan()),
+        bacaRiwayatVersi: async (idAplikasi: string) => JSON.parse(nativeNAS.bacaRiwayatVersi(idAplikasi)),
+      },
+    };
+  }
 }

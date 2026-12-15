@@ -11,13 +11,20 @@
 | Fase | Nama | Hasil Uji Lokal Faktual | Status Sertifikasi Gate | Lingkup Belum Terverifikasi di Kontainer |
 |:---:|---|---|---:|---|
 | **23** | Build System & Desktop Distribution | Lokal `test:build-v23`: **46 PASS, 0 FAIL, 3 NOT_VERIFIED** (Total 49); `verify-artifacts`: **20/20 OK**; CI gerbang 6 target: **6 PASS, 0 NOT_VERIFIED, 0 FAIL, 0 MISSING, 0 CORRUPT** (run `45269752705`) | **`CERTIFIED` pada matriks CI 6 target; snapshot lokal tetap `PARTIAL`** | Native build/exec pada host kontainer lokal tetap terbatas tanpa seluruh toolchain; status lokal tidak disamakan dengan hasil runner CI |
-| **36** | Desktop GUI Framework | `test:gui-v36`: **22/22 PASS** | **`PARTIAL`** (`NOT_VERIFIED`) | Sesi `Xvfb` GTK3 Linux (di CI `phase36-gui-matrix`) & monitor fisik X11/Wayland/Win32/Cocoa |
+| **36** | Desktop GUI Framework | `test:gui-v36`: **23/23 target** (termasuk regresi event spawn/error; hasil run khusus PR sedang menunggu penyelesaian) | **`PARTIAL`** (`NOT_VERIFIED`) | Sesi `Xvfb` GTK3 Linux (di CI `phase36-gui-matrix`) & monitor fisik X11/Wayland/Win32/Cocoa |
 | **37** | Mobile Framework | `test:mobile-v37`: **40/40 PASS**; Android Gradle/APK/AAB + Emulator dan iOS SwiftUI + Simulator lulus CI (run `45269752652`) | **`PARTIAL`** (perangkat fisik belum diverifikasi) | Perangkat Android/iOS fisik, sensor, dan perilaku native pada hardware nyata |
 | **38** | Native Device API | `test:native-api-v38`: **24/24 PASS** | **`PARTIAL`** (`NOT_VERIFIED`) | Kamera, GPS GNSS, IMU, BLE, & biometrik TEE/FaceID di ponsel fisik |
 | **39** | Mobile Networking | `test:mobile-networking-v39`: **40/40 PASS** *(termasuk HTTPS X.509 OpenSSL CA/Expired/SAN/Drop/Retry)* | **`PARTIAL`** (`NOT_VERIFIED`) | Pinning SPKI native OkHttp/`URLSession` & jaringan seluler fisik |
 | **40** | Mobile Application Distribution | `test:distribusi-v40`: **100/100 PASS**; build APK/AAB Android dan build SwiftUI iOS pada workflow Mobile Native Validation (`45269752652`) lulus | **`PARTIAL`** (distribusi produksi belum diverifikasi) | Penandatanganan rilis produksi, unggah Play Store/App Store, dan pemasangan pada perangkat fisik |
 | **41** | Store Publishing & Digital Signing | `test:publikasi-v41`: **107/107 PASS** *(JWT RS256/ES256 loopback + `ApprovalGate`)* | **`PARTIAL`** (`NOT_VERIFIED`) | Signing `apksigner`/`codesign` pada biner nyata & unggah sandbox (produksi **`BLOCKED`**) |
 | **42** | OTA Updates & Secure Update System | `test:pembaruan-v42`: **27/27 PASS** *(Ed25519, `cabutKunci`, rotasi 3 gen, HTTP abort, anti-replay rollback)* | **`PARTIAL`** (`NOT_VERIFIED`) | Play Core In-App Updates, StoreKit iOS, & CDN HTTPS jarak jauh di perangkat fisik |
+
+## Catatan Lanjutan Phase 36 (14 Desember 2026)
+
+- Audit ulang menemukan fondasi GUI, framebuffer, compositor, widget/layout, WebView IPC, adaptor native GTK3/Win32/Cocoa, desktop packaging, dan CI virtual lintas OS sudah tersedia; pekerjaan ini tidak menduplikasi subsistem tersebut.
+- `src/gui/platform/native_desktop.ts`: penambahan `mulaiProsesHostNative`, menunggu event `spawn` atau `error` dengan batas waktu, digunakan oleh jalur Linux GTK3/Tkinter, Windows PowerShell/WinForms, dan macOS Cocoa/AppKit. Kegagalan proses dikonversi menjadi laporan `TOOLCHAIN_NOT_INSTALLED` terstruktur.
+- `pengujian/gui/uji_gui_fase36.ts`: tambahan regresi untuk event spawn sukses, executable gagal, dan timeout invalid. Target suite menjadi 23 pengujian; angka lulus final hanya akan ditetapkan setelah workflow PR selesai.
+- `.github/workflows/nusantara-gui-phase36.yml`: matriks Linux/Xvfb, Windows, dan macOS serta TypeScript lint. Xvfb/simulator CI tidak menggantikan verifikasi monitor fisik.
 
 ## 2. Penguatan Teknis, Artefak & Gerbang Sertifikasi (Pra-CI + Phase 23.16)
 

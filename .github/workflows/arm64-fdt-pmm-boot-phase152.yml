@@ -1,0 +1,46 @@
+name: ARM64 production FDT to PMM boot — Phase 152
+on:
+  pull_request:
+    paths:
+      - 'src/runtime/os/arch/arm64/**'
+      - 'src/runtime/os/memory/physical-frame-allocator.*'
+      - 'scripts/build-arm64-image.mjs'
+      - 'docs/os/arm64/PHASE-152-PRODUCTION-FDT-PMM-BOOT.md'
+      - '.github/workflows/arm64-fdt-pmm-boot-phase152.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  arm64-fdt-pmm-production-boot:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install AArch64 toolchain and QEMU
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends clang lld llvm qemu-system-arm
+      - name: Build freestanding kernel with production FDT and PMM sources
+        run: node scripts/build-arm64-image.mjs /tmp/nusantara-arm64/Image
+      - name: Boot QEMU virt and require live PMM sentinel
+        shell: bash
+        run: |
+          set +e
+          timeout 12s qemu-system-aarch64 \
+            -machine virt,gic-version=3 -cpu cortex-a57 -m 256M \
+            -nographic -serial stdio -monitor none -nic none \
+            -kernel /tmp/nusantara-arm64/Image -no-reboot -no-shutdown \
+            > /tmp/arm64-phase152.log 2>&1
+          qemu_status=$?
+          set -e
+          cat /tmp/arm64-phase152.log
+          grep -Fq 'NUSANTARA_ARM64_PMM_READY' /tmp/arm64-phase152.log
+          grep -Fq 'NUSANTARA_ARM64_BOOT_OK' /tmp/arm64-phase152.log
+          if grep -Fq 'NUSANTARA_ARM64_PMM_FAIL' /tmp/arm64-phase152.log || grep -Fq 'NUSANTARA_ARM64_BOOT_FAIL' /tmp/arm64-phase152.log; then
+            echo 'ARM64 production PMM bootstrap failed' >&2
+            exit 1
+          fi
+          if [ "$qemu_status" -ne 124 ] && [ "$qemu_status" -ne 0 ]; then
+            echo "Unexpected QEMU exit code: $qemu_status"
+            exit "$qemu_status"
+          fi

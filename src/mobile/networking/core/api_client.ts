@@ -302,6 +302,9 @@ export class KlienAPIMobile {
           headers,
           body: bodyContent,
           signal: controller.signal,
+          // Tolak semua redirect agar endpoint tidak dapat mengalihkan permintaan
+          // beserta konteks autentikasi ke origin lain atau melewati kebijakan host.
+          redirect: 'error',
         });
 
         const status = res.status;

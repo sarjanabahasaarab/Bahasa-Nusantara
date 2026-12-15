@@ -1,0 +1,27 @@
+name: NUSANTARA OS - Uji Fase 17
+on:
+  pull_request:
+    paths:
+      - 'os-mandiri/fase-17-keamanan-alokasi-memori/**'
+      - 'os-mandiri/fase-05-manajemen-memori/**'
+      - '.github/workflows/nusantara-os-phase17.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'os-mandiri/fase-17-keamanan-alokasi-memori/**'
+      - '.github/workflows/nusantara-os-phase17.yml'
+  workflow_dispatch:
+jobs:
+  uji-fase-17:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Ambil kode sumber
+        uses: actions/checkout@v4
+      - name: Siapkan Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Uji keamanan alokasi memori
+        run: node --test os-mandiri/fase-17-keamanan-alokasi-memori/test/memory-guard.test.js
+      - name: Jalankan demonstrasi
+        run: node os-mandiri/fase-17-keamanan-alokasi-memori/src/utama.js

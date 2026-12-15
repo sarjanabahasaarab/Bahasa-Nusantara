@@ -259,25 +259,25 @@ export const KATALOG_MODUL_STANDAR: Record<string, MetadataModulStandar> = {
   gui: {
     nama: 'gui',
     deskripsi: 'Framework GUI native dan aplikasi desktop lintas platform NUSANTARA.',
-    simbolEkspor: simbolEksporGUI,
+    get simbolEkspor() { return simbolEksporGUI; },
     pabrikEkspor: () => buatEksporGUI(),
   },
   antarmuka: {
     nama: 'antarmuka',
     deskripsi: 'Alias resmi modul gui untuk pembuatan antarmuka grafis pengguna (GUI).',
-    simbolEkspor: simbolEksporGUI,
+    get simbolEkspor() { return simbolEksporGUI; },
     pabrikEkspor: () => buatEksporGUI(),
   },
   desktop: {
     nama: 'desktop',
     deskripsi: 'Alias resmi modul gui untuk pengembangan aplikasi desktop NUSANTARA.',
-    simbolEkspor: simbolEksporGUI,
+    get simbolEkspor() { return simbolEksporGUI; },
     pabrikEkspor: () => buatEksporGUI(),
   },
   ui: {
     nama: 'ui',
     deskripsi: 'Alias resmi modul gui untuk komponen UI, layout, dan widget.',
-    simbolEkspor: simbolEksporGUI,
+    get simbolEkspor() { return simbolEksporGUI; },
     pabrikEkspor: () => buatEksporGUI(),
   },
   mobile: {

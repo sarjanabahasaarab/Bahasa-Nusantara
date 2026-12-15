@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="Theme.NusantaraMobile" parent="@android:style/Theme.Material.Light.NoActionBar">
+        <item name="android:fontFamily">sans</item>
+        <item name="android:colorAccent">#D6A84F</item>
+        <item name="android:windowLightStatusBar">false</item>
+        <item name="android:statusBarColor">#10182D</item>
+        <item name="android:navigationBarColor">#10182D</item>
+        <item name="android:windowBackground">@drawable/nusantara_splash_background</item>
+    </style>
+    <style name="Theme.NusantaraMobile.Starting" parent="Theme.SplashScreen">
+        <item name="windowSplashScreenBackground">@color/nusantara_icon_background</item>
+        <item name="windowSplashScreenAnimatedIcon">@drawable/nusantara_os_icon_foreground</item>
+        <item name="postSplashScreenTheme">@style/Theme.NusantaraMobile</item>
+    </style>
+</resources>
