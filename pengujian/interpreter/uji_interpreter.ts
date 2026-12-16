@@ -296,7 +296,8 @@ uji('inferensi tipe definisi non-literal tetap spesifik dan aman', () => {
     definisi depan = "Halo"
     definisi sapaan = depan + " Dunia"
     definisi angka = [1, 2, 3]
-
+    tampilkan(sapaan)
+    tampilkan(angka)
   `;
   const output = jalankan(sumber);
   samaDengan(output[0], 'Halo Dunia');
