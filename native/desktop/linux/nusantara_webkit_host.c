@@ -459,14 +459,18 @@ static gchar *verifikasi_paket_native(HostState *state) {
   gtk_widget_destroy(dialog);
   if (!path) return g_strdup("{\"berhasil\":false,\"kode\":\"DIBATALKAN\"}");
 
+  gint fd = open(path, O_RDONLY | O_CLOEXEC | O_NOFOLLOW);
   g_free(path);
   if (fd < 0) return g_strdup("{\"berhasil\":false,\"kode\":\"BERKAS_TIDAK_DAPAT_DIBUKA\"}");
+
   struct stat awal, akhir;
   const guint64 batas = G_GUINT64_CONSTANT(4294967296);
-  if (fstat(fd, &awal) != 0 || !S_ISREG(awal.st_mode) || awal.st_size <= 0 || (guint64)awal.st_size > batas) {
+  if (fstat(fd, &awal) != 0 || !S_ISREG(awal.st_mode) ||
+      awal.st_size <= 0 || (guint64)awal.st_size > batas) {
     close(fd);
     return g_strdup("{\"berhasil\":false,\"kode\":\"BERKAS_TIDAK_VALID\"}");
   }
+
   GChecksum *checksum = g_checksum_new(G_CHECKSUM_SHA256);
   guint8 buffer[65536];
   guint64 total = 0;
@@ -474,18 +478,36 @@ static gchar *verifikasi_paket_native(HostState *state) {
   for (;;) {
     ssize_t n = read(fd, buffer, sizeof(buffer));
     if (n == 0) break;
-    if (n < 0) { if (errno == EINTR) continue; berhasil = FALSE; break; }
+    if (n < 0) {
+      if (errno == EINTR) continue;
+      berhasil = FALSE;
+      break;
+    }
     total += (guint64)n;
-    if (total > batas) { berhasil = FALSE; break; }
+    if (total > batas) {
+      berhasil = FALSE;
+      break;
+    }
     g_checksum_update(checksum, buffer, (gsize)n);
   }
-  if (fstat(fd, &akhir) != 0 || awal.st_dev != akhir.st_dev || awal.st_ino != akhir.st_ino ||
 
+  gboolean metadata_tetap =
+    fstat(fd, &akhir) == 0 &&
+    awal.st_dev == akhir.st_dev &&
+    awal.st_ino == akhir.st_ino &&
+    awal.st_size == akhir.st_size &&
+    awal.st_mtim.tv_sec == akhir.st_mtim.tv_sec &&
+    awal.st_mtim.tv_nsec == akhir.st_mtim.tv_nsec &&
+    awal.st_ctim.tv_sec == akhir.st_ctim.tv_sec &&
+    awal.st_ctim.tv_nsec == akhir.st_ctim.tv_nsec &&
+    total == (guint64)awal.st_size;
   close(fd);
-  if (!berhasil) {
+
+  if (!berhasil || !metadata_tetap) {
     g_checksum_free(checksum);
     return g_strdup("{\"berhasil\":false,\"kode\":\"BERKAS_BERUBAH_SAAT_DIBACA\"}");
   }
+
   gchar *hasil = g_strdup_printf("{\"berhasil\":true,\"sumber\":\"host-native\",\"berkasDipilihNative\":true,\"ukuranByte\":%llu,\"sha256\":\"%s\"}",
     (unsigned long long)total, g_checksum_get_string(checksum));
   g_checksum_free(checksum);
