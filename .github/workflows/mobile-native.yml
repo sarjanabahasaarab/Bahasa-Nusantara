@@ -38,7 +38,18 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          sudo apt-get update
+          # GitHub-hosted images may contain third-party apt sources that return
+          # 403 (for example the Microsoft feed). Refresh only Ubuntu's own
+          # signed package indexes so an unrelated vendor feed cannot block
+          # installation of the emulator runtime dependency.
+          UBUNTU_APT_SOURCE="$(find /etc/apt -maxdepth 3 -type f \\( -name 'ubuntu.sources' -o -name 'ubuntu.list' \\) -print -quit)"
+          if [ -n "$UBUNTU_APT_SOURCE" ]; then
+            sudo apt-get update -o Dir::Etc::sourcelist="$UBUNTU_APT_SOURCE" -o Dir::Etc::sourceparts="-" -o APT::Get::List-Cleanup="0"
+          else
+            echo "[ERROR] Ubuntu apt source file was not found."
+            find /etc/apt -maxdepth 3 -type f -print
+            exit 1
+          fi
           if apt-cache show libpulse0 >/dev/null 2>&1; then
             sudo apt-get install -y libpulse0
           elif apt-cache show libpulse0t64 >/dev/null 2>&1; then
