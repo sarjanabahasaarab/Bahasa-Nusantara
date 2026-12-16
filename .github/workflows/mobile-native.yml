@@ -42,7 +42,13 @@ jobs:
           # 403 (for example the Microsoft feed). Refresh only Ubuntu's own
           # signed package indexes so an unrelated vendor feed cannot block
           # installation of the emulator runtime dependency.
-          UBUNTU_APT_SOURCE="$(find /etc/apt -maxdepth 3 -type f \\( -name 'ubuntu.sources' -o -name 'ubuntu.list' \\) -print -quit)"
+          UBUNTU_APT_SOURCE=""
+          for candidate in /etc/apt/sources.list.d/ubuntu.sources /etc/apt/sources.list.d/ubuntu.list /etc/apt/sources.list; do
+            if [ -f "$candidate" ]; then
+              UBUNTU_APT_SOURCE="$candidate"
+              break
+            fi
+          done
           if [ -n "$UBUNTU_APT_SOURCE" ]; then
             sudo apt-get update -o Dir::Etc::sourcelist="$UBUNTU_APT_SOURCE" -o Dir::Etc::sourceparts="-" -o APT::Get::List-Cleanup="0"
           else
