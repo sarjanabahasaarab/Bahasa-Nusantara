@@ -1,0 +1,32 @@
+name: Aplikasi bawaan dan asosiasi berkas Fase 511
+on:
+  pull_request:
+    paths:
+      - "src/desktop/settings/kontrak-host-native.ts"
+      - "src/desktop/settings/layanan-aplikasi-bawaan.ts"
+      - "src/desktop/AplikasiBawaanPengaturan.tsx"
+      - "src/desktop/PusatPengaturan.tsx"
+      - "src/desktop/settings/katalog-pengaturan.ts"
+      - "pengujian/desktop/uji_aplikasi_bawaan_fase511.ts"
+      - "docs/os/PHASE-511-DEFAULT-APPS.md"
+      - ".github/workflows/default-apps-phase511.yml"
+  push:
+    branches: [main]
+    paths:
+      - "src/desktop/settings/layanan-aplikasi-bawaan.ts"
+      - "pengujian/desktop/uji_aplikasi_bawaan_fase511.ts"
+permissions:
+  contents: read
+jobs:
+  uji-aplikasi-bawaan:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npx tsx pengujian/desktop/uji_aplikasi_bawaan_fase511.ts
+      - run: npm run lint
+      - run: npm run build

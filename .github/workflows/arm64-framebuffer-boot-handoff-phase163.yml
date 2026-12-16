@@ -1,0 +1,24 @@
+name: ARM64 framebuffer boot handoff contract — Phase 163
+on:
+  pull_request:
+    paths:
+      - 'src/runtime/os/arch/arm64/framebuffer-boot-handoff.*'
+      - 'src/runtime/os/arch/arm64/boot-main.c'
+      - 'pengujian/os/uji_arm64_framebuffer_boot_handoff_fase163.c'
+      - '.github/workflows/arm64-framebuffer-boot-handoff-phase163.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  framebuffer-boot-handoff:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compile strict C11 handoff contract
+        run: |
+          cc -std=c11 -O2 -Wall -Wextra -Werror -pedantic \
+            -Isrc/runtime/os/arch/arm64 \
+            src/runtime/os/arch/arm64/framebuffer-boot-handoff.c \
+            pengujian/os/uji_arm64_framebuffer_boot_handoff_fase163.c \
+            -o /tmp/nusantara-framebuffer-boot-handoff-phase163
+          /tmp/nusantara-framebuffer-boot-handoff-phase163

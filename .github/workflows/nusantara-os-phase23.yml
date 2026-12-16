@@ -1,0 +1,28 @@
+name: NUSANTARA OS - Uji Fase 23
+on:
+  pull_request:
+    paths:
+      - 'os-mandiri/fase-23-pci-hardware-access/**'
+      - 'os-mandiri/fase-22-pci-device-discovery/src/pci-discovery.js'
+      - 'os-mandiri/fase-21-kerangka-driver-perangkat/src/driver-registry.js'
+      - '.github/workflows/nusantara-os-phase23.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'os-mandiri/fase-23-pci-hardware-access/**'
+      - '.github/workflows/nusantara-os-phase23.yml'
+  workflow_dispatch:
+jobs:
+  uji-fase-23:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Ambil kode sumber
+        uses: actions/checkout@v4
+      - name: Siapkan Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Uji PCI Hardware Access
+        run: node --test os-mandiri/fase-23-pci-hardware-access/test/pci-access.test.js
+      - name: Jalankan demonstrasi
+        run: node os-mandiri/fase-23-pci-hardware-access/src/utama.js

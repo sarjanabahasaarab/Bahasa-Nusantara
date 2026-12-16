@@ -32,9 +32,23 @@ export class AntreanTugasMemori implements PenyimpananAntrean {
 
   constructor(opsi?: { batasKapasitas?: number; kapasitasMaksimum?: number }) {
     this.batasKapasitas = opsi?.kapasitasMaksimum ?? opsi?.batasKapasitas ?? 10000;
+    if (!Number.isSafeInteger(this.batasKapasitas) || this.batasKapasitas < 1) {
+      throw new Error('Kapasitas antrean harus berupa bilangan bulat positif yang aman.');
+    }
   }
 
   public tambah(tugas: TugasLatarBelakang, tundaMs: number = 0): boolean {
+    if (!tugas || typeof tugas.id !== 'string' || !tugas.id.trim()) {
+      throw new Error('Tugas antrean wajib memiliki ID yang valid.');
+    }
+    if (!Number.isFinite(tundaMs) || tundaMs < 0) {
+      throw new Error('Waktu tunda antrean harus berupa bilangan finite non-negatif.');
+    }
+    // ID harus unik; objek tugas yang sama boleh masuk kembali untuk retry,
+    // tetapi tidak boleh terdaftar dua kali sekaligus dalam antrean.
+    const tugasTerdaftar = this.tugasMap.get(tugas.id);
+    if (tugasTerdaftar && tugasTerdaftar !== tugas) return false;
+    if (this.antrean.some((entri) => entri.tugas.id === tugas.id)) return false;
     if (this.antrean.length >= this.batasKapasitas) {
       return false;
     }
@@ -45,23 +59,23 @@ export class AntreanTugasMemori implements PenyimpananAntrean {
       const idAda = this.kunciIdempotensiMap.get(kunci);
       if (idAda) {
         const tugasAda = this.tugasMap.get(idAda);
-        if (
-          tugasAda &&
+        const merupakanRetryTugasSama = idAda === tugas.id && tugasAda === tugas &&
+          !this.antrean.some((entri) => entri.tugas.id === tugas.id);
+        if (!merupakanRetryTugasSama && tugasAda &&
           (tugasAda.status === 'antre' ||
             tugasAda.status === 'pending' ||
             tugasAda.status === 'berjalan' ||
             tugasAda.status === 'running' ||
             tugasAda.status === 'selesai' ||
-            tugasAda.status === 'completed')
-        ) {
-          // Idempoten: Jangan masukkan duplikat
+            tugasAda.status === 'completed')) {
+          // Idempoten: jangan masukkan tugas baru dengan kunci yang sama.
           return false;
         }
       }
       this.kunciIdempotensiMap.set(kunci, tugas.id);
     }
 
-    const tersediaPada = Date.now() + Math.max(0, tundaMs);
+    const tersediaPada = Date.now() + tundaMs;
     this.tugasMap.set(tugas.id, tugas);
     this.antrean.push({ tugas, tersediaPada });
 
@@ -127,18 +141,23 @@ export class AntreanTugasMemori implements PenyimpananAntrean {
 
     for (const t of this.tugasMap.values()) {
       switch (t.status) {
+        case 'antre':
         case 'pending':
           menunggu++;
           break;
+        case 'berjalan':
         case 'running':
           sedangBerjalan++;
           break;
+        case 'selesai':
         case 'completed':
           selesai++;
           break;
+        case 'gagal':
         case 'failed':
           gagal++;
           break;
+        case 'dibatalkan':
         case 'cancelled':
           dibatalkan++;
           break;

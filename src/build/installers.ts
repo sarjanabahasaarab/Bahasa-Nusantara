@@ -28,6 +28,22 @@ export interface PowerShellDetectionResult {
 
 export class DesktopInstallerGenerator {
   public static generate(options: InstallerGenerationOptions): InstallerScriptBundle {
+    const appNameAman = options.appName.replace(/[^A-Za-z0-9._-]/g, '_');
+    const versiAman = /^[vV]?\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?(?:\+[0-9A-Za-z.-]+)?$/.test(options.appVersion);
+    const binPath = options.binRelativePath.replace(/\\/g, '/');
+    if (
+      !/^[A-Za-z0-9][A-Za-z0-9._-]*$/.test(appNameAman) ||
+      !versiAman ||
+      !binPath ||
+      binPath.startsWith('/') ||
+      /^[A-Za-z]:/.test(binPath) ||
+      binPath.split('/').some(segmen => !segmen || segmen === '.' || segmen === '..') ||
+      !/^[A-Za-z0-9._/-]+$/.test(binPath)
+    ) {
+      throw new Error('Parameter pemasang tidak aman: nama aplikasi, versi SemVer, atau jalur biner tidak valid.');
+    }
+    options = { ...options, appName: appNameAman, binRelativePath: binPath };
+
     if (options.os === 'windows') {
       return {
         target: options.target,
@@ -713,15 +729,21 @@ exit 0
 
     const res = safeCP.spawnSync(ps.command, psArgs, {
       encoding: 'utf-8',
-      timeout: 30000,
+      // PowerShell cold-start dan .NET crypto provider pada runner ARM64 dapat
+      // memerlukan waktu lebih lama; timeout terlalu pendek memberi exit tanpa
+      // diagnostik dan membuat sandbox installer gagal secara nondeterministik.
+      timeout: 120000,
       shell: false,
     });
 
+    const diagnostic = res.error
+      ? (res.error.message || String(res.error))
+      : '';
     return {
       success: res.status === 0,
       exitCode: res.status,
       stdout: res.stdout || '',
-      stderr: res.stderr || '',
+      stderr: [res.stderr || '', diagnostic].filter(Boolean).join('\\n'),
       shellUsed: ps.command,
       shellVersion: ps.version,
     };

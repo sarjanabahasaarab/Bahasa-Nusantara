@@ -110,7 +110,7 @@ async function main(): Promise<void> {
   // 1. Mobile Core
   console.log('\n[1] Mobile Core (Lifecycle, Konfigurasi, State, Konteks)');
 
-  await uji('1.1 Pengelola Lifecycle Mobile & Transisi Status', () => {
+  await uji('1.1 Pengelola Lifecycle Mobile & Transisi Status', async () => {
     const lc = new PengelolaLifecycleMobile();
     pastikan(lc.dapatkanStatus() === StatusLifecycleMobile.DIBUAT, 'Status awal harus DIBUAT');
 
@@ -119,11 +119,11 @@ async function main(): Promise<void> {
       riwayat.push(st);
     });
 
-    lc.transisiKe(StatusLifecycleMobile.MEMULAI);
-    lc.transisiKe(StatusLifecycleMobile.AKTIF);
-    lc.transisiKe(StatusLifecycleMobile.JEDA);
-    lc.transisiKe(StatusLifecycleMobile.RESUME);
-    lc.transisiKe(StatusLifecycleMobile.AKTIF);
+    await lc.transisiKe(StatusLifecycleMobile.MEMULAI);
+    await lc.transisiKe(StatusLifecycleMobile.AKTIF);
+    await lc.transisiKe(StatusLifecycleMobile.JEDA);
+    await lc.transisiKe(StatusLifecycleMobile.RESUME);
+    await lc.transisiKe(StatusLifecycleMobile.AKTIF);
 
     pastikan(lc.apakahAktif(), 'Status harus aktif setelah resume');
     pastikan(riwayat.includes(StatusLifecycleMobile.AKTIF), 'Riwayat harus merekam status AKTIF');

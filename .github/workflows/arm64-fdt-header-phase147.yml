@@ -1,0 +1,24 @@
+name: ARM64 FDT header validation — Phase 147
+on:
+  pull_request:
+    paths:
+      - 'src/runtime/os/arch/arm64/fdt-header.*'
+      - 'pengujian/os/uji_arm64_fdt_header_fase147.c'
+      - '.github/workflows/arm64-fdt-header-phase147.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  fdt-header:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compile strict C11 FDT header contract
+        run: |
+          cc -std=c11 -O2 -Wall -Wextra -Werror -pedantic \
+            -Isrc/runtime/os/arch/arm64 \
+            src/runtime/os/arch/arm64/fdt-header.c \
+            pengujian/os/uji_arm64_fdt_header_fase147.c \
+            -o /tmp/nusantara-phase147-fdt
+      - name: Run bounded parsing tests
+        run: /tmp/nusantara-phase147-fdt
