@@ -610,7 +610,7 @@ uji('kripto.sha256 dan kripto.md5 menghasilkan digest heksadesimal sah', () => {
 
   const hSha: any = fnSha256.eksekusi([buatTeks('abc')]);
   samaDengan(hSha.nilai.length, 64, 'SHA-256 harus 64 karakter heksadesimal');
-
+  samaDengan(hSha.nilai, 'ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad', 'SHA-256 harus digest standar yang benar');
 
   const hMd5: any = fnMd5.eksekusi([buatTeks('nusantara')]);
   samaDengan(hMd5.nilai.length, 32, 'MD5 harus 32 karakter heksadesimal');
