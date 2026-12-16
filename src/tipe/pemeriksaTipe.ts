@@ -400,7 +400,10 @@ export class PemeriksaTipe {
     switch (stmt.jenis) {
       case JenisNodeAST.DEKLARASI_VARIABEL: {
         const s = stmt as NodeDeklarasiVariabel;
-        if (!apakahTipeSah(s.tipeData)) {
+        const tipeNilai = this.periksaEkspresi(s.nilaiAwal);
+        const memilikiAnotasiTipe = s.tipeData !== undefined;
+
+        if (memilikiAnotasiTipe && !apakahTipeSah(s.tipeData!)) {
           throw new GalatTipe(
             JenisGalatTipe.TIPE_TIDAK_DIKENAL,
             `Tipe data '${s.tipeData}' pada deklarasi variabel '${s.nama}' tidak sah.`,
@@ -408,18 +411,7 @@ export class PemeriksaTipe {
           );
         }
 
-        const tipeNilai = this.periksaEkspresi(s.nilaiAwal);
-        // APAPUN dari parser berarti "belum disimpulkan", bukan variabel dinamis.
-        // Inferensikan dari AST selama ekspresinya menghasilkan tipe konkret.
-        // Nilai kosong/unknown tetap APAPUN agar pola inisialisasi kosong lalu diisi
-        // dapat digunakan tanpa melemahkan inferensi ekspresi yang sudah diketahui.
-        const tipeDeklarasi =
 
-          s.tipeData === NamaTipe.APAPUN &&
-          tipeNilai !== NamaTipe.APAPUN &&
-          tipeNilai !== NamaTipe.KOSONG
-            ? tipeNilai
-            : (s.tipeData as NamaTipe);
         if (!apakahKompatibel(tipeDeklarasi, tipeNilai)) {
           throw buatGalatKetidakcocokanTipe(
             `Deklarasi variabel '${s.nama}'`,
@@ -429,6 +421,9 @@ export class PemeriksaTipe {
           );
         }
 
+        // Simpan hasil inferensi pada AST agar interpreter/runtime memakai tipe
+        // statis yang sama saat memvalidasi penugasan berikutnya.
+        s.tipeData = tipeDeklarasi;
         this.lingkupSaatIni.definisikan(
           { nama: s.nama, tipe: tipeDeklarasi, tetap: false },
           s.posisi.awal

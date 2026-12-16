@@ -15,6 +15,7 @@ import {
 } from '../interpreter/nilai';
 import { GalatRuntime, JenisGalatRuntime } from '../interpreter/galat';
 import { InfoSimbolModul } from '../modul/jenisModul';
+import { muatModulNode } from './modulNode';
 import { PembacaBerkas, PembacaBerkasMemori, PembacaBerkasNode } from '../modul/pembacaBerkas';
 import { muatModulNode } from './modulNode';
 
@@ -301,7 +302,7 @@ export class SandboxBerkas {
       return true;
     }
     try {
-      const fs = muatModulNode('node:fs');
+
       const path = muatModulNode('node:path');
       if (fs && path) {
         const dir = path.dirname(kanonikal);

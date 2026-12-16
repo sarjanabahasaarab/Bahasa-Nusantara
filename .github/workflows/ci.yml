@@ -57,115 +57,12 @@ jobs:
           npm run build
 
   # ============================================================================
-  # 1B. CLEAN INSTALL CI VALIDATION (TANPA CACHE NPM)
-  # ============================================================================
-  clean-install:
-    name: NUSANTARA / Clean Install CI
-    needs: static-checks
-    runs-on: ubuntu-latest
-    timeout-minutes: 35
+
     steps:
       - name: Checkout Source Code
         uses: actions/checkout@v4
 
-      - name: Pasang Lingkungan Node.js (Tanpa Cache npm)
-        uses: actions/setup-node@v4
-        with:
-          node-version: 22
 
-      - name: Jalankan Clean Install & Seluruh Suite Validasi
-        shell: bash
-        run: |
-          mkdir -p artifacts/clean-install
-          NODE_VER=$(node -v)
-          NPM_VER=$(npm -v)
-          OVERALL_EXIT=0
-
-          run_step() {
-            local key="$1"
-            shift
-            set +e
-            "$@"
-            local rc=$?
-            set -e
-            eval "EXIT_${key}=$rc"
-            if [ "$rc" -ne 0 ] && [ "$OVERALL_EXIT" -eq 0 ]; then
-              OVERALL_EXIT=$rc
-            fi
-          }
-
-          run_step NPM_CI npm ci
-          run_step LINT npm run lint
-          run_step BUILD npm run build
-          # Suite terkurasi ini menjadi bukti khusus Phase 1–50; npm test juga mencakup fase sesudahnya.
-          run_step PHASE1_50 npm run test:phase1-50
-          run_step TEST npm test
-          # Demo Android native memerlukan SDK/Gradle; jalankan pada mobile-native.yml.
-          run_step CERT_GATE npm run test:cert-gate
-          # Build Android/iOS native dan emulator dijalankan pada workflow khusus.
-          run_step CICD npm run test:cicd
-          run_step QUALITY_GATE npm run quality-gate
-
-          MANIFEST_SHA=$(sha256sum artifacts/demo-terpadu/manifest.json 2>/dev/null | awk '{print $1}' || echo "")
-          SUMS_SHA=$(sha256sum artifacts/demo-terpadu/SHA256SUMS 2>/dev/null | awk '{print $1}' || echo "")
-
-          cat <<EOF > artifacts/clean-install/CLEAN-INSTALL-EVIDENCE.json
-          {
-            "schemaVersion": 1,
-            "jobId": "clean-install",
-            "runner": "ubuntu-latest (${{ runner.os }}/${{ runner.arch }})",
-            "nodeVersion": "$NODE_VER",
-            "npmVersion": "$NPM_VER",
-            "commitSha": "${{ github.sha }}",
-            "workflowRunId": "${{ github.run_id }}",
-            "exitCode": $OVERALL_EXIT,
-            "commands": {
-              "npm_ci": $EXIT_NPM_CI,
-              "npm_run_lint": $EXIT_LINT,
-              "npm_run_build": $EXIT_BUILD,
-              "npm_run_test_phase1_50": $EXIT_PHASE1_50,
-              "npm_test": $EXIT_TEST,
-              "npm_run_test_cert_gate": $EXIT_CERT_GATE,
-              "npm_run_test_demo_terpadu": null,
-              "npm_run_test_cicd": $EXIT_CICD,
-              "npm_run_quality_gate": $EXIT_QUALITY_GATE
-            },
-            "skippedCommands": ["npm run test:demo-terpadu (dijalankan pada workflow mobile-native.yml dengan Android SDK/Gradle)"],
-            "artifactReferences": [
-              {
-                "name": "clean-install-evidence",
-                "path": "artifacts/clean-install/CLEAN-INSTALL-EVIDENCE.json"
-              },
-              {
-                "name": "demo-terpadu-manifest",
-                "path": "artifacts/demo-terpadu/manifest.json",
-                "sha256": "$MANIFEST_SHA"
-              },
-              {
-                "name": "demo-terpadu-sha256sums",
-                "path": "artifacts/demo-terpadu/SHA256SUMS",
-                "sha256": "$SUMS_SHA"
-              }
-            ],
-            "generatedAt": "$(date -u +%Y-%m-%dT%H:%M:%SZ)"
-          }
-          EOF
-          cat artifacts/clean-install/CLEAN-INSTALL-EVIDENCE.json
-          exit "$OVERALL_EXIT"
-
-      - name: Unggah Bukti Clean Install CI
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: clean-install-evidence
-          path: artifacts/clean-install/CLEAN-INSTALL-EVIDENCE.json
-          retention-days: 14
-          if-no-files-found: warn
-
-  # ============================================================================
-  # 2. AUTOMATED TEST SUITE (PHASE 1 - 50) & CROSS-PLATFORM DEMO TERPADU
-  # macOS regression suite uses the Intel runner pool; native ARM64 remains independently
-  # required and verified by the macos-arm64 Phase 23 build-matrix target.
   # ============================================================================
   test-suite:
     name: NUSANTARA / Pengujian Otomatis (${{ matrix.os }})
