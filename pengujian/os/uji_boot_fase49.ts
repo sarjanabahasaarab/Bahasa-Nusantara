@@ -48,16 +48,17 @@ import * as fs from 'fs';
 let totalUji = 0;
 let totalLulus = 0;
 let totalGagal = 0;
+let totalSkipped = 0;
 
 interface ButirUji {
   nama: string;
   kelompok?: string;
-  fn: () => void | Promise<void>;
+  fn: () => void | 'SKIPPED' | Promise<void | 'SKIPPED'>;
 }
 
 const daftarUji: ButirUji[] = [];
 
-function uji(nama: string, fn: () => void | Promise<void>, kelompok?: string): void {
+function uji(nama: string, fn: () => void | 'SKIPPED' | Promise<void | 'SKIPPED'>, kelompok?: string): void {
   daftarUji.push({ nama, fn, kelompok });
 }
 
@@ -98,6 +99,26 @@ uji('1.1 Multiboot2 Header Builder membentuk magic, arsitektur, dan checksum yan
   const checksum = view.getUint32(12, true);
   const sum = (MULTIBOOT2_HEADER_MAGIC + MULTIBOOT2_ARCH_I386 + length + checksum) >>> 0;
   samaDengan(sum, 0, 'Jumlah (magic + arch + length + checksum) harus sama dengan 0');
+});
+
+uji('1.1b Information request meminta memory map sebagai informasi wajib dengan ukuran tag mentah', () => {
+  const header = new Multiboot2HeaderBuilder().addMemoryMapRequestTag(true).build();
+  const view = new DataView(header.buffer, header.byteOffset, header.byteLength);
+  samaDengan(view.getUint16(16, true), 1, 'Tag harus bertipe INFORMATION_REQUEST');
+  samaDengan(view.getUint16(18, true), 1, 'Memory map harus diminta sebagai informasi wajib');
+  samaDengan(view.getUint32(20, true), 12, 'Ukuran tag harus 12 byte sebelum padding');
+  samaDengan(view.getUint32(24, true), 6, 'Tipe informasi yang diminta harus memory map (6)');
+  samaDengan(view.getUint16(32, true), 0, 'End tag harus dimulai setelah padding 8-byte');
+});
+
+uji('1.1c KernelELFBuilder default menyertakan permintaan memory map wajib', () => {
+  const elf = new KernelELFBuilder({ kernelName: 'uji-memory-map-request' }).build();
+  const view = new DataView(elf.buffer, elf.byteOffset, elf.byteLength);
+  const headerOffset = 0x1000;
+  samaDengan(view.getUint16(headerOffset + 16, true), 1, 'Kernel harus menyertakan INFORMATION_REQUEST');
+  samaDengan(view.getUint16(headerOffset + 18, true), 1, 'Kernel harus meminta memory map secara wajib');
+  samaDengan(view.getUint32(headerOffset + 20, true), 12, 'Ukuran tag information request harus 12 byte');
+  samaDengan(view.getUint32(headerOffset + 24, true), 6, 'Kernel harus meminta tag memory map');
 });
 
 uji('1.2 Multiboot2Validator mendeteksi header valid di dalam biner', () => {
@@ -313,28 +334,30 @@ uji('7.2 QEMURunner menangani deteksi QEMU dan ketiadaan berkas secara benar', a
 
 uji('7.3 QEMURunner menjalankan kernel biner x86_64 nyata jika QEMU dan GRUB tersedia', async () => {
   const toolchain = ToolchainDetector.detect();
-  if (toolchain.hasQEMU && toolchain.hasGRUB && toolchain.hasXorriso) {
-    const elf = new KernelELFBuilder({ kernelName: 'uji-qemu-real' }).build();
-    const tmpElf = '/tmp/uji-qemu-kernel.elf';
-    const tmpIso = '/tmp/uji-qemu-kernel.iso';
-    fs.writeFileSync(tmpElf, Buffer.from(elf));
-
-    const hasil = await QEMURunner.run({
-      kernelPath: tmpElf,
-      isoPath: tmpIso,
-      timeoutMs: 10000,
-      memoryMb: 512,
-    });
-
-    samaDengan(hasil.success, true, 'QEMU boot biner kernel harus berhasil');
-    samaDengan(hasil.status, 'QEMU_BOOT_PASS', 'Status eksekusi harus QEMU_BOOT_PASS');
-    pastikan(hasil.sentinelFound, 'Sentinel NUSANTARA_KERNEL_BOOT_OK harus ditemukan pada serial');
-    const phase49Stages = QEMURunner.STAGES.slice(0, 10);
-    for (const stage of phase49Stages) {
-      pastikan(hasil.serialLog.includes(stage), `Tahap boot Phase 49 '${stage}' harus ada di serial log`);
-    }
-    pastikan((hasil.stagesCompleted?.length ?? 0) >= 10, 'Minimal semua 10 tahapan boot Phase 49 harus terpenuhi');
+  if (!toolchain.hasQEMU || !toolchain.hasGRUB || !toolchain.hasXorriso) {
+    console.log('    [SKIPPED] QEMU, GRUB, atau Xorriso tidak tersedia; boot nyata harus dibuktikan oleh job CI khusus.');
+    return 'SKIPPED';
   }
+  const elf = new KernelELFBuilder({ kernelName: 'uji-qemu-real' }).build();
+  const tmpElf = '/tmp/uji-qemu-kernel.elf';
+  const tmpIso = '/tmp/uji-qemu-kernel.iso';
+  fs.writeFileSync(tmpElf, Buffer.from(elf));
+
+  const hasil = await QEMURunner.run({
+    kernelPath: tmpElf,
+    isoPath: tmpIso,
+    timeoutMs: 10000,
+    memoryMb: 512,
+  });
+
+  samaDengan(hasil.success, true, 'QEMU boot biner kernel harus berhasil');
+  samaDengan(hasil.status, 'QEMU_BOOT_PASS', 'Status eksekusi harus QEMU_BOOT_PASS');
+  pastikan(hasil.sentinelFound, 'Sentinel NUSANTARA_KERNEL_BOOT_OK harus ditemukan pada serial');
+  const phase49Stages = QEMURunner.STAGES.slice(0, 10);
+  for (const stage of phase49Stages) {
+    pastikan(hasil.serialLog.includes(stage), `Tahap boot Phase 49 '${stage}' harus ada di serial log`);
+  }
+  pastikan((hasil.stagesCompleted?.length ?? 0) >= 10, 'Minimal semua 10 tahapan boot Phase 49 harus terpenuhi');
 });
 
 // -----------------------------------------------------------------------------
@@ -427,9 +450,14 @@ async function jalankanSemua() {
   for (const butir of daftarUji) {
     totalUji++;
     try {
-      await butir.fn();
-      totalLulus++;
-      console.log(`  [✓ LULUS] ${butir.nama}`);
+      const hasil = await butir.fn();
+      if (hasil === 'SKIPPED') {
+        totalSkipped++;
+        console.log(`  [⚪ SKIPPED] ${butir.nama}`);
+      } else {
+        totalLulus++;
+        console.log(`  [✓ LULUS] ${butir.nama}`);
+      }
     } catch (err: any) {
       totalGagal++;
       console.error(`  [✗ GAGAL] ${butir.nama}`);
@@ -438,7 +466,7 @@ async function jalankanSemua() {
   }
 
   console.log('======================================================================');
-  console.log(`HASIL PENGUJIAN PHASE 49: ${totalLulus} LULUS, ${totalGagal} GAGAL (Total: ${totalUji})`);
+  console.log(`HASIL PENGUJIAN PHASE 49: ${totalLulus} LULUS, ${totalSkipped} SKIPPED, ${totalGagal} GAGAL (Total: ${totalUji})`);
   if (totalGagal > 0) {
     console.error('Pengujian Fase 49 GAGAL.');
     process.exit(1);

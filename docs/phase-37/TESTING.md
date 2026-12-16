@@ -22,3 +22,8 @@
 | `[13]` Loopback Preview Host | 1 | Live HTTP + WebSocket `/ipc` round-trip event & state sync |
 | `[14]` Toolchain Detector & Bundle SHA-256 | 2 | `DetektorToolchainMobile`, CLI `--out` Kotlin/Swift + `verifikasiBundel()` tamper rejection |
 | `[15]` Phase 37 Security Hardening | 3 | XSS/CSS/`javascript:` URL filtering, CSWSH `Origin` rejection & CSP headers, XML/Gradle/Ruby escaping & prototype pollution guards |
+
+## Audit Lanjutan — Lifecycle Mobile
+- Workflow Phase 37 menjalankan npx tsx pengujian/mobile/uji_lifecycle_mobile_fase37.ts.
+- Cakupan: transisi ilegal, antrean transisi bersamaan, urutan callback, status terminal, penghancuran langsung, dan penghancuran idempoten. Hasil final ditentukan oleh CI.
+- Pengujian native Android/iOS pada perangkat fisik tetap terpisah dari suite lifecycle.

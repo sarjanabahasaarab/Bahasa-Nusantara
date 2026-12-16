@@ -1,0 +1,181 @@
+name: NUSANTARA desktop shell preview — Phase 224
+on:
+  pull_request:
+    paths:
+      - 'src/desktop/**'
+      - 'pengujian/desktop/uji_kontrak_host_native_bersama_fase381.ts'
+      - 'src/desktop/settings/kontrak-host-native.ts'
+      - 'src/host/**'
+      - 'src/main.tsx'
+      - 'pengujian/desktop/**'
+      - 'docs/os/PHASE-224-DESKTOP-SHELL-PREVIEW.md'
+      - 'docs/os/PHASE-335-HOST-LAYANAN-PENGATURAN-NATIVE.md'
+      - 'docs/os/PHASE-337-ANTARMUKA-PUSAT-PENGATURAN-TERPADU.md'
+      - 'docs/os/PHASE-338-MANAJEMEN-APLIKASI-PENGATURAN.md'
+      - 'docs/os/PHASE-339-ALUR-INSTALASI-PENGHAPUSAN-NAS.md'
+      - 'src/paket/nas-host-service.ts'
+      - 'src/paket/nas-host-runtime.ts'
+      - 'src/host/paket/host-paket-nas.ts'
+      - 'src/host/aplikasi/inventaris-aplikasi-native.ts'
+      - 'src/host/aplikasi/host-inventaris-aplikasi.ts'
+      - 'src/host/host-api-v1.ts'
+      - 'pengujian/desktop/uji_komposisi_host_api_v1_fase380.ts'
+      - 'docs/os/PHASE-380-KOMPOSISI-HOST-API-V1.md'
+      - 'pengujian/desktop/uji_host_inventaris_aplikasi_fase379.ts'
+      - 'docs/os/PHASE-379-JEMBATAN-HOST-INVENTARIS-APLIKASI.md'
+      - 'src/host/paket/audit-paket-nas.ts'
+      - 'src/host/paket/audit-paket-nas-node.ts'
+      - 'pengujian/desktop/uji_filesystem_audit_native_fase345.ts'
+      - 'src/host/paket/audit-paket-nas-rotasi.ts'
+      - 'src/host/paket/audit-paket-nas-archive-node.ts'
+      - 'pengujian/desktop/uji_penyimpanan_arsip_audit_fase347.ts'
+      - 'pengujian/desktop/uji_host_arsip_audit_nas_fase347.ts'
+      - 'docs/os/PHASE-347-PENYIMPANAN-ARSIP-AUDIT-NATIVE.md'
+      - 'src/host/paket/audit-paket-nas-retention.ts'
+      - 'src/host/paket/audit-paket-nas-crypto.ts'
+      - 'src/host/paket/audit-paket-nas-secret-service-linux.ts'
+      - 'src/host/paket/audit-paket-nas-credential-manager-windows.ts'
+      - 'src/host/paket/audit-paket-nas-keychain-macos.ts'
+      - 'src/host/paket/audit-paket-nas-key-provider-platform.ts'
+      - 'pengujian/desktop/uji_host_key_provider_arsip_audit_nas_fase356.ts'
+      - 'docs/os/PHASE-356-INTEGRASI-PROVIDER-KUNCI-HOST-NAS.md'
+      - 'src/host/paket/audit-paket-nas-key-lifecycle.ts'
+      - 'pengujian/desktop/uji_siklus_kunci_arsip_audit_nas_fase357.ts'
+      - 'docs/os/PHASE-357-SIKLUS-HIDUP-KUNCI-ARSIP-AUDIT-NAS.md'
+      - 'src/host/paket/audit-paket-nas-key-lifecycle-native.ts'
+      - 'pengujian/desktop/uji_bridge_native_siklus_kunci_nas_fase358.ts'
+      - 'src/desktop/PengelolaKunciAuditNAS.tsx'
+      - 'src/desktop/settings/layanan-riwayat-audit-nas.ts'
+      - 'pengujian/desktop/uji_pengaturan_siklus_kunci_nas_fase359.ts'
+      - 'pengujian/desktop/uji_kompatibilitas_arsip_audit_nas_fase360.ts'
+      - 'docs/os/PHASE-360-KOMPATIBILITAS-PEMULIHAN-ARSIP-AUDIT.md'
+      - 'src/host/paket/audit-paket-nas-key-backup.ts'
+      - 'pengujian/desktop/uji_cadangan_pemulihan_kunci_nas_fase361.ts'
+      - 'src/desktop/PengelolaKunciAuditNAS.tsx'
+      - 'src/desktop/settings/layanan-riwayat-audit-nas.ts'
+      - 'pengujian/desktop/uji_pengaturan_cadangan_kunci_nas_fase362.ts'
+      - 'pengujian/desktop/uji_status_cadangan_kunci_nas_fase363.ts'
+      - 'pengujian/desktop/uji_metadata_cadangan_native_nas_fase364.ts'
+      - 'pengujian/desktop/uji_integritas_cadangan_kunci_nas_fase365.ts'
+      - 'pengujian/desktop/uji_konfirmasi_pemulihan_kunci_nas_fase366.ts'
+      - 'docs/os/PHASE-366-KONFIRMASI-PEMULIHAN-KUNCI-NAS.md'
+      - 'src/host/paket/audit-paket-nas-recovery.ts'
+      - 'src/host/paket/audit-paket-nas-recovery-plan.ts'
+      - 'src/host/paket/audit-paket-nas-native-confirmation.ts'
+      - 'src/host/paket/audit-paket-nas-native-confirmation-os.ts'
+      - 'pengujian/desktop/uji_status_kesiapan_dialog_native_nas_fase374.ts'
+      - 'docs/os/PHASE-374-STATUS-KESIAPAN-DIALOG-NATIVE-PENGATURAN.md'
+      - 'pengujian/desktop/uji_dialog_native_arsip_audit_nas_fase372.ts'
+      - 'docs/os/PHASE-372-DIALOG-NATIVE-PEMULIHAN-ARSIP-AUDIT.md'
+      - 'pengujian/desktop/uji_konfirmasi_native_arsip_audit_nas_fase371.ts'
+      - 'docs/os/PHASE-371-KONTRAK-KONFIRMASI-NATIVE-ARSIP-AUDIT.md'
+      - 'src/desktop/settings/layanan-riwayat-audit-nas.ts'
+      - 'pengujian/desktop/uji_host_arsip_audit_nas_fase347.ts'
+      - 'pengujian/desktop/uji_rencana_pemulihan_arsip_nas_fase368.ts'
+      - 'docs/os/PHASE-368-RENCANA-PEMULIHAN-ARSIP-AUDIT-NAS.md'
+      - 'pengujian/desktop/uji_diagnosis_pemulihan_arsip_nas_fase367.ts'
+      - 'docs/os/PHASE-367-DIAGNOSIS-PEMULIHAN-ARSIP-AUDIT-NAS.md'
+      - 'docs/os/PHASE-365-VERIFIKASI-INTEGRITAS-CADANGAN-NAS.md'
+      - 'docs/os/PHASE-364-METADATA-CADANGAN-NATIVE-NAS.md'
+      - 'docs/os/PHASE-363-STATUS-CADANGAN-KUNCI-NAS.md'
+      - 'docs/os/PHASE-362-PENGATURAN-CADANGAN-PEMULIHAN-KUNCI-NAS.md'
+      - 'docs/os/PHASE-361-CADANGAN-PEMULIHAN-KUNCI-ARSIP-NAS.md'
+      - 'docs/os/PHASE-359-PENGELOLAAN-KUNCI-ARSIP-AUDIT-PENGATURAN.md'
+      - 'docs/os/PHASE-358-INTEGRASI-NATIVE-SIKLUS-KUNCI-NAS.md'
+      - 'src/host/paket/host-paket-nas.ts'
+      - 'pengujian/desktop/uji_key_provider_platform_arsip_audit_nas_fase355.ts'
+      - 'docs/os/PHASE-355-PROVIDER-KUNCI-AUDIT-LINTAS-PLATFORM.md'
+      - 'pengujian/desktop/uji_secret_service_linux_arsip_audit_fase352.ts'
+      - 'pengujian/desktop/uji_credential_manager_windows_arsip_audit_fase353.ts'
+      - 'pengujian/desktop/uji_keychain_macos_arsip_audit_fase354.ts'
+      - 'docs/os/PHASE-354-ADAPTER-MACOS-KEYCHAIN-ARSIP-AUDIT.md'
+      - 'docs/os/PHASE-353-ADAPTER-WINDOWS-CREDENTIAL-MANAGER-ARSIP-AUDIT.md'
+      - 'docs/os/PHASE-352-ADAPTER-LINUX-SECRET-SERVICE-ARSIP-AUDIT.md'
+      - 'src/host/paket/audit-paket-nas-key-provider.ts'
+      - 'pengujian/desktop/uji_keychain_arsip_audit_nas_fase351.ts'
+      - 'docs/os/PHASE-351-KONTRAK-KEYCHAIN-ARSIP-AUDIT-NAS.md'
+      - 'pengujian/desktop/uji_enkripsi_arsip_audit_nas_fase350.ts'
+      - 'docs/os/PHASE-350-ENKRIPSI-PERLINDUNGAN-ARSIP-AUDIT-NAS.md'
+      - 'pengujian/desktop/uji_ekspor_arsip_audit_nas_fase349.ts'
+      - 'pengujian/desktop/uji_host_ekspor_arsip_audit_nas_fase349.ts'
+      - 'docs/os/PHASE-349-EKSPOR-PENCADANGAN-ARSIP-AUDIT-NAS.md'
+      - 'pengujian/desktop/uji_retensi_arsip_audit_nas_fase348.ts'
+      - 'pengujian/desktop/uji_host_retensi_arsip_audit_nas_fase348.ts'
+      - 'docs/os/PHASE-348-RETENSI-KUOTA-ARSIP-AUDIT-NAS.md'
+      - 'pengujian/desktop/uji_rotasi_audit_nas_fase346.ts'
+      - 'docs/os/PHASE-346-ROTASI-PEMULIHAN-ARSIP-AUDIT-NAS.md'
+      - 'docs/os/PHASE-345-FILESYSTEM-AUDIT-NATIVE.md'
+      - 'src/desktop/RiwayatAktivitasNAS.tsx'
+      - 'src/desktop/settings/layanan-riwayat-audit-nas.ts'
+      - 'pengujian/desktop/uji_riwayat_audit_nas_fase344.ts'
+      - 'docs/os/PHASE-344-RIWAYAT-AUDIT-PENGATURAN.md'
+      - 'pengujian/desktop/uji_audit_paket_nas_fase343.ts'
+      - 'docs/os/PHASE-343-AUDIT-PERSISTEN-PAKET-NAS.md'
+      - 'pengujian/desktop/uji_bootstrap_host_paket_nas_fase342.ts'
+      - 'docs/os/PHASE-342-BOOTSTRAP-HOST-PAKET-NAS.md'
+      - 'pengujian/paket/uji_nas_host_runtime_fase341.ts'
+      - 'docs/os/PHASE-341-ADAPTOR-MESIN-PAKET-NAS.md'
+      - 'pengujian/desktop/uji_layanan_host_nas_fase340.ts'
+      - 'docs/os/PHASE-340-LAYANAN-HOST-NAS.md'
+      - '.github/workflows/desktop-shell-phase224.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  desktop-shell:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run build
+      - run: npm run test:desktop-shell
+      - run: npm run test:desktop-settings-service-v332
+      - run: npm run test:desktop-settings-capability-v333
+      - run: npm run test:desktop-settings-bridge-v334
+      - run: npm run test:desktop-settings-host-v335
+      - run: npm run test:desktop-settings-catalog-v336
+      - run: npm run test:desktop-app-manager-v338
+      - run: npx tsx pengujian/desktop/uji_inventaris_aplikasi_ketahanan_fase377.ts
+      - run: npx tsx pengujian/desktop/uji_inventaris_aplikasi_native_fase378.ts
+      - run: npx tsx pengujian/desktop/uji_host_inventaris_aplikasi_fase379.ts
+      - run: npx tsx pengujian/desktop/uji_komposisi_host_api_v1_fase380.ts
+      - run: npx tsx pengujian/desktop/uji_kontrak_host_native_bersama_fase381.ts
+      - run: npm run test:desktop-nas-operations-v339
+      - run: npm run test:desktop-nas-host-v340
+      - run: npm run test:nas-host-runtime-v341
+      - run: npm run test:desktop-nas-host-bootstrap-v342
+      - run: npm run test:desktop-nas-audit-v343
+      - run: npm run test:desktop-nas-audit-history-v344
+      - run: npm run test:desktop-nas-audit-native-v345
+      - run: npm run test:desktop-nas-audit-rotation-v346
+      - run: npm run test:desktop-nas-audit-archive-v347
+      - run: npm run test:desktop-nas-audit-retention-v348
+      - run: npm run test:desktop-nas-audit-export-v349
+      - run: npm run test:desktop-nas-audit-crypto-v350
+      - run: npm run test:desktop-nas-audit-keychain-v351
+      - run: npm run test:desktop-nas-audit-secret-service-linux-v352
+      - run: npm run test:desktop-nas-audit-credential-manager-windows-v353
+      - run: npm run test:desktop-nas-audit-keychain-macos-v354
+      - run: npm run test:desktop-nas-audit-key-provider-platform-v355
+      - run: npm run test:desktop-nas-audit-host-key-provider-v356
+      - run: npm run test:desktop-nas-audit-key-lifecycle-v357
+      - run: npm run test:desktop-nas-audit-key-lifecycle-native-v358
+      - run: npm run test:desktop-nas-audit-key-settings-v359
+      - run: npm run test:desktop-nas-audit-compatibility-v360
+      - run: npm run test:desktop-nas-audit-key-backup-v361
+      - run: npm run test:desktop-nas-audit-key-settings-backup-v362
+      - run: npm run test:desktop-nas-audit-key-backup-status-v363
+      - run: npm run test:desktop-nas-audit-native-metadata-v364
+      - run: npm run test:desktop-nas-audit-backup-integrity-v365
+      - run: npm run test:desktop-nas-audit-key-restore-confirm-v366
+      - run: npm run test:desktop-nas-audit-recovery-diagnosis-v367
+      - run: npm run test:desktop-nas-audit-recovery-plan-v368
+      - run: npm run test:desktop-nas-native-confirmation-v371
+      - run: npm run test:desktop-nas-native-os-confirmation-v372
+      - run: npm run test:desktop-nas-dialog-readiness-v374
+      - run: npx tsx pengujian/desktop/uji_pencarian_global_pengaturan_fase376.ts

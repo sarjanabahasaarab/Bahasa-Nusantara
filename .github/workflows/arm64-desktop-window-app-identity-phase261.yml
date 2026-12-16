@@ -1,0 +1,38 @@
+name: ARM64 Desktop Window App Identity — Phase 261
+on:
+  pull_request:
+    paths:
+      - 'src/runtime/os/arch/arm64/desktop-window-manager-v1.*'
+      - 'src/runtime/os/arch/arm64/desktop-start-menu-v1.*'
+      - 'src/runtime/os/arch/arm64/desktop-taskbar-v1.*'
+      - 'src/runtime/os/arch/arm64/desktop-text-renderer-v1.*'
+      - 'pengujian/os/uji_arm64_desktop_window_app_identity_fase261.c'
+      - '.github/workflows/arm64-desktop-window-app-identity-phase261.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'src/runtime/os/arch/arm64/desktop-window-manager-v1.*'
+      - 'src/runtime/os/arch/arm64/desktop-start-menu-v1.*'
+      - 'src/runtime/os/arch/arm64/desktop-taskbar-v1.*'
+      - 'src/runtime/os/arch/arm64/desktop-text-renderer-v1.*'
+      - 'pengujian/os/uji_arm64_desktop_window_app_identity_fase261.c'
+      - '.github/workflows/arm64-desktop-window-app-identity-phase261.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  app-identity:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compile and test application identity and taskbar captions
+        run: |
+          cc -std=c11 -O2 -Wall -Wextra -Werror -pedantic \
+            -Isrc/runtime/os/arch/arm64 \
+            src/runtime/os/arch/arm64/desktop-window-manager-v1.c \
+            src/runtime/os/arch/arm64/desktop-text-renderer-v1.c \
+            src/runtime/os/arch/arm64/desktop-start-menu-v1.c \
+            src/runtime/os/arch/arm64/desktop-taskbar-v1.c \
+            pengujian/os/uji_arm64_desktop_window_app_identity_fase261.c \
+            -o /tmp/nusantara-desktop-app-identity-phase261
+          /tmp/nusantara-desktop-app-identity-phase261

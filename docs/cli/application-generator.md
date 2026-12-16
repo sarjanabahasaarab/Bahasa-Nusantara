@@ -31,6 +31,32 @@ nusantara baru <nama-proyek> [opsi...]
 
 ---
 
+### Jalur Perintah Utama Berbahasa Indonesia
+
+Untuk pengguna NUSANTARA OS, jalur yang disarankan adalah perintah `aplikasi`:
+
+```bash
+# Petunjuk penggunaan
+nusantara aplikasi bantuan
+
+# Lihat kerangka aplikasi yang tersedia
+nusantara aplikasi templat
+
+# Buat aplikasi dasar
+nusantara aplikasi baru halo-indonesia
+
+# Buat aplikasi web
+nusantara aplikasi baru portal-warga --template web
+
+# Buat aplikasi basis data
+nusantara aplikasi baru inventaris --template database
+
+# Lihat rincian kerangka
+nusantara aplikasi info desktop
+```
+
+Perintah `aplikasi baru` menggunakan generator proyek yang sama dengan `nusantara new`. Dengan demikian validasi nama, perlindungan jalur, pembuatan manifest, pemeriksaan sintaks, dan mekanisme pembersihan kegagalan tetap konsisten. Perintah lama `new` dan `baru` dipertahankan sebagai alias kompatibilitas.
+
 ## 3. Perintah Pendukung
 
 ### A. Melihat Daftar Template yang Tersedia
@@ -101,3 +127,45 @@ nusantara jalankan src/utama.nusantara
 2. **Pencegahan Penimpaan Tak Sengaja**: Jika folder tujuan sudah ada dan berisi berkas, proses pembuatan langsung ditolak kecuali flag `--force` diberikan secara eksplisit.
 3. **Pembersihan Parsial (Rollback)**: Jika terjadi kegagalan sistem saat menulis berkas di tengah jalan, berkas baru yang sempat dibuat akan dibersihkan secara otomatis demi mencegah keadaan repositori yang korup.
 4. **Renderer Aman**: Template hanya merender placeholder yang masuk dalam daftar putih (*whitelist*), tanpa mengevaluasi kode JavaScript atau shell berbahaya.
+
+
+## 6. Siklus Kerja Aplikasi dalam Bahasa Indonesia
+
+Setelah membuat proyek, seluruh langkah dasar dapat dijalankan melalui namespace yang sama:
+
+```bash
+# Memeriksa struktur, manifest, dan sintaks proyek
+nusantara aplikasi periksa ./halo-indonesia
+
+# Menjalankan pengujian yang ditemukan di proyek
+nusantara aplikasi uji ./halo-indonesia
+
+# Menjalankan entry point src/utama.nusantara
+nusantara aplikasi jalankan ./halo-indonesia
+
+# Atau menjalankan berkas sumber tertentu
+nusantara aplikasi jalankan ./halo-indonesia/src/utama.nusantara
+```
+
+Ketiga perintah tersebut meneruskan pekerjaan ke pemeriksa proyek, pelari pengujian, dan interpreter NUSANTARA yang sudah ada. Artinya, belum ada mesin pemeriksaan, pengujian, atau eksekusi kedua yang terpisah. Perintah `aplikasi uji` melaporkan secara informatif bila proyek belum memiliki berkas pengujian; keadaan itu tidak dianggap sebagai bukti bahwa aplikasi sudah memiliki cakupan pengujian.
+
+
+## 7. Membangun Aplikasi Native
+
+Perintah berikut mengompilasi entry point aplikasi dengan pipeline native NUSANTARA (AOT, LLVM/toolchain, linker, dan pengemasan distribusi):
+
+```bash
+# Build native dengan target host bawaan
+nusantara aplikasi bangun ./halo-indonesia
+
+# Memilih target dan mode build
+nusantara aplikasi bangun ./halo-indonesia --target linux-x64 --mode debug
+
+# Memilih beberapa target yang didukung toolchain
+nusantara aplikasi bangun ./halo-indonesia --target linux-x64,windows-x64 --mode release
+
+# Build dari berkas sumber tertentu
+nusantara aplikasi bangun ./halo-indonesia/src/utama.nusantara
+```
+
+Artefak diletakkan pada direktori `dist` di dalam proyek. Build native memerlukan toolchain dan linker yang cocok untuk target yang dipilih. Jika toolchain tidak tersedia atau kompilasi gagal, perintah mengembalikan status gagal beserta diagnostik; perintah ini tidak menggantinya diam-diam dengan launcher skrip.

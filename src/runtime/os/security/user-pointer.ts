@@ -21,6 +21,7 @@ export enum UserSecurityError {
   BUFFER_OVERFLOW = -7,
   BUFFER_TOO_LARGE = -8,
   STRING_NOT_TERMINATED = -9,
+  READ_PROTECTION_VIOLATION = -10,
 }
 
 export class UserPointerSecurity {
@@ -68,7 +69,9 @@ export class UserPointerSecurity {
       if (!check.allowed) {
         const errCode = check.faultReason === 'WRITE_PROTECTION_VIOLATION'
           ? UserSecurityError.WRITE_PROTECTION_VIOLATION
-          : UserSecurityError.UNMAPPED_MEMORY;
+          : check.faultReason === 'READ_PROTECTION_VIOLATION'
+            ? UserSecurityError.READ_PROTECTION_VIOLATION
+            : UserSecurityError.UNMAPPED_MEMORY;
         return {
           valid: false,
           error: errCode,
@@ -89,11 +92,13 @@ export class UserPointerSecurity {
     isWrite: boolean = false,
     addressSpace?: AddressSpace
   ): { valid: boolean; error: UserSecurityError; message: string } {
-    if (length < 0) {
+    // Panjang harus berupa integer aman agar konversi Number -> BigInt tidak
+    // melempar dan tidak membuka celah pada nilai NaN/Infinity/fractional/unsafe.
+    if (!Number.isSafeInteger(length) || length < 0) {
       return {
         valid: false,
         error: UserSecurityError.BUFFER_OVERFLOW,
-        message: 'Ukuran buffer tidak boleh negatif',
+        message: 'Ukuran buffer harus berupa integer aman non-negatif',
       };
     }
 
@@ -137,7 +142,9 @@ export class UserPointerSecurity {
             valid: false,
             error: chk.faultReason === 'WRITE_PROTECTION_VIOLATION'
               ? UserSecurityError.WRITE_PROTECTION_VIOLATION
-              : UserSecurityError.UNMAPPED_MEMORY,
+              : chk.faultReason === 'READ_PROTECTION_VIOLATION'
+                ? UserSecurityError.READ_PROTECTION_VIOLATION
+                : UserSecurityError.UNMAPPED_MEMORY,
             message: `Halaman 0x${p.toString(16)} tidak memiliki izin yang sesuai (${chk.faultReason})`,
           };
         }
@@ -156,31 +163,43 @@ export class UserPointerSecurity {
     addressSpace?: AddressSpace,
     memoryReader?: (addr: bigint, len: number) => Uint8Array | null
   ): { valid: boolean; length: number; str?: string; error: UserSecurityError } {
-    const check = this.validateUserAddress(ptr, false, addressSpace);
+    if (!Number.isSafeInteger(maxLen) || maxLen <= 0) {
+      return { valid: false, length: 0, error: UserSecurityError.BUFFER_OVERFLOW };
+    }
+    if (maxLen > this.MAX_USER_STRING_BYTES) {
+      return { valid: false, length: 0, error: UserSecurityError.BUFFER_TOO_LARGE };
+    }
+
+    // Validasi seluruh rentang, bukan hanya byte pertama. Ini juga memeriksa
+    // setiap halaman ketika addressSpace proses tersedia.
+    const check = this.validateUserBuffer(ptr, maxLen, false, addressSpace);
     if (!check.valid) {
       return { valid: false, length: 0, error: check.error };
     }
 
-    if (memoryReader) {
-      const bytes = memoryReader(ptr, maxLen);
-      if (!bytes) {
-        return { valid: false, length: 0, error: UserSecurityError.UNMAPPED_MEMORY };
-      }
-      let nullIdx = -1;
-      for (let i = 0; i < bytes.length; i++) {
-        if (bytes[i] === 0) {
-          nullIdx = i;
-          break;
-        }
-      }
-      if (nullIdx === -1) {
-        return { valid: false, length: maxLen, error: UserSecurityError.STRING_NOT_TERMINATED };
-      }
-      const str = new TextDecoder().decode(bytes.subarray(0, nullIdx));
-      return { valid: true, length: nullIdx, str, error: UserSecurityError.OK };
+    // Tanpa pembaca memori, isi string belum diperiksa. Jangan pernah
+    // mengembalikan sukses untuk data yang belum benar-benar dibaca.
+    if (!memoryReader) {
+      return { valid: false, length: 0, error: UserSecurityError.UNMAPPED_MEMORY };
     }
 
-    return { valid: true, length: 0, error: UserSecurityError.OK };
+    const bytes = memoryReader(ptr, maxLen);
+    if (!bytes || bytes.length < maxLen) {
+      return { valid: false, length: 0, error: UserSecurityError.UNMAPPED_MEMORY };
+    }
+
+    let nullIdx = -1;
+    for (let i = 0; i < maxLen; i++) {
+      if (bytes[i] === 0) {
+        nullIdx = i;
+        break;
+      }
+    }
+    if (nullIdx === -1) {
+      return { valid: false, length: maxLen, error: UserSecurityError.STRING_NOT_TERMINATED };
+    }
+    const str = new TextDecoder().decode(bytes.subarray(0, nullIdx));
+    return { valid: true, length: nullIdx, str, error: UserSecurityError.OK };
   }
 
   /**
@@ -198,6 +217,10 @@ export class UserPointerSecurity {
       return false;
     }
 
+    if (destKernelBuffer.length < length) {
+      return false;
+    }
+
     if (memoryReader) {
       const data = memoryReader(srcUserPtr, length);
       if (!data || data.length < length) {
@@ -207,7 +230,8 @@ export class UserPointerSecurity {
       return true;
     }
 
-    return true;
+    // Tanpa reader tidak ada data yang benar-benar disalin; jangan laporkan sukses.
+    return false;
   }
 
   /**
@@ -225,10 +249,15 @@ export class UserPointerSecurity {
       return false;
     }
 
+    if (srcKernelBuffer.length < length) {
+      return false;
+    }
+
     if (memoryWriter) {
       return memoryWriter(destUserPtr, srcKernelBuffer.subarray(0, length));
     }
 
-    return true;
+    // Tanpa writer tidak ada data yang benar-benar disalin; jangan laporkan sukses.
+    return false;
   }
 }

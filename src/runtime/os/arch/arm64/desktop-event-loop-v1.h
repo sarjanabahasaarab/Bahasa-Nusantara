@@ -1,0 +1,24 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+#ifndef NUSANTARA_ARM64_DESKTOP_EVENT_LOOP_V1_H
+#define NUSANTARA_ARM64_DESKTOP_EVENT_LOOP_V1_H
+#include "desktop-input-router-v1.h"
+#include "file-manager-app-lifecycle-v1.h"
+typedef enum nusantara_arm64_desktop_event_loop_status {
+ NUSANTARA_ARM64_DESKTOP_EVENT_LOOP_OK=0,
+ NUSANTARA_ARM64_DESKTOP_EVENT_LOOP_INVALID_ARGUMENT,
+ NUSANTARA_ARM64_DESKTOP_EVENT_LOOP_INPUT_ERROR,
+ NUSANTARA_ARM64_DESKTOP_EVENT_LOOP_DETACH_ERROR
+} nusantara_arm64_desktop_event_loop_status_t;
+typedef struct nusantara_arm64_desktop_event_loop_v1 {
+ nusantara_arm64_desktop_input_router_v1_t *input;
+ nusantara_arm64_window_manager_v1_t *windows;
+ nusantara_arm64_fm_app_lifecycle_v1_t *file_manager;
+ uint64_t iterations,input_errors,orphaned_windows;
+} nusantara_arm64_desktop_event_loop_v1_t;
+nusantara_arm64_desktop_event_loop_status_t
+nusantara_arm64_desktop_event_loop_init_v1(nusantara_arm64_desktop_event_loop_v1_t *,
+ nusantara_arm64_desktop_input_router_v1_t *,nusantara_arm64_window_manager_v1_t *,
+ nusantara_arm64_fm_app_lifecycle_v1_t *);
+nusantara_arm64_desktop_event_loop_status_t
+nusantara_arm64_desktop_event_loop_step_v1(nusantara_arm64_desktop_event_loop_v1_t *,size_t,size_t *);
+#endif

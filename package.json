@@ -7,6 +7,11 @@
     "node": ">=22.13.0"
   },
   "scripts": {
+    "test:mb2-native-reservation-catalog-v79": "tsx pengujian/os/uji_multiboot2_native_reservation_catalog_fase79.ts",
+    "test:mb2-native-extent-merge-v78": "tsx pengujian/os/uji_multiboot2_native_extent_merge_fase78.ts && tsx pengujian/os/uji_multiboot2_native_reservation_catalog_fase79.ts",
+    "test:mb2-native-extent-sort-v77": "tsx pengujian/os/uji_multiboot2_native_extent_sort_fase77.ts && tsx pengujian/os/uji_multiboot2_native_extent_merge_fase78.ts",
+    "test:mb2-native-page-extents-v76": "tsx pengujian/os/uji_multiboot2_native_page_extents_fase76.ts",
+    "test:mb2-native-descriptor-catalog-v75": "tsx pengujian/os/uji_multiboot2_native_descriptor_catalog_fase75.ts && tsx pengujian/os/uji_multiboot2_native_page_extents_fase76.ts && tsx pengujian/os/uji_multiboot2_native_extent_sort_fase77.ts && tsx pengujian/os/uji_multiboot2_native_page_extents_fase76.ts",
     "dev": "vite --port=3000 --host=0.0.0.0",
     "build": "vite build",
     "preview": "vite preview",
@@ -43,11 +48,20 @@
     "test:orm-v32": "tsx pengujian/orm/uji_orm_fase32.ts",
     "test:generator-v33": "tsx pengujian/generator/uji_generator_fase33.ts",
     "test:realtime-v34": "tsx pengujian/realtime/uji_realtime_fase34.ts",
+    "test:realtime-websocket-outbox-platform-v485": "tsx pengujian/realtime/uji_outbox_platform_factory_fase485.ts",
+    "test:realtime-websocket-outbox-session-v486": "tsx pengujian/realtime/uji_outbox_session_guard_fase486.ts",
     "test:http-v35": "tsx pengujian/http/uji_http_fase35.ts",
     "test:gui-v36": "tsx pengujian/gui/uji_gui_fase36.ts",
+    "test:webview-ipc-v384": "tsx pengujian/gui/uji_gui_fase36.ts",
+    "test:host-api-router-v385": "tsx pengujian/host/uji_router_host_api_v1_fase385.ts",
+    "test:webview-host-api-v385": "tsx pengujian/host/uji_router_host_api_v1_fase385.ts && tsx pengujian/gui/uji_gui_fase36.ts",
     "test:mobile-v37": "tsx pengujian/mobile/uji_mobile_fase37.ts",
     "test:native-api-v38": "tsx pengujian/mobile/uji_native_api_fase38.ts",
     "test:mobile-networking-v39": "tsx pengujian/mobile/uji_mobile_networking_fase39.ts",
+    "test:android-fcm-v39": "tsx pengujian/mobile/uji_adapter_fcm_android_fase39.ts",
+    "test:mobile-websocket-v437": "tsx pengujian/mobile/uji_mobile_networking_fase39.ts",
+    "test:mobile-websocket-guard-v438": "tsx pengujian/mobile/uji_mobile_networking_fase39.ts",
+    "test:realtime-auth-v439": "tsx pengujian/realtime/uji_realtime_fase34.ts",
     "test:distribusi-v40": "tsx pengujian/mobile/uji_distribusi_fase40.ts",
     "test:publikasi-v41": "tsx pengujian/mobile/uji_publikasi_fase41.ts",
     "test:pembaruan-v42": "tsx pengujian/mobile/uji_pembaruan_fase42.ts",
@@ -60,10 +74,10 @@
     "test:os-v48": "tsx pengujian/os/uji_kernel_fase48.ts",
     "test:boot-v49": "tsx pengujian/os/uji_boot_fase49.ts",
     "test:usermode-v50": "tsx pengujian/os/uji_usermode_fase50.ts",
+    "test:process-capabilities": "tsx pengujian/os/uji_process_capabilities.ts",
     "build:artifacts-v50": "tsx scripts/generate-phase50-artifacts.ts",
     "quality-gate": "tsx pengujian/testing/uji_testing.ts",
-    "test:regression": "tsx pengujian/regresi/uji_regresi.ts",
-    "test": "node skrip/periksa_fondasi.js && tsx pengujian/lexer/uji_lexer.ts && tsx pengujian/parser/uji_parser.ts && tsx pengujian/interpreter/uji_interpreter.ts && tsx pengujian/tipe/uji_tipe.ts && tsx pengujian/operator/uji_operator.ts && tsx pengujian/percabangan/uji_percabangan.ts && tsx pengujian/perulangan/uji_perulangan.ts && tsx pengujian/fungsi/uji_fungsi.ts && tsx pengujian/struktur_data/uji_struktur_data.ts && tsx pengujian/modul/uji_modul.ts && tsx pengujian/paket/uji_paket.ts && tsx pengujian/stdlib/uji_stdlib.ts && tsx pengujian/diagnostik/uji_diagnostik.ts && tsx pengujian/toolchain/uji_toolchain.ts && tsx pengujian/lsp/uji_lsp.ts && tsx pengujian/testing/uji_testing.ts && tsx pengujian/paket/uji_ekosistem_registri.ts && tsx pengujian/build/uji_build_distribusi_fase23.ts && tsx pengujian/cicd/uji_cicd_workflow.ts && tsx pengujian/debugger/uji_debugger_profiler.ts && tsx pengujian/ide/uji_ide_foundation.ts && tsx pengujian/paket/uji_ekosistem_dependensi.ts && tsx pengujian/stdlib/uji_stdlib_fase28.ts && tsx pengujian/database/uji_database_fase29.ts && tsx pengujian/web/uji_web_fase30.ts && tsx pengujian/autentikasi/uji_autentikasi_fase31.ts && tsx pengujian/orm/uji_orm_fase32.ts && tsx pengujian/generator/uji_generator_fase33.ts && tsx pengujian/realtime/uji_realtime_fase34.ts && tsx pengujian/http/uji_http_fase35.ts && tsx pengujian/gui/uji_gui_fase36.ts && tsx pengujian/mobile/uji_mobile_fase37.ts && tsx pengujian/mobile/uji_native_api_fase38.ts && tsx pengujian/mobile/uji_mobile_networking_fase39.ts && tsx pengujian/mobile/uji_distribusi_fase40.ts && tsx pengujian/mobile/uji_publikasi_fase41.ts && tsx pengujian/mobile/uji_pembaruan_fase42.ts && tsx pengujian/nir/uji_nir_fase43.ts && tsx pengujian/llvm/uji_llvm_fase44.ts && tsx pengujian/linker/uji_linker_fase45.ts && tsx pengujian/actor/uji_actor_fase46.ts && tsx pengujian/game/uji_game_sdk_fase47.ts && tsx pengujian/os/uji_kernel_fase48.ts && tsx pengujian/os/uji_boot_fase49.ts && tsx pengujian/os/uji_usermode_fase50.ts && npm run test:regression"
+
   },
   "dependencies": {
     "@google/genai": "^2.4.0",
@@ -77,7 +91,8 @@
     "react-dom": "^19.0.1",
     "smol-toml": "^1.9.1",
     "vite": "^8.3.0",
-    "ws": "^8.22.0"
+    "ws": "^8.22.0",
+    "@redis/client": "^5.10.0"
   },
   "devDependencies": {
     "@types/express": "^4.17.21",

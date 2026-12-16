@@ -1,0 +1,25 @@
+name: ARM64 page-table pool — Phase 169
+on:
+ pull_request:
+  paths:
+   - 'src/runtime/os/arch/arm64/mmu.*'
+   - 'src/runtime/os/arch/arm64/page-table-pool.*'
+   - 'pengujian/os/uji_arm64_page_table_pool_fase169.c'
+   - '.github/workflows/arm64-page-table-pool-phase169.yml'
+ workflow_dispatch:
+permissions:
+ contents: read
+jobs:
+ page-table-pool:
+  runs-on: ubuntu-latest
+  steps:
+   - uses: actions/checkout@v4
+   - name: Compile and test bounded page-table pool
+     run: |
+      cc -std=c11 -O2 -Wall -Wextra -Werror -pedantic \
+       -Isrc/runtime/os/arch/arm64 \
+       src/runtime/os/arch/arm64/mmu.c \
+       src/runtime/os/arch/arm64/page-table-pool.c \
+       pengujian/os/uji_arm64_page_table_pool_fase169.c \
+       -o /tmp/nusantara-page-table-pool-phase169
+      /tmp/nusantara-page-table-pool-phase169

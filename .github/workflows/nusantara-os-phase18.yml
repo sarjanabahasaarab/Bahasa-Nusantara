@@ -1,0 +1,28 @@
+name: NUSANTARA OS - Uji Fase 18
+on:
+  pull_request:
+    paths:
+      - 'os-mandiri/fase-18-kernel-heap-manager/**'
+      - 'os-mandiri/fase-17-keamanan-alokasi-memori/**'
+      - 'os-mandiri/fase-05-manajemen-memori/**'
+      - '.github/workflows/nusantara-os-phase18.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'os-mandiri/fase-18-kernel-heap-manager/**'
+      - '.github/workflows/nusantara-os-phase18.yml'
+  workflow_dispatch:
+jobs:
+  uji-fase-18:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Ambil kode sumber
+        uses: actions/checkout@v4
+      - name: Siapkan Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Uji pengelola heap kernel
+        run: node --test os-mandiri/fase-18-kernel-heap-manager/test/kernel-heap.test.js
+      - name: Jalankan demonstrasi
+        run: node os-mandiri/fase-18-kernel-heap-manager/src/utama.js

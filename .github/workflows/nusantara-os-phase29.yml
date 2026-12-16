@@ -1,0 +1,23 @@
+name: NUSANTARA OS - Uji Fase 29
+on:
+  pull_request:
+    paths:
+      - 'os-mandiri/fase-29-kernel-logging-diagnostics/**'
+      - '.github/workflows/nusantara-os-phase29.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'os-mandiri/fase-29-kernel-logging-diagnostics/**'
+      - '.github/workflows/nusantara-os-phase29.yml'
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Uji unit Phase 29
+        run: node --test os-mandiri/fase-29-kernel-logging-diagnostics/test/kernel-log.test.js
+      - name: Uji demo integrasi
+        run: node os-mandiri/fase-29-kernel-logging-diagnostics/src/utama.js

@@ -81,14 +81,7 @@ export function tentukanTipeOperasiBiner(
     }
   }
 
-  // 3. Pembagian (/): selalu menghasilkan desimal, termasuk 8 / 2 = 4
-  if (operator === '/') {
-    if (
-      (tipeKiri === NamaTipe.BILANGAN || tipeKiri === NamaTipe.DESIMAL) &&
-      (tipeKanan === NamaTipe.BILANGAN || tipeKanan === NamaTipe.DESIMAL)
-    ) {
-      return NamaTipe.DESIMAL;
-    }
+
   }
 
   // 4. Modulo (hanya untuk bilangan bulat)

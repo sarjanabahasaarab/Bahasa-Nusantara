@@ -1,0 +1,18 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+#ifndef NUSANTARA_ARM64_DESKTOP_POINTER_CONTROLLER_V1_H
+#define NUSANTARA_ARM64_DESKTOP_POINTER_CONTROLLER_V1_H
+#include <stdint.h>
+#include "desktop-window-manager-v1.h"
+#define NUSANTARA_ARM64_POINTER_BUTTON_LEFT 1u
+#define NUSANTARA_ARM64_POINTER_TITLEBAR_HEIGHT 24u
+#define NUSANTARA_ARM64_POINTER_RESIZE_GRIP 12u
+typedef enum nusantara_arm64_pointer_event_type { NUSANTARA_ARM64_POINTER_MOVE=1,NUSANTARA_ARM64_POINTER_BUTTON_DOWN,NUSANTARA_ARM64_POINTER_BUTTON_UP } nusantara_arm64_pointer_event_type_t;
+typedef enum nusantara_arm64_pointer_status { NUSANTARA_ARM64_POINTER_OK=0,NUSANTARA_ARM64_POINTER_INVALID_ARGUMENT,NUSANTARA_ARM64_POINTER_WINDOW_ERROR } nusantara_arm64_pointer_status_t;
+typedef struct nusantara_arm64_pointer_controller_v1 {
+ uint32_t workspace,captured_window_id,left_down,resizing;
+ int32_t drag_offset_x,drag_offset_y,pointer_x,pointer_y,resize_start_x,resize_start_y;
+ uint32_t resize_start_width,resize_start_height;
+} nusantara_arm64_pointer_controller_v1_t;
+nusantara_arm64_pointer_status_t nusantara_arm64_pointer_controller_init_v1(nusantara_arm64_pointer_controller_v1_t *,uint32_t);
+nusantara_arm64_pointer_status_t nusantara_arm64_pointer_controller_dispatch_v1(nusantara_arm64_pointer_controller_v1_t *,nusantara_arm64_window_manager_v1_t *,nusantara_arm64_pointer_event_type_t,uint32_t,int32_t,int32_t);
+#endif

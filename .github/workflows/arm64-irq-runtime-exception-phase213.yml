@@ -1,0 +1,21 @@
+name: ARM64 IRQ runtime exception bridge — Phase 213
+on:
+  pull_request:
+    paths:
+      - 'src/runtime/os/arch/arm64/irq-runtime-exception.*'
+      - 'src/runtime/os/arch/arm64/irq-runtime.*'
+      - 'src/runtime/os/arch/arm64/gicv3.*'
+      - 'pengujian/os/uji_arm64_irq_runtime_exception_fase213.c'
+      - '.github/workflows/arm64-irq-runtime-exception-phase213.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  irq-runtime-exception:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compile strict C11 bridge contract
+        run: cc -std=c11 -O2 -Wall -Wextra -Werror -pedantic -ffunction-sections -fdata-sections -Isrc/runtime/os/arch/arm64 src/runtime/os/arch/arm64/irq-runtime-exception.c src/runtime/os/arch/arm64/irq-runtime.c src/runtime/os/arch/arm64/gicv3.c pengujian/os/uji_arm64_irq_runtime_exception_fase213.c -Wl,--gc-sections -o /tmp/nusantara-phase213
+      - name: Run IRQ exception bridge contract
+        run: /tmp/nusantara-phase213

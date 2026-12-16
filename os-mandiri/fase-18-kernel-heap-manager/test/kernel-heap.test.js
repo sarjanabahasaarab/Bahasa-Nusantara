@@ -1,0 +1,34 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {buatPengelolaMemori} from '../../fase-05-manajemen-memori/src/memori.js';
+import {buatPengelolaKeamananAlokasi} from '../../fase-17-keamanan-alokasi-memori/src/memory-guard.js';
+import {buatPengelolaHeapKernel} from '../src/kernel-heap.js';
+function setup(opts={}){const allocator=buatPengelolaMemori([{dasar:0x100000,ukuran:0x400000,jenis:'tersedia'}]);const keamanan=buatPengelolaKeamananAlokasi({allocator,batasHalamanPerPemilik:2048});const heap=buatPengelolaHeapKernel({keamanan,...opts});return {allocator,keamanan,heap};}
+function alloc(heap,ops={}){return heap.alokasikan({pemilik:1,ukuranByte:128,kelas:'kernel',...ops});}
+test('wajib menerima pengelola keamanan Fase 17',()=>assert.throws(()=>buatPengelolaHeapKernel(),TypeError));
+test('menolak ukuran byte nol',()=>{const {heap}=setup();assert.equal(alloc(heap,{ukuranByte:0}).kode,'UKURAN_TIDAK_VALID');});
+test('menolak ukuran negatif',()=>{const {heap}=setup();assert.equal(alloc(heap,{ukuranByte:-1}).valid,false);});
+test('menolak pemilik kosong',()=>{const {heap}=setup();assert.equal(heap.alokasikan({ukuranByte:10}).kode,'PEMILIK_TIDAK_VALID');});
+test('menolak kelas tidak dikenal',()=>{const {heap}=setup();assert.equal(alloc(heap,{kelas:'rahasia'}).kode,'KELAS_TIDAK_VALID');});
+test('menolak izin W+X',()=>{const {heap}=setup();assert.equal(alloc(heap,{izin:['tulis','eksekusi']}).kode,'IZIN_TIDAK_VALID');});
+test('alokasi kecil berhasil dan selaras 16 byte',()=>{const {heap}=setup();const r=alloc(heap);assert.equal(r.valid,true);assert.equal(r.blok.alamatFisik%16,0);});
+test('alokasi berulang memakai satu arena',()=>{const {heap}=setup();alloc(heap);alloc(heap);assert.equal(heap.statistik().jumlahArena,1);});
+test('alokasi mengembalikan handle unik',()=>{const {heap}=setup();const a=alloc(heap),b=alloc(heap);assert.notEqual(a.blok.id,b.blok.id);});
+test('akses heap diteruskan ke penjaga memori',()=>{const {heap}=setup();const a=alloc(heap);assert.equal(heap.akses({id:a.blok.id,pemilik:1,offset:0,operasi:'tulis'}).valid,true);});
+test('akses di luar ukuran permintaan ditolak',()=>{const {heap}=setup();const a=alloc(heap);assert.equal(heap.akses({id:a.blok.id,pemilik:1,offset:128}).kode,'OFFSET_DI_LUAR_BATAS');});
+test('akses lintas pemilik ditolak',()=>{const {heap}=setup();const a=alloc(heap);assert.equal(heap.akses({id:a.blok.id,pemilik:2}).kode,'PEMILIK_TIDAK_COCOK');});
+test('pelepasan menghapus handle aktif',()=>{const {heap}=setup();const a=alloc(heap);assert.equal(heap.lepaskan({id:a.blok.id,pemilik:1}).valid,true);assert.equal(heap.statistik().jumlahAlokasiAktif,0);});
+test('double-free ditolak',()=>{const {heap}=setup();const a=alloc(heap);heap.lepaskan({id:a.blok.id});assert.equal(heap.lepaskan({id:a.blok.id}).kode,'DOUBLE_FREE');});
+test('use-after-free ditolak',()=>{const {heap}=setup();const a=alloc(heap);heap.lepaskan({id:a.blok.id});assert.equal(heap.akses({id:a.blok.id,offset:0}).valid,false);});
+test('generasi handle diperiksa',()=>{const {heap}=setup();const a=alloc(heap);assert.equal(heap.lepaskan({id:a.blok.id,generasi:a.blok.generasi+1}).kode,'GENERASI_TIDAK_COCOK');});
+test('blok bebas digabung setelah dua blok dilepas',()=>{const {heap}=setup();const a=alloc(heap),b=alloc(heap);heap.lepaskan({id:a.blok.id});heap.lepaskan({id:b.blok.id});assert.equal(heap.statistik().jumlahArena,0);assert.equal(heap.verifikasi().valid,true);});
+test('arena dikembalikan ke allocator jika seluruh blok bebas',()=>{const {heap,allocator}=setup();const awal=allocator.statistik().halamanBebas;const a=alloc(heap);heap.lepaskan({id:a.blok.id});assert.equal(allocator.statistik().halamanBebas,awal);});
+test('pemilik berbeda tidak berbagi arena',()=>{const {heap}=setup();alloc(heap);alloc(heap,{pemilik:2});assert.equal(heap.statistik().jumlahArena,2);});
+test('izin berbeda tidak berbagi arena',()=>{const {heap}=setup();alloc(heap);alloc(heap,{izin:['baca']});assert.equal(heap.statistik().jumlahArena,2);});
+test('blok besar mendapatkan arena multi-halaman',()=>{const {heap}=setup();const a=alloc(heap,{ukuranByte:5000});assert.equal(a.valid,true);assert.ok(heap.statistik().byteTerpakai>=5000);});
+test('verifikasi struktur heap valid',()=>{const {heap}=setup();const a=alloc(heap),b=alloc(heap);heap.lepaskan({id:a.blok.id});assert.equal(heap.verifikasi().valid,true);heap.lepaskan({id:b.blok.id});assert.equal(heap.verifikasi().valid,true);});
+test('inspeksi menampilkan peta blok arena',()=>{const {heap}=setup();alloc(heap);assert.equal(heap.inspeksi().length,1);});
+test('statistik mencatat alokasi dan pelepasan',()=>{const {heap}=setup();const a=alloc(heap);heap.lepaskan({id:a.blok.id});assert.equal(heap.statistik().alokasiBerhasil,1);assert.equal(heap.statistik().pelepasanBerhasil,1);});
+test('batas arena ditegakkan',()=>{const {heap}=setup({batasArena:1});alloc(heap);assert.equal(alloc(heap,{pemilik:2}).kode,'BATAS_ARENA_TERLAMPAUI');});
+test('audit memiliki batas permintaan',()=>{const {heap}=setup();alloc(heap);assert.equal(heap.ambilAudit({batas:1}).audit.length,1);});
+test('batas implementasi menjelaskan sifat simulasi',()=>{const {heap}=setup();assert.ok(heap.batasImplementasi().some(x=>x.includes('pointer atau byte RAM native')));});

@@ -176,7 +176,8 @@ export class Parser {
       }
     } catch (e: any) {
       if (e instanceof GalatParser) {
-        this.daftarGalat.push(e);
+        // Galat yang dilempar harapkan() sudah dicatat; jangan menggandakan objek yang sama.
+        if (!this.daftarGalat.includes(e)) this.daftarGalat.push(e);
       } else {
         throw e;
       }
@@ -570,29 +571,26 @@ export class Parser {
           // Sintaks deklarasi variabel: definisi x = 10
           this.stream.next(); // lewati 'definisi'
           const namaTok = this.stream.next();
-          let tipeData: string | undefined;
-          const memilikiAnotasiTipe = this.cocok(JenisToken.TITIK_DUA);
-          if (memilikiAnotasiTipe) {
+
             const tipeTok = this.harapkanNamaTipe();
             tipeData = tipeTok.nilai;
           }
           this.harapkan(JenisToken.OP_SAMA_DENGAN, "tanda '=' setelah nama variabel dalam definisi");
           const nilaiAwal = this.parseEkspresi();
-          // Literal dapat langsung diinferensikan oleh parser. Ekspresi non-literal
-          // dibiarkan tanpa tipe agar PemeriksaTipe menyimpulkannya dari AST.
-          if (!memilikiAnotasiTipe && nilaiAwal.jenis === JenisNodeAST.LITERAL) {
+
             const lit = nilaiAwal as NodeLiteral;
             if (lit.tipeLiteral === 'bilangan') tipeData = 'bilangan';
             else if (lit.tipeLiteral === 'desimal') tipeData = 'desimal';
             else if (lit.tipeLiteral === 'teks') tipeData = 'teks';
             else if (lit.tipeLiteral === 'logika') tipeData = 'logika';
             else if (lit.tipeLiteral === 'karakter') tipeData = 'karakter';
-            else if (lit.tipeLiteral === 'kosong') tipeData = 'kosong';
+
           }
           return {
             jenis: JenisNodeAST.DEKLARASI_VARIABEL,
             nama: namaTok.nilai,
             tipeData,
+            ...(adaAnotasiTipe ? { anotasiTipeEksplisit: true } : {}),
             nilaiAwal,
             posisi: { awal: idAwal.posisi.awal, akhir: nilaiAwal.posisi.akhir },
           };
@@ -699,6 +697,7 @@ export class Parser {
       jenis: JenisNodeAST.DEKLARASI_VARIABEL,
       nama: idTok.nilai,
       tipeData: tipeTok.nilai,
+      anotasiTipeEksplisit: true,
       nilaiAwal,
       posisi: { awal: idTok.posisi.awal, akhir: nilaiAwal.posisi.akhir },
     };
@@ -1448,7 +1447,10 @@ export class Parser {
   }
 
   private catatGalat(galat: GalatParser): void {
-    this.daftarGalat.push(galat);
+    // Identitas objek menjaga satu diagnostik tidak masuk dua kali dari jalur pemulihan berbeda.
+    if (!this.daftarGalat.includes(galat)) {
+      this.daftarGalat.push(galat);
+    }
   }
 
   private sinkronisasi(): void {

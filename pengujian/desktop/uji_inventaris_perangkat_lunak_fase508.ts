@@ -1,0 +1,11 @@
+import assert from 'node:assert/strict';
+import {normalisasiKomponenPerangkatLunak,normalisasiLayananSistem} from '../../src/desktop/settings/inventaris-perangkat-lunak';
+const p=normalisasiKomponenPerangkatLunak({komponen:[{id:'runtime.nusantara',nama:'Runtime NUSANTARA',kategori:'Runtime',versi:'1.0'},{id:'',nama:'Rusak',kategori:'Runtime'}]});
+assert.equal(p?.length,1);assert.equal(p?.[0].versi,'1.0');
+assert.equal(normalisasiKomponenPerangkatLunak({komponen:'invalid'}),undefined);
+assert.equal(normalisasiKomponenPerangkatLunak({komponen:Array(501).fill({id:'x',nama:'x',kategori:'x'})}),undefined);
+const l=normalisasiLayananSistem({layanan:[{id:'layanan.jaringan',nama:'Layanan Jaringan',status:'aktif',mulaiOtomatis:true}]});
+assert.equal(l?.[0].mulaiOtomatis,true);assert.equal(l?.length,1);
+assert.equal(normalisasiLayananSistem(null),undefined);
+assert.equal(normalisasiLayananSistem({layanan:[{id:'x',nama:'Tanpa status'}]})?.length,0);
+console.log('LULUS: normalisasi perangkat lunak dan layanan Fase 508');
