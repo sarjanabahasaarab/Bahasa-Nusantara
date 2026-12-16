@@ -10,3 +10,9 @@
 3. **Pengetatan Penyamaran & Validasi Kredensial (`SecretProvider.ts`, `CredentialValidator.ts`, `CredentialManager.ts`)**:
    - Memperluas penyamaran log untuk query string `?token=` / `?key=` / `?secret=` dan kunci PEM `EC`/`OPENSSH`/`ENCRYPTED`.
    - Memverifikasi pasangan lengkap marker `-----BEGIN ... PRIVATE KEY-----` dan `-----END ... PRIVATE KEY-----` di `CredentialValidator` serta menolak karakter NUL pada jalur berkas kredensial di `CredentialManager`.
+
+
+## 2. Kejujuran Laporan Publikasi
+- Laporan baru tidak lagi menyatakan `siap_diunggah` atau skor kepatuhan 100 sebelum audit dilakukan.
+- Lokasi AAB/IPA dan identitas akun toko tidak diisi dengan nilai contoh yang tampak seperti data produksi.
+- Peringatan awal menyatakan bahwa validasi dan unggahan toko belum diverifikasi; status dapat diperbarui hanya dari hasil operasi yang benar-benar dijalankan.

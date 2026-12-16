@@ -1,0 +1,26 @@
+name: NUSANTARA OS - Fase 8 Logging Kernel
+on:
+  pull_request:
+    paths:
+      - 'os-mandiri/fase-08-logging-kernel/**'
+      - '.github/workflows/nusantara-os-phase8.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'os-mandiri/fase-08-logging-kernel/**'
+      - '.github/workflows/nusantara-os-phase8.yml'
+  workflow_dispatch:
+jobs:
+  uji-fase-8:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Ambil kode
+        uses: actions/checkout@v4
+      - name: Siapkan Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Jalankan contoh integrasi
+        run: node os-mandiri/fase-08-logging-kernel/src/utama.js
+      - name: Jalankan pengujian otomatis
+        run: node --test os-mandiri/fase-08-logging-kernel/test/logging.test.js

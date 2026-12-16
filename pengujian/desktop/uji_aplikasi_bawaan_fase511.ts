@@ -1,0 +1,24 @@
+import {strict as assert} from 'node:assert';
+import {normalisasiAsosiasiBawaan,bacaAsosiasiAplikasiBawaan,aturAsosiasiAplikasiBawaan} from '../../src/desktop/settings/layanan-aplikasi-bawaan';
+async function jalankan(){
+ const g=globalThis as typeof globalThis&{window?:unknown};const lama=g.window;
+ try{
+  assert.equal(normalisasiAsosiasiBawaan([{jenis:'gambar',idAplikasi:'nusantara.galeri',namaAplikasi:'Galeri',tersedia:true}])?.length,1);
+  assert.equal(normalisasiAsosiasiBawaan([{jenis:'root',idAplikasi:'app',namaAplikasi:'Aplikasi',tersedia:true}]),null);
+  assert.equal(normalisasiAsosiasiBawaan([{jenis:'gambar',idAplikasi:'app.a',namaAplikasi:'A',tersedia:true},{jenis:'gambar',idAplikasi:'app.b',namaAplikasi:'B',tersedia:true}]),null);
+  g.window={} as never;assert.equal((await bacaAsosiasiAplikasiBawaan()).tersedia,false);
+  assert.equal((await aturAsosiasiAplikasiBawaan('gambar','app.galeri')).berhasil,false);
+  let panggil=0;
+  g.window={nusantaraNative:{versiApi:1,aplikasiBawaan:{
+   daftarAplikasiTersedia:async(jenis:string)=>jenis==='gambar'?[{id:'app.galeri',nama:'Galeri',jenisDidukung:['gambar']}]:[],
+   bacaAsosiasi:async()=>[{jenis:'gambar',idAplikasi:'app.galeri',namaAplikasi:'Galeri',tersedia:true}],
+   aturAsosiasi:async(input:unknown)=>{panggil++;assert.deepEqual(input,{jenis:'gambar',idAplikasi:'app.galeri'});return{berhasil:true,pesan:'Asosiasi tersimpan'};}
+  }}} as never;
+  assert.equal((await bacaAsosiasiAplikasiBawaan()).entri[0].namaAplikasi,'Galeri');
+  assert.equal((await aturAsosiasiAplikasiBawaan('gambar','app.galeri')).berhasil,true);
+  assert.equal(panggil,1);
+  assert.equal((await aturAsosiasiAplikasiBawaan('root','app.galeri')).berhasil,false);
+ }finally{if(lama===undefined)Reflect.deleteProperty(g,'window');else g.window=lama;}
+ console.log('Fase 511 — aplikasi bawaan dan asosiasi berkas: LULUS (7 skenario).');
+}
+void jalankan();

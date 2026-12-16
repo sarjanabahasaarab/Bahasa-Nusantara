@@ -1,0 +1,47 @@
+name: NUSANTARA OS — ARM64 Per-CPU Scheduler Phase 185
+on:
+  pull_request:
+    paths:
+      - "src/runtime/os/arch/arm64/scheduler-local.*"
+      - "src/runtime/os/arch/arm64/percpu.*"
+      - "src/runtime/os/scheduler/scheduler.*"
+      - "pengujian/os/uji_arm64_scheduler_local_fase185.c"
+      - ".github/workflows/arm64-percpu-scheduler-phase185.yml"
+  push:
+    branches: [main]
+    paths:
+      - "src/runtime/os/arch/arm64/scheduler-local.*"
+      - "src/runtime/os/arch/arm64/percpu.*"
+      - "src/runtime/os/scheduler/scheduler.*"
+      - "pengujian/os/uji_arm64_scheduler_local_fase185.c"
+      - ".github/workflows/arm64-percpu-scheduler-phase185.yml"
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  percpu-scheduler:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install compilers
+        run: sudo apt-get update && sudo apt-get install -y gcc clang
+      - name: Host two-CPU ownership and isolation tests
+        run: |
+          gcc -std=c11 -Wall -Wextra -Werror -pedantic \
+            -Isrc/runtime/os/arch/arm64 -Isrc/runtime/os/scheduler \
+            src/runtime/os/arch/arm64/percpu.c \
+            src/runtime/os/arch/arm64/scheduler-local.c \
+            src/runtime/os/scheduler/scheduler.c \
+            pengujian/os/uji_arm64_scheduler_local_fase185.c \
+            -o /tmp/nusantara-phase185
+          /tmp/nusantara-phase185
+      - name: AArch64 freestanding compile
+        run: |
+          for file in src/runtime/os/arch/arm64/percpu.c \
+            src/runtime/os/arch/arm64/scheduler-local.c \
+            src/runtime/os/scheduler/scheduler.c; do
+            clang --target=aarch64-none-elf -std=c11 -ffreestanding \
+              -Wall -Wextra -Werror -pedantic \
+              -Isrc/runtime/os/arch/arm64 -Isrc/runtime/os/scheduler \
+              -c "$file" -o "/tmp/$(basename "$file").o"
+          done

@@ -1,0 +1,34 @@
+name: NUSANTARA OS — Uji Fase 3
+
+on:
+  pull_request:
+    paths:
+      - 'os-mandiri/fase-03-kontrak-boot/**'
+      - '.github/workflows/nusantara-os-phase3.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'os-mandiri/fase-03-kontrak-boot/**'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  validasi-kontrak-boot:
+    name: Validasi kontrak boot dan metadata
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Ambil kode sumber
+        uses: actions/checkout@v4
+      - name: Siapkan Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Periksa kontrak boot
+        working-directory: os-mandiri/fase-03-kontrak-boot
+        run: node src/utama.js
+      - name: Jalankan pengujian otomatis
+        working-directory: os-mandiri/fase-03-kontrak-boot
+        run: node --test test/boot.test.js

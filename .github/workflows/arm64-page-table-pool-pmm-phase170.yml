@@ -1,0 +1,29 @@
+name: ARM64 page-table pool PMM integration — Phase 170
+on:
+  pull_request:
+    paths:
+      - 'src/runtime/os/arch/arm64/page-table-pool*'
+      - 'src/runtime/os/arch/arm64/mmu.*'
+      - 'src/runtime/os/memory/physical-frame-allocator.*'
+      - 'pengujian/os/uji_arm64_page_table_pool_pmm_fase170.c'
+      - '.github/workflows/arm64-page-table-pool-pmm-phase170.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  pmm-page-table-pool:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compile and test PMM-backed page-table pool
+        run: |
+          cc -std=c11 -O2 -Wall -Wextra -Werror -pedantic \
+            -Isrc/runtime/os/arch/arm64 \
+            -Isrc/runtime/os/memory \
+            src/runtime/os/memory/physical-frame-allocator.c \
+            src/runtime/os/arch/arm64/mmu.c \
+            src/runtime/os/arch/arm64/page-table-pool.c \
+            src/runtime/os/arch/arm64/page-table-pool-pmm.c \
+            pengujian/os/uji_arm64_page_table_pool_pmm_fase170.c \
+            -o /tmp/nusantara-page-table-pool-pmm-phase170
+          /tmp/nusantara-page-table-pool-pmm-phase170

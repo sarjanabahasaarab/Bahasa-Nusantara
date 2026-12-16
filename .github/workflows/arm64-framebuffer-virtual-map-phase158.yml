@@ -1,0 +1,29 @@
+name: ARM64 framebuffer virtual mapping contract — Phase 158
+on:
+  pull_request:
+    paths:
+      - 'src/runtime/os/arch/arm64/framebuffer-map.*'
+      - 'src/runtime/os/arch/arm64/mmu.*'
+      - 'src/runtime/os/arch/arm64/framebuffer-reservation.*'
+      - 'src/runtime/os/arch/arm64/fdt-framebuffer.*'
+      - 'pengujian/os/uji_arm64_framebuffer_map_fase158.c'
+      - '.github/workflows/arm64-framebuffer-virtual-map-phase158.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  framebuffer-map-contract:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compile strict C11 contract test
+        run: |
+          cc -std=c11 -O2 -Wall -Wextra -Werror -pedantic \
+            -Isrc/runtime/os/arch/arm64 -Isrc/runtime/os/memory \
+            src/runtime/os/arch/arm64/mmu.c \
+            src/runtime/os/arch/arm64/framebuffer-reservation.c \
+            src/runtime/os/arch/arm64/fdt-framebuffer.c \
+            src/runtime/os/arch/arm64/framebuffer-map.c \
+            pengujian/os/uji_arm64_framebuffer_map_fase158.c \
+            -o /tmp/nusantara-framebuffer-map-phase158
+          /tmp/nusantara-framebuffer-map-phase158

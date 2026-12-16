@@ -1,0 +1,34 @@
+name: ARM64 File Manager Start Menu Launch Phase 316
+on:
+  pull_request:
+    paths:
+      - 'src/runtime/os/arch/arm64/file-manager-start-menu-launch-v1.*'
+      - 'src/runtime/os/arch/arm64/file-manager-app-lifecycle-v1.*'
+      - 'src/runtime/os/arch/arm64/desktop-start-menu-actions-v1.*'
+      - 'src/runtime/os/arch/arm64/desktop-start-menu-v1.*'
+      - 'pengujian/os/uji_arm64_file_manager_start_menu_launch_fase316.c'
+      - '.github/workflows/arm64-file-manager-start-menu-launch-phase316.yml'
+jobs:
+  start-menu-launch:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compile and test
+        run: |
+          clang -std=c11 -Wall -Wextra -Werror -pedantic -fsanitize=address,undefined \
+            -ffunction-sections -fdata-sections -Wl,--gc-sections \
+            -iquote src/runtime/os/arch/arm64 \
+            pengujian/os/uji_arm64_file_manager_start_menu_launch_fase316.c \
+            src/runtime/os/arch/arm64/file-manager-start-menu-launch-v1.c \
+            src/runtime/os/arch/arm64/desktop-start-menu-actions-v1.c \
+            src/runtime/os/arch/arm64/desktop-start-menu-v1.c \
+            src/runtime/os/arch/arm64/desktop-text-renderer-v1.c \
+            src/runtime/os/arch/arm64/desktop-window-manager-v1.c \
+            src/runtime/os/arch/arm64/desktop-input-router-v1.c \
+            src/runtime/os/arch/arm64/desktop-pointer-controller-v1.c \
+            src/runtime/os/arch/arm64/desktop-keyboard-controller-v1.c \
+            src/runtime/os/arch/arm64/file-manager-app-lifecycle-v1.c \
+            src/runtime/os/arch/arm64/file-manager-renderer-mount-v1.c \
+            src/runtime/os/arch/arm64/file-manager-mount-gate-v1.c \
+            -o /tmp/file-manager-start-menu-launch
+          /tmp/file-manager-start-menu-launch

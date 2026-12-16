@@ -146,23 +146,39 @@ export class PenanganBerkasStatis {
       stat = fs.statSync(berkasAkhir);
     }
 
-    const tipeMime = dapatkanTipeMIME(berkasAkhir);
+    // Jangan ikuti symbolic link yang keluar dari root statis.
     try {
-      const konten = fs.readFileSync(berkasAkhir);
-      res.status(200);
-      res.tipe(tipeMime);
-      res.tajuk('Content-Length', String(stat.size));
-      // Security headers default
-      res.tajuk('X-Content-Type-Options', 'nosniff');
-
-      if (req.metode === 'HEAD') {
-        res.kirimStatus(200);
-      } else {
-        res.teks(konten.toString('utf-8'));
+      const rootNyata = fs.realpathSync(this.rootAman);
+      const berkasNyata = fs.realpathSync(berkasAkhir);
+      const relatifNyata = path.relative(rootNyata, berkasNyata);
+      if (relatifNyata === '..' || relatifNyata.startsWith('..' + path.sep) || path.isAbsolute(relatifNyata)) {
+        throw new GalatWeb(
+          JenisGalatWeb.AKSES_JALUR_ILEGAL,
+          403,
+          'Akses symbolic link ke luar direktori berkas statis ditolak.'
+        );
       }
-      return true;
-    } catch {
+      const statNyata = fs.statSync(berkasNyata);
+      if (!statNyata.isFile()) return false;
+      stat = statNyata;
+      berkasAkhir = berkasNyata;
+    } catch (error) {
+      if (error instanceof GalatWeb) throw error;
       return false;
     }
+
+    const tipeMime = dapatkanTipeMIME(berkasAkhir);
+    res.status(200);
+    res.tipe(tipeMime);
+    res.tajuk('Content-Length', String(stat.size));
+    res.tajuk('X-Content-Type-Options', 'nosniff');
+
+    if (req.metode === 'HEAD') {
+      res.kirimStatus(200);
+    } else {
+      // Gunakan jalur pengiriman berkas agar byte biner tidak rusak oleh konversi UTF-8.
+      res.berkas(berkasAkhir, { batasAman: this.rootAman });
+    }
+    return true;
   }
 }
