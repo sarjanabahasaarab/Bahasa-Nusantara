@@ -135,7 +135,11 @@
     "test:visual-builder": "tsx pengujian/visual-builder/uji_model_perancang_visual.ts",
     "test:visual-builder-native": "tsx pengujian/visual-builder/uji_integrasi_gui_native.ts",
     "test:visual-builder-image": "tsx pengujian/visual-builder/uji_factory_gambar_gui.ts",
-    "test:visual-builder-preview": "tsx pengujian/visual-builder/uji_plugin_pratinjau_visual.ts"
+    "test:visual-builder-preview": "tsx pengujian/visual-builder/uji_plugin_pratinjau_visual.ts",
+    "test:host-device-security-v450": "tsx pengujian/host/uji_manajemen_perangkat_host_fase450.ts",
+    "test:realtime-inbox-idempotency-v478": "tsx pengujian/realtime/uji_redis_inbox_idempotency_fase478.ts",
+    "test:realtime-redis-live-v445": "tsx pengujian/realtime/uji_redis_sungguhan_pencabutan_websocket_fase445.ts",
+    "test:realtime-device-sessions-v449": "tsx pengujian/realtime/uji_manajemen_perangkat_sesi_websocket_fase449.ts"
   },
   "dependencies": {
     "@google/genai": "^2.4.0",
