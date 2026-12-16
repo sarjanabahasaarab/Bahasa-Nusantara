@@ -42,6 +42,7 @@ import {
 import { Interpreter } from '../../src/interpreter/interpreter';
 import { PenulisOutputBuffer } from '../../src/interpreter/outputWriter';
 import { PembacaBerkasMemori } from '../../src/modul/pembacaBerkas';
+import { muatModulNode } from '../../src/stdlib/modulNode';
 
 let totalUji = 0;
 let ujiBerhasil = 0;
@@ -98,6 +99,44 @@ function lemparGalat(fn: () => void, kataKunci?: string) {
 }
 
 console.log('=== PENGUJIAN KOMPREHENSIF STANDARD LIBRARY EXPANSION (PHASE 28) ===\n');
+
+// Regresi khusus Node.js ESM: API sistem tidak boleh bergantung pada require global.
+uji('Modul berkas memakai node:fs/node:path pada runtime ESM', () => {
+  const fs = muatModulNode('node:fs');
+  const path = muatModulNode('node:path');
+  const os = muatModulNode('node:os');
+  benar(!!fs && !!path && !!os, 'Modul bawaan Node harus tersedia melalui loader ESM');
+
+  const root = path.join(os.tmpdir(), `nusantara-esm-files-${process.pid}-${Date.now()}`);
+  fs.mkdirSync(root, { recursive: true });
+  try {
+    const sandbox = new SandboxBerkas(undefined, root);
+    benar(sandbox.tulis('catatan.txt', 'NUSANTARA_ESM_FILES_OK'));
+    samaDengan(sandbox.baca('catatan.txt'), 'NUSANTARA_ESM_FILES_OK');
+    benar(sandbox.buatDirektori('folder'));
+    benar(sandbox.apakahDirektori('folder'));
+    benar(sandbox.daftarDirektori().includes('folder'));
+    benar(sandbox.hapus('catatan.txt'));
+    salah(sandbox.ada('catatan.txt'));
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
+uji('Modul proses memakai node:child_process pada runtime ESM tanpa shell', () => {
+  const p = muatModulNode('node:process');
+  benar(!!p && typeof p.execPath === 'string');
+  const modul = buatEksporProses();
+  const fnEksekusi = modul.get('eksekusi') as NilaiFungsiBawaan;
+  const hasil: any = fnEksekusi.eksekusi([
+    buatTeks(p.execPath),
+    buatDaftar([buatTeks('-e'), buatTeks('process.stdout.write("NUSANTARA_ESM_PROCESS_OK")')]),
+  ]);
+  samaDengan(hasil.nilai.get('kodeKeluar').nilai, 0);
+  samaDengan(hasil.nilai.get('stdout').nilai, 'NUSANTARA_ESM_PROCESS_OK');
+  benar(hasil.nilai.get('sukses').nilai);
+});
+
 
 // ----------------------------------------------------------------------------
 // 1. REGISTRI DAN METADATA MODUL FASE 28
@@ -569,11 +608,25 @@ uji('kripto.sha256 dan kripto.md5 menghasilkan digest heksadesimal sah', () => {
   const fnSha256 = k.get('sha256') as NilaiFungsiBawaan;
   const fnMd5 = k.get('md5') as NilaiFungsiBawaan;
 
-  const hSha: any = fnSha256.eksekusi([buatTeks('nusantara')]);
+  const hSha: any = fnSha256.eksekusi([buatTeks('abc')]);
   samaDengan(hSha.nilai.length, 64, 'SHA-256 harus 64 karakter heksadesimal');
+  samaDengan(hSha.nilai, 'ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad', 'SHA-256 harus digest standar yang benar');
 
   const hMd5: any = fnMd5.eksekusi([buatTeks('nusantara')]);
   samaDengan(hMd5.nilai.length, 32, 'MD5 harus 32 karakter heksadesimal');
+});
+
+uji('Loader modul Node ESM memuat node:crypto melalui API bawaan', () => {
+  const crypto = muatModulNode('node:crypto');
+  benar(!!crypto && typeof crypto.randomBytes === 'function' && typeof crypto.createHash === 'function');
+});
+
+uji('CSPRNG gagal tertutup saat penyedia kriptografi tidak tersedia', () => {
+  const k = buatEksporKripto({ cryptoNode: null, cryptoWeb: null });
+  const fnByte = k.get('byteAcak') as NilaiFungsiBawaan;
+  const fnAngka = k.get('bilanganAcak') as NilaiFungsiBawaan;
+  lemparGalat(() => fnByte.eksekusi([buatBilangan(8)]), 'tidak tersedia');
+  lemparGalat(() => fnAngka.eksekusi([buatBilangan(1), buatBilangan(9)]), 'tidak tersedia');
 });
 
 uji('kripto.byteAcak, kripto.bilanganAcak, dan kripto.bandingkanWaktuKonstan', () => {
@@ -582,14 +635,50 @@ uji('kripto.byteAcak, kripto.bilanganAcak, dan kripto.bandingkanWaktuKonstan', (
   const fnAngka = k.get('bilanganAcak') as NilaiFungsiBawaan;
   const fnBanding = k.get('bandingkanWaktuKonstan') as NilaiFungsiBawaan;
 
-  const b16: any = fnByte.eksekusi([buatBilangan(16)]);
-  samaDengan(b16.nilai.length, 32);
-
-  const n: any = fnAngka.eksekusi([buatBilangan(10), buatBilangan(20)]);
-  benar(n.nilai >= 10 && n.nilai <= 20);
+  const randomAsli = Math.random;
+  try {
+    Math.random = () => { throw new Error('Fallback Math.random tidak boleh digunakan oleh API kripto'); };
+    const b16: any = fnByte.eksekusi([buatBilangan(16)]);
+    samaDengan(b16.nilai.length, 32);
+    const n: any = fnAngka.eksekusi([buatBilangan(10), buatBilangan(20)]);
+    benar(n.nilai >= 10 && n.nilai <= 20);
+  } finally {
+    Math.random = randomAsli;
+  }
 
   benar((fnBanding.eksekusi([buatTeks('kunci_rahasia_123'), buatTeks('kunci_rahasia_123')]) as any).nilai);
   salah((fnBanding.eksekusi([buatTeks('kunci_rahasia_123'), buatTeks('kunci_palsu_456')]) as any).nilai);
+});
+
+
+uji('Web Crypto menjadi fallback aman dan rejection sampling menolak nilai bias', () => {
+  const kandidat: number[] = [0xffffffff, 9];
+  let panggilanByte = 0;
+  const penyediaWeb = {
+    getRandomValues<T extends ArrayBufferView>(target: T): T {
+      if (target instanceof Uint32Array) {
+        target[0] = kandidat.shift() ?? 0;
+      } else {
+        new Uint8Array(target.buffer, target.byteOffset, target.byteLength).fill(0xab);
+        panggilanByte++;
+      }
+      return target;
+    },
+  } as unknown as Crypto;
+
+  const k = buatEksporKripto({ cryptoNode: null, cryptoWeb: penyediaWeb });
+  const fnByte = k.get('byteAcak') as NilaiFungsiBawaan;
+  const fnAngka = k.get('bilanganAcak') as NilaiFungsiBawaan;
+
+  const byte: any = fnByte.eksekusi([buatBilangan(4)]);
+  samaDengan(byte.nilai, 'abababab', 'Web Crypto harus mengisi byte acak tanpa Node');
+  samaDengan(panggilanByte, 1, 'Web Crypto harus dipanggil untuk byte acak');
+
+  // Untuk rentang 1..10, 0xffffffff berada di atas batas 4.294.967.290
+  // dan wajib ditolak; kandidat 9 berikutnya menghasilkan nilai 10.
+  const angka: any = fnAngka.eksekusi([buatBilangan(1), buatBilangan(10)]);
+  samaDengan(angka.nilai, 10, 'Rejection sampling harus menolak kandidat yang bias');
+  samaDengan(kandidat.length, 0, 'Kandidat ditolak dan kandidat valid harus sama-sama dikonsumsi');
 });
 
 // ----------------------------------------------------------------------------

@@ -82,6 +82,11 @@ export class PekerjaLatarBelakang {
    * Mengembalikan true jika ada pekerjaan yang diproses, false jika antrean kosong.
    */
   public async prosesSatu(): Promise<boolean> {
+    // Satu instance worker hanya memproses satu tugas pada satu waktu.
+    // Ini juga mencegah tick setInterval mengambil tugas baru sebelum handler
+    // sebelumnya selesai.
+    if (this.tugasSedangDiproses.size > 0) return false;
+
     const tugas = this.antrean.ambil();
     if (!tugas) {
       return false;
@@ -138,6 +143,10 @@ export class PekerjaLatarBelakang {
   public mulai(intervalPollingMs: number = 200): void {
     if (this.sedangBerjalan) return;
 
+    if (!Number.isFinite(intervalPollingMs) || intervalPollingMs <= 0) {
+      throw new Error('Interval polling worker harus berupa bilangan finite positif.');
+    }
+
     this.sedangBerjalan = true;
 
     const siklus = async () => {
@@ -160,6 +169,10 @@ export class PekerjaLatarBelakang {
    * dengan menunggu tugas yang sedang berjalan selesai.
    */
   public async berhenti(batasWaktuMs: number = 5000): Promise<void> {
+    if (!Number.isFinite(batasWaktuMs) || batasWaktuMs < 0) {
+      throw new Error('Batas waktu penghentian worker harus berupa bilangan finite non-negatif.');
+    }
+
     this.sedangBerjalan = false;
 
     if (this.intervalLoop) {

@@ -12,6 +12,7 @@ import { X86_64HAL } from '../hal/x86_64-hal';
 export class KeyboardDriver implements IDriver {
   public static readonly DATA_PORT = 0x60;
   public static readonly STATUS_PORT = 0x64;
+  public static readonly MAX_BUFFERED_SCANCODES = 256;
 
   public readonly descriptor: DriverDescriptor = {
     id: 'driver.input.ps2_keyboard',
@@ -39,6 +40,7 @@ export class KeyboardDriver implements IDriver {
   }
 
   public processScancode(scancode: number): string | null {
+    if (!Number.isInteger(scancode) || scancode < 0 || scancode > 0xFF) return null;
     const isReleased = (scancode & 0x80) !== 0;
     if (isReleased) return null;
     const code = scancode & 0x7F;
@@ -58,8 +60,14 @@ export class KeyboardDriver implements IDriver {
   }
 
   public handleInterrupt(): number | null {
-    if (!this.hal) return null;
+    if (this.lifecycle !== DriverLifecycle.ACTIVE || !this.hal) return null;
+    // Bit 0 menandakan output buffer pengontrol berisi data yang siap dibaca.
+    if ((this.hal.inb(KeyboardDriver.STATUS_PORT) & 0x01) === 0) return null;
+
     const scancode = this.hal.inb(KeyboardDriver.DATA_PORT);
+    if (this.scancodeBuffer.length >= KeyboardDriver.MAX_BUFFERED_SCANCODES) {
+      this.scancodeBuffer.shift();
+    }
     this.scancodeBuffer.push(scancode);
 
     const isReleased = (scancode & 0x80) !== 0;
@@ -74,6 +82,11 @@ export class KeyboardDriver implements IDriver {
 
   public getBufferedScancodeCount(): number {
     return this.scancodeBuffer.length;
+  }
+
+  /** Ambil scancode tertua dari antrean; null jika antrean kosong. */
+  public readBufferedScancode(): number | null {
+    return this.scancodeBuffer.shift() ?? null;
   }
 
   public shutdown(): void {

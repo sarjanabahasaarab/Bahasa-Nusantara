@@ -220,11 +220,32 @@ export class ResponsWebImpl implements ResponsWeb {
     if (opsi.batasAman) {
       const root = path.resolve(opsi.batasAman);
       const relatif = path.relative(root, jalurSelesai);
-      if (relatif.startsWith('..') || path.isAbsolute(relatif)) {
+      if (relatif === '..' || relatif.startsWith('..' + path.sep) || path.isAbsolute(relatif)) {
         throw new GalatWeb(
           JenisGalatWeb.AKSES_JALUR_ILEGAL,
           403,
           'Akses berkas di luar direktori aman ditolak.'
+        );
+      }
+      // Pemeriksaan realpath mencegah symlink di dalam root menunjuk ke luar root.
+      let rootNyata: string;
+      let berkasNyata: string;
+      try {
+        rootNyata = fs.realpathSync(root);
+        berkasNyata = fs.realpathSync(jalurSelesai);
+      } catch {
+        throw new GalatWeb(
+          JenisGalatWeb.AKSES_JALUR_ILEGAL,
+          403,
+          'Berkas tidak dapat diverifikasi di dalam direktori aman.'
+        );
+      }
+      const relatifNyata = path.relative(rootNyata, berkasNyata);
+      if (relatifNyata === '..' || relatifNyata.startsWith('..' + path.sep) || path.isAbsolute(relatifNyata)) {
+        throw new GalatWeb(
+          JenisGalatWeb.AKSES_JALUR_ILEGAL,
+          403,
+          'Akses melalui symbolic link ke luar direktori aman ditolak.'
         );
       }
     }

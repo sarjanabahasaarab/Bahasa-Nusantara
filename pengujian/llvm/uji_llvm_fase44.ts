@@ -387,6 +387,8 @@ uji('6.1 Menghasilkan kode C runtime stub dengan delegasi main ke @utama', () =>
   pastikan(cSrc.includes('int main(int argc, char** argv)'), 'Harus memuat entrypoint OS main');
   pastikan(cSrc.includes('nusantara_cetak_bilangan'), 'Harus menyertakan helper bilangan');
   pastikan(cSrc.includes('nusantara_cetak_teks'), 'Harus menyertakan helper teks');
+  pastikan(cSrc.includes('printf("%s\\n", str);'), 'Helper teks harus memakai escape newline C');
+  pastikan(!/printf\("[^"]*\n/.test(cSrc), 'String printf tidak boleh terpotong baris baru mentah');
 });
 
 // -----------------------------------------------------------------------------
@@ -537,7 +539,13 @@ console.log('\n=================================================================
 console.log(
   `HASIL PENGUJIAN PHASE 44: ${ujiBerhasil} LULUS, ${ujiGagal} GAGAL, ${ujiSkipped} SKIPPED (Total: ${totalUji})`
 );
-console.log('Semua pengujian Fase 44 BERHASIL 100%! (Tanpa mock palsu)');
+if (ujiGagal > 0) {
+  console.error('Terdapat pengujian Fase 44 yang GAGAL!');
+} else if (ujiSkipped > 0) {
+  console.log(`Semua ${ujiBerhasil} pengujian yang dijalankan lulus; ${ujiSkipped} pengujian dilewati dan belum tersertifikasi.`);
+} else {
+  console.log('Semua pengujian Fase 44 BERHASIL 100%! (Tanpa mock palsu)');
+}
 console.log('======================================================================');
 
 if (ujiGagal > 0) {

@@ -117,8 +117,8 @@ if [ -s "$DEBUG_LOG_FILE" ]; then
     tail -n 80 "$DEBUG_LOG_FILE"
 fi
 
-# 7. Validasi Strict 18 Sentinel, Anti-Duplikasi, Urutan, Panic, & SHA-256 Artefak
-echo "[7/7] Menjalankan Strict 18-Sentinel Validator ($SENTINEL_REPORT_FILE)..."
+# 7. Validasi Strict 19 Sentinel, Anti-Duplikasi, Urutan, Panic, & SHA-256 Artefak
+echo "[7/7] Menjalankan Strict 19-Sentinel Validator ($SENTINEL_REPORT_FILE)..."
 VALIDATOR_EXIT=0
 npx tsx scripts/validate-qemu-sentinels.ts \
     --serial "$LOG_FILE" \
@@ -134,6 +134,9 @@ if [ "$QEMU_EXIT" -ne 1 ] || [ "$VALIDATOR_EXIT" -ne 0 ]; then
     echo "======================================================================"
     exit 1
 fi
+
+echo "[8/8] Menyinkronkan laporan sertifikasi dari bukti QEMU aktual..."
+npx tsx scripts/finalize-phase50-certification.ts --artifacts-dir "$ARTIFACTS_DIR"
 
 echo "======================================================================"
 echo "     [QEMU_CERTIFICATION_PASS] SELURUH TAHAPAN KERNEL & USER MODE OK! "

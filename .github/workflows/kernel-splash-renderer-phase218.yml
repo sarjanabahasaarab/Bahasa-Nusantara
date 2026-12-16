@@ -1,0 +1,25 @@
+name: NUSANTARA OS framebuffer boot splash — Phase 218
+on:
+  pull_request:
+    paths:
+      - 'src/runtime/os/drivers/linear-framebuffer-surface.ts'
+      - 'src/runtime/os/drivers/nusantara-boot-splash.ts'
+      - 'pengujian/os/uji_nusantara_boot_splash_fase218.ts'
+      - '.github/workflows/kernel-splash-renderer-phase218.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  splash-renderer:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Uji kontrak renderer splash framebuffer
+        run: npx tsx pengujian/os/uji_nusantara_boot_splash_fase218.ts
+      - name: Periksa tipe TypeScript
+        run: npx tsc --noEmit

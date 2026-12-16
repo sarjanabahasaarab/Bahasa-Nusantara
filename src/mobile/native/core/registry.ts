@@ -60,11 +60,19 @@ export interface MetadataNativeAPI {
 export class RegistriNativeAPI {
   private static instance: RegistriNativeAPI;
   private daftarAPI: Map<string, MetadataNativeAPI> = new Map();
-  private pengelolaIzin: PengelolaIzinMobile;
+  /**
+   * Selalu gunakan pengelola izin milik konteks aplikasi yang sedang aktif.
+   * Registri bersifat singleton dan dapat hidup lebih lama daripada konteks
+   * aplikasi; menyimpan referensi izin di constructor akan membuatnya usang
+   * setelah konteks aplikasi diganti atau di-reset.
+   */
+  private get pengelolaIzin(): PengelolaIzinMobile {
+    return KonteksAplikasiMobile.dapatkanKonteks().pengelolaIzin;
+  }
+
   private pengelolaKemampuan: PengelolaKemampuanPerangkat;
 
   private constructor() {
-    this.pengelolaIzin = KonteksAplikasiMobile.dapatkanKonteks().pengelolaIzin;
     this.pengelolaKemampuan = PengelolaKemampuanPerangkat.dapatkanInstance();
   }
 

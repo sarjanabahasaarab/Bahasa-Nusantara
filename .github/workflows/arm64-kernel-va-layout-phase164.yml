@@ -1,0 +1,23 @@
+name: ARM64 kernel virtual-address layout contract — Phase 164
+on:
+  pull_request:
+    paths:
+      - 'src/runtime/os/arch/arm64/kernel-va-layout.*'
+      - 'pengujian/os/uji_arm64_kernel_va_layout_fase164.c'
+      - '.github/workflows/arm64-kernel-va-layout-phase164.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  kernel-va-layout:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compile strict C11 kernel VA layout contract
+        run: |
+          cc -std=c11 -O2 -Wall -Wextra -Werror -pedantic \
+            -Isrc/runtime/os/arch/arm64 \
+            src/runtime/os/arch/arm64/kernel-va-layout.c \
+            pengujian/os/uji_arm64_kernel_va_layout_fase164.c \
+            -o /tmp/nusantara-kernel-va-layout-phase164
+          /tmp/nusantara-kernel-va-layout-phase164

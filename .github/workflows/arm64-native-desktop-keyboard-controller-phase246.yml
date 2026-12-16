@@ -1,0 +1,32 @@
+name: ARM64 Native Desktop Keyboard Controller — Phase 246
+on:
+  pull_request:
+    paths:
+      - 'src/runtime/os/arch/arm64/desktop-keyboard-controller-v1.*'
+      - 'src/runtime/os/arch/arm64/desktop-window-manager-v1.*'
+      - 'pengujian/os/uji_arm64_desktop_keyboard_controller_fase246.c'
+      - '.github/workflows/arm64-native-desktop-keyboard-controller-phase246.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'src/runtime/os/arch/arm64/desktop-keyboard-controller-v1.*'
+      - 'src/runtime/os/arch/arm64/desktop-window-manager-v1.*'
+      - 'pengujian/os/uji_arm64_desktop_keyboard_controller_fase246.c'
+      - '.github/workflows/arm64-native-desktop-keyboard-controller-phase246.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  native-keyboard-controller:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compile and test native keyboard controller
+        run: |
+          cc -std=c11 -O2 -Wall -Wextra -Werror -pedantic \
+            -Isrc/runtime/os/arch/arm64 \
+            src/runtime/os/arch/arm64/desktop-window-manager-v1.c \
+            src/runtime/os/arch/arm64/desktop-keyboard-controller-v1.c \
+            pengujian/os/uji_arm64_desktop_keyboard_controller_fase246.c \
+            -o /tmp/nusantara-arm64-desktop-keyboard-controller-phase246
+          /tmp/nusantara-arm64-desktop-keyboard-controller-phase246

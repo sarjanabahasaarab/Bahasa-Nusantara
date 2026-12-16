@@ -1,0 +1,35 @@
+name: ARM64 File Manager Operation Coordinator — Phase 296
+on:
+  pull_request:
+    paths:
+      - 'src/runtime/os/arch/arm64/file-manager-operation-coordinator-v1.*'
+      - 'pengujian/os/uji_arm64_file_manager_operation_coordinator_fase296.c'
+      - '.github/workflows/arm64-file-manager-operation-coordinator-phase296.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'src/runtime/os/arch/arm64/file-manager-operation-coordinator-v1.*'
+      - 'pengujian/os/uji_arm64_file_manager_operation_coordinator_fase296.c'
+      - '.github/workflows/arm64-file-manager-operation-coordinator-phase296.yml'
+permissions:
+  contents: read
+jobs:
+  operation-coordinator:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Kompilasi dan uji koordinator operasi
+        shell: bash
+        run: |
+          set -euo pipefail
+          clang -iquote src/runtime/os/arch/arm64 -std=c11 -Wall -Wextra -Werror -pedantic -fsanitize=address,undefined \
+            pengujian/os/uji_arm64_file_manager_operation_coordinator_fase296.c \
+            src/runtime/os/arch/arm64/file-manager-operation-coordinator-v1.c \
+            src/runtime/os/arch/arm64/file-manager-runtime-sync-v1.c \
+            src/runtime/os/arch/arm64/file-manager-operations-v1.c \
+            src/runtime/os/arch/arm64/file-manager-actions-v1.c \
+            src/runtime/os/arch/arm64/file-manager-interaction-v1.c \
+            src/runtime/os/arch/arm64/file-manager-grid-v1.c \
+            src/runtime/os/arch/arm64/file-manager-scroll-v1.c \
+            -o /tmp/uji-file-manager-coordinator-fase296
+          /tmp/uji-file-manager-coordinator-fase296

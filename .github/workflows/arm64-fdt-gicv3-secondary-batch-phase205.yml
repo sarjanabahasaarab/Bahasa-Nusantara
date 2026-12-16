@@ -1,0 +1,25 @@
+name: ARM64 FDT multi-region GICv3 secondary batch — Phase 205
+on:
+  pull_request:
+    paths:
+      - 'src/runtime/os/arch/arm64/fdt-gicv3-secondary-batch.*'
+      - 'src/runtime/os/arch/arm64/gicv3-secondary-batch.*'
+      - 'src/runtime/os/arch/arm64/gicv3-secondary.*'
+      - 'src/runtime/os/arch/arm64/gicv3.*'
+      - 'src/runtime/os/arch/arm64/fdt-gicv3.*'
+      - 'src/runtime/os/arch/arm64/secondary-boot.*'
+      - 'src/runtime/os/arch/arm64/percpu.*'
+      - 'pengujian/os/uji_arm64_fdt_gicv3_secondary_batch_fase205.c'
+      - '.github/workflows/arm64-fdt-gicv3-secondary-batch-phase205.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  fdt-gicv3-secondary-batch:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compile strict C11 integration test
+        run: cc -std=c11 -O2 -Wall -Wextra -Werror -pedantic -Isrc/runtime/os/arch/arm64 src/runtime/os/arch/arm64/fdt-gicv3-secondary-batch.c src/runtime/os/arch/arm64/gicv3-secondary-batch.c src/runtime/os/arch/arm64/gicv3-secondary.c src/runtime/os/arch/arm64/gicv3.c src/runtime/os/arch/arm64/secondary-boot.c src/runtime/os/arch/arm64/percpu.c src/runtime/os/arch/arm64/psci.c pengujian/os/uji_arm64_fdt_gicv3_secondary_batch_fase205.c -o /tmp/nusantara-phase205
+      - name: Run multi-region integration contract
+        run: /tmp/nusantara-phase205
