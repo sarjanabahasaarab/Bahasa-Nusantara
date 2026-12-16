@@ -81,7 +81,14 @@ export function tentukanTipeOperasiBiner(
     }
   }
 
-
+  // 3. Pembagian (/): hasil matematis selalu DESIMAL, termasuk bilangan / bilangan.
+  // Contoh: 7 / 2 = 3.5; tipe statis harus mencerminkan nilai runtime.
+  if (
+    operator === '/' &&
+    (tipeKiri === NamaTipe.BILANGAN || tipeKiri === NamaTipe.DESIMAL) &&
+    (tipeKanan === NamaTipe.BILANGAN || tipeKanan === NamaTipe.DESIMAL)
+  ) {
+    return NamaTipe.DESIMAL;
   }
 
   // 4. Modulo (hanya untuk bilangan bulat)
