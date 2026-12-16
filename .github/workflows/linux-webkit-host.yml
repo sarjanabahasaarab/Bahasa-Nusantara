@@ -48,31 +48,31 @@ jobs:
       - name: Pasang dependensi JavaScript
         run: npm ci
       - name: Uji kontrak launcher desktop Linux
-        run: npm run test:linux-desktop-launcher-v395
+        run: npx tsx pengujian/desktop/uji_linux_desktop_launcher_fase395.ts
       - name: Uji inventaris aplikasi Linux hanya-baca
-        run: npm run test:linux-app-inventory-v396
+        run: npx tsx pengujian/desktop/uji_linux_app_inventory_fase396.ts
       - name: Uji inventaris multi-sumber Linux Fase 398
-        run: npm run test:linux-app-inventory-v398
+        run: npx tsx pengujian/desktop/uji_linux_app_inventory_fase398.ts
       - name: Uji filter sumber aplikasi di Pengaturan Fase 399
-        run: npm run test:desktop-app-source-filters-v399
+        run: npx tsx pengujian/desktop/uji_filter_sumber_aplikasi_fase399.ts
       - name: Uji gerbang kesiapan operasi NAS Fase 400
-        run: npm run test:desktop-nas-readiness-v400
+        run: npx tsx pengujian/desktop/uji_kesiapan_operasi_nas_fase400.ts
       - name: Uji kontrak bridge NAS Linux Fase 401
-        run: npm run test:linux-nas-bridge-v401
+        run: npx tsx pengujian/desktop/uji_bridge_nas_linux_fase401.ts
       - name: Uji katalog identitas aplikasi lintas platform Fase 402
-        run: npm run test:unified-app-catalog-v402
+        run: npx tsx pengujian/desktop/uji_katalog_aplikasi_lintas_platform_fase402.ts
       - name: Uji identitas platform Manajemen Aplikasi Fase 403
-        run: npm run test:desktop-app-platform-ui-v403
+        run: npx tsx pengujian/desktop/uji_identitas_platform_manajemen_aplikasi_fase403.ts
       - name: Uji filter platform aplikasi Fase 404
-        run: npm run test:desktop-app-platform-filters-v404
+        run: npx tsx pengujian/desktop/uji_filter_platform_aplikasi_fase404.ts
       - name: Uji kontrak keamanan mesin pemasangan terpadu Fase 405
-        run: npm run test:unified-installer-security-v405
+        run: npx tsx pengujian/desktop/uji_mesin_pemasangan_terpadu_fase405.ts
       - name: Uji adapter pratinjau pemasangan Linux Fase 406
-        run: npm run test:linux-installer-preview-v406
+        run: npx tsx pengujian/desktop/uji_adapter_pemasangan_linux_fase406.ts
       - name: Uji attestation integritas paket native Fase 407
-        run: npm run test:native-package-integrity-v407
+        run: npx tsx pengujian/desktop/uji_verifikasi_integritas_paket_native_fase407.ts
       - name: Uji pemilih paket dan SHA-256 native Fase 408
-        run: npm run test:native-package-hash-v408
+        run: npx tsx pengujian/desktop/uji_pemeriksa_paket_native_fase408.ts
       - name: Pasang dependensi native GTK, WebKit, dan Xvfb
         run: |
           sudo apt-get update
@@ -80,7 +80,7 @@ jobs:
       - name: Uji kriptografi Ed25519 Fase 410
         run: sh native/desktop/linux/uji_ed25519.sh
       - name: Uji tanda tangan root metadata Fase 414
-        run: npm run test:root-metadata-signatures-v414
+        run: sh native/desktop/linux/uji_manifest_paket.sh
       - name: Kompilasi executable native
         run: sh native/desktop/linux/build.sh
       - name: Uji startup host pada display virtual
