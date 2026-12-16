@@ -136,7 +136,6 @@ export function buatEksporProses(): Map<string, NilaiRuntime> {
 
       // 2. Lingkungan Node.js riil: gunakan child_process.spawnSync secara aman tanpa shell
       try {
-
         const cp = muatModulNode('node:child_process');
         if (!cp || !cp.spawnSync) {
           const peta = new Map<string, NilaiRuntime>([
