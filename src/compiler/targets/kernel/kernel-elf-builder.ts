@@ -96,9 +96,12 @@ export class KernelELFBuilder {
       }).codeBytes;
     const actualPayload = this.nativePayload?.byteLength
       ? (() => {
-          const combined = new Uint8Array(bootstrapPayload.byteLength + this.nativePayload!.byteLength);
+          const alignmentPadding = (16 - (bootstrapPayload.byteLength % 16)) % 16;
+          const nativeOffset = bootstrapPayload.byteLength + alignmentPadding;
+          const combined = new Uint8Array(nativeOffset + this.nativePayload!.byteLength);
           combined.set(bootstrapPayload, 0);
-          combined.set(this.nativePayload!, bootstrapPayload.byteLength);
+          combined.fill(0x90, bootstrapPayload.byteLength, nativeOffset);
+          combined.set(this.nativePayload!, nativeOffset);
           return combined;
         })()
       : bootstrapPayload;
