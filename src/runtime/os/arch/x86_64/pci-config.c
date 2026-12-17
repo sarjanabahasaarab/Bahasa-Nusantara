@@ -38,7 +38,7 @@ int nus_pci_cf8cfc_read32(nus_pci_cf8cfc *pci, uint8_t bus,
     return 0;
 }
 
-#if defined(__x86_64__) || defined(_M_X64)
+#if defined(__x86_64__)
 uint32_t nus_x86_64_in32(uint16_t port) {
     uint32_t value;
     __asm__ volatile ("inl %w1, %0" : "=a"(value) : "Nd"(port));
