@@ -91,8 +91,8 @@ jobs:
       - name: "Execute Native QEMU Headless Boot & Sequential 19-Sentinel Verification"
         run: ./scripts/run-phase50-qemu.sh --skip-build
 
-      - name: "Build and boot Phase 527 native-payload ISO"
-        run: bash pengujian/os/uji_kernel_native_payload_fase527.sh
+      - name: "Build and boot Phase 528 native PCI enumeration ISO"
+        run: bash pengujian/os/uji_pci_boot_fase528.sh
 
       - name: "Re-calculate SHA-256 Checksums"
         run: |
