@@ -190,7 +190,8 @@
     "test:desktop-nas-native-os-confirmation-v372": "tsx pengujian/desktop/uji_dialog_native_arsip_audit_nas_fase372.ts",
     "test:desktop-nas-dialog-readiness-v374": "tsx pengujian/desktop/uji_status_kesiapan_dialog_native_nas_fase374.ts",
     "test:gpt-v522": "tsx pengujian/os/uji_gpt_fase522.ts",
-    "test:block-device-v523": "tsx pengujian/os/uji_block_device_fase523.ts"
+    "test:block-device-v523": "tsx pengujian/os/uji_block_device_fase523.ts",
+    "test:gpt-device-v524": "tsx pengujian/os/uji_gpt_perangkat_fase524.ts"
   },
   "dependencies": {
     "@google/genai": "^2.4.0",
