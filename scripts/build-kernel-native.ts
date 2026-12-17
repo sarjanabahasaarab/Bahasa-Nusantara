@@ -71,7 +71,10 @@ SECTIONS
 `;
   writeFileSync(linkerScript, linker);
   run('ld.lld', ['-m', 'elf_x86_64', '-T', linkerScript, pciObject, contractObject, '-o', nativeElf]);
-  run('llvm-readelf', ['-s', nativeElf]);
+  const symbols = execFileSync('llvm-readelf', ['-s', nativeElf], { encoding: 'utf8' });
+  for (const symbol of ['nus_pci_cf8cfc_init', 'nus_pci_cf8cfc_read32', 'nus_x86_64_in32', 'nus_x86_64_out32', 'nusantara_kernel_native_contract']) {
+    if (!symbols.includes(symbol)) throw new Error('Phase 527 native symbol missing: ' + symbol);
+  }
   run('llvm-objcopy', ['-O', 'binary', '--only-section=.text', '--only-section=.rodata', '--only-section=.data', nativeElf, nativeBinary]);
 
   const nativePayload = new Uint8Array(readFileSync(nativeBinary));
@@ -90,6 +93,8 @@ SECTIONS
     nativePayloadIncludedInExecutableLoadSegment: true,
     nativePayloadExecutedByBootstrap: false,
     nativePhysicalAddress: `0x${nativePhysicalAddress.toString(16)}`,
+    textFileOffset: textOffset,
+    nativePayloadFileOffset: textOffset + bootstrap.byteLength,
     bootstrapBytes: bootstrap.byteLength,
     nativePayloadBytes: nativePayload.byteLength,
     nativePayloadSha256: sha256(nativePayload),
