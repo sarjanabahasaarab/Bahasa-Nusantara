@@ -29,7 +29,7 @@ await assert.rejects(() => readBlocks(disk, -1n, 1), /LBA tidak valid/u);
 await assert.rejects(() => readBlocks(disk, 0n, 0), /Jumlah sektor tidak valid/u);
 await assert.rejects(() => writeBlocks(disk, 0n, new Uint8Array(513)), /sektor penuh/u);
 await assert.rejects(() => readBlocks({ ...disk, writable: false, read: async () => new Uint8Array(1) }, 0n, 1), /tidak lengkap/u);
-await assert.rejects(() => validateBlockDevice({ ...disk, capacityBytes: 4097n }), /kelipatan/u);
+assert.throws(() => validateBlockDevice({ capacityBytes: 4097n, sectorSize: 512, writable: false, read: async (_offset, length) => new Uint8Array(length) }), /kelipatan/u);
 
 const readOnly: BlockDevice = {
   capacityBytes: 4096n, sectorSize: 512, writable: false,
