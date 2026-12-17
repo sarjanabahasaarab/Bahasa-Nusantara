@@ -111,6 +111,9 @@ int nus_virtio_split_queue_pop_used(nus_virtio_split_queue *queue,
 
     device_index = *queue->used_index;
     if (device_index == queue->last_used_index) return 1;
+    if ((uint16_t)(device_index - queue->last_used_index) > queue->outstanding ||
+        (uint16_t)(device_index - queue->last_used_index) > queue->queue_size)
+        return -3;
     if (queue->ops->read_barrier(queue->context) != 0) return -2;
 
     element = queue->used_ring[
