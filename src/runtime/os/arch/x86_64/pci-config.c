@@ -33,29 +33,30 @@ int nus_pci_cf8cfc_read32(nus_pci_cf8cfc *pci, uint8_t bus,
                           uint16_t offset, uint32_t *value) {
     if (value == 0 || !valid_location(pci, bus, device, function, offset)) return -1;
 
-    if (pci->io.lock != 0) pci->io.lock(pci->io.context);
+    pci->io.lock(pci->io.context);
     pci->io.out32(pci->io.context, NUS_PCI_CONFIG_ADDRESS_PORT,
                   config_address(bus, device, function, offset));
     *value = pci->io.in32(pci->io.context, NUS_PCI_CONFIG_DATA_PORT);
-    if (pci->io.unlock != 0) pci->io.unlock(pci->io.context);
+    pci->io.unlock(pci->io.context);
     return 0;
 }
 
-int nus_pci_cf8cfc_enable_memory_space(nus_pci_cf8cfc *pci, uint8_t bus,
-                                       uint8_t device, uint8_t function) {
+int nus_pci_cf8cfc_enable_memory_space(nus_pci_cf8cfc *pci,
+                                       const nus_pci_io16 *io16,
+                                       uint8_t bus, uint8_t device,
+                                       uint8_t function) {
     uint16_t command;
     if (!valid_location(pci, bus, device, function, NUS_PCI_COMMAND_OFFSET))
         return -1;
-    if (pci->io.in16 == 0 || pci->io.out16 == 0 ||
-        pci->io.lock == 0 || pci->io.unlock == 0)
+    if (io16 == 0 || io16->in16 == 0 || io16->out16 == 0)
         return -2;
 
     pci->io.lock(pci->io.context);
     pci->io.out32(pci->io.context, NUS_PCI_CONFIG_ADDRESS_PORT,
                   config_address(bus, device, function, NUS_PCI_COMMAND_OFFSET));
-    command = pci->io.in16(pci->io.context, NUS_PCI_CONFIG_DATA_PORT);
+    command = io16->in16(io16->context, NUS_PCI_CONFIG_DATA_PORT);
     command = (uint16_t)(command | NUS_PCI_COMMAND_MEMORY_SPACE);
-    pci->io.out16(pci->io.context, NUS_PCI_CONFIG_DATA_PORT, command);
+    io16->out16(io16->context, NUS_PCI_CONFIG_DATA_PORT, command);
     pci->io.unlock(pci->io.context);
     return 0;
 }
