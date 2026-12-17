@@ -35,10 +35,11 @@ static void pci_irq_unlock(void *context) {
 static void serial_byte(uint8_t value) {
     uint32_t budget = 100000u;
     while (budget-- != 0u) {
-        if ((nus_x86_64_in32(0x3FDu) & 0x20u) != 0u) break;
+        uint8_t status;
+        __asm__ volatile ("inb %w1, %0" : "=a"(status) : "Nd"((uint16_t)0x3FDu));
+        if ((status & 0x20u) != 0u) break;
     }
-    /* COM1 is an 8-bit port; use the low byte of the 32-bit I/O primitive. */
-    nus_x86_64_out32(0x3F8u, (uint32_t)value);
+    __asm__ volatile ("outb %0, %w1" : : "a"(value), "Nd"((uint16_t)0x3F8u));
 }
 
 static void serial_text(const char *text) {
@@ -81,7 +82,6 @@ int nusantara_kernel_native_pci_probe(void) {
 
     for (uint16_t bus = 0u; bus <= 255u; ++bus) {
         for (uint8_t device = 0u; device < 32u; ++device) {
-            uint32_t identity;
             uint32_t header;
             int first = scan_function(&pci, (uint8_t)bus, device, 0u, &found);
             if (first < 0) {
@@ -101,7 +101,6 @@ int nusantara_kernel_native_pci_probe(void) {
                     return -4;
                 }
             }
-            (void)identity;
         }
     }
 
