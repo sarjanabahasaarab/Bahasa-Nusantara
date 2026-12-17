@@ -38,10 +38,9 @@ int nus_virtio_descriptor_chain_allocate(nus_virtio_descriptor_pool *pool,
                                          const nus_virtio_segment *segments,
                                          uint16_t segment_count,
                                          uint16_t *head) {
-    uint16_t selected[NUS_VIRTIO_QUEUE_MAX_SIZE];
-    uint16_t found = 0u;
+    uint16_t free_count = 0u;
+    uint16_t previous = NUS_VIRTIO_DESC_OWNER_FREE;
     uint16_t i;
-    uint16_t cursor;
 
     if (!pool_valid(pool) || segments == NULL || head == NULL) return -1;
     *head = NUS_VIRTIO_DESC_OWNER_FREE;
@@ -54,31 +53,51 @@ int nus_virtio_descriptor_chain_allocate(nus_virtio_descriptor_pool *pool,
                 UINT64_MAX - segments[i].address) return -3;
     }
 
-    for (i = 0u; i < pool->owner_count && found < segment_count; ++i) {
+    for (i = 0u; i < pool->owner_count; ++i) {
         if (pool->owner_heads[i] == NUS_VIRTIO_DESC_OWNER_FREE)
-            selected[found++] = i;
+            ++free_count;
     }
-    if (found != segment_count) return -4;
+    if (free_count < segment_count) return -4;
 
-    *head = selected[0];
-    for (i = 0u; i < segment_count; ++i) {
-        nus_virtio_split_descriptor *descriptor =
-            &pool->queue->descriptors[selected[i]];
-        descriptor->address = segments[i].address;
-        descriptor->length = segments[i].length;
-        descriptor->flags = segments[i].flags;
-        descriptor->next = 0u;
-        if ((uint16_t)(i + 1u) < segment_count) {
-            descriptor->flags |= NUS_VIRTIO_DESC_F_NEXT;
-            descriptor->next = selected[i + 1u];
+    for (i = 0u; i < pool->owner_count; ++i) {
+        nus_virtio_split_descriptor *descriptor;
+        if (pool->owner_heads[i] != NUS_VIRTIO_DESC_OWNER_FREE) continue;
+
+        descriptor = &pool->queue->descriptors[i];
+        descriptor->address = segments[previous == NUS_VIRTIO_DESC_OWNER_FREE
+                                           ? 0u : 0u].address;
+        /* Segment order follows descriptor allocation order, tracked below. */
+        if (*head == NUS_VIRTIO_DESC_OWNER_FREE) {
+            *head = i;
+            descriptor->address = segments[0].address;
+            descriptor->length = segments[0].length;
+            descriptor->flags = segments[0].flags;
+        } else {
+            uint16_t segment_index = 0u;
+            uint16_t scan = *head;
+            while (scan != previous) {
+                scan = pool->queue->descriptors[scan].next;
+                ++segment_index;
+            }
+            ++segment_index;
+            pool->queue->descriptors[previous].flags |= NUS_VIRTIO_DESC_F_NEXT;
+            pool->queue->descriptors[previous].next = i;
+            descriptor->address = segments[segment_index].address;
+            descriptor->length = segments[segment_index].length;
+            descriptor->flags = segments[segment_index].flags;
         }
-    }
-
-    cursor = *head;
-    for (i = 0u; i < segment_count; ++i) {
-        pool->owner_heads[cursor] = *head;
-        if (i + 1u < segment_count)
-            cursor = pool->queue->descriptors[cursor].next;
+        descriptor->next = 0u;
+        pool->owner_heads[i] = *head;
+        previous = i;
+        if (previous != NUS_VIRTIO_DESC_OWNER_FREE) {
+            uint16_t used = 0u;
+            uint16_t scan = *head;
+            while (scan != previous) {
+                scan = pool->queue->descriptors[scan].next;
+                ++used;
+            }
+            if ((uint16_t)(used + 1u) == segment_count) break;
+        }
     }
     return 0;
 }
