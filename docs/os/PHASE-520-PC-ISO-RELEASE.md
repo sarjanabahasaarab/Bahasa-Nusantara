@@ -33,7 +33,9 @@ Skrip akan:
 - menolak kernel yang tidak lolos `grub-file --is-x86-multiboot2`;
 - memeriksa tool dan aset branding yang diperlukan;
 - mewajibkan modul GRUB `x86_64-efi` saat `NUSANTARA_REQUIRE_UEFI=1`;
-- memeriksa katalog boot El Torito BIOS dan UEFI pada ISO hasil build.
+- memeriksa katalog boot El Torito BIOS dan UEFI pada ISO hasil build;
+- menjalankan ISO yang sama melalui QEMU dari CD-ROM virtual dan memverifikasi sentinel kernel `NUSANTARA_KERNEL_BOOT_OK` pada UART serial;
+- menyimpan log boot serial dan memasukkannya ke daftar checksum SHA-256.
 
 ## Artifact CI
 
