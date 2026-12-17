@@ -102,7 +102,7 @@ SECTIONS
     kernelSha256: sha256(kernelBytes),
     modules: ['pci-config.c', 'kernel-native-contract.c'],
   };
-  writeFileSync(`${outputPath}.native.json`, JSON.stringify(manifest, null, 2) + '\\n');
+  writeFileSync(`${outputPath}.native.json`, JSON.stringify(manifest, null, 2) + '\n');
   console.log('[LULUS] Phase 527 native x86_64 payload tertaut ke PT_LOAD kernel.');
   console.log(JSON.stringify(manifest, null, 2));
 } finally {
