@@ -88,14 +88,18 @@ int main(void) {
     assert(nus_dma_buffer_sync_for_device(&buffer, 0u, 1u,
            NUS_DMA_TO_DEVICE, &ops, &record) == -3);
 
-    /* Reject address arithmetic overflow and malformed buffer metadata. */
+    /* Reject start-address overflow, end-address overflow and bad metadata. */
     record.fail = 0;
     buffer.physical_address = UINT64_MAX - 2u;
     assert(nus_dma_buffer_sync_for_device(&buffer, 4u, 1u,
            NUS_DMA_TO_DEVICE, &ops, &record) == -1);
+    assert(nus_dma_buffer_sync_for_device(&buffer, 0u, 4u,
+           NUS_DMA_TO_DEVICE, &ops, &record) == -1);
     buffer.physical_address = UINT64_C(0x200000);
     buffer.virtual_address = UINTPTR_MAX - 2u;
     assert(nus_dma_buffer_sync_for_cpu(&buffer, 4u, 1u,
+           NUS_DMA_FROM_DEVICE, &ops, &record) == -1);
+    assert(nus_dma_buffer_sync_for_cpu(&buffer, 0u, 4u,
            NUS_DMA_FROM_DEVICE, &ops, &record) == -1);
     buffer.virtual_address = (uintptr_t)memory;
     buffer.length = NUS_DMA_MAX_ALLOCATION_BYTES + 1u;
