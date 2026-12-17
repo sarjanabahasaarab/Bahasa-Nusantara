@@ -1,0 +1,22 @@
+name: Phase 536 VirtIO PCI common config
+on:
+  pull_request:
+    paths:
+      - 'src/runtime/os/arch/x86_64/virtio-pci-common.*'
+      - 'pengujian/os/uji_virtio_pci_common_fase536.c'
+      - '.github/workflows/phase536-virtio-pci-common.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'src/runtime/os/arch/x86_64/virtio-pci-common.*'
+      - 'pengujian/os/uji_virtio_pci_common_fase536.c'
+      - '.github/workflows/phase536-virtio-pci-common.yml'
+jobs:
+  host-test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compile with strict warnings
+        run: cc -std=c11 -Wall -Wextra -Werror -pedantic src/runtime/os/arch/x86_64/virtio-pci-common.c pengujian/os/uji_virtio_pci_common_fase536.c -o /tmp/uji-virtio-pci-common
+      - name: Run common configuration tests
+        run: /tmp/uji-virtio-pci-common
