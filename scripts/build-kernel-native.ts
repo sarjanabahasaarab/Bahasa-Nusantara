@@ -1,0 +1,106 @@
+#!/usr/bin/env node
+/**
+ * Phase 527: link freestanding x86_64 native modules into the bootable kernel image.
+ * The native routines are loaded in the kernel executable segment but are not
+ * called by the current bootstrap; runtime driver activation is a later phase.
+ */
+import { execFileSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
+import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { dirname, join, resolve } from 'node:path';
+import { KernelELFBuilder } from '../src/compiler/targets/kernel/kernel-elf-builder.js';
+import { Multiboot2HeaderBuilder } from '../src/compiler/targets/kernel/boot-headers.js';
+import { X86BootstrapEncoder } from '../src/compiler/targets/kernel/x86-bootstrap-encoder.js';
+
+function run(command: string, args: string[]): void {
+  execFileSync(command, args, { stdio: 'inherit' });
+}
+
+function sha256(bytes: Uint8Array): string {
+  return createHash('sha256').update(bytes).digest('hex');
+}
+
+const outputPath = resolve(process.argv[2] ?? 'bin/nusantara-kernel.elf');
+const root = process.cwd();
+const pciSource = join(root, 'src/runtime/os/arch/x86_64/pci-config.c');
+const pciHeader = join(root, 'src/runtime/os/arch/x86_64/pci-config.h');
+const contractSource = join(root, 'src/runtime/os/arch/x86_64/kernel-native-contract.c');
+for (const file of [pciSource, pciHeader, contractSource]) {
+  if (!existsSync(file)) throw new Error(`Phase 527 source missing: ${file}`);
+}
+
+const temp = mkdtempSync(join(tmpdir(), 'nusantara-phase527-'));
+try {
+  const pciObject = join(temp, 'pci-config.o');
+  const contractObject = join(temp, 'kernel-native-contract.o');
+  const nativeElf = join(temp, 'native-modules.elf');
+  const nativeBinary = join(temp, 'native-modules.bin');
+  const linkerScript = join(temp, 'native-modules.ld');
+
+  const commonFlags = [
+    '--target=x86_64-unknown-none-elf', '-std=c11', '-O2',
+    '-ffreestanding', '-fno-builtin', '-fno-stack-protector',
+    '-fno-pic', '-fno-pie', '-fno-asynchronous-unwind-tables',
+    '-fno-unwind-tables', '-mno-red-zone', '-mcmodel=kernel',
+    '-mno-mmx', '-mno-sse', '-mno-sse2',
+    '-Wall', '-Wextra', '-Werror', '-c',
+  ];
+  run('clang', [...commonFlags, pciSource, '-o', pciObject]);
+  run('clang', [...commonFlags, contractSource, '-o', contractObject]);
+
+  const multiboot = new Multiboot2HeaderBuilder().addMemoryMapRequestTag(true).build();
+  const textOffset = 0x1000 + Math.ceil(multiboot.byteLength / 16) * 16;
+  const textPhysicalAddress = 0x0010_0000 + (textOffset - 0x1000);
+  const bootstrap = X86BootstrapEncoder.generateBootstrapBinary({
+    loadAddress: textPhysicalAddress,
+  }).codeBytes;
+  const nativePhysicalAddress = textPhysicalAddress + bootstrap.byteLength;
+
+  const linker = `OUTPUT_FORMAT(elf64-x86-64)
+ENTRY(nusantara_kernel_native_contract)
+SECTIONS
+{
+  . = 0x${nativePhysicalAddress.toString(16)};
+  .text : ALIGN(16) { *(.text .text.*) }
+  .rodata : ALIGN(16) { *(.rodata .rodata.*) }
+  .data : ALIGN(16) { *(.data .data.*) *(.data.rel.ro .data.rel.ro.*) }
+  .bss : ALIGN(16) { *(.bss .bss.*) *(COMMON) }
+  /DISCARD/ : { *(.comment) *(.note*) *(.eh_frame*) }
+}
+`;
+  writeFileSync(linkerScript, linker);
+  run('ld.lld', ['-m', 'elf_x86_64', '-T', linkerScript, pciObject, contractObject, '-o', nativeElf]);
+  run('llvm-readelf', ['-s', nativeElf]);
+  run('llvm-objcopy', ['-O', 'binary', '--only-section=.text', '--only-section=.rodata', '--only-section=.data', nativeElf, nativeBinary]);
+
+  const nativePayload = new Uint8Array(readFileSync(nativeBinary));
+  if (nativePayload.byteLength === 0) throw new Error('Phase 527 native payload is empty');
+  const kernelBytes = new KernelELFBuilder({
+    kernelName: 'nusantara-os-kernel',
+    nativePayload,
+  }).build();
+
+  const { mkdirSync } = await import('node:fs');
+  mkdirSync(dirname(outputPath), { recursive: true });
+  writeFileSync(outputPath, kernelBytes);
+  const manifest = {
+    phase: 527,
+    architecture: 'x86_64',
+    format: 'ELF64',
+    nativePayloadIncludedInExecutableLoadSegment: true,
+    nativePayloadExecutedByBootstrap: false,
+    nativePhysicalAddress: `0x${nativePhysicalAddress.toString(16)}`,
+    bootstrapBytes: bootstrap.byteLength,
+    nativePayloadBytes: nativePayload.byteLength,
+    nativePayloadSha256: sha256(nativePayload),
+    kernelBytes: kernelBytes.byteLength,
+    kernelSha256: sha256(kernelBytes),
+    modules: ['pci-config.c', 'kernel-native-contract.c'],
+  };
+  writeFileSync(`${outputPath}.native.json`, JSON.stringify(manifest, null, 2) + '\\n');
+  console.log('[LULUS] Phase 527 native x86_64 payload tertaut ke PT_LOAD kernel.');
+  console.log(JSON.stringify(manifest, null, 2));
+} finally {
+  rmSync(temp, { recursive: true, force: true });
+}
