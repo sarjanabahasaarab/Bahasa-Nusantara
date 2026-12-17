@@ -44,7 +44,7 @@ try {
     '-ffreestanding', '-fno-builtin', '-fno-stack-protector',
     '-fno-pic', '-fno-pie', '-fno-asynchronous-unwind-tables',
     '-fno-unwind-tables', '-ffunction-sections', '-fdata-sections', '-mno-red-zone', '-mcmodel=kernel',
-    '-mno-mmx', '-mno-sse', '-mno-sse2',
+    '-mcmodel=small', '-mno-mmx', '-mno-sse', '-mno-sse2',
     '-Wall', '-Wextra', '-Werror', '-c',
   ];
   run('clang', [...commonFlags, pciSource, '-o', pciObject]);
