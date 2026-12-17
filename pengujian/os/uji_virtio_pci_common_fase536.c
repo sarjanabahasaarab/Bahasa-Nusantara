@@ -24,8 +24,9 @@ static int fake_read(void *context, uint32_t offset, uint8_t width,
 static int fake_write(void *context, uint32_t offset, uint8_t width,
                       uint64_t value) {
     fake_common *fake = (fake_common *)context;
-    if (fake == NULL || width != 2u && width != 8u ||
-        offset + width > 56u) return -1;
+    if (fake == NULL || (width != 2u && width != 8u) ||
+        offset + width > 56u || (offset & (uint32_t)(width - 1u)) != 0u)
+        return -1;
     if (fake->fail_offset == offset) return -1;
     fake->registers[offset / 2u] = value;
     ++fake->writes;
@@ -44,9 +45,9 @@ int main(void) {
     io.write = fake_write;
     io.context = &fake;
 
-    fake.registers[24u / 2u] = 128u; /* queue_size */
-    fake.registers[28u / 2u] = 0u;   /* queue_enable */
-    fake.registers[30u / 2u] = 7u;   /* queue_notify_off */
+    fake.registers[24u / 2u] = 128u;
+    fake.registers[28u / 2u] = 0u;
+    fake.registers[30u / 2u] = 7u;
 
     assert(nus_virtio_pci_configure_queue(&io, 0u, 64u,
         UINT64_C(0x100000), UINT64_C(0x101000), UINT64_C(0x102000),
