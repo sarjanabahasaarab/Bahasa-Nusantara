@@ -11,6 +11,8 @@ export interface KernelELFOptions {
   kernelName?: string;
   multibootHeader?: Uint8Array;
   textPayload?: Uint8Array;
+  /** Additional already-linked freestanding x86_64 code appended to the executable PT_LOAD. */
+  nativePayload?: Uint8Array;
 }
 
 export class KernelELFBuilder {
@@ -18,12 +20,14 @@ export class KernelELFBuilder {
   private kernelName: string;
   private multibootBytes: Uint8Array;
   private textPayload?: Uint8Array;
+  private nativePayload?: Uint8Array;
 
   constructor(options: KernelELFOptions = {}) {
     this.entryPoint = options.entryPoint;
     this.kernelName = options.kernelName ?? 'nusantara-kernel';
     this.multibootBytes = options.multibootHeader ?? new Multiboot2HeaderBuilder().addMemoryMapRequestTag(true).build();
     this.textPayload = options.textPayload;
+    this.nativePayload = options.nativePayload;
   }
 
   /**
@@ -80,11 +84,19 @@ export class KernelELFBuilder {
 
     const textOffset = multibootOffset + Math.ceil(multibootSize / 16) * 16;
     const textPhysAddr = 0x0010_0000n + BigInt(textOffset - multibootOffset);
-    const actualPayload =
+    const bootstrapPayload =
       this.textPayload ??
       X86BootstrapEncoder.generateBootstrapBinary({
         loadAddress: Number(textPhysAddr),
       }).codeBytes;
+    const actualPayload = this.nativePayload?.byteLength
+      ? (() => {
+          const combined = new Uint8Array(bootstrapPayload.byteLength + this.nativePayload!.byteLength);
+          combined.set(bootstrapPayload, 0);
+          combined.set(this.nativePayload!, bootstrapPayload.byteLength);
+          return combined;
+        })()
+      : bootstrapPayload;
     const textSize = actualPayload.byteLength;
     const effectiveEntryPoint = this.entryPoint ?? textPhysAddr;
 
