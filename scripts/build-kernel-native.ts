@@ -6,7 +6,7 @@
  */
 import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { KernelELFBuilder } from '../src/compiler/targets/kernel/kernel-elf-builder.js';
@@ -81,7 +81,6 @@ SECTIONS
     nativePayload,
   }).build();
 
-  const { mkdirSync } = await import('node:fs');
   mkdirSync(dirname(outputPath), { recursive: true });
   writeFileSync(outputPath, kernelBytes);
   const manifest = {
