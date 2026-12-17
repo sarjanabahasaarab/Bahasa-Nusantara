@@ -1,0 +1,24 @@
+name: Phase 541 Native PCI Memory Space adapter
+
+on:
+  pull_request:
+    paths:
+      - 'src/runtime/os/arch/x86_64/pci-config.*'
+      - 'pengujian/os/uji_pci_memory_space_native_fase541.c'
+      - '.github/workflows/phase541-native-pci-memory-space.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'src/runtime/os/arch/x86_64/pci-config.*'
+      - 'pengujian/os/uji_pci_memory_space_native_fase541.c'
+      - '.github/workflows/phase541-native-pci-memory-space.yml'
+
+jobs:
+  host-contract:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compile x86_64 native PCI code with strict warnings
+        run: cc -std=c11 -Wall -Wextra -Werror -pedantic src/runtime/os/arch/x86_64/pci-config.c pengujian/os/uji_pci_memory_space_native_fase541.c -o /tmp/uji-pci-phase541
+      - name: Run callback contract tests (no privileged port I/O)
+        run: /tmp/uji-pci-phase541
