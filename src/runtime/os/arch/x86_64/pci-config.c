@@ -11,7 +11,7 @@ static int valid_location(const nus_pci_cf8cfc *pci, uint8_t bus,
 int nus_pci_cf8cfc_init(nus_pci_cf8cfc *pci, const nus_pci_io *io,
                         uint8_t bus_first, uint8_t bus_last) {
     if (pci == 0 || io == 0 || io->in32 == 0 || io->out32 == 0) return -1;
-    if ((io->lock == 0) != (io->unlock == 0)) return -2;
+    if (io->lock == 0 || io->unlock == 0) return -2;
     if (bus_first > bus_last) return -3;
     pci->io = *io;
     pci->bus_first = bus_first;
