@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { chmod, mkdtemp, mkdir, readFile, rm, writeFile } from 'node:fs/promises';
+import { chmod, mkdtemp, mkdir, readFile, realpath, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { buatPencatatPeristiwaKeamanan } from '../../src/host/keamanan/pencatat-peristiwa-keamanan';
@@ -10,7 +10,10 @@ async function utama() {
     console.log('Fase 430: dilewati; adapter ACL Windows belum tersedia.');
     return;
   }
-  const root = await mkdtemp(join(tmpdir(), 'nusantara-security-events-v430-'));
+  const rootSementara = await mkdtemp(join(tmpdir(), 'nusantara-security-events-v430-'));
+  // macOS exposes /var as a symlink to /private/var; use the canonical
+  // temporary path so the security test measures symlinks inside its fixture.
+  const root = await realpath(rootSementara);
   await chmod(root, 0o700);
   try {
     const dir = join(root, 'keamanan');
