@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { chmod, mkdtemp, mkdir, rm } from 'node:fs/promises';
+import { chmod, mkdtemp, mkdir, realpath, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { buatHostPaketNAS } from '../../src/host/paket/host-paket-nas';
@@ -11,7 +11,10 @@ async function utama() {
     console.log('Fase 431: dilewati; backend jurnal POSIX tidak tersedia pada platform ini.');
     return;
   }
-  const root = await mkdtemp(join(tmpdir(), 'nusantara-phase431-'));
+  const rootSementara = await mkdtemp(join(tmpdir(), 'nusantara-phase431-'));
+  // macOS memetakan /var ke /private/var; gunakan jalur kanonis agar
+  // pemeriksaan symlink hanya menguji komponen di dalam fixture.
+  const root = await realpath(rootSementara);
   await chmod(root, 0o700);
   try {
     const direktoriAudit = join(root, 'audit');
@@ -73,7 +76,7 @@ async function utama() {
 
     console.log('Fase 431 — integrasi NAS ke jurnal keamanan: persistensi pratinjau/pemasangan dan fail-closed lulus.');
   } finally {
-    await rm(root, { recursive: true, force: true });
+    await rm(rootSementara, { recursive: true, force: true });
   }
 }
 void utama();
