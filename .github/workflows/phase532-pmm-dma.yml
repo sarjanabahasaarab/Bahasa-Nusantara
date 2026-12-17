@@ -1,0 +1,22 @@
+name: Phase 532 PMM DMA constrained allocation
+on:
+  pull_request:
+    paths:
+      - 'src/runtime/os/memory/physical-frame-allocator.*'
+      - 'pengujian/os/uji_pmm_dma_fase532.c'
+      - '.github/workflows/phase532-pmm-dma.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'src/runtime/os/memory/physical-frame-allocator.*'
+      - 'pengujian/os/uji_pmm_dma_fase532.c'
+      - '.github/workflows/phase532-pmm-dma.yml'
+jobs:
+  host-test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compile with strict warnings
+        run: cc -std=c11 -Wall -Wextra -Werror -pedantic src/runtime/os/memory/physical-frame-allocator.c pengujian/os/uji_pmm_dma_fase532.c -o /tmp/uji-pmm-dma
+      - name: Run constrained DMA allocation tests
+        run: /tmp/uji-pmm-dma

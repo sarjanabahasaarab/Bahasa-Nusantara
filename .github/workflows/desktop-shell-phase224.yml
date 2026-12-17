@@ -8,6 +8,7 @@ on:
       - 'src/host/**'
       - 'src/main.tsx'
       - 'pengujian/desktop/**'
+      - 'package.json'
       - 'docs/os/PHASE-224-DESKTOP-SHELL-PREVIEW.md'
       - 'docs/os/PHASE-335-HOST-LAYANAN-PENGATURAN-NATIVE.md'
       - 'docs/os/PHASE-337-ANTARMUKA-PUSAT-PENGATURAN-TERPADU.md'

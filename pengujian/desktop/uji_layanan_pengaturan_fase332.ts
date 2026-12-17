@@ -1,3 +1,4 @@
+// Kontrak Phase 332 dipanggil oleh alias npm test:desktop-settings-service-v332.
 import { strict as assert } from 'node:assert';
 import {
   LayananPengaturanDesktop,

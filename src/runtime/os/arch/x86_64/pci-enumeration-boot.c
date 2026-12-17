@@ -1,0 +1,111 @@
+#include "pci-config.h"
+
+#include <stdint.h>
+
+typedef struct nus_pci_boot_lock {
+    uint64_t saved_flags;
+} nus_pci_boot_lock;
+
+static uint32_t pci_in32(void *context, uint16_t port) {
+    (void)context;
+    return nus_x86_64_in32(port);
+}
+
+static void pci_out32(void *context, uint16_t port, uint32_t value) {
+    (void)context;
+    nus_x86_64_out32(port, value);
+}
+
+/* BSP boot lock: preserve/restore IF around the CF8/CFC transaction.
+ * This boot-stage lock is not a substitute for a per-CPU SMP lock.
+ */
+static void pci_irq_lock(void *context) {
+    nus_pci_boot_lock *lock = (nus_pci_boot_lock *)context;
+    uint64_t flags;
+    __asm__ volatile ("pushfq; popq %0; cli" : "=r"(flags) : : "memory");
+    lock->saved_flags = flags;
+}
+
+static void pci_irq_unlock(void *context) {
+    nus_pci_boot_lock *lock = (nus_pci_boot_lock *)context;
+    uint64_t flags = lock->saved_flags;
+    __asm__ volatile ("pushq %0; popfq" : : "r"(flags) : "memory", "cc");
+}
+
+static void serial_byte(uint8_t value) {
+    uint32_t budget = 100000u;
+    while (budget-- != 0u) {
+        uint8_t status;
+        __asm__ volatile ("inb %w1, %0" : "=a"(status) : "Nd"((uint16_t)0x3FDu));
+        if ((status & 0x20u) != 0u) break;
+    }
+    __asm__ volatile ("outb %0, %w1" : : "a"(value), "Nd"((uint16_t)0x3F8u));
+}
+
+static void serial_text(const char *text) {
+    while (*text != '\0') serial_byte((uint8_t)*text++);
+}
+
+static void serial_hex32(uint32_t value) {
+    static const char digits[] = "0123456789ABCDEF";
+    for (int shift = 28; shift >= 0; shift -= 4) {
+        serial_byte((uint8_t)digits[(value >> shift) & 0x0Fu]);
+    }
+}
+
+static int scan_function(nus_pci_cf8cfc *pci, uint8_t bus, uint8_t device,
+                         uint8_t function, uint32_t *found) {
+    uint32_t identity;
+    if (nus_pci_cf8cfc_read32(pci, bus, device, function, 0x00u, &identity) != 0) return -1;
+    if ((identity & 0xFFFFu) == 0xFFFFu) return 0;
+    ++(*found);
+    return 1;
+}
+
+/* Called from the 64-bit kernel bootstrap in Ring 0 before the boot sentinel. */
+int nusantara_kernel_native_pci_probe(void) {
+    nus_pci_cf8cfc pci;
+    nus_pci_boot_lock lock = { 0u };
+    nus_pci_io io = {
+        &lock,
+        pci_in32,
+        pci_out32,
+        pci_irq_lock,
+        pci_irq_unlock
+    };
+    uint32_t found = 0u;
+
+    if (nus_pci_cf8cfc_init(&pci, &io, 0u, 255u) != 0) {
+        serial_text("NUSANTARA_PCI_ENUMERATION_FAILED init\r\n");
+        return -1;
+    }
+
+    for (uint16_t bus = 0u; bus <= 255u; ++bus) {
+        for (uint8_t device = 0u; device < 32u; ++device) {
+            uint32_t header;
+            int first = scan_function(&pci, (uint8_t)bus, device, 0u, &found);
+            if (first < 0) {
+                serial_text("NUSANTARA_PCI_ENUMERATION_FAILED read\r\n");
+                return -2;
+            }
+            if (first == 0) continue;
+            if (nus_pci_cf8cfc_read32(&pci, (uint8_t)bus, device, 0u, 0x0Cu, &header) != 0) {
+                serial_text("NUSANTARA_PCI_ENUMERATION_FAILED header\r\n");
+                return -3;
+            }
+            if (((header >> 16) & 0x80u) == 0u) continue;
+            for (uint8_t function = 1u; function < 8u; ++function) {
+                int result = scan_function(&pci, (uint8_t)bus, device, function, &found);
+                if (result < 0) {
+                    serial_text("NUSANTARA_PCI_ENUMERATION_FAILED function\r\n");
+                    return -4;
+                }
+            }
+        }
+    }
+
+    serial_text("NUSANTARA_PCI_ENUMERATION_OK count=0x");
+    serial_hex32(found);
+    serial_text("\r\n");
+    return 0;
+}

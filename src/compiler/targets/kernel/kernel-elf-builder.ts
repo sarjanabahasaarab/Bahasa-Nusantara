@@ -11,6 +11,10 @@ export interface KernelELFOptions {
   kernelName?: string;
   multibootHeader?: Uint8Array;
   textPayload?: Uint8Array;
+  /** Additional already-linked freestanding x86_64 code appended to the executable PT_LOAD. */
+  nativePayload?: Uint8Array;
+  /** Absolute physical address of an optional native Ring 0 bootstrap callback. */
+  nativeEntryPoint?: bigint;
 }
 
 export class KernelELFBuilder {
@@ -18,12 +22,16 @@ export class KernelELFBuilder {
   private kernelName: string;
   private multibootBytes: Uint8Array;
   private textPayload?: Uint8Array;
+  private nativePayload?: Uint8Array;
+  private nativeEntryPoint?: bigint;
 
   constructor(options: KernelELFOptions = {}) {
     this.entryPoint = options.entryPoint;
     this.kernelName = options.kernelName ?? 'nusantara-kernel';
     this.multibootBytes = options.multibootHeader ?? new Multiboot2HeaderBuilder().addMemoryMapRequestTag(true).build();
     this.textPayload = options.textPayload;
+    this.nativePayload = options.nativePayload;
+    this.nativeEntryPoint = options.nativeEntryPoint;
   }
 
   /**
@@ -80,11 +88,23 @@ export class KernelELFBuilder {
 
     const textOffset = multibootOffset + Math.ceil(multibootSize / 16) * 16;
     const textPhysAddr = 0x0010_0000n + BigInt(textOffset - multibootOffset);
-    const actualPayload =
+    const bootstrapPayload =
       this.textPayload ??
       X86BootstrapEncoder.generateBootstrapBinary({
         loadAddress: Number(textPhysAddr),
+        nativeEntryPoint: this.nativeEntryPoint,
       }).codeBytes;
+    const actualPayload = this.nativePayload?.byteLength
+      ? (() => {
+          const alignmentPadding = (16 - (bootstrapPayload.byteLength % 16)) % 16;
+          const nativeOffset = bootstrapPayload.byteLength + alignmentPadding;
+          const combined = new Uint8Array(nativeOffset + this.nativePayload!.byteLength);
+          combined.set(bootstrapPayload, 0);
+          combined.fill(0x90, bootstrapPayload.byteLength, nativeOffset);
+          combined.set(this.nativePayload!, nativeOffset);
+          return combined;
+        })()
+      : bootstrapPayload;
     const textSize = actualPayload.byteLength;
     const effectiveEntryPoint = this.entryPoint ?? textPhysAddr;
 

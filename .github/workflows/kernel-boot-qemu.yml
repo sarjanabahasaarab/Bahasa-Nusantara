@@ -44,6 +44,7 @@ jobs:
             lld \
             xorriso \
             grub-pc-bin \
+            grub-efi-amd64-bin \
             grub-common \
             mtools \
             make \
@@ -89,6 +90,9 @@ jobs:
 
       - name: "Execute Native QEMU Headless Boot & Sequential 19-Sentinel Verification"
         run: ./scripts/run-phase50-qemu.sh --skip-build
+
+      - name: "Build and boot Phase 528 native PCI enumeration ISO"
+        run: bash pengujian/os/uji_pci_boot_fase528.sh
 
       - name: "Re-calculate SHA-256 Checksums"
         run: |
@@ -161,3 +165,18 @@ jobs:
           qemu-system-aarch64 --version
           qemu-system-aarch64 -machine help | grep -E '(^|[[:space:]])virt([[:space:]]|$)'
           qemu-system-aarch64 -cpu help | grep -E 'cortex-a57'
+
+
+  x86_64-native-object-contract:
+    name: "Phase 526 freestanding x86_64 native object contract"
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Install native LLVM toolchain
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends clang lld llvm
+      - name: Compile and relocatable-link native kernel objects
+        run: bash pengujian/os/uji_kernel_native_object_fase526.sh

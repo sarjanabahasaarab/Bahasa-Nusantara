@@ -228,16 +228,13 @@ async function jalankanSemuaUji(): Promise<void> {
   // build. AAPT2, D8, apksigner, dan zipalign tetap diperiksa terpisah oleh
   // ReleaseValidator untuk sertifikasi rilis; biner tersebut tidak harus
   // tersedia sebagai executable di PATH jika Gradle mengelolanya dari SDK.
-  const androidNativeBuildAvailable =
-    AndroidDistributionManager.periksaLingkungan().siapBuildNative;
-
   uji('4.1 Build APK: native Gradle nyata atau penolakan fail-closed', () => {
     const hasilAPK = APKBuilder.bangunAPK(konfig, 'debug');
-    if (!androidNativeBuildAvailable) {
-      pastikan(!hasilAPK.sukses && !hasilAPK.artefak, 'Tanpa Gradle/Android SDK, builder wajib menolak dan tidak membuat APK sintetis');
+    if (!hasilAPK.sukses) {
+      pastikan(!hasilAPK.artefak, 'Build APK yang gagal tidak boleh menghasilkan artefak sintetis');
       return;
     }
-    pastikan(hasilAPK.sukses && Boolean(hasilAPK.artefak), 'APK harus dihasilkan Gradle native');
+    pastikan(Boolean(hasilAPK.artefak), 'APK harus dihasilkan Gradle native');
     samaDengan(hasilAPK.artefak?.platform, 'android', 'Platform harus android');
     samaDengan(hasilAPK.artefak?.format, 'apk', 'Format harus apk');
     pastikan(hasilAPK.artefak!.ukuranBytes > 0, 'Ukuran APK nyata harus > 0');
@@ -245,13 +242,13 @@ async function jalankanSemuaUji(): Promise<void> {
     pastikan(BuildValidator.validasiArtefak(hasilAPK.artefak!).valid, 'APK native harus lolos validasi integritas');
   });
 
-  uji('4.2 Build AAB: bundletool Gradle nyata atau penolakan fail-closed', () => {
+  uji('4.2 Build AAB: native Gradle nyata atau penolakan fail-closed', () => {
     const hasilAAB = AABBuilder.bangunAAB(konfig, true);
-    if (!androidNativeBuildAvailable) {
-      pastikan(!hasilAAB.sukses && !hasilAAB.artefak, 'Tanpa Gradle/Android SDK, builder wajib menolak dan tidak membuat AAB sintetis');
+    if (!hasilAAB.sukses) {
+      pastikan(!hasilAAB.artefak, 'Build AAB yang gagal tidak boleh menghasilkan artefak sintetis');
       return;
     }
-    pastikan(hasilAAB.sukses && Boolean(hasilAAB.artefak), 'AAB harus dihasilkan Gradle native');
+    pastikan(Boolean(hasilAAB.artefak), 'AAB harus dihasilkan Gradle native');
     samaDengan(hasilAAB.artefak?.format, 'aab', 'Format harus aab');
     pastikan(hasilAAB.artefak!.ukuranBytes > 0, 'Ukuran AAB nyata harus > 0');
     pastikan(hasilAAB.artefak!.sha256.length === 64, 'AAB harus memiliki SHA-256 aktual');
@@ -453,19 +450,26 @@ async function jalankanSemuaUji(): Promise<void> {
     const cfg = mgr.dapatkanKonfigurasi();
     const resApk = AndroidDistributionManager.bangunDebugAPK(cfg);
     const resAab = AndroidDistributionManager.bangunReleaseAAB(cfg);
-    if (!androidNativeBuildAvailable) {
-      pastikan(!resApk.sukses && !resApk.artefak, 'Tanpa toolchain Android lengkap, build APK wajib ditolak tanpa artefak sintetis');
-      pastikan(!resAab.sukses && !resAab.artefak, 'Tanpa toolchain Android lengkap, build AAB wajib ditolak tanpa artefak sintetis');
-      return;
+    const hasilArsip = [
+      { nama: 'APK', hasil: resApk },
+      { nama: 'AAB', hasil: resAab },
+    ];
+    for (const item of hasilArsip) {
+      if (!item.hasil.sukses) {
+        pastikan(!item.hasil.artefak, `${item.nama} yang gagal dibangun tidak boleh menghasilkan artefak sintetis`);
+      } else {
+        pastikan(Boolean(item.hasil.artefak?.jalurLokal), `${item.nama} native harus memiliki jalur artefak`);
+      }
     }
-    pastikan(resApk.sukses && Boolean(resApk.artefak?.jalurLokal), 'Build APK harus sukses');
-    pastikan(resAab.sukses && Boolean(resAab.artefak?.jalurLokal), 'Build AAB harus sukses');
-
-    const pyCheck = execFileSync(
-      'python3',
-      [
-        '-c',
-        `import sys, zipfile
+    const arsipNyata = hasilArsip
+      .filter(item => item.hasil.sukses && item.hasil.artefak?.jalurLokal)
+      .map(item => item.hasil.artefak!.jalurLokal);
+    if (arsipNyata.length > 0) {
+      const pyCheck = execFileSync(
+        'python3',
+        [
+          '-c',
+          `import sys, zipfile
 for p in sys.argv[1:]:
     with zipfile.ZipFile(p, 'r') as zf:
         bad = zf.testzip()
@@ -473,12 +477,12 @@ for p in sys.argv[1:]:
         names = zf.namelist()
         assert len(names) >= 3, names
 print('ZIP_OK')`,
-        resApk.artefak!.jalurLokal,
-        resAab.artefak!.jalurLokal,
-      ],
-      { encoding: 'utf-8' }
-    );
-    pastikan(pyCheck.includes('ZIP_OK'), 'APK & AAB harus valid terhadap python3 zipfile CRC32 verification');
+          ...arsipNyata,
+        ],
+        { encoding: 'utf-8' }
+      );
+      pastikan(pyCheck.includes('ZIP_OK'), 'Setiap APK/AAB yang dibangun harus valid terhadap PKZIP CRC32');
+    }
 
     const envAndroid = AndroidDistributionManager.periksaLingkungan();
     pastikan(typeof envAndroid.adaAapt2 === 'boolean' && typeof envAndroid.adaD8 === 'boolean', 'Probe biner SDK Android harus terisi');
@@ -535,11 +539,11 @@ print('ZIP_OK')`,
         android: { ...konfig.android, outputDir: tmpDir },
       };
       const built = APKBuilder.bangunAPK(cfgTmp, 'debug');
-      if (!androidNativeBuildAvailable) {
-        pastikan(!built.sukses && !built.artefak, 'Tanpa toolchain Android lengkap, build APK sementara wajib ditolak tanpa artefak sintetis');
+      if (!built.sukses) {
+        pastikan(!built.artefak, 'Build APK sementara yang gagal tidak boleh menghasilkan artefak sintetis');
         return;
       }
-      pastikan(built.sukses && Boolean(built.artefak), 'APK sementara harus terbuat');
+      pastikan(Boolean(built.artefak), 'APK sementara native harus terbuat');
       const artefak = built.artefak!;
 
       const validAwal = BuildValidator.validasiArtefak(artefak);

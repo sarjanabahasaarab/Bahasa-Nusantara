@@ -148,6 +148,8 @@ export interface BootstrapConfig {
   loadAddress?: number; // Default: 0x0010_0020
   kernelVirtualBase?: bigint; // Default: 0xFFFF_FFFF_8000_0000n (-2 GiB)
   sentinelMessage?: string; // Default: "NUSANTARA_KERNEL_BOOT_OK\r\n"
+  /** Optional 64-bit Ring 0 function called before the boot sentinel. */
+  nativeEntryPoint?: bigint;
 }
 
 const enum Reg64 {
@@ -1789,6 +1791,14 @@ export class X86BootstrapEncoder {
     // BAGIAN 6: KERNEL MAIN & EKSEKUSI ELF64 USER MODE NYATA (RING 3)
     // =========================================================================
     a.printLabel64('msg_main_entered', 'print_serial64');
+    if (config.nativeEntryPoint !== undefined) {
+      // mov rax, imm64; call rax; fail closed if the native boot probe reports an error.
+      a.emit(0x48, 0xB8);
+      a.emit64(config.nativeEntryPoint);
+      a.emit(0xFF, 0xD0);
+      a.emit(0x85, 0xC0);
+      a.jne('panic64_direct_map');
+    }
     a.printLabel64('msg_boot_ok', 'print_serial64');
 
     // 1. Muat embedded ELF64 user-test.elf ke frame Proses A (0x00600000 / stack 0x00610000)
