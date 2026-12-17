@@ -80,7 +80,7 @@ export async function readGptFromDevice(device: BlockDevice): Promise<GptTable> 
     if (firstLba < firstUsableLba || lastLba > lastUsableLba || lastLba < firstLba) fail(`rentang LBA partisi ${index + 1} tidak valid`);
     seenGuids.add(uniqueGuid);
     const nameBytes = entries.subarray(offset + 56, offset + Math.min(entrySize, 128));
-    const name = new TextDecoder('utf-16le').decode(nameBytes).replace(/\\u0000+$/u, '');
+    const name = new TextDecoder('utf-16le').decode(nameBytes).replace(/\u0000+$/u, '');
     partitions.push({ index: index + 1, typeGuid, uniqueGuid, firstLba, lastLba, attributes, name });
   }
   return { diskGuid, currentLba, backupLba, firstUsableLba, lastUsableLba, sectorSize, partitions };
