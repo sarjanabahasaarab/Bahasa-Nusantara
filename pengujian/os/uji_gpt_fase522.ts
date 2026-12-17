@@ -41,7 +41,7 @@ function fixture(): Uint8Array {
   hv.setBigUint64(40, 34n, true); hv.setBigUint64(48, 98n, true);
   header.set(guidBytes('aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee'), 56);
   hv.setBigUint64(72, 2n, true); hv.setUint32(80, 128, true); hv.setUint32(84, 128, true);
-  hv.setUint32(88, crc32(entries.subarray(0, 128)), true);
+  hv.setUint32(88, crc32(entries), true);
   const copy = header.slice(0, 92); new DataView(copy.buffer).setUint32(16, 0, true);
   hv.setUint32(16, crc32(copy), true);
   return disk;
