@@ -27,7 +27,7 @@ const pciHeader = join(root, 'src/runtime/os/arch/x86_64/pci-config.h');
 const contractSource = join(root, 'src/runtime/os/arch/x86_64/kernel-native-contract.c');
 const pciProbeSource = join(root, 'src/runtime/os/arch/x86_64/pci-enumeration-boot.c');
 for (const file of [pciSource, pciHeader, contractSource, pciProbeSource]) {
-  if (!existsSync(file)) throw new Error(`Phase 527 source missing: ${file}`);
+  if (!existsSync(file)) throw new Error(`Phase 528 source missing: ${file}`);
 }
 
 const temp = mkdtempSync(join(tmpdir(), 'nusantara-phase528-'));
@@ -43,7 +43,7 @@ try {
     '--target=x86_64-unknown-none-elf', '-std=c11', '-O2',
     '-ffreestanding', '-fno-builtin', '-fno-stack-protector',
     '-fno-pic', '-fno-pie', '-fno-asynchronous-unwind-tables',
-    '-fno-unwind-tables', '-ffunction-sections', '-fdata-sections', '-mno-red-zone', '-mcmodel=kernel',
+    '-fno-unwind-tables', '-ffunction-sections', '-fdata-sections', '-mno-red-zone',
     '-mcmodel=small', '-mno-mmx', '-mno-sse', '-mno-sse2',
     '-Wall', '-Wextra', '-Werror', '-c',
   ];
