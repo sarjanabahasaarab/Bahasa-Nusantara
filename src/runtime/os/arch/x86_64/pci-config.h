@@ -9,10 +9,14 @@ extern "C" {
 
 #define NUS_PCI_CONFIG_ADDRESS_PORT 0x0CF8u
 #define NUS_PCI_CONFIG_DATA_PORT    0x0CFCu
+#define NUS_PCI_COMMAND_OFFSET      0x0004u
+#define NUS_PCI_COMMAND_MEMORY_SPACE 0x0002u
 
 typedef uint32_t (*nus_pci_in32_fn)(void *context, uint16_t port);
 typedef void (*nus_pci_out32_fn)(void *context, uint16_t port, uint32_t value);
 typedef void (*nus_pci_lock_fn)(void *context);
+typedef uint16_t (*nus_pci_in16_fn)(void *context, uint16_t port);
+typedef void (*nus_pci_out16_fn)(void *context, uint16_t port, uint16_t value);
 
 typedef struct nus_pci_io {
     void *context;
@@ -23,6 +27,13 @@ typedef struct nus_pci_io {
     nus_pci_lock_fn unlock;
 } nus_pci_io;
 
+/* Separate extension preserves source compatibility for existing nus_pci_io initializers. */
+typedef struct nus_pci_io16 {
+    void *context;
+    nus_pci_in16_fn in16;
+    nus_pci_out16_fn out16;
+} nus_pci_io16;
+
 typedef struct nus_pci_cf8cfc {
     nus_pci_io io;
     uint8_t bus_first;
@@ -30,7 +41,7 @@ typedef struct nus_pci_cf8cfc {
 } nus_pci_cf8cfc;
 
 /*
- * Read-only PCI Configuration Mechanism #1 transport.
+ * PCI Configuration Mechanism #1 transport.
  * Caller must provide ring-0 port-I/O callbacks and appropriate locking.
  */
 int nus_pci_cf8cfc_init(nus_pci_cf8cfc *pci, const nus_pci_io *io,
@@ -39,7 +50,19 @@ int nus_pci_cf8cfc_read32(nus_pci_cf8cfc *pci, uint8_t bus,
                           uint8_t device, uint8_t function,
                           uint16_t offset, uint32_t *value);
 
+/*
+ * Set only PCI Command.Memory Space Enable (bit 1), using a 16-bit write so
+ * PCI Status W1C bits in the upper half of config dword 0x04 are untouched.
+ * Does not enable Bus Mastering or map/configure the BAR's memory type.
+ */
+int nus_pci_cf8cfc_enable_memory_space(nus_pci_cf8cfc *pci,
+                                       const nus_pci_io16 *io16,
+                                       uint8_t bus, uint8_t device,
+                                       uint8_t function);
+
 /* Privileged x86_64 port-I/O primitives. Calling outside ring 0 may fault. */
+uint16_t nus_x86_64_in16(uint16_t port);
+void nus_x86_64_out16(uint16_t port, uint16_t value);
 uint32_t nus_x86_64_in32(uint16_t port);
 void nus_x86_64_out32(uint16_t port, uint32_t value);
 
