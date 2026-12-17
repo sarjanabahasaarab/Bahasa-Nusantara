@@ -41,6 +41,7 @@ int main(void) {
     dma.physical_address = UINT64_C(0x400000);
     dma.virtual_address = (uintptr_t)memory;
     dma.length = sizeof(memory);
+    memset(memory, 0xA5, sizeof(memory));
 
     assert(nus_virtio_split_queue_required_bytes(8u, &required) == 0);
     assert(required == 16u * 8u + 4u + 2u * 8u + 4u + 8u * 8u);
@@ -51,6 +52,9 @@ int main(void) {
 
     assert(nus_virtio_split_queue_init(&dma, 8u, &ops, &barriers, &queue) == 0);
     assert(queue.queue_size == 8u);
+    assert(*queue.available_index == 0u);
+    assert(*queue.used_index == 0u);
+    assert(queue.descriptors[0].address == 0u);
     assert(nus_virtio_split_queue_pop_used(&queue, &completion) == 1);
     *queue.used_index = 1u;
     assert(nus_virtio_split_queue_pop_used(&queue, &completion) == -3);
