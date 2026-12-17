@@ -4,17 +4,20 @@ ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
 TMP="$(mktemp -d)"
 trap 'rm -rf "$TMP"' EXIT
 cd "$ROOT"
-bash scripts/build-kernel "$TMP/nusantara-phase527.elf"
-test -s "$TMP/nusantara-phase527.elf"
-test -s "$TMP/nusantara-phase527.elf.native.json"
-grub-file --is-x86-multiboot2 "$TMP/nusantara-phase527.elf"
-llvm-readelf -l "$TMP/nusantara-phase527.elf" | grep -q 'LOAD'
-node - "$TMP/nusantara-phase527.elf.native.json" "$TMP/nusantara-phase527.elf" <<'NODE'
+bash scripts/build-kernel "$TMP/nusantara-phase528.elf"
+test -s "$TMP/nusantara-phase528.elf"
+test -s "$TMP/nusantara-phase528.elf.native.json"
+grub-file --is-x86-multiboot2 "$TMP/nusantara-phase528.elf"
+llvm-readelf -l "$TMP/nusantara-phase528.elf" | grep -q 'LOAD'
+node - "$TMP/nusantara-phase528.elf.native.json" "$TMP/nusantara-phase528.elf" <<'NODE'
 const fs = require('node:fs');
 const m = JSON.parse(fs.readFileSync(process.argv[2], 'utf8'));
-if (m.phase !== 527 || m.architecture !== 'x86_64' || m.format !== 'ELF64') throw new Error('Manifest Phase527 tidak valid');
+if (m.phase !== 528 || m.architecture !== 'x86_64' || m.format !== 'ELF64') throw new Error('Manifest Phase528 tidak valid');
 if (m.nativePayloadIncludedInExecutableLoadSegment !== true) throw new Error('Payload native tidak tercatat masuk PT_LOAD');
-if (m.nativePayloadExecutedByBootstrap !== false) throw new Error('Status eksekusi bootstrap harus jujur');
+if (m.nativePayloadExecutedByBootstrap !== true) throw new Error('Native PCI probe belum ditandai dipanggil bootstrap');
+if (m.nativePciProbeExecutedBeforeBootSentinel !== true) throw new Error('Native PCI probe belum dijalankan sebelum sentinel');
+if (m.nativeAlignmentPaddingBytes !== ((16 - (m.bootstrapBytes % 16)) % 16)) throw new Error('Padding alignment native tidak sesuai');
+if (Number(BigInt(m.nativeEntryPoint) % 16n) !== 0) throw new Error('Entry point native tidak sejajar 16 byte');
 if (!Number.isInteger(m.nativePayloadBytes) || m.nativePayloadBytes <= 0) throw new Error('Payload native kosong');
 if (!/^[a-f0-9]{64}$/.test(m.nativePayloadSha256)) throw new Error('SHA-256 payload native tidak valid');
 const image = fs.readFileSync(process.argv[3]);
@@ -35,19 +38,20 @@ for (let i = 0; i < phnum; i++) {
   }
 }
 if (!executableLoad) throw new Error('Payload native tidak tercakup dalam segmen PT_LOAD executable');
-console.log('[LULUS] Phase 527 native payload benar-benar tertanam di PT_LOAD ELF64');
+console.log('[LULUS] Phase 528 native PCI probe tertanam di PT_LOAD ELF64');
 NODE
-NUSANTARA_REQUIRE_UEFI=1 bash scripts/make-iso "$TMP/nusantara-phase527.elf" "$TMP/nusantara-phase527.iso"
-test -s "$TMP/nusantara-phase527.iso"
+NUSANTARA_REQUIRE_UEFI=1 bash scripts/make-iso "$TMP/nusantara-phase528.elf" "$TMP/nusantara-phase528.iso"
+test -s "$TMP/nusantara-phase528.iso"
 QEMU_EXIT=0
 timeout --signal=TERM --kill-after=2s 15s qemu-system-x86_64 \
   -machine pc -cpu qemu64,+nx -m 512M \
-  -cdrom "$TMP/nusantara-phase527.iso" -boot d \
-  -serial "file:$TMP/phase527-serial.log" -display none \
+  -cdrom "$TMP/nusantara-phase528.iso" -boot d \
+  -serial "file:$TMP/phase528-serial.log" -display none \
   -no-reboot -no-shutdown || QEMU_EXIT=$?
 if [ "$QEMU_EXIT" -ne 124 ] && [ "$QEMU_EXIT" -ne 0 ]; then
-  echo "[GAGAL] QEMU Phase 527 keluar dengan kode $QEMU_EXIT" >&2
+  echo "[GAGAL] QEMU Phase 528 keluar dengan kode $QEMU_EXIT" >&2
   exit 1
 fi
-grep -Fq "NUSANTARA_KERNEL_BOOT_OK" "$TMP/phase527-serial.log"
-echo "[LULUS] ISO Phase 527 boot melalui GRUB dan sentinel kernel terdeteksi."
+grep -Fq "NUSANTARA_PCI_ENUMERATION_OK count=0x" "$TMP/phase528-serial.log"
+grep -Fq "NUSANTARA_KERNEL_BOOT_OK" "$TMP/phase528-serial.log"
+echo "[LULUS] PCI native berjalan di Ring 0; ISO Phase 528 boot melalui GRUB dan sentinel kernel terdeteksi."

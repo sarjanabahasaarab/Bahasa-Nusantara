@@ -68,8 +68,8 @@ jobs:
           bash pengujian/os/uji_make_iso_branding_fase214.sh
           bash pengujian/os/uji_iso_release_hardening_fase520.sh
 
-      - name: Run Phase 527 native x86_64 payload integration test
-        run: bash pengujian/os/uji_kernel_native_payload_fase527.sh
+      - name: Run Phase 528 native PCI boot enumeration test
+        run: bash pengujian/os/uji_pci_boot_fase528.sh
 
       - name: Build kernel and require GRUB UEFI support
         run: |
