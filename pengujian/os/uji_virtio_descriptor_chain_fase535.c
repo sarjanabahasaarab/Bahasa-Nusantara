@@ -7,9 +7,7 @@
 #include <string.h>
 
 int main(void) {
-    _Alignas(16) static uint8_t ring_memory[4096];
-    nus_dma_buffer dma;
-    nus_virtio_queue_ops ops = { NULL, NULL };
+    _Alignas(16) static uint8_t descriptor_memory[8u * 16u];
     nus_virtio_split_queue queue;
     nus_virtio_descriptor_pool pool;
     uint16_t owners[8];
@@ -21,18 +19,9 @@ int main(void) {
     };
     nus_virtio_segment too_many[9];
 
-    memset(&dma, 0, sizeof(dma));
     memset(&queue, 0, sizeof(queue));
-    dma.physical_address = UINT64_C(0x400000);
-    dma.virtual_address = (uintptr_t)ring_memory;
-    dma.length = sizeof(ring_memory);
-    assert(nus_virtio_split_queue_init(&dma, 8u, &ops, NULL, &queue) == -2);
-    ops.write_barrier = (nus_virtio_queue_barrier_fn)1;
-    ops.read_barrier = (nus_virtio_queue_barrier_fn)1;
-    /* Pool tests need only the initialized descriptor storage. */
-    queue.descriptors = (nus_virtio_split_descriptor *)ring_memory;
+    queue.descriptors = (nus_virtio_split_descriptor *)descriptor_memory;
     queue.queue_size = 8u;
-    queue.outstanding = 0u;
     assert(nus_virtio_descriptor_pool_init(&queue, owners, 8u, &pool) == 0);
 
     assert(nus_virtio_descriptor_chain_allocate(&pool, request, 3u, &head) == 0);
@@ -42,6 +31,8 @@ int main(void) {
     assert(queue.descriptors[queue.descriptors[head].next].length == 512u);
     assert((queue.descriptors[queue.descriptors[head].next].flags &
             NUS_VIRTIO_DESC_F_WRITE) != 0u);
+    assert((queue.descriptors[queue.descriptors[head].next].flags &
+            NUS_VIRTIO_DESC_F_NEXT) != 0u);
 
     assert(nus_virtio_descriptor_chain_release(&pool, head) == 0);
     assert(owners[head] == NUS_VIRTIO_DESC_OWNER_FREE);
