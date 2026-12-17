@@ -1,0 +1,24 @@
+name: Phase 535 VirtIO descriptor chain
+on:
+  pull_request:
+    paths:
+      - 'src/runtime/os/arch/x86_64/virtio-descriptor-chain.*'
+      - 'src/runtime/os/arch/x86_64/virtio-queue.h'
+      - 'pengujian/os/uji_virtio_descriptor_chain_fase535.c'
+      - '.github/workflows/phase535-virtio-descriptor-chain.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'src/runtime/os/arch/x86_64/virtio-descriptor-chain.*'
+      - 'src/runtime/os/arch/x86_64/virtio-queue.h'
+      - 'pengujian/os/uji_virtio_descriptor_chain_fase535.c'
+      - '.github/workflows/phase535-virtio-descriptor-chain.yml'
+jobs:
+  host-test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compile with strict warnings
+        run: cc -std=c11 -Wall -Wextra -Werror -pedantic src/runtime/os/arch/x86_64/virtio-queue.c src/runtime/os/arch/x86_64/virtio-descriptor-chain.c pengujian/os/uji_virtio_descriptor_chain_fase535.c -o /tmp/uji-virtio-descriptor-chain
+      - name: Run descriptor chain tests
+        run: /tmp/uji-virtio-descriptor-chain
