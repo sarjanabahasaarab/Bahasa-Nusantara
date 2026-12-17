@@ -1,0 +1,22 @@
+name: Phase 529 VirtIO PCI capability parser
+on:
+  pull_request:
+    paths:
+      - 'src/runtime/os/arch/x86_64/virtio-pci.*'
+      - 'pengujian/os/uji_virtio_pci_fase529.c'
+      - '.github/workflows/phase529-virtio-pci.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'src/runtime/os/arch/x86_64/virtio-pci.*'
+      - 'pengujian/os/uji_virtio_pci_fase529.c'
+      - '.github/workflows/phase529-virtio-pci.yml'
+jobs:
+  host-test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compile with strict warnings
+        run: cc -std=c11 -Wall -Wextra -Werror -pedantic src/runtime/os/arch/x86_64/virtio-pci.c pengujian/os/uji_virtio_pci_fase529.c -o /tmp/uji-virtio-pci
+      - name: Run parser tests
+        run: /tmp/uji-virtio-pci
