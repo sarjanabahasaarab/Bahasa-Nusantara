@@ -33,6 +33,7 @@ int nus_virtio_pci_map_capability(
     if (offset > bar->size || length > bar->size - offset) return -8;
     if (bar->physical_base > UINT64_MAX - offset) return -9;
     physical = bar->physical_base + offset;
+    if (physical > UINT64_MAX - length) return -9;
 
     region->virtual_address = map_mmio(map_context, physical,
                                         capability->length);
