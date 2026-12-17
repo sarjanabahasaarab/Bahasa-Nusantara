@@ -43,7 +43,7 @@ int main(void) {
     dma.length = sizeof(memory);
 
     assert(nus_virtio_split_queue_required_bytes(8u, &required) == 0);
-    assert(required == 4u * 8u * 1u + 4u + 2u * 8u + 4u + 8u * 8u);
+    assert(required == 16u * 8u + 4u + 2u * 8u + 4u + 8u * 8u);
     assert(nus_virtio_split_queue_required_bytes(0u, &required) == -1);
     assert(nus_virtio_split_queue_required_bytes(3u, &required) == -1);
     assert(nus_virtio_split_queue_required_bytes(32768u, &required) == 0);
@@ -52,6 +52,9 @@ int main(void) {
     assert(nus_virtio_split_queue_init(&dma, 8u, &ops, &barriers, &queue) == 0);
     assert(queue.queue_size == 8u);
     assert(nus_virtio_split_queue_pop_used(&queue, &completion) == 1);
+    *queue.used_index = 1u;
+    assert(nus_virtio_split_queue_pop_used(&queue, &completion) == -3);
+    *queue.used_index = 0u;
 
     for (i = 0u; i < 8u; ++i)
         assert(nus_virtio_split_queue_submit(&queue, (uint16_t)i) == 0);
