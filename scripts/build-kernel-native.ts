@@ -82,7 +82,7 @@ SECTIONS
   run('llvm-objcopy', ['-O', 'binary', '--only-section=.text', '--only-section=.rodata', '--only-section=.data', nativeElf, nativeBinary]);
 
   const nativeSymbols = execFileSync('llvm-nm', ['-n', nativeElf], { encoding: 'utf8' });
-  const entryMatch = nativeSymbols.match(/^([0-9a-fA-F]+)\\s+[Tt]\\s+nusantara_kernel_native_pci_probe$/m);
+  const entryMatch = nativeSymbols.match(/^([0-9a-fA-F]+)\s+[Tt]\s+nusantara_kernel_native_pci_probe$/m);
   if (!entryMatch) throw new Error('Phase 528 native PCI probe entry symbol is missing');
   const nativeEntryPoint = BigInt('0x' + entryMatch[1]);
   if (nativeEntryPoint !== BigInt(nativePhysicalAddress)) throw new Error('Native PCI probe is not located at the start of the appended payload');
