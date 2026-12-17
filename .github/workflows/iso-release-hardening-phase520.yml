@@ -41,7 +41,7 @@ jobs:
           sudo apt-get install -y --no-install-recommends \
             clang lld llvm gcc nasm make \
             grub-common grub-pc-bin grub-efi-amd64-bin \
-            xorriso mtools
+            xorriso mtools qemu-system-x86
 
       - name: Install project dependencies
         run: npm ci
@@ -69,14 +69,46 @@ jobs:
           sha256sum artifacts/phase520/nusantara-kernel.elf artifacts/phase520/nusantara-os.iso > artifacts/phase520/SHA256SUMS
           sha256sum -c artifacts/phase520/SHA256SUMS
 
+      - name: Boot the generated ISO in QEMU and verify the kernel sentinel
+        shell: bash
+        run: |
+          set -euo pipefail
+          LOG="artifacts/phase520/qemu-iso-serial.log"
+          QEMU_EXIT=0
+          timeout --signal=TERM --kill-after=2s 15s qemu-system-x86_64 \
+            -machine pc \
+            -cpu qemu64,+nx \
+            -m 512M \
+            -cdrom artifacts/phase520/nusantara-os.iso \
+            -boot d \
+            -serial "file:$LOG" \
+            -display none \
+            -no-reboot \
+            -no-shutdown || QEMU_EXIT=$?
+          echo "QEMU_ISO_EXIT_CODE=$QEMU_EXIT"
+          # The kernel intentionally halts after its boot sentinel; timeout is expected.
+          if [ "$QEMU_EXIT" -ne 124 ] && [ "$QEMU_EXIT" -ne 0 ]; then
+            echo "[GAGAL] QEMU ISO exited unexpectedly: $QEMU_EXIT"
+            exit 1
+          fi
+          test -s "$LOG"
+          cat "$LOG"
+          grep -Fq "NUSANTARA_KERNEL_BOOT_OK" "$LOG"
+          echo "[LULUS] ISO booted through GRUB and the NUSANTARA kernel sentinel was observed."
+      - name: Recalculate checksums including boot evidence
+        run: |
+          cd artifacts/phase520
+          sha256sum nusantara-kernel.elf nusantara-os.iso el-torito-report.txt qemu-iso-serial.log > SHA256SUMS
+          sha256sum -c SHA256SUMS
       - name: Upload verified ISO release artifact
         uses: actions/upload-artifact@v4
-        with:
+        with
           name: nusantara-os-phase520-pc-iso
           path: |
             artifacts/phase520/nusantara-os.iso
             artifacts/phase520/nusantara-kernel.elf
             artifacts/phase520/el-torito-report.txt
+            artifacts/phase520/qemu-iso-serial.log
             artifacts/phase520/SHA256SUMS
           if-no-files-found: error
           retention-days: 30
