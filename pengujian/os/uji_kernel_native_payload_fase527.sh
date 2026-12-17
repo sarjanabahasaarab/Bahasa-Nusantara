@@ -37,3 +37,17 @@ for (let i = 0; i < phnum; i++) {
 if (!executableLoad) throw new Error('Payload native tidak tercakup dalam segmen PT_LOAD executable');
 console.log('[LULUS] Phase 527 native payload benar-benar tertanam di PT_LOAD ELF64');
 NODE
+NUSANTARA_REQUIRE_UEFI=1 bash scripts/make-iso "$TMP/nusantara-phase527.elf" "$TMP/nusantara-phase527.iso"
+test -s "$TMP/nusantara-phase527.iso"
+QEMU_EXIT=0
+timeout --signal=TERM --kill-after=2s 15s qemu-system-x86_64 \
+  -machine pc -cpu qemu64,+nx -m 512M \
+  -cdrom "$TMP/nusantara-phase527.iso" -boot d \
+  -serial "file:$TMP/phase527-serial.log" -display none \
+  -no-reboot -no-shutdown || QEMU_EXIT=$?
+if [ "$QEMU_EXIT" -ne 124 ] && [ "$QEMU_EXIT" -ne 0 ]; then
+  echo "[GAGAL] QEMU Phase 527 keluar dengan kode $QEMU_EXIT" >&2
+  exit 1
+fi
+grep -Fq "NUSANTARA_KERNEL_BOOT_OK" "$TMP/phase527-serial.log"
+echo "[LULUS] ISO Phase 527 boot melalui GRUB dan sentinel kernel terdeteksi."
