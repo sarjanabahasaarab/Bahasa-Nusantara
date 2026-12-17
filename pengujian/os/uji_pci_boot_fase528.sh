@@ -16,6 +16,8 @@ if (m.phase !== 528 || m.architecture !== 'x86_64' || m.format !== 'ELF64') thro
 if (m.nativePayloadIncludedInExecutableLoadSegment !== true) throw new Error('Payload native tidak tercatat masuk PT_LOAD');
 if (m.nativePayloadExecutedByBootstrap !== true) throw new Error('Native PCI probe belum ditandai dipanggil bootstrap');
 if (m.nativePciProbeExecutedBeforeBootSentinel !== true) throw new Error('Native PCI probe belum dijalankan sebelum sentinel');
+if (m.nativeAlignmentPaddingBytes !== ((16 - (m.bootstrapBytes % 16)) % 16)) throw new Error('Padding alignment native tidak sesuai');
+if (Number(BigInt(m.nativeEntryPoint) % 16n) !== 0) throw new Error('Entry point native tidak sejajar 16 byte');
 if (!Number.isInteger(m.nativePayloadBytes) || m.nativePayloadBytes <= 0) throw new Error('Payload native kosong');
 if (!/^[a-f0-9]{64}$/.test(m.nativePayloadSha256)) throw new Error('SHA-256 payload native tidak valid');
 const image = fs.readFileSync(process.argv[3]);
