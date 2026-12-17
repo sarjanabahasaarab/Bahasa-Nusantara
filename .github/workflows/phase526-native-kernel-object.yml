@@ -1,0 +1,32 @@
+name: Phase 526 native x86_64 kernel object contract
+
+on:
+  pull_request:
+    paths:
+      - "src/runtime/os/arch/x86_64/**"
+      - "pengujian/os/uji_kernel_native_object_fase526.sh"
+      - ".github/workflows/phase526-native-kernel-object.yml"
+  push:
+    branches: [main]
+    paths:
+      - "src/runtime/os/arch/x86_64/**"
+      - "pengujian/os/uji_kernel_native_object_fase526.sh"
+      - ".github/workflows/phase526-native-kernel-object.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  native-kernel-object:
+    name: Compile and relocatable-link freestanding x86_64 kernel objects
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install native LLVM toolchain
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends clang lld llvm
+      - name: Verify native x86_64 object compilation and link contract
+        run: bash pengujian/os/uji_kernel_native_object_fase526.sh
