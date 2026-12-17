@@ -44,6 +44,7 @@ jobs:
             lld \
             xorriso \
             grub-pc-bin \
+            grub-efi-amd64-bin \
             grub-common \
             mtools \
             make \
@@ -89,6 +90,9 @@ jobs:
 
       - name: "Execute Native QEMU Headless Boot & Sequential 19-Sentinel Verification"
         run: ./scripts/run-phase50-qemu.sh --skip-build
+
+      - name: "Build and boot Phase 527 native-payload ISO"
+        run: bash pengujian/os/uji_kernel_native_payload_fase527.sh
 
       - name: "Re-calculate SHA-256 Checksums"
         run: |
