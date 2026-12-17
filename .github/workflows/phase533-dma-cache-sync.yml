@@ -1,0 +1,24 @@
+name: Phase 533 DMA cache synchronization contract
+on:
+  pull_request:
+    paths:
+      - 'src/runtime/os/arch/x86_64/dma-sync.*'
+      - 'src/runtime/os/arch/x86_64/dma-buffer.h'
+      - 'pengujian/os/uji_dma_sync_fase533.c'
+      - '.github/workflows/phase533-dma-cache-sync.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'src/runtime/os/arch/x86_64/dma-sync.*'
+      - 'src/runtime/os/arch/x86_64/dma-buffer.h'
+      - 'pengujian/os/uji_dma_sync_fase533.c'
+      - '.github/workflows/phase533-dma-cache-sync.yml'
+jobs:
+  host-test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compile with strict warnings
+        run: cc -std=c11 -Wall -Wextra -Werror -pedantic src/runtime/os/arch/x86_64/dma-sync.c pengujian/os/uji_dma_sync_fase533.c -o /tmp/uji-dma-sync
+      - name: Run DMA cache synchronization tests
+        run: /tmp/uji-dma-sync
