@@ -1,0 +1,26 @@
+name: Phase 525 x86_64 PCI CF8/CFC native contract
+on:
+  pull_request:
+    paths:
+      - "src/runtime/os/arch/x86_64/pci-config.*"
+      - "pengujian/os/x86_64_pci_config_fase525.c"
+      - ".github/workflows/phase525-x86-pci.yml"
+  push:
+    branches: [main]
+    paths:
+      - "src/runtime/os/arch/x86_64/pci-config.*"
+      - "pengujian/os/x86_64_pci_config_fase525.c"
+      - ".github/workflows/phase525-x86-pci.yml"
+jobs:
+  native-contract:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compile x86_64 native transport and host-side contract test
+        run: |
+          cc -std=c11 -Wall -Wextra -Werror -pedantic \
+            src/runtime/os/arch/x86_64/pci-config.c \
+            pengujian/os/x86_64_pci_config_fase525.c \
+            -o /tmp/nusantara-pci-phase525
+      - name: Run contract test without privileged I/O
+        run: /tmp/nusantara-pci-phase525
