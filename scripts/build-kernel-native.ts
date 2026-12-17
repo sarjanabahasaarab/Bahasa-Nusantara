@@ -1,8 +1,7 @@
 #!/usr/bin/env node
 /**
- * Phase 527: link freestanding x86_64 native modules into the bootable kernel image.
- * The native routines are loaded in the kernel executable segment but are not
- * called by the current bootstrap; runtime driver activation is a later phase.
+ * Phase 528: link freestanding x86_64 modules and call the PCI probe from Ring 0.
+ * The probe is BSP-only at this stage; full SMP driver activation is a later phase.
  */
 import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
@@ -31,7 +30,7 @@ for (const file of [pciSource, pciHeader, contractSource, pciProbeSource]) {
   if (!existsSync(file)) throw new Error(`Phase 527 source missing: ${file}`);
 }
 
-const temp = mkdtempSync(join(tmpdir(), 'nusantara-phase527-'));
+const temp = mkdtempSync(join(tmpdir(), 'nusantara-phase528-'));
 try {
   const pciObject = join(temp, 'pci-config.o');
   const contractObject = join(temp, 'kernel-native-contract.o');
@@ -63,7 +62,7 @@ try {
   const nativePhysicalAddress = textPhysicalAddress + bootstrap.byteLength;
 
   const linker = `OUTPUT_FORMAT(elf64-x86-64)
-ENTRY(nusantara_kernel_native_contract)
+ENTRY(nusantara_kernel_native_pci_probe)
 SECTIONS
 {
   . = 0x${nativePhysicalAddress.toString(16)};
@@ -78,7 +77,7 @@ SECTIONS
   run('ld.lld', ['-m', 'elf_x86_64', '-T', linkerScript, pciProbeObject, pciObject, contractObject, '-o', nativeElf]);
   const symbols = execFileSync('llvm-readelf', ['-s', nativeElf], { encoding: 'utf8' });
   for (const symbol of ['nusantara_kernel_native_pci_probe', 'nus_pci_cf8cfc_init', 'nus_pci_cf8cfc_read32', 'nus_x86_64_in32', 'nus_x86_64_out32', 'nusantara_kernel_native_contract']) {
-    if (!symbols.includes(symbol)) throw new Error('Phase 527 native symbol missing: ' + symbol);
+    if (!symbols.includes(symbol)) throw new Error('Phase 528 native symbol missing: ' + symbol);
   }
   run('llvm-objcopy', ['-O', 'binary', '--only-section=.text', '--only-section=.rodata', '--only-section=.data', nativeElf, nativeBinary]);
 
@@ -88,7 +87,7 @@ SECTIONS
   const nativeEntryPoint = BigInt('0x' + entryMatch[1]);
   if (nativeEntryPoint !== BigInt(nativePhysicalAddress)) throw new Error('Native PCI probe is not located at the start of the appended payload');
   const nativePayload = new Uint8Array(readFileSync(nativeBinary));
-  if (nativePayload.byteLength === 0) throw new Error('Phase 527 native payload is empty');
+  if (nativePayload.byteLength === 0) throw new Error('Phase 528 native payload is empty');
   const kernelBytes = new KernelELFBuilder({
     kernelName: 'nusantara-os-kernel',
     nativePayload,
@@ -98,7 +97,7 @@ SECTIONS
   mkdirSync(dirname(outputPath), { recursive: true });
   writeFileSync(outputPath, kernelBytes);
   const manifest = {
-    phase: 527,
+    phase: 528,
     architecture: 'x86_64',
     format: 'ELF64',
     nativePayloadIncludedInExecutableLoadSegment: true,
@@ -116,7 +115,7 @@ SECTIONS
     modules: ['pci-config.c', 'kernel-native-contract.c', 'pci-enumeration-boot.c'],
   };
   writeFileSync(`${outputPath}.native.json`, JSON.stringify(manifest, null, 2) + '\n');
-  console.log('[LULUS] Phase 527 native x86_64 payload tertaut ke PT_LOAD kernel.');
+  console.log('[LULUS] Phase 528 native PCI probe tertaut dan dipanggil oleh bootstrap Ring 0.');
   console.log(JSON.stringify(manifest, null, 2));
 } finally {
   rmSync(temp, { recursive: true, force: true });
