@@ -1,0 +1,24 @@
+name: Phase 534 VirtIO split queue contract
+on:
+  pull_request:
+    paths:
+      - 'src/runtime/os/arch/x86_64/virtio-queue.*'
+      - 'src/runtime/os/arch/x86_64/dma-buffer.h'
+      - 'pengujian/os/uji_virtio_queue_fase534.c'
+      - '.github/workflows/phase534-virtio-queue.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'src/runtime/os/arch/x86_64/virtio-queue.*'
+      - 'src/runtime/os/arch/x86_64/dma-buffer.h'
+      - 'pengujian/os/uji_virtio_queue_fase534.c'
+      - '.github/workflows/phase534-virtio-queue.yml'
+jobs:
+  host-test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compile with strict warnings
+        run: cc -std=c11 -Wall -Wextra -Werror -pedantic src/runtime/os/arch/x86_64/virtio-queue.c pengujian/os/uji_virtio_queue_fase534.c -o /tmp/uji-virtio-queue
+      - name: Run split queue tests
+        run: /tmp/uji-virtio-queue
