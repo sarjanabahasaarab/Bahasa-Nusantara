@@ -31,14 +31,14 @@ int main(void) {
                NUSANTARA_OS_PMM_OK);
     }
 
-    /* 16 KiB alignment skips the first 4 KiB frame and finds 0x104000. */
+    /* 16 KiB alignment is satisfied at the first 1 MiB frame. */
     assert(nusantara_os_pmm_allocate_dma(&pmm, 2u, 16384u, 65536u,
            UINT64_C(0xFFFFFFFF), &address) == NUSANTARA_OS_PMM_OK);
-    assert(address == UINT64_C(0x104000));
+    assert(address == UINT64_C(0x100000));
 
     /* Address mask is inclusive: the range must end at or below the mask. */
     assert(nusantara_os_pmm_allocate_dma(&pmm, 2u, 4096u, 0u,
-           UINT64_C(0x103FFF), &address) == NUSANTARA_OS_PMM_OUT_OF_MEMORY);
+           UINT64_C(0x101FFF), &address) == NUSANTARA_OS_PMM_OUT_OF_MEMORY);
 
     /* An allocation may not cross a 4 KiB boundary; > boundary is invalid. */
     assert(nusantara_os_pmm_allocate_dma(&pmm, 2u, 4096u, 4096u,
