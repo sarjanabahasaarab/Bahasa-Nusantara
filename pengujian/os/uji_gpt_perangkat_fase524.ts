@@ -44,7 +44,7 @@ const table = await readGptFromDevice(disk);
 assert.equal(table.diskGuid, 'aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee');
 assert.equal(table.partitions.length, 1);
 assert.equal(table.partitions[0].name, 'NUSANTARA');
-assert.deepEqual(disk.reads, [{offset: 512n, length: 512}, {offset: 1024n, length: 4096}]);
+assert.deepEqual(disk.reads, [{offset: 512n, length: 512}, {offset: 1024n, length: 16384}]);
 assert.ok(disk.reads.reduce((sum, read) => sum + read.length, 0) < bytes.byteLength, 'harus membaca metadata saja, bukan seluruh disk');
 
 const bad = bytes.slice(); bad[512 + 20] ^= 1;
