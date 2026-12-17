@@ -1,0 +1,26 @@
+name: Phase 539 x86_64 native MMIO primitives
+
+on:
+  pull_request:
+    paths:
+      - 'src/runtime/os/arch/x86_64/virtio-x86_64-mmio.*'
+      - 'src/runtime/os/arch/x86_64/virtio-pci-notify-region.h'
+      - 'pengujian/os/uji_virtio_x86_64_mmio_fase539.c'
+      - '.github/workflows/phase539-x86-64-mmio-primitives.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'src/runtime/os/arch/x86_64/virtio-x86_64-mmio.*'
+      - 'src/runtime/os/arch/x86_64/virtio-pci-notify-region.h'
+      - 'pengujian/os/uji_virtio_x86_64_mmio_fase539.c'
+      - '.github/workflows/phase539-x86-64-mmio-primitives.yml'
+
+jobs:
+  host-test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compile with strict warnings
+        run: cc -std=c11 -Wall -Wextra -Werror -pedantic src/runtime/os/arch/x86_64/virtio-x86_64-mmio.c pengujian/os/uji_virtio_x86_64_mmio_fase539.c -o /tmp/uji-virtio-x86_64-mmio
+      - name: Run MMIO primitive tests
+        run: /tmp/uji-virtio-x86_64-mmio
