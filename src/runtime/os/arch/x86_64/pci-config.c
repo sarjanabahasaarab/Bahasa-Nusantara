@@ -61,6 +61,24 @@ int nus_pci_cf8cfc_enable_memory_space(nus_pci_cf8cfc *pci,
     return 0;
 }
 
+static uint16_t native_in16(void *context, uint16_t port) {
+    (void)context;
+    return nus_x86_64_in16(port);
+}
+
+static void native_out16(void *context, uint16_t port, uint16_t value) {
+    (void)context;
+    nus_x86_64_out16(port, value);
+}
+
+int nus_pci_cf8cfc_enable_memory_space_native(nus_pci_cf8cfc *pci,
+                                               uint8_t bus, uint8_t device,
+                                               uint8_t function) {
+    const nus_pci_io16 native_io16 = { 0, native_in16, native_out16 };
+    return nus_pci_cf8cfc_enable_memory_space(pci, &native_io16,
+                                               bus, device, function);
+}
+
 #if defined(__x86_64__)
 uint16_t nus_x86_64_in16(uint16_t port) {
     uint16_t value;
