@@ -12,7 +12,7 @@ llvm-readelf -l "$TMP/nusantara-phase528.elf" | grep -q 'LOAD'
 node - "$TMP/nusantara-phase528.elf.native.json" "$TMP/nusantara-phase528.elf" <<'NODE'
 const fs = require('node:fs');
 const m = JSON.parse(fs.readFileSync(process.argv[2], 'utf8'));
-if (m.phase !== 528 || m.architecture !== 'x86_64' || m.format !== 'ELF64') throw new Error('Manifest Phase527 tidak valid');
+if (m.phase !== 528 || m.architecture !== 'x86_64' || m.format !== 'ELF64') throw new Error('Manifest Phase528 tidak valid');
 if (m.nativePayloadIncludedInExecutableLoadSegment !== true) throw new Error('Payload native tidak tercatat masuk PT_LOAD');
 if (m.nativePayloadExecutedByBootstrap !== true) throw new Error('Native PCI probe belum ditandai dipanggil bootstrap');
 if (m.nativePciProbeExecutedBeforeBootSentinel !== true) throw new Error('Native PCI probe belum dijalankan sebelum sentinel');
