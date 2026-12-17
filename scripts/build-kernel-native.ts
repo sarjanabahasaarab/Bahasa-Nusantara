@@ -59,7 +59,8 @@ try {
     loadAddress: textPhysicalAddress,
     nativeEntryPoint: 0n,
   }).codeBytes;
-  const nativePhysicalAddress = textPhysicalAddress + bootstrap.byteLength;
+  const nativeAlignmentPadding = (16 - (bootstrap.byteLength % 16)) % 16;
+  const nativePhysicalAddress = textPhysicalAddress + bootstrap.byteLength + nativeAlignmentPadding;
 
   const linker = `OUTPUT_FORMAT(elf64-x86-64)
 ENTRY(nusantara_kernel_native_pci_probe)
@@ -106,8 +107,9 @@ SECTIONS
     nativeEntryPoint: '0x' + nativeEntryPoint.toString(16),
     nativePhysicalAddress: `0x${nativePhysicalAddress.toString(16)}`,
     textFileOffset: textOffset,
-    nativePayloadFileOffset: textOffset + bootstrap.byteLength,
+    nativePayloadFileOffset: textOffset + bootstrap.byteLength + nativeAlignmentPadding,
     bootstrapBytes: bootstrap.byteLength,
+    nativeAlignmentPaddingBytes: nativeAlignmentPadding,
     nativePayloadBytes: nativePayload.byteLength,
     nativePayloadSha256: sha256(nativePayload),
     kernelBytes: kernelBytes.byteLength,
