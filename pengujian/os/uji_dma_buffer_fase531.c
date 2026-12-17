@@ -6,7 +6,7 @@
 #include <string.h>
 
 typedef struct fake_allocator {
-    uint8_t memory[4096];
+    _Alignas(64) uint8_t memory[4096];
     uint64_t physical;
     uint32_t length;
     unsigned allocations;
