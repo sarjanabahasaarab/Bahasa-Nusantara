@@ -1,6 +1,20 @@
 name: "NUSANTARA OS — ISO Release Hardening (Phase 520)"
 
 on:
+  push:
+    branches: ["main"]
+    paths:
+      - "scripts/make-iso"
+      - "scripts/build-kernel"
+      - "src/index.ts"
+      - "src/compiler/targets/kernel/**"
+      - "src/runtime/os/**"
+      - "package.json"
+      - "package-lock.json"
+      - "assets/branding/**"
+      - "pengujian/os/uji_make_iso_branding_fase214.sh"
+      - "pengujian/os/uji_iso_release_hardening_fase520.sh"
+      - ".github/workflows/iso-release-hardening-phase520.yml"
   pull_request:
     branches: ["main"]
     paths:
