@@ -83,9 +83,11 @@ int main(void) {
     assert(nus_virtio_pci_notify_queue(&notify, &queue) == -4);
     assert(device.writes == 0u);
 
+    queue.notify_offset = 3u;
     notify = make_notify(&device, 32u, 1u);
     assert(nus_virtio_pci_notify_queue(&notify, &queue) == -5);
     assert(device.writes == 0u);
+    queue.notify_offset = 4u;
 
     notify = make_notify(&device, 32u, 2u);
     device.fail_barrier = 1;
