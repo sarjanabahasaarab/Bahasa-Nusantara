@@ -37,15 +37,12 @@ int nus_virtio_pci_parse_capabilities(nus_virtio_pci_read32_fn read32,
     uint8_t visited[PCI_CONFIG_SPACE_LIMIT] = { 0u };
     uint8_t pointer = capabilities_pointer;
     uint8_t status_low;
-    uint8_t status_high;
     uint32_t status_word;
     if (read32 == 0 || result == 0) return -1;
     if (vendor_id != NUS_VIRTIO_PCI_VENDOR_ID || device_id < 0x1040u || device_id > 0x107Fu) return -2;
     if (read_u32(read32, context, 0x04u, &status_word) != 0) return -3;
     status_low = (uint8_t)(status_word >> 16);
-    status_high = (uint8_t)(status_word >> 24);
-    (void)status_low;
-    if ((status_high & PCI_STATUS_CAPABILITIES) == 0u) return -4;
+    if ((status_low & PCI_STATUS_CAPABILITIES) == 0u) return -4;
     if (pointer < PCI_CAPABILITY_MIN || pointer > 0xFCu || (pointer & 3u) != 0u) return -5;
 
     result->vendor_id = vendor_id;
