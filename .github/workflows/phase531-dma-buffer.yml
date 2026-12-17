@@ -1,0 +1,22 @@
+name: Phase 531 bounded DMA buffer contract
+on:
+  pull_request:
+    paths:
+      - 'src/runtime/os/arch/x86_64/dma-buffer.*'
+      - 'pengujian/os/uji_dma_buffer_fase531.c'
+      - '.github/workflows/phase531-dma-buffer.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'src/runtime/os/arch/x86_64/dma-buffer.*'
+      - 'pengujian/os/uji_dma_buffer_fase531.c'
+      - '.github/workflows/phase531-dma-buffer.yml'
+jobs:
+  host-test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compile with strict warnings
+        run: cc -std=c11 -Wall -Wextra -Werror -pedantic src/runtime/os/arch/x86_64/dma-buffer.c pengujian/os/uji_dma_buffer_fase531.c -o /tmp/uji-dma-buffer
+      - name: Run DMA contract tests
+        run: /tmp/uji-dma-buffer
