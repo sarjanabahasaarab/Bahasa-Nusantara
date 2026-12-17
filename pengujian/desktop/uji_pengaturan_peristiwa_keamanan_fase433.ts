@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { chmod, mkdtemp, rm } from 'node:fs/promises';
+import { chmod, mkdtemp, realpath, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { HostLayananPengaturan, type BackendPengaturanNative } from '../../src/host/pengaturan/host-layanan-pengaturan';
@@ -11,7 +11,10 @@ async function utama() {
     console.log('Fase 433: dilewati; penyimpan jurnal POSIX belum tersedia pada platform ini.');
     return;
   }
-  const root = await mkdtemp(join(tmpdir(), 'nusantara-phase433-'));
+  const rootSementara = await mkdtemp(join(tmpdir(), 'nusantara-phase433-'));
+  // macOS memetakan /var ke /private/var; kanonisasi agar pemeriksaan
+  // anti-symlink tidak salah menolak alias sistem pada jalur sementara.
+  const root = await realpath(rootSementara);
   await chmod(root, 0o700);
   try {
     const penyimpan = buatPenyimpanPeristiwaKeamananNode(join(root, 'keamanan', 'peristiwa.jsonl'));
@@ -70,7 +73,7 @@ async function utama() {
     hostJurnalRusak.tutup();
     console.log('Fase 433 — pencatatan perubahan Pengaturan host: berhasil, ditolak, gagal, dan peringatan jurnal diuji.');
   } finally {
-    await rm(root, { recursive: true, force: true });
+    await rm(rootSementara, { recursive: true, force: true });
   }
 }
 void utama();
