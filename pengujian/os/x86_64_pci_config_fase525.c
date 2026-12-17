@@ -1,4 +1,4 @@
-#include "pci-config.h"
+#include "../../src/runtime/os/arch/x86_64/pci-config.h"
 #include <assert.h>
 #include <stdint.h>
 #include <stdio.h>
@@ -33,10 +33,12 @@ static void fake_unlock(void *context) { ((fake_ports *)context)->unlocks++; }
 int main(void) {
     fake_ports fake = {0};
     nus_pci_io io = {&fake, fake_in32, fake_out32, fake_lock, fake_unlock};
+    nus_pci_io unlocked_io = {&fake, fake_in32, fake_out32, 0, 0};
     nus_pci_cf8cfc pci;
     uint32_t value = 0;
 
-    assert(nus_pci_cf8cfc_init(&pci, &io, 0, 255) == 0);\n    nus_pci_io unlocked_io = {&fake, fake_in32, fake_out32, 0, 0};\n    assert(nus_pci_cf8cfc_init(&pci, &unlocked_io, 0, 255) == -2);
+    assert(nus_pci_cf8cfc_init(&pci, &io, 0, 255) == 0);
+    assert(nus_pci_cf8cfc_init(&pci, &unlocked_io, 0, 255) == -2);
     fake.result = 0x12348086u;
     assert(nus_pci_cf8cfc_read32(&pci, 2, 3, 1, 0x08, &value) == 0);
     assert(value == 0x12348086u);
