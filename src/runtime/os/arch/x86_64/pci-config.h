@@ -18,6 +18,7 @@ typedef struct nus_pci_io {
     void *context;
     nus_pci_in32_fn in32;
     nus_pci_out32_fn out32;
+    /* Both callbacks are mandatory; lock must be IRQ-safe and SMP-safe. */
     nus_pci_lock_fn lock;
     nus_pci_lock_fn unlock;
 } nus_pci_io;
