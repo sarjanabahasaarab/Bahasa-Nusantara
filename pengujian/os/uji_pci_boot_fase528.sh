@@ -5,11 +5,11 @@ TMP="$(mktemp -d)"
 trap 'rm -rf "$TMP"' EXIT
 cd "$ROOT"
 bash scripts/build-kernel "$TMP/nusantara-phase528.elf"
-test -s "$TMP/nusantara-phase527.elf"
-test -s "$TMP/nusantara-phase527.elf.native.json"
-grub-file --is-x86-multiboot2 "$TMP/nusantara-phase527.elf"
-llvm-readelf -l "$TMP/nusantara-phase527.elf" | grep -q 'LOAD'
-node - "$TMP/nusantara-phase527.elf.native.json" "$TMP/nusantara-phase527.elf" <<'NODE'
+test -s "$TMP/nusantara-phase528.elf"
+test -s "$TMP/nusantara-phase528.elf.native.json"
+grub-file --is-x86-multiboot2 "$TMP/nusantara-phase528.elf"
+llvm-readelf -l "$TMP/nusantara-phase528.elf" | grep -q 'LOAD'
+node - "$TMP/nusantara-phase528.elf.native.json" "$TMP/nusantara-phase528.elf" <<'NODE'
 const fs = require('node:fs');
 const m = JSON.parse(fs.readFileSync(process.argv[2], 'utf8'));
 if (m.phase !== 528 || m.architecture !== 'x86_64' || m.format !== 'ELF64') throw new Error('Manifest Phase527 tidak valid');
@@ -38,12 +38,12 @@ for (let i = 0; i < phnum; i++) {
 if (!executableLoad) throw new Error('Payload native tidak tercakup dalam segmen PT_LOAD executable');
 console.log('[LULUS] Phase 528 native PCI probe tertanam di PT_LOAD ELF64');
 NODE
-NUSANTARA_REQUIRE_UEFI=1 bash scripts/make-iso "$TMP/nusantara-phase527.elf" "$TMP/nusantara-phase528.iso"
-test -s "$TMP/nusantara-phase527.iso"
+NUSANTARA_REQUIRE_UEFI=1 bash scripts/make-iso "$TMP/nusantara-phase528.elf" "$TMP/nusantara-phase528.iso"
+test -s "$TMP/nusantara-phase528.iso"
 QEMU_EXIT=0
 timeout --signal=TERM --kill-after=2s 15s qemu-system-x86_64 \
   -machine pc -cpu qemu64,+nx -m 512M \
-  -cdrom "$TMP/nusantara-phase527.iso" -boot d \
+  -cdrom "$TMP/nusantara-phase528.iso" -boot d \
   -serial "file:$TMP/phase528-serial.log" -display none \
   -no-reboot -no-shutdown || QEMU_EXIT=$?
 if [ "$QEMU_EXIT" -ne 124 ] && [ "$QEMU_EXIT" -ne 0 ]; then
