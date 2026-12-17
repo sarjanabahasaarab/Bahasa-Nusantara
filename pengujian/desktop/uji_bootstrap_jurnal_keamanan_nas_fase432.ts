@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { chmod, mkdtemp, rm } from 'node:fs/promises';
+import { chmod, mkdtemp, realpath, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { buatHostPaketNAS } from '../../src/host/paket/host-paket-nas';
@@ -11,7 +11,10 @@ async function utama() {
     console.log('Fase 432: dilewati; adapter jurnal POSIX belum tersedia pada platform ini.');
     return;
   }
-  const root = await mkdtemp(join(tmpdir(), 'nusantara-phase432-'));
+  const rootSementara = await mkdtemp(join(tmpdir(), 'nusantara-phase432-'));
+  // macOS memetakan /var ke /private/var. Kanonisasi akar fixture agar
+  // pemeriksaan anti-symlink hanya menilai direktori yang dibuat pengujian.
+  const root = await realpath(rootSementara);
   await chmod(root, 0o700);
   try {
     const lokasiJurnal = join(root, 'keamanan', 'peristiwa.jsonl');
@@ -90,7 +93,7 @@ async function utama() {
 
     console.log('Fase 432 — bootstrap NAS membangun jurnal persisten otomatis, membaca ulang dari disk, menolak jalur relatif, dan gagal-tertutup saat jurnal rusak.');
   } finally {
-    await rm(root, { recursive: true, force: true });
+    await rm(rootSementara, { recursive: true, force: true });
   }
 }
 void utama();
