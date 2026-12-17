@@ -1,0 +1,30 @@
+name: Phase 538 VirtIO PCI mapped notify integration
+
+on:
+  pull_request:
+    paths:
+      - 'src/runtime/os/arch/x86_64/virtio-pci-notify-region.*'
+      - 'src/runtime/os/arch/x86_64/virtio-pci-notify.*'
+      - 'src/runtime/os/arch/x86_64/virtio-mmio-map.h'
+      - 'src/runtime/os/arch/x86_64/virtio-pci.h'
+      - 'pengujian/os/uji_virtio_pci_notify_region_fase538.c'
+      - '.github/workflows/phase538-virtio-pci-notify-region.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'src/runtime/os/arch/x86_64/virtio-pci-notify-region.*'
+      - 'src/runtime/os/arch/x86_64/virtio-pci-notify.*'
+      - 'src/runtime/os/arch/x86_64/virtio-mmio-map.h'
+      - 'src/runtime/os/arch/x86_64/virtio-pci.h'
+      - 'pengujian/os/uji_virtio_pci_notify_region_fase538.c'
+      - '.github/workflows/phase538-virtio-pci-notify-region.yml'
+
+jobs:
+  host-test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compile with strict warnings
+        run: cc -std=c11 -Wall -Wextra -Werror -pedantic src/runtime/os/arch/x86_64/virtio-pci-notify.c src/runtime/os/arch/x86_64/virtio-pci-notify-region.c pengujian/os/uji_virtio_pci_notify_region_fase538.c -o /tmp/uji-virtio-pci-notify-region
+      - name: Run mapped notify integration tests
+        run: /tmp/uji-virtio-pci-notify-region
