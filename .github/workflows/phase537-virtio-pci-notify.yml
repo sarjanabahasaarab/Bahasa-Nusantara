@@ -1,0 +1,26 @@
+name: Phase 537 VirtIO PCI notify
+
+on:
+  pull_request:
+    paths:
+      - 'src/runtime/os/arch/x86_64/virtio-pci-notify.*'
+      - 'src/runtime/os/arch/x86_64/virtio-pci-common.h'
+      - 'pengujian/os/uji_virtio_pci_notify_fase537.c'
+      - '.github/workflows/phase537-virtio-pci-notify.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'src/runtime/os/arch/x86_64/virtio-pci-notify.*'
+      - 'src/runtime/os/arch/x86_64/virtio-pci-common.h'
+      - 'pengujian/os/uji_virtio_pci_notify_fase537.c'
+      - '.github/workflows/phase537-virtio-pci-notify.yml'
+
+jobs:
+  host-test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compile with strict warnings
+        run: cc -std=c11 -Wall -Wextra -Werror -pedantic src/runtime/os/arch/x86_64/virtio-pci-notify.c pengujian/os/uji_virtio_pci_notify_fase537.c -o /tmp/uji-virtio-pci-notify
+      - name: Run notify tests
+        run: /tmp/uji-virtio-pci-notify
