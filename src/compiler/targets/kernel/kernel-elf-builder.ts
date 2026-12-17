@@ -13,6 +13,8 @@ export interface KernelELFOptions {
   textPayload?: Uint8Array;
   /** Additional already-linked freestanding x86_64 code appended to the executable PT_LOAD. */
   nativePayload?: Uint8Array;
+  /** Absolute physical address of an optional native Ring 0 bootstrap callback. */
+  nativeEntryPoint?: bigint;
 }
 
 export class KernelELFBuilder {
@@ -21,6 +23,7 @@ export class KernelELFBuilder {
   private multibootBytes: Uint8Array;
   private textPayload?: Uint8Array;
   private nativePayload?: Uint8Array;
+  private nativeEntryPoint?: bigint;
 
   constructor(options: KernelELFOptions = {}) {
     this.entryPoint = options.entryPoint;
@@ -28,6 +31,7 @@ export class KernelELFBuilder {
     this.multibootBytes = options.multibootHeader ?? new Multiboot2HeaderBuilder().addMemoryMapRequestTag(true).build();
     this.textPayload = options.textPayload;
     this.nativePayload = options.nativePayload;
+    this.nativeEntryPoint = options.nativeEntryPoint;
   }
 
   /**
@@ -88,6 +92,7 @@ export class KernelELFBuilder {
       this.textPayload ??
       X86BootstrapEncoder.generateBootstrapBinary({
         loadAddress: Number(textPhysAddr),
+        nativeEntryPoint: this.nativeEntryPoint,
       }).codeBytes;
     const actualPayload = this.nativePayload?.byteLength
       ? (() => {
