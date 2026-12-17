@@ -83,6 +83,12 @@ int main(void) {
     assert(mapper.calls == 0u);
 
     reset(bars, &capability, &mapper);
+    bars[2].physical_base = UINT64_MAX - UINT64_C(0x10FF);
+    assert(nus_virtio_pci_map_capability(&capability, bars, map_fake,
+                                         &mapper, &region) == -9);
+    assert(mapper.calls == 0u);
+
+    reset(bars, &capability, &mapper);
     mapper.fail = 1;
     assert(nus_virtio_pci_map_capability(&capability, bars, map_fake,
                                          &mapper, &region) == -10);
