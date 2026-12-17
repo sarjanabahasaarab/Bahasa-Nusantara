@@ -2,6 +2,7 @@
 
 #include <stddef.h>
 #include <stdint.h>
+#include <string.h>
 
 static int is_power_of_two(uint16_t value) {
     return value != 0u && (value & (uint16_t)(value - 1u)) == 0u;
@@ -70,6 +71,8 @@ int nus_virtio_split_queue_init(const nus_dma_buffer *memory,
         return -7;
 
     base = (uint8_t *)memory->virtual_address;
+    /* The device must not own this queue yet; start every ring entry at zero. */
+    memset(base, 0, required);
     queue->descriptors = (nus_virtio_split_descriptor *)base;
     queue->available_flags = (volatile uint16_t *)(base + descriptor_bytes);
     queue->available_index = (volatile uint16_t *)(base + descriptor_bytes + 2u);
