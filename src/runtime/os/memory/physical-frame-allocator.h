@@ -75,4 +75,16 @@ uint64_t nusantara_os_pmm_total_frames(
 uint64_t nusantara_os_pmm_free_frames(
     const nusantara_os_physical_frame_allocator_t *allocator);
 
+/* Allocate physically contiguous DMA frames satisfying inclusive address,
+ * byte-alignment, and optional power-of-two boundary constraints.
+ * max_physical_address is inclusive; boundary==0 disables boundary checks.
+ */
+nusantara_os_pmm_status_t nusantara_os_pmm_allocate_dma(
+    nusantara_os_physical_frame_allocator_t *allocator,
+    uint64_t frame_count,
+    uint64_t alignment_bytes,
+    uint64_t boundary_bytes,
+    uint64_t max_physical_address,
+    uint64_t *physical_address);
+
 #endif
