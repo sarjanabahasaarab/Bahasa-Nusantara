@@ -113,11 +113,14 @@ jobs:
           # Create the exact AVD consumed by the emulator launch step below.
           AVDMANAGER="$ANDROID_HOME/cmdline-tools/latest/bin/avdmanager"
           test -x "$AVDMANAGER"
-          mkdir -p "$HOME/.android/avd"
+          export ANDROID_USER_HOME="$HOME/.android"
+          export ANDROID_AVD_HOME="$ANDROID_USER_HOME/avd"
+          mkdir -p "$ANDROID_AVD_HOME"
+          # Let avdmanager use the system image's own hardware defaults. A
+          # hard-coded device profile is not guaranteed to exist on hosted runners.
           printf 'no\n' | "$AVDMANAGER" create avd --force \
             --name nusantara-api35 \
-            --package "$SYSTEM_IMAGE" \
-            --device pixel_2
+            --package "$SYSTEM_IMAGE" 2>&1 | tee "$RUNNER_TEMP/avdmanager-create.log"
           "$ANDROID_HOME/emulator/emulator" -list-avds | grep -Fx nusantara-api35
 
           echo "$ANDROID_HOME/build-tools/35.0.0" >> "$GITHUB_PATH"
