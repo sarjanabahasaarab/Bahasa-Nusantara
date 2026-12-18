@@ -15,6 +15,10 @@ on:
       - "pengujian/os/uji_make_iso_branding_fase214.sh"
       - "pengujian/os/uji_iso_release_hardening_fase520.sh"
       - ".github/workflows/iso-release-hardening-phase520.yml"
+      - ".github/workflows/kernel-boot-qemu.yml"
+      - "scripts/build-kernel-native.ts"
+      - "scripts/check-toolchain.sh"
+      - "pengujian/os/uji_pci_boot_fase528.sh"
   pull_request:
     branches: ["main"]
     paths:
@@ -29,6 +33,10 @@ on:
       - "pengujian/os/uji_make_iso_branding_fase214.sh"
       - "pengujian/os/uji_iso_release_hardening_fase520.sh"
       - ".github/workflows/iso-release-hardening-phase520.yml"
+      - ".github/workflows/kernel-boot-qemu.yml"
+      - "scripts/build-kernel-native.ts"
+      - "scripts/check-toolchain.sh"
+      - "pengujian/os/uji_pci_boot_fase528.sh"
   workflow_dispatch:
 
 permissions:
