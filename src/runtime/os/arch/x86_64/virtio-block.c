@@ -95,6 +95,54 @@ int nus_virtio_blk_prepare_rw(
     return 0;
 }
 
+
+int nus_virtio_blk_prepare_flush(
+    uint8_t flush_feature_negotiated,
+    uint64_t header_dma_address,
+    uint64_t status_dma_address,
+    uint8_t *status_storage,
+    nus_virtio_blk_request *request) {
+    uint8_t *header_bytes;
+    uint64_t header_last;
+
+    if (request == NULL) return -1;
+    request->status = NULL;
+    request->segment_count = 0u;
+    request->descriptor_head = NUS_VIRTIO_DESC_OWNER_FREE;
+    request->data_length = 0u;
+    request->operation = NUS_VIRTIO_BLK_T_FLUSH;
+    request->submitted = 0u;
+    memset(request->segments, 0, sizeof(request->segments));
+
+    if (flush_feature_negotiated == 0u) return -2;
+    if (header_dma_address == 0u || status_dma_address == 0u ||
+        status_storage == NULL) return -3;
+    if ((uint64_t)(sizeof(nus_virtio_blk_request_header) - 1u) >
+            UINT64_MAX - header_dma_address ||
+        status_dma_address == UINT64_MAX) return -4;
+    header_last = header_dma_address +
+        (uint64_t)sizeof(nus_virtio_blk_request_header) - 1u;
+    if (!(header_last < status_dma_address ||
+          status_dma_address < header_dma_address)) return -5;
+
+    header_bytes = (uint8_t *)&request->header;
+    store_le32(header_bytes, NUS_VIRTIO_BLK_T_FLUSH);
+    store_le32(header_bytes + 4u, 0u);
+    store_le64(header_bytes + 8u, 0u);
+    *status_storage = NUS_VIRTIO_BLK_STATUS_PENDING;
+    request->status = status_storage;
+
+    request->segments[0].address = header_dma_address;
+    request->segments[0].length =
+        (uint32_t)sizeof(nus_virtio_blk_request_header);
+    request->segments[0].flags = 0u;
+    request->segments[1].address = status_dma_address;
+    request->segments[1].length = 1u;
+    request->segments[1].flags = NUS_VIRTIO_DESC_F_WRITE;
+    request->segment_count = 2u;
+    return 0;
+}
+
 int nus_virtio_blk_submit_rw(
     nus_virtio_split_queue *queue,
     nus_virtio_descriptor_pool *pool,
@@ -288,6 +336,67 @@ int nus_virtio_blk_notify_pending(
             queue_memory, 0u, queue_memory->length,
             NUS_DMA_BIDIRECTIONAL, sync_ops, sync_context) != 0) return -3;
     return nus_virtio_pci_notify_queue(notify, queue_config);
+}
+
+
+int nus_virtio_blk_submit_flush_dma(
+    nus_virtio_split_queue *queue,
+    nus_virtio_descriptor_pool *pool,
+    nus_virtio_blk_request *request,
+    const nus_dma_buffer *queue_memory,
+    const nus_dma_buffer *header_memory,
+    const nus_dma_buffer *status_memory,
+    uint8_t flush_feature_negotiated,
+    const nus_dma_sync_ops *sync_ops,
+    void *sync_context,
+    const nus_virtio_notify_io *notify,
+    const nus_virtio_pci_queue_config *queue_config) {
+    uint8_t *header_cpu;
+    uint8_t *status_cpu;
+    uint16_t head;
+
+    if (queue == NULL || pool == NULL || request == NULL ||
+        sync_ops == NULL || notify == NULL || queue_config == NULL)
+        return -1;
+    if (pool->queue != queue || queue->descriptors == NULL ||
+        request->submitted != 0u) return -2;
+    if (queue_memory == NULL || header_memory == NULL || status_memory == NULL ||
+        queue_memory->length == 0u ||
+        queue_memory->length > NUS_DMA_MAX_ALLOCATION_BYTES ||
+        !dma_buffer_has_range(queue_memory, queue_memory->length) ||
+        !queue_config_matches_memory(queue, queue_memory, queue_config) ||
+        !dma_buffer_has_range(header_memory,
+            (uint32_t)sizeof(nus_virtio_blk_request_header)) ||
+        !dma_buffer_has_range(status_memory, 1u)) return -3;
+
+    header_cpu = (uint8_t *)header_memory->virtual_address;
+    status_cpu = (uint8_t *)status_memory->virtual_address;
+    if (nus_virtio_blk_prepare_flush(
+            flush_feature_negotiated, header_memory->physical_address,
+            status_memory->physical_address, status_cpu, request) != 0)
+        return -4;
+    memcpy(header_cpu, &request->header,
+           sizeof(nus_virtio_blk_request_header));
+    if (nus_dma_buffer_sync_for_device(
+            header_memory, 0u,
+            (uint32_t)sizeof(nus_virtio_blk_request_header),
+            NUS_DMA_TO_DEVICE, sync_ops, sync_context) != 0) return -5;
+    if (nus_dma_buffer_sync_for_device(
+            status_memory, 0u, 1u, NUS_DMA_FROM_DEVICE,
+            sync_ops, sync_context) != 0) return -6;
+    if (nus_virtio_descriptor_chain_allocate(
+            pool, request->segments, request->segment_count, &head) != 0)
+        return -7;
+    if (nus_virtio_split_queue_submit(queue, head) != 0) {
+        (void)nus_virtio_descriptor_chain_release(pool, head);
+        return -8;
+    }
+    request->descriptor_head = head;
+    request->submitted = 1u;
+    if (nus_virtio_blk_notify_pending(
+            queue, queue_memory, sync_ops, sync_context, notify, queue_config) != 0)
+        return -9;
+    return 0;
 }
 
 int nus_virtio_blk_complete_dma(
