@@ -15,7 +15,7 @@ int main(void) {
     assert(range.last_byte == UINT64_C(0xFEBFFFFF));
     assert(range.physical_address_bits == 32u);
 
-    assert(nus_pci_validate_mmio_bar_range(&bar, 0x8000u, 32u,
+    assert(nus_pci_validate_mmio_bar_range(&bar, 0x20000u, 32u,
                                            &range) == -3);
     assert(range.base == 0u);
 
@@ -33,9 +33,10 @@ int main(void) {
                                            &range) == -2);
 
     bar.assigned = 1u;
-    bar.physical_base = UINT64_MAX - 0x7FFFu;
+    bar.physical_base = UINT64_MAX - 0xFFFFu;
     assert(nus_pci_validate_mmio_bar_range(&bar, 0x10000u, 64u,
-                                           &range) == -4);
+                                           &range) == 0);
+    assert(range.last_byte == UINT64_MAX);
 
     bar.physical_base = UINT64_C(0x100000000);
     assert(nus_pci_validate_mmio_bar_range(&bar, 0x10000u, 64u,
