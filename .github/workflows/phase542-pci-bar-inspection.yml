@@ -1,0 +1,24 @@
+name: Phase 542 PCI BAR read-only inspection
+
+on:
+  pull_request:
+    paths:
+      - 'src/runtime/os/arch/x86_64/pci-config.*'
+      - 'pengujian/os/uji_pci_bar_fase542.c'
+      - '.github/workflows/phase542-pci-bar-inspection.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'src/runtime/os/arch/x86_64/pci-config.*'
+      - 'pengujian/os/uji_pci_bar_fase542.c'
+      - '.github/workflows/phase542-pci-bar-inspection.yml'
+
+jobs:
+  host-contract:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compile with strict warnings
+        run: cc -std=c11 -Wall -Wextra -Werror -pedantic src/runtime/os/arch/x86_64/pci-config.c pengujian/os/uji_pci_bar_fase542.c -o /tmp/uji-pci-bar-phase542
+      - name: Run read-only BAR contract tests
+        run: /tmp/uji-pci-bar-phase542

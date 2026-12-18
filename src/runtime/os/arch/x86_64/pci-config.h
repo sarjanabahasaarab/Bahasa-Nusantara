@@ -34,6 +34,14 @@ typedef struct nus_pci_io16 {
     nus_pci_out16_fn out16;
 } nus_pci_io16;
 
+typedef struct nus_pci_bar_info {
+    uint64_t physical_base;
+    uint8_t assigned;
+    uint8_t is_io;
+    uint8_t is_64bit;
+    uint8_t prefetchable;
+} nus_pci_bar_info;
+
 typedef struct nus_pci_cf8cfc {
     nus_pci_io io;
     uint8_t bus_first;
@@ -45,6 +53,15 @@ int nus_pci_cf8cfc_init(nus_pci_cf8cfc *pci, const nus_pci_io *io,
 int nus_pci_cf8cfc_read32(nus_pci_cf8cfc *pci, uint8_t bus,
                           uint8_t device, uint8_t function,
                           uint16_t offset, uint32_t *value);
+
+/* Read and decode one firmware-programmed BAR without probing or writing it.
+ * header_type must be 0 (endpoint) or 1 (PCI-to-PCI bridge). BAR size is
+ * deliberately not guessed; this API never performs destructive sizing writes.
+ * A 64-bit BAR consumes the following BAR slot. */
+int nus_pci_cf8cfc_read_bar(nus_pci_cf8cfc *pci, uint8_t bus,
+                            uint8_t device, uint8_t function,
+                            uint8_t header_type, uint8_t bar_index,
+                            nus_pci_bar_info *info);
 
 /*
  * Enable only PCI Command.Memory Space Enable using a 16-bit config write.
