@@ -197,7 +197,7 @@ int nus_pci_cf8cfc_read_bar(nus_pci_cf8cfc *pci, uint8_t bus,
     } else {
         memory_type = (uint8_t)((low >> 1) & 3u);
         if (memory_type == 3u) {
-            result = -5; /* Reserved memory BAR encoding. */
+            result = -5;
             goto done;
         }
         info->prefetchable = (uint8_t)((low >> 3) & 1u);
@@ -257,4 +257,71 @@ int nus_pci_cf8cfc_disable_bus_master(
 
     if ((verified & NUS_PCI_COMMAND_BUS_MASTER) != 0u) return -3;
     return 0;
+}
+
+int nus_pci_cf8cfc_discover_flr(
+    nus_pci_cf8cfc *pci, uint8_t bus, uint8_t device, uint8_t function,
+    nus_pci_pcie_flr_info *info) {
+    uint32_t status;
+    uint32_t pointer_register;
+    uint32_t capability_header;
+    uint32_t device_capabilities;
+    uint64_t visited = 0u;
+    uint8_t pointer;
+    unsigned int steps;
+    int result = 0;
+
+    if (info == 0) return -1;
+    info->pcie_capability_found = 0u;
+    info->pcie_capability_offset = 0u;
+    info->flr_supported = 0u;
+    if (!valid_location(pci, bus, device, function, 0x04u)) return -1;
+
+    pci->io.lock(pci->io.context);
+    read32_locked(pci, bus, device, function, 0x04u, &status);
+    if ((status & (1u << 20)) == 0u) goto done;
+
+    read32_locked(pci, bus, device, function, 0x34u, &pointer_register);
+    pointer = (uint8_t)(pointer_register & 0xFFu);
+
+    for (steps = 0u; steps < 48u && pointer != 0u; ++steps) {
+        uint64_t bit;
+        if (pointer < 0x40u || (pointer & 0x03u) != 0u) {
+            result = -2;
+            goto done;
+        }
+        bit = UINT64_C(1) << (pointer >> 2);
+        if ((visited & bit) != 0u) {
+            result = -2;
+            goto done;
+        }
+        visited |= bit;
+
+        read32_locked(pci, bus, device, function,
+                      (uint16_t)pointer, &capability_header);
+        if ((capability_header & 0xFFu) == 0x10u) {
+            if (pointer > 0xF8u) {
+                result = -2;
+                goto done;
+            }
+            info->pcie_capability_found = 1u;
+            info->pcie_capability_offset = pointer;
+            read32_locked(pci, bus, device, function,
+                          (uint16_t)(pointer + 4u), &device_capabilities);
+            info->flr_supported =
+                (uint8_t)((device_capabilities >> 28) & 1u);
+            goto done;
+        }
+        pointer = (uint8_t)((capability_header >> 8) & 0xFFu);
+    }
+    if (pointer != 0u) result = -2;
+
+done:
+    pci->io.unlock(pci->io.context);
+    if (result != 0) {
+        info->pcie_capability_found = 0u;
+        info->pcie_capability_offset = 0u;
+        info->flr_supported = 0u;
+    }
+    return result;
 }
