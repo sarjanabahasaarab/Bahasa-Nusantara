@@ -37,6 +37,7 @@ int nus_virtio_pci_parse_capabilities(nus_virtio_pci_read32_fn read32,
     uint8_t visited[PCI_CONFIG_SPACE_LIMIT] = { 0u };
     uint8_t pointer = capabilities_pointer;
     uint8_t status_low;
+    uint8_t seen_types = 0u;
     uint32_t status_word;
     if (read32 == 0 || result == 0) return -1;
     if (vendor_id != NUS_VIRTIO_PCI_VENDOR_ID || device_id < 0x1040u || device_id > 0x107Fu) return -2;
@@ -67,7 +68,10 @@ int nus_virtio_pci_parse_capabilities(nus_virtio_pci_read32_fn read32,
                 read_u32(read32, context, (uint16_t)(pointer + VIRTIO_CAP_OFFSET), &offset) != 0 ||
                 read_u32(read32, context, (uint16_t)(pointer + VIRTIO_CAP_LENGTH), &length) != 0) return -11;
             if (cfg_type >= NUS_VIRTIO_PCI_CAP_COMMON && cfg_type <= NUS_VIRTIO_PCI_CAP_PCI_CFG) {
+                uint8_t type_bit = (uint8_t)(1u << (cfg_type - 1u));
+                if ((seen_types & type_bit) != 0u) return -15;
                 if (bar > 5u || length == 0u || offset > UINT32_MAX - length) return -12;
+                seen_types = (uint8_t)(seen_types | type_bit);
                 if (result->count >= NUS_VIRTIO_PCI_MAX_CAPABILITIES) return -13;
                 if (cfg_type == NUS_VIRTIO_PCI_CAP_NOTIFY) {
                     if (cap_len < 20u || read_u32(read32, context, (uint16_t)(pointer + VIRTIO_NOTIFY_MULTIPLIER), &multiplier) != 0) return -14;
