@@ -469,6 +469,7 @@ int nus_virtio_blk_complete_next_dma(
     uint16_t matches = 0u;
     uint16_t i;
     uint32_t expected_length;
+    uint16_t status_segment_index;
     int result;
 
     if (queue == NULL || pool == NULL || slots == NULL || slot_count == 0u ||
@@ -498,10 +499,13 @@ int nus_virtio_blk_complete_next_dma(
     }
     if (matches != 1u || matched_request == NULL || matched_status == NULL)
         return -4;
+    status_segment_index = matched_request->operation == NUS_VIRTIO_BLK_T_FLUSH
+        ? 1u : 2u;
     if (matched_request->status == NULL ||
         !dma_buffer_has_range(matched_status, 1u) ||
         matched_status->virtual_address != (uintptr_t)matched_request->status ||
-        matched_status->physical_address != matched_request->segments[2].address)
+        matched_status->physical_address !=
+            matched_request->segments[status_segment_index].address)
         return -5;
 
     expected_length = matched_request->operation == NUS_VIRTIO_BLK_T_IN
