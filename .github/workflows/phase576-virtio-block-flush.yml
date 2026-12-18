@@ -15,6 +15,8 @@ on:
     paths:
       - "src/runtime/os/arch/x86_64/virtio-block.c"
       - "src/runtime/os/arch/x86_64/virtio-block.h"
+      - "src/runtime/os/arch/x86_64/virtio-pci-features.c"
+      - "src/runtime/os/arch/x86_64/virtio-pci-features.h"
       - "src/runtime/os/storage/gpt-transaction-executor.ts"
       - "pengujian/os/uji_virtio_block_flush_fase576.c"
       - ".github/workflows/phase576-virtio-block-flush.yml"
