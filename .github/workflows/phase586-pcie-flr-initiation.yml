@@ -1,0 +1,28 @@
+name: Phase 586 guarded PCIe FLR initiation
+
+on:
+  pull_request:
+    paths:
+      - 'src/runtime/os/arch/x86_64/pci-config.*'
+      - 'pengujian/os/uji_pci_flr_initiation_fase586.c'
+      - '.github/workflows/phase586-pcie-flr-initiation.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'src/runtime/os/arch/x86_64/pci-config.*'
+      - 'pengujian/os/uji_pci_flr_initiation_fase586.c'
+      - '.github/workflows/phase586-pcie-flr-initiation.yml'
+
+jobs:
+  host-contract:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compile strict C11 FLR test
+        run: >-
+          cc -std=c11 -Wall -Wextra -Werror -pedantic
+          src/runtime/os/arch/x86_64/pci-config.c
+          pengujian/os/uji_pci_flr_initiation_fase586.c
+          -o /tmp/uji-pci-flr-initiation-phase586
+      - name: Run guarded FLR contract tests without privileged I/O
+        run: /tmp/uji-pci-flr-initiation-phase586
