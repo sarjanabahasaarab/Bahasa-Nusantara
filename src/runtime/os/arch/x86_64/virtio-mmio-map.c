@@ -43,3 +43,39 @@ int nus_virtio_pci_map_capability(
     region->length = capability->length;
     return 0;
 }
+
+int nus_virtio_pci_map_configured_bar(
+    nus_pci_cf8cfc *pci, uint8_t bus, uint8_t device, uint8_t function,
+    uint8_t header_type, uint8_t bar_index, uint64_t resource_size,
+    const nus_virtio_pci_capability *capability,
+    nus_mmio_map_fn map_mmio, void *map_context,
+    nus_virtio_mmio_region *region) {
+    nus_pci_bar_info decoded;
+    nus_pci_bar_resource bars[NUS_PCI_BAR_COUNT] = {{0u}};
+    int result;
+
+    if (region == NULL) return -1;
+    region->physical_address = 0u;
+    region->length = 0u;
+    region->virtual_address = NULL;
+
+    if (pci == NULL || capability == NULL || map_mmio == NULL)
+        return -2;
+    if (bar_index >= NUS_PCI_BAR_COUNT || capability->bar != bar_index)
+        return -3;
+    if (resource_size == 0u) return -4;
+
+    result = nus_pci_cf8cfc_read_bar(pci, bus, device, function,
+                                     header_type, bar_index, &decoded);
+    if (result != 0) return -10 + result;
+    if (decoded.assigned == 0u || decoded.is_io != 0u) return -5;
+
+    bars[bar_index].physical_base = decoded.physical_base;
+    bars[bar_index].size = resource_size;
+    bars[bar_index].assigned = decoded.assigned;
+    bars[bar_index].is_io = decoded.is_io;
+    bars[bar_index].is_64bit = decoded.is_64bit;
+
+    return nus_virtio_pci_map_capability(capability, bars, map_mmio,
+                                          map_context, region);
+}
