@@ -132,6 +132,8 @@ int main(void) {
     assert(nus_x86_64_pt_map_mmio_page(&ops, UINT64_C(0x100000),
         va, UINT64_C(0x1000000000), 36u) ==
         NUS_X86_64_PT_INVALID_ARGUMENT);
+    assert(nus_x86_64_pt_map_mmio_page(&ops, UINT64_C(0x100000),
+        va, 0u, 36u) == NUS_X86_64_PT_INVALID_ARGUMENT);
 
     puts("[LULUS] Phase 591 x86_64 MMIO page-table mapping");
     return 0;
