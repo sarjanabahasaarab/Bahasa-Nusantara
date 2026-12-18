@@ -1,0 +1,38 @@
+name: Phase 576 VirtIO Block Flush Support
+
+on:
+  pull_request:
+    paths:
+      - "src/runtime/os/arch/x86_64/virtio-block.c"
+      - "src/runtime/os/arch/x86_64/virtio-block.h"
+      - "src/runtime/os/storage/gpt-transaction-executor.ts"
+      - "pengujian/os/uji_virtio_block_flush_fase576.c"
+      - ".github/workflows/phase576-virtio-block-flush.yml"
+  push:
+    branches: [main]
+    paths:
+      - "src/runtime/os/arch/x86_64/virtio-block.c"
+      - "src/runtime/os/arch/x86_64/virtio-block.h"
+      - "src/runtime/os/storage/gpt-transaction-executor.ts"
+      - "pengujian/os/uji_virtio_block_flush_fase576.c"
+      - ".github/workflows/phase576-virtio-block-flush.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  flush-contract:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compile strict C11 flush contract
+        run: cc -std=c11 -Wall -Wextra -Werror -pedantic -ffunction-sections -fdata-sections src/runtime/os/arch/x86_64/virtio-block.c pengujian/os/uji_virtio_block_flush_fase576.c -Wl,--gc-sections -o /tmp/uji-virtio-flush-fase576
+      - name: Run flush request tests
+        run: /tmp/uji-virtio-flush-fase576
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Type-check GPT transaction executor
+        run: npx tsc --noEmit --target ES2022 --module ESNext --moduleResolution bundler --skipLibCheck --strict --types node src/runtime/os/storage/gpt-transaction-executor.ts
