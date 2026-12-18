@@ -12,7 +12,7 @@ typedef struct mock_pci {
 } mock_pci;
 
 static uint32_t mock_in32(void *context, uint16_t port) {
-    mock_pci *mock = (mock_pci *)context;
+    (void)context;
     (void)port;
     return 0u;
 }
