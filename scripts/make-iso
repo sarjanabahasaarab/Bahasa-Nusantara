@@ -74,16 +74,19 @@ if [ -z "$GRUB_FONT" ] || [ ! -f "$GRUB_FONT" ]; then
 fi
 
 ISODIR="$(mktemp -d)"
+ISO_TMP_DIR=""
 ISO_TMP=""
 cleanup() {
     rm -rf "$ISODIR"
-    if [ -n "$ISO_TMP" ]; then rm -f "$ISO_TMP"; fi
+    if [ -n "$ISO_TMP_DIR" ]; then rm -rf "$ISO_TMP_DIR"; fi
 }
 trap cleanup EXIT
 
 mkdir -p "$ISODIR/boot/grub/fonts" "$ISODIR/boot/branding" "$(dirname "$ISO_OUT")"
-# Build beside the destination so the final rename is atomic on the same filesystem.
-ISO_TMP="${ISO_OUT}.tmp.$"
+# Reserve a unique staging directory on the destination filesystem. Publishing
+# with mv from this directory to ISO_OUT is therefore an atomic rename.
+ISO_TMP_DIR="$(mktemp -d "$(dirname "$ISO_OUT")/.nusantara-iso.XXXXXX")"
+ISO_TMP="$ISO_TMP_DIR/$(basename "$ISO_OUT")"
 cp "$KERNEL_ELF" "$ISODIR/boot/kernel.elf"
 cp "$GRUB_FONT" "$ISODIR/boot/grub/fonts/unicode.pf2"
 cp "$BRANDING_DIR/nusantara-os-icon.jpg" "$ISODIR/boot/branding/nusantara-os-icon.jpg"
