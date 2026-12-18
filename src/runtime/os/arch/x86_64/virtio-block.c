@@ -421,6 +421,14 @@ int nus_virtio_blk_complete_dma(
         !dma_buffer_has_range(queue_memory, queue_memory->length) ||
         !nus_virtio_split_queue_matches_memory(queue, queue_memory) ||
         !dma_buffer_has_range(status_memory, 1u)) return -2;
+    {
+        uint16_t status_segment_index =
+            request->operation == NUS_VIRTIO_BLK_T_FLUSH ? 1u : 2u;
+        if (request->status == NULL ||
+            status_memory->virtual_address != (uintptr_t)request->status ||
+            status_memory->physical_address !=
+                request->segments[status_segment_index].address) return -9;
+    }
     /* This convenience API serializes one request per queue so it cannot
        consume another request's completion without a dispatch table. */
     if (queue->outstanding != 1u) return -3;
