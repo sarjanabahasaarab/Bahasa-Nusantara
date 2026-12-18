@@ -1,0 +1,31 @@
+name: Phase 588 post-FLR PCI memory BAR validation
+
+on:
+  pull_request:
+    paths:
+      - 'src/runtime/os/arch/x86_64/pci-config.*'
+      - 'src/runtime/os/arch/x86_64/virtio-post-flr-bar.*'
+      - 'pengujian/os/uji_pci_post_flr_memory_bar_fase588.c'
+      - '.github/workflows/phase588-post-flr-memory-bar.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'src/runtime/os/arch/x86_64/pci-config.*'
+      - 'src/runtime/os/arch/x86_64/virtio-post-flr-bar.*'
+      - 'pengujian/os/uji_pci_post_flr_memory_bar_fase588.c'
+      - '.github/workflows/phase588-post-flr-memory-bar.yml'
+
+jobs:
+  host-contract:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compile strict C11 post-FLR BAR contract
+        run: >-
+          cc -std=c11 -Wall -Wextra -Werror -pedantic
+          src/runtime/os/arch/x86_64/pci-config.c
+          src/runtime/os/arch/x86_64/virtio-post-flr-bar.c
+          pengujian/os/uji_pci_post_flr_memory_bar_fase588.c
+          -o /tmp/uji-pci-post-flr-bar-phase588
+      - name: Run mock PCI configuration-space tests
+        run: /tmp/uji-pci-post-flr-bar-phase588
