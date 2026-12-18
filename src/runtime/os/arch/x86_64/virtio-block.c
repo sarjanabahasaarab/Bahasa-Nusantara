@@ -173,6 +173,32 @@ static int dma_buffer_has_range(const nus_dma_buffer *buffer, uint32_t length) {
     return 1;
 }
 
+static int queue_config_matches_memory(
+    const nus_virtio_split_queue *queue,
+    const nus_dma_buffer *memory,
+    const nus_virtio_pci_queue_config *config) {
+    uint32_t descriptor_bytes;
+    uint32_t available_bytes;
+    uint32_t used_offset;
+    uint32_t remainder;
+    uint32_t addition;
+    if (queue == NULL || memory == NULL || config == NULL ||
+        !nus_virtio_split_queue_matches_memory(queue, memory) ||
+        config->queue_size != queue->queue_size) return 0;
+    descriptor_bytes = (uint32_t)queue->queue_size * 16u;
+    available_bytes = 4u + (uint32_t)queue->queue_size * 2u;
+    if (descriptor_bytes > UINT32_MAX - available_bytes) return 0;
+    remainder = (descriptor_bytes + available_bytes) & 3u;
+    addition = remainder == 0u ? 0u : 4u - remainder;
+    if (descriptor_bytes + available_bytes > UINT32_MAX - addition) return 0;
+    used_offset = descriptor_bytes + available_bytes + addition;
+    if (memory->physical_address > UINT64_MAX - used_offset ||
+        memory->physical_address > UINT64_MAX - descriptor_bytes) return 0;
+    return config->descriptor_address == memory->physical_address &&
+           config->available_address == memory->physical_address + descriptor_bytes &&
+           config->used_address == memory->physical_address + used_offset;
+}
+
 int nus_virtio_blk_submit_dma(
     nus_virtio_split_queue *queue,
     nus_virtio_descriptor_pool *pool,
@@ -203,6 +229,7 @@ int nus_virtio_blk_submit_dma(
         queue_memory->length == 0u ||
         queue_memory->length > NUS_DMA_MAX_ALLOCATION_BYTES ||
         !dma_buffer_has_range(queue_memory, queue_memory->length) ||
+        !queue_config_matches_memory(queue, queue_memory, queue_config) ||
         !dma_buffer_has_range(header_memory,
                               (uint32_t)sizeof(nus_virtio_blk_request_header)) ||
         !dma_buffer_has_range(data_memory, data_length) ||
@@ -253,7 +280,8 @@ int nus_virtio_blk_notify_pending(
     const nus_virtio_pci_queue_config *queue_config) {
     if (queue_memory == NULL || sync_ops == NULL) return -1;
     if (!dma_buffer_has_range(queue_memory, queue_memory->length) ||
-        queue_memory->length > NUS_DMA_MAX_ALLOCATION_BYTES) return -2;
+        queue_memory->length > NUS_DMA_MAX_ALLOCATION_BYTES ||
+        !nus_virtio_split_queue_matches_memory(queue, queue_memory)) return -2;
     if (nus_dma_buffer_sync_for_device(
             queue_memory, 0u, queue_memory->length,
             NUS_DMA_BIDIRECTIONAL, sync_ops, sync_context) != 0) return -3;
@@ -280,6 +308,7 @@ int nus_virtio_blk_complete_dma(
         queue_memory->length == 0u ||
         queue_memory->length > NUS_DMA_MAX_ALLOCATION_BYTES ||
         !dma_buffer_has_range(queue_memory, queue_memory->length) ||
+        !nus_virtio_split_queue_matches_memory(queue, queue_memory) ||
         !dma_buffer_has_range(status_memory, 1u)) return -2;
     /* This convenience API serializes one request per queue so it cannot
        consume another request's completion without a dispatch table. */
