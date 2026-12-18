@@ -1,0 +1,30 @@
+name: Phase 589 PCI MMIO BAR range validation
+
+on:
+  pull_request:
+    paths:
+      - 'src/runtime/os/arch/x86_64/pci-config.h'
+      - 'src/runtime/os/arch/x86_64/pci-mmio-range.*'
+      - 'pengujian/os/uji_pci_mmio_range_fase589.c'
+      - '.github/workflows/phase589-mmio-bar-range.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'src/runtime/os/arch/x86_64/pci-config.h'
+      - 'src/runtime/os/arch/x86_64/pci-mmio-range.*'
+      - 'pengujian/os/uji_pci_mmio_range_fase589.c'
+      - '.github/workflows/phase589-mmio-bar-range.yml'
+
+jobs:
+  host-contract:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compile strict C11
+        run: >-
+          cc -std=c11 -Wall -Wextra -Werror -pedantic
+          src/runtime/os/arch/x86_64/pci-mmio-range.c
+          pengujian/os/uji_pci_mmio_range_fase589.c
+          -o /tmp/uji-pci-mmio-range-phase589
+      - name: Run range validation tests
+        run: /tmp/uji-pci-mmio-range-phase589
