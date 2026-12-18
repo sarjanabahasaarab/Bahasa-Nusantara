@@ -35,7 +35,7 @@ jobs:
           node -v
           node -e "const s = process.getBuiltinModule('node:sqlite'); if (!s || typeof s.DatabaseSync !== 'function') { console.error('[GALAT] node:sqlite DatabaseSync unavailable on ' + process.version); process.exit(1); } console.log('[OK] node:sqlite DatabaseSync verified:', process.version);"
 
-      - name: "Install System Dependencies (QEMU, Clang, LLD, LLVM tools, Xorriso, GRUB, Make, GCC, NASM)"
+      - name: "Install System Dependencies (QEMU, Clang, LLD, Xorriso, GRUB, Make, GCC, NASM)"
         run: |
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends \
@@ -51,12 +51,6 @@ jobs:
             make \
             gcc \
             nasm
-
-      - name: "Verify LLVM utilities required by Phase 528 native kernel build"
-        run: |
-          llvm-readelf --version
-          llvm-objcopy --version
-          llvm-nm --version
 
       - name: "Install Project Dependencies"
         run: npm ci
