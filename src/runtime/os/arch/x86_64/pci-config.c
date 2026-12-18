@@ -126,15 +126,15 @@ int nus_pci_cf8cfc_read_bar(nus_pci_cf8cfc *pci, uint8_t bus,
     info->is_64bit = 0u;
     info->prefetchable = 0u;
 
-    if (pci == 0) return -2;
+    if (pci == 0) return -4;
     header_type = (uint8_t)(header_type & 0x7Fu);
     if (header_type == 0u) bar_count = 6u;
     else if (header_type == 1u) bar_count = 2u;
-    else return -3;
-    if (bar_index >= bar_count) return -4;
+    else return -2;
+    if (bar_index >= bar_count) return -3;
 
     offset = (uint16_t)(0x10u + ((uint16_t)bar_index * 4u));
-    if (!valid_location(pci, bus, device, function, offset)) return -5;
+    if (!valid_location(pci, bus, device, function, offset)) return -4;
 
     /* Keep all BAR dword reads in one CF8/CFC critical section. */
     pci->io.lock(pci->io.context);
@@ -142,7 +142,7 @@ int nus_pci_cf8cfc_read_bar(nus_pci_cf8cfc *pci, uint8_t bus,
         uint16_t previous_offset = (uint16_t)(offset - 4u);
         read32_locked(pci, bus, device, function, previous_offset, &previous);
         if ((previous & 1u) == 0u && ((previous >> 1) & 3u) == 2u) {
-            result = -6; /* This slot is the upper half of a 64-bit BAR. */
+            result = -7; /* This slot is the upper half of a 64-bit BAR. */
             goto done;
         }
     }
@@ -154,7 +154,7 @@ int nus_pci_cf8cfc_read_bar(nus_pci_cf8cfc *pci, uint8_t bus,
     } else {
         memory_type = (uint8_t)((low >> 1) & 3u);
         if (memory_type == 3u) {
-            result = -7; /* Reserved memory BAR encoding. */
+            result = -5; /* Reserved memory BAR encoding. */
             goto done;
         }
         info->prefetchable = (uint8_t)((low >> 3) & 1u);
@@ -166,7 +166,7 @@ int nus_pci_cf8cfc_read_bar(nus_pci_cf8cfc *pci, uint8_t bus,
             base = (uint64_t)(low & 0x000FFFF0u);
         } else if (memory_type == 2u) {
             if ((uint8_t)(bar_index + 1u) >= bar_count) {
-                result = -9;
+                result = -6;
                 goto done;
             }
             read32_locked(pci, bus, device, function,
