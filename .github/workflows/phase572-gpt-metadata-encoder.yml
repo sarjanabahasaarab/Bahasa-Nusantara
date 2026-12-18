@@ -1,0 +1,32 @@
+name: Phase 572 GPT Metadata Encoder
+
+on:
+  pull_request:
+    paths:
+      - "src/runtime/os/storage/gpt-encoder.ts"
+      - "pengujian/os/uji_gpt_encoder_fase572.ts"
+      - ".github/workflows/phase572-gpt-metadata-encoder.yml"
+  push:
+    branches: [main]
+    paths:
+      - "src/runtime/os/storage/gpt-encoder.ts"
+      - "pengujian/os/uji_gpt_encoder_fase572.ts"
+      - ".github/workflows/phase572-gpt-metadata-encoder.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  gpt-metadata:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Uji encoding dan round-trip GPT
+        run: npx tsx pengujian/os/uji_gpt_encoder_fase572.ts
+      - name: Periksa tipe modul encoder
+        run: npx tsc --noEmit --target ES2022 --module ESNext --moduleResolution bundler --skipLibCheck --strict --types node src/runtime/os/storage/gpt-encoder.ts
