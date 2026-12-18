@@ -1,0 +1,32 @@
+name: Phase 565 VirtIO queue DMA identity
+on:
+  pull_request:
+    paths:
+      - 'src/runtime/os/arch/x86_64/virtio-queue.*'
+      - 'src/runtime/os/arch/x86_64/virtio-block.*'
+      - 'pengujian/os/uji_virtio_queue_dma_identity_fase565.c'
+      - '.github/workflows/phase565-virtio-queue-dma-identity.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'src/runtime/os/arch/x86_64/virtio-queue.*'
+      - 'src/runtime/os/arch/x86_64/virtio-block.*'
+      - 'pengujian/os/uji_virtio_queue_dma_identity_fase565.c'
+      - '.github/workflows/phase565-virtio-queue-dma-identity.yml'
+jobs:
+  host-contract:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compile strict C11 queue DMA identity test
+        run: >-
+          cc -std=c11 -Wall -Wextra -Werror -pedantic
+          src/runtime/os/arch/x86_64/virtio-queue.c
+          src/runtime/os/arch/x86_64/virtio-descriptor-chain.c
+          src/runtime/os/arch/x86_64/dma-sync.c
+          src/runtime/os/arch/x86_64/virtio-pci-notify.c
+          src/runtime/os/arch/x86_64/virtio-block.c
+          pengujian/os/uji_virtio_queue_dma_identity_fase565.c
+          -o /tmp/uji-virtio-queue-dma-identity-phase565
+      - name: Run queue DMA identity regressions
+        run: /tmp/uji-virtio-queue-dma-identity-phase565

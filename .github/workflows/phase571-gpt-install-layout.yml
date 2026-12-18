@@ -1,0 +1,32 @@
+name: Phase 571 GPT Install Layout Planner
+
+on:
+  pull_request:
+    paths:
+      - "src/runtime/os/storage/gpt-install-layout.ts"
+      - "pengujian/os/uji_gpt_install_layout_fase571.ts"
+      - ".github/workflows/phase571-gpt-install-layout.yml"
+  push:
+    branches: [main]
+    paths:
+      - "src/runtime/os/storage/gpt-install-layout.ts"
+      - "pengujian/os/uji_gpt_install_layout_fase571.ts"
+      - ".github/workflows/phase571-gpt-install-layout.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  gpt-install-layout:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Uji perencana tata letak GPT
+        run: npx tsx pengujian/os/uji_gpt_install_layout_fase571.ts
+      - name: Periksa tipe modul perencana
+        run: npx tsc --noEmit --target ES2022 --module ESNext --moduleResolution bundler --skipLibCheck --strict --types node src/runtime/os/storage/gpt-install-layout.ts

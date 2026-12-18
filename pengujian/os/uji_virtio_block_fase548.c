@@ -104,8 +104,8 @@ int main(void) {
     queue_config.queue_index = 1u;
     queue_config.queue_size = 8u;
     queue_config.descriptor_address = queue_dma.physical_address;
-    queue_config.available_address = queue_dma.physical_address + 132u;
-    queue_config.used_address = queue_dma.physical_address + 152u;
+    queue_config.available_address = queue_dma.physical_address + 128u;
+    queue_config.used_address = queue_dma.physical_address + 148u;
     queue_config.notify_offset = 2u;
 
     assert(nus_virtio_blk_submit_dma(
@@ -142,7 +142,7 @@ int main(void) {
     assert(request.submitted == 1u);
     platform.fail_notify = 0;
     assert(nus_virtio_blk_notify_pending(
-        &queue_dma, &sync_ops, &platform, &notify, &queue_config) == 0);
+        &queue, &queue_dma, &sync_ops, &platform, &notify, &queue_config) == 0);
     assert(platform.notify_writes == 3u);
     puts("[LULUS] Phase 548 DMA synchronization and PCI notification contract");
     return 0;

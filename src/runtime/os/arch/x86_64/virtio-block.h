@@ -13,6 +13,7 @@ extern "C" {
 #define NUS_VIRTIO_BLK_SECTOR_SIZE 512u
 #define NUS_VIRTIO_BLK_T_IN  0u
 #define NUS_VIRTIO_BLK_T_OUT 1u
+#define NUS_VIRTIO_BLK_T_FLUSH 4u
 #define NUS_VIRTIO_BLK_S_OK  0u
 #define NUS_VIRTIO_BLK_S_IOERR 1u
 #define NUS_VIRTIO_BLK_S_UNSUPP 2u
@@ -53,6 +54,34 @@ int nus_virtio_blk_prepare_rw(
     uint64_t status_dma_address,
     uint8_t *status_storage,
     nus_virtio_blk_request *request);
+
+/*
+ * Prepare a cache flush request. The caller must pass flush_feature_negotiated
+ * only after successfully negotiating VIRTIO_BLK_F_FLUSH with the device.
+ */
+int nus_virtio_blk_prepare_flush(
+    uint8_t flush_feature_negotiated,
+    uint64_t header_dma_address,
+    uint64_t status_dma_address,
+    uint8_t *status_storage,
+    nus_virtio_blk_request *request);
+
+/*
+ * Submit a DMA-backed FLUSH request. Requires negotiated VIRTIO_BLK_F_FLUSH;
+ * header/status buffers and queue memory must remain mapped until completion.
+ */
+int nus_virtio_blk_submit_flush_dma(
+    nus_virtio_split_queue *queue,
+    nus_virtio_descriptor_pool *pool,
+    nus_virtio_blk_request *request,
+    const nus_dma_buffer *queue_memory,
+    const nus_dma_buffer *header_memory,
+    const nus_dma_buffer *status_memory,
+    uint8_t flush_feature_negotiated,
+    const nus_dma_sync_ops *sync_ops,
+    void *sync_context,
+    const nus_virtio_notify_io *notify,
+    const nus_virtio_pci_queue_config *queue_config);
 
 /*
  * Allocate a descriptor chain and publish its head to the available ring.
@@ -106,6 +135,7 @@ int nus_virtio_blk_submit_dma(
 
 /* Retry the doorbell after a notification callback failure. */
 int nus_virtio_blk_notify_pending(
+    nus_virtio_split_queue *queue,
     const nus_dma_buffer *queue_memory,
     const nus_dma_sync_ops *sync_ops,
     void *sync_context,

@@ -25,6 +25,10 @@ set -euo pipefail
 [ "$1" = "-o" ]
 OUT="$2"
 ISO_DIR="$3"
+[ "$(dirname "$OUT")" = "$EXPECTED_ISO_DIR" ]
+STAGING_DIR="$(basename "$(dirname "$OUT")")"
+[[ "$STAGING_DIR" == .nusantara-iso.* ]]
+if [ "${GRUB_MKRESCUE_FAIL:-0}" = "1" ]; then exit 42; fi
 test -s "$ISO_DIR/boot/kernel.elf"
 test -s "$ISO_DIR/boot/grub/fonts/unicode.pf2"
 test -s "$ISO_DIR/boot/branding/nusantara-os-icon.jpg"
@@ -39,21 +43,47 @@ set -euo pipefail
 test -s "$2"
 [ "$3" = "-report_el_torito" ]
 [ "$4" = "plain" ]
-printf 'El Torito boot image: BIOS\nEl Torito boot image: UEFI\n'
+if [ "${INVALID_ELTORITO:-0}" = "1" ]; then
+    printf 'El Torito boot image: BIOS\n'
+else
+    printf 'El Torito boot image: BIOS\nEl Torito boot image: UEFI\n'
+fi
 
 MOCK
 
 chmod +x "$TMP/bin/"*
 (
     cd "$TMP"
-    PATH="$TMP/bin:$PATH" GRUB_FONT="$TMP/unicode.pf2" \
+    PATH="$TMP/bin:$PATH" GRUB_FONT="$TMP/unicode.pf2" EXPECTED_ISO_DIR="$REPO/fixture" \
         bash "$REPO/scripts/make-iso" fixture/kernel.elf fixture/output.iso
 )
 test "$(cat "$REPO/fixture/output.iso")" = "mock-iso"
 
+# A failed image build must leave the previously published ISO untouched.
 if (
     cd "$TMP"
-    PATH="$TMP/bin:$PATH" GRUB_FONT="$TMP/unicode.pf2" INVALID_KERNEL=1 \
+    PATH="$TMP/bin:$PATH" GRUB_FONT="$TMP/unicode.pf2" EXPECTED_ISO_DIR="$REPO/fixture" GRUB_MKRESCUE_FAIL=1 \
+        bash "$REPO/scripts/make-iso" fixture/kernel.elf fixture/output.iso
+) >/dev/null 2>&1; then
+    echo "[GAGAL] Build ISO yang gagal seharusnya ditolak." >&2
+    exit 1
+fi
+test "$(cat "$REPO/fixture/output.iso")" = "mock-iso"
+
+# A boot-catalog validation failure must also preserve the previous ISO.
+if (
+    cd "$TMP"
+    PATH="$TMP/bin:$PATH" GRUB_FONT="$TMP/unicode.pf2" EXPECTED_ISO_DIR="$REPO/fixture" INVALID_ELTORITO=1 \
+        bash "$REPO/scripts/make-iso" fixture/kernel.elf fixture/output.iso
+) >/dev/null 2>&1; then
+    echo "[GAGAL] Katalog El Torito yang tidak lengkap seharusnya ditolak." >&2
+    exit 1
+fi
+test "$(cat "$REPO/fixture/output.iso")" = "mock-iso"
+
+if (
+    cd "$TMP"
+    PATH="$TMP/bin:$PATH" GRUB_FONT="$TMP/unicode.pf2" EXPECTED_ISO_DIR="$REPO/fixture" INVALID_KERNEL=1 \
         bash "$REPO/scripts/make-iso" fixture/kernel.elf fixture/invalid.iso
 ) >/dev/null 2>&1; then
     echo "[GAGAL] Kernel non-Multiboot2 seharusnya ditolak." >&2

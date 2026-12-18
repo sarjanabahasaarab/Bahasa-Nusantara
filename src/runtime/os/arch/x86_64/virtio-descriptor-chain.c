@@ -1,5 +1,7 @@
 #include "virtio-descriptor-chain.h"
 
+#include <stddef.h>
+
 #include <stdint.h>
 
 static int pool_valid(const nus_virtio_descriptor_pool *pool) {

@@ -1,0 +1,32 @@
+name: Phase 575 GPT Transaction Executor
+
+on:
+  pull_request:
+    paths:
+      - "src/runtime/os/storage/gpt-transaction-executor.ts"
+      - "pengujian/os/uji_gpt_transaction_executor_fase575.ts"
+      - ".github/workflows/phase575-gpt-transaction-executor.yml"
+  push:
+    branches: [main]
+    paths:
+      - "src/runtime/os/storage/gpt-transaction-executor.ts"
+      - "pengujian/os/uji_gpt_transaction_executor_fase575.ts"
+      - ".github/workflows/phase575-gpt-transaction-executor.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  gpt-transaction-executor:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Uji pelaksana transaksi GPT
+        run: npx tsx pengujian/os/uji_gpt_transaction_executor_fase575.ts
+      - name: Periksa tipe pelaksana transaksi GPT
+        run: npx tsc --noEmit --target ES2022 --module ESNext --moduleResolution bundler --skipLibCheck --strict --types node src/runtime/os/storage/gpt-transaction-executor.ts

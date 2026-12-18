@@ -83,9 +83,26 @@ int nus_virtio_split_queue_init(const nus_dma_buffer *memory,
     queue->queue_size = queue_size;
     queue->last_used_index = *queue->used_index;
     queue->outstanding = 0u;
+    queue->dma_physical_address = memory->physical_address;
+    queue->dma_virtual_address = memory->virtual_address;
+    queue->dma_length = memory->length;
     queue->ops = ops;
     queue->context = context;
     return 0;
+}
+
+int nus_virtio_split_queue_matches_memory(
+    const nus_virtio_split_queue *queue, const nus_dma_buffer *memory) {
+    uint32_t required;
+    if (queue == NULL || memory == NULL || queue->descriptors == NULL ||
+        nus_virtio_split_queue_required_bytes(queue->queue_size, &required) != 0)
+        return 0;
+    if (queue->dma_physical_address == 0u ||
+        queue->dma_virtual_address == (uintptr_t)0u || queue->dma_length < required)
+        return 0;
+    return memory->physical_address == queue->dma_physical_address &&
+           memory->virtual_address == queue->dma_virtual_address &&
+           memory->length == queue->dma_length;
 }
 
 int nus_virtio_split_queue_submit(nus_virtio_split_queue *queue,
