@@ -1,0 +1,32 @@
+name: Phase 574 GPT Readback Verifier
+
+on:
+  pull_request:
+    paths:
+      - "src/runtime/os/storage/gpt-readback-verifier.ts"
+      - "pengujian/os/uji_gpt_readback_verifier_fase574.ts"
+      - ".github/workflows/phase574-gpt-readback-verifier.yml"
+  push:
+    branches: [main]
+    paths:
+      - "src/runtime/os/storage/gpt-readback-verifier.ts"
+      - "pengujian/os/uji_gpt_readback_verifier_fase574.ts"
+      - ".github/workflows/phase574-gpt-readback-verifier.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  gpt-readback:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Uji verifikasi baca-balik GPT
+        run: npx tsx pengujian/os/uji_gpt_readback_verifier_fase574.ts
+      - name: Periksa tipe modul verifier
+        run: npx tsc --noEmit --target ES2022 --module ESNext --moduleResolution bundler --skipLibCheck --strict --types node src/runtime/os/storage/gpt-readback-verifier.ts
