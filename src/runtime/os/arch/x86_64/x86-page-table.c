@@ -41,7 +41,7 @@ static int descend(const nus_x86_64_page_table_ops *ops,
                    uint8_t physical_bits, created_table *created,
                    unsigned int *created_count, uint64_t **child) {
     uint64_t entry = parent[index];
-    uint64_t physical;
+    uint64_t physical = 0u;
     uint64_t *entries = 0;
 
     if ((entry & NUS_X86_64_PTE_PRESENT) == 0u) {
