@@ -1,0 +1,28 @@
+name: Phase 557 VirtIO Block capability mapping
+on:
+  pull_request:
+    paths:
+      - 'src/runtime/os/arch/x86_64/virtio-block-capability-map.*'
+      - 'src/runtime/os/arch/x86_64/virtio-block-mapped-config.*'
+      - 'src/runtime/os/arch/x86_64/virtio-block-config.*'
+      - 'src/runtime/os/arch/x86_64/virtio-block-capacity.*'
+      - 'src/runtime/os/arch/x86_64/virtio-mmio-map.*'
+      - 'pengujian/os/uji_virtio_block_capability_map_fase557.c'
+      - '.github/workflows/phase557-virtio-block-capability-map.yml'
+jobs:
+  host-contract:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: >-
+          cc -std=c11 -Wall -Wextra -Werror -pedantic
+          src/runtime/os/arch/x86_64/virtio-block-capability-map.c
+          src/runtime/os/arch/x86_64/virtio-block-mapped-config.c
+          src/runtime/os/arch/x86_64/virtio-block-config.c
+          src/runtime/os/arch/x86_64/virtio-block-capacity.c
+          src/runtime/os/arch/x86_64/virtio-mmio-map.c
+          src/runtime/os/arch/x86_64/virtio-pci.c
+          src/runtime/os/arch/x86_64/pci-config.c
+          pengujian/os/uji_virtio_block_capability_map_fase557.c
+          -o /tmp/uji-virtio-block-capability-map-phase557
+      - run: /tmp/uji-virtio-block-capability-map-phase557
