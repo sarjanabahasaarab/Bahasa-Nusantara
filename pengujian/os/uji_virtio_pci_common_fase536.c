@@ -15,8 +15,10 @@ typedef struct fake_common {
 static int fake_read(void *context, uint32_t offset, uint8_t width,
                      uint64_t *value) {
     fake_common *fake = (fake_common *)context;
-    if (fake == NULL || value == NULL || width != 2u || (offset & 1u) != 0u ||
-        offset + width > 56u) return -1;
+    if (fake == NULL || value == NULL ||
+        (width != 2u && width != 8u) ||
+        (offset & (uint32_t)(width - 1u)) != 0u ||
+        offset > 56u || (uint32_t)width > 56u - offset) return -1;
     *value = fake->registers[offset / 2u];
     return 0;
 }
