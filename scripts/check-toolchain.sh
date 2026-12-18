@@ -38,6 +38,9 @@ check_tool "GNU Make Utility    " "make" || true
 check_tool "GNU C Compiler (GCC)" "gcc" || true
 check_tool "Binary Objdump Tool " "objdump" || true
 check_tool "ELF Reader Tool     " "readelf" || true
+check_tool "LLVM ELF Reader     " "llvm-readelf" || true
+check_tool "LLVM Binary Copier  " "llvm-objcopy" || true
+check_tool "LLVM Symbol Reader  " "llvm-nm" || true
 check_tool "SHA256 Hash Tool    " "sha256sum" || true
 check_tool "Timeout Process Tool" "timeout" || true
 
