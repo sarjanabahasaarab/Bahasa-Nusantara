@@ -1,0 +1,179 @@
+#include "x86-page-table.h"
+
+typedef struct created_table {
+    uint64_t *parent_entry;
+    uint64_t physical;
+} created_table;
+
+static int canonical_48(uint64_t address) {
+    const uint64_t upper = address >> 48;
+    const uint64_t sign = (address >> 47) & 1u;
+    return sign ? upper == UINT64_C(0xFFFF) : upper == 0u;
+}
+
+static int valid_ops(const nus_x86_64_page_table_ops *ops) {
+    return ops != 0 && ops->table_pointer != 0 &&
+           ops->allocate_table != 0 && ops->release_table != 0 &&
+           ops->invalidate_page != 0;
+}
+
+static int valid_frame(uint64_t physical, uint8_t bits) {
+    if (bits < 12u || bits > 52u ||
+        (physical & (NUS_X86_64_PT_PAGE_SIZE - 1u)) != 0u)
+        return 0;
+    if ((physical & ~NUS_X86_64_PTE_ADDRESS_MASK) != 0u)
+        return 0;
+    if (bits < 52u && (physical >> bits) != 0u) return 0;
+    return 1;
+}
+
+static void rollback_tables(const nus_x86_64_page_table_ops *ops,
+                            created_table *created, unsigned int count) {
+    while (count != 0u) {
+        created_table *item = &created[--count];
+        *item->parent_entry = 0u;
+        (void)ops->release_table(ops->context, item->physical);
+    }
+}
+
+static int descend(const nus_x86_64_page_table_ops *ops,
+                   uint64_t *parent, unsigned int index,
+                   uint8_t physical_bits, created_table *created,
+                   unsigned int *created_count, uint64_t **child) {
+    uint64_t entry = parent[index];
+    uint64_t physical;
+    uint64_t *entries = 0;
+
+    if ((entry & NUS_X86_64_PTE_PRESENT) == 0u) {
+        if (ops->allocate_table(ops->context, &physical, &entries) != 0)
+            return NUS_X86_64_PT_BACKEND_FAILURE;
+        if (entries == 0 || !valid_frame(physical, physical_bits)) {
+            if (physical != 0u) (void)ops->release_table(ops->context, physical);
+            return NUS_X86_64_PT_BACKEND_FAILURE;
+        }
+        parent[index] = physical | NUS_X86_64_PTE_PRESENT |
+                        NUS_X86_64_PTE_WRITABLE;
+        created[*created_count].parent_entry = &parent[index];
+        created[*created_count].physical = physical;
+        ++*created_count;
+        *child = entries;
+        return NUS_X86_64_PT_OK;
+    }
+
+    if ((entry & NUS_X86_64_PTE_LARGE) != 0u)
+        return NUS_X86_64_PT_CONFLICT;
+    physical = entry & NUS_X86_64_PTE_ADDRESS_MASK;
+    if (!valid_frame(physical, physical_bits) ||
+        ops->table_pointer(ops->context, physical, &entries) != 0 ||
+        entries == 0)
+        return NUS_X86_64_PT_BACKEND_FAILURE;
+    *child = entries;
+    return NUS_X86_64_PT_OK;
+}
+
+int nus_x86_64_pt_map_mmio_page(
+    const nus_x86_64_page_table_ops *ops,
+    uint64_t pml4_physical, uint64_t virtual_address,
+    uint64_t physical_address, uint8_t physical_address_bits) {
+    uint64_t *pml4 = 0, *pdpt = 0, *pd = 0, *pt = 0;
+    uint64_t *tables[4];
+    created_table created[3];
+    unsigned int created_count = 0u;
+    const unsigned int indexes[4] = {
+        (unsigned int)((virtual_address >> 39) & 0x1FFu),
+        (unsigned int)((virtual_address >> 30) & 0x1FFu),
+        (unsigned int)((virtual_address >> 21) & 0x1FFu),
+        (unsigned int)((virtual_address >> 12) & 0x1FFu)
+    };
+    int status;
+
+    if (!valid_ops(ops) ||
+        !valid_frame(pml4_physical, physical_address_bits) ||
+        !valid_frame(physical_address, physical_address_bits) ||
+        (virtual_address & (NUS_X86_64_PT_PAGE_SIZE - 1u)) != 0u)
+        return NUS_X86_64_PT_INVALID_ARGUMENT;
+    if (!canonical_48(virtual_address)) return NUS_X86_64_PT_NON_CANONICAL;
+    if (ops->table_pointer(ops->context, pml4_physical, &pml4) != 0 ||
+        pml4 == 0) return NUS_X86_64_PT_BACKEND_FAILURE;
+
+    tables[0] = pml4;
+    status = descend(ops, tables[0], indexes[0], physical_address_bits,
+                     created, &created_count, &pdpt);
+    if (status != NUS_X86_64_PT_OK) goto fail;
+    tables[1] = pdpt;
+    status = descend(ops, tables[1], indexes[1], physical_address_bits,
+                     created, &created_count, &pd);
+    if (status != NUS_X86_64_PT_OK) goto fail;
+    tables[2] = pd;
+    status = descend(ops, tables[2], indexes[2], physical_address_bits,
+                     created, &created_count, &pt);
+    if (status != NUS_X86_64_PT_OK) goto fail;
+
+    if ((pt[indexes[3]] & NUS_X86_64_PTE_PRESENT) != 0u) {
+        status = NUS_X86_64_PT_ALREADY_MAPPED;
+        goto fail;
+    }
+
+    pt[indexes[3]] = physical_address | NUS_X86_64_PTE_PRESENT |
+        NUS_X86_64_PTE_WRITABLE | NUS_X86_64_PTE_PWT |
+        NUS_X86_64_PTE_PCD | NUS_X86_64_PTE_NO_EXECUTE;
+    ops->invalidate_page(ops->context, virtual_address);
+    return NUS_X86_64_PT_OK;
+
+fail:
+    rollback_tables(ops, created, created_count);
+    return status;
+}
+
+int nus_x86_64_pt_unmap_mmio_page(
+    const nus_x86_64_page_table_ops *ops,
+    uint64_t pml4_physical, uint64_t virtual_address,
+    uint64_t expected_physical_address, uint8_t physical_address_bits) {
+    uint64_t *table = 0;
+    uint64_t entry;
+    const unsigned int indexes[4] = {
+        (unsigned int)((virtual_address >> 39) & 0x1FFu),
+        (unsigned int)((virtual_address >> 30) & 0x1FFu),
+        (unsigned int)((virtual_address >> 21) & 0x1FFu),
+        (unsigned int)((virtual_address >> 12) & 0x1FFu)
+    };
+    unsigned int level;
+
+    if (!valid_ops(ops) ||
+        !valid_frame(pml4_physical, physical_address_bits) ||
+        !valid_frame(expected_physical_address, physical_address_bits) ||
+        (virtual_address & (NUS_X86_64_PT_PAGE_SIZE - 1u)) != 0u)
+        return NUS_X86_64_PT_INVALID_ARGUMENT;
+    if (!canonical_48(virtual_address)) return NUS_X86_64_PT_NON_CANONICAL;
+    if (ops->table_pointer(ops->context, pml4_physical, &table) != 0 ||
+        table == 0) return NUS_X86_64_PT_BACKEND_FAILURE;
+
+    for (level = 0u; level < 3u; ++level) {
+        entry = table[indexes[level]];
+        if ((entry & NUS_X86_64_PTE_PRESENT) == 0u)
+            return NUS_X86_64_PT_NOT_MAPPED;
+        if ((entry & NUS_X86_64_PTE_LARGE) != 0u)
+            return NUS_X86_64_PT_CONFLICT;
+        if (!valid_frame(entry & NUS_X86_64_PTE_ADDRESS_MASK,
+                         physical_address_bits))
+            return NUS_X86_64_PT_BACKEND_FAILURE;
+        if (ops->table_pointer(ops->context,
+                entry & NUS_X86_64_PTE_ADDRESS_MASK, &table) != 0 ||
+            table == 0) return NUS_X86_64_PT_BACKEND_FAILURE;
+    }
+
+    entry = table[indexes[3]];
+    if ((entry & NUS_X86_64_PTE_PRESENT) == 0u)
+        return NUS_X86_64_PT_NOT_MAPPED;
+    if ((entry & NUS_X86_64_PTE_ADDRESS_MASK) != expected_physical_address)
+        return NUS_X86_64_PT_CONFLICT;
+    if ((entry & (NUS_X86_64_PTE_USER | NUS_X86_64_PTE_NO_EXECUTE |
+                  NUS_X86_64_PTE_PCD | NUS_X86_64_PTE_PWT)) !=
+        (NUS_X86_64_PTE_NO_EXECUTE | NUS_X86_64_PTE_PCD |
+         NUS_X86_64_PTE_PWT))
+        return NUS_X86_64_PT_CONFLICT;
+
+    table[indexes[3]] = 0u;
+    ops->invalidate_page(ops->context, virtual_address);
+    return NUS_X86_64_PT_OK;
+}
