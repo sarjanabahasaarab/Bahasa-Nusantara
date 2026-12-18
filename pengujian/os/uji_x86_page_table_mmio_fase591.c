@@ -1,0 +1,140 @@
+#include "../../src/runtime/os/arch/x86_64/x86-page-table.h"
+
+#include <assert.h>
+#include <stdint.h>
+#include <stdio.h>
+#include <string.h>
+
+#define TEST_TABLES 16u
+typedef struct fake_memory {
+    uint64_t physical[TEST_TABLES];
+    uint64_t entries[TEST_TABLES][NUS_X86_64_PT_ENTRIES];
+    unsigned int used;
+    unsigned int allocations;
+    unsigned int releases;
+    unsigned int invalidations;
+    int fail_allocate_at;
+    uint64_t last_invalidated;
+} fake_memory;
+
+static int find_table(fake_memory *m, uint64_t physical, uint64_t **entries) {
+    unsigned int i;
+    for (i = 0u; i < m->used; ++i) {
+        if (m->physical[i] == physical) {
+            *entries = m->entries[i];
+            return 0;
+        }
+    }
+    return -1;
+}
+static int table_pointer(void *context, uint64_t physical, uint64_t **entries) {
+    return find_table((fake_memory *)context, physical, entries);
+}
+static int allocate_table(void *context, uint64_t *physical, uint64_t **entries) {
+    fake_memory *m = (fake_memory *)context;
+    unsigned int slot = m->used;
+    ++m->allocations;
+    if ((int)m->allocations == m->fail_allocate_at || slot >= TEST_TABLES)
+        return -1;
+    m->physical[slot] = UINT64_C(0x100000) +
+        (uint64_t)slot * NUS_X86_64_PT_PAGE_SIZE;
+    memset(m->entries[slot], 0, sizeof(m->entries[slot]));
+    *physical = m->physical[slot];
+    *entries = m->entries[slot];
+    ++m->used;
+    return 0;
+}
+static int release_table(void *context, uint64_t physical) {
+    fake_memory *m = (fake_memory *)context;
+    unsigned int i;
+    for (i = 0u; i < m->used; ++i) {
+        if (m->physical[i] == physical) {
+            ++m->releases;
+            m->physical[i] = 0u;
+            return 0;
+        }
+    }
+    return -1;
+}
+static void invalidate_page(void *context, uint64_t virtual_address) {
+    fake_memory *m = (fake_memory *)context;
+    ++m->invalidations;
+    m->last_invalidated = virtual_address;
+}
+static nus_x86_64_page_table_ops make_ops(fake_memory *m) {
+    nus_x86_64_page_table_ops ops = {
+        m, table_pointer, allocate_table, release_table, invalidate_page
+    };
+    return ops;
+}
+static void init_memory(fake_memory *m) {
+    memset(m, 0, sizeof(*m));
+    m->used = 1u;
+    m->physical[0] = UINT64_C(0x100000);
+    m->fail_allocate_at = -1;
+}
+
+int main(void) {
+    fake_memory m;
+    nus_x86_64_page_table_ops ops;
+    uint64_t *root;
+    uint64_t va = UINT64_C(0xFFFF800000400000);
+    uint64_t pa = UINT64_C(0xFEBF0000);
+    uint64_t leaf;
+
+    init_memory(&m); ops = make_ops(&m);
+    assert(find_table(&m, UINT64_C(0x100000), &root) == 0);
+    assert(nus_x86_64_pt_map_mmio_page(&ops, UINT64_C(0x100000),
+        va, pa, 36u) == NUS_X86_64_PT_OK);
+    assert(m.allocations == 3u && m.invalidations == 1u);
+    assert(m.last_invalidated == va);
+
+    leaf = root[(va >> 39) & 0x1FFu];
+    assert((leaf & NUS_X86_64_PTE_USER) == 0u);
+    {
+        uint64_t *pdpt, *pd, *pt;
+        assert(find_table(&m, leaf & NUS_X86_64_PTE_ADDRESS_MASK, &pdpt) == 0);
+        leaf = pdpt[(va >> 30) & 0x1FFu];
+        assert(find_table(&m, leaf & NUS_X86_64_PTE_ADDRESS_MASK, &pd) == 0);
+        leaf = pd[(va >> 21) & 0x1FFu];
+        assert(find_table(&m, leaf & NUS_X86_64_PTE_ADDRESS_MASK, &pt) == 0);
+        leaf = pt[(va >> 12) & 0x1FFu];
+        assert((leaf & NUS_X86_64_PTE_PRESENT) != 0u);
+        assert((leaf & NUS_X86_64_PTE_WRITABLE) != 0u);
+        assert((leaf & NUS_X86_64_PTE_USER) == 0u);
+        assert((leaf & NUS_X86_64_PTE_NO_EXECUTE) != 0u);
+        assert((leaf & (NUS_X86_64_PTE_PCD | NUS_X86_64_PTE_PWT)) ==
+            (NUS_X86_64_PTE_PCD | NUS_X86_64_PTE_PWT));
+        assert((leaf & NUS_X86_64_PTE_ADDRESS_MASK) == pa);
+    }
+    assert(nus_x86_64_pt_map_mmio_page(&ops, UINT64_C(0x100000),
+        va, pa, 36u) == NUS_X86_64_PT_ALREADY_MAPPED);
+    assert(nus_x86_64_pt_unmap_mmio_page(&ops, UINT64_C(0x100000),
+        va, pa + 0x1000u, 36u) == NUS_X86_64_PT_CONFLICT);
+    assert(nus_x86_64_pt_unmap_mmio_page(&ops, UINT64_C(0x100000),
+        va, pa, 36u) == NUS_X86_64_PT_OK);
+    assert(m.invalidations == 2u);
+    assert(nus_x86_64_pt_unmap_mmio_page(&ops, UINT64_C(0x100000),
+        va, pa, 36u) == NUS_X86_64_PT_NOT_MAPPED);
+
+    init_memory(&m); ops = make_ops(&m);
+    m.fail_allocate_at = 2;
+    assert(nus_x86_64_pt_map_mmio_page(&ops, UINT64_C(0x100000),
+        va, pa, 36u) == NUS_X86_64_PT_BACKEND_FAILURE);
+    assert(m.releases == 1u);
+    assert(m.invalidations == 0u);
+
+    assert(nus_x86_64_pt_map_mmio_page(&ops, UINT64_C(0x100000),
+        UINT64_C(0x0001000000000000), pa, 36u) ==
+        NUS_X86_64_PT_NON_CANONICAL);
+    assert(nus_x86_64_pt_map_mmio_page(&ops, UINT64_C(0x100000),
+        va + 1u, pa, 36u) == NUS_X86_64_PT_INVALID_ARGUMENT);
+    assert(nus_x86_64_pt_map_mmio_page(&ops, UINT64_C(0x100000),
+        va, UINT64_C(0x1000000000), 36u) ==
+        NUS_X86_64_PT_INVALID_ARGUMENT);
+    assert(nus_x86_64_pt_map_mmio_page(&ops, UINT64_C(0x100000),
+        va, 0u, 36u) == NUS_X86_64_PT_INVALID_ARGUMENT);
+
+    puts("[LULUS] Phase 591 x86_64 MMIO page-table mapping");
+    return 0;
+}
