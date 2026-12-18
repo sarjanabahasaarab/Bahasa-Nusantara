@@ -61,7 +61,13 @@ int main(void) {
     assert(nus_pci_cf8cfc_read_bar(&pci, 0u, 2u, 0u, 1u, 2u, &info) == -3);
     assert(fake.reads == reads_before);
 
-    /* Reserved memory BAR type and unsupported header type are rejected. */
+    /* The high half of a 64-bit BAR is not independently addressable. */
+    assert(nus_pci_cf8cfc_read_bar(&pci, 0u, 2u, 0u, 0u, 3u, &info) == -7);
+
+    /* Below-1MiB memory BAR and reserved memory BAR encoding. */
+    fake.bars[4] = 0x000AB001u;
+    assert(nus_pci_cf8cfc_read_bar(&pci, 0u, 2u, 0u, 0u, 4u, &info) == 0);
+    assert(info.physical_base == 0x000AB000ull && info.is_io == 1u);
     fake.bars[4] = 0x00000006u;
     assert(nus_pci_cf8cfc_read_bar(&pci, 0u, 2u, 0u, 0u, 4u, &info) == -5);
     assert(nus_pci_cf8cfc_read_bar(&pci, 0u, 2u, 0u, 2u, 0u, &info) == -2);
