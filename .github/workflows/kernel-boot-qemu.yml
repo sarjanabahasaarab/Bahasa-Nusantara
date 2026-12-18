@@ -42,6 +42,7 @@ jobs:
             qemu-system-x86 \
             clang \
             lld \
+            llvm \
             xorriso \
             grub-pc-bin \
             grub-efi-amd64-bin \
