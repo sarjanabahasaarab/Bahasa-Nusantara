@@ -46,8 +46,27 @@ function fixture(): Uint8Array {
   hv.setUint32(16, crc32(copy), true);
   return disk;
 }
+
+function overlappingFixture(): Uint8Array {
+  const disk = fixture();
+  const entries = disk.subarray(2 * 512, 34 * 512);
+  entries.set(guidBytes('0fc63daf-8483-4772-8e79-3d69d8477de4'), 128);
+  entries.set(guidBytes('22222222-3333-4444-5555-666666666666'), 144);
+  const ev = new DataView(entries.buffer, entries.byteOffset, entries.byteLength);
+  ev.setBigUint64(128 + 32, 70n, true);
+  ev.setBigUint64(128 + 40, 90n, true);
+  const header = disk.subarray(512, 1024);
+  const hv = new DataView(header.buffer, header.byteOffset, header.byteLength);
+  hv.setUint32(88, crc32(entries), true);
+  const copy = header.slice(0, 92);
+  new DataView(copy.buffer).setUint32(16, 0, true);
+  hv.setUint32(16, crc32(copy), true);
+  return disk;
+}
+
 const image = fixture();
 const table = parseGpt(image);
+assert.throws(() => parseGpt(overlappingFixture()), /bertumpang tindih/u);
 assert.equal(table.diskGuid, 'aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee');
 assert.equal(table.partitions.length, 1);
 assert.equal(table.partitions[0].name, 'NUSANTARA');

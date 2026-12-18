@@ -1,0 +1,36 @@
+name: Phase 570 GPT Partition Overlap Guard
+
+on:
+  pull_request:
+    paths:
+      - "src/runtime/os/storage/gpt.ts"
+      - "src/runtime/os/storage/gpt-device.ts"
+      - "pengujian/os/uji_gpt_fase522.ts"
+      - "pengujian/os/uji_gpt_perangkat_fase524.ts"
+      - ".github/workflows/phase570-gpt-overlap-guard.yml"
+  push:
+    branches: [main]
+    paths:
+      - "src/runtime/os/storage/gpt.ts"
+      - "src/runtime/os/storage/gpt-device.ts"
+      - "pengujian/os/uji_gpt_fase522.ts"
+      - "pengujian/os/uji_gpt_perangkat_fase524.ts"
+      - ".github/workflows/phase570-gpt-overlap-guard.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  gpt-overlap:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Uji parser GPT dari citra
+        run: npx tsx pengujian/os/uji_gpt_fase522.ts
+      - name: Uji pembacaan GPT dari perangkat blok
+        run: npx tsx pengujian/os/uji_gpt_perangkat_fase524.ts

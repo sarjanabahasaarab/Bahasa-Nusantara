@@ -39,8 +39,27 @@ class Disk implements BlockDevice {
     return this.bytes.slice(Number(offset), Number(offset) + length);
   }
 }
+
+function overlappingImage(): Uint8Array {
+  const disk = image();
+  const entries = disk.subarray(2 * 512, 34 * 512);
+  entries.set(guidBytes('0fc63daf-8483-4772-8e79-3d69d8477de4'), 128);
+  entries.set(guidBytes('22222222-3333-4444-5555-666666666666'), 144);
+  const ev = new DataView(entries.buffer, entries.byteOffset, entries.byteLength);
+  ev.setBigUint64(160, 70n, true);
+  ev.setBigUint64(168, 90n, true);
+  const h = disk.subarray(512, 1024);
+  const hv = new DataView(h.buffer, h.byteOffset, h.byteLength);
+  hv.setUint32(88, crc32(entries), true);
+  const copy = h.slice(0, 92);
+  new DataView(copy.buffer).setUint32(16, 0, true);
+  hv.setUint32(16, crc32(copy), true);
+  return disk;
+}
+
 const bytes = image(), disk = new Disk(bytes);
 const table = await readGptFromDevice(disk);
+await assert.rejects(() => readGptFromDevice(new Disk(overlappingImage())), /bertumpang tindih/u);
 assert.equal(table.diskGuid, 'aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee');
 assert.equal(table.partitions.length, 1);
 assert.equal(table.partitions[0].name, 'NUSANTARA');

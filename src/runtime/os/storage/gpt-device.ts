@@ -66,6 +66,7 @@ export async function readGptFromDevice(device: BlockDevice): Promise<GptTable> 
   if (crc32(entries) !== entriesCrc) fail('CRC tabel entri tidak cocok');
 
   const partitions: GptPartition[] = [];
+  const partitionRanges: Array<{ firstLba: bigint; lastLba: bigint; index: number }> = [];
   const seenGuids = new Set<string>();
   for (let index = 0; index < entryCount; index += 1) {
     const offset = index * entrySize;
@@ -79,9 +80,18 @@ export async function readGptFromDevice(device: BlockDevice): Promise<GptTable> 
     if (uniqueGuid === ZERO_GUID || seenGuids.has(uniqueGuid)) fail(`GUID partisi kosong/duplikat pada entri ${index + 1}`);
     if (firstLba < firstUsableLba || lastLba > lastUsableLba || lastLba < firstLba) fail(`rentang LBA partisi ${index + 1} tidak valid`);
     seenGuids.add(uniqueGuid);
+    partitionRanges.push({ firstLba, lastLba, index: index + 1 });
     const nameBytes = entries.subarray(offset + 56, offset + Math.min(entrySize, 128));
     const name = new TextDecoder('utf-16le').decode(nameBytes).replace(/\u0000+$/u, '');
     partitions.push({ index: index + 1, typeGuid, uniqueGuid, firstLba, lastLba, attributes, name });
+  }
+  partitionRanges.sort((a, b) => a.firstLba < b.firstLba ? -1 : a.firstLba > b.firstLba ? 1 : 0);
+  for (let index = 1; index < partitionRanges.length; index += 1) {
+    const previous = partitionRanges[index - 1];
+    const current = partitionRanges[index];
+    if (current.firstLba <= previous.lastLba) {
+      fail(`partisi ${current.index} bertumpang tindih dengan partisi ${previous.index}`);
+    }
   }
   return { diskGuid, currentLba, backupLba, firstUsableLba, lastUsableLba, sectorSize, partitions };
 }
