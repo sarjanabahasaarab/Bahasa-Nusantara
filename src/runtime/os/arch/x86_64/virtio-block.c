@@ -207,9 +207,6 @@ int nus_virtio_blk_submit_dma(
                               (uint32_t)sizeof(nus_virtio_blk_request_header)) ||
         !dma_buffer_has_range(data_memory, data_length) ||
         !dma_buffer_has_range(status_memory, 1u)) return -3;
-    if (queue_memory->length == 0u ||
-        queue_memory->length > NUS_DMA_MAX_ALLOCATION_BYTES) return -3;
-
     header_cpu = (uint8_t *)header_memory->virtual_address;
     status_cpu = (uint8_t *)status_memory->virtual_address;
     if (nus_virtio_blk_prepare_rw(
