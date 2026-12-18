@@ -1,0 +1,22 @@
+name: Phase 578 VirtIO PCI reset and driver handshake
+on:
+  pull_request:
+    paths:
+      - 'src/runtime/os/arch/x86_64/virtio-pci-reset.*'
+      - 'pengujian/os/uji_virtio_pci_reset_fase578.c'
+      - '.github/workflows/phase578-virtio-pci-reset.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'src/runtime/os/arch/x86_64/virtio-pci-reset.*'
+      - 'pengujian/os/uji_virtio_pci_reset_fase578.c'
+      - '.github/workflows/phase578-virtio-pci-reset.yml'
+jobs:
+  host-contract:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compile strict C11 reset contract
+        run: cc -std=c11 -Wall -Wextra -Werror -pedantic src/runtime/os/arch/x86_64/virtio-pci-reset.c pengujian/os/uji_virtio_pci_reset_fase578.c -o /tmp/uji-virtio-reset-fase578
+      - name: Run reset and handshake tests
+        run: /tmp/uji-virtio-reset-fase578
