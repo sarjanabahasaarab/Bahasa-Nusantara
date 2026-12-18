@@ -346,7 +346,7 @@ int nus_virtio_blk_submit_flush_dma(
     const nus_dma_buffer *queue_memory,
     const nus_dma_buffer *header_memory,
     const nus_dma_buffer *status_memory,
-    uint8_t flush_feature_negotiated,
+    const nus_virtio_pci_common_io *common,
     const nus_dma_sync_ops *sync_ops,
     void *sync_context,
     const nus_virtio_notify_io *notify,
@@ -354,12 +354,16 @@ int nus_virtio_blk_submit_flush_dma(
     uint8_t *header_cpu;
     uint8_t *status_cpu;
     uint16_t head;
+    int flush_supported;
 
-    if (queue == NULL || pool == NULL || request == NULL ||
+    if (queue == NULL || pool == NULL || request == NULL || common == NULL ||
         sync_ops == NULL || notify == NULL || queue_config == NULL)
         return -1;
     if (pool->queue != queue || queue->descriptors == NULL ||
         request->submitted != 0u) return -2;
+    flush_supported = nus_virtio_pci_has_negotiated_feature(
+        common, NUS_VIRTIO_BLK_F_FLUSH);
+    if (flush_supported != 1) return -4;
     if (queue_memory == NULL || header_memory == NULL || status_memory == NULL ||
         queue_memory->length == 0u ||
         queue_memory->length > NUS_DMA_MAX_ALLOCATION_BYTES ||
@@ -372,7 +376,7 @@ int nus_virtio_blk_submit_flush_dma(
     header_cpu = (uint8_t *)header_memory->virtual_address;
     status_cpu = (uint8_t *)status_memory->virtual_address;
     if (nus_virtio_blk_prepare_flush(
-            flush_feature_negotiated, header_memory->physical_address,
+            1u, header_memory->physical_address,
             status_memory->physical_address, status_cpu, request) != 0)
         return -4;
     memcpy(header_cpu, &request->header,
