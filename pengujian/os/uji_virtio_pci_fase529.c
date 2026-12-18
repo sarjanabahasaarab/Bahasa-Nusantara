@@ -55,6 +55,13 @@ int main(void) {
     image.bytes[0x51u] = 0u;
     image.bytes[0x42u] = 8u;
     assert(nus_virtio_pci_parse_capabilities(read32, &image, 0x1AF4u, 0x1042u, 0x40u, &result) == -10);
+
+    /* A device must not advertise two regions of the same capability type. */
+    init(&image);
+    set_cap(&image, 0x40u, 0x50u, 16u, 1u, 2u, 0x1000u, 56u, 0u);
+    set_cap(&image, 0x50u, 0u, 16u, 1u, 2u, 0x2000u, 56u, 0u);
+    assert(nus_virtio_pci_parse_capabilities(
+        read32, &image, 0x1AF4u, 0x1042u, 0x40u, &result) == -15);
     puts("[LULUS] Phase 529 VirtIO PCI capability parser");
     return 0;
 }
