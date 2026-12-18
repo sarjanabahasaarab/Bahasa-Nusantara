@@ -106,12 +106,17 @@ int nus_virtio_blk_submit_dma(
 
 /* Retry the doorbell after a notification callback failure. */
 int nus_virtio_blk_notify_pending(
+    const nus_dma_buffer *queue_memory,
+    const nus_dma_sync_ops *sync_ops,
+    void *sync_context,
     const nus_virtio_notify_io *notify,
     const nus_virtio_pci_queue_config *queue_config);
 
 /*
  * Consume one completion, synchronize queue/status for CPU, then reclaim
- * descriptors. Returns 1 if no completion is available, 0 on success.
+ * descriptors. This convenience API requires exactly one outstanding request
+ * on the queue; use a completion dispatcher for concurrent outstanding I/O.
+ * Returns 1 if no completion is available, 0 on success.
  */
 int nus_virtio_blk_complete_dma(
     nus_virtio_split_queue *queue,
