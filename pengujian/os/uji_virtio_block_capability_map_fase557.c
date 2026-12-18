@@ -9,6 +9,7 @@ typedef struct fake_mapper {
     volatile uint8_t common[56];
     volatile uint8_t device[8];
     uint32_t calls;
+    uint8_t fail_device;
 } fake_mapper;
 
 static volatile uint8_t *map_region(void *opaque, uint64_t physical,
@@ -16,8 +17,25 @@ static volatile uint8_t *map_region(void *opaque, uint64_t physical,
     fake_mapper *fake = (fake_mapper *)opaque;
     ++fake->calls;
     if (physical == 0x1010u && length == 56u) return fake->common;
-    if (physical == 0x2040u && length == 8u) return fake->device;
+    if (physical == 0x2040u && length == 8u && fake->fail_device == 0u)
+        return fake->device;
     return NULL;
+}
+
+static void assert_outputs_cleared(
+    const nus_virtio_blk_capability_regions *regions,
+    const nus_virtio_blk_mapped_config *mapped,
+    const nus_virtio_blk_config_io *io) {
+    assert(regions->common.virtual_address == NULL);
+    assert(regions->common.physical_address == 0u);
+    assert(regions->common.length == 0u);
+    assert(regions->device.virtual_address == NULL);
+    assert(regions->device.physical_address == 0u);
+    assert(regions->device.length == 0u);
+    assert(mapped->common == NULL && mapped->device == NULL);
+    assert(io->common_length == 0u && io->device_length == 0u);
+    assert(io->read_common == NULL && io->read_device == NULL);
+    assert(io->context == NULL);
 }
 
 int main(void) {
@@ -72,16 +90,31 @@ int main(void) {
     fake.calls = 0u;
     assert(nus_virtio_blk_map_config_capabilities(
         &caps, bars, map_region, &fake, &regions, &mapped, &io) == -5);
+    assert_outputs_cleared(&regions, &mapped, &io);
+
+    caps.count = 2u;
+    fake.fail_device = 1u;
+    fake.calls = 0u;
+    assert(nus_virtio_blk_map_config_capabilities(
+        &caps, bars, map_region, &fake, &regions, &mapped, &io) == -8);
+    assert(fake.calls == 2u);
+    assert_outputs_cleared(&regions, &mapped, &io);
+
+    fake.fail_device = 0u;
     caps.count = 3u;
     caps.entries[2] = caps.entries[0];
     assert(nus_virtio_blk_map_config_capabilities(
         &caps, bars, map_region, &fake, &regions, &mapped, &io) == -3);
+    assert_outputs_cleared(&regions, &mapped, &io);
+
     caps.count = 2u;
     caps.entries[0].length = 55u;
     assert(nus_virtio_blk_map_config_capabilities(
         &caps, bars, map_region, &fake, &regions, &mapped, &io) == -6);
+    assert_outputs_cleared(&regions, &mapped, &io);
     assert(nus_virtio_blk_map_config_capabilities(
         NULL, bars, map_region, &fake, &regions, &mapped, &io) == -1);
+    assert_outputs_cleared(&regions, &mapped, &io);
 
     puts("Phase 557 VirtIO Block capability mapping: PASS");
     return 0;
