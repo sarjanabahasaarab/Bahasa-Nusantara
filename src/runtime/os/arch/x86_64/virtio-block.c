@@ -295,3 +295,74 @@ int nus_virtio_blk_complete_dma(
     if (completion.descriptor_head != request->descriptor_head) return -6;
     return nus_virtio_blk_reclaim(pool, request, &completion, device_status);
 }
+
+
+int nus_virtio_blk_complete_next_dma(
+    nus_virtio_split_queue *queue,
+    nus_virtio_descriptor_pool *pool,
+    const nus_virtio_blk_completion_slot *slots,
+    uint16_t slot_count,
+    const nus_dma_buffer *queue_memory,
+    const nus_dma_sync_ops *sync_ops,
+    void *sync_context,
+    uint16_t *completed_slot,
+    uint8_t *device_status) {
+    nus_virtio_queue_completion preview;
+    nus_virtio_queue_completion consumed;
+    const nus_virtio_blk_request *matched_request;
+    const nus_dma_buffer *matched_status;
+    uint16_t matched_index = 0u;
+    uint16_t matches = 0u;
+    uint16_t i;
+    uint32_t expected_length;
+    int result;
+
+    if (queue == NULL || pool == NULL || slots == NULL || slot_count == 0u ||
+        queue_memory == NULL || sync_ops == NULL || completed_slot == NULL ||
+        device_status == NULL || pool->queue != queue) return -1;
+    if (!dma_buffer_has_range(queue_memory, queue_memory->length) ||
+        queue_memory->length > NUS_DMA_MAX_ALLOCATION_BYTES) return -2;
+    if (nus_dma_buffer_sync_for_cpu(
+            queue_memory, 0u, queue_memory->length,
+            NUS_DMA_BIDIRECTIONAL, sync_ops, sync_context) != 0) return -3;
+
+    result = nus_virtio_split_queue_peek_used(queue, &preview);
+    if (result != 0) return result;
+
+    matched_request = NULL;
+    matched_status = NULL;
+    for (i = 0u; i < slot_count; ++i) {
+        nus_virtio_blk_request *candidate = slots[i].request;
+        if (candidate == NULL || candidate->submitted == 0u ||
+            candidate->descriptor_head != preview.descriptor_head) continue;
+        matched_request = candidate;
+        matched_status = slots[i].status_memory;
+        matched_index = i;
+        ++matches;
+    }
+    if (matches != 1u || matched_request == NULL || matched_status == NULL)
+        return -4;
+    if (matched_request->status == NULL ||
+        !dma_buffer_has_range(matched_status, 1u) ||
+        matched_status->virtual_address != (uintptr_t)matched_request->status)
+        return -5;
+
+    expected_length = matched_request->operation == NUS_VIRTIO_BLK_T_IN
+        ? matched_request->data_length + 1u : 1u;
+    if (preview.length != expected_length) return -6;
+    if (nus_dma_buffer_sync_for_cpu(
+            matched_status, 0u, 1u, NUS_DMA_FROM_DEVICE,
+            sync_ops, sync_context) != 0) return -7;
+
+    result = nus_virtio_split_queue_pop_used(queue, &consumed);
+    if (result != 0) return result;
+    if (consumed.descriptor_head != preview.descriptor_head ||
+        consumed.length != preview.length) return -8;
+
+    result = nus_virtio_blk_reclaim(
+        pool, (nus_virtio_blk_request *)matched_request,
+        &consumed, device_status);
+    if (result != 0) return result;
+    *completed_slot = matched_index;
+    return 0;
+}
