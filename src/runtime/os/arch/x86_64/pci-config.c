@@ -325,3 +325,84 @@ done:
     }
     return result;
 }
+
+
+int nus_pci_cf8cfc_initiate_flr(
+    nus_pci_cf8cfc *pci, const nus_pci_io16 *io16,
+    uint8_t bus, uint8_t device, uint8_t function,
+    const nus_pci_flr_quiesce *quiesce,
+    nus_pci_delay_us_fn delay_us, void *delay_context) {
+    nus_pci_pcie_flr_info flr;
+    uint32_t command_register;
+    uint32_t capability_header;
+    uint32_t device_capabilities;
+    uint16_t device_control_offset;
+    uint16_t device_control;
+    uint16_t data_port;
+    uint8_t capability_offset;
+    int result;
+
+    if (!valid_location(pci, bus, device, function, NUS_PCI_COMMAND_OFFSET) ||
+        io16 == 0 || io16->in16 == 0 || io16->out16 == 0 ||
+        quiesce == 0 || delay_us == 0)
+        return -1;
+
+    if (quiesce->driver_quiesced != 1u ||
+        quiesce->dma_requests_retired != 1u ||
+        quiesce->interrupts_masked != 1u ||
+        quiesce->interrupts_synchronized != 1u)
+        return -2;
+
+    result = nus_pci_cf8cfc_discover_flr(
+        pci, bus, device, function, &flr);
+    if (result != 0 || flr.pcie_capability_found == 0u ||
+        flr.flr_supported == 0u)
+        return -4;
+
+    capability_offset = flr.pcie_capability_offset;
+    if (capability_offset > 0xF4u) return -5;
+    device_control_offset = (uint16_t)(capability_offset + 0x08u);
+    data_port = (uint16_t)(NUS_PCI_CONFIG_DATA_PORT +
+                           (device_control_offset & 0x02u));
+
+    /*
+     * Revalidate capability and Bus Master under the same transport lock as
+     * the FLR write. This closes the gap between discovery and initiation for
+     * all users serialized by this PCI transport.
+     */
+    pci->io.lock(pci->io.context);
+    pci->io.out32(pci->io.context, NUS_PCI_CONFIG_ADDRESS_PORT,
+                  config_address(bus, device, function, NUS_PCI_COMMAND_OFFSET));
+    command_register = pci->io.in32(pci->io.context, NUS_PCI_CONFIG_DATA_PORT);
+    if ((((uint16_t)command_register) & NUS_PCI_COMMAND_BUS_MASTER) != 0u) {
+        pci->io.unlock(pci->io.context);
+        return -3;
+    }
+
+    pci->io.out32(pci->io.context, NUS_PCI_CONFIG_ADDRESS_PORT,
+                  config_address(bus, device, function, capability_offset));
+    capability_header = pci->io.in32(pci->io.context, NUS_PCI_CONFIG_DATA_PORT);
+    pci->io.out32(pci->io.context, NUS_PCI_CONFIG_ADDRESS_PORT,
+                  config_address(bus, device, function,
+                                 (uint16_t)(capability_offset + 0x04u)));
+    device_capabilities = pci->io.in32(pci->io.context, NUS_PCI_CONFIG_DATA_PORT);
+    if ((capability_header & 0xFFu) != 0x10u ||
+        ((device_capabilities >> 28) & 1u) == 0u) {
+        pci->io.unlock(pci->io.context);
+        return -5;
+    }
+
+    pci->io.out32(pci->io.context, NUS_PCI_CONFIG_ADDRESS_PORT,
+                  config_address(bus, device, function, device_control_offset));
+    device_control = io16->in16(io16->context, data_port);
+    io16->out16(io16->context, data_port,
+                (uint16_t)(device_control | NUS_PCI_FLR_DEVICE_CONTROL_BIT));
+    pci->io.unlock(pci->io.context);
+
+    /*
+     * PCIe FLR requires software to wait at least 100 ms before accessing
+     * configuration space again. Do not hold the config lock during this wait.
+     */
+    delay_us(delay_context, NUS_PCI_FLR_MINIMUM_DELAY_US);
+    return 0;
+}
