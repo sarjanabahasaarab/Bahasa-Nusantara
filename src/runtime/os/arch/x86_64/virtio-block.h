@@ -132,6 +132,7 @@ int nus_virtio_blk_complete_dma(
 typedef struct nus_virtio_blk_completion_slot {
     nus_virtio_blk_request *request;
     const nus_dma_buffer *status_memory;
+    const nus_dma_buffer *data_memory; /* Required for READ; ignored for WRITE. */
 } nus_virtio_blk_completion_slot;
 
 /*
