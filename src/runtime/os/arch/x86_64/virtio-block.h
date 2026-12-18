@@ -128,6 +128,30 @@ int nus_virtio_blk_complete_dma(
     void *sync_context,
     uint8_t *device_status);
 
+/* One caller-owned dispatch slot for an outstanding block request. */
+typedef struct nus_virtio_blk_completion_slot {
+    nus_virtio_blk_request *request;
+    const nus_dma_buffer *status_memory;
+} nus_virtio_blk_completion_slot;
+
+/*
+ * Complete the next device-used entry by matching its descriptor head to
+ * exactly one live slot. Queue/status memory is synchronized before the
+ * completion is consumed. Callers must serialize dispatch per queue.
+ * completed_slot receives the matching array index on success.
+ * Returns 1 when no completion is ready, 0 on success, negative on error.
+ */
+int nus_virtio_blk_complete_next_dma(
+    nus_virtio_split_queue *queue,
+    nus_virtio_descriptor_pool *pool,
+    const nus_virtio_blk_completion_slot *slots,
+    uint16_t slot_count,
+    const nus_dma_buffer *queue_memory,
+    const nus_dma_sync_ops *sync_ops,
+    void *sync_context,
+    uint16_t *completed_slot,
+    uint8_t *device_status);
+
 #ifdef __cplusplus
 }
 #endif
