@@ -1,0 +1,28 @@
+name: Phase 550 Guarded PCI Bus Master Enable
+
+on:
+  pull_request:
+    paths:
+      - 'src/runtime/os/arch/x86_64/pci-config.*'
+      - 'pengujian/os/uji_pci_bus_master_fase550.c'
+      - '.github/workflows/phase550-pci-bus-master-enable.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'src/runtime/os/arch/x86_64/pci-config.*'
+      - 'pengujian/os/uji_pci_bus_master_fase550.c'
+      - '.github/workflows/phase550-pci-bus-master-enable.yml'
+
+jobs:
+  host-contract:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compile PCI code with strict C11 diagnostics
+        run: >-
+          cc -std=c11 -Wall -Wextra -Werror -pedantic
+          src/runtime/os/arch/x86_64/pci-config.c
+          pengujian/os/uji_pci_bus_master_fase550.c
+          -o /tmp/uji-pci-phase550
+      - name: Run guarded Bus Master Enable tests without privileged I/O
+        run: /tmp/uji-pci-phase550
