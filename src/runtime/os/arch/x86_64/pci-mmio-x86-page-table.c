@@ -1,13 +1,18 @@
 /* SPDX-License-Identifier: Apache-2.0 */
 #include "pci-mmio-x86-page-table.h"
 
-static int valid_range(uint64_t va, uint64_t pa, uint64_t size)
+static int valid_va_range(uint64_t va, uint64_t size)
 {
     return size != 0u &&
         (va & (NUS_PCI_MMIO_PAGE_SIZE - 1u)) == 0u &&
-        (pa & (NUS_PCI_MMIO_PAGE_SIZE - 1u)) == 0u &&
         (size & (NUS_PCI_MMIO_PAGE_SIZE - 1u)) == 0u &&
-        size - 1u <= UINT64_MAX - va &&
+        size - 1u <= UINT64_MAX - va;
+}
+
+static int valid_range(uint64_t va, uint64_t pa, uint64_t size)
+{
+    return valid_va_range(va, size) &&
+        (pa & (NUS_PCI_MMIO_PAGE_SIZE - 1u)) == 0u &&
         size - 1u <= UINT64_MAX - pa;
 }
 
@@ -42,8 +47,6 @@ static int map_range(void *context, uint64_t va, uint64_t pa,
         if (nus_x86_64_pt_map_mmio_page(&b->page_table, b->pml4_physical,
                 va + offset, pa + offset, b->physical_address_bits) !=
             NUS_X86_64_PT_OK) {
-            /* Best-effort local rollback. Phase 590 retries the entire
-             * idempotent unmap before it releases the VA reservation. */
             uint64_t rollback = offset;
             while (rollback != 0u) {
                 rollback -= NUS_PCI_MMIO_PAGE_SIZE;
@@ -57,23 +60,24 @@ static int map_range(void *context, uint64_t va, uint64_t pa,
     return 0;
 }
 
+/* Idempotent: absent pages are already clean; any present non-MMIO leaf or
+ * backend/TLB failure keeps the whole VA reservation alive for retry. */
 static int unmap_range(void *context, uint64_t va, uint64_t size)
 {
     nus_pci_mmio_x86_page_table_backend *b =
         (nus_pci_mmio_x86_page_table_backend *)context;
     uint64_t offset;
     int failed = 0;
-    if (b == 0 || !valid_range(va, 0u + NUS_PCI_MMIO_PAGE_SIZE, size))
-        return -1;
+    if (b == 0 || !valid_va_range(va, size)) return -1;
 
     for (offset = 0u; offset < size; offset += NUS_PCI_MMIO_PAGE_SIZE) {
-        /* Physical identity is read from the leaf by the dedicated helper
-         * added in this phase; until then this callback cannot safely infer
-         * an expected frame from VA alone. */
-        (void)offset;
+        int status = nus_x86_64_pt_unmap_mmio_page_at(&b->page_table,
+            b->pml4_physical, va + offset, b->physical_address_bits);
+        if (status != NUS_X86_64_PT_OK &&
+            status != NUS_X86_64_PT_NOT_MAPPED)
+            failed = 1;
     }
-    (void)failed;
-    return -1;
+    return failed ? -1 : 0;
 }
 
 int nus_pci_mmio_x86_page_table_ops_init(
