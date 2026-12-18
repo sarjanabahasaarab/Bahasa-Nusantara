@@ -198,7 +198,11 @@ int nus_virtio_blk_submit_dma(
         return -1;
     if (pool->queue != queue || queue->descriptors == NULL ||
         request->submitted != 0u) return -2;
-    if (!dma_buffer_has_range(queue_memory, queue_memory->length) ||
+    if (queue_memory == NULL || header_memory == NULL ||
+        data_memory == NULL || status_memory == NULL ||
+        queue_memory->length == 0u ||
+        queue_memory->length > NUS_DMA_MAX_ALLOCATION_BYTES ||
+        !dma_buffer_has_range(queue_memory, queue_memory->length) ||
         !dma_buffer_has_range(header_memory,
                               (uint32_t)sizeof(nus_virtio_blk_request_header)) ||
         !dma_buffer_has_range(data_memory, data_length) ||
