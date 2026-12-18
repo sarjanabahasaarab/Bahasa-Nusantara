@@ -32,6 +32,15 @@ static int read16(const nus_virtio_pci_common_io *common,
     return 0;
 }
 
+static int read64(const nus_virtio_pci_common_io *common,
+                  uint32_t offset, uint64_t *value) {
+    uint64_t raw = 0u;
+    if (value == NULL || !valid_access(common, offset, 8u)) return -1;
+    if (common->read(common->context, offset, 8u, &raw) != 0) return -2;
+    *value = raw;
+    return 0;
+}
+
 static int write16(const nus_virtio_pci_common_io *common,
                    uint32_t offset, uint16_t value) {
     if (!valid_access(common, offset, 2u)) return -1;
@@ -58,6 +67,11 @@ int nus_virtio_pci_configure_queue(const nus_virtio_pci_common_io *common,
     uint16_t maximum = 0u;
     uint16_t enabled = 0u;
     uint16_t notify_offset = 0u;
+    uint16_t verified_size = 0u;
+    uint16_t verified_enabled = 0u;
+    uint64_t verified_descriptor = 0u;
+    uint64_t verified_available = 0u;
+    uint64_t verified_used = 0u;
 
     if (result == NULL) return -1;
     result->queue_index = 0u;
@@ -91,8 +105,24 @@ int nus_virtio_pci_configure_queue(const nus_virtio_pci_common_io *common,
         write64(common, VIRTIO_COMMON_QUEUE_USED, used_address) != 0)
         return -9;
 
-    /* Enable is deliberately the final write: ring addresses are now set. */
+    /* Enable is deliberately the final configuration write. */
     if (write16(common, VIRTIO_COMMON_QUEUE_ENABLE, 1u) != 0) return -10;
+
+    /*
+     * Never report a queue as configured from writes alone. Read back every
+     * programmed field and the enable bit before exposing its addresses.
+     */
+    if (read16(common, VIRTIO_COMMON_QUEUE_SIZE, &verified_size) != 0 ||
+        read64(common, VIRTIO_COMMON_QUEUE_DESC, &verified_descriptor) != 0 ||
+        read64(common, VIRTIO_COMMON_QUEUE_AVAIL, &verified_available) != 0 ||
+        read64(common, VIRTIO_COMMON_QUEUE_USED, &verified_used) != 0 ||
+        read16(common, VIRTIO_COMMON_QUEUE_ENABLE, &verified_enabled) != 0)
+        return -11;
+    if (verified_size != requested_size ||
+        verified_descriptor != descriptor_address ||
+        verified_available != available_address ||
+        verified_used != used_address || verified_enabled != 1u)
+        return -12;
 
     result->queue_index = queue_index;
     result->queue_size = requested_size;

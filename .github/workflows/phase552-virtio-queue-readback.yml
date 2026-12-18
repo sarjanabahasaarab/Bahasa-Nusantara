@@ -1,0 +1,28 @@
+name: Phase 552 VirtIO PCI queue configuration readback
+
+on:
+  pull_request:
+    paths:
+      - 'src/runtime/os/arch/x86_64/virtio-pci-common.*'
+      - 'pengujian/os/uji_virtio_pci_common_fase552.c'
+      - '.github/workflows/phase552-virtio-queue-readback.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'src/runtime/os/arch/x86_64/virtio-pci-common.*'
+      - 'pengujian/os/uji_virtio_pci_common_fase552.c'
+      - '.github/workflows/phase552-virtio-queue-readback.yml'
+
+jobs:
+  host-contract:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compile strict C11 queue readback test
+        run: >-
+          cc -std=c11 -Wall -Wextra -Werror -pedantic
+          src/runtime/os/arch/x86_64/virtio-pci-common.c
+          pengujian/os/uji_virtio_pci_common_fase552.c
+          -o /tmp/uji-virtio-queue-phase552
+      - name: Run queue programming and readback tests
+        run: /tmp/uji-virtio-queue-phase552
