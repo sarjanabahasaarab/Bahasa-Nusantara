@@ -1,0 +1,22 @@
+name: Phase 577 VirtIO negotiated FLUSH gate
+on:
+  pull_request:
+    paths:
+      - 'src/runtime/os/arch/x86_64/virtio-pci-features.*'
+      - 'pengujian/os/uji_virtio_pci_flush_gate_fase577.c'
+      - '.github/workflows/phase577-virtio-flush-gate.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'src/runtime/os/arch/x86_64/virtio-pci-features.*'
+      - 'pengujian/os/uji_virtio_pci_flush_gate_fase577.c'
+      - '.github/workflows/phase577-virtio-flush-gate.yml'
+jobs:
+  host-contract:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compile strict C11 feature gate
+        run: cc -std=c11 -Wall -Wextra -Werror -pedantic src/runtime/os/arch/x86_64/virtio-pci-features.c pengujian/os/uji_virtio_pci_flush_gate_fase577.c -o /tmp/uji-virtio-flush-gate-fase577
+      - name: Run feature gate tests
+        run: /tmp/uji-virtio-flush-gate-fase577
