@@ -236,3 +236,25 @@ done:
     }
     return result;
 }
+
+int nus_pci_cf8cfc_disable_bus_master(
+    nus_pci_cf8cfc *pci, const nus_pci_io16 *io16,
+    uint8_t bus, uint8_t device, uint8_t function) {
+    uint16_t command;
+    uint16_t verified;
+    if (!valid_location(pci, bus, device, function, NUS_PCI_COMMAND_OFFSET))
+        return -1;
+    if (io16 == 0 || io16->in16 == 0 || io16->out16 == 0) return -2;
+
+    pci->io.lock(pci->io.context);
+    pci->io.out32(pci->io.context, NUS_PCI_CONFIG_ADDRESS_PORT,
+                  config_address(bus, device, function, NUS_PCI_COMMAND_OFFSET));
+    command = io16->in16(io16->context, NUS_PCI_CONFIG_DATA_PORT);
+    io16->out16(io16->context, NUS_PCI_CONFIG_DATA_PORT,
+                (uint16_t)(command & (uint16_t)~NUS_PCI_COMMAND_BUS_MASTER));
+    verified = io16->in16(io16->context, NUS_PCI_CONFIG_DATA_PORT);
+    pci->io.unlock(pci->io.context);
+
+    if ((verified & NUS_PCI_COMMAND_BUS_MASTER) != 0u) return -3;
+    return 0;
+}
