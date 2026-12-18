@@ -61,12 +61,29 @@ int main(void) {
     assert(region.virtual_address == fake.memory);
     assert(fake.locks == 1u && fake.unlocks == 1u);
 
+    /* A 64-bit BAR pair is read under one uninterrupted CF8/CFC lock. */
+    fake.bars[1] = 0x00000000u;
+    fake.bars[2] = 0x00004004u;
+    fake.bars[3] = 0x00000012u;
+    cap.bar = 2u;
+    cap.offset = 0x200u;
+    cap.length = 0x40u;
+    {
+        unsigned locks_before = fake.locks;
+        assert(nus_virtio_pci_map_configured_bar(
+            &pci, 0u, 3u, 0u, 0u, 2u, 0x4000u, &cap,
+            map_fake, &fake, &region) == 0);
+        assert(fake.locks == locks_before + 1u);
+    }
+    assert(fake.mapped_physical == UINT64_C(0x0000001200004200));
+    assert(fake.maps == 2u);
+
     /* Capability must refer to the BAR being decoded. */
     cap.bar = 1u;
     assert(nus_virtio_pci_map_configured_bar(
         &pci, 0u, 3u, 0u, 0u, 0u, 0x4000u, &cap,
         map_fake, &fake, &region) == -3);
-    assert(fake.maps == 1u);
+    assert(fake.maps == 2u);
 
     /* Unassigned BARs and I/O BARs must never reach the mapper. */
     cap.bar = 0u;
@@ -78,7 +95,7 @@ int main(void) {
     assert(nus_virtio_pci_map_configured_bar(
         &pci, 0u, 3u, 0u, 0u, 0u, 0x4000u, &cap,
         map_fake, &fake, &region) == -5);
-    assert(fake.maps == 1u);
+    assert(fake.maps == 2u);
 
     /* Capability out of bounds is rejected before mapping. */
     fake.bars[0] = 0xFEBF0000u;
@@ -87,7 +104,7 @@ int main(void) {
     assert(nus_virtio_pci_map_configured_bar(
         &pci, 0u, 3u, 0u, 0u, 0u, 0x4000u, &cap,
         map_fake, &fake, &region) == -8);
-    assert(fake.maps == 1u);
+    assert(fake.maps == 2u);
 
     puts("Phase 543 PCI BAR to VirtIO MMIO integration: PASS");
     return 0;
