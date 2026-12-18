@@ -40,7 +40,11 @@ set -euo pipefail
 test -s "$2"
 [ "$3" = "-report_el_torito" ]
 [ "$4" = "plain" ]
-printf 'El Torito boot image: BIOS\nEl Torito boot image: UEFI\n'
+if [ "${INVALID_ELTORITO:-0}" = "1" ]; then
+    printf 'El Torito boot image: BIOS\n'
+else
+    printf 'El Torito boot image: BIOS\nEl Torito boot image: UEFI\n'
+fi
 
 MOCK
 
