@@ -5,7 +5,6 @@ import { planGptInstallLayout } from '../../src/runtime/os/storage/gpt-install-l
 import { parseGpt } from '../../src/runtime/os/storage/gpt.js';
 
 const mib = 1024n * 1024n;
-const gib = 1024n * mib;
 const diskGuid = '01234567-89ab-cdef-8123-456789abcdef';
 const identities = [
   { index: 1, uniqueGuid: '10000000-0000-4000-8000-000000000001', name: 'BIOS Boot' },
@@ -14,7 +13,7 @@ const identities = [
 ];
 
 for (const sectorSize of [512, 4096] as const) {
-  const layout = planGptInstallLayout({ capacityBytes: 8n * gib, sectorSize });
+  const layout = planGptInstallLayout({ capacityBytes: 8n * mib, sectorSize, alignmentBytes: BigInt(sectorSize), biosBootSizeBytes: BigInt(sectorSize), efiSystemSizeBytes: 128n * BigInt(sectorSize), minimumRootSizeBytes: 1n * mib });
   const encoded = encodeGptMetadata(layout, diskGuid, identities);
   assert.equal(encoded.writes.length, 5);
   assert.deepEqual(encoded.writes.map(item => item.purpose),
@@ -41,7 +40,7 @@ for (const sectorSize of [512, 4096] as const) {
   }
 }
 
-const layout = planGptInstallLayout({ capacityBytes: 8n * gib, sectorSize: 512 });
+const layout = planGptInstallLayout({ capacityBytes: 8n * mib, sectorSize: 512, alignmentBytes: 512n, biosBootSizeBytes: 512n, efiSystemSizeBytes: 128n * 512n, minimumRootSizeBytes: 1n * mib });
 assert.throws(() => encodeGptMetadata(layout, '00000000-0000-0000-0000-000000000000', identities), /GUID GPT tidak valid/u);
 assert.throws(() => encodeGptMetadata(layout, diskGuid, identities.slice(0, 2)), /Setiap partisi/u);
 assert.throws(() => encodeGptMetadata(layout, diskGuid, [
