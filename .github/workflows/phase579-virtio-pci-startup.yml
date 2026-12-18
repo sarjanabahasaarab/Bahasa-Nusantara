@@ -1,0 +1,32 @@
+name: Phase 579 VirtIO PCI startup sequence
+on:
+  pull_request:
+    paths:
+      - 'src/runtime/os/arch/x86_64/virtio-pci-startup.*'
+      - 'src/runtime/os/arch/x86_64/virtio-pci-reset.*'
+      - 'src/runtime/os/arch/x86_64/virtio-pci-features.*'
+      - 'pengujian/os/uji_virtio_pci_startup_fase579.c'
+      - '.github/workflows/phase579-virtio-pci-startup.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'src/runtime/os/arch/x86_64/virtio-pci-startup.*'
+      - 'src/runtime/os/arch/x86_64/virtio-pci-reset.*'
+      - 'src/runtime/os/arch/x86_64/virtio-pci-features.*'
+      - 'pengujian/os/uji_virtio_pci_startup_fase579.c'
+      - '.github/workflows/phase579-virtio-pci-startup.yml'
+jobs:
+  host-contract:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compile strict C11 startup contract
+        run: >-
+          cc -std=c11 -Wall -Wextra -Werror -pedantic
+          src/runtime/os/arch/x86_64/virtio-pci-startup.c
+          src/runtime/os/arch/x86_64/virtio-pci-reset.c
+          src/runtime/os/arch/x86_64/virtio-pci-features.c
+          pengujian/os/uji_virtio_pci_startup_fase579.c
+          -o /tmp/uji-virtio-startup-fase579
+      - name: Run startup sequence tests
+        run: /tmp/uji-virtio-startup-fase579
