@@ -12,6 +12,7 @@ typedef struct fake_config {
     unsigned int change_on_capacity;
     int fail_generation;
     int fail_capacity;
+    int change_always;
 } fake_config;
 
 static int read_generation(void *context, uint8_t *value) {
@@ -28,12 +29,13 @@ static int read_capacity(void *context, uint64_t *value) {
     ++f->capacity_reads;
     *value = f->sectors;
     if (f->change_on_capacity != 0u &&
-        f->capacity_reads == f->change_on_capacity) ++f->generation;
+        (f->capacity_reads == f->change_on_capacity || f->change_always))
+        ++f->generation;
     return 0;
 }
 
 int main(void) {
-    fake_config f = { 4u, 1024u, 0u, 0u, 0u, 0, 0 };
+    fake_config f = { 4u, 1024u, 0u, 0u, 0u, 0, 0, 0 };
     nus_virtio_blk_capacity capacity = { 99u, 99u };
 
     assert(nus_virtio_blk_get_capacity(read_generation, read_capacity,
@@ -46,13 +48,13 @@ int main(void) {
         &f, &capacity) == 0);
     assert(capacity.sectors == 2048u && f.capacity_reads == 2u);
 
-    f.change_on_capacity = 1u; f.capacity_reads = 0u;
-    f.generation_reads = 0u; f.sectors = 1u;
+    f.change_on_capacity = 0u; f.change_always = 1;
+    f.capacity_reads = 0u; f.generation_reads = 0u; f.sectors = 1u;
     assert(nus_virtio_blk_get_capacity(read_generation, read_capacity,
         &f, &capacity) == -7);
     assert(capacity.sectors == 0u && capacity.bytes == 0u);
 
-    f.change_on_capacity = 0u; f.sectors = 0u;
+    f.change_always = 0; f.sectors = 0u;
     assert(nus_virtio_blk_get_capacity(read_generation, read_capacity,
         &f, &capacity) == -6);
     f.sectors = UINT64_MAX;
