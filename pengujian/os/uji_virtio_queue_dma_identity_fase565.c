@@ -84,6 +84,14 @@ int main(void) {
         &sync_ops, NULL, &notify, &config) == 0);
     assert(request.submitted == 1u && queue.outstanding == 1u);
     assert(sync_calls == 4u);
+
+    /* A retry must validate the exact initialized queue allocation too. */
+    assert(nus_virtio_blk_notify_pending(
+        &queue, &wrong_memory, &sync_ops, NULL, &notify, &config) == -2);
+    assert(sync_calls == 4u);
+    assert(nus_virtio_blk_notify_pending(
+        &queue, &queue_memory, &sync_ops, NULL, &notify, &config) == 0);
+    assert(sync_calls == 5u);
     puts("[LULUS] Phase 565 VirtIO queue DMA allocation identity");
     return 0;
 }
