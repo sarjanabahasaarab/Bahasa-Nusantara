@@ -1,0 +1,32 @@
+name: Phase 561 VirtIO descriptor chain strict C11 validation
+on:
+  pull_request:
+    paths:
+      - 'src/runtime/os/arch/x86_64/virtio-descriptor-chain.c'
+      - 'src/runtime/os/arch/x86_64/virtio-descriptor-chain.h'
+      - 'pengujian/os/uji_virtio_block_completion_preserve_fase560.c'
+      - '.github/workflows/phase561-descriptor-chain-stddef.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'src/runtime/os/arch/x86_64/virtio-descriptor-chain.c'
+      - 'src/runtime/os/arch/x86_64/virtio-descriptor-chain.h'
+      - 'pengujian/os/uji_virtio_block_completion_preserve_fase560.c'
+      - '.github/workflows/phase561-descriptor-chain-stddef.yml'
+jobs:
+  host-contract:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compile strict C11 completion safety test
+        run: >-
+          cc -std=c11 -Wall -Wextra -Werror -pedantic
+          src/runtime/os/arch/x86_64/dma-sync.c
+          src/runtime/os/arch/x86_64/virtio-queue.c
+          src/runtime/os/arch/x86_64/virtio-descriptor-chain.c
+          src/runtime/os/arch/x86_64/virtio-pci-notify.c
+          src/runtime/os/arch/x86_64/virtio-block.c
+          pengujian/os/uji_virtio_block_completion_preserve_fase560.c
+          -o /tmp/uji-virtio-block-phase561
+      - name: Run completion safety regression test
+        run: /tmp/uji-virtio-block-phase561
