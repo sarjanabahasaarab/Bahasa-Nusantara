@@ -25,6 +25,7 @@ set -euo pipefail
 [ "$1" = "-o" ]
 OUT="$2"
 ISO_DIR="$3"
+if [ "${GRUB_MKRESCUE_FAIL:-0}" = "1" ]; then exit 42; fi
 test -s "$ISO_DIR/boot/kernel.elf"
 test -s "$ISO_DIR/boot/grub/fonts/unicode.pf2"
 test -s "$ISO_DIR/boot/branding/nusantara-os-icon.jpg"
@@ -49,6 +50,28 @@ chmod +x "$TMP/bin/"*
     PATH="$TMP/bin:$PATH" GRUB_FONT="$TMP/unicode.pf2" \
         bash "$REPO/scripts/make-iso" fixture/kernel.elf fixture/output.iso
 )
+test "$(cat "$REPO/fixture/output.iso")" = "mock-iso"
+
+# A failed image build must leave the previously published ISO untouched.
+if (
+    cd "$TMP"
+    PATH="$TMP/bin:$PATH" GRUB_FONT="$TMP/unicode.pf2" GRUB_MKRESCUE_FAIL=1 \
+        bash "$REPO/scripts/make-iso" fixture/kernel.elf fixture/output.iso
+) >/dev/null 2>&1; then
+    echo "[GAGAL] Build ISO yang gagal seharusnya ditolak." >&2
+    exit 1
+fi
+test "$(cat "$REPO/fixture/output.iso")" = "mock-iso"
+
+# A boot-catalog validation failure must also preserve the previous ISO.
+if (
+    cd "$TMP"
+    PATH="$TMP/bin:$PATH" GRUB_FONT="$TMP/unicode.pf2" INVALID_ELTORITO=1 \
+        bash "$REPO/scripts/make-iso" fixture/kernel.elf fixture/output.iso
+) >/dev/null 2>&1; then
+    echo "[GAGAL] Katalog El Torito yang tidak lengkap seharusnya ditolak." >&2
+    exit 1
+fi
 test "$(cat "$REPO/fixture/output.iso")" = "mock-iso"
 
 if (
