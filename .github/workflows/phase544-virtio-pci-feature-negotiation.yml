@@ -1,0 +1,26 @@
+name: Phase 544 VirtIO PCI feature negotiation
+
+on:
+  pull_request:
+    paths:
+      - 'src/runtime/os/arch/x86_64/virtio-pci-features.*'
+      - 'src/runtime/os/arch/x86_64/virtio-pci-common.h'
+      - 'pengujian/os/uji_virtio_pci_features_fase544.c'
+      - '.github/workflows/phase544-virtio-pci-feature-negotiation.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'src/runtime/os/arch/x86_64/virtio-pci-features.*'
+      - 'src/runtime/os/arch/x86_64/virtio-pci-common.h'
+      - 'pengujian/os/uji_virtio_pci_features_fase544.c'
+      - '.github/workflows/phase544-virtio-pci-feature-negotiation.yml'
+
+jobs:
+  host-contract:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compile strict VirtIO feature negotiation contract
+        run: cc -std=c11 -Wall -Wextra -Werror -pedantic src/runtime/os/arch/x86_64/virtio-pci-features.c pengujian/os/uji_virtio_pci_features_fase544.c -o /tmp/uji-virtio-pci-features-phase544
+      - name: Run feature negotiation tests
+        run: /tmp/uji-virtio-pci-features-phase544
