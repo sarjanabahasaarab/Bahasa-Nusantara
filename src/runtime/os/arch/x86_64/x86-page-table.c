@@ -18,7 +18,7 @@ static int valid_ops(const nus_x86_64_page_table_ops *ops) {
 }
 
 static int valid_frame(uint64_t physical, uint8_t bits) {
-    if (bits < 12u || bits > 52u ||
+    if (physical == 0u || bits < 12u || bits > 52u ||
         (physical & (NUS_X86_64_PT_PAGE_SIZE - 1u)) != 0u)
         return 0;
     if ((physical & ~NUS_X86_64_PTE_ADDRESS_MASK) != 0u)
