@@ -406,3 +406,57 @@ int nus_pci_cf8cfc_initiate_flr(
     delay_us(delay_context, NUS_PCI_FLR_MINIMUM_DELAY_US);
     return 0;
 }
+
+
+int nus_pci_cf8cfc_verify_post_flr(
+    nus_pci_cf8cfc *pci, uint8_t bus, uint8_t device, uint8_t function,
+    uint16_t expected_vendor_id, uint16_t expected_device_id,
+    nus_pci_post_flr_snapshot *snapshot) {
+    uint32_t identity;
+    uint32_t command_status;
+    uint32_t class_revision;
+    uint32_t header_register;
+    nus_pci_post_flr_snapshot result;
+
+    if (snapshot == 0 ||
+        !valid_location(pci, bus, device, function, 0x0Cu) ||
+        expected_vendor_id == 0xFFFFu || expected_vendor_id == 0u ||
+        expected_device_id == 0xFFFFu || expected_device_id == 0u)
+        return -1;
+
+    snapshot->vendor_id = 0u;
+    snapshot->device_id = 0u;
+    snapshot->command = 0u;
+    snapshot->revision_id = 0u;
+    snapshot->class_code = 0u;
+    snapshot->subclass = 0u;
+    snapshot->programming_interface = 0u;
+    snapshot->header_type = 0u;
+
+    pci->io.lock(pci->io.context);
+    read32_locked(pci, bus, device, function, 0x00u, &identity);
+    read32_locked(pci, bus, device, function, 0x04u, &command_status);
+    read32_locked(pci, bus, device, function, 0x08u, &class_revision);
+    read32_locked(pci, bus, device, function, 0x0Cu, &header_register);
+    pci->io.unlock(pci->io.context);
+
+    result.vendor_id = (uint16_t)(identity & 0xFFFFu);
+    result.device_id = (uint16_t)(identity >> 16);
+    result.command = (uint16_t)(command_status & 0xFFFFu);
+    result.revision_id = (uint8_t)(class_revision & 0xFFu);
+    result.programming_interface = (uint8_t)(class_revision >> 8);
+    result.subclass = (uint8_t)(class_revision >> 16);
+    result.class_code = (uint8_t)(class_revision >> 24);
+    result.header_type = (uint8_t)(header_register >> 16);
+
+    if (result.vendor_id == 0xFFFFu || result.vendor_id == 0u)
+        return -2;
+    if (result.vendor_id != expected_vendor_id ||
+        result.device_id != expected_device_id)
+        return -3;
+    if ((result.command & NUS_PCI_COMMAND_BUS_MASTER) != 0u)
+        return -4;
+
+    *snapshot = result;
+    return 0;
+}
