@@ -1,0 +1,24 @@
+name: Phase 554 VirtIO Block capacity discovery
+on:
+  pull_request:
+    paths:
+      - 'src/runtime/os/arch/x86_64/virtio-block-capacity.*'
+      - 'pengujian/os/uji_virtio_block_fase554.c'
+      - '.github/workflows/phase554-virtio-block-capacity.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'src/runtime/os/arch/x86_64/virtio-block-capacity.*'
+      - 'pengujian/os/uji_virtio_block_fase554.c'
+      - '.github/workflows/phase554-virtio-block-capacity.yml'
+jobs:
+  host-contract:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: >-
+          cc -std=c11 -Wall -Wextra -Werror -pedantic
+          src/runtime/os/arch/x86_64/virtio-block-capacity.c
+          pengujian/os/uji_virtio_block_fase554.c
+          -o /tmp/uji-virtio-block-phase554
+      - run: /tmp/uji-virtio-block-phase554
