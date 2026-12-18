@@ -120,6 +120,11 @@ int main(void) {
     assert(mapping.state == NUS_PCI_MMIO_MAPPING_EMPTY);
     assert(f.releases == 1u);
 
+    init_fake(&f); f.next_virtual = 0u; ops = operations(&f);
+    assert(nus_pci_mmio_mapping_create(&ops, &range, &mapping) == -2);
+    assert(mapping.state == NUS_PCI_MMIO_MAPPING_EMPTY);
+    assert(f.releases == 1u);
+
     range.last_byte++;
     assert(nus_pci_mmio_mapping_create(&ops, &range, &mapping) == -1);
     assert(mapping.state == NUS_PCI_MMIO_MAPPING_EMPTY);
