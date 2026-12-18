@@ -68,6 +68,10 @@ int nus_virtio_split_queue_init(const nus_dma_buffer *memory,
 int nus_virtio_split_queue_submit(nus_virtio_split_queue *queue,
                                   uint16_t descriptor_head);
 
+/* Inspect the next used-ring entry without consuming it; returns 1 when empty. */
+int nus_virtio_split_queue_peek_used(nus_virtio_split_queue *queue,
+                                     nus_virtio_queue_completion *completion);
+
 /* Consume one used-ring entry; returns 1 when empty, 0 on completion. */
 int nus_virtio_split_queue_pop_used(nus_virtio_split_queue *queue,
                                     nus_virtio_queue_completion *completion);
