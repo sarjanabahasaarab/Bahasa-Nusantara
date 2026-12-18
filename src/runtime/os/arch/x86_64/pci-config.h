@@ -43,6 +43,13 @@ typedef struct nus_pci_bar_info {
     uint8_t prefetchable;
 } nus_pci_bar_info;
 
+/* Read-only result of scanning the conventional PCI capability list. */
+typedef struct nus_pci_pcie_flr_info {
+    uint8_t pcie_capability_found;
+    uint8_t pcie_capability_offset;
+    uint8_t flr_supported;
+} nus_pci_pcie_flr_info;
+
 typedef struct nus_pci_cf8cfc {
     nus_pci_io io;
     uint8_t bus_first;
@@ -64,28 +71,32 @@ int nus_pci_cf8cfc_read_bar(nus_pci_cf8cfc *pci, uint8_t bus,
                             uint8_t header_type, uint8_t bar_index,
                             nus_pci_bar_info *info);
 
-/*
- * Enable only PCI Command.Memory Space Enable using a 16-bit config write.
- * The callback form is testable and never enables Bus Mastering.
- */
+/* Enable only PCI Command.Memory Space Enable using a 16-bit config write.
+ * The callback form is testable and never enables Bus Mastering. */
 int nus_pci_cf8cfc_enable_memory_space(nus_pci_cf8cfc *pci,
                                        const nus_pci_io16 *io16,
                                        uint8_t bus, uint8_t device,
                                        uint8_t function);
 
-/*
- * Disable PCI Bus Mastering and verify the command-register readback.
- * This is the hardware-facing first step of quiescence; it does not prove
- * outstanding DMA has drained or that reset/interrupt synchronization ran.
- */
+/* Disable PCI Bus Mastering and verify the command-register readback.
+ * This does not prove outstanding DMA has drained or reset/interrupt
+ * synchronization has run. */
 int nus_pci_cf8cfc_disable_bus_master(
     nus_pci_cf8cfc *pci, const nus_pci_io16 *io16,
     uint8_t bus, uint8_t device, uint8_t function);
 
 /*
- * Explicit evidence that the caller has completed the prerequisites for DMA.
- * This is a caller assertion, not hardware discovery; every field must be 1.
+ * Scan the conventional capability list and report PCI Express FLR support.
+ * Returns 0 for a valid scan (including no PCIe capability), -1 for invalid
+ * arguments/location, or -2 for a malformed/cyclic capability list.
+ * This function only reads configuration space; it never initiates an FLR.
  */
+int nus_pci_cf8cfc_discover_flr(
+    nus_pci_cf8cfc *pci, uint8_t bus, uint8_t device, uint8_t function,
+    nus_pci_pcie_flr_info *info);
+
+/* Explicit evidence that the caller has completed the prerequisites for DMA.
+ * This is a caller assertion, not hardware discovery; every field must be 1. */
 typedef struct nus_pci_dma_ready {
     uint8_t device_identified;
     uint8_t memory_bar_mapped;
@@ -93,21 +104,17 @@ typedef struct nus_pci_dma_ready {
     uint8_t queues_configured;
 } nus_pci_dma_ready;
 
-/*
- * Enable PCI Bus Mastering only after all DMA prerequisites are asserted.
+/* Enable PCI Bus Mastering only after all DMA prerequisites are asserted.
  * Memory Space Enable must already be set. The 16-bit callback readback
- * verifies the command register after the write.
- */
+ * verifies the command register after the write. */
 int nus_pci_cf8cfc_enable_bus_master(
     nus_pci_cf8cfc *pci, const nus_pci_io16 *io16,
     uint8_t bus, uint8_t device, uint8_t function,
     const nus_pci_dma_ready *ready);
 
-/*
- * Native x86_64 variant. Performs privileged port I/O and must only be called
+/* Native x86_64 variant. Performs privileged port I/O and must only be called
  * by the kernel in Ring 0 after PCI function identity/resource checks.
- * The PCI transport's lock must serialize all CF8/CFC users safely.
- */
+ * The PCI transport's lock must serialize all CF8/CFC users safely. */
 int nus_pci_cf8cfc_enable_bus_master_native(
     nus_pci_cf8cfc *pci, uint8_t bus, uint8_t device, uint8_t function,
     const nus_pci_dma_ready *ready);

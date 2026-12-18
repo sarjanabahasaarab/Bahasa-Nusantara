@@ -1,0 +1,28 @@
+name: Phase 585 PCIe FLR capability discovery
+
+on:
+  pull_request:
+    paths:
+      - 'src/runtime/os/arch/x86_64/pci-config.*'
+      - 'pengujian/os/uji_pci_flr_discovery_fase585.c'
+      - '.github/workflows/phase585-pcie-flr-discovery.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'src/runtime/os/arch/x86_64/pci-config.*'
+      - 'pengujian/os/uji_pci_flr_discovery_fase585.c'
+      - '.github/workflows/phase585-pcie-flr-discovery.yml'
+
+jobs:
+  host-contract:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compile strict C11 PCI capability test
+        run: >-
+          cc -std=c11 -Wall -Wextra -Werror -pedantic
+          src/runtime/os/arch/x86_64/pci-config.c
+          pengujian/os/uji_pci_flr_discovery_fase585.c
+          -o /tmp/uji-pci-flr-discovery-phase585
+      - name: Run PCI capability tests without privileged I/O
+        run: /tmp/uji-pci-flr-discovery-phase585
