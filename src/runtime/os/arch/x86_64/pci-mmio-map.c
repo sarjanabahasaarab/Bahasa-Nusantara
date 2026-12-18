@@ -46,12 +46,10 @@ int nus_pci_mmio_mapping_create(
         return -2;
     if (virtual_base == 0u ||
         (virtual_base & (NUS_PCI_MMIO_PAGE_SIZE - 1u)) != 0u) {
-        if (virtual_base != 0u) {
-            mapping->virtual_base = virtual_base;
-            mapping->state = NUS_PCI_MMIO_MAPPING_RESERVED;
-            if (ops->release(ops->context, virtual_base,
-                             physical->size) != 0) return -4;
-        }
+        mapping->virtual_base = virtual_base;
+        mapping->state = NUS_PCI_MMIO_MAPPING_RESERVED;
+        if (ops->release(ops->context, virtual_base,
+                         physical->size) != 0) return -4;
         clear_mapping(mapping);
         return -2;
     }
