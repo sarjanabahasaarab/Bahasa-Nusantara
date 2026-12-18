@@ -44,8 +44,8 @@ static void setup_device(fake_pci *fake, uint16_t vendor, uint16_t device,
     for (i = 0u; i < 64u; ++i) fake->config[i] = 0u;
     fake->config[0x00u / 4u] = ((uint32_t)device << 16) | vendor;
     fake->config[0x04u / 4u] = command;
-    fake->config[0x08u / 4u] = 0x02000001u;
-    fake->config[0x0Cu / 4u] = 0x00000000u;
+    fake->config[0x08u / 4u] = 0x02030401u;
+    fake->config[0x0Cu / 4u] = 0x00800000u;
 }
 
 int main(void) {
@@ -63,15 +63,24 @@ int main(void) {
     assert(snapshot.device_id == 0x1001u);
     assert(snapshot.command == NUS_PCI_COMMAND_MEMORY_SPACE);
     assert(snapshot.revision_id == 1u);
+    assert(snapshot.programming_interface == 0x04u);
+    assert(snapshot.subclass == 0x03u);
     assert(snapshot.class_code == 0x02u);
+    assert(snapshot.header_type == 0x80u);
     assert(fake.lock_depth == 0u);
 
     assert(nus_pci_cf8cfc_verify_post_flr(
         &pci, 0u, 2u, 0u, 0x1234u, 0x1001u, &snapshot) == -3);
+    assert(snapshot.vendor_id == 0u);
+    assert(snapshot.device_id == 0u);
+    assert(fake.lock_depth == 0u);
 
     fake.config[0x04u / 4u] |= NUS_PCI_COMMAND_BUS_MASTER;
     assert(nus_pci_cf8cfc_verify_post_flr(
         &pci, 0u, 2u, 0u, 0x1AF4u, 0x1001u, &snapshot) == -4);
+    assert(snapshot.vendor_id == 0u);
+    assert(snapshot.command == 0u);
+    assert(fake.lock_depth == 0u);
 
     setup_device(&fake, 0xFFFFu, 0xFFFFu, 0u);
     assert(nus_pci_cf8cfc_verify_post_flr(
