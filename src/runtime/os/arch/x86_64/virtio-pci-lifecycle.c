@@ -45,7 +45,8 @@ int nus_virtio_pci_set_driver_ok(const nus_virtio_pci_common_io *common,
   NUS_VIRTIO_STATUS_DRIVER|NUS_VIRTIO_STATUS_FEATURES_OK);
  const uint8_t forbidden=(uint8_t)(NUS_VIRTIO_STATUS_FAILED|
   NUS_VIRTIO_STATUS_DEVICE_NEEDS_RESET|NUS_VIRTIO_STATUS_DRIVER_OK);
- if(!verified_status)return -1;*verified_status=0;
+ if (!verified_status) return -1;
+ *verified_status = 0u;
  if(!common||common->length<NUS_VIRTIO_PCI_COMMON_MIN_LENGTH||
     !common->read||!common->write)return -2;
  if(!all_ready(ready))return -3;
