@@ -125,7 +125,7 @@ fi
 # Pastikan ISO memiliki boot catalog BIOS dan, bila tersedia/diminta,
 # entri UEFI yang benar-benar tertulis pada image hasil build.
 ELTORITO_REPORT="$(xorriso -indev "$ISO_TMP" -report_el_torito plain 2>&1)"
-printf '%s\\n' "$ELTORITO_REPORT"
+printf '%s\n' "$ELTORITO_REPORT"
 if ! grep -Eiq 'BIOS' <<<"$ELTORITO_REPORT"; then
     echo "[GAGAL] Katalog El Torito ISO tidak menunjukkan entri boot BIOS." >&2
     exit 1
