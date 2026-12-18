@@ -269,6 +269,7 @@ int nus_virtio_blk_complete_dma(
     const nus_dma_sync_ops *sync_ops,
     void *sync_context,
     uint8_t *device_status) {
+    nus_virtio_queue_completion preview;
     nus_virtio_queue_completion completion;
     int result;
 
@@ -283,6 +284,17 @@ int nus_virtio_blk_complete_dma(
     /* This convenience API serializes one request per queue so it cannot
        consume another request's completion without a dispatch table. */
     if (queue->outstanding != 1u) return -3;
+
+    /*
+     * Validate the pending used entry before consuming it. A mismatched ID or
+     * length must remain queued so the caller can diagnose/retry safely.
+     */
+    result = nus_virtio_split_queue_peek_used(queue, &preview);
+    if (result != 0) return result;
+    if (preview.descriptor_head != request->descriptor_head) return -6;
+    if (preview.length != (request->operation == NUS_VIRTIO_BLK_T_IN
+            ? request->data_length + 1u : 1u)) return -7;
+
     if (nus_dma_buffer_sync_for_cpu(
             queue_memory, 0u, queue_memory->length,
             NUS_DMA_BIDIRECTIONAL, sync_ops, sync_context) != 0) return -4;
@@ -292,7 +304,8 @@ int nus_virtio_blk_complete_dma(
             sync_ops, sync_context) != 0) return -5;
     result = nus_virtio_split_queue_pop_used(queue, &completion);
     if (result != 0) return result;
-    if (completion.descriptor_head != request->descriptor_head) return -6;
+    if (completion.descriptor_head != preview.descriptor_head ||
+        completion.length != preview.length) return -8;
     return nus_virtio_blk_reclaim(pool, request, &completion, device_status);
 }
 
