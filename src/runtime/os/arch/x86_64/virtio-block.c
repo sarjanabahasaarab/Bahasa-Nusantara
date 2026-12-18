@@ -360,7 +360,8 @@ int nus_virtio_blk_complete_next_dma(
         return -4;
     if (matched_request->status == NULL ||
         !dma_buffer_has_range(matched_status, 1u) ||
-        matched_status->virtual_address != (uintptr_t)matched_request->status)
+        matched_status->virtual_address != (uintptr_t)matched_request->status ||
+        matched_status->physical_address != matched_request->segments[2].address)
         return -5;
 
     expected_length = matched_request->operation == NUS_VIRTIO_BLK_T_IN
@@ -368,7 +369,8 @@ int nus_virtio_blk_complete_next_dma(
     if (preview.length != expected_length) return -6;
     if (matched_request->operation == NUS_VIRTIO_BLK_T_IN) {
         if (matched_data == NULL ||
-            !dma_buffer_has_range(matched_data, matched_request->data_length))
+            !dma_buffer_has_range(matched_data, matched_request->data_length) ||
+            matched_data->physical_address != matched_request->segments[1].address)
             return -7;
         if (nus_dma_buffer_sync_for_cpu(
                 matched_data, 0u, matched_request->data_length,
