@@ -37,6 +37,7 @@ export interface GptTransactionExecutionResult {
   readonly status: 'completed';
   readonly targetIdentity: string;
   readonly completedWrites: number;
+  readonly attemptedWrites: number;
   readonly completedFlushes: number;
   readonly completedVerifications: number;
   readonly verifications: readonly GptVerificationResult[];
@@ -49,15 +50,17 @@ export class GptTransactionExecutionError extends Error {
   readonly recoveryRequired: boolean;
   constructor(
     message: string,
-    progress: { writes: number; flushes: number; verifications: number },
+    progress: { writes: number; attemptedWrites: number; flushes: number; verifications: number },
     cause?: unknown,
   ) {
     super(message, cause === undefined ? undefined : { cause });
     this.name = 'GptTransactionExecutionError';
     this.completedWrites = progress.writes;
+    this.attemptedWrites = progress.attemptedWrites;
     this.completedFlushes = progress.flushes;
     this.completedVerifications = progress.verifications;
-    this.recoveryRequired = progress.writes > 0;
+    // Write yang menolak Promise masih mungkin sudah menulis sebagian data.
+    this.recoveryRequired = progress.attemptedWrites > 0;
   }
 }
 
@@ -128,7 +131,7 @@ export async function executeGptMetadataTransaction(
   validatePlan(device, plan);
 
   const targetIdentity = options.authorization.targetIdentity;
-  const progress = { writes: 0, flushes: 0, verifications: 0 };
+  const progress = { writes: 0, attemptedWrites: 0, flushes: 0, verifications: 0 };
   const verifications: GptVerificationResult[] = [];
   const assertTargetUnchanged = async (): Promise<void> => {
     const current = await options.readTargetIdentity();
@@ -144,6 +147,8 @@ export async function executeGptMetadataTransaction(
     for (const step of plan.steps) {
       await assertTargetUnchanged();
       if (step.kind === 'write') {
+        // Tandai sebelum I/O: driver dapat menulis sebagian lalu melempar error.
+        progress.attemptedWrites += 1;
         await writeBlocks(device, step.lba, step.data);
         progress.writes += 1;
       } else if (step.kind === 'flush') {
