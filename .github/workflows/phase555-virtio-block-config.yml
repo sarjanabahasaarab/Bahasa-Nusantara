@@ -1,0 +1,27 @@
+name: Phase 555 VirtIO Block config reader
+on:
+  pull_request:
+    paths:
+      - 'src/runtime/os/arch/x86_64/virtio-block-config.*'
+      - 'src/runtime/os/arch/x86_64/virtio-block-capacity.*'
+      - 'pengujian/os/uji_virtio_block_config_fase555.c'
+      - '.github/workflows/phase555-virtio-block-config.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'src/runtime/os/arch/x86_64/virtio-block-config.*'
+      - 'src/runtime/os/arch/x86_64/virtio-block-capacity.*'
+      - 'pengujian/os/uji_virtio_block_config_fase555.c'
+      - '.github/workflows/phase555-virtio-block-config.yml'
+jobs:
+  host-contract:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: >-
+          cc -std=c11 -Wall -Wextra -Werror -pedantic
+          src/runtime/os/arch/x86_64/virtio-block-config.c
+          src/runtime/os/arch/x86_64/virtio-block-capacity.c
+          pengujian/os/uji_virtio_block_config_fase555.c
+          -o /tmp/uji-virtio-block-config-phase555
+      - run: /tmp/uji-virtio-block-config-phase555
