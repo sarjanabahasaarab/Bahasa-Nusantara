@@ -12,12 +12,15 @@ extern "C" {
 #define NUS_PCI_COMMAND_OFFSET      0x0004u
 #define NUS_PCI_COMMAND_MEMORY_SPACE 0x0002u
 #define NUS_PCI_COMMAND_BUS_MASTER 0x0004u
+#define NUS_PCI_FLR_DEVICE_CONTROL_BIT 0x8000u
+#define NUS_PCI_FLR_MINIMUM_DELAY_US 100000u
 
 typedef uint32_t (*nus_pci_in32_fn)(void *context, uint16_t port);
 typedef void (*nus_pci_out32_fn)(void *context, uint16_t port, uint32_t value);
 typedef void (*nus_pci_lock_fn)(void *context);
 typedef uint16_t (*nus_pci_in16_fn)(void *context, uint16_t port);
 typedef void (*nus_pci_out16_fn)(void *context, uint16_t port, uint16_t value);
+typedef void (*nus_pci_delay_us_fn)(void *context, uint32_t delay_us);
 
 typedef struct nus_pci_io {
     void *context;
@@ -94,6 +97,34 @@ int nus_pci_cf8cfc_disable_bus_master(
 int nus_pci_cf8cfc_discover_flr(
     nus_pci_cf8cfc *pci, uint8_t bus, uint8_t device, uint8_t function,
     nus_pci_pcie_flr_info *info);
+
+/* Caller-supplied quiescence evidence. These are assertions from the device
+ * driver/interrupt subsystem, not facts independently proven by PCI config. */
+typedef struct nus_pci_flr_quiesce {
+    uint8_t driver_quiesced;
+    uint8_t dma_requests_retired;
+    uint8_t interrupts_masked;
+    uint8_t interrupts_synchronized;
+} nus_pci_flr_quiesce;
+
+/*
+ * Initiate PCIe FLR only when the driver has quiesced, DMA requests are retired,
+ * interrupts are masked and synchronized, and PCI Command.Bus Master is
+ * observed clear. delay_us must provide a monotonic wait of at least 100000 us.
+ *
+ * Return 0 means the FLR request was issued and the mandatory post-FLR quiet
+ * interval elapsed. It does NOT prove the device has been re-enumerated,
+ * reinitialized, or is ready for DMA. Never free/reuse DMA memory based only
+ * on this return value.
+ * Returns -1 invalid arguments/location, -2 missing quiescence evidence,
+ * -3 Bus Master still enabled, -4 FLR absent/unsupported, -5 config write
+ * precondition/capability mismatch.
+ */
+int nus_pci_cf8cfc_initiate_flr(
+    nus_pci_cf8cfc *pci, const nus_pci_io16 *io16,
+    uint8_t bus, uint8_t device, uint8_t function,
+    const nus_pci_flr_quiesce *quiesce,
+    nus_pci_delay_us_fn delay_us, void *delay_context);
 
 /* Explicit evidence that the caller has completed the prerequisites for DMA.
  * This is a caller assertion, not hardware discovery; every field must be 1. */
