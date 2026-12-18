@@ -1,0 +1,30 @@
+name: Phase 590 PCI MMIO mapping transaction
+
+on:
+  pull_request:
+    paths:
+      - 'src/runtime/os/arch/x86_64/pci-mmio-map.*'
+      - 'src/runtime/os/arch/x86_64/pci-mmio-range.h'
+      - 'pengujian/os/uji_pci_mmio_map_fase590.c'
+      - '.github/workflows/phase590-mmio-mapping-transaction.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'src/runtime/os/arch/x86_64/pci-mmio-map.*'
+      - 'src/runtime/os/arch/x86_64/pci-mmio-range.h'
+      - 'pengujian/os/uji_pci_mmio_map_fase590.c'
+      - '.github/workflows/phase590-mmio-mapping-transaction.yml'
+
+jobs:
+  host-contract:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compile strict C11
+        run: >-
+          cc -std=c11 -Wall -Wextra -Werror -pedantic
+          src/runtime/os/arch/x86_64/pci-mmio-map.c
+          pengujian/os/uji_pci_mmio_map_fase590.c
+          -o /tmp/uji-pci-mmio-map-phase590
+      - name: Run mapping lifecycle tests
+        run: /tmp/uji-pci-mmio-map-phase590
