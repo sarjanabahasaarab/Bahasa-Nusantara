@@ -71,8 +71,8 @@ int main(void) {
     queue.used_ring[1].id = r1.descriptor_head;
     queue.used_ring[1].length = 513u;
     *queue.used_index = 2u;
-    slots[0].request = &r1; slots[0].status_memory = &sdma1;
-    slots[1].request = &r2; slots[1].status_memory = &sdma2;
+    slots[0].request = &r1; slots[0].status_memory = &sdma1; slots[0].data_memory = &ddma1;
+    slots[1].request = &r2; slots[1].status_memory = &sdma2; slots[1].data_memory = &ddma2;
 
     assert(nus_virtio_blk_complete_next_dma(&queue, &pool, slots, 2u,
         &qdma, &sync, &fake, &completed, &status) == 0);
@@ -86,7 +86,7 @@ int main(void) {
     assert(r1.submitted == 0u && queue.outstanding == 0u);
     assert(nus_virtio_blk_complete_next_dma(&queue, &pool, slots, 2u,
         &qdma, &sync, &fake, &completed, &status) == 1);
-    assert(fake.cpu_syncs == 5u);
+    assert(fake.cpu_syncs == 7u);
     puts("[LULUS] Phase 549 VirtIO Block out-of-order completion dispatch");
     return 0;
 }
