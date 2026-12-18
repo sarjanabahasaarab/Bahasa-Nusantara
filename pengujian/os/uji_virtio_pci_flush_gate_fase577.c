@@ -1,4 +1,5 @@
 #include "../../src/runtime/os/arch/x86_64/virtio-pci-features.h"
+#define NUS_VIRTIO_BLK_F_FLUSH 9u
 #include <assert.h>
 #include <stdint.h>
 #include <stdio.h>
