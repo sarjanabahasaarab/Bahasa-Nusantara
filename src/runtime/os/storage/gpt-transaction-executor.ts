@@ -171,6 +171,7 @@ export async function executeGptMetadataTransaction(
     status: 'completed',
     targetIdentity,
     completedWrites: progress.writes,
+    attemptedWrites: progress.attemptedWrites,
     completedFlushes: progress.flushes,
     completedVerifications: progress.verifications,
     verifications: Object.freeze(verifications),
