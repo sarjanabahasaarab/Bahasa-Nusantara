@@ -1,0 +1,28 @@
+name: Phase 563 Legacy PCI Readback Regression
+
+on:
+  pull_request:
+    paths:
+      - 'pengujian/os/uji_pci_memory_space_fase540.c'
+      - 'pengujian/os/uji_pci_memory_space_native_fase541.c'
+      - '.github/workflows/phase563-pci-readback-legacy-fakes.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'pengujian/os/uji_pci_memory_space_fase540.c'
+      - 'pengujian/os/uji_pci_memory_space_native_fase541.c'
+      - '.github/workflows/phase563-pci-readback-legacy-fakes.yml'
+
+jobs:
+  host-regressions:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compile Phase 540 strict C11
+        run: cc -std=c11 -Wall -Wextra -Werror -pedantic src/runtime/os/arch/x86_64/pci-config.c pengujian/os/uji_pci_memory_space_fase540.c -o /tmp/pci540
+      - name: Run Phase 540
+        run: /tmp/pci540
+      - name: Compile Phase 541 strict C11
+        run: cc -std=c11 -Wall -Wextra -Werror -pedantic src/runtime/os/arch/x86_64/pci-config.c pengujian/os/uji_pci_memory_space_native_fase541.c -o /tmp/pci541
+      - name: Run Phase 541
+        run: /tmp/pci541
