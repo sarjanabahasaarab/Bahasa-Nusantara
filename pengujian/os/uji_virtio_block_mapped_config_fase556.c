@@ -14,6 +14,7 @@ int main(void) {
     nus_virtio_blk_config_io io;
     nus_virtio_blk_capacity capacity;
     uint64_t sectors = 0u;
+    uint8_t generation = 0u;
 
     memset((void *)common_bytes, 0, sizeof(common_bytes));
     memset((void *)device_bytes, 0, sizeof(device_bytes));
@@ -29,8 +30,8 @@ int main(void) {
 
     assert(nus_virtio_blk_config_bind_mapped_regions(
         &common, &device, &mapped, &io) == 0);
-    assert(nus_virtio_blk_config_read_generation(&io, &common_bytes[21]) == 0);
-    assert(common_bytes[21] == 0x2Au);
+    assert(nus_virtio_blk_config_read_generation(&io, &generation) == 0);
+    assert(generation == 0x2Au);
     assert(nus_virtio_blk_config_read_capacity(&io, &sectors) == 0);
     assert(sectors == 4096u);
     assert(nus_virtio_blk_config_get_capacity(&io, &capacity) == 0);
