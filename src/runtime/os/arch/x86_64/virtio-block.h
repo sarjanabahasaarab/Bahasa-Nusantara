@@ -5,6 +5,8 @@
 #include "virtio-descriptor-chain.h"
 #include "dma-sync.h"
 #include "virtio-pci-notify.h"
+#include "virtio-pci-features.h"
+#define NUS_VIRTIO_BLK_F_FLUSH 9u
 
 #ifdef __cplusplus
 extern "C" {
@@ -77,7 +79,7 @@ int nus_virtio_blk_submit_flush_dma(
     const nus_dma_buffer *queue_memory,
     const nus_dma_buffer *header_memory,
     const nus_dma_buffer *status_memory,
-    uint8_t flush_feature_negotiated,
+    const nus_virtio_pci_common_io *common,
     const nus_dma_sync_ops *sync_ops,
     void *sync_context,
     const nus_virtio_notify_io *notify,
