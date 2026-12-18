@@ -1,0 +1,28 @@
+name: Phase 582 VirtIO Block DMA recovery guard
+
+on:
+  pull_request:
+    paths:
+      - 'src/runtime/os/arch/x86_64/virtio-block-recovery.*'
+      - 'pengujian/os/uji_virtio_block_recovery_fase582.c'
+      - '.github/workflows/phase582-virtio-block-recovery-guard.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'src/runtime/os/arch/x86_64/virtio-block-recovery.*'
+      - 'pengujian/os/uji_virtio_block_recovery_fase582.c'
+      - '.github/workflows/phase582-virtio-block-recovery-guard.yml'
+
+jobs:
+  host-contract:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compile strict C11 recovery guard test
+        run: >-
+          cc -std=c11 -Wall -Wextra -Werror -pedantic
+          src/runtime/os/arch/x86_64/virtio-block-recovery.c
+          pengujian/os/uji_virtio_block_recovery_fase582.c
+          -o /tmp/uji-virtio-block-recovery-phase582
+      - name: Run recovery guard tests
+        run: /tmp/uji-virtio-block-recovery-phase582
