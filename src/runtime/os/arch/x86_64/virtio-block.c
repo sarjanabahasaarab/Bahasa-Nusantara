@@ -27,6 +27,8 @@ int nus_virtio_blk_prepare_rw(
     nus_virtio_blk_request *request) {
     uint64_t sector_count;
     uint64_t last_sector;
+    uint64_t header_last;
+    uint64_t data_last;
     uint8_t *header_bytes;
 
     if (request == NULL) return -1;
@@ -52,6 +54,14 @@ int nus_virtio_blk_prepare_rw(
             UINT64_MAX - header_dma_address ||
         (uint64_t)(data_length - 1u) > UINT64_MAX - data_dma_address ||
         status_dma_address == UINT64_MAX) return -5;
+
+    header_last = header_dma_address +
+        (uint64_t)sizeof(nus_virtio_blk_request_header) - 1u;
+    data_last = data_dma_address + (uint64_t)data_length - 1u;
+    if (!(header_last < data_dma_address || data_last < header_dma_address) ||
+        !(header_last < status_dma_address || status_dma_address < header_dma_address) ||
+        !(data_last < status_dma_address || status_dma_address < data_dma_address))
+        return -8;
 
     sector_count = (uint64_t)data_length / NUS_VIRTIO_BLK_SECTOR_SIZE;
     if (sector > UINT64_MAX - (sector_count - 1u)) return -6;
