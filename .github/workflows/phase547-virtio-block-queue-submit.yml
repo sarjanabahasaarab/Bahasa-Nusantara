@@ -1,0 +1,34 @@
+name: Phase 547 VirtIO Block queue submission
+
+on:
+  pull_request:
+    paths:
+      - 'src/runtime/os/arch/x86_64/virtio-block.*'
+      - 'src/runtime/os/arch/x86_64/virtio-queue.*'
+      - 'src/runtime/os/arch/x86_64/virtio-descriptor-chain.*'
+      - 'pengujian/os/uji_virtio_block_fase547.c'
+      - '.github/workflows/phase547-virtio-block-queue-submit.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'src/runtime/os/arch/x86_64/virtio-block.*'
+      - 'src/runtime/os/arch/x86_64/virtio-queue.*'
+      - 'src/runtime/os/arch/x86_64/virtio-descriptor-chain.*'
+      - 'pengujian/os/uji_virtio_block_fase547.c'
+      - '.github/workflows/phase547-virtio-block-queue-submit.yml'
+
+jobs:
+  host-contract:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compile strict C11 queue integration test
+        run: >-
+          cc -std=c11 -Wall -Wextra -Werror -pedantic
+          src/runtime/os/arch/x86_64/virtio-queue.c
+          src/runtime/os/arch/x86_64/virtio-descriptor-chain.c
+          src/runtime/os/arch/x86_64/virtio-block.c
+          pengujian/os/uji_virtio_block_fase547.c
+          -o /tmp/uji-virtio-block-phase547
+      - name: Run queue submission and reclamation tests
+        run: /tmp/uji-virtio-block-phase547
