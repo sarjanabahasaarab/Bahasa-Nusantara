@@ -21,17 +21,9 @@ extern "C" {
 
 typedef struct nus_x86_64_page_table_ops {
     void *context;
-    /* Translate a page-table frame into a writable kernel virtual pointer. */
-    int (*table_pointer)(void *context, uint64_t table_physical,
-                         uint64_t **entries);
-    /* Allocate one aligned, zero-filled page-table frame and return its
-     * physical address and writable kernel pointer. */
-    int (*allocate_table)(void *context, uint64_t *table_physical,
-                          uint64_t **entries);
-    /* Release a page-table frame allocated by allocate_table. */
+    int (*table_pointer)(void *context, uint64_t table_physical, uint64_t **entries);
+    int (*allocate_table)(void *context, uint64_t *table_physical, uint64_t **entries);
     int (*release_table)(void *context, uint64_t table_physical);
-    /* Must perform local INVLPG and any required remote TLB shootdown before
-     * returning. The caller serializes page-table changes across CPUs. */
     void (*invalidate_page)(void *context, uint64_t virtual_address);
 } nus_x86_64_page_table_ops;
 
@@ -45,24 +37,21 @@ typedef enum nus_x86_64_page_table_status {
     NUS_X86_64_PT_CONFLICT = -6
 } nus_x86_64_page_table_status;
 
-/* Map exactly one 4 KiB supervisor MMIO page. The mapping is writable,
- * non-executable, and uncached (PWT|PCD). User access is never enabled.
- * Missing intermediate tables are allocated transactionally. */
 int nus_x86_64_pt_map_mmio_page(
-    const nus_x86_64_page_table_ops *ops,
-    uint64_t pml4_physical,
-    uint64_t virtual_address,
-    uint64_t physical_address,
+    const nus_x86_64_page_table_ops *ops, uint64_t pml4_physical,
+    uint64_t virtual_address, uint64_t physical_address,
     uint8_t physical_address_bits);
 
-/* Unmap only when the leaf still points at expected_physical_address.
- * Empty intermediate tables are intentionally retained, not freed. */
 int nus_x86_64_pt_unmap_mmio_page(
-    const nus_x86_64_page_table_ops *ops,
-    uint64_t pml4_physical,
-    uint64_t virtual_address,
-    uint64_t expected_physical_address,
+    const nus_x86_64_page_table_ops *ops, uint64_t pml4_physical,
+    uint64_t virtual_address, uint64_t expected_physical_address,
     uint8_t physical_address_bits);
+
+/* Unmap an MMIO leaf by inspecting its current physical frame. Returns
+ * NOT_MAPPED when absent; rejects non-MMIO leaves rather than clearing them. */
+int nus_x86_64_pt_unmap_mmio_page_at(
+    const nus_x86_64_page_table_ops *ops, uint64_t pml4_physical,
+    uint64_t virtual_address, uint8_t physical_address_bits);
 
 #ifdef __cplusplus
 }
