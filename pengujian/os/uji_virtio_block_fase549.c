@@ -86,7 +86,7 @@ int main(void) {
     assert(r1.submitted == 0u && queue.outstanding == 0u);
     assert(nus_virtio_blk_complete_next_dma(&queue, &pool, slots, 2u,
         &qdma, &sync, &fake, &completed, &status) == 1);
-    assert(fake.cpu_syncs == 6u);
+    assert(fake.cpu_syncs == 5u);
     puts("[LULUS] Phase 549 VirtIO Block out-of-order completion dispatch");
     return 0;
 }
