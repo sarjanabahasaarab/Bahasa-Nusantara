@@ -74,6 +74,15 @@ int nus_pci_cf8cfc_enable_memory_space(nus_pci_cf8cfc *pci,
                                        uint8_t function);
 
 /*
+ * Disable PCI Bus Mastering and verify the command-register readback.
+ * This is the hardware-facing first step of quiescence; it does not prove
+ * outstanding DMA has drained or that reset/interrupt synchronization ran.
+ */
+int nus_pci_cf8cfc_disable_bus_master(
+    nus_pci_cf8cfc *pci, const nus_pci_io16 *io16,
+    uint8_t bus, uint8_t device, uint8_t function);
+
+/*
  * Explicit evidence that the caller has completed the prerequisites for DMA.
  * This is a caller assertion, not hardware discovery; every field must be 1.
  */
