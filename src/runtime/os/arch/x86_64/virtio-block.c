@@ -227,10 +227,6 @@ int nus_virtio_blk_submit_dma(
     if (nus_dma_buffer_sync_for_device(
             status_memory, 0u, 1u, NUS_DMA_FROM_DEVICE,
             sync_ops, sync_context) != 0) return -7;
-    if (nus_dma_buffer_sync_for_device(
-            queue_memory, 0u, queue_memory->length,
-            NUS_DMA_BIDIRECTIONAL, sync_ops, sync_context) != 0) return -8;
-
     if (nus_virtio_descriptor_chain_allocate(
             pool, request->segments, request->segment_count, &head) != 0)
         return -9;
@@ -241,14 +237,25 @@ int nus_virtio_blk_submit_dma(
     request->descriptor_head = head;
     request->submitted = 1u;
 
-    /* A failed doorbell does not undo publication; the request stays owned. */
-    if (nus_virtio_pci_notify_queue(notify, queue_config) != 0) return -11;
+    /* Sync after descriptor and available-ring publication, before doorbell. */
+    if (nus_virtio_blk_notify_pending(
+            queue_memory, sync_ops, sync_context, notify, queue_config) != 0)
+        return -11;
     return 0;
 }
 
 int nus_virtio_blk_notify_pending(
+    const nus_dma_buffer *queue_memory,
+    const nus_dma_sync_ops *sync_ops,
+    void *sync_context,
     const nus_virtio_notify_io *notify,
     const nus_virtio_pci_queue_config *queue_config) {
+    if (queue_memory == NULL || sync_ops == NULL) return -1;
+    if (!dma_buffer_has_range(queue_memory, queue_memory->length) ||
+        queue_memory->length > NUS_DMA_MAX_ALLOCATION_BYTES) return -2;
+    if (nus_dma_buffer_sync_for_device(
+            queue_memory, 0u, queue_memory->length,
+            NUS_DMA_BIDIRECTIONAL, sync_ops, sync_context) != 0) return -3;
     return nus_virtio_pci_notify_queue(notify, queue_config);
 }
 
@@ -267,18 +274,23 @@ int nus_virtio_blk_complete_dma(
     if (queue == NULL || pool == NULL || request == NULL ||
         sync_ops == NULL || device_status == NULL ||
         request->submitted == 0u) return -1;
-    if (!dma_buffer_has_range(queue_memory, queue_memory->length) ||
-        !dma_buffer_has_range(status_memory, 1u) ||
-        queue_memory->length > NUS_DMA_MAX_ALLOCATION_BYTES) return -2;
-
+    if (queue_memory == NULL || status_memory == NULL ||
+        queue_memory->length == 0u ||
+        queue_memory->length > NUS_DMA_MAX_ALLOCATION_BYTES ||
+        !dma_buffer_has_range(queue_memory, queue_memory->length) ||
+        !dma_buffer_has_range(status_memory, 1u)) return -2;
+    /* This convenience API serializes one request per queue so it cannot
+       consume another request's completion without a dispatch table. */
+    if (queue->outstanding != 1u) return -3;
     if (nus_dma_buffer_sync_for_cpu(
             queue_memory, 0u, queue_memory->length,
-            NUS_DMA_BIDIRECTIONAL, sync_ops, sync_context) != 0) return -3;
-    result = nus_virtio_split_queue_pop_used(queue, &completion);
-    if (result != 0) return result;
-    if (completion.descriptor_head != request->descriptor_head) return -4;
+            NUS_DMA_BIDIRECTIONAL, sync_ops, sync_context) != 0) return -4;
+    /* Sync status before consuming the used entry; a sync error is retryable. */
     if (nus_dma_buffer_sync_for_cpu(
             status_memory, 0u, 1u, NUS_DMA_FROM_DEVICE,
             sync_ops, sync_context) != 0) return -5;
+    result = nus_virtio_split_queue_pop_used(queue, &completion);
+    if (result != 0) return result;
+    if (completion.descriptor_head != request->descriptor_head) return -6;
     return nus_virtio_blk_reclaim(pool, request, &completion, device_status);
 }
