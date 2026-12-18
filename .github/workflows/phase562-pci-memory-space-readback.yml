@@ -1,0 +1,28 @@
+name: Phase 562 PCI Memory Space Enable Readback
+
+on:
+  pull_request:
+    paths:
+      - 'src/runtime/os/arch/x86_64/pci-config.*'
+      - 'pengujian/os/uji_pci_memory_space_readback_fase562.c'
+      - '.github/workflows/phase562-pci-memory-space-readback.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'src/runtime/os/arch/x86_64/pci-config.*'
+      - 'pengujian/os/uji_pci_memory_space_readback_fase562.c'
+      - '.github/workflows/phase562-pci-memory-space-readback.yml'
+
+jobs:
+  host-contract:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compile with strict C11 diagnostics
+        run: >-
+          cc -std=c11 -Wall -Wextra -Werror -pedantic
+          src/runtime/os/arch/x86_64/pci-config.c
+          pengujian/os/uji_pci_memory_space_readback_fase562.c
+          -o /tmp/uji-pci-phase562
+      - name: Verify PCI command write and readback contract
+        run: /tmp/uji-pci-phase562
