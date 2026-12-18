@@ -106,6 +106,7 @@ int nus_virtio_blk_submit_dma(
 
 /* Retry the doorbell after a notification callback failure. */
 int nus_virtio_blk_notify_pending(
+    nus_virtio_split_queue *queue,
     const nus_dma_buffer *queue_memory,
     const nus_dma_sync_ops *sync_ops,
     void *sync_context,
