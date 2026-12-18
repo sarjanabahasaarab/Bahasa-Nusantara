@@ -52,6 +52,7 @@ int nus_pci_cf8cfc_enable_memory_space(nus_pci_cf8cfc *pci,
                                        uint8_t bus, uint8_t device,
                                        uint8_t function) {
     uint16_t command;
+    uint16_t verified;
     if (!valid_location(pci, bus, device, function, NUS_PCI_COMMAND_OFFSET))
         return -1;
     if (io16 == 0 || io16->in16 == 0 || io16->out16 == 0)
@@ -63,7 +64,9 @@ int nus_pci_cf8cfc_enable_memory_space(nus_pci_cf8cfc *pci,
     command = io16->in16(io16->context, NUS_PCI_CONFIG_DATA_PORT);
     command = (uint16_t)(command | NUS_PCI_COMMAND_MEMORY_SPACE);
     io16->out16(io16->context, NUS_PCI_CONFIG_DATA_PORT, command);
+    verified = io16->in16(io16->context, NUS_PCI_CONFIG_DATA_PORT);
     pci->io.unlock(pci->io.context);
+    if ((verified & NUS_PCI_COMMAND_MEMORY_SPACE) == 0u) return -3;
     return 0;
 }
 
