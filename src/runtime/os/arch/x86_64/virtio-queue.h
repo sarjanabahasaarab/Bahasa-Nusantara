@@ -41,6 +41,9 @@ typedef struct nus_virtio_split_queue {
     uint16_t queue_size;
     uint16_t last_used_index;
     uint16_t outstanding;
+    uint64_t dma_physical_address;
+    uintptr_t dma_virtual_address;
+    uint32_t dma_length;
     const nus_virtio_queue_ops *ops;
     void *context;
 } nus_virtio_split_queue;
@@ -63,6 +66,10 @@ int nus_virtio_split_queue_init(const nus_dma_buffer *memory,
                                 const nus_virtio_queue_ops *ops,
                                 void *context,
                                 nus_virtio_split_queue *queue);
+
+/* Confirm that a supplied DMA buffer is the exact allocation bound to queue. */
+int nus_virtio_split_queue_matches_memory(
+    const nus_virtio_split_queue *queue, const nus_dma_buffer *memory);
 
 /* Publish a descriptor-chain head to the available ring. */
 int nus_virtio_split_queue_submit(nus_virtio_split_queue *queue,
