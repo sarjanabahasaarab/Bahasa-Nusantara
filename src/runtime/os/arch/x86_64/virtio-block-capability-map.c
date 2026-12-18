@@ -2,6 +2,33 @@
 
 #include <stddef.h>
 
+static void clear_region(nus_virtio_mmio_region *region) {
+    if (region == NULL) return;
+    region->physical_address = 0u;
+    region->length = 0u;
+    region->virtual_address = NULL;
+}
+
+static void clear_outputs(nus_virtio_blk_capability_regions *regions,
+                          nus_virtio_blk_mapped_config *mapped,
+                          nus_virtio_blk_config_io *io) {
+    if (regions != NULL) {
+        clear_region(&regions->common);
+        clear_region(&regions->device);
+    }
+    if (mapped != NULL) {
+        mapped->common = NULL;
+        mapped->device = NULL;
+    }
+    if (io != NULL) {
+        io->common_length = 0u;
+        io->device_length = 0u;
+        io->read_common = NULL;
+        io->read_device = NULL;
+        io->context = NULL;
+    }
+}
+
 int nus_virtio_blk_map_config_capabilities(
     const nus_virtio_pci_capability_set *capabilities,
     const nus_pci_bar_resource bars[NUS_PCI_BAR_COUNT],
@@ -14,6 +41,8 @@ int nus_virtio_blk_map_config_capabilities(
     const nus_virtio_pci_capability *device = NULL;
     uint8_t i;
 
+    /* Never leave stale MMIO pointers or callbacks after a failed bind. */
+    clear_outputs(regions, mapped, io);
     if (capabilities == NULL || bars == NULL || map_mmio == NULL ||
         regions == NULL || mapped == NULL || io == NULL) return -1;
     if (capabilities->vendor_id != NUS_VIRTIO_PCI_VENDOR_ID ||
@@ -35,22 +64,18 @@ int nus_virtio_blk_map_config_capabilities(
     if (common->length < 56u || device->length < 8u) return -6;
 
     if (nus_virtio_pci_map_capability(common, bars, map_mmio, map_context,
-                                      &regions->common) != 0) return -7;
+                                      &regions->common) != 0) {
+        clear_outputs(regions, mapped, io);
+        return -7;
+    }
     if (nus_virtio_pci_map_capability(device, bars, map_mmio, map_context,
                                       &regions->device) != 0) {
-        regions->common.virtual_address = NULL;
-        regions->common.length = 0u;
-        regions->common.physical_address = 0u;
+        clear_outputs(regions, mapped, io);
         return -8;
     }
     if (nus_virtio_blk_config_bind_mapped_regions(
             &regions->common, &regions->device, mapped, io) != 0) {
-        regions->common.virtual_address = NULL;
-        regions->common.length = 0u;
-        regions->common.physical_address = 0u;
-        regions->device.virtual_address = NULL;
-        regions->device.length = 0u;
-        regions->device.physical_address = 0u;
+        clear_outputs(regions, mapped, io);
         return -9;
     }
     return 0;
