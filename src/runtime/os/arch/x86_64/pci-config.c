@@ -99,3 +99,55 @@ void nus_x86_64_out32(uint16_t port, uint32_t value) {
 #else
 #error "NUSANTARA x86_64 PCI port-I/O requires an x86_64 compiler target"
 #endif
+
+int nus_pci_cf8cfc_read_bar(nus_pci_cf8cfc *pci, uint8_t bus,
+                            uint8_t device, uint8_t function,
+                            uint8_t header_type, uint8_t bar_index,
+                            nus_pci_bar_info *info) {
+    uint32_t low;
+    uint32_t high = 0u;
+    uint64_t base;
+    uint8_t bar_count;
+    uint16_t offset;
+    uint8_t memory_type;
+
+    if (info == 0) return -1;
+    info->physical_base = 0u;
+    info->assigned = 0u;
+    info->is_io = 0u;
+    info->is_64bit = 0u;
+    info->prefetchable = 0u;
+
+    header_type = (uint8_t)(header_type & 0x7Fu);
+    if (header_type == 0u) bar_count = 6u;
+    else if (header_type == 1u) bar_count = 2u;
+    else return -2;
+    if (bar_index >= bar_count) return -3;
+
+    offset = (uint16_t)(0x10u + ((uint16_t)bar_index * 4u));
+    if (nus_pci_cf8cfc_read32(pci, bus, device, function, offset, &low) != 0)
+        return -4;
+
+    if ((low & 1u) != 0u) {
+        base = (uint64_t)(low & 0xFFFFFFFCu);
+        info->is_io = 1u;
+    } else {
+        memory_type = (uint8_t)((low >> 1) & 3u);
+        if (memory_type == 3u) return -5; /* Reserved memory BAR encoding. */
+        info->prefetchable = (uint8_t)((low >> 3) & 1u);
+        if (memory_type == 2u) {
+            if ((uint8_t)(bar_index + 1u) >= bar_count) return -6;
+            if (nus_pci_cf8cfc_read32(pci, bus, device, function,
+                                      (uint16_t)(offset + 4u), &high) != 0)
+                return -4;
+            base = ((uint64_t)high << 32) | (uint64_t)(low & 0xFFFFFFF0u);
+            info->is_64bit = 1u;
+        } else {
+            base = (uint64_t)(low & 0xFFFFFFF0u);
+        }
+    }
+
+    info->physical_base = base;
+    info->assigned = (uint8_t)(base != 0u);
+    return 0;
+}
