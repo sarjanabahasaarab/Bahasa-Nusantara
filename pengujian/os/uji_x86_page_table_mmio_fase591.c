@@ -91,6 +91,22 @@ int main(void) {
 
     leaf = root[(va >> 39) & 0x1FFu];
     assert((leaf & NUS_X86_64_PTE_USER) == 0u);
+    {
+        uint64_t *pdpt, *pd, *pt;
+        assert(find_table(&m, leaf & NUS_X86_64_PTE_ADDRESS_MASK, &pdpt) == 0);
+        leaf = pdpt[(va >> 30) & 0x1FFu];
+        assert(find_table(&m, leaf & NUS_X86_64_PTE_ADDRESS_MASK, &pd) == 0);
+        leaf = pd[(va >> 21) & 0x1FFu];
+        assert(find_table(&m, leaf & NUS_X86_64_PTE_ADDRESS_MASK, &pt) == 0);
+        leaf = pt[(va >> 12) & 0x1FFu];
+        assert((leaf & NUS_X86_64_PTE_PRESENT) != 0u);
+        assert((leaf & NUS_X86_64_PTE_WRITABLE) != 0u);
+        assert((leaf & NUS_X86_64_PTE_USER) == 0u);
+        assert((leaf & NUS_X86_64_PTE_NO_EXECUTE) != 0u);
+        assert((leaf & (NUS_X86_64_PTE_PCD | NUS_X86_64_PTE_PWT)) ==
+            (NUS_X86_64_PTE_PCD | NUS_X86_64_PTE_PWT));
+        assert((leaf & NUS_X86_64_PTE_ADDRESS_MASK) == pa);
+    }
     assert(nus_x86_64_pt_map_mmio_page(&ops, UINT64_C(0x100000),
         va, pa, 36u) == NUS_X86_64_PT_ALREADY_MAPPED);
     assert(nus_x86_64_pt_unmap_mmio_page(&ops, UINT64_C(0x100000),
