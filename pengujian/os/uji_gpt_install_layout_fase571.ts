@@ -39,7 +39,7 @@ const compact = planGptInstallLayout({
 assert.ok(compact.partitions[2].sizeBytes >= gib);
 assert.throws(() => planGptInstallLayout({ capacityBytes: 0n, sectorSize: 512 }), /positif/u);
 assert.throws(() => planGptInstallLayout({ capacityBytes: 1025n, sectorSize: 512 }), /kelipatan ukuran sektor/u);
-assert.throws(() => planGptInstallLayout({ capacityBytes: 8n * gib, sectorSize: 2048 as 512 }), /Ukuran sektor/u);
+assert.throws(() => planGptInstallLayout({ capacityBytes: 8n * gib, sectorSize: 2048 as unknown as 512 }), /Ukuran sektor/u);
 assert.throws(() => planGptInstallLayout({ capacityBytes: 2n * gib, sectorSize: 512 }), /tidak cukup/u);
 assert.throws(() => planGptInstallLayout({
   capacityBytes: 8n * gib,
