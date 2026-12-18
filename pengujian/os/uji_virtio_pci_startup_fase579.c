@@ -62,7 +62,7 @@ int main(void) {
     assert(nus_virtio_pci_startup_negotiate(&c,1u,4u,0u,FEATURE_FLUSH,&r)==-5);
     assert(r.reset_verified==0u);
     setup(&d,&c);
-    assert(nus_virtio_pci_startup_negotiate(&c,1u,4u,FEATURE_FLUSH,FEATURE_FLUSH<<1,&r)==-30);
+    assert(nus_virtio_pci_startup_negotiate(&c,1u,4u,(FEATURE_FLUSH | (FEATURE_FLUSH<<1)),FEATURE_FLUSH<<1,&r)==-30);
     assert(r.reset_verified==1u && r.driver_handshake_verified==1u && r.features_verified==0u);
     setup(&d,&c); d.reject_features_ok=1u;
     assert(nus_virtio_pci_startup_negotiate(&c,1u,4u,FEATURE_FLUSH,FEATURE_FLUSH,&r)==-30);
