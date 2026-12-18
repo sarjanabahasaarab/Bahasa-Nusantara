@@ -3,6 +3,8 @@
 
 #include <stdint.h>
 #include "virtio-descriptor-chain.h"
+#include "dma-sync.h"
+#include "virtio-pci-notify.h"
 
 #ifdef __cplusplus
 extern "C" {
@@ -71,15 +73,59 @@ int nus_virtio_blk_submit_rw(
     uint64_t status_dma_address,
     uint8_t *status_storage);
 
-/*
- * Reclaim a completion already removed from this queue's used ring.
- * The caller must synchronize the status buffer for CPU access first.
- * device_status receives S_OK, S_IOERR or S_UNSUPP.
- */
+/* Reclaim a completion already removed from this queue's used ring. */
 int nus_virtio_blk_reclaim(
     nus_virtio_descriptor_pool *pool,
     nus_virtio_blk_request *request,
     const nus_virtio_queue_completion *completion,
+    uint8_t *device_status);
+
+/*
+ * DMA-backed submission. Buffers must be dedicated, device-visible mappings:
+ * header length >= 16, data length >= requested bytes, status length >= 1.
+ * queue_memory must be the same DMA allocation used to initialize queue.
+ * On return -11, the request is already published and remains outstanding;
+ * call nus_virtio_blk_notify_pending() to retry its doorbell.
+ */
+int nus_virtio_blk_submit_dma(
+    nus_virtio_split_queue *queue,
+    nus_virtio_descriptor_pool *pool,
+    nus_virtio_blk_request *request,
+    const nus_dma_buffer *queue_memory,
+    const nus_dma_buffer *header_memory,
+    const nus_dma_buffer *data_memory,
+    const nus_dma_buffer *status_memory,
+    uint32_t operation,
+    uint64_t sector,
+    uint32_t data_length,
+    uint64_t capacity_sectors,
+    const nus_dma_sync_ops *sync_ops,
+    void *sync_context,
+    const nus_virtio_notify_io *notify,
+    const nus_virtio_pci_queue_config *queue_config);
+
+/* Retry the doorbell after a notification callback failure. */
+int nus_virtio_blk_notify_pending(
+    const nus_dma_buffer *queue_memory,
+    const nus_dma_sync_ops *sync_ops,
+    void *sync_context,
+    const nus_virtio_notify_io *notify,
+    const nus_virtio_pci_queue_config *queue_config);
+
+/*
+ * Consume one completion, synchronize queue/status for CPU, then reclaim
+ * descriptors. This convenience API requires exactly one outstanding request
+ * on the queue; use a completion dispatcher for concurrent outstanding I/O.
+ * Returns 1 if no completion is available, 0 on success.
+ */
+int nus_virtio_blk_complete_dma(
+    nus_virtio_split_queue *queue,
+    nus_virtio_descriptor_pool *pool,
+    nus_virtio_blk_request *request,
+    const nus_dma_buffer *queue_memory,
+    const nus_dma_buffer *status_memory,
+    const nus_dma_sync_ops *sync_ops,
+    void *sync_context,
     uint8_t *device_status);
 
 #ifdef __cplusplus

@@ -2,6 +2,7 @@
 
 #include <stddef.h>
 #include <stdint.h>
+#include <string.h>
 
 static void store_le32(uint8_t *destination, uint32_t value) {
     destination[0] = (uint8_t)value;
@@ -159,4 +160,138 @@ int nus_virtio_blk_reclaim(
         status != NUS_VIRTIO_BLK_S_IOERR &&
         status != NUS_VIRTIO_BLK_S_UNSUPP) return -8;
     return 0;
+}
+
+static int dma_buffer_has_range(const nus_dma_buffer *buffer, uint32_t length) {
+    if (buffer == NULL || buffer->virtual_address == (uintptr_t)0u ||
+        buffer->physical_address == 0u || length == 0u ||
+        buffer->length < length) return 0;
+    if ((uint64_t)(length - 1u) >
+            UINT64_MAX - buffer->physical_address ||
+        (uintptr_t)(length - 1u) >
+            UINTPTR_MAX - buffer->virtual_address) return 0;
+    return 1;
+}
+
+int nus_virtio_blk_submit_dma(
+    nus_virtio_split_queue *queue,
+    nus_virtio_descriptor_pool *pool,
+    nus_virtio_blk_request *request,
+    const nus_dma_buffer *queue_memory,
+    const nus_dma_buffer *header_memory,
+    const nus_dma_buffer *data_memory,
+    const nus_dma_buffer *status_memory,
+    uint32_t operation,
+    uint64_t sector,
+    uint32_t data_length,
+    uint64_t capacity_sectors,
+    const nus_dma_sync_ops *sync_ops,
+    void *sync_context,
+    const nus_virtio_notify_io *notify,
+    const nus_virtio_pci_queue_config *queue_config) {
+    uint8_t *header_cpu;
+    uint8_t *status_cpu;
+    uint16_t head;
+
+    if (queue == NULL || pool == NULL || request == NULL ||
+        sync_ops == NULL || notify == NULL || queue_config == NULL)
+        return -1;
+    if (pool->queue != queue || queue->descriptors == NULL ||
+        request->submitted != 0u) return -2;
+    if (queue_memory == NULL || header_memory == NULL ||
+        data_memory == NULL || status_memory == NULL ||
+        queue_memory->length == 0u ||
+        queue_memory->length > NUS_DMA_MAX_ALLOCATION_BYTES ||
+        !dma_buffer_has_range(queue_memory, queue_memory->length) ||
+        !dma_buffer_has_range(header_memory,
+                              (uint32_t)sizeof(nus_virtio_blk_request_header)) ||
+        !dma_buffer_has_range(data_memory, data_length) ||
+        !dma_buffer_has_range(status_memory, 1u)) return -3;
+    header_cpu = (uint8_t *)header_memory->virtual_address;
+    status_cpu = (uint8_t *)status_memory->virtual_address;
+    if (nus_virtio_blk_prepare_rw(
+            operation, sector, data_length, capacity_sectors,
+            header_memory->physical_address, data_memory->physical_address,
+            status_memory->physical_address, status_cpu, request) != 0)
+        return -4;
+    memcpy(header_cpu, &request->header,
+           sizeof(nus_virtio_blk_request_header));
+
+    if (nus_dma_buffer_sync_for_device(
+            header_memory, 0u, (uint32_t)sizeof(nus_virtio_blk_request_header),
+            NUS_DMA_TO_DEVICE, sync_ops, sync_context) != 0) return -5;
+    if (nus_dma_buffer_sync_for_device(
+            data_memory, 0u, data_length,
+            operation == NUS_VIRTIO_BLK_T_IN
+                ? NUS_DMA_FROM_DEVICE : NUS_DMA_TO_DEVICE,
+            sync_ops, sync_context) != 0) return -6;
+    if (nus_dma_buffer_sync_for_device(
+            status_memory, 0u, 1u, NUS_DMA_FROM_DEVICE,
+            sync_ops, sync_context) != 0) return -7;
+    if (nus_virtio_descriptor_chain_allocate(
+            pool, request->segments, request->segment_count, &head) != 0)
+        return -9;
+    if (nus_virtio_split_queue_submit(queue, head) != 0) {
+        (void)nus_virtio_descriptor_chain_release(pool, head);
+        return -10;
+    }
+    request->descriptor_head = head;
+    request->submitted = 1u;
+
+    /* Sync after descriptor and available-ring publication, before doorbell. */
+    if (nus_virtio_blk_notify_pending(
+            queue_memory, sync_ops, sync_context, notify, queue_config) != 0)
+        return -11;
+    return 0;
+}
+
+int nus_virtio_blk_notify_pending(
+    const nus_dma_buffer *queue_memory,
+    const nus_dma_sync_ops *sync_ops,
+    void *sync_context,
+    const nus_virtio_notify_io *notify,
+    const nus_virtio_pci_queue_config *queue_config) {
+    if (queue_memory == NULL || sync_ops == NULL) return -1;
+    if (!dma_buffer_has_range(queue_memory, queue_memory->length) ||
+        queue_memory->length > NUS_DMA_MAX_ALLOCATION_BYTES) return -2;
+    if (nus_dma_buffer_sync_for_device(
+            queue_memory, 0u, queue_memory->length,
+            NUS_DMA_BIDIRECTIONAL, sync_ops, sync_context) != 0) return -3;
+    return nus_virtio_pci_notify_queue(notify, queue_config);
+}
+
+int nus_virtio_blk_complete_dma(
+    nus_virtio_split_queue *queue,
+    nus_virtio_descriptor_pool *pool,
+    nus_virtio_blk_request *request,
+    const nus_dma_buffer *queue_memory,
+    const nus_dma_buffer *status_memory,
+    const nus_dma_sync_ops *sync_ops,
+    void *sync_context,
+    uint8_t *device_status) {
+    nus_virtio_queue_completion completion;
+    int result;
+
+    if (queue == NULL || pool == NULL || request == NULL ||
+        sync_ops == NULL || device_status == NULL ||
+        request->submitted == 0u) return -1;
+    if (queue_memory == NULL || status_memory == NULL ||
+        queue_memory->length == 0u ||
+        queue_memory->length > NUS_DMA_MAX_ALLOCATION_BYTES ||
+        !dma_buffer_has_range(queue_memory, queue_memory->length) ||
+        !dma_buffer_has_range(status_memory, 1u)) return -2;
+    /* This convenience API serializes one request per queue so it cannot
+       consume another request's completion without a dispatch table. */
+    if (queue->outstanding != 1u) return -3;
+    if (nus_dma_buffer_sync_for_cpu(
+            queue_memory, 0u, queue_memory->length,
+            NUS_DMA_BIDIRECTIONAL, sync_ops, sync_context) != 0) return -4;
+    /* Sync status before consuming the used entry; a sync error is retryable. */
+    if (nus_dma_buffer_sync_for_cpu(
+            status_memory, 0u, 1u, NUS_DMA_FROM_DEVICE,
+            sync_ops, sync_context) != 0) return -5;
+    result = nus_virtio_split_queue_pop_used(queue, &completion);
+    if (result != 0) return result;
+    if (completion.descriptor_head != request->descriptor_head) return -6;
+    return nus_virtio_blk_reclaim(pool, request, &completion, device_status);
 }

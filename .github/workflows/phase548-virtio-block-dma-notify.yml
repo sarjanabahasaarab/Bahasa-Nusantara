@@ -1,0 +1,40 @@
+name: Phase 548 VirtIO Block DMA and notification integration
+
+on:
+  pull_request:
+    paths:
+      - 'src/runtime/os/arch/x86_64/virtio-block.*'
+      - 'src/runtime/os/arch/x86_64/dma-sync.*'
+      - 'src/runtime/os/arch/x86_64/virtio-queue.*'
+      - 'src/runtime/os/arch/x86_64/virtio-descriptor-chain.*'
+      - 'src/runtime/os/arch/x86_64/virtio-pci-notify.*'
+      - 'pengujian/os/uji_virtio_block_fase548.c'
+      - '.github/workflows/phase548-virtio-block-dma-notify.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'src/runtime/os/arch/x86_64/virtio-block.*'
+      - 'src/runtime/os/arch/x86_64/dma-sync.*'
+      - 'src/runtime/os/arch/x86_64/virtio-queue.*'
+      - 'src/runtime/os/arch/x86_64/virtio-descriptor-chain.*'
+      - 'src/runtime/os/arch/x86_64/virtio-pci-notify.*'
+      - 'pengujian/os/uji_virtio_block_fase548.c'
+      - '.github/workflows/phase548-virtio-block-dma-notify.yml'
+
+jobs:
+  host-contract:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compile strict C11 DMA and notification test
+        run: >-
+          cc -std=c11 -Wall -Wextra -Werror -pedantic
+          src/runtime/os/arch/x86_64/dma-sync.c
+          src/runtime/os/arch/x86_64/virtio-queue.c
+          src/runtime/os/arch/x86_64/virtio-descriptor-chain.c
+          src/runtime/os/arch/x86_64/virtio-pci-notify.c
+          src/runtime/os/arch/x86_64/virtio-block.c
+          pengujian/os/uji_virtio_block_fase548.c
+          -o /tmp/uji-virtio-block-phase548
+      - name: Run DMA and notification integration tests
+        run: /tmp/uji-virtio-block-phase548
