@@ -126,6 +126,29 @@ int nus_pci_cf8cfc_initiate_flr(
     const nus_pci_flr_quiesce *quiesce,
     nus_pci_delay_us_fn delay_us, void *delay_context);
 
+/* Read-only snapshot captured after FLR. This is identity/configuration evidence,
+ * not proof that the device's internal datapath or DMA engine is operational. */
+typedef struct nus_pci_post_flr_snapshot {
+    uint16_t vendor_id;
+    uint16_t device_id;
+    uint16_t command;
+    uint8_t revision_id;
+    uint8_t class_code;
+    uint8_t subclass;
+    uint8_t programming_interface;
+    uint8_t header_type;
+} nus_pci_post_flr_snapshot;
+
+/* Verify that the same PCI function is present after the FLR quiet interval.
+ * The expected IDs prevent accidentally accepting a different function at the
+ * same BDF. Bus Master must still be disabled. No BAR writes, DMA, or interrupts
+ * are performed. Returns -1 invalid input, -2 absent function, -3 identity
+ * mismatch, or -4 Bus Master unexpectedly enabled. */
+int nus_pci_cf8cfc_verify_post_flr(
+    nus_pci_cf8cfc *pci, uint8_t bus, uint8_t device, uint8_t function,
+    uint16_t expected_vendor_id, uint16_t expected_device_id,
+    nus_pci_post_flr_snapshot *snapshot);
+
 /* Explicit evidence that the caller has completed the prerequisites for DMA.
  * This is a caller assertion, not hardware discovery; every field must be 1. */
 typedef struct nus_pci_dma_ready {

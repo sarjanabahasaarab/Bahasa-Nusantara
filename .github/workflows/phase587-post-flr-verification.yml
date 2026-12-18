@@ -1,0 +1,28 @@
+name: Phase 587 post-FLR PCI identity verification
+
+on:
+  pull_request:
+    paths:
+      - 'src/runtime/os/arch/x86_64/pci-config.*'
+      - 'pengujian/os/uji_pci_post_flr_verification_fase587.c'
+      - '.github/workflows/phase587-post-flr-verification.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'src/runtime/os/arch/x86_64/pci-config.*'
+      - 'pengujian/os/uji_pci_post_flr_verification_fase587.c'
+      - '.github/workflows/phase587-post-flr-verification.yml'
+
+jobs:
+  host-contract:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compile strict C11 post-FLR verification test
+        run: >-
+          cc -std=c11 -Wall -Wextra -Werror -pedantic
+          src/runtime/os/arch/x86_64/pci-config.c
+          pengujian/os/uji_pci_post_flr_verification_fase587.c
+          -o /tmp/uji-pci-post-flr-phase587
+      - name: Run post-FLR contract tests without privileged I/O
+        run: /tmp/uji-pci-post-flr-phase587
