@@ -1,5 +1,6 @@
 #include "virtio-pci-common.h"
 
+#include <stddef.h>
 #include <stdint.h>
 
 #define VIRTIO_COMMON_QUEUE_SELECT       22u
