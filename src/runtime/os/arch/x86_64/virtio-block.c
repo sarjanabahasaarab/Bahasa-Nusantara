@@ -267,18 +267,20 @@ int nus_virtio_blk_submit_dma(
 
     /* Sync after descriptor and available-ring publication, before doorbell. */
     if (nus_virtio_blk_notify_pending(
-            queue_memory, sync_ops, sync_context, notify, queue_config) != 0)
+            queue, queue_memory, sync_ops, sync_context, notify, queue_config) != 0)
         return -11;
     return 0;
 }
 
 int nus_virtio_blk_notify_pending(
+    nus_virtio_split_queue *queue,
     const nus_dma_buffer *queue_memory,
     const nus_dma_sync_ops *sync_ops,
     void *sync_context,
     const nus_virtio_notify_io *notify,
     const nus_virtio_pci_queue_config *queue_config) {
-    if (queue_memory == NULL || sync_ops == NULL) return -1;
+    if (queue == NULL || queue_memory == NULL || sync_ops == NULL ||
+        notify == NULL || queue_config == NULL) return -1;
     if (!dma_buffer_has_range(queue_memory, queue_memory->length) ||
         queue_memory->length > NUS_DMA_MAX_ALLOCATION_BYTES ||
         !nus_virtio_split_queue_matches_memory(queue, queue_memory)) return -2;
