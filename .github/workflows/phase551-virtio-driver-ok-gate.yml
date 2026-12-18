@@ -1,0 +1,32 @@
+name: Phase 551 VirtIO PCI DRIVER_OK gate
+
+on:
+  pull_request:
+    paths:
+      - 'src/runtime/os/arch/x86_64/virtio-pci-lifecycle.*'
+      - 'src/runtime/os/arch/x86_64/virtio-pci-common.h'
+      - 'src/runtime/os/arch/x86_64/virtio-pci-features.h'
+      - 'pengujian/os/uji_virtio_pci_lifecycle_fase551.c'
+      - '.github/workflows/phase551-virtio-driver-ok-gate.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'src/runtime/os/arch/x86_64/virtio-pci-lifecycle.*'
+      - 'src/runtime/os/arch/x86_64/virtio-pci-common.h'
+      - 'src/runtime/os/arch/x86_64/virtio-pci-features.h'
+      - 'pengujian/os/uji_virtio_pci_lifecycle_fase551.c'
+      - '.github/workflows/phase551-virtio-driver-ok-gate.yml'
+
+jobs:
+  host-contract:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compile strict C11 lifecycle contract test
+        run: >-
+          cc -std=c11 -Wall -Wextra -Werror -pedantic
+          src/runtime/os/arch/x86_64/virtio-pci-lifecycle.c
+          pengujian/os/uji_virtio_pci_lifecycle_fase551.c
+          -o /tmp/uji-virtio-lifecycle-phase551
+      - name: Run DRIVER_OK prerequisite and readback tests
+        run: /tmp/uji-virtio-lifecycle-phase551
