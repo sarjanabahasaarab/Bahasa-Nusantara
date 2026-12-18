@@ -78,6 +78,28 @@ int main(void) {
     slots[0].request = &r1; slots[0].status_memory = &sdma1; slots[0].data_memory = &ddma1;
     slots[1].request = &r2; slots[1].status_memory = &sdma2; slots[1].data_memory = &ddma2;
 
+    /* A status mapping with the right virtual pointer but wrong DMA address
+       must not be synchronized or consumed as a valid completion. */
+    {
+        nus_dma_buffer bad_status = sdma2;
+        bad_status.physical_address += UINT64_C(0x1000);
+        slots[1].status_memory = &bad_status;
+        assert(nus_virtio_blk_complete_next_dma(&queue, &pool, slots, 2u,
+            &qdma, &sync, &fake, &completed, &status) == -5);
+        assert(queue.last_used_index == 0u && queue.outstanding == 2u);
+        slots[1].status_memory = &sdma2;
+    }
+    /* The same rule applies to READ data before CPU cache synchronization. */
+    {
+        nus_dma_buffer bad_data = ddma2;
+        bad_data.physical_address += UINT64_C(0x1000);
+        slots[1].data_memory = &bad_data;
+        assert(nus_virtio_blk_complete_next_dma(&queue, &pool, slots, 2u,
+            &qdma, &sync, &fake, &completed, &status) == -7);
+        assert(queue.last_used_index == 0u && queue.outstanding == 2u);
+        slots[1].data_memory = &ddma2;
+    }
+
     assert(nus_virtio_blk_complete_next_dma(&queue, &pool, slots, 2u,
         &qdma, &sync, &fake, &completed, &status) == 0);
     assert(completed == 1u && status == NUS_VIRTIO_BLK_S_OK);
@@ -107,7 +129,7 @@ int main(void) {
         &sync, &fake, &status) == 0);
     assert(status == NUS_VIRTIO_BLK_S_OK);
     assert(queue.last_used_index == 3u && queue.outstanding == 0u);
-    assert(fake.cpu_syncs == 9u);
+    assert(fake.cpu_syncs == 11u);
     puts("[LULUS] Phase 549 VirtIO Block out-of-order completion dispatch");
     return 0;
 }
