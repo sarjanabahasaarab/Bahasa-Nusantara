@@ -31,6 +31,7 @@ static void fake_out16(void *context, uint16_t port, uint16_t value) {
     assert(port == NUS_PCI_CONFIG_DATA_PORT);
     ++f->writes16;
     f->written_command = value;
+    f->command = value; /* Model the PCI Command register readback. */
 }
 static void fake_lock(void *context) { ++((fake_ports *)context)->locks; }
 static void fake_unlock(void *context) { ++((fake_ports *)context)->unlocks; }
