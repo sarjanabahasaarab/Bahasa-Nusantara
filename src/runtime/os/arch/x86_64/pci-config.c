@@ -67,6 +67,38 @@ int nus_pci_cf8cfc_enable_memory_space(nus_pci_cf8cfc *pci,
     return 0;
 }
 
+int nus_pci_cf8cfc_enable_bus_master(
+    nus_pci_cf8cfc *pci, const nus_pci_io16 *io16,
+    uint8_t bus, uint8_t device, uint8_t function,
+    const nus_pci_dma_ready *ready) {
+    uint16_t command;
+    uint16_t verified;
+    if (!valid_location(pci, bus, device, function, NUS_PCI_COMMAND_OFFSET))
+        return -1;
+    if (io16 == 0 || io16->in16 == 0 || io16->out16 == 0) return -2;
+    if (ready == 0 || ready->device_identified != 1u ||
+        ready->memory_bar_mapped != 1u || ready->dma_buffers_ready != 1u ||
+        ready->queues_configured != 1u) return -3;
+
+    pci->io.lock(pci->io.context);
+    pci->io.out32(pci->io.context, NUS_PCI_CONFIG_ADDRESS_PORT,
+                  config_address(bus, device, function, NUS_PCI_COMMAND_OFFSET));
+    command = io16->in16(io16->context, NUS_PCI_CONFIG_DATA_PORT);
+    if ((command & NUS_PCI_COMMAND_MEMORY_SPACE) == 0u) {
+        pci->io.unlock(pci->io.context);
+        return -4;
+    }
+    io16->out16(io16->context, NUS_PCI_CONFIG_DATA_PORT,
+                (uint16_t)(command | NUS_PCI_COMMAND_BUS_MASTER));
+    verified = io16->in16(io16->context, NUS_PCI_CONFIG_DATA_PORT);
+    pci->io.unlock(pci->io.context);
+    if ((verified & (NUS_PCI_COMMAND_MEMORY_SPACE |
+                     NUS_PCI_COMMAND_BUS_MASTER)) !=
+                    (NUS_PCI_COMMAND_MEMORY_SPACE |
+                     NUS_PCI_COMMAND_BUS_MASTER)) return -5;
+    return 0;
+}
+
 static uint16_t native_in16(void *context, uint16_t port) {
     (void)context;
     return nus_x86_64_in16(port);
@@ -75,6 +107,14 @@ static uint16_t native_in16(void *context, uint16_t port) {
 static void native_out16(void *context, uint16_t port, uint16_t value) {
     (void)context;
     nus_x86_64_out16(port, value);
+}
+
+int nus_pci_cf8cfc_enable_bus_master_native(
+    nus_pci_cf8cfc *pci, uint8_t bus, uint8_t device, uint8_t function,
+    const nus_pci_dma_ready *ready) {
+    const nus_pci_io16 native_io16 = { 0, native_in16, native_out16 };
+    return nus_pci_cf8cfc_enable_bus_master(
+        pci, &native_io16, bus, device, function, ready);
 }
 
 int nus_pci_cf8cfc_enable_memory_space_native(nus_pci_cf8cfc *pci,
