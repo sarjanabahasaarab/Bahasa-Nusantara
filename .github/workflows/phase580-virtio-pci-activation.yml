@@ -1,0 +1,32 @@
+name: Phase 580 VirtIO PCI queue activation
+on:
+  pull_request:
+    paths:
+      - 'src/runtime/os/arch/x86_64/virtio-pci-activate.*'
+      - 'src/runtime/os/arch/x86_64/virtio-pci-common.*'
+      - 'src/runtime/os/arch/x86_64/virtio-pci-lifecycle.*'
+      - 'pengujian/os/uji_virtio_pci_activate_fase580.c'
+      - '.github/workflows/phase580-virtio-pci-activation.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'src/runtime/os/arch/x86_64/virtio-pci-activate.*'
+      - 'src/runtime/os/arch/x86_64/virtio-pci-common.*'
+      - 'src/runtime/os/arch/x86_64/virtio-pci-lifecycle.*'
+      - 'pengujian/os/uji_virtio_pci_activate_fase580.c'
+      - '.github/workflows/phase580-virtio-pci-activation.yml'
+jobs:
+  host-contract:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compile strict C11 activation contract
+        run: >-
+          cc -std=c11 -Wall -Wextra -Werror -pedantic
+          src/runtime/os/arch/x86_64/virtio-pci-activate.c
+          src/runtime/os/arch/x86_64/virtio-pci-common.c
+          src/runtime/os/arch/x86_64/virtio-pci-lifecycle.c
+          pengujian/os/uji_virtio_pci_activate_fase580.c
+          -o /tmp/uji-virtio-activate-fase580
+      - name: Run queue activation tests
+        run: /tmp/uji-virtio-activate-fase580
