@@ -28,8 +28,9 @@ static int read_capacity(void *context, uint64_t *value) {
     if (f->fail_capacity) return -1;
     ++f->capacity_reads;
     *value = f->sectors;
-    if (f->change_on_capacity != 0u &&
-        (f->capacity_reads == f->change_on_capacity || f->change_always))
+    if (f->change_always ||
+        (f->change_on_capacity != 0u &&
+         f->capacity_reads == f->change_on_capacity))
         ++f->generation;
     return 0;
 }
