@@ -1,0 +1,82 @@
+#include "virtio-block.h"
+
+#include <stddef.h>
+#include <stdint.h>
+
+static void store_le32(uint8_t *destination, uint32_t value) {
+    destination[0] = (uint8_t)value;
+    destination[1] = (uint8_t)(value >> 8);
+    destination[2] = (uint8_t)(value >> 16);
+    destination[3] = (uint8_t)(value >> 24);
+}
+
+static void store_le64(uint8_t *destination, uint64_t value) {
+    store_le32(destination, (uint32_t)value);
+    store_le32(destination + 4u, (uint32_t)(value >> 32));
+}
+
+int nus_virtio_blk_prepare_rw(
+    uint32_t operation,
+    uint64_t sector,
+    uint32_t data_length,
+    uint64_t capacity_sectors,
+    uint64_t header_dma_address,
+    uint64_t data_dma_address,
+    uint64_t status_dma_address,
+    uint8_t *status_storage,
+    nus_virtio_blk_request *request) {
+    uint64_t sector_count;
+    uint64_t last_sector;
+    uint8_t *header_bytes;
+
+    if (request == NULL) return -1;
+    request->status = NULL;
+    request->segment_count = 0u;
+    request->segments[0].address = 0u;
+    request->segments[0].length = 0u;
+    request->segments[0].flags = 0u;
+    request->segments[1].address = 0u;
+    request->segments[1].length = 0u;
+    request->segments[1].flags = 0u;
+    request->segments[2].address = 0u;
+    request->segments[2].length = 0u;
+    request->segments[2].flags = 0u;
+
+    if (operation != NUS_VIRTIO_BLK_T_IN &&
+        operation != NUS_VIRTIO_BLK_T_OUT) return -2;
+    if (data_length == 0u ||
+        (data_length % NUS_VIRTIO_BLK_SECTOR_SIZE) != 0u) return -3;
+    if (header_dma_address == 0u || data_dma_address == 0u ||
+        status_dma_address == 0u || status_storage == NULL) return -4;
+    if ((uint64_t)(sizeof(nus_virtio_blk_request_header) - 1u) >
+            UINT64_MAX - header_dma_address ||
+        (uint64_t)(data_length - 1u) > UINT64_MAX - data_dma_address ||
+        status_dma_address == UINT64_MAX) return -5;
+
+    sector_count = (uint64_t)data_length / NUS_VIRTIO_BLK_SECTOR_SIZE;
+    if (sector > UINT64_MAX - (sector_count - 1u)) return -6;
+    last_sector = sector + sector_count - 1u;
+    if (capacity_sectors == 0u || last_sector >= capacity_sectors) return -7;
+
+    header_bytes = (uint8_t *)&request->header;
+    store_le32(header_bytes, operation);
+    store_le32(header_bytes + 4u, 0u);
+    store_le64(header_bytes + 8u, sector);
+    *status_storage = NUS_VIRTIO_BLK_STATUS_PENDING;
+    request->status = status_storage;
+
+    request->segments[0].address = header_dma_address;
+    request->segments[0].length = (uint32_t)sizeof(nus_virtio_blk_request_header);
+    request->segments[0].flags = 0u;
+
+    request->segments[1].address = data_dma_address;
+    request->segments[1].length = data_length;
+    request->segments[1].flags =
+        operation == NUS_VIRTIO_BLK_T_IN ? NUS_VIRTIO_DESC_F_WRITE : 0u;
+
+    request->segments[2].address = status_dma_address;
+    request->segments[2].length = 1u;
+    request->segments[2].flags = NUS_VIRTIO_DESC_F_WRITE;
+    request->segment_count = 3u;
+    return 0;
+}
