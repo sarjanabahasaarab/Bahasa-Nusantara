@@ -11,6 +11,7 @@ extern "C" {
 #define NUS_PCI_CONFIG_DATA_PORT    0x0CFCu
 #define NUS_PCI_COMMAND_OFFSET      0x0004u
 #define NUS_PCI_COMMAND_MEMORY_SPACE 0x0002u
+#define NUS_PCI_COMMAND_BUS_MASTER 0x0004u
 
 typedef uint32_t (*nus_pci_in32_fn)(void *context, uint16_t port);
 typedef void (*nus_pci_out32_fn)(void *context, uint16_t port, uint32_t value);
@@ -73,10 +74,35 @@ int nus_pci_cf8cfc_enable_memory_space(nus_pci_cf8cfc *pci,
                                        uint8_t function);
 
 /*
+ * Explicit evidence that the caller has completed the prerequisites for DMA.
+ * This is a caller assertion, not hardware discovery; every field must be 1.
+ */
+typedef struct nus_pci_dma_ready {
+    uint8_t device_identified;
+    uint8_t memory_bar_mapped;
+    uint8_t dma_buffers_ready;
+    uint8_t queues_configured;
+} nus_pci_dma_ready;
+
+/*
+ * Enable PCI Bus Mastering only after all DMA prerequisites are asserted.
+ * Memory Space Enable must already be set. The 16-bit callback readback
+ * verifies the command register after the write.
+ */
+int nus_pci_cf8cfc_enable_bus_master(
+    nus_pci_cf8cfc *pci, const nus_pci_io16 *io16,
+    uint8_t bus, uint8_t device, uint8_t function,
+    const nus_pci_dma_ready *ready);
+
+/*
  * Native x86_64 variant. Performs privileged port I/O and must only be called
  * by the kernel in Ring 0 after PCI function identity/resource checks.
  * The PCI transport's lock must serialize all CF8/CFC users safely.
  */
+int nus_pci_cf8cfc_enable_bus_master_native(
+    nus_pci_cf8cfc *pci, uint8_t bus, uint8_t device, uint8_t function,
+    const nus_pci_dma_ready *ready);
+
 int nus_pci_cf8cfc_enable_memory_space_native(nus_pci_cf8cfc *pci,
                                                uint8_t bus, uint8_t device,
                                                uint8_t function);
