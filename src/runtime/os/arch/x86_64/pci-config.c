@@ -28,15 +28,21 @@ int nus_pci_cf8cfc_init(nus_pci_cf8cfc *pci, const nus_pci_io *io,
     return 0;
 }
 
+static void read32_locked(nus_pci_cf8cfc *pci, uint8_t bus,
+                           uint8_t device, uint8_t function,
+                           uint16_t offset, uint32_t *value) {
+    pci->io.out32(pci->io.context, NUS_PCI_CONFIG_ADDRESS_PORT,
+                  config_address(bus, device, function, offset));
+    *value = pci->io.in32(pci->io.context, NUS_PCI_CONFIG_DATA_PORT);
+}
+
 int nus_pci_cf8cfc_read32(nus_pci_cf8cfc *pci, uint8_t bus,
                           uint8_t device, uint8_t function,
                           uint16_t offset, uint32_t *value) {
     if (value == 0 || !valid_location(pci, bus, device, function, offset)) return -1;
 
     pci->io.lock(pci->io.context);
-    pci->io.out32(pci->io.context, NUS_PCI_CONFIG_ADDRESS_PORT,
-                  config_address(bus, device, function, offset));
-    *value = pci->io.in32(pci->io.context, NUS_PCI_CONFIG_DATA_PORT);
+    read32_locked(pci, bus, device, function, offset, value);
     pci->io.unlock(pci->io.context);
     return 0;
 }
@@ -104,13 +110,14 @@ int nus_pci_cf8cfc_read_bar(nus_pci_cf8cfc *pci, uint8_t bus,
                             uint8_t device, uint8_t function,
                             uint8_t header_type, uint8_t bar_index,
                             nus_pci_bar_info *info) {
-    uint32_t low;
-    uint32_t previous;
+    uint32_t low = 0u;
+    uint32_t previous = 0u;
     uint32_t high = 0u;
-    uint64_t base;
+    uint64_t base = 0u;
     uint8_t bar_count;
     uint16_t offset;
     uint8_t memory_type;
+    int result = 0;
 
     if (info == 0) return -1;
     info->physical_base = 0u;
@@ -119,6 +126,7 @@ int nus_pci_cf8cfc_read_bar(nus_pci_cf8cfc *pci, uint8_t bus,
     info->is_64bit = 0u;
     info->prefetchable = 0u;
 
+    if (pci == 0) return -4;
     header_type = (uint8_t)(header_type & 0x7Fu);
     if (header_type == 0u) bar_count = 6u;
     else if (header_type == 1u) bar_count = 2u;
@@ -126,40 +134,62 @@ int nus_pci_cf8cfc_read_bar(nus_pci_cf8cfc *pci, uint8_t bus,
     if (bar_index >= bar_count) return -3;
 
     offset = (uint16_t)(0x10u + ((uint16_t)bar_index * 4u));
+    if (!valid_location(pci, bus, device, function, offset)) return -4;
+
+    /* Keep all BAR dword reads in one CF8/CFC critical section. */
+    pci->io.lock(pci->io.context);
     if (bar_index != 0u) {
         uint16_t previous_offset = (uint16_t)(offset - 4u);
-        if (nus_pci_cf8cfc_read32(pci, bus, device, function,
-                                  previous_offset, &previous) != 0)
-            return -4;
-        if ((previous & 1u) == 0u && ((previous >> 1) & 3u) == 2u)
-            return -7; /* This slot is the upper half of a 64-bit BAR. */
+        read32_locked(pci, bus, device, function, previous_offset, &previous);
+        if ((previous & 1u) == 0u && ((previous >> 1) & 3u) == 2u) {
+            result = -7; /* This slot is the upper half of a 64-bit BAR. */
+            goto done;
+        }
     }
-    if (nus_pci_cf8cfc_read32(pci, bus, device, function, offset, &low) != 0)
-        return -4;
 
+    read32_locked(pci, bus, device, function, offset, &low);
     if ((low & 1u) != 0u) {
         base = (uint64_t)(low & 0xFFFFFFFCu);
         info->is_io = 1u;
     } else {
         memory_type = (uint8_t)((low >> 1) & 3u);
-        if (memory_type == 3u) return -5; /* Reserved memory BAR encoding. */
+        if (memory_type == 3u) {
+            result = -5; /* Reserved memory BAR encoding. */
+            goto done;
+        }
         info->prefetchable = (uint8_t)((low >> 3) & 1u);
         if (memory_type == 1u) {
-            if ((low & 0xFFF00000u) != 0u) return -8;
+            if ((low & 0xFFF00000u) != 0u) {
+                result = -8;
+                goto done;
+            }
             base = (uint64_t)(low & 0x000FFFF0u);
         } else if (memory_type == 2u) {
-            if ((uint8_t)(bar_index + 1u) >= bar_count) return -6;
-            if (nus_pci_cf8cfc_read32(pci, bus, device, function,
-                                      (uint16_t)(offset + 4u), &high) != 0)
-                return -4;
-            base = ((uint64_t)high << 32) | (uint64_t)(low & 0xFFFFFFF0u);
+            if ((uint8_t)(bar_index + 1u) >= bar_count) {
+                result = -6;
+                goto done;
+            }
+            read32_locked(pci, bus, device, function,
+                          (uint16_t)(offset + 4u), &high);
+            base = ((uint64_t)high << 32) |
+                   (uint64_t)(low & 0xFFFFFFF0u);
             info->is_64bit = 1u;
-        } else if (memory_type == 0u) {
+        } else {
             base = (uint64_t)(low & 0xFFFFFFF0u);
         }
     }
 
     info->physical_base = base;
     info->assigned = (uint8_t)(base != 0u);
-    return 0;
+
+done:
+    pci->io.unlock(pci->io.context);
+    if (result != 0) {
+        info->physical_base = 0u;
+        info->assigned = 0u;
+        info->is_io = 0u;
+        info->is_64bit = 0u;
+        info->prefetchable = 0u;
+    }
+    return result;
 }
