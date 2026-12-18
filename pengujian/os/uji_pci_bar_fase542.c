@@ -65,9 +65,9 @@ int main(void) {
     assert(nus_pci_cf8cfc_read_bar(&pci, 0u, 2u, 0u, 0u, 3u, &info) == -7);
 
     /* Below-1MiB memory BAR and reserved memory BAR encoding. */
-    fake.bars[4] = 0x000AB001u;
+    fake.bars[4] = 0x000AB002u;
     assert(nus_pci_cf8cfc_read_bar(&pci, 0u, 2u, 0u, 0u, 4u, &info) == 0);
-    assert(info.physical_base == 0x000AB000ull && info.is_io == 1u);
+    assert(info.physical_base == 0x000AB000ull && info.is_io == 0u);
     fake.bars[4] = 0x00000006u;
     assert(nus_pci_cf8cfc_read_bar(&pci, 0u, 2u, 0u, 0u, 4u, &info) == -5);
     assert(nus_pci_cf8cfc_read_bar(&pci, 0u, 2u, 0u, 2u, 0u, &info) == -2);
