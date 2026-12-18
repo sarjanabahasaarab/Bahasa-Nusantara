@@ -84,7 +84,7 @@ int nus_virtio_blk_reclaim(
  * DMA-backed submission. Buffers must be dedicated, device-visible mappings:
  * header length >= 16, data length >= requested bytes, status length >= 1.
  * queue_memory must be the same DMA allocation used to initialize queue.
- * On return -8, the request is already published and remains outstanding;
+ * On return -11, the request is already published and remains outstanding;
  * call nus_virtio_blk_notify_pending() to retry its doorbell.
  */
 int nus_virtio_blk_submit_dma(
