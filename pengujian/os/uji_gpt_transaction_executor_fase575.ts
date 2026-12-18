@@ -26,6 +26,7 @@ function fixture(sectorSize: 512 | 4096) {
   const events: string[] = [];
   let identity = 'disk-test-001';
   let failFlush = false;
+  let failWriteAfterMutation = false;
   const device: BlockDevice = {
     capacityBytes, sectorSize, writable: true,
     async read(offset, length) {
@@ -35,6 +36,7 @@ function fixture(sectorSize: 512 | 4096) {
     async write(offset, data) {
       events.push(`write:${offset / BigInt(sectorSize)}`);
       memory.set(data, Number(offset));
+      if (failWriteAfterMutation) throw new Error('write injected failure after partial mutation');
     },
     async flush() {
       events.push('flush');
@@ -46,6 +48,7 @@ function fixture(sectorSize: 512 | 4096) {
     get identity() { return identity; },
     set identity(value: string) { identity = value; },
     set failFlush(value: boolean) { failFlush = value; },
+    set failWriteAfterMutation(value: boolean) { failWriteAfterMutation = value; },
   };
 }
 
@@ -102,6 +105,26 @@ for (const sectorSize of [512, 4096] as const) {
       assert.equal(error.completedWrites, 2);
       assert.equal(error.completedFlushes, 0);
       assert.equal(error.recoveryRequired, true);
+      return true;
+    },
+  );
+}
+
+
+{
+  const f = fixture(512);
+  f.failWriteAfterMutation = true;
+  await assert.rejects(
+    () => executeGptMetadataTransaction(f.device, f.plan, {
+      authorization: { confirmed: true, targetIdentity: 'disk-test-001' },
+      readTargetIdentity: async () => f.identity,
+    }),
+    error => {
+      assert.ok(error instanceof GptTransactionExecutionError);
+      assert.equal(error.completedWrites, 0);
+      assert.equal(error.attemptedWrites, 1);
+      assert.equal(error.recoveryRequired, true);
+      assert.ok(f.events.length > 0);
       return true;
     },
   );
