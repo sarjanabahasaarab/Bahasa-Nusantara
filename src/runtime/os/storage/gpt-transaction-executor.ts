@@ -38,6 +38,7 @@ export interface GptTransactionExecutionResult {
   readonly targetIdentity: string;
   readonly completedWrites: number;
   readonly completedFlushes: number;
+  readonly completedVerifications: number;
   readonly verifications: readonly GptVerificationResult[];
 }
 
@@ -128,6 +129,7 @@ export async function executeGptMetadataTransaction(
 
   const targetIdentity = options.authorization.targetIdentity;
   const progress = { writes: 0, flushes: 0, verifications: 0 };
+  const verifications: GptVerificationResult[] = [];
   const assertTargetUnchanged = async (): Promise<void> => {
     const current = await options.readTargetIdentity();
     if (current !== targetIdentity) {
@@ -148,7 +150,7 @@ export async function executeGptMetadataTransaction(
         await flushBlockDevice(device);
         progress.flushes += 1;
       } else {
-        await verifyGptMetadataReadback(device, plan, scopeFor(step));
+        verifications.push(await verifyGptMetadataReadback(device, plan, scopeFor(step)));
         progress.verifications += 1;
       }
     }
@@ -165,9 +167,7 @@ export async function executeGptMetadataTransaction(
     targetIdentity,
     completedWrites: progress.writes,
     completedFlushes: progress.flushes,
-    verifications: Object.freeze([] as GptVerificationResult[]).concat(
-      // Verification is repeated below only as recorded metadata would require
-      // changing the verifier contract; counts remain authoritative for now.
-    ),
+    completedVerifications: progress.verifications,
+    verifications: Object.freeze(verifications),
   });
 }
