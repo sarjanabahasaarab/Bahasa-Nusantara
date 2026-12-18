@@ -61,6 +61,9 @@ int main(void) {
     assert(nus_virtio_blk_prepare_rw(
         NUS_VIRTIO_BLK_T_IN, 0u, 512u, capacity,
         0u, data_dma, status_dma, &status, &request) == -4);
+    assert(nus_virtio_blk_prepare_rw(
+        NUS_VIRTIO_BLK_T_IN, 0u, 512u, capacity,
+        header_dma, header_dma + 8u, status_dma, &status, &request) == -8);
     assert(request.segment_count == 0u);
 
     puts("Phase 545 VirtIO Block request contract: PASS");
