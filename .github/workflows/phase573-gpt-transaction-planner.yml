@@ -1,0 +1,32 @@
+name: Phase 573 GPT Transaction Planner
+
+on:
+  pull_request:
+    paths:
+      - "src/runtime/os/storage/gpt-transaction.ts"
+      - "pengujian/os/uji_gpt_transaction_fase573.ts"
+      - ".github/workflows/phase573-gpt-transaction-planner.yml"
+  push:
+    branches: [main]
+    paths:
+      - "src/runtime/os/storage/gpt-transaction.ts"
+      - "pengujian/os/uji_gpt_transaction_fase573.ts"
+      - ".github/workflows/phase573-gpt-transaction-planner.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  gpt-transaction:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Uji urutan transaksi GPT
+        run: npx tsx pengujian/os/uji_gpt_transaction_fase573.ts
+      - name: Periksa tipe modul transaksi
+        run: npx tsc --noEmit --target ES2022 --module ESNext --moduleResolution bundler --skipLibCheck --strict --types node src/runtime/os/storage/gpt-transaction.ts
