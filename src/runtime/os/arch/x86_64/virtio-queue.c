@@ -105,11 +105,12 @@ int nus_virtio_split_queue_submit(nus_virtio_split_queue *queue,
     return 0;
 }
 
-int nus_virtio_split_queue_pop_used(nus_virtio_split_queue *queue,
-                                    nus_virtio_queue_completion *completion) {
+int nus_virtio_split_queue_peek_used(nus_virtio_split_queue *queue,
+                                     nus_virtio_queue_completion *completion) {
     uint16_t device_index;
     nus_virtio_used_element element;
     if (queue == NULL || completion == NULL || queue->ops == NULL ||
+        queue->used_index == NULL || queue->used_ring == NULL ||
         queue->queue_size == 0u) return -1;
 
     device_index = *queue->used_index;
@@ -126,7 +127,18 @@ int nus_virtio_split_queue_pop_used(nus_virtio_split_queue *queue,
 
     completion->descriptor_head = element.id;
     completion->length = element.length;
+    return 0;
+}
+
+int nus_virtio_split_queue_pop_used(nus_virtio_split_queue *queue,
+                                    nus_virtio_queue_completion *completion) {
+    nus_virtio_queue_completion next;
+    int result;
+    if (queue == NULL || completion == NULL) return -1;
+    result = nus_virtio_split_queue_peek_used(queue, &next);
+    if (result != 0) return result;
     queue->last_used_index = (uint16_t)(queue->last_used_index + 1u);
     queue->outstanding--;
+    *completion = next;
     return 0;
 }
