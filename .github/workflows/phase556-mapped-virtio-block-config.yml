@@ -1,0 +1,32 @@
+name: Phase 556 mapped VirtIO Block config
+on:
+  pull_request:
+    paths:
+      - 'src/runtime/os/arch/x86_64/virtio-block-mapped-config.*'
+      - 'src/runtime/os/arch/x86_64/virtio-block-config.*'
+      - 'src/runtime/os/arch/x86_64/virtio-block-capacity.*'
+      - 'src/runtime/os/arch/x86_64/virtio-mmio-map.h'
+      - 'pengujian/os/uji_virtio_block_mapped_config_fase556.c'
+      - '.github/workflows/phase556-mapped-virtio-block-config.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'src/runtime/os/arch/x86_64/virtio-block-mapped-config.*'
+      - 'src/runtime/os/arch/x86_64/virtio-block-config.*'
+      - 'src/runtime/os/arch/x86_64/virtio-block-capacity.*'
+      - 'src/runtime/os/arch/x86_64/virtio-mmio-map.h'
+      - 'pengujian/os/uji_virtio_block_mapped_config_fase556.c'
+      - '.github/workflows/phase556-mapped-virtio-block-config.yml'
+jobs:
+  host-contract:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: >-
+          cc -std=c11 -Wall -Wextra -Werror -pedantic
+          src/runtime/os/arch/x86_64/virtio-block-mapped-config.c
+          src/runtime/os/arch/x86_64/virtio-block-config.c
+          src/runtime/os/arch/x86_64/virtio-block-capacity.c
+          pengujian/os/uji_virtio_block_mapped_config_fase556.c
+          -o /tmp/uji-virtio-block-mapped-config-phase556
+      - run: /tmp/uji-virtio-block-mapped-config-phase556
