@@ -74,10 +74,16 @@ if [ -z "$GRUB_FONT" ] || [ ! -f "$GRUB_FONT" ]; then
 fi
 
 ISODIR="$(mktemp -d)"
-cleanup() { rm -rf "$ISODIR"; }
+ISO_TMP=""
+cleanup() {
+    rm -rf "$ISODIR"
+    if [ -n "$ISO_TMP" ]; then rm -f "$ISO_TMP"; fi
+}
 trap cleanup EXIT
 
 mkdir -p "$ISODIR/boot/grub/fonts" "$ISODIR/boot/branding" "$(dirname "$ISO_OUT")"
+# Build beside the destination so the final rename is atomic on the same filesystem.
+ISO_TMP="${ISO_OUT}.tmp.$"
 cp "$KERNEL_ELF" "$ISODIR/boot/kernel.elf"
 cp "$GRUB_FONT" "$ISODIR/boot/grub/fonts/unicode.pf2"
 cp "$BRANDING_DIR/nusantara-os-icon.jpg" "$ISODIR/boot/branding/nusantara-os-icon.jpg"
@@ -111,14 +117,14 @@ menuentry "NUSANTARA OS (x86_64 Multiboot2 Kernel)" {
 }
 EOF
 
-grub-mkrescue -o "$ISO_OUT" "$ISODIR"
-if [ ! -s "$ISO_OUT" ]; then
-    echo "[GAGAL] grub-mkrescue tidak menghasilkan ISO yang valid: $ISO_OUT" >&2
+grub-mkrescue -o "$ISO_TMP" "$ISODIR"
+if [ ! -s "$ISO_TMP" ]; then
+    echo "[GAGAL] grub-mkrescue tidak menghasilkan ISO yang valid: $ISO_TMP" >&2
     exit 1
 fi
 # Pastikan ISO memiliki boot catalog BIOS dan, bila tersedia/diminta,
 # entri UEFI yang benar-benar tertulis pada image hasil build.
-ELTORITO_REPORT="$(xorriso -indev "$ISO_OUT" -report_el_torito plain 2>&1)"
+ELTORITO_REPORT="$(xorriso -indev "$ISO_TMP" -report_el_torito plain 2>&1)"
 printf '%s\\n' "$ELTORITO_REPORT"
 if ! grep -Eiq 'BIOS' <<<"$ELTORITO_REPORT"; then
     echo "[GAGAL] Katalog El Torito ISO tidak menunjukkan entri boot BIOS." >&2
@@ -128,6 +134,11 @@ if [ -n "$UEFI_MODULE_DIR" ] && ! grep -Eiq 'UEFI' <<<"$ELTORITO_REPORT"; then
     echo "[GAGAL] Modul GRUB UEFI tersedia tetapi ISO tidak memiliki entri boot UEFI." >&2
     exit 1
 fi
+
+# Publish only after the image and its boot catalog pass validation. A failed
+# rebuild must never destroy a previously working ISO at ISO_OUT.
+mv -f -- "$ISO_TMP" "$ISO_OUT"
+ISO_TMP=""
 
 echo "[SUKSES] ISO NUSANTARA OS dibuat dan katalog boot El Torito telah divalidasi: $ISO_OUT"
 echo "[SUKSES] Kernel Multiboot2 dan aset branding telah divalidasi."
