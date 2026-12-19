@@ -148,7 +148,8 @@ int nus_x86_64_pt_unmap_mmio_page(
         (unsigned int)((virtual_address >> 12) & 0x1FFu)
     };
     unsigned int level;
-    int leaf_was_present;
+    unsigned int prune_from = 3u;
+    int leaf_was_present = 0;
     int pruned_table = 0;
 
     if (!valid_ops(ops) ||
@@ -160,10 +161,14 @@ int nus_x86_64_pt_unmap_mmio_page(
     if (ops->table_pointer(ops->context, pml4_physical, &tables[0]) != 0 ||
         tables[0] == 0) return NUS_X86_64_PT_BACKEND_FAILURE;
 
+    /* A missing child can mean an earlier retry already pruned that level.
+     * Keep the highest still-reachable table and continue pruning upward. */
     for (level = 0u; level < 3u; ++level) {
         entry = tables[level][indexes[level]];
-        if ((entry & NUS_X86_64_PTE_PRESENT) == 0u)
-            return NUS_X86_64_PT_NOT_MAPPED;
+        if ((entry & NUS_X86_64_PTE_PRESENT) == 0u) {
+            prune_from = level;
+            break;
+        }
         if ((entry & NUS_X86_64_PTE_LARGE) != 0u ||
             (entry & NUS_X86_64_PTE_WRITABLE) == 0u)
             return NUS_X86_64_PT_CONFLICT;
@@ -176,34 +181,36 @@ int nus_x86_64_pt_unmap_mmio_page(
             return NUS_X86_64_PT_BACKEND_FAILURE;
     }
 
-    entry = tables[3][indexes[3]];
-    leaf_was_present = (entry & NUS_X86_64_PTE_PRESENT) != 0u;
-    if (leaf_was_present) {
-        if ((entry & NUS_X86_64_PTE_ADDRESS_MASK) != expected_physical_address)
-            return NUS_X86_64_PT_CONFLICT;
-        if ((entry & (NUS_X86_64_PTE_USER | NUS_X86_64_PTE_NO_EXECUTE |
-                      NUS_X86_64_PTE_PCD | NUS_X86_64_PTE_PWT)) !=
-            (NUS_X86_64_PTE_NO_EXECUTE | NUS_X86_64_PTE_PCD |
-             NUS_X86_64_PTE_PWT))
-            return NUS_X86_64_PT_CONFLICT;
+    if (prune_from == 3u) {
+        entry = tables[3][indexes[3]];
+        leaf_was_present = (entry & NUS_X86_64_PTE_PRESENT) != 0u;
+        if (leaf_was_present) {
+            if ((entry & NUS_X86_64_PTE_ADDRESS_MASK) != expected_physical_address)
+                return NUS_X86_64_PT_CONFLICT;
+            if ((entry & (NUS_X86_64_PTE_USER | NUS_X86_64_PTE_NO_EXECUTE |
+                          NUS_X86_64_PTE_PCD | NUS_X86_64_PTE_PWT)) !=
+                (NUS_X86_64_PTE_NO_EXECUTE | NUS_X86_64_PTE_PCD |
+                 NUS_X86_64_PTE_PWT))
+                return NUS_X86_64_PT_CONFLICT;
+            tables[3][indexes[3]] = 0u;
+            ops->invalidate_page(ops->context, virtual_address);
+        }
+    } else if (prune_from == 0u) {
+        return NUS_X86_64_PT_NOT_MAPPED;
     }
 
-    /* Caller must serialize page-table edits on this address space. Prune
-     * only tables that are completely empty; a sibling mapping keeps its
-     * shared ancestors alive. An absent leaf is accepted only as a retry
-     * path for a previously detached table whose frame release failed. */
-    if (leaf_was_present) {
-        tables[3][indexes[3]] = 0u;
-        ops->invalidate_page(ops->context, virtual_address);
-    }
-
-    for (level = 3u; level != 0u; --level) {
+    /* Only reclaim completely empty tables. The parent link is restored if
+     * release fails, so the still-owned frame remains reachable for retry.
+     * Caller must serialize mutations for this address space. */
+    for (level = prune_from; level != 0u; --level) {
         unsigned int index;
         int empty = 1;
         uint64_t *candidate = tables[level];
         uint64_t *parent = tables[level - 1u];
         uint64_t parent_entry = parent[indexes[level - 1u]];
 
+        if (candidate == 0 || child_physical[level] == 0u)
+            return NUS_X86_64_PT_BACKEND_FAILURE;
         for (index = 0u; index < NUS_X86_64_PT_ENTRIES; ++index) {
             if ((candidate[index] & NUS_X86_64_PTE_PRESENT) != 0u) {
                 empty = 0;
