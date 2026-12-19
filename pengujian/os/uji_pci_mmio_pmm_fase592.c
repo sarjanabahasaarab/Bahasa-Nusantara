@@ -14,6 +14,8 @@ typedef struct test_machine {
     uint64_t next_va;
     unsigned int invalidations;
     unsigned int releases;
+    unsigned int fail_resolve_on_invalidation;
+    int fail_resolve;
 } test_machine;
 static test_machine machine;
 
@@ -37,6 +39,9 @@ static void invalidate(void *context, uint64_t va)
     test_machine *m = context;
     assert((va & 4095u) == 0u);
     ++m->invalidations;
+    if (m->fail_resolve_on_invalidation != 0u &&
+        m->invalidations == m->fail_resolve_on_invalidation)
+        m->fail_resolve = 1;
 }
 static int reserve_va(void *context, uint64_t size, uint64_t alignment,
                       uint64_t *base)
@@ -131,6 +136,21 @@ int main(void)
     assert((leaf[(va >> 12) & 511u] & NUS_X86_64_PTE_PRESENT) == 0u);
     assert((leaf[((va + 4096u) >> 12) & 511u] &
         NUS_X86_64_PTE_ADDRESS_MASK) == UINT64_C(0x180000));
+
+    /* Force the first page's rollback unmap to fail after page two cannot
+     * be mapped. The transaction must retain its VA and allow a safe retry. */
+    leaf[((va + 4096u) >> 12) & 511u] = 0u;
+    machine.fail_resolve_on_invalidation = machine.invalidations + 1u;
+    assert(nus_pci_mmio_mapping_create(&mapping_ops, &physical, &mapping) == -4);
+    assert(mapping.state == NUS_PCI_MMIO_MAPPING_RECOVERY_REQUIRED);
+    assert(machine.releases == 2u);
+    machine.fail_resolve = 0;
+    assert(nus_pci_mmio_mapping_destroy(&mapping) == 0);
+    assert(mapping.state == NUS_PCI_MMIO_MAPPING_EMPTY);
+    assert(machine.releases == 3u);
+    leaf = leaf_table(&machine, root, va);
+    assert((leaf[(va >> 12) & 511u] & NUS_X86_64_PTE_PRESENT) == 0u);
+
     puts("[LULUS] Phase 592 x86_64 PMM-backed PCI MMIO range map/unmap/rollback");
     return 0;
 }
