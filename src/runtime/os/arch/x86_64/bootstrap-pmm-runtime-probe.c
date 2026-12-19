@@ -163,10 +163,22 @@ int nusantara_kernel_native_bootstrap_pmm_probe(void)
                 (unsigned int)((test_virtual >> 39) & 0x1FFu);
             int map_status;
             mmio_probe_trace trace;
+            int root_pointer_status;
             serial_text("NUSANTARA_MMIO_MAP_BEGIN\r\n");
-            if (ops.table_pointer(ops.context, root_physical, &root_entries) != 0 ||
-                root_entries == 0)
+            serial_text("NUSANTARA_MMIO_CR3_ROOT_PHYSICAL=");
+            serial_hex64(root_physical);
+            serial_text("\r\n");
+            serial_text("NUSANTARA_MMIO_ROOT_RESOLVE_BEGIN\r\n");
+            root_pointer_status = ops.table_pointer(
+                ops.context, root_physical, &root_entries);
+            serial_text("NUSANTARA_MMIO_ROOT_RESOLVE_STATUS=");
+            serial_hex64((uint64_t)(int64_t)root_pointer_status);
+            serial_text("\r\n");
+            if (root_pointer_status != 0 || root_entries == 0)
                 return -12;
+            serial_text("NUSANTARA_MMIO_ROOT_ALIAS=");
+            serial_hex64((uint64_t)(uintptr_t)root_entries);
+            serial_text("\r\n");
             serial_text("NUSANTARA_MMIO_PML4_SLOT_BEFORE=");
             serial_hex64(root_entries[root_index]);
             serial_text("\r\n");
