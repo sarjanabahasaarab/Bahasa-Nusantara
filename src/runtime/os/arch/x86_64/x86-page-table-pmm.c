@@ -37,7 +37,7 @@ static int allocate_table(void *context, uint64_t *physical, uint64_t **entries)
         backend->resolve == 0)
         return -1;
     *physical = 0u;
-    *entries = 0;
+    *entries = 0u;
 
     /* Never allocate another table while an earlier frame rollback is pending. */
     if (retry_pending_release(backend) != 0) return -1;
@@ -87,14 +87,18 @@ int nus_x86_64_page_table_pmm_init(
     nus_x86_64_page_table_ops *ops)
 {
     if (backend == 0 || pmm == 0 || resolve == 0 || invalidate == 0 ||
-        ops == 0 || pmm->initialized == 0u)
+        ops == 0)
         return -1;
+
+    /* Do not erase a frame identity whose rollback has not completed. */
+    if (backend->pending_release_frame != 0u) return -1;
+    if (pmm->initialized == 0u) return -1;
+
     backend->pmm = pmm;
     backend->resolve = resolve;
     backend->resolve_context = resolve_context;
     backend->invalidate = invalidate;
     backend->invalidate_context = invalidate_context;
-    backend->pending_release_frame = 0u;
     ops->context = backend;
     ops->table_pointer = table_pointer;
     ops->allocate_table = allocate_table;
