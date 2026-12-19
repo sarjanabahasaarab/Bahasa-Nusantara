@@ -111,11 +111,29 @@ int main(void) {
         va, pa, 36u) == NUS_X86_64_PT_ALREADY_MAPPED);
     assert(nus_x86_64_pt_unmap_mmio_page(&ops, UINT64_C(0x100000),
         va, pa + 0x1000u, 36u) == NUS_X86_64_PT_CONFLICT);
+    {
+        uint64_t root_entry = root[(va >> 39) & 0x1FFu];
+        root[(va >> 39) & 0x1FFu] &= ~NUS_X86_64_PTE_WRITABLE;
+        assert(nus_x86_64_pt_unmap_mmio_page(&ops, UINT64_C(0x100000),
+            va, pa, 36u) == NUS_X86_64_PT_CONFLICT);
+        root[(va >> 39) & 0x1FFu] = root_entry;
+    }
     assert(nus_x86_64_pt_unmap_mmio_page(&ops, UINT64_C(0x100000),
         va, pa, 36u) == NUS_X86_64_PT_OK);
     assert(m.invalidations == 2u);
     assert(nus_x86_64_pt_unmap_mmio_page(&ops, UINT64_C(0x100000),
         va, pa, 36u) == NUS_X86_64_PT_NOT_MAPPED);
+
+    init_memory(&m); ops = make_ops(&m);
+    assert(find_table(&m, UINT64_C(0x100000), &root) == 0);
+    m.used = 2u;
+    m.physical[1] = UINT64_C(0x101000);
+    root[(va >> 39) & 0x1FFu] =
+        UINT64_C(0x101000) | NUS_X86_64_PTE_PRESENT;
+    assert(nus_x86_64_pt_map_mmio_page(&ops, UINT64_C(0x100000),
+        va, pa, 36u) == NUS_X86_64_PT_CONFLICT);
+    assert(m.allocations == 0u);
+    assert((root[(va >> 39) & 0x1FFu] & NUS_X86_64_PTE_PRESENT) != 0u);
 
     init_memory(&m); ops = make_ops(&m);
     m.fail_allocate_at = 2;
