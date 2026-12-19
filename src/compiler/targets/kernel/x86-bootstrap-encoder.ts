@@ -2308,6 +2308,12 @@ export class X86BootstrapEncoder {
     // -------------------------------------------------------------------------
     a.align(16);
     a.label('pmm_allocate_frame');
+    // Phase 610 diagnostics: preserve flags and caller-visible registers around
+    // serial output so the atomic BTS carry flag and allocator state survive.
+    a.emit(0x9c, 0x50, 0x51, 0x52, 0x56); // pushfq; push rax, rcx, rdx, rsi
+    a.leaRegRipLabel(Reg64.RSI, 'msg_pmm_alloc_enter');
+    a.call('print_serial64');
+    a.emit(0x5e, 0x5a, 0x59, 0x58, 0x9d); // restore registers and flags
     a.emit(0x53, 0x57); // push rbx; push rdi
     a.emit(0x31, 0xc0); // xor eax,eax (frame index)
     a.label('pmm_allocate_scan');
@@ -2318,10 +2324,18 @@ export class X86BootstrapEncoder {
     a.emit(0x89, 0xc1, 0x83, 0xe1, 0x1f); // ecx = frame % 32
     a.emit(0xf0, 0x0f, 0xab, 0x0f); // lock bts [rdi],ecx; CF=old free bit
     a.jb('pmm_allocate_next');
+    a.emit(0x9c, 0x50, 0x51, 0x52, 0x56);
+    a.leaRegRipLabel(Reg64.RSI, 'msg_pmm_alloc_free_bit_found');
+    a.call('print_serial64');
+    a.emit(0x5e, 0x5a, 0x59, 0x58, 0x9d);
     // Claim the parallel ownership bit. An unexpected set bit is corruption.
     a.emit(0x8d, 0x3c, 0x95); a.emit32(X86_BOOTSTRAP_PMM_ALLOCATED_BITMAP_BASE);
     a.emit(0xf0, 0x0f, 0xab, 0x0f);
     a.jb('pmm_allocate_rollback');
+    a.emit(0x9c, 0x50, 0x51, 0x52, 0x56);
+    a.leaRegRipLabel(Reg64.RSI, 'msg_pmm_alloc_ownership_ok');
+    a.call('print_serial64');
+    a.emit(0x5e, 0x5a, 0x59, 0x58, 0x9d);
     a.emit(0xf0, 0xff, 0x0c, 0x25); a.emit32(X86_BOOTSTRAP_PMM_BITMAP_FREE_COUNT_ADDRESS); // lock dec [free count]
     a.emit(0xc1, 0xe0, 0x0c); // eax = physical frame address
     a.emit(0x5f, 0x5b, 0xc3); // pop rdi; pop rbx; ret
@@ -2407,6 +2421,9 @@ export class X86BootstrapEncoder {
     a.label('msg_idt_ok');               a.emitCString(this.STAGE_7_IDT);
     a.label('msg_mem_ok');               a.emitCString(this.STAGE_8_MEM);
     a.label('msg_direct_map_ok');        a.emitCString(this.STAGE_8B_DIRECT_MAP);
+    a.label('msg_pmm_alloc_enter'); a.emitCString('NUSANTARA_PMM_ALLOC_ENTER\\r\\n');
+    a.label('msg_pmm_alloc_free_bit_found'); a.emitCString('NUSANTARA_PMM_ALLOC_FREE_BIT_FOUND\\r\\n');
+    a.label('msg_pmm_alloc_ownership_ok'); a.emitCString('NUSANTARA_PMM_ALLOC_OWNERSHIP_OK\\r\\n');
     a.label('msg_pmm_native_api_ok');    a.emitCString('NUSANTARA_PMM_NATIVE_ALLOC_FREE_OK\\r\\n');
     a.label('msg_main_entered');         a.emitCString(this.STAGE_9_MAIN);
     a.label('msg_boot_ok');              a.emitCString(sentinel);
