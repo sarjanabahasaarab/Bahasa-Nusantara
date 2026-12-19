@@ -34,8 +34,11 @@ assert.ok(binary.pmmFreeFrameAddress > binary.pmmAllocateFrameAddress, 'free rou
 assert.ok(Number(binary.pmmFreeFrameAddress - binary.entryPoint) < code.length, 'native PMM entrypoints point inside emitted kernel code');
 const allocateOffset = Number(binary.pmmAllocateFrameAddress - binary.entryPoint);
 const freeOffset = Number(binary.pmmFreeFrameAddress - binary.entryPoint);
-assert.deepEqual(code.slice(allocateOffset, allocateOffset + 4), [0x53, 0x57, 0x31, 0xc0],
-  'allocate entrypoint starts with its documented callee-save prologue and frame scan');
+assert.deepEqual(code.slice(allocateOffset, allocateOffset + 10),
+  [0x9c, 0x50, 0x51, 0x52, 0x56, 0x5e, 0x5a, 0x59, 0x58, 0x9d],
+  'allocator diagnostics preserve flags and caller-visible registers');
+assert.deepEqual(code.slice(allocateOffset + 10, allocateOffset + 14), [0x53, 0x57, 0x31, 0xc0],
+  'allocate entrypoint then starts its documented callee-save prologue and frame scan');
 assert.deepEqual(code.slice(freeOffset, freeOffset + 3), [0x48, 0x81, 0xff],
   'free entrypoint begins by validating the 64-bit physical address');
 const has = (bytes: number[]) => code.some((_, i) => bytes.every((v, j) => code[i + j] === v));
