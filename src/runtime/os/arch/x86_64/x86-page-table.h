@@ -25,18 +25,26 @@ typedef struct nus_x86_64_page_table_ops {
      * map/unmap transaction, including rollback and page invalidation. */
     int (*acquire_mutation_guard)(void *);
     void (*release_mutation_guard)(void *);
+    /* Optional synchronous barrier. Return 0 only after every CPU that can
+     * use this address space has invalidated virtual_address. On failure,
+     * callers retain all page-table frames that may be cached remotely. */
+    int (*invalidate_page_sync)(void *, uint64_t);
 } nus_x86_64_page_table_ops;
 typedef enum nus_x86_64_page_table_status {
     NUS_X86_64_PT_OK = 0, NUS_X86_64_PT_INVALID_ARGUMENT = -1,
     NUS_X86_64_PT_NON_CANONICAL = -2, NUS_X86_64_PT_BACKEND_FAILURE = -3,
     NUS_X86_64_PT_ALREADY_MAPPED = -4, NUS_X86_64_PT_NOT_MAPPED = -5,
-    NUS_X86_64_PT_CONFLICT = -6, NUS_X86_64_PT_CLEANUP_FAILURE = -7
+    NUS_X86_64_PT_CONFLICT = -6, NUS_X86_64_PT_CLEANUP_FAILURE = -7,
+    NUS_X86_64_PT_TLB_FAILURE = -8
 } nus_x86_64_page_table_status;
 int nus_x86_64_pt_map_mmio_page(const nus_x86_64_page_table_ops *,
     uint64_t, uint64_t, uint64_t, uint8_t);
 /* Unmap prunes empty intermediate tables. Guard callbacks, when supplied,
  * serialize the complete transaction. Without them the caller must serialize
- * edits to this address space. release_table failure must retain the frame. */
+ * edits to this address space. If invalidate_page_sync is supplied, a failed
+ * barrier restores the mapping/link and never releases affected table frames.
+ * The legacy invalidate_page callback is local-only and does not prove SMP
+ * safety. */
 int nus_x86_64_pt_unmap_mmio_page(const nus_x86_64_page_table_ops *,
     uint64_t, uint64_t, uint64_t, uint8_t);
 #ifdef __cplusplus
