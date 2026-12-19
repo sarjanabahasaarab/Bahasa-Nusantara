@@ -113,6 +113,7 @@ SECTIONS
   writeFileSync(outputPath, kernelBytes);
   const manifest = {
     phase: 528,
+    phase597BootstrapPmmRuntimeWiring: true,
     architecture: 'x86_64',
     format: 'ELF64',
     nativePayloadIncludedInExecutableLoadSegment: true,
@@ -134,7 +135,7 @@ SECTIONS
     modules: ['pci-config.c', 'kernel-native-contract.c', 'pci-enumeration-boot.c', 'bootstrap-pmm-runtime-probe.c', 'x86-bootstrap-pmm-page-table.c', 'x86-bootstrap-direct-map.c'],
   };
   writeFileSync(`${outputPath}.native.json`, JSON.stringify(manifest, null, 2) + '\n');
-  console.log('[LULUS] Phase 528 native PCI probe tertaut dan dipanggil oleh bootstrap Ring 0.');
+  console.log('[LULUS] Phase 597 PMM native tertaut ke adapter bootstrap dan dipanggil sebelum enumerasi PCI.');
   console.log(JSON.stringify(manifest, null, 2));
 } finally {
   rmSync(temp, { recursive: true, force: true });
