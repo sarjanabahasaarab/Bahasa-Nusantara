@@ -26,7 +26,7 @@ typedef enum nus_x86_64_page_table_status {
     NUS_X86_64_PT_OK = 0, NUS_X86_64_PT_INVALID_ARGUMENT = -1,
     NUS_X86_64_PT_NON_CANONICAL = -2, NUS_X86_64_PT_BACKEND_FAILURE = -3,
     NUS_X86_64_PT_ALREADY_MAPPED = -4, NUS_X86_64_PT_NOT_MAPPED = -5,
-    NUS_X86_64_PT_CONFLICT = -6
+    NUS_X86_64_PT_CONFLICT = -6, NUS_X86_64_PT_CLEANUP_FAILURE = -7
 } nus_x86_64_page_table_status;
 int nus_x86_64_pt_map_mmio_page(const nus_x86_64_page_table_ops *,
     uint64_t, uint64_t, uint64_t, uint8_t);
