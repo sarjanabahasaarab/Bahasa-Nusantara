@@ -1,0 +1,31 @@
+name: Phase 595 x86 bootstrap PMM page-table adapter
+
+on:
+  pull_request:
+    paths:
+      - 'src/runtime/os/arch/x86_64/x86-bootstrap-pmm-page-table.*'
+      - 'src/runtime/os/arch/x86_64/x86-page-table.h'
+      - 'pengujian/os/uji_x86_bootstrap_pmm_page_table_fase595.c'
+      - '.github/workflows/phase595-x86-bootstrap-pmm-page-table.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'src/runtime/os/arch/x86_64/x86-bootstrap-pmm-page-table.*'
+      - 'src/runtime/os/arch/x86_64/x86-page-table.h'
+      - 'pengujian/os/uji_x86_bootstrap_pmm_page_table_fase595.c'
+      - '.github/workflows/phase595-x86-bootstrap-pmm-page-table.yml'
+
+jobs:
+  host-contract:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compile strict C11 bootstrap PMM adapter test
+        run: >-
+          cc -std=c11 -Wall -Wextra -Werror -pedantic
+          -Isrc/runtime/os/arch/x86_64
+          src/runtime/os/arch/x86_64/x86-bootstrap-pmm-page-table.c
+          pengujian/os/uji_x86_bootstrap_pmm_page_table_fase595.c
+          -o /tmp/uji-x86-bootstrap-pmm-page-table-phase595
+      - name: Run adapter rollback recovery test
+        run: /tmp/uji-x86-bootstrap-pmm-page-table-phase595
