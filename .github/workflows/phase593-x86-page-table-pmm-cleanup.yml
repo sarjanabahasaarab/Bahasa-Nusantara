@@ -4,8 +4,10 @@ on:
   pull_request:
     paths:
       - 'src/runtime/os/arch/x86_64/x86-page-table-pmm.*'
+      - 'src/runtime/os/arch/x86_64/x86-bootstrap-direct-map.*'
       - 'src/runtime/os/memory/physical-frame-allocator.*'
       - 'pengujian/os/uji_x86_page_table_pmm_cleanup_fase593.c'
+      - 'pengujian/os/uji_x86_bootstrap_direct_map_fase596.c'
       - '.github/workflows/phase593-x86-page-table-pmm-cleanup.yml'
   push:
     branches: [main]
@@ -29,3 +31,12 @@ jobs:
           -o /tmp/uji-x86-page-table-pmm-cleanup-phase593
       - name: Run PMM rollback retry test
         run: /tmp/uji-x86-page-table-pmm-cleanup-phase593
+      - name: Compile strict C11 direct-map resolver test
+        run: >-
+          cc -std=c11 -Wall -Wextra -Werror -pedantic
+          -Isrc/runtime/os/arch/x86_64
+          src/runtime/os/arch/x86_64/x86-bootstrap-direct-map.c
+          pengujian/os/uji_x86_bootstrap_direct_map_fase596.c
+          -o /tmp/uji-x86-bootstrap-direct-map-phase596
+      - name: Run bounded direct-map resolver test
+        run: /tmp/uji-x86-bootstrap-direct-map-phase596
