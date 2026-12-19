@@ -52,7 +52,7 @@ for (const reservation of X86_BOOTSTRAP_FIXED_RESERVATIONS) {
   for (const frame of [startFrame, endFrame]) {
     const immediate = [0x3d, frame & 0xff, (frame >>> 8) & 0xff,
       (frame >>> 16) & 0xff, (frame >>> 24) & 0xff];
-    assert.ok(has(immediate),
+    assert.ok(code.some((_, offset) => immediate.every((value, index) => code[offset + index] === value)),
       `allocator guards fixed reservation boundary frame ${frame.toString(16)}`);
   }
 }
