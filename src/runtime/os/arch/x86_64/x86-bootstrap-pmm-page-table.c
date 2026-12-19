@@ -43,8 +43,12 @@ static int allocate_table(void *opaque, uint64_t *physical, uint64_t **entries)
     /* Do not obtain another frame until a previous rollback is complete. */
     if (retry_pending_release(backend) != 0) return -1;
     frame = backend->allocate();
-    if (frame == 0u || (frame & (NUS_X86_64_PT_PAGE_SIZE - 1u)) != 0u)
+    if (frame == 0u) return -1;
+    if ((frame & (NUS_X86_64_PT_PAGE_SIZE - 1u)) != 0u) {
+        if (backend->release(frame) == 0u)
+            backend->pending_release_frame = frame;
         return -1;
+    }
 
     if (backend->resolve(backend->resolve_context, frame, &alias) != 0 ||
         alias == 0 ||
