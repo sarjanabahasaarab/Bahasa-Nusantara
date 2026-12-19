@@ -309,6 +309,7 @@ int main(void) {
     /* If a parent unlink shootdown fails after the leaf was cleared, restore
      * the parent and retain its frame; a later retry can prune safely. */
     init_memory(&m); ops = make_ops(&m);
+    assert(find_table(&m, UINT64_C(0x100000), &root) == 0);
     ops.invalidate_page_sync = invalidate_page_sync;
     assert(nus_x86_64_pt_map_mmio_page(&ops, UINT64_C(0x100000),
         va, pa, 36u) == NUS_X86_64_PT_OK);
