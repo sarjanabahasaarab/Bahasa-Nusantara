@@ -16,6 +16,7 @@ if (m.phase !== 528 || m.architecture !== 'x86_64' || m.format !== 'ELF64') thro
 if (m.nativePayloadIncludedInExecutableLoadSegment !== true) throw new Error('Payload native tidak tercatat masuk PT_LOAD');
 if (m.nativePayloadExecutedByBootstrap !== true) throw new Error('Native PCI probe belum ditandai dipanggil bootstrap');
 if (m.nativePciProbeExecutedBeforeBootSentinel !== true) throw new Error('Native PCI probe belum dijalankan sebelum sentinel');
+if (m.nativeBootstrapPmmProbeExecutedBeforePciEnumeration !== true) throw new Error('Native bootstrap PMM probe belum dijalankan sebelum enumerasi PCI');
 if (m.nativeAlignmentPaddingBytes !== ((16 - (m.bootstrapBytes % 16)) % 16)) throw new Error('Padding alignment native tidak sesuai');
 if (Number(BigInt(m.nativeEntryPoint) % 16n) !== 0) throw new Error('Entry point native tidak sejajar 16 byte');
 if (!Number.isInteger(m.nativePayloadBytes) || m.nativePayloadBytes <= 0) throw new Error('Payload native kosong');
@@ -52,6 +53,22 @@ if [ "$QEMU_EXIT" -ne 124 ] && [ "$QEMU_EXIT" -ne 0 ]; then
   echo "[GAGAL] QEMU Phase 528 keluar dengan kode $QEMU_EXIT" >&2
   exit 1
 fi
-grep -Fq "NUSANTARA_PCI_ENUMERATION_OK count=0x" "$TMP/phase528-serial.log"
-grep -Fq "NUSANTARA_KERNEL_BOOT_OK" "$TMP/phase528-serial.log"
-echo "[LULUS] PCI native berjalan di Ring 0; ISO Phase 528 boot melalui GRUB dan sentinel kernel terdeteksi."
+echo "=== Log serial QEMU Phase 597/528 ==="
+if [ -s "$TMP/phase528-serial.log" ]; then
+  cat "$TMP/phase528-serial.log"
+else
+  echo "[DIAGNOSTIK] Log serial kosong: kernel belum mengirim keluaran COM1."
+fi
+if ! grep -Fq "NUSANTARA_BOOTSTRAP_PMM_RUNTIME_OK" "$TMP/phase528-serial.log"; then
+  echo "[GAGAL] Probe PMM native belum mengirim sentinel sukses; periksa urutan bootstrap, alamat entrypoint PMM, dan direct-map." >&2
+  exit 1
+fi
+if ! grep -Fq "NUSANTARA_PCI_ENUMERATION_OK count=0x" "$TMP/phase528-serial.log"; then
+  echo "[GAGAL] Probe PMM lolos, tetapi enumerasi PCI tidak mengirim sentinel sukses." >&2
+  exit 1
+fi
+if ! grep -Fq "NUSANTARA_KERNEL_BOOT_OK" "$TMP/phase528-serial.log"; then
+  echo "[GAGAL] Sentinel boot kernel tidak ditemukan." >&2
+  exit 1
+fi
+echo "[LULUS] Probe PMM, enumerasi PCI, dan sentinel boot kernel terdeteksi pada serial QEMU."
