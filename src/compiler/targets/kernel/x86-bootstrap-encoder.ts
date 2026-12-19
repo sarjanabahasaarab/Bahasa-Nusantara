@@ -2336,8 +2336,20 @@ export class X86BootstrapEncoder {
     a.leaRegRipLabel(Reg64.RSI, 'msg_pmm_alloc_ownership_ok');
     a.call('print_serial64');
     a.emit(0x5e, 0x5a, 0x59, 0x58, 0x9d);
+    a.emit(0x9c, 0x50, 0x51, 0x52, 0x56);
+    a.leaRegRipLabel(Reg64.RSI, 'msg_pmm_alloc_before_count');
+    a.call('print_serial64');
+    a.emit(0x5e, 0x5a, 0x59, 0x58, 0x9d);
     a.emit(0xf0, 0xff, 0x0c, 0x25); a.emit32(X86_BOOTSTRAP_PMM_BITMAP_FREE_COUNT_ADDRESS); // lock dec [free count]
+    a.emit(0x9c, 0x50, 0x51, 0x52, 0x56);
+    a.leaRegRipLabel(Reg64.RSI, 'msg_pmm_alloc_count_done');
+    a.call('print_serial64');
+    a.emit(0x5e, 0x5a, 0x59, 0x58, 0x9d);
     a.emit(0xc1, 0xe0, 0x0c); // eax = physical frame address
+    a.emit(0x9c, 0x50, 0x51, 0x52, 0x56);
+    a.leaRegRipLabel(Reg64.RSI, 'msg_pmm_alloc_return_ready');
+    a.call('print_serial64');
+    a.emit(0x5e, 0x5a, 0x59, 0x58, 0x9d);
     a.emit(0x5f, 0x5b, 0xc3); // pop rdi; pop rbx; ret
     a.label('pmm_allocate_rollback');
     a.emit(0x8d, 0x3c, 0x95); a.emit32(X86_BOOTSTRAP_PMM_BITMAP_BASE);
@@ -2424,6 +2436,9 @@ export class X86BootstrapEncoder {
     a.label('msg_pmm_alloc_enter'); a.emitCString('NUSANTARA_PMM_ALLOC_ENTER\r\n');
     a.label('msg_pmm_alloc_free_bit_found'); a.emitCString('NUSANTARA_PMM_ALLOC_FREE_BIT_FOUND\r\n');
     a.label('msg_pmm_alloc_ownership_ok'); a.emitCString('NUSANTARA_PMM_ALLOC_OWNERSHIP_OK\r\n');
+    a.label('msg_pmm_alloc_before_count'); a.emitCString('NUSANTARA_PMM_ALLOC_BEFORE_COUNT\r\n');
+    a.label('msg_pmm_alloc_count_done'); a.emitCString('NUSANTARA_PMM_ALLOC_COUNT_DONE\r\n');
+    a.label('msg_pmm_alloc_return_ready'); a.emitCString('NUSANTARA_PMM_ALLOC_RETURN_READY\r\n');
     a.label('msg_pmm_native_api_ok');    a.emitCString('NUSANTARA_PMM_NATIVE_ALLOC_FREE_OK\r\n');
     a.label('msg_main_entered');         a.emitCString(this.STAGE_9_MAIN);
     a.label('msg_boot_ok');              a.emitCString(sentinel);
