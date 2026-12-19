@@ -129,9 +129,41 @@ int main(void) {
     }
     assert(nus_x86_64_pt_unmap_mmio_page(&ops, UINT64_C(0x100000),
         va, pa, 36u) == NUS_X86_64_PT_OK);
-    assert(m.invalidations == 2u);
+    assert(m.invalidations >= 5u);
+    assert(m.releases == 3u);
+    assert(root[(va >> 39) & 0x1FFu] == 0u);
     assert(nus_x86_64_pt_unmap_mmio_page(&ops, UINT64_C(0x100000),
         va, pa, 36u) == NUS_X86_64_PT_NOT_MAPPED);
+
+    /* A sibling mapping must keep the shared intermediate tables alive. */
+    init_memory(&m); ops = make_ops(&m);
+    assert(find_table(&m, UINT64_C(0x100000), &root) == 0);
+    assert(nus_x86_64_pt_map_mmio_page(&ops, UINT64_C(0x100000),
+        va, pa, 36u) == NUS_X86_64_PT_OK);
+    assert(nus_x86_64_pt_map_mmio_page(&ops, UINT64_C(0x100000),
+        va + 0x1000u, pa + 0x1000u, 36u) == NUS_X86_64_PT_OK);
+    assert(nus_x86_64_pt_unmap_mmio_page(&ops, UINT64_C(0x100000),
+        va, pa, 36u) == NUS_X86_64_PT_OK);
+    assert(m.releases == 0u);
+    assert((root[(va >> 39) & 0x1FFu] & NUS_X86_64_PTE_PRESENT) != 0u);
+    assert(nus_x86_64_pt_unmap_mmio_page(&ops, UINT64_C(0x100000),
+        va + 0x1000u, pa + 0x1000u, 36u) == NUS_X86_64_PT_OK);
+    assert(m.releases == 3u);
+    assert(root[(va >> 39) & 0x1FFu] == 0u);
+
+    /* Failed release leaves the empty child table reachable for retry. */
+    init_memory(&m); ops = make_ops(&m);
+    assert(find_table(&m, UINT64_C(0x100000), &root) == 0);
+    assert(nus_x86_64_pt_map_mmio_page(&ops, UINT64_C(0x100000),
+        va, pa, 36u) == NUS_X86_64_PT_OK);
+    m.fail_release = 1;
+    assert(nus_x86_64_pt_unmap_mmio_page(&ops, UINT64_C(0x100000),
+        va, pa, 36u) == NUS_X86_64_PT_CLEANUP_FAILURE);
+    assert((root[(va >> 39) & 0x1FFu] & NUS_X86_64_PTE_PRESENT) != 0u);
+    m.fail_release = 0;
+    assert(nus_x86_64_pt_unmap_mmio_page(&ops, UINT64_C(0x100000),
+        va, pa, 36u) == NUS_X86_64_PT_OK);
+    assert(m.releases == 3u);
 
     init_memory(&m); ops = make_ops(&m);
     assert(find_table(&m, UINT64_C(0x100000), &root) == 0);
