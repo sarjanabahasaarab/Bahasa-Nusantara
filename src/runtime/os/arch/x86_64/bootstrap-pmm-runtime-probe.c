@@ -76,5 +76,42 @@ int nusantara_kernel_native_bootstrap_pmm_probe(void)
     if (ops.release_table(ops.context, physical) != 0)
         return -6;
     serial_text("NUSANTARA_PMM_RELEASE_OK\r\n");
+    /* Phase 600: exercise the active PML4 with a temporary supervisor MMIO
+     * mapping in an unused canonical slot. Never dereference the test VA. */
+    {
+        uint64_t cr3 = 0u;
+        uint64_t root_physical;
+        uint64_t target_physical = 0u;
+        uint64_t *target_entries = 0;
+        const uint64_t test_virtual = UINT64_C(0xFFFF900000000000);
+
+        __asm__ volatile ("mov %%cr3, %0" : "=r"(cr3) : : "memory");
+        root_physical = cr3 & NUS_X86_64_PTE_ADDRESS_MASK;
+        serial_text("NUSANTARA_PMM_ACTIVE_CR3_READ_OK\r\n");
+
+        if (ops.allocate_table(ops.context, &target_physical, &target_entries) != 0 ||
+            target_physical == 0u || target_entries == 0)
+            return -7;
+        serial_text("NUSANTARA_MMIO_TEST_FRAME_ALLOCATED\r\n");
+
+        if (nus_x86_64_pt_map_mmio_page(
+                &ops, root_physical, test_virtual, target_physical, 52u) !=
+            NUS_X86_64_PT_OK) {
+            if (ops.release_table(ops.context, target_physical) != 0)
+                return -8;
+            return -9;
+        }
+        serial_text("NUSANTARA_MMIO_LIVE_PML4_MAP_OK\r\n");
+
+        if (nus_x86_64_pt_unmap_mmio_page(
+                &ops, root_physical, test_virtual, target_physical, 52u) !=
+            NUS_X86_64_PT_OK)
+            return -10;
+        serial_text("NUSANTARA_MMIO_LIVE_PML4_UNMAP_OK\r\n");
+
+        if (ops.release_table(ops.context, target_physical) != 0)
+            return -11;
+        serial_text("NUSANTARA_MMIO_TEST_FRAME_RELEASE_OK\r\n");
+    }
     return 0;
 }
