@@ -14,7 +14,7 @@ static int canonical_48(uint64_t address) {
 static int valid_ops(const nus_x86_64_page_table_ops *ops) {
     return ops != 0 && ops->table_pointer != 0 &&
            ops->allocate_table != 0 && ops->release_table != 0 &&
-           ops->invalidate_page != 0 &&
+           (ops->invalidate_page != 0 || ops->invalidate_page_sync != 0) &&
            ((ops->acquire_mutation_guard == 0 &&
              ops->release_mutation_guard == 0) ||
             (ops->acquire_mutation_guard != 0 &&
@@ -31,14 +31,32 @@ static int valid_frame(uint64_t physical, uint8_t bits) {
     return 1;
 }
 
+static int invalidate_page(const nus_x86_64_page_table_ops *ops,
+                           uint64_t virtual_address) {
+    if (ops->invalidate_page_sync != 0)
+        return ops->invalidate_page_sync(ops->context, virtual_address) == 0
+            ? 0 : -1;
+    if (ops->invalidate_page != 0)
+        ops->invalidate_page(ops->context, virtual_address);
+    return 0;
+}
+
 static int rollback_tables(const nus_x86_64_page_table_ops *ops,
-                           created_table *created, unsigned int count) {
+                           created_table *created, unsigned int count,
+                           uint64_t virtual_address) {
     int cleanup_failed = 0;
     while (count != 0u) {
         created_table *item = &created[--count];
         /* Detach first: a failed release may leak a frame, but cannot leave
          * a page-table entry pointing at a frame the allocator may reuse. */
         *item->parent_entry = 0u;
+        /* Do not recycle a detached table until all CPUs have discarded any
+         * cached walk state for this address. A failed barrier intentionally
+         * leaks/retains the frame for a later safe recovery path. */
+        if (invalidate_page(ops, virtual_address) != 0) {
+            cleanup_failed = 1;
+            continue;
+        }
         if (ops->release_table(ops->context, item->physical) != 0)
             cleanup_failed = 1;
     }
@@ -129,11 +147,16 @@ static int map_mmio_page_locked(
     pt[indexes[3]] = physical_address | NUS_X86_64_PTE_PRESENT |
         NUS_X86_64_PTE_WRITABLE | NUS_X86_64_PTE_PWT |
         NUS_X86_64_PTE_PCD | NUS_X86_64_PTE_NO_EXECUTE;
-    ops->invalidate_page(ops->context, virtual_address);
+    if (invalidate_page(ops, virtual_address) != 0) {
+        pt[indexes[3]] = 0u;
+        (void)invalidate_page(ops, virtual_address);
+        status = NUS_X86_64_PT_TLB_FAILURE;
+        goto fail;
+    }
     return NUS_X86_64_PT_OK;
 
 fail:
-    if (rollback_tables(ops, created, created_count) != 0)
+    if (rollback_tables(ops, created, created_count, virtual_address) != 0)
         return NUS_X86_64_PT_CLEANUP_FAILURE;
     return status;
 }
@@ -197,7 +220,12 @@ static int unmap_mmio_page_locked(
                  NUS_X86_64_PTE_PWT))
                 return NUS_X86_64_PT_CONFLICT;
             tables[3][indexes[3]] = 0u;
-            ops->invalidate_page(ops->context, virtual_address);
+            if (invalidate_page(ops, virtual_address) != 0) {
+                /* Keep the old mapping intact if any CPU may still hold it. */
+                tables[3][indexes[3]] = entry;
+                (void)invalidate_page(ops, virtual_address);
+                return NUS_X86_64_PT_TLB_FAILURE;
+            }
         }
     } else if (prune_from == 0u) {
         return NUS_X86_64_PT_NOT_MAPPED;
@@ -224,10 +252,16 @@ static int unmap_mmio_page_locked(
         if (!empty) break;
 
         parent[indexes[level - 1u]] = 0u;
-        ops->invalidate_page(ops->context, virtual_address);
+        if (invalidate_page(ops, virtual_address) != 0) {
+            /* The detached frame remains allocated and is made reachable
+             * again before returning; a failed barrier never frees it. */
+            parent[indexes[level - 1u]] = parent_entry;
+            (void)invalidate_page(ops, virtual_address);
+            return NUS_X86_64_PT_TLB_FAILURE;
+        }
         if (ops->release_table(ops->context, child_physical[level]) != 0) {
             parent[indexes[level - 1u]] = parent_entry;
-            ops->invalidate_page(ops->context, virtual_address);
+            (void)invalidate_page(ops, virtual_address);
             return NUS_X86_64_PT_CLEANUP_FAILURE;
         }
         pruned_table = 1;
