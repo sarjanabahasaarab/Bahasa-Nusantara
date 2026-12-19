@@ -148,6 +148,7 @@ int nus_x86_64_pt_unmap_mmio_page(
         (unsigned int)((virtual_address >> 12) & 0x1FFu)
     };
     unsigned int level;
+    int leaf_was_present;
 
     if (!valid_ops(ops) ||
         !valid_frame(pml4_physical, physical_address_bits) ||
@@ -175,22 +176,25 @@ int nus_x86_64_pt_unmap_mmio_page(
     }
 
     entry = tables[3][indexes[3]];
-    if ((entry & NUS_X86_64_PTE_PRESENT) == 0u)
-        return NUS_X86_64_PT_NOT_MAPPED;
-    if ((entry & NUS_X86_64_PTE_ADDRESS_MASK) != expected_physical_address)
-        return NUS_X86_64_PT_CONFLICT;
-    if ((entry & (NUS_X86_64_PTE_USER | NUS_X86_64_PTE_NO_EXECUTE |
-                  NUS_X86_64_PTE_PCD | NUS_X86_64_PTE_PWT)) !=
-        (NUS_X86_64_PTE_NO_EXECUTE | NUS_X86_64_PTE_PCD |
-         NUS_X86_64_PTE_PWT))
-        return NUS_X86_64_PT_CONFLICT;
+    leaf_was_present = (entry & NUS_X86_64_PTE_PRESENT) != 0u;
+    if (leaf_was_present) {
+        if ((entry & NUS_X86_64_PTE_ADDRESS_MASK) != expected_physical_address)
+            return NUS_X86_64_PT_CONFLICT;
+        if ((entry & (NUS_X86_64_PTE_USER | NUS_X86_64_PTE_NO_EXECUTE |
+                      NUS_X86_64_PTE_PCD | NUS_X86_64_PTE_PWT)) !=
+            (NUS_X86_64_PTE_NO_EXECUTE | NUS_X86_64_PTE_PCD |
+             NUS_X86_64_PTE_PWT))
+            return NUS_X86_64_PT_CONFLICT;
+    }
 
     /* Caller must serialize page-table edits on this address space. Prune
      * only tables that are completely empty; a sibling mapping keeps its
-     * shared ancestors alive. On release failure, restore the parent entry
-     * so the still-allocated empty table remains reachable for a safe retry. */
-    tables[3][indexes[3]] = 0u;
-    ops->invalidate_page(ops->context, virtual_address);
+     * shared ancestors alive. An absent leaf is accepted only as a retry
+     * path for a previously detached table whose frame release failed. */
+    if (leaf_was_present) {
+        tables[3][indexes[3]] = 0u;
+        ops->invalidate_page(ops->context, virtual_address);
+    }
 
     for (level = 3u; level != 0u; --level) {
         unsigned int index;
