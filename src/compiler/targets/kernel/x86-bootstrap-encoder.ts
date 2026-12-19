@@ -2390,6 +2390,18 @@ export class X86BootstrapEncoder {
     a.jae('pmm_free_invalid');
     a.emit(0xf7, 0xc7); a.emit32(X86_BOOTSTRAP_PMM_BITMAP_PAGE_SIZE - 1);
     a.jne('pmm_free_invalid');
+    // Defense in depth: fixed bootstrap pages are never eligible for free,
+    // even if ownership metadata is corrupted or a future caller misbehaves.
+    for (let i = 0; i < X86_BOOTSTRAP_FIXED_RESERVATIONS.length; i++) {
+      const reservation = X86_BOOTSTRAP_FIXED_RESERVATIONS[i];
+      const nextReservation = `pmm_free_reservation_next_${i}`;
+      a.emit(0x81, 0xff); a.emit32(reservation.start); // cmp edi, reservation.start
+      a.jb(nextReservation);
+      a.emit(0x81, 0xff); a.emit32(reservation.end); // cmp edi, reservation.end
+      a.jae(nextReservation);
+      a.jmp('pmm_free_invalid');
+      a.label(nextReservation);
+    }
     a.emit(0x89, 0xf8); // eax = edi (physical address)
     a.emit(0xc1, 0xe8, 0x0c); // eax = frame index
     a.emit(0x89, 0xc2, 0xc1, 0xea, 0x05); // edx = frame / 32
