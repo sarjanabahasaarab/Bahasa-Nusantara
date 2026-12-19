@@ -13,8 +13,8 @@ Backend produksi tetap wajib menyediakan reservasi VA bebas konflik, PTE Device/
 ## Pengujian
 Workflow host strict C11 memeriksa map, unmap, rollback gagal, retry cleanup, kegagalan release, VA alignment, dan metadata rentang. Backend tiruan bukan bukti QEMU atau perangkat fisik.
 
-## Initialisation et réutilisation de l'objet (correctif)
-- Tout stockage neuf doit passer par `nus_pci_mmio_mapping_init` avant le premier appel à `create`.
-- `create` refuse un objet dont l'état n'est pas `EMPTY` (code `-6`) et ne modifie aucun champ ni ressource existante.
-- Un objet `ACTIVE`, `RESERVED` ou `RECOVERY_REQUIRED` doit être détruit/récupéré avant toute nouvelle création.
-- Ne jamais appeler `init` sur un objet actif : l'initialisation est réservée au stockage neuf ou à un objet déjà `EMPTY`.
+## Inisialisasi dan penggunaan ulang objek (perbaikan)
+- Penyimpanan baru wajib diinisialisasi dengan `nus_pci_mmio_mapping_init` sebelum pemanggilan pertama `create`.
+- `create` menolak objek yang statusnya bukan `EMPTY` (kode `-6`) tanpa mengubah field maupun sumber daya yang masih aktif.
+- Objek berstatus `ACTIVE`, `RESERVED`, atau `RECOVERY_REQUIRED` harus diselesaikan melalui `destroy`/pemulihan sebelum dibuat ulang.
+- Jangan pernah memanggil `init` pada objek aktif. Inisialisasi hanya untuk penyimpanan baru atau objek yang sudah berstatus `EMPTY`.
