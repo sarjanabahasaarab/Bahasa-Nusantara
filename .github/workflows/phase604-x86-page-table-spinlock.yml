@@ -1,0 +1,27 @@
+name: Phase 604 x86_64 IRQ-safe page-table spinlock
+
+on:
+  pull_request:
+    paths:
+      - 'src/runtime/os/arch/x86_64/x86-page-table-spinlock.*'
+      - 'pengujian/os/uji_x86_page_table_spinlock_fase604.c'
+      - '.github/workflows/phase604-x86-page-table-spinlock.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'src/runtime/os/arch/x86_64/x86-page-table-spinlock.*'
+      - 'pengujian/os/uji_x86_page_table_spinlock_fase604.c'
+      - '.github/workflows/phase604-x86-page-table-spinlock.yml'
+jobs:
+  host-contract:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compile strict C11
+        run: >-
+          cc -std=c11 -Wall -Wextra -Werror -pedantic -pthread
+          src/runtime/os/arch/x86_64/x86-page-table-spinlock.c
+          pengujian/os/uji_x86_page_table_spinlock_fase604.c
+          -o /tmp/uji-x86-page-table-spinlock-phase604
+      - name: Run contention regression
+        run: /tmp/uji-x86-page-table-spinlock-phase604
