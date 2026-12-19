@@ -1,5 +1,6 @@
 /* SPDX-License-Identifier: Apache-2.0 */
 #include "x86-bootstrap-pmm-page-table.h"
+#include <stddef.h>
 
 static int resolve_table(void *opaque, uint64_t physical, uint64_t **entries)
 {
