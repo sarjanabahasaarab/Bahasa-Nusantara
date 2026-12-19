@@ -14,6 +14,8 @@ typedef struct fake_memory {
     unsigned int releases;
     unsigned int invalidations;
     int fail_allocate_at;
+    int fail_release;
+    unsigned int release_failures;
     uint64_t last_invalidated;
 } fake_memory;
 
@@ -47,6 +49,10 @@ static int allocate_table(void *context, uint64_t *physical, uint64_t **entries)
 static int release_table(void *context, uint64_t physical) {
     fake_memory *m = (fake_memory *)context;
     unsigned int i;
+    if (m->fail_release != 0) {
+        ++m->release_failures;
+        return -1;
+    }
     for (i = 0u; i < m->used; ++i) {
         if (m->physical[i] == physical) {
             ++m->releases;
@@ -140,6 +146,18 @@ int main(void) {
     assert(nus_x86_64_pt_map_mmio_page(&ops, UINT64_C(0x100000),
         va, pa, 36u) == NUS_X86_64_PT_BACKEND_FAILURE);
     assert(m.releases == 1u);
+    assert(m.invalidations == 0u);
+
+    /* A failed frame release must be reported, while its parent entry is
+     * still detached so no live page table references the leaked frame. */
+    init_memory(&m); ops = make_ops(&m);
+    m.fail_allocate_at = 2;
+    m.fail_release = 1;
+    assert(nus_x86_64_pt_map_mmio_page(&ops, UINT64_C(0x100000),
+        va, pa, 36u) == NUS_X86_64_PT_CLEANUP_FAILURE);
+    assert(m.release_failures == 1u);
+    assert(find_table(&m, UINT64_C(0x100000), &root) == 0);
+    assert(root[(va >> 39) & 0x1FFu] == 0u);
     assert(m.invalidations == 0u);
 
     assert(nus_x86_64_pt_map_mmio_page(&ops, UINT64_C(0x100000),

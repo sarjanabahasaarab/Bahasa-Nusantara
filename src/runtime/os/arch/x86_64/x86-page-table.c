@@ -27,13 +27,18 @@ static int valid_frame(uint64_t physical, uint8_t bits) {
     return 1;
 }
 
-static void rollback_tables(const nus_x86_64_page_table_ops *ops,
-                            created_table *created, unsigned int count) {
+static int rollback_tables(const nus_x86_64_page_table_ops *ops,
+                           created_table *created, unsigned int count) {
+    int cleanup_failed = 0;
     while (count != 0u) {
         created_table *item = &created[--count];
+        /* Detach first: a failed release may leak a frame, but cannot leave
+         * a page-table entry pointing at a frame the allocator may reuse. */
         *item->parent_entry = 0u;
-        (void)ops->release_table(ops->context, item->physical);
+        if (ops->release_table(ops->context, item->physical) != 0)
+            cleanup_failed = 1;
     }
+    return cleanup_failed;
 }
 
 static int descend(const nus_x86_64_page_table_ops *ops,
@@ -122,7 +127,8 @@ int nus_x86_64_pt_map_mmio_page(
     return NUS_X86_64_PT_OK;
 
 fail:
-    rollback_tables(ops, created, created_count);
+    if (rollback_tables(ops, created, created_count) != 0)
+        return NUS_X86_64_PT_CLEANUP_FAILURE;
     return status;
 }
 
