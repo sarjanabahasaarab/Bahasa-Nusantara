@@ -29,4 +29,4 @@ jobs:
       - name: Uji pelaksana transaksi GPT
         run: npx tsx pengujian/os/uji_gpt_transaction_executor_fase575.ts
       - name: Periksa tipe pelaksana transaksi GPT
-        run: npx tsc --noEmit --target ES2022 --module ESNext --moduleResolution bundler --skipLibCheck --strict --types node src/runtime/os/storage/gpt-transaction-executor.ts
+        run: npx tsc --ignoreConfig --noEmit --target ES2022 --module ESNext --moduleResolution bundler --skipLibCheck --strict --types node src/runtime/os/storage/gpt-transaction-executor.ts
