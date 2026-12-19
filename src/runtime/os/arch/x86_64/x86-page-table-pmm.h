@@ -16,7 +16,11 @@ typedef void (*nus_x86_64_pt_invalidate_fn)(
 
 /* Resolver must return a writable kernel alias for one complete 4 KiB frame.
  * The invalidation callback must complete local INVLPG and remote shootdown.
- * Caller serializes all page-table mutations and PMM access. */
+ * Caller serializes all page-table mutations and PMM access.
+ *
+ * Zero-initialize this backend before its first init call. Reinitialization is
+ * rejected while pending_release_frame is nonzero, so a failed PMM rollback
+ * cannot be forgotten by resetting the backend. */
 typedef struct nus_x86_64_page_table_pmm {
     nusantara_os_physical_frame_allocator_t *pmm;
     nus_x86_64_pt_resolve_table_fn resolve;
