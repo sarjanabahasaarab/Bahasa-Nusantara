@@ -7,7 +7,7 @@
 
 #define FRAME_COUNT 256u
 typedef struct test_machine {
-    uint64_t tables[FRAME_COUNT][NUS_X86_64_PT_ENTRIES];
+    _Alignas(4096) uint64_t tables[FRAME_COUNT][NUS_X86_64_PT_ENTRIES];
     nusantara_os_memory_extent_t extent;
     uint8_t bitmap[FRAME_COUNT / 4u];
     nusantara_os_physical_frame_allocator_t pmm;
