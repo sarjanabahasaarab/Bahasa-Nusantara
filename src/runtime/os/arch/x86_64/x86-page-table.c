@@ -60,7 +60,8 @@ static int descend(const nus_x86_64_page_table_ops *ops,
         return NUS_X86_64_PT_OK;
     }
 
-    if ((entry & NUS_X86_64_PTE_LARGE) != 0u)
+    if ((entry & NUS_X86_64_PTE_LARGE) != 0u ||
+        (entry & NUS_X86_64_PTE_WRITABLE) == 0u)
         return NUS_X86_64_PT_CONFLICT;
     physical = entry & NUS_X86_64_PTE_ADDRESS_MASK;
     if (!valid_frame(physical, physical_bits) ||
@@ -152,7 +153,8 @@ int nus_x86_64_pt_unmap_mmio_page(
         entry = table[indexes[level]];
         if ((entry & NUS_X86_64_PTE_PRESENT) == 0u)
             return NUS_X86_64_PT_NOT_MAPPED;
-        if ((entry & NUS_X86_64_PTE_LARGE) != 0u)
+        if ((entry & NUS_X86_64_PTE_LARGE) != 0u ||
+            (entry & NUS_X86_64_PTE_WRITABLE) == 0u)
             return NUS_X86_64_PT_CONFLICT;
         if (!valid_frame(entry & NUS_X86_64_PTE_ADDRESS_MASK,
                          physical_address_bits))
