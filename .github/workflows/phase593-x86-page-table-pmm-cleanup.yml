@@ -1,0 +1,31 @@
+name: Phase 593 x86_64 PMM page-table allocation rollback recovery
+
+on:
+  pull_request:
+    paths:
+      - 'src/runtime/os/arch/x86_64/x86-page-table-pmm.*'
+      - 'src/runtime/os/memory/physical-frame-allocator.*'
+      - 'pengujian/os/uji_x86_page_table_pmm_cleanup_fase593.c'
+      - '.github/workflows/phase593-x86-page-table-pmm-cleanup.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'src/runtime/os/arch/x86_64/x86-page-table-pmm.*'
+      - 'src/runtime/os/memory/physical-frame-allocator.*'
+      - 'pengujian/os/uji_x86_page_table_pmm_cleanup_fase593.c'
+      - '.github/workflows/phase593-x86-page-table-pmm-cleanup.yml'
+
+jobs:
+  host-contract:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compile strict C11 cleanup-recovery test
+        run: >-
+          cc -std=c11 -Wall -Wextra -Werror -pedantic
+          src/runtime/os/memory/physical-frame-allocator.c
+          src/runtime/os/arch/x86_64/x86-page-table-pmm.c
+          pengujian/os/uji_x86_page_table_pmm_cleanup_fase593.c
+          -o /tmp/uji-x86-page-table-pmm-cleanup-phase593
+      - name: Run PMM rollback retry test
+        run: /tmp/uji-x86-page-table-pmm-cleanup-phase593
