@@ -241,7 +241,9 @@ int main(void) {
     assert(nus_x86_64_pt_map_mmio_page(&ops, UINT64_C(0x100000),
         va, pa, 36u) == NUS_X86_64_PT_BACKEND_FAILURE);
     assert(m.releases == 1u);
-    assert(m.invalidations == 0u);
+    /* Rollback detaches the newly linked table and invalidates its VA before
+     * the frame can be returned to the allocator. */
+    assert(m.invalidations == 1u);
 
     /* A failed frame release must be reported, while its parent entry is
      * still detached so no live page table references the leaked frame. */
@@ -253,7 +255,8 @@ int main(void) {
     assert(m.release_failures == 1u);
     assert(find_table(&m, UINT64_C(0x100000), &root) == 0);
     assert(root[(va >> 39) & 0x1FFu] == 0u);
-    assert(m.invalidations == 0u);
+    /* The detached-but-not-released frame still requires invalidation. */
+    assert(m.invalidations == 1u);
 
     /* A successful allocation with an unusable table pointer must also
      * report a failed release instead of silently leaking its frame. */
