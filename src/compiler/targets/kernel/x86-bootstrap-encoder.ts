@@ -2319,6 +2319,27 @@ export class X86BootstrapEncoder {
     a.label('pmm_allocate_scan');
     a.emit(0x3d); a.emit32(X86_BOOTSTRAP_PMM_BITMAP_MANAGED_FRAMES);
     a.jae('pmm_allocate_oom');
+    // Defense in depth: never hand out a compile-time reserved physical page,
+    // even if an upstream extent/subtraction regression cleared its free bit.
+    for (let i = 0; i < X86_BOOTSTRAP_FIXED_RESERVATIONS.length; i++) {
+      const reservation = X86_BOOTSTRAP_FIXED_RESERVATIONS[i];
+      const startFrame = Math.ceil(reservation.start / X86_BOOTSTRAP_PMM_BITMAP_PAGE_SIZE);
+      const endFrame = Math.ceil(reservation.end / X86_BOOTSTRAP_PMM_BITMAP_PAGE_SIZE);
+      const nextReservation = `pmm_allocate_reservation_next_${i}`;
+      a.emit(0x3d); a.emit32(startFrame);
+      a.jb(nextReservation);
+      a.emit(0x3d); a.emit32(endFrame);
+      a.jae(nextReservation);
+      // Lazily repair a wrongly-free reserved bit and keep the free counter exact.
+      a.emit(0x89, 0xc2, 0xc1, 0xea, 0x05); // edx = frame / 32
+      a.emit(0x8d, 0x3c, 0x95); a.emit32(X86_BOOTSTRAP_PMM_BITMAP_BASE);
+      a.emit(0x89, 0xc1, 0x83, 0xe1, 0x1f); // ecx = frame % 32
+      a.emit(0xf0, 0x0f, 0xab, 0x0f); // lock bts reserved bit
+      a.jb('pmm_allocate_next'); // already reserved: skip candidate
+      a.emit(0xf0, 0xff, 0x0c, 0x25); a.emit32(X86_BOOTSTRAP_PMM_BITMAP_FREE_COUNT_ADDRESS);
+      a.jmp('pmm_allocate_next');
+      a.label(nextReservation);
+    }
     a.emit(0x89, 0xc2, 0xc1, 0xea, 0x05); // edx = frame / 32
     a.emit(0x8d, 0x3c, 0x95); a.emit32(X86_BOOTSTRAP_PMM_BITMAP_BASE);
     a.emit(0x89, 0xc1, 0x83, 0xe1, 0x1f); // ecx = frame % 32
