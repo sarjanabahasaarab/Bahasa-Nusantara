@@ -79,10 +79,10 @@ int nusantara_kernel_native_pci_probe(void) {
     uint32_t found = 0u;
 
     if (nusantara_kernel_native_bootstrap_pmm_probe() != 0) {
-        serial_text("NUSANTARA_BOOTSTRAP_PMM_RUNTIME_FAILED\\r\\n");
+        serial_text("NUSANTARA_BOOTSTRAP_PMM_RUNTIME_FAILED\r\n");
         return -5;
     }
-    serial_text("NUSANTARA_BOOTSTRAP_PMM_RUNTIME_OK\\r\\n");
+    serial_text("NUSANTARA_BOOTSTRAP_PMM_RUNTIME_OK\r\n");
 
     if (nus_pci_cf8cfc_init(&pci, &io, 0u, 255u) != 0) {
         serial_text("NUSANTARA_PCI_ENUMERATION_FAILED init\r\n");
