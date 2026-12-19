@@ -1,12 +1,9 @@
 #ifndef NUSANTARA_X86_64_PAGE_TABLE_H
 #define NUSANTARA_X86_64_PAGE_TABLE_H
-
 #include <stdint.h>
-
 #ifdef __cplusplus
 extern "C" {
 #endif
-
 #define NUS_X86_64_PT_ENTRIES 512u
 #define NUS_X86_64_PT_PAGE_SIZE UINT64_C(4096)
 #define NUS_X86_64_PTE_PRESENT UINT64_C(0x001)
@@ -18,41 +15,23 @@ extern "C" {
 #define NUS_X86_64_PTE_GLOBAL UINT64_C(0x100)
 #define NUS_X86_64_PTE_NO_EXECUTE (UINT64_C(1) << 63)
 #define NUS_X86_64_PTE_ADDRESS_MASK UINT64_C(0x000FFFFFFFFFF000)
-
 typedef struct nus_x86_64_page_table_ops {
     void *context;
-    int (*table_pointer)(void *context, uint64_t table_physical, uint64_t **entries);
-    int (*allocate_table)(void *context, uint64_t *table_physical, uint64_t **entries);
-    int (*release_table)(void *context, uint64_t table_physical);
-    void (*invalidate_page)(void *context, uint64_t virtual_address);
+    int (*table_pointer)(void *, uint64_t, uint64_t **);
+    int (*allocate_table)(void *, uint64_t *, uint64_t **);
+    int (*release_table)(void *, uint64_t);
+    void (*invalidate_page)(void *, uint64_t);
 } nus_x86_64_page_table_ops;
-
 typedef enum nus_x86_64_page_table_status {
-    NUS_X86_64_PT_OK = 0,
-    NUS_X86_64_PT_INVALID_ARGUMENT = -1,
-    NUS_X86_64_PT_NON_CANONICAL = -2,
-    NUS_X86_64_PT_BACKEND_FAILURE = -3,
-    NUS_X86_64_PT_ALREADY_MAPPED = -4,
-    NUS_X86_64_PT_NOT_MAPPED = -5,
+    NUS_X86_64_PT_OK = 0, NUS_X86_64_PT_INVALID_ARGUMENT = -1,
+    NUS_X86_64_PT_NON_CANONICAL = -2, NUS_X86_64_PT_BACKEND_FAILURE = -3,
+    NUS_X86_64_PT_ALREADY_MAPPED = -4, NUS_X86_64_PT_NOT_MAPPED = -5,
     NUS_X86_64_PT_CONFLICT = -6
 } nus_x86_64_page_table_status;
-
-int nus_x86_64_pt_map_mmio_page(
-    const nus_x86_64_page_table_ops *ops, uint64_t pml4_physical,
-    uint64_t virtual_address, uint64_t physical_address,
-    uint8_t physical_address_bits);
-
-int nus_x86_64_pt_unmap_mmio_page(
-    const nus_x86_64_page_table_ops *ops, uint64_t pml4_physical,
-    uint64_t virtual_address, uint64_t expected_physical_address,
-    uint8_t physical_address_bits);
-
-/* Unmap an MMIO leaf by inspecting its current physical frame. Returns
- * NOT_MAPPED when absent; rejects non-MMIO leaves rather than clearing them. */
-int nus_x86_64_pt_unmap_mmio_page_at(
-    const nus_x86_64_page_table_ops *ops, uint64_t pml4_physical,
-    uint64_t virtual_address, uint8_t physical_address_bits);
-
+int nus_x86_64_pt_map_mmio_page(const nus_x86_64_page_table_ops *,
+    uint64_t, uint64_t, uint64_t, uint8_t);
+int nus_x86_64_pt_unmap_mmio_page(const nus_x86_64_page_table_ops *,
+    uint64_t, uint64_t, uint64_t, uint8_t);
 #ifdef __cplusplus
 }
 #endif
