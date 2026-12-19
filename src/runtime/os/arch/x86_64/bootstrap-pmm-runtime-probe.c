@@ -139,6 +139,15 @@ int nusantara_kernel_native_bootstrap_pmm_probe(void)
     serial_text("NUSANTARA_PMM_ADAPTER_INIT_OK\r\n");
     if (ops.allocate_table(ops.context, &physical, &entries) != 0)
         return -3;
+    serial_text("NUSANTARA_PMM_ALLOCATE_FRAME=");
+    serial_hex64(physical);
+    serial_text("\r\n");
+    if (physical >= UINT64_C(0x00200000) &&
+        physical < UINT64_C(0x00218000)) {
+        (void)ops.release_table(ops.context, physical);
+        serial_text("NUSANTARA_PMM_RESERVED_FRAME_REJECTED\r\n");
+        return -13;
+    }
     serial_text("NUSANTARA_PMM_ALLOCATE_OK\r\n");
     if (physical == 0u || entries == 0 ||
         ((uintptr_t)entries & (NUS_X86_64_PT_PAGE_SIZE - 1u)) != 0u ||
