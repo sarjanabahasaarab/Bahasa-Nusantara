@@ -43,6 +43,24 @@ static void serial_hex64(uint64_t value)
     }
 }
 
+static int trace_direct_map_resolve(void *context, uint64_t physical, uint64_t **entries)
+{
+    serial_text("NUSANTARA_MMIO_RESOLVE_BEGIN\\r\\n");
+    serial_text("NUSANTARA_MMIO_RESOLVE_PHYSICAL=");
+    serial_hex64(physical);
+    serial_text("\\r\\n");
+    int status = nus_x86_64_bootstrap_direct_map_resolve(context, physical, entries);
+    serial_text("NUSANTARA_MMIO_RESOLVE_STATUS=");
+    serial_hex64((uint64_t)(int64_t)status);
+    serial_text("\\r\\n");
+    if (status == 0 && entries != 0 && *entries != 0) {
+        serial_text("NUSANTARA_MMIO_RESOLVE_ALIAS=");
+        serial_hex64((uint64_t)(uintptr_t)*entries);
+        serial_text("\\r\\n");
+    }
+    return status;
+}
+
 static void invalidate_local_page(void *context, uint64_t virtual_address)
 {
     (void)context;
@@ -115,7 +133,7 @@ int nusantara_kernel_native_bootstrap_pmm_probe(void)
     serial_text("NUSANTARA_PMM_DIRECT_MAP_INIT_OK\r\n");
     if (nus_x86_64_bootstrap_pmm_page_table_init(
             &backend, allocate, release,
-            nus_x86_64_bootstrap_direct_map_resolve, &direct_map,
+            trace_direct_map_resolve, &direct_map,
             invalidate_local_page, 0, &ops) != 0)
         return -2;
     serial_text("NUSANTARA_PMM_ADAPTER_INIT_OK\r\n");
