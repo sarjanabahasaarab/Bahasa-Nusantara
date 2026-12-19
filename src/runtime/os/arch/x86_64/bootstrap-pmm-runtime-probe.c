@@ -22,6 +22,27 @@ static void serial_text(const char *text)
     }
 }
 
+
+static void serial_hex64(uint64_t value)
+{
+    static const char digits[] = "0123456789ABCDEF";
+    char buffer[16];
+    unsigned int index;
+    for (index = 0u; index < 16u; ++index) {
+        buffer[15u - index] = digits[value & 0x0Fu];
+        value >>= 4;
+    }
+    for (index = 0u; index < 16u; ++index) {
+        uint32_t budget = 100000u;
+        while (budget-- != 0u) {
+            uint8_t status;
+            __asm__ volatile ("inb %w1, %0" : "=a"(status) : "Nd"((uint16_t)0x3FDu));
+            if ((status & 0x20u) != 0u) break;
+        }
+        __asm__ volatile ("outb %0, %w1" : : "a"((uint8_t)buffer[index]), "Nd"((uint16_t)0x3F8u));
+    }
+}
+
 static void invalidate_local_page(void *context, uint64_t virtual_address)
 {
     (void)context;
@@ -94,12 +115,28 @@ int nusantara_kernel_native_bootstrap_pmm_probe(void)
             return -7;
         serial_text("NUSANTARA_MMIO_TEST_FRAME_ALLOCATED\r\n");
 
-        if (nus_x86_64_pt_map_mmio_page(
-                &ops, root_physical, test_virtual, target_physical, 52u) !=
-            NUS_X86_64_PT_OK) {
-            if (ops.release_table(ops.context, target_physical) != 0)
-                return -8;
-            return -9;
+        {
+            uint64_t *root_entries = 0;
+            const unsigned int root_index =
+                (unsigned int)((test_virtual >> 39) & 0x1FFu);
+            int map_status;
+            serial_text("NUSANTARA_MMIO_MAP_BEGIN\r\n");
+            if (ops.table_pointer(ops.context, root_physical, &root_entries) != 0 ||
+                root_entries == 0)
+                return -12;
+            serial_text("NUSANTARA_MMIO_PML4_SLOT_BEFORE=");
+            serial_hex64(root_entries[root_index]);
+            serial_text("\r\n");
+            map_status = nus_x86_64_pt_map_mmio_page(
+                &ops, root_physical, test_virtual, target_physical, 52u);
+            serial_text("NUSANTARA_MMIO_MAP_STATUS=");
+            serial_hex64((uint64_t)(int64_t)map_status);
+            serial_text("\r\n");
+            if (map_status != NUS_X86_64_PT_OK) {
+                if (ops.release_table(ops.context, target_physical) != 0)
+                    return -8;
+                return -9;
+            }
         }
         serial_text("NUSANTARA_MMIO_LIVE_PML4_MAP_OK\r\n");
 
