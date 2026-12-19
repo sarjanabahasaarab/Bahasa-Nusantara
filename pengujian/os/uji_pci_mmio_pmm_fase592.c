@@ -29,8 +29,11 @@ static uint64_t *resolve_frame(void *context, uint64_t physical)
 }
 static int resolve_table(void *context, uint64_t physical, uint64_t **entries)
 {
-    uint64_t *p = resolve_frame(context, physical);
-    if (p == 0 || entries == 0) return -1;
+    test_machine *m = context;
+    uint64_t *p;
+    if (m->fail_resolve || entries == 0) return -1;
+    p = resolve_frame(m, physical);
+    if (p == 0) return -1;
     *entries = p;
     return 0;
 }
