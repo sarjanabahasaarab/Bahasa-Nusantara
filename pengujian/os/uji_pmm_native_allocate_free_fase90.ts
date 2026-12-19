@@ -34,10 +34,17 @@ assert.ok(binary.pmmFreeFrameAddress > binary.pmmAllocateFrameAddress, 'free rou
 assert.ok(Number(binary.pmmFreeFrameAddress - binary.entryPoint) < code.length, 'native PMM entrypoints point inside emitted kernel code');
 const allocateOffset = Number(binary.pmmAllocateFrameAddress - binary.entryPoint);
 const freeOffset = Number(binary.pmmFreeFrameAddress - binary.entryPoint);
-assert.deepEqual(code.slice(allocateOffset, allocateOffset + 10),
-  [0x9c, 0x50, 0x51, 0x52, 0x56, 0x5e, 0x5a, 0x59, 0x58, 0x9d],
-  'allocator diagnostics preserve flags and caller-visible registers');
-assert.deepEqual(code.slice(allocateOffset + 10, allocateOffset + 14), [0x53, 0x57, 0x31, 0xc0],
+assert.deepEqual(code.slice(allocateOffset, allocateOffset + 5),
+  [0x9c, 0x50, 0x51, 0x52, 0x56],
+  'allocator diagnostics save flags and caller-visible registers before serial output');
+assert.deepEqual(code.slice(allocateOffset + 5, allocateOffset + 8), [0x48, 0x8d, 0x35],
+  'allocator diagnostics load the serial message address after saving caller state');
+assert.equal(code[allocateOffset + 12], 0xe8,
+  'allocator diagnostics call the serial printer');
+assert.deepEqual(code.slice(allocateOffset + 17, allocateOffset + 22),
+  [0x5e, 0x5a, 0x59, 0x58, 0x9d],
+  'allocator diagnostics restore caller-visible registers and flags after serial output');
+assert.deepEqual(code.slice(allocateOffset + 22, allocateOffset + 26), [0x53, 0x57, 0x31, 0xc0],
   'allocate entrypoint then starts its documented callee-save prologue and frame scan');
 assert.deepEqual(code.slice(freeOffset, freeOffset + 3), [0x48, 0x81, 0xff],
   'free entrypoint begins by validating the 64-bit physical address');
