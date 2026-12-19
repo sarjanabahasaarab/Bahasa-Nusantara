@@ -60,20 +60,20 @@ typedef struct mmio_probe_trace {
 static int trace_table_pointer(void *opaque, uint64_t physical, uint64_t **entries)
 {
     mmio_probe_trace *t = (mmio_probe_trace *)opaque;
-    serial_text("NUSANTARA_MMIO_TABLE_POINTER_BEGIN\\r\\n");
+    serial_text("NUSANTARA_MMIO_TABLE_POINTER_BEGIN\r\n");
     int status = t->table_pointer(t->backend_context, physical, entries);
-    serial_text(status == 0 ? "NUSANTARA_MMIO_TABLE_POINTER_OK\\r\\n" :
-                              "NUSANTARA_MMIO_TABLE_POINTER_FAIL\\r\\n");
+    serial_text(status == 0 ? "NUSANTARA_MMIO_TABLE_POINTER_OK\r\n" :
+                              "NUSANTARA_MMIO_TABLE_POINTER_FAIL\r\n");
     return status;
 }
 
 static int trace_allocate_table(void *opaque, uint64_t *physical, uint64_t **entries)
 {
     mmio_probe_trace *t = (mmio_probe_trace *)opaque;
-    serial_text("NUSANTARA_MMIO_ALLOCATE_TABLE_BEGIN\\r\\n");
+    serial_text("NUSANTARA_MMIO_ALLOCATE_TABLE_BEGIN\r\n");
     int status = t->allocate_table(t->backend_context, physical, entries);
-    serial_text(status == 0 ? "NUSANTARA_MMIO_ALLOCATE_TABLE_OK\\r\\n" :
-                              "NUSANTARA_MMIO_ALLOCATE_TABLE_FAIL\\r\\n");
+    serial_text(status == 0 ? "NUSANTARA_MMIO_ALLOCATE_TABLE_OK\r\n" :
+                              "NUSANTARA_MMIO_ALLOCATE_TABLE_FAIL\r\n");
     return status;
 }
 
@@ -86,9 +86,9 @@ static int trace_release_table(void *opaque, uint64_t physical)
 static void trace_invalidate_page(void *opaque, uint64_t address)
 {
     mmio_probe_trace *t = (mmio_probe_trace *)opaque;
-    serial_text("NUSANTARA_MMIO_INVALIDATE_BEGIN\\r\\n");
+    serial_text("NUSANTARA_MMIO_INVALIDATE_BEGIN\r\n");
     t->invalidate_page(t->backend_context, address);
-    serial_text("NUSANTARA_MMIO_INVALIDATE_DONE\\r\\n");
+    serial_text("NUSANTARA_MMIO_INVALIDATE_DONE\r\n");
 }
 
 /*
