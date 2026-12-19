@@ -128,6 +128,11 @@ int main(void)
     /* Phase 601 reclaims all three empty intermediate page-table frames. */
     assert(nusantara_os_pmm_free_frames(&machine.pmm) == free_before);
 
+    /* Keep a sibling leaf mapped so the shared PT remains allocated while
+     * the following conflict/rollback cases inspect it. */
+    assert(nus_x86_64_pt_map_mmio_page(&pt_ops, root, va + 0x3000u,
+        UINT64_C(0xFEBF3000), 36u) == NUS_X86_64_PT_OK);
+
     /* A conflicting second leaf must not be cleared by rollback of page one. */
     leaf = leaf_table(&machine, root, va);
     leaf[((va + 4096u) >> 12) & 511u] =
@@ -153,6 +158,8 @@ int main(void)
     assert(machine.releases == 3u);
     leaf = leaf_table(&machine, root, va);
     assert((leaf[(va >> 12) & 511u] & NUS_X86_64_PTE_PRESENT) == 0u);
+    assert(nus_x86_64_pt_unmap_mmio_page(&pt_ops, root, va + 0x3000u,
+        UINT64_C(0xFEBF3000), 36u) == NUS_X86_64_PT_OK);
 
     puts("[LULUS] Phase 592 x86_64 PMM-backed PCI MMIO range map/unmap/rollback");
     return 0;
