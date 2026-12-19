@@ -20,6 +20,10 @@ typedef struct fake_memory {
     int null_entries_at;
     unsigned int release_failures;
     uint64_t last_invalidated;
+    unsigned int guard_depth;
+    unsigned int guard_acquires;
+    unsigned int guard_releases;
+    unsigned int unlocked_backend_calls;
 } fake_memory;
 
 static int find_table(fake_memory *m, uint64_t physical, uint64_t **entries) {
@@ -33,11 +37,14 @@ static int find_table(fake_memory *m, uint64_t physical, uint64_t **entries) {
     return -1;
 }
 static int table_pointer(void *context, uint64_t physical, uint64_t **entries) {
+    fake_memory *m = (fake_memory *)context;
+    if (m->guard_depth != 1u) ++m->unlocked_backend_calls;
     return find_table((fake_memory *)context, physical, entries);
 }
 static int allocate_table(void *context, uint64_t *physical, uint64_t **entries) {
     fake_memory *m = (fake_memory *)context;
     unsigned int slot = m->used;
+    if (m->guard_depth != 1u) ++m->unlocked_backend_calls;
     ++m->allocations;
     if ((int)m->allocations == m->fail_allocate_at || slot >= TEST_TABLES)
         return -1;
@@ -53,6 +60,7 @@ static int allocate_table(void *context, uint64_t *physical, uint64_t **entries)
 static int release_table(void *context, uint64_t physical) {
     fake_memory *m = (fake_memory *)context;
     unsigned int i;
+    if (m->guard_depth != 1u) ++m->unlocked_backend_calls;
     ++m->release_attempts;
     if (m->fail_release != 0 ||
         (m->fail_release_at > 0 &&
@@ -71,12 +79,27 @@ static int release_table(void *context, uint64_t physical) {
 }
 static void invalidate_page(void *context, uint64_t virtual_address) {
     fake_memory *m = (fake_memory *)context;
+    if (m->guard_depth != 1u) ++m->unlocked_backend_calls;
     ++m->invalidations;
     m->last_invalidated = virtual_address;
 }
+static int acquire_guard(void *context) {
+    fake_memory *m = (fake_memory *)context;
+    if (m->guard_depth != 0u) return -1;
+    m->guard_depth = 1u;
+    ++m->guard_acquires;
+    return 0;
+}
+static void release_guard(void *context) {
+    fake_memory *m = (fake_memory *)context;
+    assert(m->guard_depth == 1u);
+    m->guard_depth = 0u;
+    ++m->guard_releases;
+}
 static nus_x86_64_page_table_ops make_ops(fake_memory *m) {
     nus_x86_64_page_table_ops ops = {
-        m, table_pointer, allocate_table, release_table, invalidate_page
+        m, table_pointer, allocate_table, release_table, invalidate_page,
+        acquire_guard, release_guard
     };
     return ops;
 }
@@ -241,6 +264,10 @@ int main(void) {
     assert(nus_x86_64_pt_map_mmio_page(&ops, UINT64_C(0x100000),
         va, 0u, 36u) == NUS_X86_64_PT_INVALID_ARGUMENT);
 
-    puts("[LULUS] Phase 591 x86_64 MMIO page-table mapping");
+    assert(m.guard_depth == 0u);
+    assert(m.guard_acquires == m.guard_releases);
+    assert(m.unlocked_backend_calls == 0u);
+
+    puts("[LULUS] Phase 591/603 x86_64 MMIO page-table mapping and mutation guard");
     return 0;
 }
