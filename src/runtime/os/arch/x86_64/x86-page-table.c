@@ -53,7 +53,9 @@ static int descend(const nus_x86_64_page_table_ops *ops,
         if (ops->allocate_table(ops->context, &physical, &entries) != 0)
             return NUS_X86_64_PT_BACKEND_FAILURE;
         if (entries == 0 || !valid_frame(physical, physical_bits)) {
-            if (physical != 0u) (void)ops->release_table(ops->context, physical);
+            if (physical != 0u &&
+                ops->release_table(ops->context, physical) != 0)
+                return NUS_X86_64_PT_CLEANUP_FAILURE;
             return NUS_X86_64_PT_BACKEND_FAILURE;
         }
         parent[index] = physical | NUS_X86_64_PTE_PRESENT |
