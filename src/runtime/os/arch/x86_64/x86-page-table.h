@@ -21,6 +21,10 @@ typedef struct nus_x86_64_page_table_ops {
     int (*allocate_table)(void *, uint64_t *, uint64_t **);
     int (*release_table)(void *, uint64_t);
     void (*invalidate_page)(void *, uint64_t);
+    /* Optional paired guard callbacks. If supplied, they bracket the whole
+     * map/unmap transaction, including rollback and page invalidation. */
+    int (*acquire_mutation_guard)(void *);
+    void (*release_mutation_guard)(void *);
 } nus_x86_64_page_table_ops;
 typedef enum nus_x86_64_page_table_status {
     NUS_X86_64_PT_OK = 0, NUS_X86_64_PT_INVALID_ARGUMENT = -1,
@@ -30,8 +34,9 @@ typedef enum nus_x86_64_page_table_status {
 } nus_x86_64_page_table_status;
 int nus_x86_64_pt_map_mmio_page(const nus_x86_64_page_table_ops *,
     uint64_t, uint64_t, uint64_t, uint8_t);
-/* Unmap prunes empty intermediate tables. The caller must serialize edits
- * to this address space; release_table failure must leave the frame allocated. */
+/* Unmap prunes empty intermediate tables. Guard callbacks, when supplied,
+ * serialize the complete transaction. Without them the caller must serialize
+ * edits to this address space. release_table failure must retain the frame. */
 int nus_x86_64_pt_unmap_mmio_page(const nus_x86_64_page_table_ops *,
     uint64_t, uint64_t, uint64_t, uint8_t);
 #ifdef __cplusplus
