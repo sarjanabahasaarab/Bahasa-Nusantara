@@ -49,6 +49,48 @@ static void invalidate_local_page(void *context, uint64_t virtual_address)
     __asm__ volatile ("invlpg (%0)" : : "r"((uintptr_t)virtual_address) : "memory");
 }
 
+typedef struct mmio_probe_trace {
+    void *backend_context;
+    int (*table_pointer)(void *, uint64_t, uint64_t **);
+    int (*allocate_table)(void *, uint64_t *, uint64_t **);
+    int (*release_table)(void *, uint64_t);
+    void (*invalidate_page)(void *, uint64_t);
+} mmio_probe_trace;
+
+static int trace_table_pointer(void *opaque, uint64_t physical, uint64_t **entries)
+{
+    mmio_probe_trace *t = (mmio_probe_trace *)opaque;
+    serial_text("NUSANTARA_MMIO_TABLE_POINTER_BEGIN\r\n");
+    int status = t->table_pointer(t->backend_context, physical, entries);
+    serial_text(status == 0 ? "NUSANTARA_MMIO_TABLE_POINTER_OK\r\n" :
+                              "NUSANTARA_MMIO_TABLE_POINTER_FAIL\r\n");
+    return status;
+}
+
+static int trace_allocate_table(void *opaque, uint64_t *physical, uint64_t **entries)
+{
+    mmio_probe_trace *t = (mmio_probe_trace *)opaque;
+    serial_text("NUSANTARA_MMIO_ALLOCATE_TABLE_BEGIN\r\n");
+    int status = t->allocate_table(t->backend_context, physical, entries);
+    serial_text(status == 0 ? "NUSANTARA_MMIO_ALLOCATE_TABLE_OK\r\n" :
+                              "NUSANTARA_MMIO_ALLOCATE_TABLE_FAIL\r\n");
+    return status;
+}
+
+static int trace_release_table(void *opaque, uint64_t physical)
+{
+    mmio_probe_trace *t = (mmio_probe_trace *)opaque;
+    return t->release_table(t->backend_context, physical);
+}
+
+static void trace_invalidate_page(void *opaque, uint64_t address)
+{
+    mmio_probe_trace *t = (mmio_probe_trace *)opaque;
+    serial_text("NUSANTARA_MMIO_INVALIDATE_BEGIN\r\n");
+    t->invalidate_page(t->backend_context, address);
+    serial_text("NUSANTARA_MMIO_INVALIDATE_DONE\r\n");
+}
+
 /*
  * BSP-only runtime probe. Stage sentinels deliberately bracket every callback
  * so a QEMU fault/hang is distinguishable from a normal error return.
@@ -120,6 +162,7 @@ int nusantara_kernel_native_bootstrap_pmm_probe(void)
             const unsigned int root_index =
                 (unsigned int)((test_virtual >> 39) & 0x1FFu);
             int map_status;
+            mmio_probe_trace trace;
             serial_text("NUSANTARA_MMIO_MAP_BEGIN\r\n");
             if (ops.table_pointer(ops.context, root_physical, &root_entries) != 0 ||
                 root_entries == 0)
@@ -127,6 +170,16 @@ int nusantara_kernel_native_bootstrap_pmm_probe(void)
             serial_text("NUSANTARA_MMIO_PML4_SLOT_BEFORE=");
             serial_hex64(root_entries[root_index]);
             serial_text("\r\n");
+            trace.backend_context = ops.context;
+            trace.table_pointer = ops.table_pointer;
+            trace.allocate_table = ops.allocate_table;
+            trace.release_table = ops.release_table;
+            trace.invalidate_page = ops.invalidate_page;
+            ops.context = &trace;
+            ops.table_pointer = trace_table_pointer;
+            ops.allocate_table = trace_allocate_table;
+            ops.release_table = trace_release_table;
+            ops.invalidate_page = trace_invalidate_page;
             map_status = nus_x86_64_pt_map_mmio_page(
                 &ops, root_physical, test_virtual, target_physical, 52u);
             serial_text("NUSANTARA_MMIO_MAP_STATUS=");
