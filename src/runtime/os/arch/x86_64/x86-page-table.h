@@ -30,6 +30,8 @@ typedef enum nus_x86_64_page_table_status {
 } nus_x86_64_page_table_status;
 int nus_x86_64_pt_map_mmio_page(const nus_x86_64_page_table_ops *,
     uint64_t, uint64_t, uint64_t, uint8_t);
+/* Unmap prunes empty intermediate tables. The caller must serialize edits
+ * to this address space; release_table failure must leave the frame allocated. */
 int nus_x86_64_pt_unmap_mmio_page(const nus_x86_64_page_table_ops *,
     uint64_t, uint64_t, uint64_t, uint8_t);
 #ifdef __cplusplus
