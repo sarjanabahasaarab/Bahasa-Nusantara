@@ -111,7 +111,7 @@ static void release_guard(void *context) {
 static nus_x86_64_page_table_ops make_ops(fake_memory *m) {
     nus_x86_64_page_table_ops ops = {
         m, table_pointer, allocate_table, release_table, invalidate_page,
-        acquire_guard, release_guard
+        acquire_guard, release_guard, 0
     };
     return ops;
 }
@@ -282,6 +282,7 @@ int main(void) {
 
     /* A failed leaf shootdown restores the mapping and retains every table. */
     init_memory(&m); ops = make_ops(&m);
+    assert(find_table(&m, UINT64_C(0x100000), &root) == 0);
     ops.invalidate_page_sync = invalidate_page_sync;
     assert(nus_x86_64_pt_map_mmio_page(&ops, UINT64_C(0x100000),
         va, pa, 36u) == NUS_X86_64_PT_OK);
