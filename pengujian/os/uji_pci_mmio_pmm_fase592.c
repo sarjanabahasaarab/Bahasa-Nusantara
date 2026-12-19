@@ -95,6 +95,7 @@ int main(void)
     assert(nus_x86_64_page_table_pmm_init(&pmm_backend, &machine.pmm,
         resolve_table, &machine, invalidate, &machine, &pt_ops) == 0);
     machine.next_va = va;
+    nus_pci_mmio_mapping_init(&mapping);
     assert(nus_pci_mmio_x86_page_table_ops_init(&range_backend, &pt_ops,
         root, 36u, &machine, reserve_va, release_va, &mapping_ops) == 0);
 
