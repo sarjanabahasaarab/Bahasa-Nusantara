@@ -14,6 +14,9 @@ typedef struct fake_memory {
     unsigned int releases;
     unsigned int release_attempts;
     unsigned int invalidations;
+    unsigned int sync_invalidations;
+    unsigned int sync_attempts;
+    int fail_sync_at;
     int fail_allocate_at;
     int fail_release;
     int fail_release_at;
@@ -82,6 +85,15 @@ static void invalidate_page(void *context, uint64_t virtual_address) {
     if (m->guard_depth != 1u) ++m->unlocked_backend_calls;
     ++m->invalidations;
     m->last_invalidated = virtual_address;
+}
+static int invalidate_page_sync(void *context, uint64_t virtual_address) {
+    fake_memory *m = (fake_memory *)context;
+    if (m->guard_depth != 1u) ++m->unlocked_backend_calls;
+    ++m->sync_attempts;
+    ++m->sync_invalidations;
+    m->last_invalidated = virtual_address;
+    return (m->fail_sync_at > 0 &&
+            (int)m->sync_attempts == m->fail_sync_at) ? -1 : 0;
 }
 static int acquire_guard(void *context) {
     fake_memory *m = (fake_memory *)context;
@@ -268,6 +280,51 @@ int main(void) {
     assert(m.guard_acquires == m.guard_releases);
     assert(m.unlocked_backend_calls == 0u);
 
-    puts("[LULUS] Phase 591/603 x86_64 MMIO page-table mapping and mutation guard");
+    /* A failed leaf shootdown restores the mapping and retains every table. */
+    init_memory(&m); ops = make_ops(&m);
+    ops.invalidate_page_sync = invalidate_page_sync;
+    assert(nus_x86_64_pt_map_mmio_page(&ops, UINT64_C(0x100000),
+        va, pa, 36u) == NUS_X86_64_PT_OK);
+    m.fail_sync_at = (int)m.sync_attempts + 1;
+    assert(nus_x86_64_pt_unmap_mmio_page(&ops, UINT64_C(0x100000),
+        va, pa, 36u) == NUS_X86_64_PT_TLB_FAILURE);
+    assert(m.releases == 0u);
+    {
+        uint64_t root_entry = root[(va >> 39) & 0x1FFu];
+        uint64_t *pdpt, *pd, *pt;
+        assert((root_entry & NUS_X86_64_PTE_PRESENT) != 0u);
+        assert(find_table(&m, root_entry & NUS_X86_64_PTE_ADDRESS_MASK, &pdpt) == 0);
+        assert(find_table(&m, pdpt[(va >> 30) & 0x1FFu] &
+            NUS_X86_64_PTE_ADDRESS_MASK, &pd) == 0);
+        assert(find_table(&m, pd[(va >> 21) & 0x1FFu] &
+            NUS_X86_64_PTE_ADDRESS_MASK, &pt) == 0);
+        assert((pt[(va >> 12) & 0x1FFu] & NUS_X86_64_PTE_PRESENT) != 0u);
+    }
+    m.fail_sync_at = -1;
+    assert(nus_x86_64_pt_unmap_mmio_page(&ops, UINT64_C(0x100000),
+        va, pa, 36u) == NUS_X86_64_PT_OK);
+    assert(m.releases == 3u);
+
+    /* If a parent unlink shootdown fails after the leaf was cleared, restore
+     * the parent and retain its frame; a later retry can prune safely. */
+    init_memory(&m); ops = make_ops(&m);
+    ops.invalidate_page_sync = invalidate_page_sync;
+    assert(nus_x86_64_pt_map_mmio_page(&ops, UINT64_C(0x100000),
+        va, pa, 36u) == NUS_X86_64_PT_OK);
+    m.fail_sync_at = (int)m.sync_attempts + 2;
+    assert(nus_x86_64_pt_unmap_mmio_page(&ops, UINT64_C(0x100000),
+        va, pa, 36u) == NUS_X86_64_PT_TLB_FAILURE);
+    assert(m.releases == 0u);
+    assert((root[(va >> 39) & 0x1FFu] & NUS_X86_64_PTE_PRESENT) != 0u);
+    m.fail_sync_at = -1;
+    assert(nus_x86_64_pt_unmap_mmio_page(&ops, UINT64_C(0x100000),
+        va, pa, 36u) == NUS_X86_64_PT_OK);
+    assert(m.releases == 3u);
+
+    assert(m.guard_depth == 0u);
+    assert(m.guard_acquires == m.guard_releases);
+    assert(m.unlocked_backend_calls == 0u);
+
+    puts("[LULUS] Phase 591/603/606 page-table mapping, guard, and synchronous TLB reclaim");
     return 0;
 }
