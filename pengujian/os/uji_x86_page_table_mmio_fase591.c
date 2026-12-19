@@ -12,9 +12,11 @@ typedef struct fake_memory {
     unsigned int used;
     unsigned int allocations;
     unsigned int releases;
+    unsigned int release_attempts;
     unsigned int invalidations;
     int fail_allocate_at;
     int fail_release;
+    int fail_release_at;
     int null_entries_at;
     unsigned int release_failures;
     uint64_t last_invalidated;
@@ -51,7 +53,10 @@ static int allocate_table(void *context, uint64_t *physical, uint64_t **entries)
 static int release_table(void *context, uint64_t physical) {
     fake_memory *m = (fake_memory *)context;
     unsigned int i;
-    if (m->fail_release != 0) {
+    ++m->release_attempts;
+    if (m->fail_release != 0 ||
+        (m->fail_release_at > 0 &&
+         (int)m->release_attempts == m->fail_release_at)) {
         ++m->release_failures;
         return -1;
     }
@@ -80,6 +85,7 @@ static void init_memory(fake_memory *m) {
     m->used = 1u;
     m->physical[0] = UINT64_C(0x100000);
     m->fail_allocate_at = -1;
+    m->fail_release_at = -1;
     m->null_entries_at = -1;
 }
 
@@ -164,6 +170,25 @@ int main(void) {
     assert(nus_x86_64_pt_unmap_mmio_page(&ops, UINT64_C(0x100000),
         va, pa, 36u) == NUS_X86_64_PT_OK);
     assert(m.releases == 3u);
+
+    /* Every pruning depth must be retryable: PT, PD, and PDPT release. */
+    {
+        int fail_at;
+        for (fail_at = 1; fail_at <= 3; ++fail_at) {
+            init_memory(&m); ops = make_ops(&m);
+            assert(find_table(&m, UINT64_C(0x100000), &root) == 0);
+            assert(nus_x86_64_pt_map_mmio_page(&ops, UINT64_C(0x100000),
+                va, pa, 36u) == NUS_X86_64_PT_OK);
+            m.fail_release_at = fail_at;
+            assert(nus_x86_64_pt_unmap_mmio_page(&ops, UINT64_C(0x100000),
+                va, pa, 36u) == NUS_X86_64_PT_CLEANUP_FAILURE);
+            m.fail_release_at = -1;
+            assert(nus_x86_64_pt_unmap_mmio_page(&ops, UINT64_C(0x100000),
+                va, pa, 36u) == NUS_X86_64_PT_OK);
+            assert(m.releases == 3u);
+            assert(root[(va >> 39) & 0x1FFu] == 0u);
+        }
+    }
 
     init_memory(&m); ops = make_ops(&m);
     assert(find_table(&m, UINT64_C(0x100000), &root) == 0);
