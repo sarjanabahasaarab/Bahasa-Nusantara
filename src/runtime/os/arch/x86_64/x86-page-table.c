@@ -149,6 +149,7 @@ int nus_x86_64_pt_unmap_mmio_page(
     };
     unsigned int level;
     int leaf_was_present;
+    int pruned_table = 0;
 
     if (!valid_ops(ops) ||
         !valid_frame(pml4_physical, physical_address_bits) ||
@@ -218,6 +219,9 @@ int nus_x86_64_pt_unmap_mmio_page(
             ops->invalidate_page(ops->context, virtual_address);
             return NUS_X86_64_PT_CLEANUP_FAILURE;
         }
+        pruned_table = 1;
     }
+    if (!leaf_was_present && !pruned_table)
+        return NUS_X86_64_PT_NOT_MAPPED;
     return NUS_X86_64_PT_OK;
 }
