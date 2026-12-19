@@ -56,6 +56,15 @@ for (const reservation of X86_BOOTSTRAP_FIXED_RESERVATIONS) {
       `allocator guards fixed reservation boundary frame ${frame.toString(16)}`);
   }
 }
+const freeCode = code.slice(freeOffset, freeOffset + 2048);
+for (const reservation of X86_BOOTSTRAP_FIXED_RESERVATIONS) {
+  for (const address of [reservation.start, reservation.end]) {
+    const immediate = [0x81, 0xff, address & 0xff, (address >>> 8) & 0xff,
+      (address >>> 16) & 0xff, (address >>> 24) & 0xff];
+    assert.ok(freeCode.some((_, offset) => immediate.every((value, index) => freeCode[offset + index] === value)),
+      `free rejects fixed reservation boundary 0x${address.toString(16)}`);
+  }
+}
 assert.deepEqual(code.slice(freeOffset, freeOffset + 3), [0x48, 0x81, 0xff],
   'free entrypoint begins by validating the 64-bit physical address');
 const has = (bytes: number[]) => code.some((_, i) => bytes.every((v, j) => code[i + j] === v));
