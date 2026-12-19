@@ -2533,7 +2533,7 @@ export class X86BootstrapEncoder {
     a.label('msg_pmm_alloc_count_done'); a.emitCString('NUSANTARA_PMM_ALLOC_COUNT_DONE\r\n');
     a.label('msg_pmm_alloc_return_ready'); a.emitCString('NUSANTARA_PMM_ALLOC_RETURN_READY\r\n');
     a.label('msg_pmm_native_api_ok');    a.emitCString('NUSANTARA_PMM_NATIVE_ALLOC_FREE_OK\r\n');
-    a.label('msg_pmm_reserved_free_rejected'); a.emitCString('NUSANTARA_PMM_RESERVED_FREE_REJECTED_OK\\r\\n');
+    a.label('msg_pmm_reserved_free_rejected'); a.emitCString('NUSANTARA_PMM_RESERVED_FREE_REJECTED_OK\r\n');
     a.label('msg_main_entered');         a.emitCString(this.STAGE_9_MAIN);
     a.label('msg_boot_ok');              a.emitCString(sentinel);
     a.label('msg_usermode_entered');     a.emitCString(this.STAGE_11_USERMODE_ENTERED);
