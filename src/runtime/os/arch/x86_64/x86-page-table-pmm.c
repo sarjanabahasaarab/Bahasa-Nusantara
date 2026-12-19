@@ -8,7 +8,12 @@ static int table_pointer(void *context, uint64_t physical, uint64_t **entries)
         (nus_x86_64_page_table_pmm *)context;
     if (backend == 0 || entries == 0 || backend->resolve == 0)
         return -1;
-    return backend->resolve(backend->resolve_context, physical, entries);
+    *entries = 0;
+    if (backend->resolve(backend->resolve_context, physical, entries) != 0 ||
+        *entries == 0 ||
+        ((uintptr_t)*entries & (NUS_X86_64_PT_PAGE_SIZE - 1u)) != 0u)
+        return -1;
+    return 0;
 }
 
 static int allocate_table(void *context, uint64_t *physical, uint64_t **entries)
