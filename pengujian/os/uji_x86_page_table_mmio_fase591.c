@@ -15,6 +15,7 @@ typedef struct fake_memory {
     unsigned int invalidations;
     int fail_allocate_at;
     int fail_release;
+    int null_entries_at;
     unsigned int release_failures;
     uint64_t last_invalidated;
 } fake_memory;
@@ -42,7 +43,8 @@ static int allocate_table(void *context, uint64_t *physical, uint64_t **entries)
         (uint64_t)slot * NUS_X86_64_PT_PAGE_SIZE;
     memset(m->entries[slot], 0, sizeof(m->entries[slot]));
     *physical = m->physical[slot];
-    *entries = m->entries[slot];
+    *entries = ((int)m->allocations == m->null_entries_at)
+        ? 0 : m->entries[slot];
     ++m->used;
     return 0;
 }
@@ -78,6 +80,7 @@ static void init_memory(fake_memory *m) {
     m->used = 1u;
     m->physical[0] = UINT64_C(0x100000);
     m->fail_allocate_at = -1;
+    m->null_entries_at = -1;
 }
 
 int main(void) {
@@ -158,6 +161,16 @@ int main(void) {
     assert(m.release_failures == 1u);
     assert(find_table(&m, UINT64_C(0x100000), &root) == 0);
     assert(root[(va >> 39) & 0x1FFu] == 0u);
+    assert(m.invalidations == 0u);
+
+    /* A successful allocation with an unusable table pointer must also
+     * report a failed release instead of silently leaking its frame. */
+    init_memory(&m); ops = make_ops(&m);
+    m.null_entries_at = 1;
+    m.fail_release = 1;
+    assert(nus_x86_64_pt_map_mmio_page(&ops, UINT64_C(0x100000),
+        va, pa, 36u) == NUS_X86_64_PT_CLEANUP_FAILURE);
+    assert(m.release_failures == 1u);
     assert(m.invalidations == 0u);
 
     assert(nus_x86_64_pt_map_mmio_page(&ops, UINT64_C(0x100000),
