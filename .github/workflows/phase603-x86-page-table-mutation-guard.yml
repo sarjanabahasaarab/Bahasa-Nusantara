@@ -1,0 +1,28 @@
+name: Phase 603 x86_64 page-table mutation guard contract
+
+on:
+  pull_request:
+    paths:
+      - 'src/runtime/os/arch/x86_64/x86-page-table.*'
+      - 'pengujian/os/uji_x86_page_table_mmio_fase591.c'
+      - '.github/workflows/phase603-x86-page-table-mutation-guard.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'src/runtime/os/arch/x86_64/x86-page-table.*'
+      - 'pengujian/os/uji_x86_page_table_mmio_fase591.c'
+      - '.github/workflows/phase603-x86-page-table-mutation-guard.yml'
+
+jobs:
+  host-contract:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compile strict C11
+        run: >-
+          cc -std=c11 -Wall -Wextra -Werror -pedantic
+          src/runtime/os/arch/x86_64/x86-page-table.c
+          pengujian/os/uji_x86_page_table_mmio_fase591.c
+          -o /tmp/uji-x86-page-table-phase603
+      - name: Run mutation guard regression tests
+        run: /tmp/uji-x86-page-table-phase603
