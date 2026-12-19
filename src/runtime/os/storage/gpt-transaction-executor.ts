@@ -45,6 +45,7 @@ export interface GptTransactionExecutionResult {
 
 export class GptTransactionExecutionError extends Error {
   readonly completedWrites: number;
+  readonly attemptedWrites: number;
   readonly completedFlushes: number;
   readonly completedVerifications: number;
   readonly recoveryRequired: boolean;

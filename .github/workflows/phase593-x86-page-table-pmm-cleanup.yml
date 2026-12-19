@@ -22,7 +22,7 @@ jobs:
       - uses: actions/checkout@v4
       - name: Compile strict C11 cleanup-recovery test
         run: >-
-          cc -std=c11 -Wall -Wextra -Werror -pedantic
+          cc -std=c11 -Wall -Wextra -Werror -pedantic -Isrc/runtime/os/arch/x86_64
           src/runtime/os/memory/physical-frame-allocator.c
           src/runtime/os/arch/x86_64/x86-page-table-pmm.c
           pengujian/os/uji_x86_page_table_pmm_cleanup_fase593.c
