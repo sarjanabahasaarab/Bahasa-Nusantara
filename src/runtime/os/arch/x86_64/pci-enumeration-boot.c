@@ -62,6 +62,9 @@ static int scan_function(nus_pci_cf8cfc *pci, uint8_t bus, uint8_t device,
     return 1;
 }
 
+/* Phase 597: bind and exercise the real bootstrap PMM through its direct map. */
+extern int nusantara_kernel_native_bootstrap_pmm_probe(void);
+
 /* Called from the 64-bit kernel bootstrap in Ring 0 before the boot sentinel. */
 int nusantara_kernel_native_pci_probe(void) {
     nus_pci_cf8cfc pci;
@@ -74,6 +77,12 @@ int nusantara_kernel_native_pci_probe(void) {
         pci_irq_unlock
     };
     uint32_t found = 0u;
+
+    if (nusantara_kernel_native_bootstrap_pmm_probe() != 0) {
+        serial_text("NUSANTARA_BOOTSTRAP_PMM_RUNTIME_FAILED\r\n");
+        return -5;
+    }
+    serial_text("NUSANTARA_BOOTSTRAP_PMM_RUNTIME_OK\r\n");
 
     if (nus_pci_cf8cfc_init(&pci, &io, 0u, 255u) != 0) {
         serial_text("NUSANTARA_PCI_ENUMERATION_FAILED init\r\n");

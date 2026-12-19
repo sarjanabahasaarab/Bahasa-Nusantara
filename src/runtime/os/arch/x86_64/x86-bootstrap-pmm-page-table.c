@@ -1,6 +1,6 @@
 /* SPDX-License-Identifier: Apache-2.0 */
 #include "x86-bootstrap-pmm-page-table.h"
-#include <string.h>
+#include <stddef.h>
 
 static int resolve_table(void *opaque, uint64_t physical, uint64_t **entries)
 {
@@ -58,7 +58,13 @@ static int allocate_table(void *opaque, uint64_t *physical, uint64_t **entries)
         return -1;
     }
 
-    memset(alias, 0, (size_t)NUS_X86_64_PT_PAGE_SIZE);
+    /* Volatile stores keep this freestanding: no hosted memset dependency. */
+    {
+        volatile uint64_t *words = (volatile uint64_t *)alias;
+        size_t index;
+        for (index = 0u; index < (size_t)(NUS_X86_64_PT_PAGE_SIZE / sizeof(uint64_t)); ++index)
+            words[index] = 0u;
+    }
     *physical = frame;
     *entries = alias;
     return 0;

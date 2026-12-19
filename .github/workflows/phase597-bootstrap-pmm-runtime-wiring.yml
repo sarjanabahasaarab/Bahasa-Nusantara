@@ -1,0 +1,36 @@
+name: Phase 597 Bootstrap PMM Runtime Wiring
+on:
+  pull_request:
+    paths:
+      - 'scripts/build-kernel-native.ts'
+      - 'src/runtime/os/arch/x86_64/**'
+      - '.github/workflows/phase597-bootstrap-pmm-runtime-wiring.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'scripts/build-kernel-native.ts'
+      - 'src/runtime/os/arch/x86_64/**'
+      - '.github/workflows/phase597-bootstrap-pmm-runtime-wiring.yml'
+  workflow_dispatch:
+jobs:
+  freestanding-native-kernel:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: Install native toolchain
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y clang lld llvm
+      - name: Install project dependencies
+        run: npm ci
+      - name: Build freestanding kernel with bootstrap PMM wiring
+        run: npx tsx scripts/build-kernel-native.ts /tmp/nusantara-phase597.elf
+      - name: Verify native PMM runtime probe is in the kernel payload
+        run: |
+          test -s /tmp/nusantara-phase597.elf
+          grep -q 'bootstrap-pmm-page-table.c' /tmp/nusantara-phase597.elf.native.json
+          grep -q 'NUSANTARA_BOOTSTRAP_PMM_RUNTIME_OK' src/runtime/os/arch/x86_64/pci-enumeration-boot.c
