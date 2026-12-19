@@ -72,6 +72,8 @@ const marker = new TextEncoder().encode('NUSANTARA_PMM_NATIVE_ALLOC_FREE_OK');
 const reservedFreeMarker = new TextEncoder().encode('NUSANTARA_PMM_RESERVED_FREE_REJECTED_OK');
 assert.ok(code.some((_, i) => reservedFreeMarker.every((v, j) => code[i + j] === v)),
   'boot self-test rejects freeing a reserved page and preserves both bitmap bits');
+assert.ok(code.some((_, i) => [0x0f, 0xa3, 0x0f].every((v, j) => code[i + j] === v)),
+  'boot self-test reads back the reserved page ownership/free bitmap bits');
 
 assert.ok(code.some((_, i) => marker.every((v, j) => code[i + j] === v)), 'native PMM self-test marker is embedded');
 assert.ok(has([0xf0, 0x0f, 0xab, 0x0f]), 'allocation atomically claims a free frame bit');
