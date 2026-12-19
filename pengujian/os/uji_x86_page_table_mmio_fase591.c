@@ -156,7 +156,6 @@ int main(void) {
     assert(nus_x86_64_pt_map_mmio_page(&ops, UINT64_C(0x100000),
         va, pa, 36u) == NUS_X86_64_PT_CLEANUP_FAILURE);
     assert(m.release_failures == 1u);
-    assert(root == 0 || 1);
     assert(find_table(&m, UINT64_C(0x100000), &root) == 0);
     assert(root[(va >> 39) & 0x1FFu] == 0u);
     assert(m.invalidations == 0u);
