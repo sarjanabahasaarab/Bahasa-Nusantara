@@ -1802,36 +1802,38 @@ export class X86BootstrapEncoder {
     a.emit(0x89, 0xc2, 0xc1, 0xea, 0x05); // EDX = frame / 32
     a.emit(0x8d, 0x3c, 0x95); a.emit32(X86_BOOTSTRAP_PMM_BITMAP_BASE);
     a.emit(0x89, 0xc1, 0x83, 0xe1, 0x1f); // ECX = frame % 32
-    a.emit(0xf0, 0x0f, 0xab, 0x0f); // lock BTS free bit: emulate stale free metadata
-    a.jb('panic64_direct_map');
-    a.emit(0xf0, 0xff, 0x04, 0x25); a.emit32(X86_BOOTSTRAP_PMM_BITMAP_FREE_COUNT_ADDRESS);
+    // Fixed reservations are represented by free-bitmap bit=1. Clear it to
+    // emulate a stale metadata bug that incorrectly makes this page allocatable.
+    a.emit(0xf0, 0x0f, 0xb3, 0x0f); // lock BTR reserved free bit
+    a.jae('panic64_direct_map'); // the catalogued reservation must start unavailable
+    a.emit(0xf0, 0xff, 0x04, 0x25); a.emit32(X86_BOOTSTRAP_PMM_BITMAP_FREE_COUNT_ADDRESS); // lock inc free count
+
     a.emit(0xb8); a.emit32(reservedProbeFrame);
     a.emit(0x89, 0xc2, 0xc1, 0xea, 0x05);
     a.emit(0x8d, 0x3c, 0x95); a.emit32(X86_BOOTSTRAP_PMM_ALLOCATED_BITMAP_BASE);
     a.emit(0x89, 0xc1, 0x83, 0xe1, 0x1f);
     a.emit(0xf0, 0x0f, 0xab, 0x0f); // lock BTS ownership bit
-    a.jb('panic64_direct_map');
+    a.jb('panic64_direct_map'); // the probe must establish a fresh ownership bit
     a.movRegImm64(Reg64.RDI, BigInt(reservedProbeAddress));
     a.call('pmm_free_frame');
     a.emit(0x85, 0xc0); // reserved page must not be freed
     a.jne('panic64_direct_map');
 
-    // Verify the ownership bit remains set after the rejected free.
+    // Verify ownership remains set and the stale free bit remains clear.
     a.emit(0xb8); a.emit32(reservedProbeFrame);
     a.emit(0x89, 0xc2, 0xc1, 0xea, 0x05);
     a.emit(0x8d, 0x3c, 0x95); a.emit32(X86_BOOTSTRAP_PMM_ALLOCATED_BITMAP_BASE);
     a.emit(0x89, 0xc1, 0x83, 0xe1, 0x1f);
     a.emit(0x0f, 0xa3, 0x0f); // BT ownership bit
     a.jae('panic64_direct_map');
-    // Verify the stale free bit also remains unchanged.
     a.emit(0xb8); a.emit32(reservedProbeFrame);
     a.emit(0x89, 0xc2, 0xc1, 0xea, 0x05);
     a.emit(0x8d, 0x3c, 0x95); a.emit32(X86_BOOTSTRAP_PMM_BITMAP_BASE);
     a.emit(0x89, 0xc1, 0x83, 0xe1, 0x1f);
     a.emit(0x0f, 0xa3, 0x0f); // BT free bit
-    a.jae('panic64_direct_map');
+    a.jb('panic64_direct_map');
 
-    // Restore both bitmap bits and the free-frame counter to their pre-probe state.
+    // Restore the original reserved state: ownership=0, free bitmap=1.
     a.emit(0xb8); a.emit32(reservedProbeFrame);
     a.emit(0x89, 0xc2, 0xc1, 0xea, 0x05);
     a.emit(0x8d, 0x3c, 0x95); a.emit32(X86_BOOTSTRAP_PMM_ALLOCATED_BITMAP_BASE);
@@ -1842,9 +1844,9 @@ export class X86BootstrapEncoder {
     a.emit(0x89, 0xc2, 0xc1, 0xea, 0x05);
     a.emit(0x8d, 0x3c, 0x95); a.emit32(X86_BOOTSTRAP_PMM_BITMAP_BASE);
     a.emit(0x89, 0xc1, 0x83, 0xe1, 0x1f);
-    a.emit(0xf0, 0x0f, 0xb3, 0x0f); // lock BTR free bit
-    a.jae('panic64_direct_map');
-    a.emit(0xf0, 0xff, 0x0c, 0x25); a.emit32(X86_BOOTSTRAP_PMM_BITMAP_FREE_COUNT_ADDRESS);
+    a.emit(0xf0, 0x0f, 0xab, 0x0f); // lock BTS free bit
+    a.jb('panic64_direct_map');
+    a.emit(0xf0, 0xff, 0x0c, 0x25); a.emit32(X86_BOOTSTRAP_PMM_BITMAP_FREE_COUNT_ADDRESS); // lock dec free count
     a.printLabel64('msg_pmm_reserved_free_rejected', 'print_serial64');
 
     // =========================================================================
