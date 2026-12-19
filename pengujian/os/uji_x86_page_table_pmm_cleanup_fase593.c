@@ -55,6 +55,11 @@ int main(void)
     assert(backend.pending_release_frame == extent.base);
     assert(pmm.free_frames == 3u);
 
+    /* Reinitialization must not discard a frame awaiting PMM release. */
+    assert(nus_x86_64_page_table_pmm_init(&backend, &pmm, resolve_table,
+           &resolver, invalidate_page, 0, &ops) != 0);
+    assert(backend.pending_release_frame == extent.base);
+
     /* The next allocation must first retry and complete the retained rollback. */
     pmm.initialized = 1u;
     assert(ops.allocate_table(ops.context, &physical, &entries) == 0);
