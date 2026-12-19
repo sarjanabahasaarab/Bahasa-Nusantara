@@ -26,6 +26,8 @@ typedef struct nus_pci_mmio_mapping {
     uint64_t virtual_base;
     nus_pci_mmio_mapping_state state;
 } nus_pci_mmio_mapping;
+/* Initialize only fresh storage or an EMPTY mapping; never reset an active mapping. */
+void nus_pci_mmio_mapping_init(nus_pci_mmio_mapping *);
 int nus_pci_mmio_mapping_create(const nus_pci_mmio_mapping_ops *,
     const nus_pci_mmio_range *, nus_pci_mmio_mapping *);
 int nus_pci_mmio_mapping_destroy(nus_pci_mmio_mapping *);
