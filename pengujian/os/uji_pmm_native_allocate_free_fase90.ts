@@ -46,6 +46,16 @@ assert.deepEqual(code.slice(allocateOffset + 17, allocateOffset + 22),
   'allocator diagnostics restore caller-visible registers and flags after serial output');
 assert.deepEqual(code.slice(allocateOffset + 22, allocateOffset + 26), [0x53, 0x57, 0x31, 0xc0],
   'allocate entrypoint then starts its documented callee-save prologue and frame scan');
+for (const reservation of X86_BOOTSTRAP_FIXED_RESERVATIONS) {
+  const startFrame = Math.ceil(reservation.start / 0x1000);
+  const endFrame = Math.ceil(reservation.end / 0x1000);
+  for (const frame of [startFrame, endFrame]) {
+    const immediate = [0x3d, frame & 0xff, (frame >>> 8) & 0xff,
+      (frame >>> 16) & 0xff, (frame >>> 24) & 0xff];
+    assert.ok(has(immediate),
+      `allocator guards fixed reservation boundary frame ${frame.toString(16)}`);
+  }
+}
 assert.deepEqual(code.slice(freeOffset, freeOffset + 3), [0x48, 0x81, 0xff],
   'free entrypoint begins by validating the 64-bit physical address');
 const has = (bytes: number[]) => code.some((_, i) => bytes.every((v, j) => code[i + j] === v));
