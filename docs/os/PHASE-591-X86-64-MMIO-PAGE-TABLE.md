@@ -5,6 +5,7 @@
 - Alamat virtual harus canonical 48-bit dan alamat fisik harus sejajar halaman serta berada dalam lebar alamat yang dinyatakan.
 - Pemetaan MMIO selalu Supervisor-only, writable, NX, dan memakai PWT+PCD sebagai kebijakan konservatif uncached.
 - Tabel antara yang belum ada dialokasikan melalui backend; kegagalan di tengah proses menghapus entri yang baru dipasang dan melepas frame tabel baru.
+- Entri tabel induk yang sudah ada wajib writable; pemetaan/unmap ditolak jika ada tingkat PML4/PDPT/PD yang read-only. Izin entri yang sudah ada tidak diubah diam-diam.
 - Unmap mensyaratkan alamat fisik yang diharapkan cocok dan atribut MMIO masih sesuai, lalu menjalankan invalidasi TLB.
 - Tabel antara kosong sengaja tidak dibebaskan untuk menghindari pelepasan tabel yang mungkin masih direferensikan pemetaan lain.
 
