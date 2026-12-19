@@ -23,6 +23,8 @@ typedef struct nus_x86_64_page_table_pmm {
     void *resolve_context;
     nus_x86_64_pt_invalidate_fn invalidate;
     void *invalidate_context;
+    /* A failed rollback is retained here and retried before another allocation. */
+    uint64_t pending_release_frame;
 } nus_x86_64_page_table_pmm;
 
 int nus_x86_64_page_table_pmm_init(
