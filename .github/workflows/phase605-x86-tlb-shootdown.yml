@@ -1,0 +1,26 @@
+name: Phase 605 x86_64 TLB shootdown contract
+on:
+  pull_request:
+    paths:
+      - 'src/runtime/os/arch/x86_64/x86-tlb-shootdown.*'
+      - 'pengujian/os/uji_x86_tlb_shootdown_fase605.c'
+      - '.github/workflows/phase605-x86-tlb-shootdown.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'src/runtime/os/arch/x86_64/x86-tlb-shootdown.*'
+      - 'pengujian/os/uji_x86_tlb_shootdown_fase605.c'
+      - '.github/workflows/phase605-x86-tlb-shootdown.yml'
+jobs:
+  host-contract:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compile strict C11
+        run: >-
+          cc -std=c11 -Wall -Wextra -Werror -pedantic
+          src/runtime/os/arch/x86_64/x86-tlb-shootdown.c
+          pengujian/os/uji_x86_tlb_shootdown_fase605.c
+          -o /tmp/uji-x86-tlb-shootdown-phase605
+      - name: Run shootdown contract tests
+        run: /tmp/uji-x86-tlb-shootdown-phase605
