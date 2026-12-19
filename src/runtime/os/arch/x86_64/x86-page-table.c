@@ -14,7 +14,11 @@ static int canonical_48(uint64_t address) {
 static int valid_ops(const nus_x86_64_page_table_ops *ops) {
     return ops != 0 && ops->table_pointer != 0 &&
            ops->allocate_table != 0 && ops->release_table != 0 &&
-           ops->invalidate_page != 0;
+           ops->invalidate_page != 0 &&
+           ((ops->acquire_mutation_guard == 0 &&
+             ops->release_mutation_guard == 0) ||
+            (ops->acquire_mutation_guard != 0 &&
+             ops->release_mutation_guard != 0));
 }
 
 static int valid_frame(uint64_t physical, uint8_t bits) {
@@ -79,7 +83,7 @@ static int descend(const nus_x86_64_page_table_ops *ops,
     return NUS_X86_64_PT_OK;
 }
 
-int nus_x86_64_pt_map_mmio_page(
+static int map_mmio_page_locked(
     const nus_x86_64_page_table_ops *ops,
     uint64_t pml4_physical, uint64_t virtual_address,
     uint64_t physical_address, uint8_t physical_address_bits) {
@@ -134,7 +138,7 @@ fail:
     return status;
 }
 
-int nus_x86_64_pt_unmap_mmio_page(
+static int unmap_mmio_page_locked(
     const nus_x86_64_page_table_ops *ops,
     uint64_t pml4_physical, uint64_t virtual_address,
     uint64_t expected_physical_address, uint8_t physical_address_bits) {
@@ -231,4 +235,54 @@ int nus_x86_64_pt_unmap_mmio_page(
     if (!leaf_was_present && !pruned_table)
         return NUS_X86_64_PT_NOT_MAPPED;
     return NUS_X86_64_PT_OK;
+}
+
+/* Phase 603: guard the complete page-table transaction, not individual
+ * writes. This keeps allocation rollback, pruning, and invalidation inside
+ * one critical section. Legacy callers may omit both callbacks and must
+ * provide external serialization. */
+static int acquire_guard(const nus_x86_64_page_table_ops *ops)
+{
+    if (ops == 0) return NUS_X86_64_PT_INVALID_ARGUMENT;
+    if (ops->acquire_mutation_guard == 0 &&
+        ops->release_mutation_guard == 0)
+        return NUS_X86_64_PT_OK;
+    if (ops->acquire_mutation_guard == 0 ||
+        ops->release_mutation_guard == 0)
+        return NUS_X86_64_PT_INVALID_ARGUMENT;
+    return ops->acquire_mutation_guard(ops->context) == 0
+        ? NUS_X86_64_PT_OK : NUS_X86_64_PT_BACKEND_FAILURE;
+}
+
+static void release_guard(const nus_x86_64_page_table_ops *ops)
+{
+    if (ops != 0 && ops->release_mutation_guard != 0)
+        ops->release_mutation_guard(ops->context);
+}
+
+int nus_x86_64_pt_map_mmio_page(
+    const nus_x86_64_page_table_ops *ops,
+    uint64_t pml4_physical, uint64_t virtual_address,
+    uint64_t physical_address, uint8_t physical_address_bits)
+{
+    int status = acquire_guard(ops);
+    if (status != NUS_X86_64_PT_OK) return status;
+    status = map_mmio_page_locked(ops, pml4_physical, virtual_address,
+                                  physical_address, physical_address_bits);
+    release_guard(ops);
+    return status;
+}
+
+int nus_x86_64_pt_unmap_mmio_page(
+    const nus_x86_64_page_table_ops *ops,
+    uint64_t pml4_physical, uint64_t virtual_address,
+    uint64_t expected_physical_address, uint8_t physical_address_bits)
+{
+    int status = acquire_guard(ops);
+    if (status != NUS_X86_64_PT_OK) return status;
+    status = unmap_mmio_page_locked(ops, pml4_physical, virtual_address,
+                                    expected_physical_address,
+                                    physical_address_bits);
+    release_guard(ops);
+    return status;
 }
