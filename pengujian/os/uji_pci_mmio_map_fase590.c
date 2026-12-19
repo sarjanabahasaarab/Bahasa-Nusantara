@@ -9,17 +9,18 @@ static int unmap_range(void*c,uint64_t v,uint64_t s){fake_mapper*f=c;assert(v==f
 static int release_range(void*c,uint64_t v,uint64_t s){fake_mapper*f=c;assert(v==f->next_virtual);assert(s==0x2000u);++f->releases;return f->release_result;}
 static nus_pci_mmio_mapping_ops operations(fake_mapper*f){nus_pci_mmio_mapping_ops o={f,reserve,map_range,unmap_range,release_range};return o;}
 static nus_pci_mmio_range physical_range(void){nus_pci_mmio_range r={UINT64_C(0xFEBF0000),0x2000u,UINT64_C(0xFEBF1FFF),32u};return r;}
+static int create_fresh(const nus_pci_mmio_mapping_ops*o,const nus_pci_mmio_range*r,nus_pci_mmio_mapping*m){nus_pci_mmio_mapping_init(m);return nus_pci_mmio_mapping_create(o,r,m);}
 static void init_fake(fake_mapper*f){f->reserve_result=f->map_result=f->unmap_result=f->release_result=0;f->reserves=f->maps=f->unmaps=f->releases=0u;f->next_virtual=UINT64_C(0xFFFF800000100000);f->last_cache_policy=0u;}
 int main(void){
  fake_mapper f;nus_pci_mmio_mapping_ops ops;nus_pci_mmio_range r=physical_range();nus_pci_mmio_mapping m;
- init_fake(&f);ops=operations(&f);assert(nus_pci_mmio_mapping_create(&ops,&r,&m)==0);assert(m.state==NUS_PCI_MMIO_MAPPING_ACTIVE);assert(f.maps==1u&&f.last_cache_policy==NUS_PCI_MMIO_CACHE_DEVICE);assert(nus_pci_mmio_mapping_destroy(&m)==0);assert(m.state==NUS_PCI_MMIO_MAPPING_EMPTY&&f.unmaps==1u&&f.releases==1u);assert(nus_pci_mmio_mapping_destroy(&m)==0);
- init_fake(&f);f.map_result=-1;ops=operations(&f);assert(nus_pci_mmio_mapping_create(&ops,&r,&m)==-3);assert(m.state==NUS_PCI_MMIO_MAPPING_EMPTY&&f.unmaps==1u&&f.releases==1u);
- init_fake(&f);f.map_result=-1;f.unmap_result=-1;ops=operations(&f);assert(nus_pci_mmio_mapping_create(&ops,&r,&m)==-4);assert(m.state==NUS_PCI_MMIO_MAPPING_RECOVERY_REQUIRED);f.unmap_result=0;assert(nus_pci_mmio_mapping_destroy(&m)==0);assert(m.state==NUS_PCI_MMIO_MAPPING_EMPTY&&f.unmaps==2u);
- init_fake(&f);f.map_result=-1;f.release_result=-1;ops=operations(&f);assert(nus_pci_mmio_mapping_create(&ops,&r,&m)==-5);assert(m.state==NUS_PCI_MMIO_MAPPING_RESERVED);f.release_result=0;assert(nus_pci_mmio_mapping_destroy(&m)==0);
- init_fake(&f);ops=operations(&f);assert(nus_pci_mmio_mapping_create(&ops,&r,&m)==0);f.unmap_result=-1;assert(nus_pci_mmio_mapping_destroy(&m)==-2);assert(m.state==NUS_PCI_MMIO_MAPPING_RECOVERY_REQUIRED);f.unmap_result=0;f.release_result=-1;assert(nus_pci_mmio_mapping_destroy(&m)==-3);assert(m.state==NUS_PCI_MMIO_MAPPING_RESERVED);f.release_result=0;assert(nus_pci_mmio_mapping_destroy(&m)==0);
- init_fake(&f);f.reserve_result=-1;ops=operations(&f);assert(nus_pci_mmio_mapping_create(&ops,&r,&m)==-2);assert(m.state==NUS_PCI_MMIO_MAPPING_EMPTY);
- init_fake(&f);f.next_virtual=UINT64_C(0xFFFF800000100001);ops=operations(&f);assert(nus_pci_mmio_mapping_create(&ops,&r,&m)==-2);assert(m.state==NUS_PCI_MMIO_MAPPING_EMPTY&&f.releases==1u);
- init_fake(&f);f.next_virtual=0u;ops=operations(&f);assert(nus_pci_mmio_mapping_create(&ops,&r,&m)==-2);assert(m.state==NUS_PCI_MMIO_MAPPING_EMPTY&&f.releases==1u);
- r.last_byte++;assert(nus_pci_mmio_mapping_create(&ops,&r,&m)==-1);assert(m.state==NUS_PCI_MMIO_MAPPING_EMPTY);
+ init_fake(&f);ops=operations(&f);assert(create_fresh(&ops,&r,&m)==0);assert(m.state==NUS_PCI_MMIO_MAPPING_ACTIVE);{uint64_t saved=m.virtual_base;assert(nus_pci_mmio_mapping_create(&ops,&r,&m)==-6);assert(m.state==NUS_PCI_MMIO_MAPPING_ACTIVE&&m.virtual_base==saved&&f.unmaps==0u&&f.releases==0u);}assert(f.maps==1u&&f.last_cache_policy==NUS_PCI_MMIO_CACHE_DEVICE);assert(nus_pci_mmio_mapping_destroy(&m)==0);assert(m.state==NUS_PCI_MMIO_MAPPING_EMPTY&&f.unmaps==1u&&f.releases==1u);assert(nus_pci_mmio_mapping_destroy(&m)==0);
+ init_fake(&f);f.map_result=-1;ops=operations(&f);assert(create_fresh(&ops,&r,&m)==-3);assert(m.state==NUS_PCI_MMIO_MAPPING_EMPTY&&f.unmaps==1u&&f.releases==1u);
+ init_fake(&f);f.map_result=-1;f.unmap_result=-1;ops=operations(&f);assert(create_fresh(&ops,&r,&m)==-4);assert(m.state==NUS_PCI_MMIO_MAPPING_RECOVERY_REQUIRED);f.unmap_result=0;assert(nus_pci_mmio_mapping_destroy(&m)==0);assert(m.state==NUS_PCI_MMIO_MAPPING_EMPTY&&f.unmaps==2u);
+ init_fake(&f);f.map_result=-1;f.release_result=-1;ops=operations(&f);assert(create_fresh(&ops,&r,&m)==-5);assert(m.state==NUS_PCI_MMIO_MAPPING_RESERVED);f.release_result=0;assert(nus_pci_mmio_mapping_destroy(&m)==0);
+ init_fake(&f);ops=operations(&f);assert(create_fresh(&ops,&r,&m)==0);f.unmap_result=-1;assert(nus_pci_mmio_mapping_destroy(&m)==-2);assert(m.state==NUS_PCI_MMIO_MAPPING_RECOVERY_REQUIRED);f.unmap_result=0;f.release_result=-1;assert(nus_pci_mmio_mapping_destroy(&m)==-3);assert(m.state==NUS_PCI_MMIO_MAPPING_RESERVED);f.release_result=0;assert(nus_pci_mmio_mapping_destroy(&m)==0);
+ init_fake(&f);f.reserve_result=-1;ops=operations(&f);assert(create_fresh(&ops,&r,&m)==-2);assert(m.state==NUS_PCI_MMIO_MAPPING_EMPTY);
+ init_fake(&f);f.next_virtual=UINT64_C(0xFFFF800000100001);ops=operations(&f);assert(create_fresh(&ops,&r,&m)==-2);assert(m.state==NUS_PCI_MMIO_MAPPING_EMPTY&&f.releases==1u);
+ init_fake(&f);f.next_virtual=0u;ops=operations(&f);assert(create_fresh(&ops,&r,&m)==-2);assert(m.state==NUS_PCI_MMIO_MAPPING_EMPTY&&f.releases==1u);
+ r.last_byte++;assert(create_fresh(&ops,&r,&m)==-1);assert(m.state==NUS_PCI_MMIO_MAPPING_EMPTY);
  puts("[LULUS] Phase 590/592 MMIO transaction rollback and retry");return 0;
 }

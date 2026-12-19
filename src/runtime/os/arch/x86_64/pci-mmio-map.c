@@ -1,8 +1,13 @@
 #include "pci-mmio-map.h"
 static void clear_mapping(nus_pci_mmio_mapping *m) {
+    m->ops.context=0;
+    m->ops.reserve=0; m->ops.map=0; m->ops.unmap=0; m->ops.release=0;
     m->virtual_base=0u; m->physical.base=0u; m->physical.size=0u;
     m->physical.last_byte=0u; m->physical.physical_address_bits=0u;
     m->state=NUS_PCI_MMIO_MAPPING_EMPTY;
+}
+void nus_pci_mmio_mapping_init(nus_pci_mmio_mapping *m) {
+    if(m!=0) clear_mapping(m);
 }
 static int valid_physical_range(const nus_pci_mmio_range *r) {
     uint64_t last;
@@ -20,7 +25,8 @@ int nus_pci_mmio_mapping_create(const nus_pci_mmio_mapping_ops *ops,
     const nus_pci_mmio_range *physical,nus_pci_mmio_mapping *m) {
     uint64_t va=0u;
     if(m==0) return -1;
-    clear_mapping(m);
+    /* Caller must initialize fresh storage; never erase a live transaction. */
+    if(m->state!=NUS_PCI_MMIO_MAPPING_EMPTY) return -6;
     if(ops==0||physical==0||ops->reserve==0||ops->map==0||
        ops->unmap==0||ops->release==0||!valid_physical_range(physical)) return -1;
     m->ops=*ops; m->physical=*physical;
