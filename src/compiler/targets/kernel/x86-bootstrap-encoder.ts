@@ -2421,10 +2421,10 @@ export class X86BootstrapEncoder {
     a.label('msg_idt_ok');               a.emitCString(this.STAGE_7_IDT);
     a.label('msg_mem_ok');               a.emitCString(this.STAGE_8_MEM);
     a.label('msg_direct_map_ok');        a.emitCString(this.STAGE_8B_DIRECT_MAP);
-    a.label('msg_pmm_alloc_enter'); a.emitCString('NUSANTARA_PMM_ALLOC_ENTER\\r\\n');
-    a.label('msg_pmm_alloc_free_bit_found'); a.emitCString('NUSANTARA_PMM_ALLOC_FREE_BIT_FOUND\\r\\n');
-    a.label('msg_pmm_alloc_ownership_ok'); a.emitCString('NUSANTARA_PMM_ALLOC_OWNERSHIP_OK\\r\\n');
-    a.label('msg_pmm_native_api_ok');    a.emitCString('NUSANTARA_PMM_NATIVE_ALLOC_FREE_OK\\r\\n');
+    a.label('msg_pmm_alloc_enter'); a.emitCString('NUSANTARA_PMM_ALLOC_ENTER\r\n');
+    a.label('msg_pmm_alloc_free_bit_found'); a.emitCString('NUSANTARA_PMM_ALLOC_FREE_BIT_FOUND\r\n');
+    a.label('msg_pmm_alloc_ownership_ok'); a.emitCString('NUSANTARA_PMM_ALLOC_OWNERSHIP_OK\r\n');
+    a.label('msg_pmm_native_api_ok');    a.emitCString('NUSANTARA_PMM_NATIVE_ALLOC_FREE_OK\r\n');
     a.label('msg_main_entered');         a.emitCString(this.STAGE_9_MAIN);
     a.label('msg_boot_ok');              a.emitCString(sentinel);
     a.label('msg_usermode_entered');     a.emitCString(this.STAGE_11_USERMODE_ENTERED);
