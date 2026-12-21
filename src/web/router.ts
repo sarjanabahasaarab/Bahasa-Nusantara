@@ -179,25 +179,34 @@ export class RouterWeb {
     );
 
     const metodeDiizinkan: Set<MetodeHTTP> = new Set();
-    let ruteCocok: RuteInternal | null = null;
-    let paramDitemukan: Record<string, string> = {};
+    let ruteMetodeKhusus: RuteInternal | null = null;
+    let parameterMetodeKhusus: Record<string, string> = {};
+    let ruteSemuaMetode: RuteInternal | null = null;
+    let parameterSemuaMetode: Record<string, string> = {};
 
     for (const kandidat of kandidatPrioritas) {
       const r = kandidat.rute;
       if (r.metode === 'SEMUA') {
         metodeDiizinkan.add(metode);
-        if (!ruteCocok) {
-          ruteCocok = r;
-          paramDitemukan = kandidat.parameter;
+        if (!ruteSemuaMetode) {
+          ruteSemuaMetode = r;
+          parameterSemuaMetode = kandidat.parameter;
         }
       } else {
         metodeDiizinkan.add(r.metode);
-        if (r.metode === metode && !ruteCocok) {
-          ruteCocok = r;
-          paramDitemukan = kandidat.parameter;
+        if (r.metode === metode && !ruteMetodeKhusus) {
+          ruteMetodeKhusus = r;
+          parameterMetodeKhusus = kandidat.parameter;
         }
       }
     }
+
+    // Rute dengan metode HTTP eksplisit selalu mengungguli rute SEMUA,
+    // meskipun rute SEMUA didaftarkan lebih dahulu.
+    const ruteCocok = ruteMetodeKhusus ?? ruteSemuaMetode;
+    const paramDitemukan = ruteMetodeKhusus
+      ? parameterMetodeKhusus
+      : parameterSemuaMetode;
 
     if (ruteCocok) {
       return {
