@@ -89,13 +89,18 @@ export class LayananAutentikasi {
     if (!catatan) return;
 
     const sekarang = Date.now();
-    if (catatan.waktuTerkunciHingga && sekarang < catatan.waktuTerkunciHingga) {
-      const sisaDetik = Math.ceil((catatan.waktuTerkunciHingga - sekarang) / 1000);
-      throw new GalatAutentikasi(
-        JenisGalatAutentikasi.BRUTE_FORCE_TERDETEKSI,
-        `Terlalu banyak percobaan login yang gagal. Akun/IP terkunci sementara selama ${sisaDetik} detik.`,
-        429
-      );
+    if (catatan.waktuTerkunciHingga) {
+      if (sekarang < catatan.waktuTerkunciHingga) {
+        const sisaDetik = Math.ceil((catatan.waktuTerkunciHingga - sekarang) / 1000);
+        throw new GalatAutentikasi(
+          JenisGalatAutentikasi.BRUTE_FORCE_TERDETEKSI,
+          `Terlalu banyak percobaan login yang gagal. Akun/IP terkunci sementara selama ${sisaDetik} detik.`,
+          429
+        );
+      }
+
+      // Jendela penguncian telah berakhir: mulai hitungan kegagalan baru.
+      this.catatanBruteForce.delete(kunciPengenal);
     }
   }
 
