@@ -25,7 +25,7 @@ import {
   dapatkanSemuaModulStandar,
   buatEksporAutentikasi,
 } from '../../src/stdlib';
-import { acakBytes } from '../../src/autentikasi/kriptoAman';
+import { acakBytes, sha256Hex } from '../../src/autentikasi/kriptoAman';
 import { Interpreter } from '../../src/interpreter/interpreter';
 import { PenulisOutputBuffer } from '../../src/interpreter/outputWriter';
 import { JenisNilaiRuntime, NilaiFungsiBawaan } from '../../src/interpreter/nilai';
@@ -431,7 +431,13 @@ async function jalankanSemuaPengujian() {
     const suksesReset = layanan.eksekusiResetPassword(dataReset!.token, 'PasswordKuatBaru_456');
     pastikan(suksesReset);
 
-    // Percobaan penggunaan kedua harus ditolak
+    // Token harus sudah dikonsumsi secara atomik dan tidak dapat dipakai ulang.
+    const barisToken = db.ambilSatu<any>(
+      `SELECT digunakan FROM reset_password WHERE token_hash = ?`,
+      [sha256Hex(dataReset!.token)]
+    );
+    pastikanSama(barisToken?.digunakan, 1, 'Token reset harus ditandai terpakai');
+
     let tokenDipakaiUlang = false;
     try {
       layanan.eksekusiResetPassword(dataReset!.token, 'PasswordCobaLagi');

@@ -378,19 +378,37 @@ export class LayananAutentikasi {
       );
     }
 
-    // Hash password baru
+    // Hash terlebih dahulu agar token tidak terkonsumsi jika kebijakan password gagal.
     const hashBaru = this.pengelolaPassword.hash(passwordBaru);
-    this.repoPengguna.perbaruiPassword(resetData.pengguna_id, hashBaru);
 
-    // Tandai token telah digunakan
-    this.db.eksekusi(
-      `UPDATE ${this.namaTabelReset} SET digunakan = 1 WHERE id = ?`,
-      [resetData.id]
-    );
+    // Konsumsi token secara atomik. Kondisi digunakan = 0 mencegah dua
+    // permintaan bersamaan memakai token yang sama lebih dari satu kali.
+    this.db.mulaiTransaksi();
+    try {
+      const konsumsi = this.db.eksekusi(
+        `UPDATE ${this.namaTabelReset} SET digunakan = 1 WHERE id = ? AND digunakan = 0 AND expires_at >= ?`,
+        [resetData.id, new Date(sekarang).toISOString()]
+      );
 
-    // Invalidasi seluruh sesi pengguna
-    this.pengelolaSesi.hapusSemuaSesiPengguna(resetData.pengguna_id);
+      if (konsumsi.barisTerpengaruh !== 1) {
+        throw new GalatAutentikasi(
+          JenisGalatAutentikasi.TOKEN_RESET_KADALUARSA,
+          'Token reset password tidak valid, telah kedaluwarsa, atau sudah digunakan.',
+          400
+        );
+      }
 
-    return true;
+      this.repoPengguna.perbaruiPassword(resetData.pengguna_id, hashBaru);
+
+      // Invalidasi seluruh sesi pengguna dalam transaksi yang sama.
+      this.pengelolaSesi.hapusSemuaSesiPengguna(resetData.pengguna_id);
+      this.db.commit();
+      return true;
+    } catch (err) {
+      if (this.db.dalamTransaksi()) {
+        this.db.rollback();
+      }
+      throw err;
+    }
   }
 }
