@@ -6,7 +6,7 @@
  * Repositori Pengguna (User Repository) dengan Kueri Berparameter dan Pencegahan Kebocoran Hash.
  */
 
-import { validasiNamaTabel,  AdaptorBasisdata } from '../database/jenis';
+import { AdaptorBasisdata } from '../database/jenis';
 import {
   Pengguna,
   PenggunaProfilAman,
@@ -14,6 +14,7 @@ import {
   PeranBawaan,
   GalatAutentikasi,
   JenisGalatAutentikasi,
+  validasiNamaTabel,
 } from './jenis';
 
 export class RepositoriPengguna {
