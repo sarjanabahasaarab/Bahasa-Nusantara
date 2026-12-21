@@ -54,7 +54,7 @@ export class LayananAutentikasi {
     this.pengelolaPassword = new PengelolaPassword(opsi.kebijakanPassword);
     this.pengelolaSesi = new PengelolaSesi(this.db, opsi.opsiSesi, opsi.namaTabelSesi || 'sesi');
     this.rbac = new ManajerRBAC();
-    this.csrf = new ProteksiCSRF();
+    this.csrf = new ProteksiCSRF(opsi.opsiCSRF);
 
     this.maksGagal = opsi.opsiBruteForce?.maksPercobaanGagal ?? 5;
     this.durasiKunciMs = (opsi.opsiBruteForce?.durasiKunciDetik ?? 900) * 1000;

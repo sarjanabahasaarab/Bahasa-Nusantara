@@ -20,14 +20,19 @@ export class PengelolaSesi {
     private readonly namaTabel: string = 'sesi'
   ) {
     validasiNamaTabel(this.namaTabel);
+    const secureCookie = opsi.kukiSecure ?? true;
+    const sameSiteCookie = opsi.kukiSameSite || 'Lax';
+    if (sameSiteCookie === 'None' && !secureCookie) {
+      throw new TypeError("Cookie sesi SameSite=None wajib menggunakan Secure.");
+    }
     this.opsi = {
       namaKuki: opsi.namaKuki || 'nusantara_sesi',
       umurMaksimalDetik: opsi.umurMaksimalDetik ?? 604800, // 7 hari (absolute timeout)
       batasDiamDetik: opsi.batasDiamDetik ?? 86400,        // 24 jam (idle timeout)
       rotasiSetelahLogin: opsi.rotasiSetelahLogin ?? true,
       kukiHttpOnly: opsi.kukiHttpOnly ?? true,
-      kukiSecure: opsi.kukiSecure ?? false,
-      kukiSameSite: opsi.kukiSameSite || 'Lax',
+      kukiSecure: secureCookie,
+      kukiSameSite: sameSiteCookie,
     };
   }
 

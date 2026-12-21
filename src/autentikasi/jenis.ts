@@ -6,6 +6,8 @@
  * Definisi antarmuka, tipe data, dan kontrak sistem autentikasi dan otorisasi.
  */
 
+import type { OpsiCSRF } from './csrf';
+
 export type StatusPengguna = 'aktif' | 'nonaktif' | 'tertunda';
 
 export type PeranBawaan = 'pengguna' | 'editor' | 'admin' | string;
@@ -55,7 +57,7 @@ export interface OpsiSesi {
   batasDiamDetik?: number; // idle timeout, default 24 jam (86400s)
   rotasiSetelahLogin?: boolean; // pencegahan session fixation, default true
   kukiHttpOnly?: boolean; // default true
-  kukiSecure?: boolean; // default false di dev, true di prod
+  kukiSecure?: boolean; // default true; set false hanya untuk HTTP lokal
   kukiSameSite?: 'Strict' | 'Lax' | 'None'; // default 'Lax'
 }
 
@@ -83,6 +85,7 @@ export interface OpsiAutentikasi {
   kebijakanPassword?: OpsiPasswordPolicy;
   opsiSesi?: OpsiSesi;
   opsiBruteForce?: OpsiBruteForce;
+  opsiCSRF?: OpsiCSRF;
 }
 
 export interface HasilLogin {

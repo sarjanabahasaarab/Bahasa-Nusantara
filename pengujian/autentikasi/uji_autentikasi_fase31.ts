@@ -64,6 +64,38 @@ function pastikanSama(aktual: any, diharapkan: any, pesan?: string) {
 async function jalankanSemuaPengujian() {
   console.log('=== PENGUJIAN KOMPREHENSIF AUTENTIKASI, SESI & KONTROL AKSES (PHASE 31) ===\n');
 
+  await uji('SameSite=None menolak cookie sesi atau CSRF tanpa Secure', () => {
+    let sesiDitolak = false;
+    try {
+      new PengelolaSesi(db, { kukiSameSite: 'None', kukiSecure: false });
+    } catch (err) { sesiDitolak = err instanceof TypeError; }
+    pastikan(sesiDitolak, 'Cookie sesi SameSite=None tanpa Secure harus ditolak');
+
+    let csrfDitolak = false;
+    try {
+      new ProteksiCSRF({ kukiSameSite: 'None', kukiSecure: false });
+    } catch (err) { csrfDitolak = err instanceof TypeError; }
+    pastikan(csrfDitolak, 'Cookie CSRF SameSite=None tanpa Secure harus ditolak');
+  });
+
+  await uji('Cookie sesi dan CSRF memakai Secure secara default; HTTP lokal harus opt-in', () => {
+    const aman = new LayananAutentikasi(db);
+    pastikanSama(aman.pengelolaSesi.dapatkanOpsiKuki().secure, true,
+      'Cookie sesi harus Secure secara default');
+    pastikanSama(aman.csrf.dapatkanOpsiKuki().secure, true,
+      'Cookie CSRF harus Secure secara default');
+
+    const lokal = new LayananAutentikasi(db, {
+      opsiSesi: { kukiSecure: false },
+      opsiCSRF: { kukiSecure: false },
+    });
+    pastikanSama(lokal.pengelolaSesi.dapatkanOpsiKuki().secure, false,
+      'HTTP lokal harus dapat menonaktifkan Secure secara eksplisit');
+    pastikanSama(lokal.csrf.dapatkanOpsiKuki().secure, false,
+      'Konfigurasi CSRF HTTP lokal harus diterapkan');
+  });
+
+
   await uji('Konfigurasi nama tabel menolak SQL injection pada seluruh tabel autentikasi', () => {
     const kasus: Array<{ opsi: any; label: string }> = [
       { opsi: { namaTabelPengguna: 'pengguna; DROP TABLE sesi' }, label: 'tabel pengguna' },
