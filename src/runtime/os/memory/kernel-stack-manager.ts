@@ -83,9 +83,16 @@ export class KernelStackManager {
   public unmapThreadStack(threadId: number): boolean {
     const mapping = this.mappings.get(threadId);
     if (!mapping) return false;
+    // Preflight seluruh rentang agar pelepasan tidak meninggalkan setengah
+    // stack ter-unmap bila invariant pemetaan sudah rusak.
+    for (const address of mapping.mappedPages) {
+      if (this.memory.translate(address) === null) {
+        throw new Error(`Pemetaan stack thread ${threadId} hilang saat pelepasan.`);
+      }
+    }
     for (const address of mapping.mappedPages) {
       if (!this.memory.unmapPage(address, true)) {
-        throw new Error(`Pemetaan stack thread ${threadId} hilang saat pelepasan.`);
+        throw new Error(`Gagal melepas halaman stack thread ${threadId}.`);
       }
     }
     this.mappings.delete(threadId);
