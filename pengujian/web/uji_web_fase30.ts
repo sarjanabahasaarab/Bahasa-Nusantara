@@ -154,6 +154,24 @@ async function jalankanSemuaPengujian() {
     pastikan(c2.hasil !== null);
   });
 
+  await uji('Rute metode HTTP eksplisit mengungguli rute SEMUA meskipun didaftarkan belakangan', () => {
+    const router = new RouterWeb();
+    const handlerSemua = () => {};
+    const handlerGet = () => {};
+    router.semua('/operasi', handlerSemua);
+    router.get('/operasi', handlerGet);
+
+    const hasilGet = router.cocokkan('GET', '/operasi');
+    pastikan(hasilGet.hasil !== null, 'Rute GET harus cocok');
+    pastikanSama(hasilGet.hasil?.rute.metode, 'GET');
+    pastikanSama(hasilGet.hasil?.rute.penangan, handlerGet);
+
+    const hasilPost = router.cocokkan('POST', '/operasi');
+    pastikan(hasilPost.hasil !== null, 'Rute SEMUA harus menjadi fallback');
+    pastikanSama(hasilPost.hasil?.rute.metode, 'SEMUA');
+    pastikanSama(hasilPost.hasil?.rute.penangan, handlerSemua);
+  });
+
   await uji('Deteksi 405 Method Not Allowed dengan daftar Allow yang sah', () => {
     const router = new RouterWeb();
     router.get('/dokumen', () => {});
