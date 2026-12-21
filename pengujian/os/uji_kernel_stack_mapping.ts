@@ -133,4 +133,21 @@ test('55.9 scheduler memetakan stack fisik sebelum mengarahkan TSS ke thread akt
   assert.equal(stacks.getMappedThreadCount(), 1);
 });
 
+test('55.10 konflik pada halaman tengah membatalkan halaman sebelumnya tanpa merusak mapping eksternal', () => {
+  const { pmm, vmm, stacks } = setup();
+  const thread = makeThread(55010);
+  const conflictAddress = thread.stackBase + BigInt(PAGE_SIZE);
+  const externalFrame = pmm.allocateFrame();
+  assert.notEqual(externalFrame, null);
+  vmm.mapPage(conflictAddress, externalFrame!, PagePermissions.READ_WRITE);
+  const freeBefore = pmm.getFreeFrameCount();
+  const mappedBefore = vmm.getMappedPageCount();
+  assert.throws(() => stacks.mapThreadStack(thread), /sudah dipetakan/);
+  assert.equal(vmm.translate(thread.stackBase), null);
+  assert.equal(vmm.translate(conflictAddress), externalFrame);
+  assert.equal(vmm.getMappedPageCount(), mappedBefore);
+  assert.equal(pmm.getFreeFrameCount(), freeBefore);
+  assert.equal(stacks.getMappedThreadCount(), 0);
+});
+
 console.log(`HASIL KERNEL STACK MAPPING: ${passed} LULUS, 0 GAGAL`);
