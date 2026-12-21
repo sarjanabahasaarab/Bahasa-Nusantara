@@ -1,0 +1,26 @@
+name: "NUSANTARA OS — Phase 618 PMM reservation manifest parity"
+on:
+  pull_request:
+    paths:
+      - "src/compiler/targets/kernel/x86-bootstrap-encoder.ts"
+      - "src/runtime/os/boot/multiboot2-memory-regions.ts"
+      - "pengujian/os/uji_pmm_reservation_manifest_parity_fase618.ts"
+      - ".github/workflows/phase618-pmm-reservation-manifest-parity.yml"
+  push:
+    branches: [main]
+    paths:
+      - "src/compiler/targets/kernel/x86-bootstrap-encoder.ts"
+      - "src/runtime/os/boot/multiboot2-memory-regions.ts"
+      - "pengujian/os/uji_pmm_reservation_manifest_parity_fase618.ts"
+      - ".github/workflows/phase618-pmm-reservation-manifest-parity.yml"
+jobs:
+  reservation-manifest-parity:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+      - run: npm ci
+      - run: npx tsx pengujian/os/uji_pmm_reservation_manifest_parity_fase618.ts
