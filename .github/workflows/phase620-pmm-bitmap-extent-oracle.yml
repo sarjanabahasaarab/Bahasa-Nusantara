@@ -1,0 +1,24 @@
+name: NUSANTARA OS — Phase 620 PMM bitmap extent oracle
+on:
+  pull_request:
+    paths:
+      - 'src/runtime/os/boot/multiboot2-memory-regions.ts'
+      - 'pengujian/os/uji_pmm_bitmap_extent_oracle_fase620.ts'
+      - '.github/workflows/phase620-pmm-bitmap-extent-oracle.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'src/runtime/os/boot/multiboot2-memory-regions.ts'
+      - 'pengujian/os/uji_pmm_bitmap_extent_oracle_fase620.ts'
+      - '.github/workflows/phase620-pmm-bitmap-extent-oracle.yml'
+jobs:
+  bitmap-extent-oracle:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npx tsx pengujian/os/uji_pmm_bitmap_extent_oracle_fase620.ts
