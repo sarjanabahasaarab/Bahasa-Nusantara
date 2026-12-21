@@ -128,9 +128,11 @@ export class RouterWeb {
   } {
     const jalurBersih = this.normalisasiJalur(jalurReq);
     const bagianReq = jalurBersih === '/' ? [''] : jalurBersih.split('/').slice(1);
-    const metodeDiizinkan: Set<MetodeHTTP> = new Set();
-    let ruteCocok: RuteInternal | null = null;
-    let paramDitemukan: Record<string, string> = {};
+    const kandidatCocok: Array<{
+      rute: RuteInternal;
+      parameter: Record<string, string>;
+      spesifisitas: number;
+    }> = [];
 
     for (const r of this.ruteList) {
       if (r.segmen.length !== bagianReq.length) {
@@ -139,6 +141,7 @@ export class RouterWeb {
 
       let cocok = true;
       const params: Record<string, string> = {};
+      let spesifisitas = 0;
 
       for (let i = 0; i < r.segmen.length; i++) {
         const seg = r.segmen[i];
@@ -149,6 +152,7 @@ export class RouterWeb {
             cocok = false;
             break;
           }
+          spesifisitas++;
         } else if (seg.jenis === 'param') {
           try {
             params[seg.nilai] = decodeURIComponent(valReq);
@@ -159,18 +163,38 @@ export class RouterWeb {
       }
 
       if (cocok) {
-        if (r.metode === 'SEMUA') {
-          metodeDiizinkan.add(metode);
-          if (!ruteCocok) {
-            ruteCocok = r;
-            paramDitemukan = params;
-          }
-        } else {
-          metodeDiizinkan.add(r.metode);
-          if (r.metode === metode && !ruteCocok) {
-            ruteCocok = r;
-            paramDitemukan = params;
-          }
+        kandidatCocok.push({ rute: r, parameter: params, spesifisitas });
+      }
+    }
+
+    // Rute statis harus mengungguli rute parameter dinamis, terlepas dari
+    // urutan pendaftaran. Untuk pola dengan tingkat spesifisitas sama,
+    // urutan pendaftaran tetap menjadi aturan pemutus seri.
+    const spesifisitasTerbaik = kandidatCocok.reduce(
+      (terbaik, kandidat) => Math.max(terbaik, kandidat.spesifisitas),
+      -1
+    );
+    const kandidatPrioritas = kandidatCocok.filter(
+      kandidat => kandidat.spesifisitas === spesifisitasTerbaik
+    );
+
+    const metodeDiizinkan: Set<MetodeHTTP> = new Set();
+    let ruteCocok: RuteInternal | null = null;
+    let paramDitemukan: Record<string, string> = {};
+
+    for (const kandidat of kandidatPrioritas) {
+      const r = kandidat.rute;
+      if (r.metode === 'SEMUA') {
+        metodeDiizinkan.add(metode);
+        if (!ruteCocok) {
+          ruteCocok = r;
+          paramDitemukan = kandidat.parameter;
+        }
+      } else {
+        metodeDiizinkan.add(r.metode);
+        if (r.metode === metode && !ruteCocok) {
+          ruteCocok = r;
+          paramDitemukan = kandidat.parameter;
         }
       }
     }
