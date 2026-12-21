@@ -16,7 +16,7 @@ function test(name: string, run: () => void): void {
   passed++;
   console.log('[LULUS] ' + name);
 }
-function setup(bytes = 64 * 1024): {
+function setup(bytes = 64 * PAGE_SIZE): {
   pmm: PhysicalMemoryManager;
   vmm: VirtualMemoryManager;
   stacks: KernelStackManager;
