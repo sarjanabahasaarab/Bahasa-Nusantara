@@ -21,6 +21,7 @@ import {
   PeranBawaan,
   GalatAutentikasi,
   JenisGalatAutentikasi,
+  validasiNamaTabel,
 } from './jenis';
 import { PengelolaPassword } from './password';
 import { RepositoriPengguna } from './pengguna';
@@ -57,7 +58,7 @@ export class LayananAutentikasi {
 
     this.maksGagal = opsi.opsiBruteForce?.maksPercobaanGagal ?? 5;
     this.durasiKunciMs = (opsi.opsiBruteForce?.durasiKunciDetik ?? 900) * 1000;
-    this.namaTabelReset = opsi.namaTabelReset || 'reset_password';
+    this.namaTabelReset = validasiNamaTabel(opsi.namaTabelReset || 'reset_password');
   }
 
   /**

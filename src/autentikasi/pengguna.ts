@@ -14,13 +14,16 @@ import {
   PeranBawaan,
   GalatAutentikasi,
   JenisGalatAutentikasi,
+  validasiNamaTabel,
 } from './jenis';
 
 export class RepositoriPengguna {
   constructor(
     private readonly db: AdaptorBasisdata,
     private readonly namaTabel: string = 'pengguna'
-  ) {}
+  ) {
+    validasiNamaTabel(this.namaTabel);
+  }
 
   /**
    * Menginisialisasi skema tabel pengguna dan indeks unik.

@@ -8,7 +8,7 @@
  */
 
 import { AdaptorBasisdata } from '../database/jenis';
-import { Sesi, OpsiSesi, GalatAutentikasi, JenisGalatAutentikasi } from './jenis';
+import { Sesi, OpsiSesi, GalatAutentikasi, JenisGalatAutentikasi, validasiNamaTabel } from './jenis';
 import { acakHex, sha256Hex } from './kriptoAman';
 
 export class PengelolaSesi {
@@ -19,6 +19,7 @@ export class PengelolaSesi {
     opsi: OpsiSesi = {},
     private readonly namaTabel: string = 'sesi'
   ) {
+    validasiNamaTabel(this.namaTabel);
     this.opsi = {
       namaKuki: opsi.namaKuki || 'nusantara_sesi',
       umurMaksimalDetik: opsi.umurMaksimalDetik ?? 604800, // 7 hari (absolute timeout)
