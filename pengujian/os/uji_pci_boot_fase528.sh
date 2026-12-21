@@ -63,6 +63,14 @@ if ! grep -Fq "NUSANTARA_BOOTSTRAP_PMM_RUNTIME_OK" "$TMP/phase528-serial.log"; t
   echo "[GAGAL] Probe PMM native belum mengirim sentinel sukses; periksa urutan bootstrap, alamat entrypoint PMM, dan direct-map." >&2
   exit 1
 fi
+if ! grep -Fq "NUSANTARA_PMM_FREE_COUNT_ALLOC_OK" "$TMP/phase528-serial.log"; then
+  echo "[GAGAL] Counter frame bebas PMM tidak berkurang satu saat alokasi." >&2
+  exit 1
+fi
+if ! grep -Fq "NUSANTARA_PMM_FREE_COUNT_RESTORED_OK" "$TMP/phase528-serial.log"; then
+  echo "[GAGAL] Counter frame bebas PMM tidak pulih setelah pelepasan." >&2
+  exit 1
+fi
 if ! grep -Fq "NUSANTARA_PMM_LIVE_BITMAP_ALLOC_FREE_OK" "$TMP/phase528-serial.log"; then
   echo "[GAGAL] Bitmap PMM native tidak membuktikan transisi allocate/free pada QEMU." >&2
   exit 1
