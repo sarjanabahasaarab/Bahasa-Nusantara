@@ -1,0 +1,38 @@
+name: Phase 621 Native PMM Live Bitmap Runtime
+on:
+  pull_request:
+    paths:
+      - 'src/runtime/os/arch/x86_64/bootstrap-pmm-runtime-probe.c'
+      - 'pengujian/os/uji_pci_boot_fase528.sh'
+      - '.github/workflows/phase621-pmm-live-bitmap-runtime.yml'
+      - 'src/compiler/targets/kernel/x86-bootstrap-encoder.ts'
+      - 'scripts/build-kernel*'
+      - 'scripts/make-iso'
+  push:
+    branches: [main]
+    paths:
+      - 'src/runtime/os/arch/x86_64/bootstrap-pmm-runtime-probe.c'
+      - 'pengujian/os/uji_pci_boot_fase528.sh'
+      - '.github/workflows/phase621-pmm-live-bitmap-runtime.yml'
+      - 'src/compiler/targets/kernel/x86-bootstrap-encoder.ts'
+      - 'scripts/build-kernel*'
+      - 'scripts/make-iso'
+  workflow_dispatch:
+jobs:
+  qemu-native-pmm-live-bitmap:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: Install native kernel and QEMU toolchain
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y clang lld llvm qemu-system-x86 grub-common grub-pc-bin xorriso mtools nasm gcc make
+      - name: Install project dependencies
+        run: npm ci
+      - name: Build ISO and execute native PMM probe in QEMU
+        run: bash pengujian/os/uji_pci_boot_fase528.sh
