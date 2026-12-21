@@ -103,6 +103,7 @@
     "test:pmm-firmware-v52": "tsx pengujian/os/uji_pmm_firmware_fase52.ts",
     "test:boot-to-pmm-v53": "tsx pengujian/os/uji_boot_info_ke_pmm_fase53.ts",
     "test:syscall-cpu-local-v54": "tsx pengujian/os/uji_syscall_cpu_local_fase54.ts",
+    "test:kernel-stack-mapping-v55": "tsx pengujian/os/uji_kernel_stack_mapping_fase55.ts",
     "test:boot-pmm-v63": "tsx pengujian/os/uji_multiboot2_pmm_pipeline_fase63.ts",
     "test:pmm-hardening-v64": "tsx pengujian/os/uji_pmm_bitmap_hardening_fase64.ts",
     "test:boot-diag-v65": "tsx pengujian/os/uji_multiboot2_boot_diagnostics_fase65.ts",
