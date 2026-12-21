@@ -26,7 +26,7 @@ export class PengelolaSesi {
       batasDiamDetik: opsi.batasDiamDetik ?? 86400,        // 24 jam (idle timeout)
       rotasiSetelahLogin: opsi.rotasiSetelahLogin ?? true,
       kukiHttpOnly: opsi.kukiHttpOnly ?? true,
-      kukiSecure: opsi.kukiSecure ?? false,
+      kukiSecure: opsi.kukiSecure ?? true,
       kukiSameSite: opsi.kukiSameSite || 'Lax',
     };
   }
