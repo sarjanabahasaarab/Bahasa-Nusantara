@@ -1,0 +1,121 @@
+/**
+ * @license
+ * SPDX-License-Identifier: Apache-2.0
+ * PHASE 55 — Physical kernel-stack mapping and unmapped guard pages.
+ */
+import assert from 'node:assert/strict';
+import { Thread } from '../../src/runtime/os/process/thread.js';
+import { KernelStackManager } from '../../src/runtime/os/memory/kernel-stack-manager.js';
+import { PhysicalMemoryManager } from '../../src/runtime/os/memory/physical-memory.js';
+import { VirtualMemoryManager } from '../../src/runtime/os/memory/virtual-memory.js';
+import { PAGE_SIZE, PagePermissions } from '../../src/runtime/os/memory/types.js';
+
+let passed = 0;
+function test(name: string, run: () => void): void {
+  run();
+  passed++;
+  console.log('[LULUS] ' + name);
+}
+function setup(bytes = 64 * 1024): {
+  pmm: PhysicalMemoryManager;
+  vmm: VirtualMemoryManager;
+  stacks: KernelStackManager;
+} {
+  const pmm = new PhysicalMemoryManager(bytes, 0x0100_0000n);
+  const vmm = new VirtualMemoryManager(pmm, 0x0020_0000n);
+  return { pmm, vmm, stacks: new KernelStackManager(vmm) };
+}
+function makeThread(tid: number, size = 16 * 1024): Thread {
+  return new Thread(tid, tid, 0x4000n, undefined, size, 3, false);
+}
+
+console.log('=== NUSANTARA PHASE 55: PHYSICAL KERNEL STACK & GUARD PAGE ===');
+
+test('55.1 setiap halaman stack kernel dipetakan ke frame fisik PMM', () => {
+  const { pmm, vmm, stacks } = setup();
+  const thread = makeThread(55001);
+  const mapping = stacks.mapThreadStack(thread);
+  assert.equal(mapping.mappedPages.length, thread.stackSize / PAGE_SIZE);
+  for (const address of mapping.mappedPages) {
+    assert.notEqual(vmm.translate(address), null);
+    assert.equal(vmm.getPermissions(address), PagePermissions.READ_WRITE);
+  }
+  assert.equal(pmm.getFreeFrameCount(), 64 - mapping.mappedPages.length);
+});
+
+test('55.2 stack kernel hanya supervisor dan dapat ditulis Ring 0', () => {
+  const { vmm, stacks } = setup();
+  const thread = makeThread(55002);
+  stacks.mapThreadStack(thread);
+  assert.equal(vmm.checkAccess(thread.stackBase, 'write', false), true);
+  assert.equal(vmm.checkAccess(thread.stackBase, 'write', true), false);
+  assert.equal((vmm.getPermissions(thread.stackBase)! & PagePermissions.USER), 0);
+});
+
+test('55.3 guard page bawah dan atas tetap tidak terpetakan', () => {
+  const { vmm, stacks } = setup();
+  const thread = makeThread(55003);
+  const mapping = stacks.mapThreadStack(thread);
+  assert.equal(vmm.translate(mapping.guardBelow), null);
+  assert.equal(vmm.translate(mapping.guardAbove), null);
+  assert.equal(vmm.getPermissions(mapping.guardBelow), null);
+  assert.equal(vmm.getPermissions(mapping.guardAbove), null);
+});
+
+test('55.4 kekurangan frame membatalkan seluruh pemetaan dan mengembalikan frame', () => {
+  const { pmm, vmm, stacks } = setup(2 * PAGE_SIZE);
+  const thread = makeThread(55004);
+  const freeBefore = pmm.getFreeFrameCount();
+  const mappedBefore = vmm.getMappedPageCount();
+  assert.throws(() => stacks.mapThreadStack(thread), /Memori fisik tidak cukup/);
+  assert.equal(pmm.getFreeFrameCount(), freeBefore);
+  assert.equal(vmm.getMappedPageCount(), mappedBefore);
+  assert.equal(stacks.getMappedThreadCount(), 0);
+  assert.equal(vmm.translate(thread.stackBase), null);
+});
+
+test('55.5 pemetaan ganda ditolak tanpa mengubah jumlah frame', () => {
+  const { pmm, stacks } = setup();
+  const thread = makeThread(55005);
+  stacks.mapThreadStack(thread);
+  const freeAfterFirst = pmm.getFreeFrameCount();
+  assert.throws(() => stacks.mapThreadStack(thread), /sudah dipetakan/);
+  assert.equal(pmm.getFreeFrameCount(), freeAfterFirst);
+  assert.equal(stacks.getMappedThreadCount(), 1);
+});
+
+test('55.6 alamat stack yang telah dipetakan pihak lain ditolak tanpa overwrite', () => {
+  const { pmm, vmm, stacks } = setup();
+  const thread = makeThread(55006);
+  const externalFrame = pmm.allocateFrame();
+  assert.notEqual(externalFrame, null);
+  vmm.mapPage(thread.stackBase, externalFrame!, PagePermissions.READ_WRITE);
+  const mappedBefore = vmm.getMappedPageCount();
+  assert.throws(() => stacks.mapThreadStack(thread), /sudah dipetakan/);
+  assert.equal(vmm.translate(thread.stackBase), externalFrame);
+  assert.equal(vmm.getMappedPageCount(), mappedBefore);
+});
+
+test('55.7 pelepasan stack menghapus mapping dan mengembalikan seluruh frame', () => {
+  const { pmm, vmm, stacks } = setup();
+  const thread = makeThread(55007);
+  const freeBefore = pmm.getFreeFrameCount();
+  const mapping = stacks.mapThreadStack(thread);
+  assert.equal(stacks.unmapThreadStack(thread.tid), true);
+  assert.equal(stacks.unmapThreadStack(thread.tid), false);
+  assert.equal(stacks.getMapping(thread.tid), null);
+  assert.equal(stacks.getMappedThreadCount(), 0);
+  assert.equal(pmm.getFreeFrameCount(), freeBefore);
+  for (const address of mapping.mappedPages) assert.equal(vmm.translate(address), null);
+});
+
+test('55.8 metadata stack mempertahankan puncak stack milik thread', () => {
+  const { stacks } = setup();
+  const thread = makeThread(55008, 8 * PAGE_SIZE);
+  const mapping = stacks.mapThreadStack(thread);
+  assert.equal(mapping.stackBase, thread.stackBase);
+  assert.equal(mapping.stackTop, thread.kernelStackTop);
+  assert.equal(mapping.stackSize, thread.stackSize);
+});
+
+console.log(`HASIL PHASE 55: ${passed} LULUS, 0 GAGAL`);
