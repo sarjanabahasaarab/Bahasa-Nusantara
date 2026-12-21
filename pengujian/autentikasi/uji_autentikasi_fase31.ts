@@ -273,6 +273,37 @@ async function jalankanSemuaPengujian() {
     pastikan(terkunci, 'Percobaan ke-4 harus terblokir brute-force lockout');
   });
 
+  await uji('Masa penguncian brute-force berakhir dengan jendela kegagalan yang baru', () => {
+    const layananBatas = new LayananAutentikasi(db, {
+      opsiBruteForce: { maksPercobaanGagal: 2, durasiKunciDetik: 1 },
+    });
+    const waktuAsli = Date.now;
+    let waktuPalsu = 1_900_000_000_000;
+    try {
+      Date.now = () => waktuPalsu;
+      for (let i = 0; i < 2; i++) {
+        try { layananBatas.login('budi_wicaksono', 'PasswordSalah', '192.168.1.101'); } catch { /* kegagalan yang diharapkan */ }
+      }
+      let terkunci = false;
+      try { layananBatas.login('budi_wicaksono', 'PasswordSuper123', '192.168.1.101'); } catch (err: any) {
+        terkunci = err.message.includes('BRUTE_FORCE_TERDETEKSI');
+      }
+      pastikan(terkunci, 'Akun/IP harus terkunci sebelum masa penguncian berakhir');
+
+      waktuPalsu += 1_001;
+      let passwordSalahDitolak = false;
+      try { layananBatas.login('budi_wicaksono', 'PasswordSalah', '192.168.1.101'); } catch (err: any) {
+        passwordSalahDitolak = err.message.includes('KREDENSIAL_TIDAK_VALID');
+      }
+      pastikan(passwordSalahDitolak, 'Setelah kedaluwarsa, percobaan salah harus dihitung sebagai kegagalan pertama baru');
+
+      const loginBerhasil = layananBatas.login('budi_wicaksono', 'PasswordSuper123', '192.168.1.101');
+      pastikan(loginBerhasil.sukses, 'Satu kegagalan baru tidak boleh langsung mengunci kembali akun/IP');
+    } finally {
+      Date.now = waktuAsli;
+    }
+  });
+
   // ----------------------------------------------------------------------------
   // 5. MANAJEMEN SESI & PERLINDUNGAN SESSION FIXATION
   // ----------------------------------------------------------------------------
