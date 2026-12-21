@@ -1,5 +1,3 @@
-import type { OpsiCSRF } from './csrf';
-
 /**
  * @license
  * SPDX-License-Identifier: Apache-2.0
@@ -7,6 +5,8 @@ import type { OpsiCSRF } from './csrf';
  * NUSANTARA Programming Language - Authentication & Session Framework (Phase 31)
  * Definisi antarmuka, tipe data, dan kontrak sistem autentikasi dan otorisasi.
  */
+
+import type { OpsiCSRF } from './csrf';
 
 export type StatusPengguna = 'aktif' | 'nonaktif' | 'tertunda';
 
