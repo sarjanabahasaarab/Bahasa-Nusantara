@@ -9,6 +9,8 @@ import { KernelStackManager } from '../../src/runtime/os/memory/kernel-stack-man
 import { PhysicalMemoryManager } from '../../src/runtime/os/memory/physical-memory.js';
 import { VirtualMemoryManager } from '../../src/runtime/os/memory/virtual-memory.js';
 import { PAGE_SIZE, PagePermissions } from '../../src/runtime/os/memory/types.js';
+import { KernelScheduler } from '../../src/runtime/os/scheduler/kernel-scheduler.js';
+import { GDT64Manager } from '../../src/runtime/os/hal/gdt-tss.js';
 
 let passed = 0;
 function test(name: string, run: () => void): void {
@@ -116,6 +118,19 @@ test('55.8 metadata stack mempertahankan puncak stack milik thread', () => {
   assert.equal(mapping.stackBase, thread.stackBase);
   assert.equal(mapping.stackTop, thread.kernelStackTop);
   assert.equal(mapping.stackSize, thread.stackSize);
+});
+
+test('55.9 scheduler memetakan stack fisik sebelum mengarahkan TSS ke thread aktif', () => {
+  GDT64Manager.resetInstance();
+  const { vmm, stacks } = setup();
+  const thread = makeThread(55009);
+  const scheduler = new KernelScheduler(undefined, stacks);
+  scheduler.addThread(thread);
+  assert.equal(scheduler.schedule(), thread);
+  assert.equal(GDT64Manager.getInstance().getKernelStack(), thread.kernelStackTop);
+  assert.notEqual(vmm.translate(thread.stackBase), null);
+  assert.equal(vmm.checkAccess(thread.stackBase, 'write', true), false);
+  assert.equal(stacks.getMappedThreadCount(), 1);
 });
 
 console.log(`HASIL KERNEL STACK MAPPING: ${passed} LULUS, 0 GAGAL`);
