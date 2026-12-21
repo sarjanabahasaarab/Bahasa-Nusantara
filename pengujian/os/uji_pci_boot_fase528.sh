@@ -71,6 +71,14 @@ if ! grep -Fq "NUSANTARA_PMM_FREE_COUNT_RESTORED_OK" "$TMP/phase528-serial.log";
   echo "[GAGAL] Counter frame bebas PMM tidak pulih setelah pelepasan." >&2
   exit 1
 fi
+if ! grep -Fq "NUSANTARA_PMM_UNALIGNED_FREE_REJECTED_OK" "$TMP/phase528-serial.log"; then
+  echo "[GAGAL] PMM menerima pelepasan frame dengan alamat tidak sejajar." >&2
+  exit 1
+fi
+if ! grep -Fq "NUSANTARA_PMM_RESERVED_FREE_REJECTED_OK" "$TMP/phase528-serial.log"; then
+  echo "[GAGAL] PMM menerima pelepasan frame yang dicadangkan." >&2
+  exit 1
+fi
 if ! grep -Fq "NUSANTARA_PMM_LIVE_BITMAP_ALLOC_FREE_OK" "$TMP/phase528-serial.log"; then
   echo "[GAGAL] Bitmap PMM native tidak membuktikan transisi allocate/free pada QEMU." >&2
   exit 1
