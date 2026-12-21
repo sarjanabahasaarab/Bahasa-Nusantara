@@ -64,6 +64,24 @@ function pastikanSama(aktual: any, diharapkan: any, pesan?: string) {
 async function jalankanSemuaPengujian() {
   console.log('=== PENGUJIAN KOMPREHENSIF AUTENTIKASI, SESI & KONTROL AKSES (PHASE 31) ===\n');
 
+  await uji('Konfigurasi nama tabel menolak SQL injection pada seluruh tabel autentikasi', () => {
+    const kasus: Array<{ opsi: any; label: string }> = [
+      { opsi: { namaTabelPengguna: 'pengguna; DROP TABLE sesi' }, label: 'tabel pengguna' },
+      { opsi: { namaTabelSesi: 'sesi--' }, label: 'tabel sesi' },
+      { opsi: { namaTabelReset: 'reset_password; DROP TABLE pengguna' }, label: 'tabel reset password' },
+    ];
+    for (const item of kasus) {
+      let ditolak = false;
+      try {
+        new LayananAutentikasi({} as any, item.opsi);
+      } catch (err) {
+        ditolak = err instanceof TypeError;
+      }
+      pastikan(ditolak, `Identifier berbahaya pada ${item.label} harus ditolak saat konstruksi`);
+    }
+  });
+
+
   // ----------------------------------------------------------------------------
   // 1. REGISTRI MODUL STANDAR (autentikasi & auth)
   // ----------------------------------------------------------------------------
