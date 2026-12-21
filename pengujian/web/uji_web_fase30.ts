@@ -128,6 +128,17 @@ async function jalankanSemuaPengujian() {
     pastikanSama(c2.hasil?.parameter.itemId, 'laptop-nusantara');
   });
 
+  await uji('Rute statis diprioritaskan atas parameter dinamis tanpa bergantung urutan pendaftaran', () => {
+    const router = new RouterWeb();
+    router.get('/artikel/:slug', () => {});
+    router.get('/artikel/khusus', () => {});
+
+    const hasil = router.cocokkan('GET', '/artikel/khusus');
+    pastikan(hasil.hasil !== null, 'Rute statis harus cocok');
+    pastikanSama(hasil.hasil?.rute.pola, '/artikel/khusus');
+    pastikanSama(Object.keys(hasil.hasil?.parameter ?? {}).length, 0);
+  });
+
   await uji('Route grouping (/api/v1/...)', () => {
     const router = new RouterWeb();
     router.grup('api/v1', g => {
