@@ -57,18 +57,18 @@ static int pmm_bitmap_bit_is_set(uint32_t bitmap_base, uint32_t frame_index)
 
 static int trace_direct_map_resolve(void *context, uint64_t physical, uint64_t **entries)
 {
-    serial_text("NUSANTARA_MMIO_RESOLVE_BEGIN\\r\\n");
+    serial_text("NUSANTARA_MMIO_RESOLVE_BEGIN\r\n");
     serial_text("NUSANTARA_MMIO_RESOLVE_PHYSICAL=");
     serial_hex64(physical);
-    serial_text("\\r\\n");
+    serial_text("\r\n");
     int status = nus_x86_64_bootstrap_direct_map_resolve(context, physical, entries);
     serial_text("NUSANTARA_MMIO_RESOLVE_STATUS=");
     serial_hex64((uint64_t)(int64_t)status);
-    serial_text("\\r\\n");
+    serial_text("\r\n");
     if (status == 0 && entries != 0 && *entries != 0) {
         serial_text("NUSANTARA_MMIO_RESOLVE_ALIAS=");
         serial_hex64((uint64_t)(uintptr_t)*entries);
-        serial_text("\\r\\n");
+        serial_text("\r\n");
     }
     return status;
 }
@@ -168,7 +168,7 @@ int nusantara_kernel_native_bootstrap_pmm_probe(void)
         uint32_t frame_index = (uint32_t)(physical >> 12);
         if (!pmm_bitmap_bit_is_set(NUS_PHASE621_PMM_BITMAP_BASE, frame_index) ||
             !pmm_bitmap_bit_is_set(NUS_PHASE621_PMM_ALLOCATED_BITMAP_BASE, frame_index)) {
-            serial_text("NUSANTARA_PMM_LIVE_BITMAP_ALLOC_FAILED\\r\\n");
+            serial_text("NUSANTARA_PMM_LIVE_BITMAP_ALLOC_FAILED\r\n");
             return -15;
         }
     }
@@ -193,11 +193,11 @@ int nusantara_kernel_native_bootstrap_pmm_probe(void)
         uint32_t frame_index = (uint32_t)(physical >> 12);
         if (pmm_bitmap_bit_is_set(NUS_PHASE621_PMM_BITMAP_BASE, frame_index) ||
             pmm_bitmap_bit_is_set(NUS_PHASE621_PMM_ALLOCATED_BITMAP_BASE, frame_index)) {
-            serial_text("NUSANTARA_PMM_LIVE_BITMAP_RELEASE_FAILED\\r\\n");
+            serial_text("NUSANTARA_PMM_LIVE_BITMAP_RELEASE_FAILED\r\n");
             return -16;
         }
     }
-    serial_text("NUSANTARA_PMM_LIVE_BITMAP_ALLOC_FREE_OK\\r\\n");
+    serial_text("NUSANTARA_PMM_LIVE_BITMAP_ALLOC_FREE_OK\r\n");
     /* Phase 600: exercise the active PML4 with a temporary supervisor MMIO
      * mapping in an unused canonical slot. Never dereference the test VA. */
     {
