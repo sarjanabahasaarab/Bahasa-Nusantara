@@ -9,6 +9,7 @@
 import assert from 'node:assert/strict';
 import { X86BootstrapEncoder } from '../../src/compiler/targets/kernel/x86-bootstrap-encoder.js';
 import { Thread } from '../../src/runtime/os/process/thread.js';
+import { GDT64Manager } from '../../src/runtime/os/hal/gdt-tss.js';
 
 const code = X86BootstrapEncoder.generateBootstrapBinary().codeBytes;
 
@@ -166,4 +167,33 @@ test('54.19 konstruktor menerima stack setelah guard gap penuh terlewati', () =>
     BigInt(Thread.KERNEL_STACK_GUARD_BYTES));
 });
 
-console.log(`HASIL PHASE 54.1–54.19: ${passed} LULUS, 0 GAGAL`);
+test('54.20 TSS.RSP0 menolak alamat user dan alamat non-canonical', () => {
+  const gdt = new GDT64Manager();
+  const previous = gdt.getKernelStack();
+  assert.throws(() => gdt.setKernelStack(0x0000_7FFF_FFFF_F000n), RangeError);
+  assert.throws(() => gdt.setKernelStack(0x0000_8000_0000_0000n), RangeError);
+  assert.equal(gdt.getKernelStack(), previous, 'RSP0 lama harus tetap utuh setelah input ditolak');
+});
+
+test('54.21 TSS.RSP0 menolak pointer kernel yang tidak selaras 16-byte', () => {
+  const gdt = new GDT64Manager();
+  const previous = gdt.getKernelStack();
+  assert.throws(() => gdt.setKernelStack(0xFFFF_8000_1000_4008n), RangeError);
+  assert.equal(gdt.getKernelStack(), previous, 'RSP0 tidak boleh berubah setelah alignment gagal');
+});
+
+test('54.22 TSS.RSP0 menolak nilai runtime non-bigint', () => {
+  const gdt = new GDT64Manager();
+  const previous = gdt.getKernelStack();
+  assert.throws(() => gdt.setKernelStack('0xffff800010004000' as unknown as bigint), RangeError);
+  assert.equal(gdt.getKernelStack(), previous, 'RSP0 tidak boleh berubah setelah tipe input gagal');
+});
+
+test('54.23 TSS.RSP0 menerima stack higher-half canonical yang selaras 16-byte', () => {
+  const gdt = new GDT64Manager();
+  const next = 0xFFFF_8000_2000_7FF0n;
+  gdt.setKernelStack(next);
+  assert.equal(gdt.getKernelStack(), next);
+});
+
+console.log(`HASIL PHASE 54.1–54.23: ${passed} LULUS, 0 GAGAL`);
