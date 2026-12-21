@@ -1,0 +1,24 @@
+name: NUSANTARA OS — Phase 619 PMM reservation subtraction oracle
+on:
+  pull_request:
+    paths:
+      - 'src/runtime/os/boot/multiboot2-memory-regions.ts'
+      - 'pengujian/os/uji_pmm_reservation_subtraction_fase619.ts'
+      - '.github/workflows/phase619-pmm-reservation-subtraction.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'src/runtime/os/boot/multiboot2-memory-regions.ts'
+      - 'pengujian/os/uji_pmm_reservation_subtraction_fase619.ts'
+      - '.github/workflows/phase619-pmm-reservation-subtraction.yml'
+jobs:
+  reservation-subtraction:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npx tsx pengujian/os/uji_pmm_reservation_subtraction_fase619.ts
