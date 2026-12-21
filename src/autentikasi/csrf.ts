@@ -24,13 +24,18 @@ export class ProteksiCSRF {
   private opsi: Required<OpsiCSRF>;
 
   constructor(opsi: OpsiCSRF = {}) {
+    const secureCookie = opsi.kukiSecure ?? true;
+    const sameSiteCookie = opsi.kukiSameSite || 'Lax';
+    if (sameSiteCookie === 'None' && !secureCookie) {
+      throw new TypeError("Cookie CSRF SameSite=None wajib menggunakan Secure.");
+    }
     this.opsi = {
       namaKuki: opsi.namaKuki || 'nusantara_csrf',
       namaTajuk: (opsi.namaTajuk || 'x-csrf-token').toLowerCase(),
       namaFieldFormulir: opsi.namaFieldFormulir || '_csrf',
       metodeAman: opsi.metodeAman || ['GET', 'HEAD', 'OPTIONS'],
-      kukiSameSite: opsi.kukiSameSite || 'Lax',
-      kukiSecure: opsi.kukiSecure ?? true,
+      kukiSameSite: sameSiteCookie,
+      kukiSecure: secureCookie,
     };
   }
 
