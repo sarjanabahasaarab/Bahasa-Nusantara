@@ -67,7 +67,7 @@ async function jalankanSemuaPengujian() {
   await uji('SameSite=None menolak cookie sesi atau CSRF tanpa Secure', () => {
     let sesiDitolak = false;
     try {
-      new PengelolaSesi(db, { kukiSameSite: 'None', kukiSecure: false });
+      new PengelolaSesi({} as any, { kukiSameSite: 'None', kukiSecure: false });
     } catch (err) { sesiDitolak = err instanceof TypeError; }
     pastikan(sesiDitolak, 'Cookie sesi SameSite=None tanpa Secure harus ditolak');
 
@@ -79,13 +79,14 @@ async function jalankanSemuaPengujian() {
   });
 
   await uji('Cookie sesi dan CSRF memakai Secure secara default; HTTP lokal harus opt-in', () => {
-    const aman = new LayananAutentikasi(db);
+    const adaptorUji = {} as any;
+    const aman = new LayananAutentikasi(adaptorUji);
     pastikanSama(aman.pengelolaSesi.dapatkanOpsiKuki().secure, true,
       'Cookie sesi harus Secure secara default');
     pastikanSama(aman.csrf.dapatkanOpsiKuki().secure, true,
       'Cookie CSRF harus Secure secara default');
 
-    const lokal = new LayananAutentikasi(db, {
+    const lokal = new LayananAutentikasi(adaptorUji, {
       opsiSesi: { kukiSecure: false },
       opsiCSRF: { kukiSecure: false },
     });
