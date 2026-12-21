@@ -64,6 +64,20 @@ function pastikanSama(aktual: any, diharapkan: any, pesan?: string) {
 async function jalankanSemuaPengujian() {
   console.log('=== PENGUJIAN KOMPREHENSIF AUTENTIKASI, SESI & KONTROL AKSES (PHASE 31) ===\n');
 
+  await uji('SameSite=None menolak cookie sesi atau CSRF tanpa Secure', () => {
+    let sesiDitolak = false;
+    try {
+      new PengelolaSesi(db, { kukiSameSite: 'None', kukiSecure: false });
+    } catch (err) { sesiDitolak = err instanceof TypeError; }
+    pastikan(sesiDitolak, 'Cookie sesi SameSite=None tanpa Secure harus ditolak');
+
+    let csrfDitolak = false;
+    try {
+      new ProteksiCSRF({ kukiSameSite: 'None', kukiSecure: false });
+    } catch (err) { csrfDitolak = err instanceof TypeError; }
+    pastikan(csrfDitolak, 'Cookie CSRF SameSite=None tanpa Secure harus ditolak');
+  });
+
   await uji('Cookie sesi dan CSRF memakai Secure secara default; HTTP lokal harus opt-in', () => {
     const aman = new LayananAutentikasi(db);
     pastikanSama(aman.pengelolaSesi.dapatkanOpsiKuki().secure, true,
