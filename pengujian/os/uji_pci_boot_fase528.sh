@@ -63,6 +63,10 @@ if ! grep -Fq "NUSANTARA_BOOTSTRAP_PMM_RUNTIME_OK" "$TMP/phase528-serial.log"; t
   echo "[GAGAL] Probe PMM native belum mengirim sentinel sukses; periksa urutan bootstrap, alamat entrypoint PMM, dan direct-map." >&2
   exit 1
 fi
+if ! grep -Fq "NUSANTARA_PMM_LIVE_BITMAP_ALLOC_FREE_OK" "$TMP/phase528-serial.log"; then
+  echo "[GAGAL] Bitmap PMM native tidak membuktikan transisi allocate/free pada QEMU." >&2
+  exit 1
+fi
 if ! grep -Fq "NUSANTARA_PCI_ENUMERATION_OK count=0x" "$TMP/phase528-serial.log"; then
   echo "[GAGAL] Probe PMM lolos, tetapi enumerasi PCI tidak mengirim sentinel sukses." >&2
   exit 1
