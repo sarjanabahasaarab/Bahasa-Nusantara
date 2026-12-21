@@ -17,7 +17,7 @@ export interface OpsiCSRF {
   namaFieldFormulir?: string; // default '_csrf'
   metodeAman?: string[]; // default ['GET', 'HEAD', 'OPTIONS']
   kukiSameSite?: 'Strict' | 'Lax' | 'None';
-  kukiSecure?: boolean;
+  kukiSecure?: boolean; // default true; set false only for local HTTP development
 }
 
 export class ProteksiCSRF {
@@ -30,7 +30,17 @@ export class ProteksiCSRF {
       namaFieldFormulir: opsi.namaFieldFormulir || '_csrf',
       metodeAman: opsi.metodeAman || ['GET', 'HEAD', 'OPTIONS'],
       kukiSameSite: opsi.kukiSameSite || 'Lax',
-      kukiSecure: opsi.kukiSecure ?? false,
+      kukiSecure: opsi.kukiSecure ?? true,
+    };
+  }
+
+  /** Opsi cookie CSRF yang akan dipakai middleware. */
+  public dapatkanOpsiKuki() {
+    return {
+      httpOnly: false,
+      secure: this.opsi.kukiSecure,
+      sameSite: this.opsi.kukiSameSite,
+      path: '/',
     };
   }
 
@@ -61,12 +71,7 @@ export class ProteksiCSRF {
       // Jika belum ada token di cookie, terbitkan token baru
       if (!tokenCSRF) {
         tokenCSRF = this.buatToken();
-        res.kuki(this.opsi.namaKuki, tokenCSRF, {
-          httpOnly: false, // Perlu dibaca script frontend jika SPA
-          secure: this.opsi.kukiSecure,
-          sameSite: this.opsi.kukiSameSite,
-          path: '/',
-        });
+        res.kuki(this.opsi.namaKuki, tokenCSRF, this.dapatkanOpsiKuki());
       }
 
       // Sematkan token ke objek permintaan untuk template rendering
