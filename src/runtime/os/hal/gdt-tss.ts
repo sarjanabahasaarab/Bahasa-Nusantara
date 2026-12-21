@@ -91,9 +91,26 @@ export class GDT64Manager {
   }
 
   /**
-   * Mengatur stack pointer Ring 0 (RSP0) di dalam TSS sebelum berpindah ke thread pengguna
+   * Memastikan stack privilege-transition berada pada higher-half canonical
+   * address dan memenuhi alignment 16-byte System V AMD64.
+   * Validasi ini tidak membuktikan halaman stack sudah dipetakan atau guard
+   * page sudah diterapkan oleh page table.
+   */
+  private static validateKernelStackPointer(rsp: bigint, label: string): void {
+    if (typeof rsp !== 'bigint' ||
+        rsp < 0xFFFF_8000_0000_0000n ||
+        rsp > 0xFFFF_FFFF_FFFF_FFFFn ||
+        rsp % 16n !== 0n) {
+      throw new RangeError(`${label} harus berupa pointer higher-half canonical dan selaras 16 byte.`);
+    }
+  }
+
+  /**
+   * Mengatur stack pointer Ring 0 (RSP0) di dalam TSS sebelum berpindah ke thread pengguna.
+   * Nilai yang tidak valid ditolak tanpa mengubah RSP0 sebelumnya.
    */
   public setKernelStack(rsp0: bigint): void {
+    GDT64Manager.validateKernelStackPointer(rsp0, 'TSS.RSP0');
     this.tss.rsp0 = rsp0;
   }
 
