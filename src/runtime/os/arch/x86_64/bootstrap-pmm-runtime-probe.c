@@ -190,6 +190,27 @@ int nusantara_kernel_native_bootstrap_pmm_probe(void)
         return -4;
     }
     serial_text("NUSANTARA_PMM_ALIAS_VALID_OK\r\n");
+    /* Phase 623: invalid frees must not alter live ownership or free count. */
+    {
+        uint32_t frame_index = (uint32_t)(physical >> 12);
+        uint32_t count_before_rejections = *free_frame_counter;
+        if (ops.release_table(ops.context, physical + 1u) == 0 ||
+            *free_frame_counter != count_before_rejections ||
+            !pmm_bitmap_bit_is_set(NUS_PHASE621_PMM_BITMAP_BASE, frame_index) ||
+            !pmm_bitmap_bit_is_set(NUS_PHASE621_PMM_ALLOCATED_BITMAP_BASE, frame_index)) {
+            serial_text("NUSANTARA_PMM_UNALIGNED_FREE_REJECTION_FAILED\r\n");
+            return -19;
+        }
+        serial_text("NUSANTARA_PMM_UNALIGNED_FREE_REJECTED_OK\r\n");
+        if (ops.release_table(ops.context, UINT64_C(0x00201000)) == 0 ||
+            *free_frame_counter != count_before_rejections ||
+            !pmm_bitmap_bit_is_set(NUS_PHASE621_PMM_BITMAP_BASE, frame_index) ||
+            !pmm_bitmap_bit_is_set(NUS_PHASE621_PMM_ALLOCATED_BITMAP_BASE, frame_index)) {
+            serial_text("NUSANTARA_PMM_RESERVED_FREE_REJECTION_FAILED\r\n");
+            return -20;
+        }
+        serial_text("NUSANTARA_PMM_RESERVED_FREE_REJECTED_OK\r\n");
+    }
     if (entries[0] != 0u || entries[NUS_X86_64_PT_ENTRIES - 1u] != 0u) {
         (void)ops.release_table(ops.context, physical);
         return -5;
