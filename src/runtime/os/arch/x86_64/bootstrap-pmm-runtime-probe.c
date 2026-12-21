@@ -43,6 +43,18 @@ static void serial_hex64(uint64_t value)
     }
 }
 
+/* Phase 621: inspect the actual bootstrap PMM bitmaps through the low identity map. */
+#define NUS_PHASE621_PMM_BITMAP_BASE UINT32_C(0x00279100)
+#define NUS_PHASE621_PMM_ALLOCATED_BITMAP_BASE UINT32_C(0x0027A100)
+#define NUS_PHASE621_PMM_LIMIT_BYTES UINT64_C(0x04000000)
+
+static int pmm_bitmap_bit_is_set(uint32_t bitmap_base, uint32_t frame_index)
+{
+    volatile const uint32_t *words = (volatile const uint32_t *)(uintptr_t)bitmap_base;
+    uint32_t mask = UINT32_C(1) << (frame_index & 31u);
+    return (words[frame_index >> 5] & mask) != 0u;
+}
+
 static int trace_direct_map_resolve(void *context, uint64_t physical, uint64_t **entries)
 {
     serial_text("NUSANTARA_MMIO_RESOLVE_BEGIN\\r\\n");
@@ -149,6 +161,17 @@ int nusantara_kernel_native_bootstrap_pmm_probe(void)
         return -13;
     }
     serial_text("NUSANTARA_PMM_ALLOCATE_OK\r\n");
+    if (physical == 0u || physical >= NUS_PHASE621_PMM_LIMIT_BYTES ||
+        (physical & (NUS_X86_64_PT_PAGE_SIZE - 1u)) != 0u || entries == 0)
+        return -14;
+    {
+        uint32_t frame_index = (uint32_t)(physical >> 12);
+        if (!pmm_bitmap_bit_is_set(NUS_PHASE621_PMM_BITMAP_BASE, frame_index) ||
+            !pmm_bitmap_bit_is_set(NUS_PHASE621_PMM_ALLOCATED_BITMAP_BASE, frame_index)) {
+            serial_text("NUSANTARA_PMM_LIVE_BITMAP_ALLOC_FAILED\\r\\n");
+            return -15;
+        }
+    }
     if (physical == 0u || entries == 0 ||
         ((uintptr_t)entries & (NUS_X86_64_PT_PAGE_SIZE - 1u)) != 0u ||
         (uintptr_t)entries !=
@@ -166,6 +189,15 @@ int nusantara_kernel_native_bootstrap_pmm_probe(void)
     if (ops.release_table(ops.context, physical) != 0)
         return -6;
     serial_text("NUSANTARA_PMM_RELEASE_OK\r\n");
+    {
+        uint32_t frame_index = (uint32_t)(physical >> 12);
+        if (pmm_bitmap_bit_is_set(NUS_PHASE621_PMM_BITMAP_BASE, frame_index) ||
+            pmm_bitmap_bit_is_set(NUS_PHASE621_PMM_ALLOCATED_BITMAP_BASE, frame_index)) {
+            serial_text("NUSANTARA_PMM_LIVE_BITMAP_RELEASE_FAILED\\r\\n");
+            return -16;
+        }
+    }
+    serial_text("NUSANTARA_PMM_LIVE_BITMAP_ALLOC_FREE_OK\\r\\n");
     /* Phase 600: exercise the active PML4 with a temporary supervisor MMIO
      * mapping in an unused canonical slot. Never dereference the test VA. */
     {
