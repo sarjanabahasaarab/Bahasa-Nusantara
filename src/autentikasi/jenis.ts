@@ -65,6 +65,17 @@ export interface OpsiBruteForce {
   durasiKunciDetik?: number; // default 900s (15 menit)
 }
 
+/**
+ * Memvalidasi identifier tabel SQL yang disisipkan sebagai nama (bukan parameter).
+ * Hanya identifier sederhana yang diterima agar konfigurasi tidak menjadi SQL injection.
+ */
+export function validasiNamaTabel(nama: string): string {
+  if (typeof nama !== 'string' || !/^[A-Za-z_][A-Za-z0-9_]{0,62}$/.test(nama)) {
+    throw new TypeError('Nama tabel harus berupa identifier SQL sederhana (1–63 karakter).');
+  }
+  return nama;
+}
+
 export interface OpsiAutentikasi {
   namaTabelPengguna?: string; // default 'pengguna'
   namaTabelSesi?: string; // default 'sesi'
