@@ -11,6 +11,7 @@ import { ReadyQueue } from './ready-queue';
 import { Thread } from '../process/thread';
 import { ThreadState } from '../process/types';
 import { ContextSwitch } from '../process/context-switch';
+import { GDT64Manager } from '../hal/gdt-tss';
 
 export class KernelScheduler {
   private readonly readyQueue: ReadyQueue = new ReadyQueue();
@@ -49,6 +50,20 @@ export class KernelScheduler {
       + this.readyQueue.getRunnableThreadCount();
   }
 
+  /**
+   * Publikasikan thread terpilih sebagai thread aktif CPU.
+   * RSP0 TSS harus selalu menunjuk stack kernel milik thread yang sedang
+   * berjalan, sehingga transisi Ring 3 -> Ring 0 tidak memakai stack thread lain.
+   * Ini memperbarui model TSS runtime; pemuatan TSS/MSR dan context switch native
+   * tetap menjadi tanggung jawab jalur assembly/kernel bare-metal.
+   */
+  private activateThread(previous: Thread | null, next: Thread): void {
+    ContextSwitch.switchThreads(previous, next);
+    GDT64Manager.getInstance().setKernelStack(next.kernelStackTop);
+    this.currentThread = next;
+    this.totalSwitches++;
+  }
+
   public schedule(): Thread | null {
     const oldThread = this.currentThread;
     if (oldThread && oldThread.state === ThreadState.RUNNING) {
@@ -56,8 +71,11 @@ export class KernelScheduler {
       this.readyQueue.enqueue(oldThread);
     }
     const nextThread = this.readyQueue.dequeue();
-    this.currentThread = nextThread;
-    if (nextThread) this.totalSwitches++;
+    if (nextThread) {
+      this.activateThread(oldThread, nextThread);
+    } else {
+      this.currentThread = null;
+    }
     return this.currentThread;
   }
 
@@ -73,9 +91,7 @@ export class KernelScheduler {
 
     const nextThread = this.readyQueue.dequeue();
     if (nextThread) {
-      ContextSwitch.switchThreads(oldThread, nextThread);
-      this.currentThread = nextThread;
-      this.totalSwitches++;
+      this.activateThread(oldThread, nextThread);
       return true;
     } else {
       this.currentThread = null;
@@ -89,8 +105,7 @@ export class KernelScheduler {
       // Coba jadwalkan thread berikutnya
       const next = this.readyQueue.dequeue();
       if (next) {
-        this.currentThread = next;
-        this.totalSwitches++;
+        this.activateThread(null, next);
       }
       return;
     }

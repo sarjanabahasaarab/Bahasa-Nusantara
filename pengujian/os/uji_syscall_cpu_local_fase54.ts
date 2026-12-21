@@ -10,6 +10,7 @@ import assert from 'node:assert/strict';
 import { X86BootstrapEncoder } from '../../src/compiler/targets/kernel/x86-bootstrap-encoder.js';
 import { Thread } from '../../src/runtime/os/process/thread.js';
 import { GDT64Manager } from '../../src/runtime/os/hal/gdt-tss.js';
+import { KernelScheduler } from '../../src/runtime/os/scheduler/kernel-scheduler.js';
 
 const code = X86BootstrapEncoder.generateBootstrapBinary().codeBytes;
 
@@ -196,4 +197,37 @@ test('54.23 TSS.RSP0 menerima stack higher-half canonical yang selaras 16-byte',
   assert.equal(gdt.getKernelStack(), next);
 });
 
-console.log(`HASIL PHASE 54.1–54.23: ${passed} LULUS, 0 GAGAL`);
+test('54.24 schedule() menyinkronkan TSS.RSP0 dengan stack thread Ring 3 yang aktif', () => {
+  GDT64Manager.resetInstance();
+  const scheduler = new KernelScheduler();
+  const thread = new Thread(96001, 960, 0x4000n, undefined, 16384, 3, true);
+  scheduler.addThread(thread);
+  assert.equal(scheduler.schedule(), thread);
+  assert.equal(scheduler.getCurrentThread(), thread);
+  assert.equal(GDT64Manager.getInstance().getKernelStack(), thread.kernelStackTop);
+});
+
+test('54.25 yield() memperbarui TSS.RSP0 ketika CPU berpindah ke thread berikutnya', () => {
+  GDT64Manager.resetInstance();
+  const scheduler = new KernelScheduler();
+  const first = new Thread(96002, 961, 0x5000n, undefined, 16384, 3, true);
+  const second = new Thread(96003, 962, 0x6000n, undefined, 16384, 3, true);
+  scheduler.addThread(first);
+  assert.equal(scheduler.schedule(), first);
+  scheduler.addThread(second);
+  assert.equal(scheduler.yield(), true);
+  assert.equal(scheduler.getCurrentThread(), second);
+  assert.equal(GDT64Manager.getInstance().getKernelStack(), second.kernelStackTop);
+});
+
+test('54.26 tick() saat CPU idle mengaktifkan thread dan memperbarui TSS.RSP0', () => {
+  GDT64Manager.resetInstance();
+  const scheduler = new KernelScheduler();
+  const thread = new Thread(96004, 963, 0x7000n, undefined, 16384, 3, true);
+  scheduler.addThread(thread);
+  scheduler.tick();
+  assert.equal(scheduler.getCurrentThread(), thread);
+  assert.equal(GDT64Manager.getInstance().getKernelStack(), thread.kernelStackTop);
+});
+
+console.log(`HASIL PHASE 54.1–54.26: ${passed} LULUS, 0 GAGAL`);
