@@ -6,7 +6,7 @@
  * Repositori Pengguna (User Repository) dengan Kueri Berparameter dan Pencegahan Kebocoran Hash.
  */
 
-import { AdaptorBasisdata } from '../database/jenis';
+import { validasiNamaTabel,  AdaptorBasisdata } from '../database/jenis';
 import {
   Pengguna,
   PenggunaProfilAman,
@@ -20,7 +20,9 @@ export class RepositoriPengguna {
   constructor(
     private readonly db: AdaptorBasisdata,
     private readonly namaTabel: string = 'pengguna'
-  ) {}
+  ) {
+    validasiNamaTabel(this.namaTabel);
+  }
 
   /**
    * Menginisialisasi skema tabel pengguna dan indeks unik.
