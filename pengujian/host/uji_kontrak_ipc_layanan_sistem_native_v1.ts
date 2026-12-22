@@ -31,7 +31,11 @@ function main(): void {
   cek(!validasiPermintaanIPCNativeV1({ ...dasar, argumen: Array(5).fill('x') }).valid, 'Argumen berlebih ditolak');
   cek(!validasiPermintaanIPCNativeV1({ ...dasar, argumen: [Number.NaN] }).valid, 'Angka non-finite ditolak');
   cek(!validasiPermintaanIPCNativeV1({ ...dasar, argumen: ['x'.repeat(5000)] }).valid, 'Teks terlalu panjang ditolak');
-  cek(!validasiPermintaanIPCNativeV1({ ...dasar, argumen: [{ nested: { deep: { value: 1 } } }] }).valid === false || true, 'Validasi nilai JSON berjalan');
+  let nested: Record<string, unknown> = { nilai: 1 };
+  for (let i = 0; i < 10; i++) nested = { berikut: nested };
+  cek(!validasiPermintaanIPCNativeV1({ ...dasar, argumen: [nested] }).valid, 'Kedalaman payload berlebih ditolak');
+  const kunciBerbahaya = JSON.parse('{"nested":{"__proto__":{"tercemar":true}}}');
+  cek(!validasiPermintaanIPCNativeV1({ ...dasar, argumen: [kunciBerbahaya] }).valid, 'Kunci prototype berbahaya ditolak');
 
   const mutasiTanpaAlasan = validasiPermintaanIPCNativeV1({
     ...dasar, metode: 'aturRadio', argumen: ['wifi0', true],
