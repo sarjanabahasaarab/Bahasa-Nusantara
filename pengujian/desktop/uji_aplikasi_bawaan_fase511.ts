@@ -1,10 +1,14 @@
 import {strict as assert} from 'node:assert';
-import {normalisasiAsosiasiBawaan,bacaAsosiasiAplikasiBawaan,aturAsosiasiAplikasiBawaan} from '../../src/desktop/settings/layanan-aplikasi-bawaan';
+import {normalisasiAsosiasiBawaan,normalisasiDaftarAplikasiBawaan,bacaAsosiasiAplikasiBawaan,aturAsosiasiAplikasiBawaan} from '../../src/desktop/settings/layanan-aplikasi-bawaan';
 async function jalankan(){
  const g=globalThis as typeof globalThis&{window?:unknown};const lama=g.window;
  try{
   assert.equal(normalisasiAsosiasiBawaan([{jenis:'gambar',idAplikasi:'nusantara.galeri',namaAplikasi:'Galeri',tersedia:true}])?.length,1);
   assert.equal(normalisasiAsosiasiBawaan([{jenis:'root',idAplikasi:'app',namaAplikasi:'Aplikasi',tersedia:true}]),null);
+  assert.deepEqual(normalisasiDaftarAplikasiBawaan([{id:'app.galeri',nama:'  Galeri  ',jenisDidukung:['gambar'],versi:' 1.0 '}],'gambar'),[{id:'app.galeri',nama:'Galeri',jenisDidukung:['gambar'],versi:'1.0'}]);
+  assert.equal(normalisasiDaftarAplikasiBawaan([{id:'app.galeri',nama:'Galeri',jenisDidukung:['gambar','gambar']}],'gambar'),null);
+  assert.equal(normalisasiDaftarAplikasiBawaan([{id:'app.galeri',nama:'Galeri',jenisDidukung:['gambar'],versi:'   '}],'gambar'),null);
+  assert.equal(normalisasiDaftarAplikasiBawaan([{id:'app.galeri',nama:'Galeri',jenisDidukung:['audio']}],'gambar'),null);
   assert.equal(normalisasiAsosiasiBawaan([{jenis:'gambar',idAplikasi:'app.a',namaAplikasi:'A',tersedia:true},{jenis:'gambar',idAplikasi:'app.b',namaAplikasi:'B',tersedia:true}]),null);
   g.window={} as never;assert.equal((await bacaAsosiasiAplikasiBawaan()).tersedia,false);
   assert.equal((await aturAsosiasiAplikasiBawaan('gambar','app.galeri')).berhasil,false);

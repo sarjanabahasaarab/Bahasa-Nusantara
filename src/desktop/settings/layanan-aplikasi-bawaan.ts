@@ -43,10 +43,11 @@ export function normalisasiDaftarAplikasiBawaan(raw:unknown,jenis:string):Aplika
   if(typeof x.id!=='string'||!ID.test(x.id)||typeof x.nama!=='string'||!x.nama.trim()||x.nama.length>120||
    !Array.isArray(x.jenisDidukung)||x.jenisDidukung.length===0||x.jenisDidukung.length>JENIS_VALID.length||
    !x.jenisDidukung.every(k=>typeof k==='string'&&JENIS_VALID.includes(k))||
-   (x.versi!==undefined&&(typeof x.versi!=='string'||x.versi.length>40))) return null;
+   new Set(x.jenisDidukung).size!==x.jenisDidukung.length||
+   (x.versi!==undefined&&(typeof x.versi!=='string'||!x.versi.trim()||x.versi.length>40))) return null;
   if(unik.has(x.id)||!x.jenisDidukung.includes(jenis)) return null;
   unik.add(x.id);
-  hasil.push({id:x.id,nama:x.nama,jenisDidukung:[...new Set(x.jenisDidukung as JenisAsosiasiBawaan[])],...(x.versi?{versi:x.versi as string}:{})});
+  hasil.push({id:x.id,nama:x.nama.trim(),jenisDidukung:x.jenisDidukung as JenisAsosiasiBawaan[],...(x.versi?{versi:(x.versi as string).trim()}:{})});
  }
  return hasil.sort((a,b)=>a.nama.localeCompare(b.nama,'id'));
 }
