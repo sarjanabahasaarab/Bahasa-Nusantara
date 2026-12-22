@@ -268,6 +268,23 @@ static void test_boundaries(void) {
         assert(nus_block_request_validate((nus_block_request){0u,1u},0u) == NUS_BLOCK_OUT_OF_RANGE);
     }
 
+    /* Component 09: parent path extraction without allocation. */
+    {
+        size_t offset = 77u, length = 88u;
+        assert(nus_fs_path_parent("/a/b",4u,32u,&offset,&length) == 1);
+        assert(offset == 0u && length == 2u);
+        assert(nus_fs_path_parent("/a/",3u,32u,&offset,&length) == 1);
+        assert(offset == 0u && length == 1u);
+        assert(nus_fs_path_parent("/a/b/",5u,32u,&offset,&length) == 1);
+        assert(offset == 0u && length == 2u);
+        assert(nus_fs_path_parent("/a",2u,32u,&offset,&length) == 1);
+        assert(offset == 0u && length == 1u);
+        assert(nus_fs_path_parent("/",1u,32u,&offset,&length) == 0);
+        assert(offset == 0u && length == 1u);
+        assert(nus_fs_path_parent("/a/../b",7u,32u,&offset,&length) == -1);
+        assert(nus_fs_path_parent("/a",2u,32u,NULL,&length) == -1);
+    }
+
     /* Component 09: allocation-free path component iteration. */
     {
         size_t offset = 77u, length = 88u;
