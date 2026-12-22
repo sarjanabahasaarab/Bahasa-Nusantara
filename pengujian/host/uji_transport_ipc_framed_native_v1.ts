@@ -37,8 +37,9 @@ const statistik=await layaniKoneksiIPCNativeV1({
   kirim:async(x)=>{keluar.push(x);},
   tutup:()=>{ditutup++;},
 },dispatcher);
-assert.equal(statistik.frameDiterima,1);
-assert.equal(statistik.frameDikirim,1);
+// Stream memuat dua frame lengkap; statistik harus menghitung keduanya.
+assert.equal(statistik.frameDiterima,2);
+assert.equal(statistik.frameDikirim,2);
 assert.equal(ditutup,1);
 assert.deepEqual(audit,['dimulai','berhasil','dimulai','berhasil']);
 const respons=[] as unknown[];
