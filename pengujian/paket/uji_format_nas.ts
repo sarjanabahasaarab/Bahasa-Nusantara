@@ -349,6 +349,20 @@ try {
   pastikan(fs.readFileSync(path.join(direktoriCommit, 'versi.txt'), 'utf8') === 'versi-baru', 'Pemulihan tidak boleh mengganti versi baru yang sudah tercatat selesai.');
   pastikan(!fs.existsSync(jurnalCommit) && !fs.existsSync(transaksiCommit), 'Cadangan transaksi selesai harus dibersihkan.');
 
+  // Identitas palsu dengan manifest tidak lengkap tidak boleh mengizinkan
+  // penghapusan rekursif direktori sembarang.
+  const instalasiManifestPalsu = path.join(sementara, 'instalasi-manifest-palsu');
+  fs.mkdirSync(instalasiManifestPalsu, { recursive: true });
+  fs.writeFileSync(path.join(instalasiManifestPalsu, 'data-penting.txt'), 'JANGAN DIHAPUS');
+  fs.writeFileSync(path.join(instalasiManifestPalsu, 'manifest.nas.json'), JSON.stringify({
+    format: 'NUSANTARA-APP', versiFormat: 1, id: 'id.nusantara.palsu',
+    nama: 'Manifest Palsu', versi: '1.0.0',
+  }));
+  const hapusManifestPalsu = hapusPaketNAS(instalasiManifestPalsu, 'id.nusantara.palsu');
+  pastikan(!hapusManifestPalsu.sukses, 'Penghapusan harus menolak manifest yang tidak memiliki struktur daftar berkas NAS.');
+  pastikan(fs.readFileSync(path.join(instalasiManifestPalsu, 'data-penting.txt'), 'utf8') === 'JANGAN DIHAPUS',
+    'Direktori dengan manifest palsu atau tidak lengkap harus tetap utuh.');
+
   // Penghapusan harus menolak direktori instalasi yang diarahkan melalui symlink.
   const tautanInstalasi = path.join(sementara, 'tautan-instalasi-nas');
   fs.symlinkSync(tujuan, tautanInstalasi, process.platform === 'win32' ? 'junction' : 'dir');
