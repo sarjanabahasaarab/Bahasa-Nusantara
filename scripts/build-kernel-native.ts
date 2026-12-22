@@ -30,7 +30,9 @@ const bootstrapPmmSource = join(root, 'src/runtime/os/arch/x86_64/x86-bootstrap-
 const bootstrapDirectMapSource = join(root, 'src/runtime/os/arch/x86_64/x86-bootstrap-direct-map.c');
 const bootstrapPmmProbeSource = join(root, 'src/runtime/os/arch/x86_64/bootstrap-pmm-runtime-probe.c');
 const pageTableSource = join(root, 'src/runtime/os/arch/x86_64/x86-page-table.c');
-for (const file of [pciSource, pciHeader, contractSource, pciProbeSource, bootstrapPmmSource, bootstrapDirectMapSource, bootstrapPmmProbeSource, pageTableSource]) {
+const physicalFrameAllocatorSource = join(root, 'src/runtime/os/memory/physical-frame-allocator.c');
+const kernelStackPmmSource = join(root, 'src/runtime/os/arch/x86_64/kernel-stack-pmm.c');
+for (const file of [pciSource, pciHeader, contractSource, pciProbeSource, bootstrapPmmSource, bootstrapDirectMapSource, bootstrapPmmProbeSource, pageTableSource, physicalFrameAllocatorSource, kernelStackPmmSource]) {
   if (!existsSync(file)) throw new Error(`Phase 528 source missing: ${file}`);
 }
 
@@ -43,6 +45,8 @@ try {
   const bootstrapDirectMapObject = join(temp, 'x86-bootstrap-direct-map.o');
   const bootstrapPmmProbeObject = join(temp, 'bootstrap-pmm-runtime-probe.o');
   const pageTableObject = join(temp, 'x86-page-table.o');
+  const physicalFrameAllocatorObject = join(temp, 'physical-frame-allocator.o');
+  const kernelStackPmmObject = join(temp, 'kernel-stack-pmm.o');
   const nativeElf = join(temp, 'native-modules.elf');
   const nativeBinary = join(temp, 'native-modules.bin');
   const linkerScript = join(temp, 'native-modules.ld');
@@ -76,6 +80,8 @@ try {
   ];
   run('clang', [...commonFlags, ...bootstrapPmmDefines, bootstrapPmmProbeSource, '-o', bootstrapPmmProbeObject]);
   run('clang', [...commonFlags, pageTableSource, '-o', pageTableObject]);
+  run('clang', [...commonFlags, physicalFrameAllocatorSource, '-o', physicalFrameAllocatorObject]);
+  run('clang', [...commonFlags, kernelStackPmmSource, '-o', kernelStackPmmObject]);
   const nativeAlignmentPadding = (16 - (bootstrap.byteLength % 16)) % 16;
   const nativePhysicalAddress = textPhysicalAddress + bootstrap.byteLength + nativeAlignmentPadding;
 
@@ -92,9 +98,9 @@ SECTIONS
 }
 `;
   writeFileSync(linkerScript, linker);
-  run('ld.lld', ['-m', 'elf_x86_64', '-T', linkerScript, pciProbeObject, bootstrapPmmProbeObject, pageTableObject, bootstrapPmmObject, bootstrapDirectMapObject, pciObject, contractObject, '-o', nativeElf]);
+  run('ld.lld', ['-m', 'elf_x86_64', '-T', linkerScript, pciProbeObject, bootstrapPmmProbeObject, pageTableObject, bootstrapPmmObject, bootstrapDirectMapObject, kernelStackPmmObject, physicalFrameAllocatorObject, pciObject, contractObject, '-o', nativeElf]);
   const symbols = execFileSync('llvm-readelf', ['-s', nativeElf], { encoding: 'utf8' });
-  for (const symbol of ['nusantara_kernel_native_pci_probe', 'nus_pci_cf8cfc_init', 'nus_pci_cf8cfc_read32', 'nus_x86_64_in32', 'nus_x86_64_out32', 'nusantara_kernel_native_contract', 'nusantara_kernel_native_bootstrap_pmm_probe', 'nus_x86_64_bootstrap_pmm_page_table_init', 'nus_x86_64_bootstrap_direct_map_resolve', 'nus_x86_64_pt_map_mmio_page', 'nus_x86_64_pt_unmap_mmio_page']) {
+  for (const symbol of ['nusantara_kernel_native_pci_probe', 'nus_pci_cf8cfc_init', 'nus_pci_cf8cfc_read32', 'nus_x86_64_in32', 'nus_x86_64_out32', 'nusantara_kernel_native_contract', 'nusantara_kernel_native_bootstrap_pmm_probe', 'nus_x86_64_bootstrap_pmm_page_table_init', 'nus_x86_64_bootstrap_direct_map_resolve', 'nus_x86_64_pt_map_mmio_page', 'nus_x86_64_pt_unmap_mmio_page', 'nus_x86_64_kernel_stack_pmm_init', 'nus_x86_64_kernel_stack_pmm_map', 'nus_x86_64_kernel_stack_pmm_unmap', 'nusantara_os_pmm_init', 'nusantara_os_pmm_allocate', 'nusantara_os_pmm_free']) {
     if (!symbols.includes(symbol)) throw new Error('Phase 528 native symbol missing: ' + symbol);
   }
   run('llvm-objcopy', ['-O', 'binary', '--only-section=.text', '--only-section=.rodata', '--only-section=.data', nativeElf, nativeBinary]);
@@ -135,10 +141,13 @@ SECTIONS
     nativePayloadSha256: sha256(nativePayload),
     kernelBytes: kernelBytes.byteLength,
     kernelSha256: sha256(kernelBytes),
-    modules: ['pci-config.c', 'kernel-native-contract.c', 'pci-enumeration-boot.c', 'bootstrap-pmm-runtime-probe.c', 'x86-bootstrap-pmm-page-table.c', 'x86-bootstrap-direct-map.c', 'x86-page-table.c'],
+    modules: ['pci-config.c', 'kernel-native-contract.c', 'pci-enumeration-boot.c', 'bootstrap-pmm-runtime-probe.c', 'x86-bootstrap-pmm-page-table.c', 'x86-bootstrap-direct-map.c', 'x86-page-table.c', 'physical-frame-allocator.c', 'kernel-stack-pmm.c'],
+    nativeKernelStackPmmLinked: true,
+    nativeKernelStackPmmInvokedAtRuntime: false,
+    nativeKernelStackPmmIntegrationBoundary: 'Not initialized by boot path: bootstrap PMM ABI, memory-map reservation, active page-table context, and synchronous SMP TLB invalidation are not yet bridged.'
   };
   writeFileSync(`${outputPath}.native.json`, JSON.stringify(manifest, null, 2) + '\n');
-  console.log('[LULUS] Phase 597 PMM native tertaut ke adapter bootstrap dan dipanggil sebelum enumerasi PCI.');
+  console.log('[LULUS] Native kernel-stack PMM dan physical-frame allocator terkompilasi serta tertaut; runtime activation belum dilakukan.');
   console.log(JSON.stringify(manifest, null, 2));
 } finally {
   rmSync(temp, { recursive: true, force: true });
