@@ -384,6 +384,7 @@ int main(void) {
     m.fail_sync_at = -1;
     assert(nus_x86_64_pt_unmap_kernel_stack_page(&ops, UINT64_C(0x100000),
         va, UINT64_C(0x200000), 36u) == NUS_X86_64_PT_OK);
-\n    puts("[LULUS] Phase 591/603/606 + native kernel-stack PTE page-table mapping, guard, and synchronous TLB reclaim");
+
+    puts("[LULUS] Phase 591/603/606 + native kernel-stack PTE page-table mapping, guard, and synchronous TLB reclaim");
     return 0;
 }
