@@ -60,6 +60,7 @@ int main(void)
     assert(nus_x86_64_bootstrap_pmm_page_table_init(
         &backend, fake_allocate, fake_release, fake_resolve, 0,
         fake_invalidate, 0, &ops) == 0);
+    assert(ops.invalidate_page_sync != 0);
 
     /* Resolve fails and the first rollback also fails: retain ownership. */
     assert(ops.allocate_table(ops.context, &physical, &entries) != 0);
@@ -83,7 +84,11 @@ int main(void)
 
     assert(ops.release_table(ops.context, physical) == 0);
     assert(frame_allocated == 0);
-    assert(invalidations == 0u);
-    puts("Phase 595: bootstrap PMM page-table adapter rollback recovery: PASS");
+
+    /* The synchronous contract is implemented for the single active BSP. */
+    assert(ops.invalidate_page_sync(
+        ops.context, UINT64_C(0xFFFF900000000000)) == 0);
+    assert(invalidations == 1u);
+    puts("Phase 595: bootstrap PMM rollback and BSP sync invalidation: PASS");
     return 0;
 }
