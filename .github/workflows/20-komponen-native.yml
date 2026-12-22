@@ -11,6 +11,7 @@ on:
       - "pengujian/os/uji_directory_record.*"
       - "pengujian/os/uji_file_data_io.*"
       - "pengujian/os/uji_extent_map_format.*"
+      - "pengujian/os/uji_extent_map_io.*"
       - ".github/workflows/20-komponen-native.yml"
   push:
     paths:
@@ -36,3 +37,5 @@ jobs:
         run: bash pengujian/os/uji_file_data_io.sh
       - name: Compile and run extent map format tests
         run: bash pengujian/os/uji_extent_map_format.sh
+      - name: Compile and run persistent extent map I/O tests
+        run: bash pengujian/os/uji_extent_map_io.sh
