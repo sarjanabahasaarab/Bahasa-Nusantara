@@ -54,4 +54,21 @@ const gagalPeriksa=await layananPemeriksaGagal.pratinjauPemasangan() as Record<s
 pastikan(gagalPeriksa.berhasil===false,'Kegagalan pemeriksa ditolak.');
 pastikan(typeof gagalPeriksa.pesan==='string'&&!gagalPeriksa.pesan.includes(pesanRahasia),'Pesan exception pemeriksa tidak bocor.');
 
+
+// Audit gagal setelah perubahan sistem tidak boleh mengubah hasil operasi yang sudah diketahui.
+const auditAsli=otorisasi.catatAudit;
+otorisasi.catatAudit=async(entri)=>{if(entri.tindakan==='pasang')throw new Error('disk penuh');audit.push({tindakan:entri.tindakan,berhasil:entri.berhasil});};
+token='token_pratinjau_0004';
+const pratinjauAudit=await layanan.pratinjauPemasangan() as Record<string,unknown>;
+otorisasi.catatAudit=async(entri)=>{if(entri.tindakan==='pasang')throw new Error('disk penuh');await auditAsli(entri);};
+const hasilAuditGagal=await layanan.pasang({idPratinjau:String(pratinjauAudit.idPratinjau),izinDisetujui:['berkas-baca']}) as Record<string,unknown>;
+pastikan(hasilAuditGagal.berhasil===true&&String(hasilAuditGagal.pesan).includes('audit gagal'),'Kegagalan audit setelah pemasangan tidak menyamarkan hasil pemasangan yang sudah diketahui.');
+
+const mesinHasilTakPasti={...mesin,async pasangPaketNAS(){throw new Error('koneksi terputus setelah commit');}};
+token='token_pratinjau_0005';
+const pratinjauTakPasti=await layanan.pratinjauPemasangan() as Record<string,unknown>;
+const layananTakPasti=buatLayananHostNAS({mesin:mesinHasilTakPasti,otorisasi});
+const hasilTakPasti=await layananTakPasti.pasang({idPratinjau:String(pratinjauTakPasti.idPratinjau),izinDisetujui:['berkas-baca']}) as Record<string,unknown>;
+pastikan(hasilTakPasti.berhasil===false&&hasilTakPasti.hasilTidakDiketahui===true,'Exception saat operasi dimulai dilaporkan sebagai hasil tidak diketahui, bukan gagal pasti.');
+
 console.log('Fase 340: '+lulus+' pemeriksaan layanan host NAS lulus.');
