@@ -57,9 +57,9 @@ pastikan(typeof gagalPeriksa.pesan==='string'&&!gagalPeriksa.pesan.includes(pesa
 
 // Audit gagal setelah perubahan sistem tidak boleh mengubah hasil operasi yang sudah diketahui.
 const auditAsli=otorisasi.catatAudit;
-otorisasi.catatAudit=async(entri)=>{if(entri.tindakan==='pasang')throw new Error('disk penuh');audit.push({tindakan:entri.tindakan,berhasil:entri.berhasil});};
 token='token_pratinjau_0004';
 const pratinjauAudit=await layanan.pratinjauPemasangan() as Record<string,unknown>;
+pastikan(typeof pratinjauAudit.idPratinjau==='string','Pratinjau harus berhasil sebelum kegagalan audit pemasangan disimulasikan.');
 otorisasi.catatAudit=async(entri)=>{if(entri.tindakan==='pasang')throw new Error('disk penuh');await auditAsli(entri);};
 const hasilAuditGagal=await layanan.pasang({idPratinjau:String(pratinjauAudit.idPratinjau),izinDisetujui:['berkas-baca']}) as Record<string,unknown>;
 pastikan(hasilAuditGagal.berhasil===true&&String(hasilAuditGagal.pesan).includes('audit gagal'),'Kegagalan audit setelah pemasangan tidak menyamarkan hasil pemasangan yang sudah diketahui.');
