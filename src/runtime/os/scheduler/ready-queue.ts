@@ -108,8 +108,18 @@ export class ReadyQueue {
     return this.count === 0;
   }
 
+  /**
+   * Kosongkan antrean dan kembalikan thread READY ke CREATED agar tidak
+   * tertinggal dalam state runnable tanpa benar-benar terjadwal.
+   * State thread non-READY tidak diubah.
+   */
   public clear(): void {
     for (const q of this.queues.values()) {
+      for (const thread of q) {
+        if (thread.state === ThreadState.READY) {
+          thread.state = ThreadState.CREATED;
+        }
+      }
       q.length = 0;
     }
     this.count = 0;
