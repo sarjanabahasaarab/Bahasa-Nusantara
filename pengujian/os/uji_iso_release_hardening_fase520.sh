@@ -91,3 +91,17 @@ if (
 fi
 
 echo "LULUS: path relatif berbasis root repo, validasi Multiboot2, dan inspeksi El Torito."
+
+# The ISO destination must never overwrite the input kernel, even when the
+# destination does not exist yet and both arguments resolve to the same path.
+if (
+    cd "$TMP"
+    PATH="$TMP/bin:$PATH" GRUB_FONT="$TMP/unicode.pf2" EXPECTED_ISO_DIR="$REPO/fixture" \
+        bash "$REPO/scripts/make-iso" fixture/kernel.elf fixture/kernel.elf
+) >/dev/null 2>&1; then
+    echo "[GAGAL] Jalur ISO yang sama dengan kernel masukan harus ditolak." >&2
+    exit 1
+fi
+test "$(cat "$REPO/fixture/kernel.elf")" = "fake-kernel"
+
+echo "LULUS: keluaran ISO tidak dapat menimpa kernel masukan."
