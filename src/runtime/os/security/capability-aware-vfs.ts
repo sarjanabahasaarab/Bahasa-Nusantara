@@ -31,10 +31,14 @@ function parentPath(path: string): string {
 export class CapabilityAwareVfs {
   private readonly descriptors = new Map<number, Map<FileDescriptor, DescriptorRecord>>();
   private readonly unregisterExitHook: () => void;
+  private readonly unregisterSyscallProvider: () => void;
   constructor(private readonly vfs: VirtualFileSystem, private readonly processes: ProcessManager) {
     this.unregisterExitHook = this.processes.register_process_exit_hook((pid) => {
       this.releaseProcess(pid);
     });
+    this.unregisterSyscallProvider = this.processes.register_syscall_file_operations_provider((pid) =>
+      this.processes.get_current_process_id() === pid ? this.asSyscallFileOperations() : null,
+    );
   }
 
   private releaseProcess(processId: number): number {
@@ -58,6 +62,7 @@ export class CapabilityAwareVfs {
   /** Lepaskan hook saat adapter tidak lagi digunakan. */
   dispose(): void {
     this.unregisterExitHook();
+    this.unregisterSyscallProvider();
   }
 
   private context(): number | null {
