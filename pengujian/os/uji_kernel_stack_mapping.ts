@@ -10,6 +10,7 @@ import { PhysicalMemoryManager } from '../../src/runtime/os/memory/physical-memo
 import { VirtualMemoryManager } from '../../src/runtime/os/memory/virtual-memory.js';
 import { PAGE_SIZE, PagePermissions } from '../../src/runtime/os/memory/types.js';
 import { KernelScheduler } from '../../src/runtime/os/scheduler/kernel-scheduler.js';
+import { ReadyQueue } from '../../src/runtime/os/scheduler/ready-queue.js';
 import { GDT64Manager } from '../../src/runtime/os/hal/gdt-tss.js';
 
 let passed = 0;
@@ -251,6 +252,21 @@ test('55.14 kegagalan stack kandidat mempertahankan thread sebelumnya yang masih
   assert.equal(candidate.state, 'RUNNING');
   assert.equal(scheduler.getCurrentThread(), candidate);
   assert.equal(scheduler.getThreadCount(), 2);
+});
+
+test('55.15 remove menemukan thread walau prioritas berubah setelah enqueue dan membersihkan duplikat', () => {
+  const queue = new ReadyQueue();
+  const thread = makeThread(55016);
+  queue.enqueue(thread);
+  // Simulasikan entri ganda akibat jalur pemulihan yang dipanggil dua kali.
+  queue.enqueue(thread);
+  assert.equal(queue.size(), 2);
+
+  thread.priority = 5;
+  assert.equal(queue.remove(thread), true);
+  assert.equal(queue.size(), 0);
+  assert.equal(queue.isEmpty(), true);
+  assert.equal(queue.remove(thread), false);
 });
 
 console.log(`HASIL KERNEL STACK MAPPING: ${passed} LULUS, 0 GAGAL`);
