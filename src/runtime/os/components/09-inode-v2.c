@@ -54,6 +54,7 @@ nus_fs_inode_v2_result nus_fs_inode_v2_encode(
     put32(bytes+52,(uint32_t)m->type);
     put64(bytes+56,inode->extent_map_lba);
     put64(bytes+64,inode->extent_map_blocks);
+    put32(bytes+72,NUS_FS_INODE_V2_VERSION);
     return NUS_FS_INODE_V2_OK;
 }
 
@@ -67,7 +68,8 @@ nus_fs_inode_v2_result nus_fs_inode_v2_decode(
         memset(inode,0,sizeof *inode);
         return NUS_FS_INODE_V2_OK;
     }
-    if (!zero_bytes(bytes+72,8u)) return NUS_FS_INODE_V2_CORRUPT;
+    if (get32(bytes+72)!=NUS_FS_INODE_V2_VERSION ||
+        !zero_bytes(bytes+76,4u)) return NUS_FS_INODE_V2_CORRUPT;
     decoded.metadata.inode_number=get64(bytes);
     decoded.metadata.size_bytes=get64(bytes+8);
     decoded.metadata.created_ns=get64(bytes+16);
