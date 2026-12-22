@@ -28,6 +28,18 @@ assert.equal(jumlahEksekusi,2);
 assert.equal((await eksekusi({...req('hapusSemua'),metode:'hapusSemua'},ctx) as any).kode,'TIDAK_DIDUKUNG');
 assert.equal((await eksekusi({...req('daftarPerangkat'),layanan:'paket'},ctx) as any).kode,'TIDAK_DIDUKUNG');
 assert.equal((await eksekusi(req('daftarPerangkat'),{...ctx,signal:(()=>{const c=new AbortController();c.abort();return c.signal;})()}) as any).kode,'GAGAL');
+const registryGagal=buatRegistryEksekutorLayananNativeV1({layanan:{versiKontrak:1,jaringan:{
+  kapabilitas:async()=>({tersedia:true,versiKontrak:1 as const,operasi:['daftarPerangkat']}),
+  daftarPerangkat:async()=>({berhasil:false as const,kode:'GAGAL' as const,pesan:'perangkat gagal',idPermintaan:id}),
+  bacaKonfigurasi:async()=>hasilOk({}),aturRadio:async()=>hasilOk({}),aturKonfigurasi:async()=>hasilOk({}),
+}}});
+await assert.rejects(()=>registryGagal.eksekusi(req('daftarPerangkat'),ctx),/SERVICE_OPERATION_FAILED/);
+const registryTidakTersedia=buatRegistryEksekutorLayananNativeV1({layanan:{versiKontrak:1,jaringan:{
+  kapabilitas:async()=>({tersedia:false,versiKontrak:1 as const,operasi:[],alasan:'Belum ada driver'}),
+  daftarPerangkat:async()=>hasilOk([]),bacaKonfigurasi:async()=>hasilOk({}),aturRadio:async()=>hasilOk({}),aturKonfigurasi:async()=>hasilOk({}),
+}}});
+assert.equal(((await registryTidakTersedia.eksekusi(req('kapabilitas'),ctx) as any).data.tersedia),false);
+assert.equal((await registryTidakTersedia.eksekusi(req('daftarPerangkat'),ctx) as any).kode,'TIDAK_DIDUKUNG');
 const registryKosong=buatRegistryEksekutorLayananNativeV1({layanan:{versiKontrak:1}});
 assert.equal((await registryKosong.eksekusi(req('daftarPerangkat'),ctx) as any).kode,'TIDAK_DIDUKUNG');
 console.log('Fase 516: registry allowlist, kapabilitas, validasi argumen, mutasi, dan fail-closed lulus.');
