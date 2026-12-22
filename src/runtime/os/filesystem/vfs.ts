@@ -12,6 +12,10 @@ import {
   OpenFileHandle,
 } from './types.js';
 
+const BATAS_JALUR_VFS = 4096;
+const BATAS_SEGMEN_VFS = 255;
+const BATAS_OPERASI_VFS = 1024 * 1024;
+
 export interface MountPoint {
   prefix: string;
   fs: IFileSystem;
@@ -44,6 +48,7 @@ export class VirtualFileSystem {
    * Daftarkan (mount) sistem berkas ke path tertentu.
    */
   mount(prefix: string, fs: IFileSystem): boolean {
+    if (!this.isSafeAbsolutePath(prefix)) return false;
     const norm = this.normalize(prefix);
     // Cek apakah sudah terdaftar
     const existing = this.mounts.find((m) => m.prefix === norm);
@@ -80,6 +85,17 @@ export class VirtualFileSystem {
     return [...this.mounts];
   }
 
+  /** Validasi ketat pada batas filesystem sebelum normalisasi apa pun. */
+  private isSafeAbsolutePath(path: unknown): path is string {
+    if (typeof path !== 'string' || path.length === 0 || !path.startsWith('/') || path.includes('\\')) return false;
+    const encoder = new TextEncoder();
+    if (encoder.encode(path).byteLength > BATAS_JALUR_VFS || /[\u0000-\u001F\u007F]/u.test(path)) return false;
+    for (const segment of path.split('/')) {
+      if (segment === '..' || encoder.encode(segment).byteLength > BATAS_SEGMEN_VFS) return false;
+    }
+    return true;
+  }
+
   normalize(path: string): string {
     const parts = path.split('/').filter((p) => p.length > 0 && p !== '.');
     const resolved: string[] = [];
@@ -97,16 +113,8 @@ export class VirtualFileSystem {
    * Cari filesystem dan relpath yang cocok dengan path yang diberikan.
    */
   resolve(path: string): { fs: IFileSystem; relPath: string } | null {
-    // Validasi pada batas VFS sebelum normalisasi agar input runtime yang
-    // bukan string atau mengandung karakter kontrol tidak memicu exception.
-    if (typeof path !== 'string' || path.length === 0) return null;
-    if (/[\u0000-\u001F\u007F]/u.test(path)) return null;
-    const encoder = new TextEncoder();
-    if (encoder.encode(path).byteLength > 4096) return null;
-    for (const segment of path.split('/')) {
-      if (segment === '' || segment === '.' || segment === '..') continue;
-      if (encoder.encode(segment).byteLength > 255) return null;
-    }
+    // Resolusi inti hanya menerima jalur absolut yang sudah lolos validasi.
+    if (!this.isSafeAbsolutePath(path)) return null;
     const norm = this.normalize(path);
     for (const mount of this.mounts) {
       if (norm === mount.prefix) {
@@ -191,7 +199,7 @@ export class VirtualFileSystem {
   }
 
   read(fd: FileDescriptor, length: number, processId = 0): Uint8Array | null {
-    if (!Number.isSafeInteger(length) || length < 0) return null;
+    if (!Number.isSafeInteger(length) || length < 0 || length > BATAS_OPERASI_VFS) return null;
     const handle = this.handlesFor(processId)?.get(fd);
     if (!handle || handle.ownerProcessId !== processId) return null;
     if (handle.mode === 'w') return null;
@@ -207,6 +215,7 @@ export class VirtualFileSystem {
   }
 
   write(fd: FileDescriptor, data: Uint8Array, processId = 0): number {
+    if (!(data instanceof Uint8Array) || data.byteLength > BATAS_OPERASI_VFS) return -1;
     const handle = this.handlesFor(processId)?.get(fd);
     if (!handle || handle.ownerProcessId !== processId) return -1;
     if (handle.mode === 'r') return -1;
@@ -228,7 +237,7 @@ export class VirtualFileSystem {
   }
 
   seek(fd: FileDescriptor, offset: number, whence: 'set' | 'cur' | 'end', processId = 0): number {
-    if (!Number.isSafeInteger(offset)) return -1;
+    if (!Number.isSafeInteger(offset) || !['set', 'cur', 'end'].includes(whence)) return -1;
     const handle = this.handlesFor(processId)?.get(fd);
     if (!handle || handle.ownerProcessId !== processId) return -1;
     const res = this.resolve(handle.path);
