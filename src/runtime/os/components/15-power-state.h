@@ -1,0 +1,5 @@
+#ifndef NUSANTARA_COMPONENT_15_POWER_STATE_H
+#define NUSANTARA_COMPONENT_15_POWER_STATE_H
+typedef enum { NUS_POWER_RUNNING=0,NUS_POWER_SUSPENDING=1,NUS_POWER_SUSPENDED=2,NUS_POWER_RESUMING=3,NUS_POWER_SHUTTING_DOWN=4,NUS_POWER_HALTED=5 } nus_power_state;
+int nus_power_transition_valid(nus_power_state from,nus_power_state to);
+#endif
