@@ -26,10 +26,7 @@ const checks: Array<[string, RegExp]> = [
   ['Backend Wi-Fi memakai nmcli', /nmcli/],
   ['Backend Bluetooth memakai bluetoothctl', /bluetoothctl/],
   ['Backend volume memakai wpctl', /wpctl/],
-  ['Status jaringan dibaca melalui API host jaringan khusus', /jaringan=Object\\.freeze\\(\\{bacaStatus:\\(\\)=>call\\('jaringanStatus'\\)/],
-  ['Host membaca status perangkat dari nmcli dengan argumen tetap', /nmcli[\\s\\S]*DEVICE,TYPE,STATE,CONNECTION[\\s\\S]*device[\\s\\S]*status/],
   ['Status Ethernet hanya dilaporkan bila perangkat Ethernet terdeteksi', /ethernet_ditemukan[\\s\\S]*ethernetTerhubung/],
-  ['Status internet tidak disimpulkan hanya dari status perangkat', !/internetTerhubung/.test(source)],
 
   ['Perubahan radio jaringan meminta konfirmasi melalui dialog GTK native', /konfirmasi_perubahan_radio[\s\S]*GTK_DIALOG_MODAL[\s\S]*GTK_MESSAGE_WARNING/],
   ['Dialog radio menolak secara default sampai pengguna menyetujui', /gtk_dialog_set_default_response\(GTK_DIALOG\(dialog\), GTK_RESPONSE_CANCEL\)/],
@@ -57,6 +54,12 @@ const pemeriksaanPengaturan: Array<[string, boolean]> = [
   ['Halaman menyediakan pemuatan ulang inventaris', manajemenAplikasi.includes('Muat ulang')],
   ['Halaman menyediakan pencarian aplikasi', manajemenAplikasi.includes('setPencarian')],
   ['Status berhasil hanya mengikuti hasil host yang tervalidasi', manajemenAplikasi.includes('setTersedia(hasil.berhasil)')],
+  ['Bridge menyediakan pembacaan status jaringan native', source.includes("const jaringan=Object.freeze({bacaStatus:()=>call('jaringanStatus')")],
+  ['Bridge jaringan mengirim permintaan radio ke handler host', source.includes("atur:(k,v)=>call('terapkan',[k,v])")],
+  ['Host menjalankan nmcli dengan argumen tetap', source.includes('"DEVICE,TYPE,STATE,CONNECTION", "device", "status"')],
+  ['Status Ethernet hanya ditampilkan bila perangkat Ethernet ditemukan', source.includes('ethernet_ditemukan') && source.includes('"ethernetTerhubung"')],
+  ['Status internet tidak diklaim tanpa pemeriksaan konektivitas internet', !source.includes('"internetTerhubung"')],
+
   ['Layanan membatasi inventaris hingga 2000 entri', layananInventaris.includes('data.aplikasi.length > 2000')],
   ['Layanan menolak ID aplikasi duplikat', layananInventaris.includes('new Set(ids).size !== ids.length')],
 ];
