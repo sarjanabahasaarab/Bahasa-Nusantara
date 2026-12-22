@@ -1,0 +1,21 @@
+name: 20 Komponen Native - Standalone Contract Tests
+on:
+  pull_request:
+    paths:
+      - "src/runtime/os/components/**"
+      - "src/runtime/os/network/**"
+      - "pengujian/os/uji_20_komponen_native.*"
+      - ".github/workflows/20-komponen-native.yml"
+  push:
+    paths:
+      - "src/runtime/os/components/**"
+      - "src/runtime/os/network/**"
+      - "pengujian/os/uji_20_komponen_native.*"
+      - ".github/workflows/20-komponen-native.yml"
+jobs:
+  standalone-native-contracts:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compile all independent component primitives
+        run: bash pengujian/os/uji_20_komponen_native.sh
