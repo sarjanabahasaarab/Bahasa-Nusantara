@@ -38,3 +38,37 @@ Dokumen ini memecah audit induk menjadi 20 berkas kerja mandiri. Setiap berkas m
 Boot/firmware → kernel/memori/interrupt → bus/driver → storage/filesystem → proses/IPC/keamanan → input/grafis/jaringan/audio/USB/daya → desktop → installer/recovery → ISO/release.
 
 Urutan dapat berubah bila audit dependency graph menunjukkan prasyarat lain.
+
+## Implementasi kode mandiri — fondasi 1–20
+
+Cabang kerja `feature/komponen-01-20-native-foundations` menambahkan modul C11 kecil yang berdiri sendiri pada `src/runtime/os/components/`. Modul-modul ini sengaja belum didaftarkan atau dihubungkan ke kernel, driver, desktop, installer, maupun service lain.
+
+| Komponen | Kode mandiri yang ditambahkan |
+|---|---|
+| 1. Boot chain | `01-boot-chain.[ch]` — pembacaan tag boot dengan pemeriksaan batas |
+| 2. Kernel | `02-kernel-contract.[ch]` — validasi kontrak handoff, entry, dan stack |
+| 3. Memori | `03-memory-range.[ch]` — validasi rentang, containment, dan overlap |
+| 4. Scheduler | `04-scheduler.[ch]` — antrean tugas prioritas tetap dan pemilihan runnable |
+| 5. Interrupt | `05-interrupt-gate.[ch]` — pembentukan descriptor IDT x86_64 |
+| 6. Bus | `06-pci-resource.[ch]` — validasi dan konflik rentang resource PCI |
+| 7. Driver | `07-driver-match.[ch]` — pencocokan identitas PCI dengan tabel dukungan |
+| 8. Storage | `08-block-range.[ch]` — validasi rentang LBA terhadap kapasitas perangkat |
+| 9. Filesystem | `09-filesystem-path.[ch]` — validasi path absolut dan traversal |
+| 10. Grafis | `10-framebuffer.[ch]` — validasi pitch, pixel format, dan ukuran buffer |
+| 11. HID | `11-hid-key.[ch]` — validasi event keyboard HID |
+| 12. Jaringan | `../network/ipv4.[ch]` — Ethernet/VLAN/IPv4/UDP parser dan checksum |
+| 13. Audio | `13-audio-pcm.[ch]` — validasi format PCM dan ukuran frame |
+| 14. USB | `14-usb-descriptor.[ch]` — pembacaan descriptor USB dengan bounds check |
+| 15. Daya | `15-power-state.[ch]` — validasi transisi state daya |
+| 16. IPC | `16-ipc-frame.[ch]` — validasi header, panjang, dan batas frame |
+| 17. Keamanan | `17-capability.[ch]` — pemeriksaan subject/object/rights/generation |
+| 18. Desktop/aplikasi | `18-app-manifest.[ch]` — validasi identifier dan ABI manifest |
+| 19. Installer/GPT | `19-gpt-partition.[ch]` — validasi batas partisi dan overlap |
+| 20. ISO/release | `20-release-manifest.[ch]` — validasi token versi/arsitektur dan hash nonkosong |
+
+Pengujian lintas modul yang hanya menguji kontrak primitif:
+- `pengujian/os/uji_20_komponen_native.c`
+- `bash pengujian/os/uji_20_komponen_native.sh`
+- CI: `.github/workflows/20-komponen-native.yml`
+
+**Batas klaim:** ini membuktikan adanya fondasi kode dan tes unit kontrak, bukan komponen OS penuh. Belum ada klaim bahwa boot chain sudah meluncurkan kernel lewat kode baru ini, scheduler sudah menjadwalkan CPU nyata, PCI/USB/audio/network sudah menggerakkan hardware, filesystem sudah menyimpan data, installer sudah memasang OS, atau ISO sudah siap produksi. Implementasi produksi yang sudah ada di area repository lain tetap perlu audit dan pengujian regresi tersendiri.
