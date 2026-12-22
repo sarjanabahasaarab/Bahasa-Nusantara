@@ -348,7 +348,7 @@ static void test_boundaries(void) {
 
     /* Component 14: complete USB descriptor-chain framing. */
     {
-        const uint8_t chain[] = {2u,1u,3u,2u,0xAAu,0xBBu,2u,3u};
+        const uint8_t chain[] = {2u,1u,3u,2u,0xAAu,2u,3u};
         const uint8_t truncated[] = {2u,1u,4u,2u,0xAAu};
         const uint8_t zero_length[] = {0u,1u};
         size_t count = 99u;
