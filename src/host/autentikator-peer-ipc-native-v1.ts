@@ -80,7 +80,7 @@ function identitasValid(v: IdentitasPeerTerautentikasiIPCNativeV1 | null): v is 
 function samaIdentitas(a: IdentitasPeerTerautentikasiIPCNativeV1, b: IdentitasPeerTerautentikasiIPCNativeV1): boolean {
   return a.idPeer === b.idPeer && a.subjek === b.subjek && a.sidikKredensial === b.sidikKredensial;
 }
-function gagal(kode: HasilAutentikasiPeerIPCNativeV1 extends infer _T ? 'KONEKSI_TIDAK_VALID' | 'IDENTITAS_TIDAK_VALID' | 'TANTANGAN_TIDAK_VALID' | 'TANTANGAN_KEDALUWARSA' | 'BUKTI_TIDAK_VALID' | 'GAGAL' : never, pesan: string): HasilAutentikasiPeerIPCNativeV1 {
+function gagal(kode: 'KONEKSI_TIDAK_VALID' | 'IDENTITAS_TIDAK_VALID' | 'TANTANGAN_TIDAK_VALID' | 'TANTANGAN_KEDALUWARSA' | 'BUKTI_TIDAK_VALID' | 'GAGAL', pesan: string): HasilAutentikasiPeerIPCNativeV1 {
   return { berhasil: false, kode, pesan };
 }
 
@@ -119,7 +119,7 @@ export function buatAutentikatorPeerIPCNativeV1(penyedia: PenyediaKeamananPeerIP
         return gagal('GAGAL', 'Penyedia CSPRNG menghasilkan nilai yang tidak valid.');
       }
       const berlakuSampai = sekarang() + ttlTantangan;
-      tantangan.set(idTantangan, { idKoneksi, identitas: peer, nonce, berlakuSampai });
+      if (tantangan.has(idTantangan) || [...sesi.values()].some(x => x.idSesi === idTantangan)) {\n        return gagal('GAGAL', 'Penyedia CSPRNG menghasilkan ID tantangan duplikat.');\n      }\n      tantangan.set(idTantangan, { idKoneksi, identitas: peer, nonce, berlakuSampai });
       return { berhasil: true, tantangan: { idTantangan, nonce, versiProtokol: 1, berlakuSampai } };
     },
 
