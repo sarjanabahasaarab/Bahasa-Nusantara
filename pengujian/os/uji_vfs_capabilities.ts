@@ -119,10 +119,10 @@ assert.equal(vfs.getOpenHandlesCount(app.pid), 0, 'descriptor ditutup otomatis s
 for (const unsafePath of [
   'ruang/rahasia.txt',
   '/ruang/../rahasia.txt',
-  '/ruang\\\\rahasia.txt',
-  '/ruang\\u0001rahasia.txt',
-  '/ruang\\u007frahasia.txt',
-  '/ruang\\u0000rahasia.txt',
+  '/ruang\\rahasia.txt',
+  '/ruang\u0001rahasia.txt',
+  '/ruang\u007frahasia.txt',
+  '/ruang\u0000rahasia.txt',
 ]) {
   assert.equal(vfs.resolve(unsafePath), null, `VFS inti menolak jalur tidak aman: ${JSON.stringify(unsafePath)}`);
 }
@@ -130,7 +130,7 @@ assert.equal(vfs.resolve('/' + 'x'.repeat(4096)), null, 'VFS inti menolak jalur 
 assert.equal(vfs.resolve('/' + 'x'.repeat(256)), null, 'VFS inti menolak segmen di atas 255 byte');
 assert.equal(vfs.resolve('/' + 'é'.repeat(128)), null, 'VFS inti menghitung panjang segmen dalam byte UTF-8');
 assert.equal(vfs.mount('/bad/../mount', new RamFS()), false, 'mount menolak prefix traversal');
-assert.equal(vfs.mount('/bad\\\\mount', new RamFS()), false, 'mount menolak separator asing');
+assert.equal(vfs.mount('/bad\\mount', new RamFS()), false, 'mount menolak separator asing');
 
 const coreFd = vfs.open('/ruang/rahasia.txt', 'rw');
 assert.ok(coreFd >= 3);
