@@ -38,5 +38,11 @@ PID reuse aman; context switch menjaga konteks; proses terisolasi; syscall dival
 - Konfigurasi QEMU atau identitas perangkat fisik.
 - Bug terbuka, risiko, dan batas dukungan.
 
+## Implementasi primitive scheduler (C11)
+`src/runtime/os/components/04-scheduler.[ch]` menyediakan tabel tugas statis maksimum 64 entri, validasi ID/prioritas, status runnable, pemilihan prioritas tertinggi, dan round-robin untuk tugas dengan prioritas sama. Ini masih primitive scheduler host-testable: belum melakukan context switch CPU, penyimpanan register, preemption timer, affinity, sinkronisasi SMP, atau isolasi proses.
+
+Tes regresi `test_04` memeriksa scheduler kosong, prioritas tertinggi, fairness tugas berprioritas sama, skip tugas non-runnable, ID duplikat, dan kondisi tidak ada tugas runnable.
+
 ## Riwayat perubahan
-Belum ada implementasi baru yang diklaim oleh dokumen ini.
+- PR #1209: primitive scheduler awal.
+- Perbaikan lanjutan: pemilihan cyclic round-robin agar tugas dengan prioritas sama mendapat giliran; ditambah uji regresi.
