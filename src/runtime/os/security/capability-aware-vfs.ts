@@ -9,7 +9,7 @@ import { VirtualFileSystem } from '../filesystem/vfs.js';
 import { ProcessManager } from '../process/manager.js';
 import type { ProcessCapability } from './process-capabilities.js';
 
-interface DescriptorRecord { readonly path: string; readonly mode: FileMode; }
+interface DescriptorRecord { readonly path: string; readonly mode: FileMode; readonly processGeneration: string; }
 
 function canonicalPath(path: string): string | null {
   if (typeof path !== 'string' || !path.startsWith('/') || path.includes('\\') || path.includes('\0')) return null;
@@ -51,6 +51,12 @@ export class CapabilityAwareVfs {
     const pid = this.processes.get_current_process_id();
     return pid !== null && Number.isSafeInteger(pid) && pid >= 0 ? pid : null;
   }
+  private descriptor(pid: number, fd: FileDescriptor): DescriptorRecord | undefined {
+    const record = this.descriptors.get(pid)?.get(fd);
+    if (!record || !this.processes.is_process_generation_active(pid, record.processGeneration)) return undefined;
+    return record;
+  }
+
   private allowed(pid: number, capability: ProcessCapability, path: string): boolean {
     return this.processes.has_capability(pid, capability, path);
   }
@@ -73,16 +79,18 @@ export class CapabilityAwareVfs {
       if ((mode === 'rw' || mode === 'a') && !this.allowed(pid, 'filesystem.read', canonical)) return -1;
       if (!exists && !this.allowed(pid, 'filesystem.create', canonical)) return -1;
     }
+    const processGeneration = this.processes.get_process_generation(pid);
+    if (!processGeneration) return -1;
     const fd = this.vfs.openForProcess(pid, canonical, mode);
     if (fd < 0) return -1;
     let table = this.descriptors.get(pid);
     if (!table) { table = new Map(); this.descriptors.set(pid, table); }
-    table.set(fd, { path: canonical, mode });
+    table.set(fd, { path: canonical, mode, processGeneration });
     return fd;
   }
 
   read(fd: FileDescriptor, length: number): Uint8Array | null {
-    const pid = this.context(), record = pid === null ? undefined : this.descriptors.get(pid)?.get(fd);
+    const pid = this.context(), record = pid === null ? undefined : this.descriptor(pid, fd);
     if (pid === null || !record || record.mode === 'w' ||
         !this.canTraverseParent(pid, record.path) ||
         !this.allowed(pid, 'filesystem.read', record.path)) return null;
@@ -106,7 +114,7 @@ export class CapabilityAwareVfs {
     const pid = this.context();
     if (pid === null) return false;
     const table = this.descriptors.get(pid);
-    if (!table?.has(fd)) return false;
+    if (!table || !this.descriptor(pid, fd)) return false;
     const closed = this.vfs.closeForProcess(pid, fd);
     if (closed) table.delete(fd);
     if (table.size === 0) this.descriptors.delete(pid);
