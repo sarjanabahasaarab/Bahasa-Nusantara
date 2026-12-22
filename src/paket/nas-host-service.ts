@@ -83,7 +83,11 @@ export function buatLayananHostNAS(opsi: OpsiLayananHostNAS) {
         tiket.set(token,{token,jalurTerpilih:jalur,pratinjau:hasil,kedaluwarsaPada:opsi.otorisasi.sekarang()+masaBerlaku});
         await audit('pratinjau',true,'Paket lolos verifikasi host.',hasil.idAplikasi);
         return {idPratinjau:token,...hasil};
-      } catch(error) { return responsGagal(error instanceof Error ? error.message : 'Host gagal membuat pratinjau NAS.'); }
+      } catch {
+        // Error native dapat memuat jalur lokal, nama akun, atau detail internal.
+        // Jangan teruskan pesan exception mentah ke renderer/UI.
+        return responsGagal('Host gagal membuat pratinjau NAS. Detail internal disembunyikan demi keamanan.');
+      }
     },
     async pasang(input: {idPratinjau:string;izinDisetujui:string[]}): Promise<unknown> {
       bersihkanTiket();
