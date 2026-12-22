@@ -1,42 +1,13 @@
 # Komponen 12 — Jaringan
 
-## Status awal
-**IMPLEMENTASI BELUM DIAUDIT ULANG PER BERKAS.** Daftar area kode di bawah adalah titik awal penelusuran, bukan bukti bahwa seluruh fungsi telah selesai.
+## Implementasi mandiri tahap awal
+- `src/runtime/os/network/ipv4.h` dan `ipv4.c`: parser Ethernet II, satu tag VLAN 802.1Q, IPv4 dengan pemeriksaan checksum, dan UDP dengan pemeriksaan pseudo-header checksum.
+- `pengujian/os/uji_network_ipv4_native.c`: uji batas frame, VLAN, header IPv4, checksum, UDP, serta fragmen yang belum didukung.
+- `pengujian/os/uji_network_ipv4_native.sh`: kompilasi host C11 dengan peringatan sebagai error dan menjalankan tes.
+- Modul ini sengaja belum didaftarkan ke driver, socket, pengaturan jaringan, atau layanan lain. Belum ada driver Ethernet/Wi-Fi, DHCP, DNS, TCP, firewall, atau konektivitas perangkat keras yang diklaim.
 
-## Tanggung jawab
-Ethernet/Wi-Fi driver yang didukung, network stack, DHCP, DNS, TCP/IP, reconnect dan firewall hooks.
+## Batas keamanan dan cakupan
+Parser tidak mengalokasikan memori, tidak menyalin payload, tidak mengakses perangkat keras, dan menolak paket terfragmentasi pada jalur UDP sampai reassembly tersedia. Buffer masukan harus tetap hidup selama hasil parser digunakan.
 
-## Area repository untuk diaudit
-src/desktop/PengaturanJaringan.tsx; host adapters; driver native
-
-Sebelum menulis kode baru, petakan fungsi, file, tes, dan dependensi yang sudah tersedia. Pertahankan implementasi yang benar; perbaiki atau satukan yang tumpang tindih setelah seluruh pemakai dan tes teridentifikasi.
-
-## Dependensi komponen
-Bus, driver, proses, keamanan.
-
-## Kontrak integrasi
-- Sediakan antarmuka yang eksplisit, terversi bila kontrak lintas modul berubah.
-- Validasi semua input, ukuran, alamat, identitas, status, dan hak akses pada batas modul.
-- Kegagalan harus mengembalikan status/error yang terdokumentasi; jangan diam-diam berpura-pura berhasil.
-- Hindari ketergantungan siklik. Arah dependensi harus mengikuti urutan pada `docs/os/components/README.md`.
-- Adapter host untuk pengembangan harus dipisahkan dari implementasi native NUSANTARA OS.
-
-## Kriteria penerimaan
-Interface native terdeteksi; DHCP/DNS/reconnect diuji; kredensial terlindungi; UI tidak menyamarkan backend yang belum ada.
-
-## Rencana pengujian minimum
-1. Uji unit untuk kondisi normal, batas nilai, input rusak, dan kegagalan resource.
-2. Uji integrasi dengan komponen prasyarat menggunakan mock/fake hanya untuk kontrak yang memang dapat disimulasikan.
-3. Uji regresi pada jalur yang sudah ada sebelum perubahan.
-4. Uji QEMU untuk perilaku boot/perangkat virtual yang relevan.
-5. Uji perangkat fisik untuk klaim dukungan hardware; catat model, revisi firmware, ID perangkat, log, dan keterbatasan.
-
-## Bukti yang wajib dicatat
-- Path kode dan commit/PR.
-- Perintah tes dan hasil CI.
-- Log/artifact yang relevan.
-- Konfigurasi QEMU atau identitas perangkat fisik.
-- Bug terbuka, risiko, dan batas dukungan.
-
-## Riwayat perubahan
-Belum ada implementasi baru yang diklaim oleh dokumen ini.
+## Verifikasi
+Jalankan `bash pengujian/os/uji_network_ipv4_native.sh`. Pengujian ini hanya membuktikan parser dan validasi paket; bukan koneksi jaringan end-to-end.
