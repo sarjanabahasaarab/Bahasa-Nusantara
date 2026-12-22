@@ -67,8 +67,8 @@ pastikan(hasilAuditGagal.berhasil===true&&String(hasilAuditGagal.pesan).includes
 
 const mesinHasilTakPasti={...mesin,async pasangPaketNAS(){throw new Error('koneksi terputus setelah commit');}};
 token='token_pratinjau_0005';
-const pratinjauTakPasti=await layanan.pratinjauPemasangan() as Record<string,unknown>;
 const layananTakPasti=buatLayananHostNAS({mesin:mesinHasilTakPasti,otorisasi});
+const pratinjauTakPasti=await layananTakPasti.pratinjauPemasangan() as Record<string,unknown>;
 const hasilTakPasti=await layananTakPasti.pasang({idPratinjau:String(pratinjauTakPasti.idPratinjau),izinDisetujui:['berkas-baca']}) as Record<string,unknown>;
 pastikan(hasilTakPasti.berhasil===false&&hasilTakPasti.hasilTidakDiketahui===true,'Exception saat operasi dimulai dilaporkan sebagai hasil tidak diketahui, bukan gagal pasti.');
 
