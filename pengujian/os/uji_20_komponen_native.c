@@ -296,6 +296,55 @@ static void test_boundaries(void) {
     assert(!nus_pcm_format_validate((nus_pcm_format){192001u,1u,8u,1u}));
     assert(!nus_pcm_format_validate((nus_pcm_format){48000u,9u,16u,18u}));
     assert(!nus_pcm_format_validate((nus_pcm_format){48000u,2u,24u,5u}));
+
+    /* Component 14: USB descriptor header, length and output safety. */
+    {
+        const uint8_t descriptor_bytes[] = {3u,5u,0xA5u,0x5Au};
+        nus_usb_descriptor descriptor;
+        assert(nus_usb_descriptor_read(descriptor_bytes,sizeof descriptor_bytes,&descriptor));
+        assert(descriptor.length == 3u && descriptor.type == 5u);
+        assert(descriptor.bytes == descriptor_bytes);
+        assert(!nus_usb_descriptor_read(NULL,sizeof descriptor_bytes,&descriptor));
+        assert(!nus_usb_descriptor_read(descriptor_bytes,sizeof descriptor_bytes,NULL));
+        assert(!nus_usb_descriptor_read(descriptor_bytes,0u,&descriptor));
+        assert(!nus_usb_descriptor_read(descriptor_bytes,1u,&descriptor));
+        {
+            const uint8_t zero_length[] = {0u,5u};
+            const uint8_t one_length[] = {1u,5u};
+            const uint8_t too_long[] = {5u,5u,0u};
+            assert(!nus_usb_descriptor_read(zero_length,sizeof zero_length,&descriptor));
+            assert(!nus_usb_descriptor_read(one_length,sizeof one_length,&descriptor));
+            assert(!nus_usb_descriptor_read(too_long,sizeof too_long,&descriptor));
+        }
+    }
+
+    /* Component 15: legal state graph and invalid enum values. */
+    assert(nus_power_transition_valid(NUS_POWER_RUNNING,NUS_POWER_SHUTTING_DOWN));
+    assert(nus_power_transition_valid(NUS_POWER_SUSPENDING,NUS_POWER_RUNNING));
+    assert(nus_power_transition_valid(NUS_POWER_SUSPENDED,NUS_POWER_RESUMING));
+    assert(nus_power_transition_valid(NUS_POWER_RESUMING,NUS_POWER_SHUTTING_DOWN));
+    assert(nus_power_transition_valid(NUS_POWER_SHUTTING_DOWN,NUS_POWER_HALTED));
+    assert(!nus_power_transition_valid(NUS_POWER_RUNNING,NUS_POWER_SUSPENDED));
+    assert(!nus_power_transition_valid(NUS_POWER_SUSPENDED,NUS_POWER_RUNNING));
+    assert(!nus_power_transition_valid(NUS_POWER_HALTED,NUS_POWER_RUNNING));
+    assert(!nus_power_transition_valid((nus_power_state)-1,NUS_POWER_RUNNING));
+    assert(!nus_power_transition_valid(NUS_POWER_RUNNING,(nus_power_state)99));
+
+    /* Component 16: IPC exact size, invalid identity, and zero payload. */
+    {
+        nus_ipc_frame_header ipc = {1u,7u,0u,1u};
+        assert(nus_ipc_frame_validate(&ipc,0u,0u) == NUS_IPC_FRAME_OK);
+        ipc.payload_length = 8u;
+        assert(nus_ipc_frame_validate(&ipc,8u,8u) == NUS_IPC_FRAME_OK);
+        assert(nus_ipc_frame_validate(&ipc,7u,8u) == NUS_IPC_FRAME_TRUNCATED);
+        assert(nus_ipc_frame_validate(&ipc,8u,7u) == NUS_IPC_FRAME_TOO_LARGE);
+        ipc.version = 2u;
+        assert(nus_ipc_frame_validate(&ipc,8u,8u) == NUS_IPC_FRAME_INVALID);
+        ipc.version = 1u; ipc.opcode = 0u;
+        assert(nus_ipc_frame_validate(&ipc,8u,8u) == NUS_IPC_FRAME_INVALID);
+        ipc.opcode = 7u; ipc.request_id = 0u;
+        assert(nus_ipc_frame_validate(&ipc,8u,8u) == NUS_IPC_FRAME_INVALID);
+    }
 }
 
 int main(void){
