@@ -16,6 +16,7 @@
 #include "../../src/runtime/os/components/09-directory-table.h"
 #include "../../src/runtime/os/components/09-file-store.h"
 #include "../../src/runtime/os/components/09-fs-superblock.h"
+#include "../../src/runtime/os/components/09-block-bitmap.h"
 #include "../../src/runtime/os/components/10-framebuffer.h"
 #include "../../src/runtime/os/components/11-hid-key.h"
 #include "../../src/runtime/os/network/ipv4.h"
@@ -617,7 +618,7 @@ int main(void){
  test_01();test_02();test_03();test_04();test_05();test_06();test_07();test_08();test_09();test_10();
  test_11();test_12();test_13();test_14();test_15();test_16();test_17();test_18();test_19();test_20();
  test_boundaries();
- test_file_store();\n test_fs_superblock();
+ test_file_store();\n test_fs_superblock();\n test_fs_block_bitmap();
  puts("[LULUS] 20 komponen: validasi kontrak native mandiri.");
  return 0;
 }
