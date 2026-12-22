@@ -42,7 +42,20 @@ static void test_16(void){nus_ipc_frame_header h={1,2,16,9};assert(nus_ipc_frame
 static void test_17(void){nus_capability c={1,2,7,3};assert(nus_capability_authorizes(&c,1,2,3,3));assert(!nus_capability_authorizes(&c,1,2,8,3));}
 static void test_18(void){nus_app_manifest m={"nusantara.editor",16,1,0,0};assert(nus_app_manifest_validate(&m));m.identifier="../evil";m.identifier_length=7;assert(!nus_app_manifest_validate(&m));}
 static void test_19(void){nus_gpt_partition_range a={2048,4095},b={4096,8191};assert(nus_gpt_partition_range_valid(a,10000));assert(!nus_gpt_partition_ranges_overlap(a,b));}
-static void test_20(void){nus_release_manifest m={"1.0.0",5,"x86_64",6,{1}};assert(nus_release_manifest_validate(&m));m.sha256[0]=0;assert(!nus_release_manifest_validate(&m));}
+static void test_20(void){
+ static const uint8_t abc_digest[32]={
+  0xbau,0x78u,0x16u,0xbfu,0x8fu,0x01u,0xcfu,0xeau,0x41u,0x41u,0x40u,0xdeu,0x5du,0xaeu,0x22u,0x23u,
+  0xb0u,0x03u,0x61u,0xa3u,0x96u,0x17u,0x7au,0x9cu,0xb4u,0x10u,0xffu,0x61u,0xf2u,0x00u,0x15u,0xadu
+ };
+ nus_release_manifest m={"1.0.0",5,"x86_64",6,{0}};
+ memcpy(m.sha256,abc_digest,sizeof abc_digest);
+ assert(nus_release_manifest_validate(&m));
+ assert(nus_release_manifest_verify_payload(&m,"abc",3u));
+ assert(!nus_release_manifest_verify_payload(&m,"abd",3u));
+ assert(!nus_release_manifest_verify_payload(&m,NULL,1u));
+ m.sha256[0]=0u;assert(!nus_release_manifest_validate(&m));
+ assert(nus_release_manifest_verify_payload(&m,NULL,0u)==0);
+}
 
 /* Boundary and malformed-input regression coverage for all standalone contracts. */
 static void test_boundaries(void) {
