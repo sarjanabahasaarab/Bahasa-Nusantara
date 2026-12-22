@@ -100,8 +100,13 @@ export function buatAutentikatorPeerIPCNativeV1(penyedia: PenyediaKeamananPeerIP
 
   async function identitas(idKoneksi: string): Promise<IdentitasPeerTerautentikasiIPCNativeV1 | null> {
     if (!REGEX_ID.test(idKoneksi)) return null;
-    const nilai = await penyedia.bacaIdentitasPeerTerautentikasi(idKoneksi);
-    return identitasValid(nilai) ? nilai : null;
+    try {
+      const nilai = await penyedia.bacaIdentitasPeerTerautentikasi(idKoneksi);
+      return identitasValid(nilai) ? nilai : null;
+    } catch {
+      // Kegagalan provider identitas harus menolak autentikasi, bukan bocor sebagai exception.
+      return null;
+    }
   }
 
   return Object.freeze({
