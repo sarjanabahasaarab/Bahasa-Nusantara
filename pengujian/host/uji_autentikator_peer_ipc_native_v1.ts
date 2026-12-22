@@ -69,3 +69,97 @@ const authRusak = buatAutentikatorPeerIPCNativeV1({
 const providerGagal = await authRusak.buatTantangan('connection-08');
 assert.equal(providerGagal.berhasil, false);
 console.log('Fase 518: identitas peer, bukti kriptografis terinjeksi, anti-replay, binding koneksi, expiry, revoke lulus.');
+
+// Fase 530: reservasi kapasitas harus berlaku juga saat beberapa permintaan paralel.
+let lepasIdentitas!: () => void;
+let identitasDipanggil!: () => void;
+const menungguIdentitas = new Promise<void>(resolve => { identitasDipanggil = resolve; });
+const gerbangIdentitas = new Promise<void>(resolve => { lepasIdentitas = resolve; });
+let acakKapasitas = 0;
+const authKapasitas = buatAutentikatorPeerIPCNativeV1({
+  bacaIdentitasPeerTerautentikasi: async () => {
+    identitasDipanggil();
+    await gerbangIdentitas;
+    return { idPeer:'peer-cap01', subjek:'akun-lokal', sidikKredensial:'C'.repeat(43) };
+  },
+  buatNilaiAcak: async () => String(++acakKapasitas).padStart(43,'C'),
+  verifikasiBukti: async () => true,
+  jumlahTantanganMaksimum: 1,
+});
+const permintaanPertama = authKapasitas.buatTantangan('connection-cap');
+await menungguIdentitas;
+const permintaanKedua = await authKapasitas.buatTantangan('connection-cap2');
+assert.equal(permintaanKedua.berhasil, false);
+lepasIdentitas();
+assert.equal((await permintaanPertama).berhasil, true);
+
+// Putuskan selama verifikasi tidak boleh menghasilkan sesi baru.
+let mulaiVerifikasi!: () => void;
+let lanjutVerifikasi!: () => void;
+const verifikasiDimulai = new Promise<void>(resolve => { mulaiVerifikasi = resolve; });
+const verifikasiDitahan = new Promise<void>(resolve => { lanjutVerifikasi = resolve; });
+let acakPutus = 0;
+const authPutus = buatAutentikatorPeerIPCNativeV1({
+  bacaIdentitasPeerTerautentikasi: async () => ({
+    idPeer:'peer-cut01', subjek:'akun-lokal', sidikKredensial:'D'.repeat(43),
+  }),
+  buatNilaiAcak: async () => String(++acakPutus).padStart(43,'D'),
+  verifikasiBukti: async () => {
+    mulaiVerifikasi();
+    await verifikasiDitahan;
+    return true;
+  },
+});
+const tantanganPutus = await authPutus.buatTantangan('connection-cut');
+assert.equal(tantanganPutus.berhasil, true);
+if (!('tantangan' in tantanganPutus)) throw new Error('Tantangan putus gagal dibuat');
+const autentikasiTertahan = authPutus.autentikasi({
+  idKoneksi:'connection-cut', idTantangan:tantanganPutus.tantangan.idTantangan, bukti:'D'.repeat(64),
+});
+await verifikasiDimulai;
+authPutus.putuskan('connection-cut');
+lanjutVerifikasi();
+assert.equal((await autentikasiTertahan).berhasil, false);
+assert.equal(await authPutus.bacaSesiTepercaya('connection-cut'), null);
+
+// Provider CSPRNG yang melempar exception harus menghasilkan kegagalan tertutup.
+const authAcakGagal = buatAutentikatorPeerIPCNativeV1({
+  bacaIdentitasPeerTerautentikasi: async () => ({
+    idPeer:'peer-rand1', subjek:'akun-lokal', sidikKredensial:'E'.repeat(43),
+  }),
+  buatNilaiAcak: async () => { throw new Error('CSPRNG unavailable'); },
+  verifikasiBukti: async () => true,
+});
+const acakGagal = await authAcakGagal.buatTantangan('connection-rand');
+assert.equal(acakGagal.berhasil, false);
+
+// putuskan saat pembacaan ulang identitas berlangsung tidak boleh mengembalikan sesi usang.
+let tahanBaca = false;
+let mulaiBaca!: () => void;
+let lanjutBaca!: () => void;
+const bacaDimulai = new Promise<void>(resolve => { mulaiBaca = resolve; });
+const bacaDitahan = new Promise<void>(resolve => { lanjutBaca = resolve; });
+let acakBaca = 0;
+const authBaca = buatAutentikatorPeerIPCNativeV1({
+  bacaIdentitasPeerTerautentikasi: async () => {
+    if (tahanBaca) { mulaiBaca(); await bacaDitahan; }
+    return { idPeer:'peer-read1', subjek:'akun-lokal', sidikKredensial:'F'.repeat(43) };
+  },
+  buatNilaiAcak: async () => String(++acakBaca).padStart(43,'F'),
+  verifikasiBukti: async () => true,
+});
+const tantanganBaca = await authBaca.buatTantangan('connection-read');
+assert.equal(tantanganBaca.berhasil, true);
+if (!('tantangan' in tantanganBaca)) throw new Error('Tantangan baca gagal dibuat');
+const sesiBaca = await authBaca.autentikasi({
+  idKoneksi:'connection-read', idTantangan:tantanganBaca.tantangan.idTantangan, bukti:'F'.repeat(64),
+});
+assert.equal(sesiBaca.berhasil, true);
+tahanBaca = true;
+const pembacaanTertahan = authBaca.bacaSesiTepercaya('connection-read');
+await bacaDimulai;
+authBaca.putuskan('connection-read');
+lanjutBaca();
+assert.equal(await pembacaanTertahan, null);
+console.log('Fase 530: reservasi kapasitas paralel, pembatalan saat disconnect, kegagalan CSPRNG, dan revokasi saat readback lulus.');
+
