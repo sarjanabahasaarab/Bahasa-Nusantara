@@ -292,6 +292,26 @@ test('55.17 enqueue menolak thread yang sedang RUNNING, BLOCKED, WAITING, atau T
   assert.equal(terminated.state, 'TERMINATED');
 });
 
+test('55.18 clear mengosongkan antrean dan mengembalikan thread READY ke CREATED', () => {
+  const queue = new ReadyQueue();
+  const first = makeThread(55022);
+  const second = makeThread(55023);
+  queue.enqueue(first);
+  queue.enqueue(second);
+  assert.equal(queue.size(), 2);
+
+  queue.clear();
+  assert.equal(queue.size(), 0);
+  assert.equal(queue.isEmpty(), true);
+  assert.equal(first.state, 'CREATED');
+  assert.equal(second.state, 'CREATED');
+
+  // Thread yang telah dikembalikan ke CREATED dapat dijadwalkan ulang.
+  queue.enqueue(first);
+  assert.equal(queue.dequeue(), first);
+  assert.equal(first.state, 'RUNNING');
+});
+
 test('55.15 remove menemukan thread walau prioritas berubah setelah enqueue dan membersihkan duplikat', () => {
   const queue = new ReadyQueue();
   const thread = makeThread(55016);
