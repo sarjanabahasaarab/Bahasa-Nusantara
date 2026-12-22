@@ -248,10 +248,18 @@ export function pasangPaketNAS(
   opsi: { wajibDitandatangani?: boolean; kunciPublikTepercayaPEM?: string } = {},
 ): HasilNAS {
   const tujuan = safePath.resolve(direktoriTujuan);
-  if (safeFS.existsSync(tujuan)) return { sukses: false, pesan: `Lokasi pemasangan sudah ada: ${tujuan}` };
-  safeFS.mkdirSync(safePath.dirname(tujuan), { recursive: true });
-  const sementara = safeFS.mkdtempSync(safePath.join(safePath.dirname(tujuan), '.nusantara-nas-install-'));
+  let sementara: string | undefined;
   try {
+    const induk = safePath.dirname(tujuan);
+    if (!safeFS.existsSync(induk)) safeFS.mkdirSync(induk, { recursive: true });
+    const statusInduk = safeFS.lstatSync(induk);
+    if (!statusInduk?.isDirectory() || statusInduk.isSymbolicLink()) {
+      throw new Error('Direktori induk pemasangan NAS harus berupa direktori biasa, bukan symlink.');
+    }
+    if (lstatOpsionalNAS(tujuan)) {
+      throw new Error(`Lokasi pemasangan sudah ada: ${tujuan}`);
+    }
+    sementara = safeFS.mkdtempSync(safePath.join(induk, '.nusantara-nas-install-'));
     // Snapshot satu arsip dipakai untuk verifikasi dan ekstraksi agar kebijakan
     // tanda tangan tidak dapat dilewati melalui pergantian berkas (TOCTOU).
     const snapshot = safePath.join(sementara, 'paket.nas');
@@ -261,15 +269,19 @@ export function pasangPaketNAS(
     if (!valid.sukses || !valid.manifest) throw new Error(valid.pesan);
     const staging = safePath.join(sementara, 'aplikasi');
     ArchiveBuilder.extractZip(bytes, staging, { maxEntries: 5001, maxTotalBytes: BATAS_TOTAL_DEFAULT + 1024 * 1024 });
+    // Pastikan direktori induk masih objek direktori biasa sebelum commit.
+    const indukTerakhir = safeFS.lstatSync(induk);
+    if (!indukTerakhir?.isDirectory() || indukTerakhir.isSymbolicLink() || lstatOpsionalNAS(tujuan)) {
+      throw new Error('Lokasi pemasangan berubah selama proses; pemasangan dibatalkan.');
+    }
     safeFS.renameSync(staging, tujuan);
     return { sukses: true, jalur: tujuan, manifest: valid.manifest, jumlahBerkas: valid.jumlahBerkas, pesan: `Aplikasi ${valid.manifest.nama} berhasil dipasang di ${tujuan}. Jalankan hanya setelah meninjau izin dan sumber aplikasi.` };
   } catch (error: any) {
-    return { sukses: false, pesan: error?.message || String(error) };
+    return { sukses: false, jalur: tujuan, pesan: error?.message || String(error) };
   } finally {
-    safeFS.rmSync(sementara, { recursive: true, force: true });
+    if (sementara) safeFS.rmSync(sementara, { recursive: true, force: true });
   }
 }
-
 
 /** Membandingkan versi SemVer tanpa mengubah atau mengandalkan locale host. */
 function bandingkanVersiNAS(kiri: string, kanan: string): number {
