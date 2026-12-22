@@ -427,7 +427,7 @@ export function pulihkanPembaruanNAS(direktoriTerpasang: string): HasilNAS {
         if (manifestBaru.format !== 'NUSANTARA-APP' || manifestBaru.versiFormat !== 1 ||
             typeof manifestBaru.nama !== 'string' || typeof manifestBaru.id !== 'string' ||
             typeof manifestBaru.versi !== 'string' || !TARGET_VALID.has(manifestBaru.target) ||
-            !Array.isArray(manifestBaru.izin) || manifestBaru.izin.some((izin: string) => !IZIN_VALID.has(izin)) ||
+            !Array.isArray(manifestBaru.izin) || manifestBaru.izin.some((izin: unknown) => typeof izin !== 'string' || !IZIN_VALID.has(izin as IzinNAS)) ||
             !Array.isArray(manifestBaru.berkas) || manifestBaru.berkas.length === 0 ||
             typeof manifestBaru.titikMasuk !== 'string' || !jalurRelatifAman(manifestBaru.titikMasuk)) {
           throw new Error('Struktur manifest instalasi baru tidak dikenali.');
