@@ -675,7 +675,7 @@ static gboolean navigasi_diizinkan(WebKitWebView *view, WebKitPolicyDecision *de
 }
 
 static void aktifkan(HostState *state) {
-  g_printerr("NUSANTARA_WEBKIT_HOST_ACTIVATE\\n");
+  g_printerr("NUSANTARA_WEBKIT_HOST_ACTIVATE\n");
   state->window = gtk_window_new(GTK_WINDOW_TOPLEVEL);
   g_signal_connect(state->window, "destroy", G_CALLBACK(gtk_main_quit), NULL);
   gtk_window_set_title(GTK_WINDOW(state->window), "NUSANTARA OS");
@@ -699,14 +699,14 @@ static void aktifkan(HostState *state) {
 
 int main(int argc, char **argv) {
   if (argc != 2 || !uri_tepercaya(argv[1])) {
-    g_printerr("Pemakaian: nusantara-webkit-host <file:///.../dist/index.html atau http://127.0.0.1:port/>\\n");
+    g_printerr("Pemakaian: nusantara-webkit-host <file:///.../dist/index.html atau http://127.0.0.1:port/>\n");
     return 2;
   }
   // Bekukan origin file:// pada target nyata saat proses dimulai. Jangan
   // menghitung ulang root dari symlink awal pada setiap navigasi.
   gchar *uri = kanonisasi_uri_awal(argv[1]);
   if (!uri) {
-    g_printerr("URI awal tidak dapat dikanonisasi atau bukan berkas UI reguler.\\n");
+    g_printerr("URI awal tidak dapat dikanonisasi atau bukan berkas UI reguler.\n");
     return 2;
   }
   gtk_init(&argc, &argv);
