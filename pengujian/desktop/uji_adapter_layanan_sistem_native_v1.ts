@@ -22,12 +22,13 @@ const host = {
 const adapter = buatAdapterLayananSistemNativeV1(host);
 assert.ok(adapter);
 assert.equal(adapter.versiKontrak, 1);
-assert.ok(adapter.layanan.jaringan);
-assert.deepEqual(await adapter.layanan.jaringan.kapabilitas(), { tersedia: true, versiKontrak: 1, operasi: ['daftarPerangkat'] });
-const daftar = await adapter.layanan.jaringan.daftarPerangkat(ctx);
+const jaringan = adapter.layanan.jaringan;
+assert.ok(jaringan);
+assert.deepEqual(await jaringan.kapabilitas(), { tersedia: true, versiKontrak: 1, operasi: ['daftarPerangkat'] });
+const daftar = await jaringan.daftarPerangkat(ctx);
 assert.equal(daftar.berhasil, true);
 assert.equal(daftarDipanggil, 1);
-const tidakDidukung = await adapter.layanan.jaringan.bacaKonfigurasi('wifi0', ctx);
+const tidakDidukung = await jaringan.bacaKonfigurasi('wifi0', ctx);
 assert.equal(tidakDidukung.berhasil, false);
 if (!tidakDidukung.berhasil) assert.equal(tidakDidukung.kode, 'TIDAK_DIDUKUNG');
 
@@ -38,8 +39,9 @@ const responsRusak = buatAdapterLayananSistemNativeV1({
     async inventaris() { return { berhasil: 'ya', data: [], idPermintaan: 'x' }; },
   } },
 });
-assert.ok(responsRusak?.layanan.perangkat);
-const gagal = await responsRusak.layanan.perangkat.inventaris(ctx);
+const perangkat = responsRusak?.layanan.perangkat;
+assert.ok(perangkat);
+const gagal = await perangkat.inventaris(ctx);
 assert.equal(gagal.berhasil, false);
 if (!gagal.berhasil) assert.equal(gagal.kode, 'GAGAL');
 
