@@ -212,8 +212,8 @@ try {
   pastikan(updateJurnalSymlink.sukses, 'Pembaruan harus berhasil dengan nama sementara jurnal eksklusif: ' + updateJurnalSymlink.pesan);
   pastikan(fs.readFileSync(sasaranLuarTmp, 'utf8') === 'JANGAN DITIMPA',
     'Penulisan jurnal tidak boleh mengikuti symlink .tmp atau mengubah berkas di luar transaksi.');
-  pastikan(fs.lstatSync(jalurTmpTetap).isSymbolicLink(),
-    'Symlink .tmp yang disiapkan harus tetap tidak tersentuh.');
+  pastikan(!fs.existsSync(jalurTmpTetap) && !fs.existsSync(jalurJurnalSymlink),
+    'Pembersihan harus menghapus symlink sementara dan jurnal tanpa mengikuti target luarnya.');
 
   // Pembaruan hanya boleh mengganti versi lebih baru dengan ID aplikasi yang sama.
   const proyekBaru = path.join(sementara, 'contoh-aplikasi-baru');
