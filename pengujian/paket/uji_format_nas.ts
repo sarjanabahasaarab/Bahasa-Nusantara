@@ -384,11 +384,11 @@ try {
   const indukCommit = path.dirname(direktoriCommit);
   const transaksiCommit = path.join(indukCommit, '.nusantara-nas-upgrade-commit');
   fs.mkdirSync(direktoriCommit, { recursive: true });
-  fs.writeFileSync(path.join(direktoriCommit, 'versi.txt'), 'versi-baru');
+  fs.writeFileSync(path.join(direktoriCommit, 'utama.nusantara'), 'x');
   fs.writeFileSync(path.join(direktoriCommit, 'manifest.nas.json'), JSON.stringify({
     format: 'NUSANTARA-APP', versiFormat: 1, nama: 'Aplikasi Uji', id: 'id.nusantara.uji',
     versi: '2.0.0', target: 'sumber-nusantara', titikMasuk: 'utama.nusantara',
-    izin: [], berkas: [{ jalur: 'utama.nusantara', ukuran: 1, sha256: 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa' }],
+    izin: [], berkas: [{ jalur: 'utama.nusantara', ukuran: 1, sha256: ArchiveBuilder.computeSha256(new TextEncoder().encode('x')) }],
   }));
   fs.mkdirSync(path.join(transaksiCommit, 'versi-sebelumnya'), { recursive: true });
   fs.writeFileSync(path.join(transaksiCommit, 'versi-sebelumnya', 'versi.txt'), 'versi-lama');
@@ -408,7 +408,12 @@ try {
   const indukRusak = path.dirname(direktoriRusak);
   const transaksiRusak = path.join(indukRusak, '.nusantara-nas-upgrade-rusak');
   fs.mkdirSync(direktoriRusak, { recursive: true });
-  fs.writeFileSync(path.join(direktoriRusak, 'manifest.nas.json'), '{ bukan json');
+  fs.writeFileSync(path.join(direktoriRusak, 'utama.nusantara'), 'payload-rusak');
+  fs.writeFileSync(path.join(direktoriRusak, 'manifest.nas.json'), JSON.stringify({
+    format: 'NUSANTARA-APP', versiFormat: 1, nama: 'Aplikasi Uji', id: 'id.nusantara.uji',
+    versi: '2.0.0', target: 'sumber-nusantara', titikMasuk: 'utama.nusantara', izin: [],
+    berkas: [{ jalur: 'utama.nusantara', ukuran: 12, sha256: 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa' }],
+  }));
   fs.mkdirSync(path.join(transaksiRusak, 'versi-sebelumnya'), { recursive: true });
   fs.writeFileSync(path.join(transaksiRusak, 'versi-sebelumnya', 'versi.txt'), 'versi-lama-utuh');
   const sidikRusak = ArchiveBuilder.computeSha256(new TextEncoder().encode(path.resolve(direktoriRusak))).slice(0, 24);
