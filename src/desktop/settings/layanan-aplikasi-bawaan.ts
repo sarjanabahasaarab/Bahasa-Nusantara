@@ -15,6 +15,7 @@ export interface EntriAsosiasiBawaan { jenis: JenisAsosiasiBawaan; idAplikasi: s
 export interface AplikasiTersediaBawaan { id: string; nama: string; jenisDidukung: JenisAsosiasiBawaan[]; versi?: string; }
 const ID=/^[a-z0-9][a-z0-9._-]{0,119}$/i;
 const JENIS_VALID=JENIS_ASOSIASI_BAWAAN.map(x=>x.jenis) as readonly string[];
+export const BATAS_WAKTU_KATALOG_APLIKASI_BAWAAN_MS=15_000;
 function hostBawaan() {
  if(typeof window==='undefined') return undefined;
  const host=window.nusantaraNative, api=host?.aplikasiBawaan;
@@ -51,15 +52,19 @@ export function normalisasiDaftarAplikasiBawaan(raw:unknown,jenis:string):Aplika
  }
  return hasil.sort((a,b)=>a.nama.localeCompare(b.nama,'id'));
 }
-export async function daftarAplikasiBawaan(jenis:string):Promise<{tersedia:boolean;aplikasi:AplikasiTersediaBawaan[];pesan:string}> {
+export async function daftarAplikasiBawaan(jenis:string,batasWaktuMs=BATAS_WAKTU_KATALOG_APLIKASI_BAWAAN_MS):Promise<{tersedia:boolean;aplikasi:AplikasiTersediaBawaan[];pesan:string}> {
  const host=hostBawaan();
+ if(!Number.isFinite(batasWaktuMs)||batasWaktuMs<1||batasWaktuMs>60_000)return{tersedia:false,aplikasi:[],pesan:'Batas waktu katalog aplikasi tidak valid.'};
  if(!host||typeof host.daftarAplikasiTersedia!=='function')return{tersedia:false,aplikasi:[],pesan:'Host native belum menyediakan katalog aplikasi terpasang.'};
  if(!JENIS_VALID.includes(jenis))return{tersedia:false,aplikasi:[],pesan:'Jenis berkas tidak dikenal.'};
+ let pengaturWaktu:ReturnType<typeof setTimeout>|undefined;
  try {
-  const aplikasi=normalisasiDaftarAplikasiBawaan(await host.daftarAplikasiTersedia(jenis),jenis);
+  const respons=await Promise.race([host.daftarAplikasiTersedia(jenis),new Promise<never>((_,reject)=>{pengaturWaktu=setTimeout(()=>reject(new Error('batas-waktu')),batasWaktuMs);})]);
+  const aplikasi=normalisasiDaftarAplikasiBawaan(respons,jenis);
   return aplikasi===null?{tersedia:false,aplikasi:[],pesan:'Katalog aplikasi dari host tidak valid.'}:
    {tersedia:true,aplikasi,pesan:aplikasi.length?'Daftar aplikasi kompatibel dimuat dari host native.':'Tidak ada aplikasi terpasang yang dinyatakan kompatibel.'};
- } catch{return{tersedia:false,aplikasi:[],pesan:'Gagal membaca katalog aplikasi terpasang.'};}
+ } catch(error){return{tersedia:false,aplikasi:[],pesan:error instanceof Error&&error.message==='batas-waktu'?'Host terlalu lama merespons katalog aplikasi. Coba muat ulang.':'Gagal membaca katalog aplikasi terpasang.'};}
+ finally{if(pengaturWaktu!==undefined)clearTimeout(pengaturWaktu);}
 }
 export async function bacaAsosiasiAplikasiBawaan():Promise<{tersedia:boolean;entri:EntriAsosiasiBawaan[];pesan:string}> {
  const host=hostBawaan();if(!host)return{tersedia:false,entri:[],pesan:'Host native belum menyediakan layanan aplikasi bawaan. Asosiasi sistem tidak diubah.'};
