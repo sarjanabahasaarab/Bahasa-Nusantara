@@ -20,9 +20,19 @@ export class ReadyQueue {
   }
 
   public enqueue(thread: Thread): void {
-    if (thread.state === ThreadState.TERMINATED) return;
+    // Hanya thread baru atau READY yang boleh berada dalam antrean.
+    // Jangan masukkan thread RUNNING/BLOCKED/WAITING/TERMINATED kembali
+    // hanya karena pemanggil mengulang operasi enqueue.
+    if (thread.state !== ThreadState.CREATED && thread.state !== ThreadState.READY) return;
+
+    // Idempoten: hapus entri lama (termasuk bucket prioritas lama) sebelum
+    // memasukkan kembali. Ini juga mencegah duplikasi akibat retry.
+    this.remove(thread);
     thread.state = ThreadState.READY;
-    const q = this.queues.get(thread.priority) ?? this.queues.get(3)!;
+    const priority = Number.isInteger(thread.priority) && thread.priority >= 1 && thread.priority <= 5
+      ? thread.priority
+      : 3;
+    const q = this.queues.get(priority)!;
     q.push(thread);
     this.count++;
   }
