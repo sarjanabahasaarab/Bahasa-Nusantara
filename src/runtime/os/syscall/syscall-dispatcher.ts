@@ -88,13 +88,25 @@ export class SyscallDispatcher {
       result = BigInt(SyscallError.K_EINVAL);
     } else {
       try {
-        // Validasi pointer khusus untuk system call memori dan I/O jika dipanggil dari User space
-        const pointerError = this.validatePointersForSyscall(syscallNumber, args, ctx);
-        if (pointerError !== SyscallError.K_OK) {
-          result = BigInt(pointerError);
+        // Enforcement untuk jalur runtime tepercaya. FILE_READ/WRITE ditolak sebelum handler
+        // jika generasi proses tidak memiliki grant yang sesuai.
+        const requiredCapability =
+          syscallNumber === SyscallNumber.FILE_READ ? 'filesystem.read' :
+          syscallNumber === SyscallNumber.FILE_WRITE ? 'filesystem.write' : null;
+        let authorized = true;
+        if (requiredCapability && ctx.hasCapability) {
+          try { authorized = ctx.hasCapability(requiredCapability); } catch { authorized = false; }
+        }
+        if (requiredCapability && ctx.hasCapability && !authorized) {
+          result = BigInt(SyscallError.K_EPERM);
         } else {
-          const handlerContext = this.createHandlerContext(ctx);
-          result = await entry.handler(args, handlerContext);
+          const pointerError = this.validatePointersForSyscall(syscallNumber, args, ctx);
+          if (pointerError !== SyscallError.K_OK) {
+            result = BigInt(pointerError);
+          } else {
+            const handlerContext = this.createHandlerContext(ctx);
+            result = await entry.handler(args, handlerContext);
+          }
         }
       } catch (err: any) {
         result = BigInt(SyscallError.K_EIO);

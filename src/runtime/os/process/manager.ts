@@ -236,11 +236,19 @@ export class ProcessManager {
     const thread = process.getThread(tid);
     if (!thread || thread.state === ThreadState.TERMINATED) return null;
 
+    const identitas = this.processGenerations.get(process.pid);
+    if (!identitas) return null;
     return {
       callingProcessId: process.pid,
       callingThreadId: thread.tid,
       isKernelCaller: process.isKernelProcess,
       addressSpace: process.addressSpace,
+      hasCapability: (capability, resourcePath = '/') =>
+        this.capabilityAuthority.pembaca.memiliki(
+          identitas,
+          capability as ProcessCapability,
+          resourcePath,
+        ),
     };
   }
 

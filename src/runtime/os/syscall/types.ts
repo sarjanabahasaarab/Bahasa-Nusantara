@@ -28,6 +28,8 @@ export interface UserMemoryAccess {
   copyToUser(address: bigint, data: Uint8Array, length?: number): boolean;
 }
 
+export type SyscallCapabilityCheck = (capability: string, resourcePath?: string) => boolean;
+
 export interface SyscallContext {
   callingProcessId: number;
   callingThreadId: number;
@@ -36,6 +38,8 @@ export interface SyscallContext {
   addressSpace?: AddressSpace;
   /** API copyin/copyout yang disediakan dispatcher untuk handler syscall. */
   userMemory?: UserMemoryAccess;
+  /** Pemeriksa kapabilitas terikat generasi proses; hanya dipasang oleh ProcessManager tepercaya. */
+  hasCapability?: SyscallCapabilityCheck;
 }
 
 export interface SyscallEntry {
