@@ -26,10 +26,21 @@ assert.equal(vfs.close(3), true);
 const secure = new CapabilityAwareVfs(vfs, manager);
 assert.equal(manager.grant_capability(app.pid, 'filesystem.traverse', '/'), true);
 assert.equal(manager.grant_capability(app.pid, 'filesystem.read', '/private.txt'), true);
+assert.equal(manager.grant_capability(app.pid, 'filesystem.write', '/private.txt'), true);
 currentPid = app.pid;
 const fd = secure.open('/private.txt', 'r');
 assert.ok(fd >= 3);
 assert.equal(new TextDecoder().decode(secure.read(fd, 16)!), 'private');
+assert.equal(secure.read(fd, -1), null, 'panjang baca negatif ditolak');
+assert.equal(secure.read(fd, 1024 * 1024 + 1), null, 'baca di atas 1 MiB ditolak');
+const writeFd = secure.open('/private.txt', 'rw');
+assert.ok(writeFd >= 3);
+assert.equal(secure.write(writeFd, new Uint8Array(1024 * 1024 + 1)), -1, 'tulis di atas 1 MiB ditolak');
+assert.equal(secure.write(writeFd, 'bukan-byte' as unknown as Uint8Array), -1, 'data non-Uint8Array ditolak');
+assert.equal(secure.close(writeFd), true);
+assert.equal(secure.seek(fd, Number.MAX_SAFE_INTEGER + 1, 'set'), -1, 'offset tidak aman ditolak');
+assert.equal(secure.seek(fd, 0, 'invalid' as 'set'), -1, 'mode seek tidak dikenal ditolak');
+assert.equal(secure.open('/' + 'a'.repeat(4096), 'r'), -1, 'jalur di atas 4096 byte ditolak');
 
 currentPid = 0;
 manager.process_exit(app.pid, 0);
@@ -40,4 +51,4 @@ assert.equal(secure.seek(fd, 0, 'set'), -1, 'seek descriptor generasi lama harus
 assert.equal(secure.close(fd), false, 'descriptor yang sudah dicabut tidak boleh ditutup dari konteks lain');
 assert.equal(vfs.getOpenHandlesCount(app.pid), 0, 'seluruh handle harus dibersihkan saat proses exit');
 secure.dispose();
-console.log('[LULUS] Fase 523: descriptor VFS terikat pada generasi proses dan dicabut saat exit.');
+console.log('[LULUS] Fase 527: batas input VFS dan ikatan generasi descriptor diverifikasi.');
