@@ -330,6 +330,60 @@ int main(void) {
     assert(m.guard_acquires == m.guard_releases);
     assert(m.unlocked_backend_calls == 0u);
 
-    puts("[LULUS] Phase 591/603/606 page-table mapping, guard, and synchronous TLB reclaim");
+
+    /* Kernel stack PTEs are normal cached RAM, supervisor-only, RW and NX. */
+    init_memory(&m); ops = make_ops(&m);
+    assert(find_table(&m, UINT64_C(0x100000), &root) == 0);
+    assert(nus_x86_64_pt_map_kernel_stack_page(&ops, UINT64_C(0x100000),
+        va, UINT64_C(0x200000), 36u) == NUS_X86_64_PT_OK);
+    {
+        uint64_t *pdpt, *pd, *pt;
+        uint64_t pml4e = root[(va >> 39) & 0x1FFu];
+        assert(find_table(&m, pml4e & NUS_X86_64_PTE_ADDRESS_MASK, &pdpt) == 0);
+        assert((pml4e & NUS_X86_64_PTE_USER) == 0u);
+        assert(find_table(&m, pdpt[(va >> 30) & 0x1FFu] &
+            NUS_X86_64_PTE_ADDRESS_MASK, &pd) == 0);
+        assert(find_table(&m, pd[(va >> 21) & 0x1FFu] &
+            NUS_X86_64_PTE_ADDRESS_MASK, &pt) == 0);
+        leaf = pt[(va >> 12) & 0x1FFu];
+        assert((leaf & NUS_X86_64_PTE_PRESENT) != 0u);
+        assert((leaf & NUS_X86_64_PTE_WRITABLE) != 0u);
+        assert((leaf & NUS_X86_64_PTE_USER) == 0u);
+        assert((leaf & NUS_X86_64_PTE_NO_EXECUTE) != 0u);
+        assert((leaf & (NUS_X86_64_PTE_PCD | NUS_X86_64_PTE_PWT)) == 0u);
+        assert((leaf & NUS_X86_64_PTE_ADDRESS_MASK) == UINT64_C(0x200000));
+        /* Adjacent virtual pages remain absent: guard pages are not mapped. */
+        assert((pt[((va - 0x1000u) >> 12) & 0x1FFu] &
+            NUS_X86_64_PTE_PRESENT) == 0u);
+        assert((pt[((va + 0x1000u) >> 12) & 0x1FFu] &
+            NUS_X86_64_PTE_PRESENT) == 0u);
+    }
+    assert(nus_x86_64_pt_unmap_kernel_stack_page(&ops, UINT64_C(0x100000),
+        va, UINT64_C(0x200000), 36u) == NUS_X86_64_PT_OK);
+    assert(nus_x86_64_pt_unmap_kernel_stack_page(&ops, UINT64_C(0x100000),
+        va, UINT64_C(0x200000), 36u) == NUS_X86_64_PT_NOT_MAPPED);
+
+    /* Do not unmap a PTE owned by another mapping policy. */
+    init_memory(&m); ops = make_ops(&m);
+    assert(nus_x86_64_pt_map_mmio_page(&ops, UINT64_C(0x100000),
+        va, pa, 36u) == NUS_X86_64_PT_OK);
+    assert(nus_x86_64_pt_unmap_kernel_stack_page(&ops, UINT64_C(0x100000),
+        va, pa, 36u) == NUS_X86_64_PT_CONFLICT);
+    assert(nus_x86_64_pt_unmap_mmio_page(&ops, UINT64_C(0x100000),
+        va, pa, 36u) == NUS_X86_64_PT_OK);
+
+    /* Failed synchronous shootdown must restore and retain the stack PTE. */
+    init_memory(&m); ops = make_ops(&m);
+    ops.invalidate_page_sync = invalidate_page_sync;
+    assert(nus_x86_64_pt_map_kernel_stack_page(&ops, UINT64_C(0x100000),
+        va, UINT64_C(0x200000), 36u) == NUS_X86_64_PT_OK);
+    m.fail_sync_at = (int)m.sync_attempts + 1;
+    assert(nus_x86_64_pt_unmap_kernel_stack_page(&ops, UINT64_C(0x100000),
+        va, UINT64_C(0x200000), 36u) == NUS_X86_64_PT_TLB_FAILURE);
+    assert(m.releases == 0u);
+    m.fail_sync_at = -1;
+    assert(nus_x86_64_pt_unmap_kernel_stack_page(&ops, UINT64_C(0x100000),
+        va, UINT64_C(0x200000), 36u) == NUS_X86_64_PT_OK);
+\n    puts("[LULUS] Phase 591/603/606 + native kernel-stack PTE page-table mapping, guard, and synchronous TLB reclaim");
     return 0;
 }
