@@ -12,6 +12,7 @@ import { Thread } from '../process/thread';
 import { ThreadState } from '../process/types';
 import { ContextSwitch } from '../process/context-switch';
 import { GDT64Manager } from '../hal/gdt-tss';
+import { KernelStackManager } from '../memory/kernel-stack-manager';
 
 export class KernelScheduler {
   private readonly readyQueue: ReadyQueue = new ReadyQueue();
@@ -21,7 +22,10 @@ export class KernelScheduler {
   private totalYields: number = 0;
   private idleTicks: number = 0;
 
-  constructor(policy: SchedulingPolicy = SchedulingPolicy.PRIORITY_PREEMPTIVE) {
+  constructor(
+    policy: SchedulingPolicy = SchedulingPolicy.PRIORITY_PREEMPTIVE,
+    private readonly kernelStackManager?: KernelStackManager,
+  ) {
     this.policy = policy;
   }
 
@@ -58,6 +62,11 @@ export class KernelScheduler {
    * tetap menjadi tanggung jawab jalur assembly/kernel bare-metal.
    */
   private activateThread(previous: Thread | null, next: Thread): void {
+    // Jika backend pemetaan stack disediakan, pastikan semua halaman stack
+    // sudah memiliki frame fisik supervisor sebelum TSS diarahkan ke stack ini.
+    if (this.kernelStackManager && !this.kernelStackManager.getMapping(next.tid)) {
+      this.kernelStackManager.mapThreadStack(next);
+    }
     ContextSwitch.switchThreads(previous, next);
     GDT64Manager.getInstance().setKernelStack(next.kernelStackTop);
     this.currentThread = next;
