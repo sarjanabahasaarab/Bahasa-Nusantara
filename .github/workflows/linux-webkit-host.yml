@@ -27,6 +27,8 @@ on:
       - 'docs/os/PHASE-404-APP-PLATFORM-FILTERS.md'
       - 'docs/os/PHASE-403-APP-PLATFORM-MANAGEMENT-UI.md'
       - 'src/desktop/settings/layanan-operasi-nas.ts'
+      - 'src/paket/nas-host-service.ts'
+      - 'pengujian/desktop/uji_layanan_host_nas_fase340.ts'
       - 'src/desktop/settings/kontrak-host-native.ts'
       - 'package.json'
       - '.github/workflows/linux-webkit-host.yml'
@@ -52,6 +54,8 @@ jobs:
         run: npx tsx pengujian/desktop/uji_linux_desktop_launcher_fase395.ts
       - name: Uji kontrak keamanan origin host WebKit Fase 391
         run: npx tsx pengujian/desktop/uji_linux_webkit_host_fase391.ts
+      - name: Uji layanan host pemasangan NAS Fase 340
+        run: npm run test:desktop-nas-host-v340
       - name: Uji inventaris aplikasi Linux hanya-baca
         run: npx tsx pengujian/desktop/uji_linux_app_inventory_fase396.ts
       - name: Uji inventaris multi-sumber Linux Fase 398

@@ -86,4 +86,13 @@ otorisasi.catatAudit=auditAsli;
 const hasilHapusTakPasti=await layananHapusTakPasti.hapus({idAplikasi:pratinjau.idAplikasi,konfirmasiId:pratinjau.idAplikasi}) as Record<string,unknown>;
 pastikan(hasilHapusTakPasti.berhasil===false&&hasilHapusTakPasti.hasilTidakDiketahui===true,'Exception penghapusan setelah operasi dimulai dilaporkan sebagai hasil tidak diketahui.');
 
+// Audit pratinjau gagal: tiket tidak boleh tersimpan atau mengunci token.
+token='token_pratinjau_0006';
+const layananAuditPratinjau=buatLayananHostNAS({mesin,otorisasi});
+otorisasi.catatAudit=async(entri)=>{if(entri.tindakan==='pratinjau')throw new Error('disk penuh');await auditAsli(entri);};
+const pratinjauGagalAudit=await layananAuditPratinjau.pratinjauPemasangan() as Record<string,unknown>;
+pastikan(pratinjauGagalAudit.berhasil===false&&!pratinjauGagalAudit.idPratinjau,'Pratinjau gagal jika audit persisten gagal.');
+otorisasi.catatAudit=auditAsli;
+const pratinjauUlang=await layananAuditPratinjau.pratinjauPemasangan() as Record<string,unknown>;
+pastikan(pratinjauUlang.idPratinjau===token,'Kegagalan audit tidak meninggalkan tiket pratinjau yatim atau mengunci token.');
 console.log('Fase 340: '+lulus+' pemeriksaan layanan host NAS lulus.');
