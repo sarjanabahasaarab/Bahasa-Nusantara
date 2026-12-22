@@ -1,5 +1,5 @@
 import {strict as assert} from 'node:assert';
-import {normalisasiAsosiasiBawaan,normalisasiDaftarAplikasiBawaan,bacaAsosiasiAplikasiBawaan,aturAsosiasiAplikasiBawaan} from '../../src/desktop/settings/layanan-aplikasi-bawaan';
+import {normalisasiAsosiasiBawaan,normalisasiDaftarAplikasiBawaan,daftarAplikasiBawaan,bacaAsosiasiAplikasiBawaan,aturAsosiasiAplikasiBawaan} from '../../src/desktop/settings/layanan-aplikasi-bawaan';
 async function jalankan(){
  const g=globalThis as typeof globalThis&{window?:unknown};const lama=g.window;
  try{
@@ -21,6 +21,11 @@ async function jalankan(){
   assert.equal((await bacaAsosiasiAplikasiBawaan()).entri[0].namaAplikasi,'Galeri');
   assert.equal((await aturAsosiasiAplikasiBawaan('gambar','app.galeri')).berhasil,true);
   assert.equal(panggil,1);
+  assert.equal((await daftarAplikasiBawaan('gambar',0)).tersedia,false);
+  g.window={nusantaraNative:{versiApi:1,aplikasiBawaan:{daftarAplikasiTersedia:()=>new Promise(()=>{})}}} as never;
+  const katalogMacet=await daftarAplikasiBawaan('gambar',1);
+  assert.equal(katalogMacet.tersedia,false);
+  assert.match(katalogMacet.pesan,/terlalu lama/);
   assert.equal((await aturAsosiasiAplikasiBawaan('root','app.galeri')).berhasil,false);
  }finally{if(lama===undefined)Reflect.deleteProperty(g,'window');else g.window=lama;}
  console.log('Fase 511 — aplikasi bawaan dan asosiasi berkas: LULUS (7 skenario).');
