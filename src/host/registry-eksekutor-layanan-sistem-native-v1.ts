@@ -72,7 +72,11 @@ function kapabilitasValid(v: unknown): v is { tersedia: boolean; versiKontrak: 1
     x.operasi.every(y => typeof y === 'string' && y.length <= 80);
 }
 function hasilValid(v: unknown, id: string): v is HasilOperasi {
-  return hasilLayananValid(v) && v.idPermintaan === id;
+  if (!hasilLayananValid(v) || v.idPermintaan !== id) return false;
+  // Hasil domain yang gagal harus melempar agar dispatcher mencatat audit gagal,
+  // bukan membungkus kegagalan layanan sebagai respons IPC berhasil.
+  if (v.berhasil === false) throw new Error('SERVICE_OPERATION_FAILED');
+  return true;
 }
 
 function konteks(ctx: KonteksEksekusiIPCNativeV1): KonteksPermintaanNative {
@@ -101,8 +105,9 @@ export function buatRegistryEksekutorLayananNativeV1(
       return gagal(id, 'GAGAL', `Kapabilitas layanan ${nama} gagal dibaca.`);
     }
     if (!kapabilitasValid(nilai)) return gagal(id, 'GAGAL', 'Respons kapabilitas layanan tidak valid.');
+    if (metode === 'kapabilitas') return null;
     if (!nilai.tersedia) return gagal(id, 'TIDAK_DIDUKUNG', nilai.alasan ?? `Layanan ${nama} tidak tersedia.`);
-    if (metode !== 'kapabilitas' && !nilai.operasi.includes(metode)) {
+    if (!nilai.operasi.includes(metode)) {
       return gagal(id, 'TIDAK_DIDUKUNG', `Operasi ${nama}.${metode} tidak diumumkan oleh layanan.`);
     }
     return null;
