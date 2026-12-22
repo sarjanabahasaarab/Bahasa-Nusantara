@@ -399,7 +399,7 @@ try {
   }));
   const commitDipulihkan = pulihkanPembaruanNAS(direktoriCommit);
   pastikan(commitDipulihkan.sukses, 'Jurnal berstatus terpasang harus dapat menyelesaikan pembersihan: ' + commitDipulihkan.pesan);
-  pastikan(fs.readFileSync(path.join(direktoriCommit, 'versi.txt'), 'utf8') === 'versi-baru', 'Pemulihan tidak boleh mengganti versi baru yang sudah tercatat selesai.');
+  pastikan(fs.readFileSync(path.join(direktoriCommit, 'utama.nusantara'), 'utf8') === 'x', 'Pemulihan harus mempertahankan payload versi baru yang sudah diverifikasi.');
   pastikan(!fs.existsSync(jurnalCommit) && !fs.existsSync(transaksiCommit), 'Cadangan transaksi selesai harus dibersihkan.');
 
   // Manifest rusak tidak boleh membuat pemulihan menghapus cadangan versi lama.
