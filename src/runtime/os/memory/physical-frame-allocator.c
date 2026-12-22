@@ -72,10 +72,16 @@ nusantara_os_pmm_status_t nusantara_os_pmm_init(
     uint64_t previous_end = 0u;
     size_t required;
     size_t i;
-    if (!a || !extents || extent_count == 0u || !state_map) {
+    if (!a) return NUSANTARA_OS_PMM_INVALID_ARGUMENT;
+
+    /*
+     * Invalidate any previous instance before validating replacement inputs.
+     * A failed reinitialization must never leave stale allocator state usable.
+     */
+    a->initialized = 0u;
+    if (!extents || extent_count == 0u || !state_map) {
         return NUSANTARA_OS_PMM_INVALID_ARGUMENT;
     }
-    a->initialized = 0u;
     for (i = 0; i < extent_count; ++i) {
         const uint64_t base = extents[i].base;
         const uint64_t length = extents[i].length;
