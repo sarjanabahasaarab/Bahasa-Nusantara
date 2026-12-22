@@ -153,9 +153,20 @@ static void test_boundaries(void) {
     app.identifier = "valid.app_2"; app.identifier_length = 11u;
     assert(nus_app_manifest_validate(&app));
 
-    assert(!nus_gpt_partition_range_valid((nus_gpt_partition_range){4095u,4096u},4096u));
+    /* GPT usable partition bounds exclude the protective metadata sectors. */
+    assert(nus_gpt_partition_range_valid((nus_gpt_partition_range){2u,2u},4u));
+    assert(nus_gpt_partition_range_valid((nus_gpt_partition_range){2u,4094u},4096u));
+    assert(!nus_gpt_partition_range_valid((nus_gpt_partition_range){1u,2u},4096u));
+    assert(!nus_gpt_partition_range_valid((nus_gpt_partition_range){2u,4095u},4096u));
+    assert(!nus_gpt_partition_range_valid((nus_gpt_partition_range){4u,3u},4096u));
+    assert(!nus_gpt_partition_range_valid((nus_gpt_partition_range){2u,2u},3u));
+    assert(!nus_gpt_partition_range_valid((nus_gpt_partition_range){2u,2u},0u));
     assert(nus_gpt_partition_ranges_overlap((nus_gpt_partition_range){10u,20u},
                                             (nus_gpt_partition_range){20u,30u}));
+    assert(!nus_gpt_partition_ranges_overlap((nus_gpt_partition_range){10u,19u},
+                                             (nus_gpt_partition_range){20u,30u}));
+    assert(!nus_gpt_partition_ranges_overlap((nus_gpt_partition_range){30u,20u},
+                                             (nus_gpt_partition_range){10u,40u}));
 
     nus_release_manifest release = {"1.0.0",5u,"x86_64",6u,{0}};
     assert(!nus_release_manifest_validate(&release));
