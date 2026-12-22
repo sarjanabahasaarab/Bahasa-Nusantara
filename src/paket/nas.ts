@@ -541,9 +541,9 @@ export function hapusPaketNAS(direktori: string, idDiharapkan?: string): HasilNA
     const rootTerakhir = safeFS.lstatSync(root);
     const manifestTerakhir = safeFS.lstatSync(manifestPath);
     if (!rootTerakhir?.isDirectory() || rootTerakhir.isSymbolicLink() ||
-        rootTerakhir.dev !== statusRoot.dev || rootTerakhir.ino !== statusRoot.ino ||
+        rootTerakhir.mode !== statusRoot.mode ||
         !manifestTerakhir?.isFile() || manifestTerakhir.isSymbolicLink() ||
-        manifestTerakhir.dev !== statusManifest.dev || manifestTerakhir.ino !== statusManifest.ino) {
+        manifestTerakhir.mode !== statusManifest.mode || manifestTerakhir.size !== statusManifest.size) {
       throw new Error('Lokasi instalasi berubah saat pemeriksaan; penghapusan dibatalkan.');
     }
     safeFS.rmSync(root, { recursive: true, force: false });
