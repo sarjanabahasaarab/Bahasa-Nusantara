@@ -102,7 +102,7 @@ static void test_boundaries(void) {
     assert(!nus_memory_range_valid((nus_memory_range){0u,0u}));
     assert(!nus_memory_range_valid((nus_memory_range){UINT64_MAX-3u,8u}));
     assert(nus_memory_range_contains((nus_memory_range){0x1000u,0x1000u},
-                                     (nus_memory_range){0x2000u,1u}));
+                                     (nus_memory_range){0x1fffu,1u}));
 
     nus_idt_gate64 gate;
     assert(!nus_idt_gate_build(&gate, 0x1000u, 8u, 8u, 0u));
