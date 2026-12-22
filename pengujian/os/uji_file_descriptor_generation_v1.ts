@@ -46,17 +46,17 @@ assert.equal(secure.open('/' + 'é'.repeat(128), 'r'), -1, 'batas segmen dihitun
 for (const invalidPath of [
   'private.txt',
   '/private.txt/../private.txt',
-  '/private\\\\private.txt',
-  '/private\\u0001.txt',
-  '/private\\u007f.txt',
-  '/private\\u0000.txt',
+  '/private\\private.txt',
+  '/private\u0001.txt',
+  '/private\u007f.txt',
+  '/private\u0000.txt',
 ]) {
   assert.equal(secure.open(invalidPath, 'r'), -1, `jalur berbahaya ditolak: ${JSON.stringify(invalidPath)}`);
 }
 const normalizedFd = secure.open('/./private.txt', 'r');
 assert.ok(normalizedFd >= 3, 'segmen titik dinormalisasi secara konsisten');
 assert.equal(secure.close(normalizedFd), true);
-assert.equal(vfs.getOpenHandlesCount(app.pid), 2, 'penolakan jalur tidak boleh membuat descriptor bocor');
+assert.equal(vfs.getOpenHandlesCount(app.pid), 1, 'penolakan jalur tidak boleh membuat descriptor bocor');
 
 
 currentPid = 0;
@@ -68,4 +68,4 @@ assert.equal(secure.seek(fd, 0, 'set'), -1, 'seek descriptor generasi lama harus
 assert.equal(secure.close(fd), false, 'descriptor yang sudah dicabut tidak boleh ditutup dari konteks lain');
 assert.equal(vfs.getOpenHandlesCount(app.pid), 0, 'seluruh handle harus dibersihkan saat proses exit');
 secure.dispose();
-console.log('[LULUS] Fase 527: batas input VFS dan ikatan generasi descriptor diverifikasi.');
+console.log('[LULUS] Fase 528: batas input dan kanonisasi jalur VFS dan ikatan generasi descriptor diverifikasi.');
