@@ -14,6 +14,12 @@ resolve_repo_path() {
 
 KERNEL_ELF="$(resolve_repo_path "${1:-bin/nusantara-kernel.elf}")"
 ISO_OUT="$(resolve_repo_path "${2:-bin/nusantara-kernel.iso}")"
+KERNEL_REAL="$(realpath -m -- "$KERNEL_ELF")"
+ISO_REAL="$(realpath -m -- "$ISO_OUT")"
+if [ "$KERNEL_REAL" = "$ISO_REAL" ]; then
+    echo "[GAGAL] Jalur keluaran ISO tidak boleh sama dengan berkas kernel masukan: $KERNEL_ELF" >&2
+    exit 1
+fi
 BRANDING_DIR="$REPO_ROOT/assets/branding"
 
 if [ ! -f "$KERNEL_ELF" ]; then
