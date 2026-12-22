@@ -39,7 +39,7 @@ interface Aturan {
   readonly hanyaBaca?: boolean;
 }
 
-const ATURAN: Readonly<Record<LayananIPCNativeV1, Readonly<Record<string, Aturan>>>> = Object.freeze({
+const ATURAN = Object.freeze({
   jaringan: Object.freeze({
     kapabilitas: { kapabilitas: 'jaringan.baca', hanyaBaca: true },
     daftarPerangkat: { kapabilitas: 'jaringan.baca', hanyaBaca: true },
@@ -64,7 +64,7 @@ const ATURAN: Readonly<Record<LayananIPCNativeV1, Readonly<Record<string, Aturan
     kapabilitas: { kapabilitas: 'daya.baca', hanyaBaca: true },
     baca: { kapabilitas: 'daya.baca', hanyaBaca: true },
   }),
-});
+} satisfies Readonly<Record<LayananIPCNativeV1, Readonly<Record<string, Aturan>>>>);
 
 const IDAMAN = /^[A-Za-z0-9_-]{8,128}$/;
 const KAPABILITAS_VALID = new Set<KapabilitasIPCNativeV1>([
