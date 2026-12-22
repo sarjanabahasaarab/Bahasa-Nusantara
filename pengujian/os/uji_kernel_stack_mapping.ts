@@ -191,4 +191,33 @@ test('55.12 mapping pengganti tidak pernah dilepas sebagai frame milik stack', (
   assert.equal(stacks.getMappedThreadCount(), 1);
 });
 
+test('55.13 kegagalan pemetaan stack mengembalikan kandidat ke antrean untuk dicoba ulang', () => {
+  GDT64Manager.resetInstance();
+  const { vmm, stacks } = setup();
+  const thread = makeThread(55013);
+  const scheduler = new KernelScheduler(undefined, stacks);
+  const originalMap = stacks.mapThreadStack.bind(stacks);
+  let failOnce = true;
+  stacks.mapThreadStack = ((candidate: Thread) => {
+    if (failOnce) {
+      failOnce = false;
+      throw new Error('kegagalan PMM sementara');
+    }
+    return originalMap(candidate);
+  }) as typeof stacks.mapThreadStack;
+
+  scheduler.addThread(thread);
+  assert.throws(() => scheduler.schedule(), /kegagalan PMM sementara/);
+  assert.equal(scheduler.getCurrentThread(), null);
+  assert.equal(thread.state, 'READY');
+  assert.equal(scheduler.getThreadCount(), 1);
+  assert.equal(stacks.getMappedThreadCount(), 0);
+
+  assert.equal(scheduler.schedule(), thread);
+  assert.equal(thread.state, 'RUNNING');
+  assert.equal(scheduler.getCurrentThread(), thread);
+  assert.notEqual(vmm.translate(thread.stackBase), null);
+  assert.equal(GDT64Manager.getInstance().getKernelStack(), thread.kernelStackTop);
+});
+
 console.log(`HASIL KERNEL STACK MAPPING: ${passed} LULUS, 0 GAGAL`);
