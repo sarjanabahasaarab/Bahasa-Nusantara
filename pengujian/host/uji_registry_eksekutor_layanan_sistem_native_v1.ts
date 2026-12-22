@@ -3,7 +3,7 @@ import { buatRegistryEksekutorLayananNativeV1 } from '../../src/host/registry-ek
 
 const id='req-test-001';
 const ctx={idPermintaan:id,idSesi:'session-123',subjek:'pengguna',alasan:'Mengaktifkan perangkat Wi-Fi',signal:new AbortController().signal};
-const hasilOk=<T>(data:T)=>({berhasil:true as const,data,idPermintaan:id});
+const hasilOk = <T>(data: T) => ({ berhasil: true as const, data, idPermintaan: id });
 let jumlahEksekusi=0;
 const registry=buatRegistryEksekutorLayananNativeV1({layanan:{
   versiKontrak:1,
@@ -31,7 +31,7 @@ assert.equal((await eksekusi(req('daftarPerangkat'),{...ctx,signal:(()=>{const c
 const registryGagal=buatRegistryEksekutorLayananNativeV1({layanan:{versiKontrak:1,jaringan:{
   kapabilitas:async()=>({tersedia:true,versiKontrak:1 as const,operasi:['daftarPerangkat']}),
   daftarPerangkat:async()=>({berhasil:false as const,kode:'GAGAL' as const,pesan:'perangkat gagal',idPermintaan:id}),
-  bacaKonfigurasi:async()=>hasilOk({}),aturRadio:async()=>hasilOk({}),aturKonfigurasi:async()=>hasilOk({}),
+  bacaKonfigurasi:async()=>hasilOk({modeAlamat:'otomatis' as const}),aturRadio:async()=>hasilOk({id:'wifi0',jenis:'wifi' as const,tersedia:true,aktif:false,terhubung:false}),aturKonfigurasi:async()=>hasilOk({modeAlamat:'otomatis' as const}),
 }}});
 await assert.rejects(()=>registryGagal.eksekusi(req('daftarPerangkat'),ctx),/SERVICE_OPERATION_FAILED/);
 const registryTidakTersedia=buatRegistryEksekutorLayananNativeV1({layanan:{versiKontrak:1,jaringan:{
