@@ -73,7 +73,15 @@ export class KernelScheduler {
         // cannot lose the candidate or leave a READY thread marked as current.
         next.state = ThreadState.READY;
         this.readyQueue.enqueue(next);
-        this.currentThread = null;
+        // The previous thread was enqueued by schedule()/yield() before the
+        // candidate was selected. Since the context switch has not happened,
+        // restore it as the running thread and remove its queued duplicate.
+        if (previous && this.readyQueue.remove(previous)) {
+          previous.state = ThreadState.RUNNING;
+          this.currentThread = previous;
+        } else {
+          this.currentThread = null;
+        }
         throw error;
       }
     }
