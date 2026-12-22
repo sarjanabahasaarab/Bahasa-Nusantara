@@ -167,6 +167,18 @@ try {
   const kunciLain = buatKunciPenerbitNAS();
   pastikan(!periksaPaketNAS(paket, { kunciPublikTepercayaPEM: kunciLain.kunciPublikPEM }).sukses, 'Kunci publik yang tidak tepercaya harus ditolak.');
 
+  // Direktori induk instalasi berupa symlink harus ditolak agar pemasangan
+  // tidak diam-diam diarahkan ke lokasi lain di luar jalur yang diminta.
+  const indukLuarInstalasi = path.join(sementara, 'lokasi-asli');
+  const indukTautanInstalasi = path.join(sementara, 'lokasi-tautan');
+  fs.mkdirSync(indukLuarInstalasi, { recursive: true });
+  fs.symlinkSync(indukLuarInstalasi, indukTautanInstalasi, process.platform === 'win32' ? 'junction' : 'dir');
+  const pemasanganIndukTautan = pasangPaketNAS(paket, path.join(indukTautanInstalasi, 'aplikasi'));
+  pastikan(!pemasanganIndukTautan.sukses, 'Pemasangan harus menolak direktori induk berupa symlink.');
+  pastikan(fs.readdirSync(indukLuarInstalasi).length === 0,
+    'Pemasangan yang ditolak tidak boleh menulis ke target symlink di luar.');
+  fs.unlinkSync(indukTautanInstalasi);
+
   const tujuan = path.join(sementara, 'terpasang', 'halo');
   const ditolakTanpaTandaTangan = pasangPaketNAS(paketTanpaTandaTangan, path.join(sementara, 'terpasang', 'ditolak'), { wajibDitandatangani: true });
   pastikan(!ditolakTanpaTandaTangan.sukses, 'Pemasangan harus menolak paket tanpa tanda tangan saat kebijakan mewajibkannya.');
