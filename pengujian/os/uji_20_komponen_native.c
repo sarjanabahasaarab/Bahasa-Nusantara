@@ -14,6 +14,7 @@
 #include "../../src/runtime/os/components/09-file-metadata.h"
 #include "../../src/runtime/os/components/09-inode-table.h"
 #include "../../src/runtime/os/components/09-directory-table.h"
+#include "../../src/runtime/os/components/09-file-store.h"
 #include "../../src/runtime/os/components/10-framebuffer.h"
 #include "../../src/runtime/os/components/11-hid-key.h"
 #include "../../src/runtime/os/network/ipv4.h"
@@ -564,10 +565,58 @@ static void test_boundaries(void) {
 
 }
 
+
+static void test_file_store(void) {
+    nus_fs_file_store store;
+    nus_fs_file_slot slots[2];
+    uint8_t first[8], second[4];
+    const char payload[] = "ABC";
+    char output[8] = {0};
+    size_t bytes = 99u;
+
+    assert(nus_fs_file_store_init(NULL, slots, 2u) == NUS_FS_FILE_INVALID);
+    assert(nus_fs_file_store_init(&store, NULL, 2u) == NUS_FS_FILE_INVALID);
+    assert(nus_fs_file_store_init(&store, slots, 0u) == NUS_FS_FILE_INVALID);
+    assert(nus_fs_file_store_init(&store, slots, 2u) == NUS_FS_FILE_OK);
+    assert(nus_fs_file_register(&store, 0u, first, sizeof first) == NUS_FS_FILE_INVALID);
+    assert(nus_fs_file_register(&store, 10u, NULL, sizeof first) == NUS_FS_FILE_INVALID);
+    assert(nus_fs_file_register(&store, 10u, first, 0u) == NUS_FS_FILE_INVALID);
+    assert(nus_fs_file_register(&store, 10u, first, sizeof first) == NUS_FS_FILE_OK);
+    assert(nus_fs_file_register(&store, 10u, second, sizeof second) == NUS_FS_FILE_DUPLICATE);
+    assert(nus_fs_file_register(&store, 11u, second, sizeof second) == NUS_FS_FILE_OK);
+    assert(nus_fs_file_register(&store, 12u, second, sizeof second) == NUS_FS_FILE_FULL);
+    assert(nus_fs_file_write(&store, 99u, 0u, payload, 3u) == NUS_FS_FILE_NOT_FOUND);
+    assert(nus_fs_file_write(&store, 10u, 0u, NULL, 1u) == NUS_FS_FILE_INVALID);
+    assert(nus_fs_file_write(&store, 10u, 7u, payload, 2u) == NUS_FS_FILE_NO_SPACE);
+    assert(nus_fs_file_write(&store, 10u, 2u, payload, 3u) == NUS_FS_FILE_OK);
+    assert(nus_fs_file_find(&store, 10u) != NULL);
+    assert(nus_fs_file_find(&store, 10u)->size == 5u);
+    assert(first[0] == 0u && first[1] == 0u);
+    assert(nus_fs_file_read(&store, 10u, 0u, output, sizeof output, &bytes) == NUS_FS_FILE_OK);
+    assert(bytes == 5u && output[0] == 0 && output[1] == 0);
+    assert(memcmp(output + 2u, payload, 3u) == 0);
+    assert(nus_fs_file_read(&store, 10u, 6u, output, 1u, &bytes) == NUS_FS_FILE_RANGE);
+    assert(nus_fs_file_read(&store, 10u, 0u, NULL, 1u, &bytes) == NUS_FS_FILE_INVALID);
+    assert(nus_fs_file_read(&store, 10u, 0u, output, 1u, NULL) == NUS_FS_FILE_INVALID);
+    assert(nus_fs_file_truncate(&store, 10u, 8u) == NUS_FS_FILE_OK);
+    assert(nus_fs_file_find(&store, 10u)->size == 8u && first[7] == 0u);
+    assert(nus_fs_file_truncate(&store, 10u, 9u) == NUS_FS_FILE_NO_SPACE);
+    assert(nus_fs_file_truncate(&store, 10u, 2u) == NUS_FS_FILE_OK);
+    assert(first[2] == 0u && nus_fs_file_find(&store, 10u)->size == 2u);
+    assert(nus_fs_file_unregister(&store, 99u) == NUS_FS_FILE_NOT_FOUND);
+    assert(nus_fs_file_unregister(&store, 0u) == NUS_FS_FILE_INVALID);
+    assert(nus_fs_file_unregister(&store, 10u) == NUS_FS_FILE_OK);
+    assert(store.count == 1u && first[0] == 0u && first[7] == 0u);
+    assert(nus_fs_file_find(&store, 10u) == NULL);
+    assert(nus_fs_file_unregister(&store, 11u) == NUS_FS_FILE_OK);
+    assert(store.count == 0u);
+}
+
 int main(void){
  test_01();test_02();test_03();test_04();test_05();test_06();test_07();test_08();test_09();test_10();
  test_11();test_12();test_13();test_14();test_15();test_16();test_17();test_18();test_19();test_20();
  test_boundaries();
+ test_file_store();
  puts("[LULUS] 20 komponen: validasi kontrak native mandiri.");
  return 0;
 }
