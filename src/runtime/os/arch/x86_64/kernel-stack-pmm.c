@@ -98,6 +98,10 @@ int nus_x86_64_kernel_stack_pmm_init(
         (pml4_physical & (NUS_X86_64_PT_PAGE_SIZE - 1u)) != 0u)
         return NUS_X86_64_KERNEL_STACK_INVALID_ARGUMENT;
 
+    /* The caller zero-initializes this object; never erase outstanding ownership. */
+    if (stack->initialized != 0u && stack->page_count != 0u)
+        return NUS_X86_64_KERNEL_STACK_BUSY;
+
     memset(stack, 0, sizeof(*stack));
     memset(frame_storage, 0, capacity * sizeof(*frame_storage));
     memset(mapped_storage, 0, capacity * sizeof(*mapped_storage));
