@@ -255,6 +255,23 @@ test('55.14 kegagalan stack kandidat mempertahankan thread sebelumnya yang masih
   assert.equal(scheduler.getThreadCount(), 2);
 });
 
+test('55.19 diagnostik dan ukuran antrean mengabaikan thread stale yang tidak lagi READY', () => {
+  const queue = new ReadyQueue();
+  const stale = makeThread(55024);
+  queue.enqueue(stale);
+  stale.state = ThreadState.BLOCKED;
+  assert.equal(queue.size(), 0);
+  assert.equal(queue.isEmpty(), true);
+  assert.equal(queue.getRunnableThreadCount(), 0);
+
+  const scheduler = new KernelScheduler();
+  const queued = makeThread(55025);
+  scheduler.addThread(queued);
+  queued.state = ThreadState.WAITING;
+  assert.equal(scheduler.getDiagnostics().readyThreadCount, 0);
+  assert.equal(scheduler.getThreadCount(), 0);
+});
+
 test('55.16 enqueue idempoten dan memindahkan thread ke bucket prioritas terbaru', () => {
   const queue = new ReadyQueue();
   const thread = makeThread(55017);
