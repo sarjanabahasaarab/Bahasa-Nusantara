@@ -207,6 +207,66 @@ static void test_boundaries(void) {
     release.architecture = "x86_64";
     release.version = "1.0.0"; release.version_length = 65u;
     assert(!nus_release_manifest_validate(&release));
+
+    /* Component 04: scheduler argument, capacity, and corrupt-state guards. */
+    {
+        nus_scheduler scheduler;
+        uint32_t selected = 0xA5A5u;
+        nus_sched_init(&scheduler);
+        assert(nus_sched_add(NULL, (nus_sched_task){1u,1u,1u}) == NUS_SCHED_INVALID);
+        assert(nus_sched_next(&scheduler, NULL) == NUS_SCHED_INVALID);
+        assert(nus_sched_next(&scheduler, &selected) == NUS_SCHED_EMPTY);
+        assert(selected == 0xA5A5u);
+        assert(nus_sched_add(&scheduler, (nus_sched_task){1u,32u,1u}) == NUS_SCHED_INVALID);
+        for (uint32_t i = 1u; i <= NUS_SCHED_MAX_TASKS; ++i)
+            assert(nus_sched_add(&scheduler, (nus_sched_task){i,1u,1u}) == NUS_SCHED_OK);
+        assert(nus_sched_add(&scheduler, (nus_sched_task){100u,1u,1u}) == NUS_SCHED_FULL);
+        scheduler.count = NUS_SCHED_MAX_TASKS + 1u;
+        assert(nus_sched_next(&scheduler, &selected) == NUS_SCHED_INVALID);
+        assert(nus_sched_set_runnable(&scheduler, 1u, 0) == NUS_SCHED_INVALID);
+    }
+
+    /* Component 05: descriptor layout and privilege encoding. */
+    {
+        nus_idt_gate64 gate;
+        assert(nus_idt_gate_build(&gate, UINT64_C(0x123456789ABCDEF0), 8u, 3u, 3u));
+        assert(gate.offset_low == 0xDEF0u && gate.offset_mid == 0x9ABCu);
+        assert(gate.offset_high == 0x12345678u && gate.reserved == 0u);
+        assert(gate.ist == 3u && gate.attributes == 0xEEu);
+        assert(!nus_idt_gate_build(&gate, 0x1000u, 0u, 0u, 0u));
+        assert(!nus_idt_gate_build(&gate, 0x1000u, 8u, 0u, 4u));
+    }
+
+    /* Component 06: resource type, flags, and adjacent ranges. */
+    {
+        nus_pci_resource a = {0x1000u,0x100u,0u,0u};
+        nus_pci_resource adjacent = {0x1100u,0x100u,0u,0u};
+        assert(nus_pci_resource_valid((nus_pci_resource){0x2000u,0x100u,1u,0u}));
+        assert(!nus_pci_resource_valid((nus_pci_resource){0x2000u,0x100u,1u,1u}));
+        assert(!nus_pci_resource_valid((nus_pci_resource){0x2000u,0x100u,2u,0u}));
+        assert(!nus_pci_resource_valid((nus_pci_resource){0x2000u,0x100u,0u,2u}));
+        assert(!nus_pci_resources_conflict(a, adjacent));
+        assert(!nus_pci_resources_conflict(a, (nus_pci_resource){0x1000u,0x10u,1u,0u}));
+    }
+
+    /* Component 07: class matching and invalid match selector. */
+    {
+        nus_driver_id by_class = {0u,0u,0x03u,0x00u,1u};
+        nus_pci_identity display = {0x1234u,0x5678u,0x03u,0x00u};
+        assert(nus_driver_id_matches(by_class, display));
+        display.subclass = 0x80u;
+        assert(!nus_driver_id_matches(by_class, display));
+        by_class.match_class = 2u;
+        assert(!nus_driver_id_matches(by_class, display));
+    }
+
+    /* Component 08: exact capacity edge and arithmetic extremes. */
+    {
+        assert(nus_block_request_validate((nus_block_request){0u,1u},1u) == NUS_BLOCK_OK);
+        assert(nus_block_request_validate((nus_block_request){UINT64_MAX,1u},UINT64_MAX) == NUS_BLOCK_OUT_OF_RANGE);
+        assert(nus_block_request_validate((nus_block_request){0u,UINT32_MAX},UINT64_MAX) == NUS_BLOCK_OK);
+        assert(nus_block_request_validate((nus_block_request){0u,1u},0u) == NUS_BLOCK_OUT_OF_RANGE);
+    }
 }
 
 int main(void){
