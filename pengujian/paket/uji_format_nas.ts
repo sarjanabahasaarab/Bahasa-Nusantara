@@ -507,6 +507,11 @@ try {
   pastikan(fs.existsSync(path.join(instalasiPayloadBerubah, 'BACA-SAYA.txt')),
     'Payload yang berubah harus tetap dipertahankan untuk pemeriksaan pengguna.');
 
+  // Paket yang dipasang dari arsip bertanda tangan membawa metadata
+  // signature.nas.json di samping payload manifest; metadata ini bukan
+  // berkas tambahan asing dan tidak boleh membuat uninstall gagal.
+  pastikan(fs.existsSync(path.join(tujuan, 'signature.nas.json')),
+    'Instalasi paket bertanda tangan harus mempertahankan metadata tanda tangan.');
   const dihapus = hapusPaketNAS(tujuan, 'id.nusantara.halo');
   pastikan(dihapus.sukses, `Penghapusan NAS harus berhasil: ${dihapus.pesan}`);
   pastikan(!fs.existsSync(tujuan), 'Direktori instalasi harus dihapus setelah penghapusan berhasil.');

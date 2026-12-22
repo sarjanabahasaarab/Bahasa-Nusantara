@@ -698,6 +698,7 @@ export function hapusPaketNAS(direktori: string, idDiharapkan?: string): HasilNA
       }
     }
     const berkasDitemukan = new Set<string>();
+    const metadataDitemukan = new Set<string>();
     const direktoriDitemukan = new Set<string>();
     const periksaPohon = (direktori: string, awalan: string): void => {
       for (const nama of safeFS.readdirSync(direktori).sort()) {
@@ -718,8 +719,11 @@ export function hapusPaketNAS(direktori: string, idDiharapkan?: string): HasilNA
         if (!status.isFile()) {
           throw new Error('Jenis objek instalasi tidak didukung; penghapusan dibatalkan: ' + relatif);
         }
-        if (relatif === 'manifest.nas.json') {
-          berkasDitemukan.add(relatif);
+        // Manifest dan metadata tanda tangan adalah metadata paket yang
+        // memang diekstrak saat instalasi, tetapi bukan payload aplikasi
+        // yang dicantumkan di manifest.berkas.
+        if (relatif === 'manifest.nas.json' || relatif === 'signature.nas.json') {
+          metadataDitemukan.add(relatif);
           continue;
         }
         const entri = berkasDiharapkan.get(relatif);
@@ -734,7 +738,9 @@ export function hapusPaketNAS(direktori: string, idDiharapkan?: string): HasilNA
       }
     };
     periksaPohon(root, '');
-    if (berkasDitemukan.size !== berkasDiharapkan.size + 1 ||
+    if (berkasDitemukan.size !== berkasDiharapkan.size ||
+        !metadataDitemukan.has('manifest.nas.json') ||
+        metadataDitemukan.size !== 1 + (metadataDitemukan.has('signature.nas.json') ? 1 : 0) ||
         direktoriDitemukan.size !== direktoriDiharapkan.size ||
         [...berkasDiharapkan.keys()].some((jalur) => !berkasDitemukan.has(jalur))) {
       throw new Error('Isi direktori instalasi tidak cocok dengan manifest; data dipertahankan.');
