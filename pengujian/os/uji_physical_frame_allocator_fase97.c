@@ -67,6 +67,34 @@ int main(void) {
     assert(nusantara_os_pmm_init(&pmm, extents, 2u, bitmap, 0u) ==
         NUSANTARA_OS_PMM_BITMAP_TOO_SMALL);
 
+    /*
+     * A failed reinitialization invalidates the old instance. This prevents
+     * callers from accidentally continuing with stale extents/bitmap metadata.
+     */
+    assert(nusantara_os_pmm_init(&pmm, extents, 2u, bitmap, sizeof(bitmap)) ==
+        NUSANTARA_OS_PMM_OK);
+    assert(nusantara_os_pmm_init(&pmm, NULL, 2u, bitmap, sizeof(bitmap)) ==
+        NUSANTARA_OS_PMM_INVALID_ARGUMENT);
+    assert(nusantara_os_pmm_free_frames(&pmm) == 0u);
+    assert(nusantara_os_pmm_allocate(&pmm, &address) ==
+        NUSANTARA_OS_PMM_INVALID_ARGUMENT);
+
+    /* DMA constraints: alignment, inclusive maximum address, and boundary. */
+    assert(nusantara_os_pmm_init(&pmm, extents, 2u, bitmap, sizeof(bitmap)) ==
+        NUSANTARA_OS_PMM_OK);
+    assert(nusantara_os_pmm_allocate_dma(&pmm, 2u, 0x2000u, 0x4000u,
+        0x10ffffu, &address) == NUSANTARA_OS_PMM_OK);
+    assert(address == 0x100000u);
+    assert(nusantara_os_pmm_free(&pmm, address) == NUSANTARA_OS_PMM_OK);
+    assert(nusantara_os_pmm_free(&pmm, address + NUSANTARA_OS_PAGE_SIZE) ==
+        NUSANTARA_OS_PMM_OK);
+    assert(nusantara_os_pmm_allocate_dma(&pmm, 2u, 0x2000u, 0x4000u,
+        0x100fffu, &address) == NUSANTARA_OS_PMM_OUT_OF_MEMORY);
+    assert(nusantara_os_pmm_allocate_dma(&pmm, 2u, 0x1000u, 0x1000u,
+        UINT64_MAX, &address) == NUSANTARA_OS_PMM_INVALID_ARGUMENT);
+    assert(nusantara_os_pmm_allocate_dma(&pmm, 5u, 0x1000u, 0u,
+        UINT64_MAX, &address) == NUSANTARA_OS_PMM_OUT_OF_MEMORY);
+
     puts("Phase 97: physical frame allocator contract tests passed");
     return 0;
 }
