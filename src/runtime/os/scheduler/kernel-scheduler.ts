@@ -162,7 +162,7 @@ export class KernelScheduler {
     return {
       totalSwitches: this.totalSwitches,
       totalYields: this.totalYields,
-      readyThreadCount: this.readyQueue.size(),
+      readyThreadCount: this.readyQueue.getRunnableThreadCount(),
       idleTimeTicks: this.idleTicks,
       policy: this.policy,
     };

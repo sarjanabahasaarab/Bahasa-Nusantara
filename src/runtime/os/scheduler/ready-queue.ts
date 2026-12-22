@@ -100,12 +100,13 @@ export class ReadyQueue {
     return processIds.size;
   }
 
+  /** Jumlah thread READY yang benar-benar dapat dipilih scheduler. */
   public size(): number {
-    return this.count;
+    return this.getRunnableThreadCount();
   }
 
   public isEmpty(): boolean {
-    return this.count === 0;
+    return this.getRunnableThreadCount() === 0;
   }
 
   /**
