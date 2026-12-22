@@ -64,12 +64,13 @@ function konfigurasiValid(v: unknown): v is KonfigurasiJaringan {
   if (x.modeAlamat === 'manual' && (!ipv4(x.alamatIpv4) || !ipv4(x.gatewayIpv4))) return false;
   return true;
 }
-function kapabilitasValid(v: unknown): v is { tersedia: boolean; versiKontrak: 1; operasi: readonly string[] } {
+function kapabilitasValid(v: unknown): v is { tersedia: boolean; versiKontrak: 1; operasi: readonly string[]; alasan?: string } {
   if (!v || typeof v !== 'object' || Array.isArray(v)) return false;
   const x = v as Record<string, unknown>;
   return typeof x.tersedia === 'boolean' && x.versiKontrak === 1 &&
     Array.isArray(x.operasi) && x.operasi.length <= 64 &&
-    x.operasi.every(y => typeof y === 'string' && y.length <= 80);
+    x.operasi.every(y => typeof y === 'string' && y.length <= 80) &&
+    (x.alasan === undefined || (typeof x.alasan === 'string' && x.alasan.length <= 240));
 }
 function hasilValid(v: unknown, id: string): v is HasilOperasi {
   if (!hasilLayananValid(v) || v.idPermintaan !== id) return false;
