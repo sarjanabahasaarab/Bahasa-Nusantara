@@ -21,8 +21,8 @@ static int write_disk(void *ctx, uint64_t lba, uint64_t n, const void *in) {
 int main(void) {
     disk_t disk;
     nus_block_device dev;
-    nus_fs_inode_v2_slot slots[4];
-    nus_fs_inode_v2_table table = {slots,4u,0u};
+    nus_fs_inode_v2_slot slots[8];
+    nus_fs_inode_v2_table table = {slots,8u,0u};
     uint8_t scratch[BS];
     nus_fs_inode_v2 root = {{1u,0u,1u,1u,0u,0u,0755u,2u,0u,NUS_FS_NODE_DIRECTORY},0u,0u};
     nus_fs_inode_v2 file = {{2u,20u,1u,1u,1u,1u,0644u,1u,0u,NUS_FS_NODE_REGULAR},5u,1u};
