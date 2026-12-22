@@ -42,7 +42,47 @@ static void test_16(void){nus_ipc_frame_header h={1,2,16,9};assert(nus_ipc_frame
 static void test_17(void){nus_capability c={1,2,7,3};assert(nus_capability_authorizes(&c,1,2,3,3));assert(!nus_capability_authorizes(&c,1,2,8,3));}
 static void test_18(void){nus_app_manifest m={"nusantara.editor",16,1,0,0};assert(nus_app_manifest_validate(&m));m.identifier="../evil";m.identifier_length=7;assert(!nus_app_manifest_validate(&m));}
 static void test_19(void){nus_gpt_partition_range a={2048,4095},b={4096,8191};assert(nus_gpt_partition_range_valid(a,10000));assert(!nus_gpt_partition_ranges_overlap(a,b));}
-static void test_20(void){nus_release_manifest m={"1.0.0",5,"x86_64",6,{1}};assert(nus_release_manifest_validate(&m));m.sha256[0]=0;assert(!nus_release_manifest_validate(&m));}
+static void test_20(void){
+ static const uint8_t abc_digest[32]={
+  0xbau,0x78u,0x16u,0xbfu,0x8fu,0x01u,0xcfu,0xeau,0x41u,0x41u,0x40u,0xdeu,0x5du,0xaeu,0x22u,0x23u,
+  0xb0u,0x03u,0x61u,0xa3u,0x96u,0x17u,0x7au,0x9cu,0xb4u,0x10u,0xffu,0x61u,0xf2u,0x00u,0x15u,0xadu
+ };
+ nus_release_manifest m={"1.0.0",5,"x86_64",6,{0}};
+ memcpy(m.sha256,abc_digest,sizeof abc_digest);
+ assert(nus_release_manifest_validate(&m));
+ assert(nus_release_manifest_verify_payload(&m,"abc",3u));
+ assert(!nus_release_manifest_verify_payload(&m,"abd",3u));
+ assert(!nus_release_manifest_verify_payload(&m,NULL,1u));
+ m.sha256[0]=0u;assert(!nus_release_manifest_validate(&m));
+ {
+  static const uint8_t empty_digest[32]={
+   0xe3u,0xb0u,0xc4u,0x42u,0x98u,0xfcu,0x1cu,0x14u,0x9au,0xfbu,0xf4u,0xc8u,0x99u,0x6fu,0xb9u,0x24u,
+   0x27u,0xaeu,0x41u,0xe4u,0x64u,0x9bu,0x93u,0x4cu,0xa4u,0x95u,0x99u,0x1bu,0x78u,0x52u,0xb8u,0x55u
+  };
+  memcpy(m.sha256,empty_digest,sizeof empty_digest);
+  assert(nus_release_manifest_verify_payload(&m,NULL,0u));
+ }
+ {
+  static const uint8_t digest56[32]={
+   0xdau,0x2au,0xe4u,0xd6u,0xb3u,0x67u,0x48u,0xf2u,0xa3u,0x18u,0xf2u,0x3eu,0x7au,0xb1u,0xdfu,0xdfu,
+   0x45u,0xacu,0xdcu,0x9du,0x04u,0x9bu,0xd8u,0x0eu,0x59u,0xdeu,0x82u,0xa6u,0x08u,0x95u,0xf5u,0x62u
+  };
+  uint8_t payload[56];
+  for(size_t i=0;i<sizeof payload;i++)payload[i]=(uint8_t)i;
+  memcpy(m.sha256,digest56,sizeof digest56);
+  assert(nus_release_manifest_verify_payload(&m,payload,sizeof payload));
+ }
+ {
+  static const uint8_t digest100[32]={
+   0xbcu,0xe0u,0xafu,0xf1u,0x9cu,0xf5u,0xaau,0x6au,0x74u,0x69u,0xa3u,0x0du,0x61u,0xd0u,0x4eu,0x43u,
+   0x76u,0xe4u,0xbfu,0x63u,0x81u,0x05u,0x2eu,0xe9u,0xe7u,0xf3u,0x39u,0x25u,0xc9u,0x54u,0xd5u,0x2u
+  };
+  uint8_t payload[100];
+  for(size_t i=0;i<sizeof payload;i++)payload[i]=(uint8_t)i;
+  memcpy(m.sha256,digest100,sizeof digest100);
+  assert(nus_release_manifest_verify_payload(&m,payload,sizeof payload));
+ }
+}
 
 /* Boundary and malformed-input regression coverage for all standalone contracts. */
 static void test_boundaries(void) {
