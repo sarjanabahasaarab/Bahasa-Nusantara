@@ -275,6 +275,10 @@ static void test_boundaries(void) {
         assert(offset == 0u && length == 2u);
         assert(nus_fs_path_parent("/a/",3u,32u,&offset,&length) == 1);
         assert(offset == 0u && length == 1u);
+        assert(nus_fs_path_parent("/a/b/",5u,32u,&offset,&length) == 1);
+        assert(offset == 0u && length == 2u);
+        assert(nus_fs_path_parent("/a",2u,32u,&offset,&length) == 1);
+        assert(offset == 0u && length == 1u);
         assert(nus_fs_path_parent("/",1u,32u,&offset,&length) == 0);
         assert(offset == 0u && length == 1u);
         assert(nus_fs_path_parent("/a/../b",7u,32u,&offset,&length) == -1);
