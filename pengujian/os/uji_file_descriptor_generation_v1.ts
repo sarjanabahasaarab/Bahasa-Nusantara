@@ -41,6 +41,23 @@ assert.equal(secure.close(writeFd), true);
 assert.equal(secure.seek(fd, Number.MAX_SAFE_INTEGER + 1, 'set'), -1, 'offset tidak aman ditolak');
 assert.equal(secure.seek(fd, 0, 'invalid' as 'set'), -1, 'mode seek tidak dikenal ditolak');
 assert.equal(secure.open('/' + 'a'.repeat(4096), 'r'), -1, 'jalur di atas 4096 byte ditolak');
+assert.equal(secure.open('/' + 'a'.repeat(256), 'r'), -1, 'segmen jalur di atas 255 byte ditolak');
+assert.equal(secure.open('/' + 'é'.repeat(128), 'r'), -1, 'batas segmen dihitung dalam byte UTF-8, bukan jumlah karakter');
+for (const invalidPath of [
+  'private.txt',
+  '/private.txt/../private.txt',
+  '/private\\\\private.txt',
+  '/private\\u0001.txt',
+  '/private\\u007f.txt',
+  '/private\\u0000.txt',
+]) {
+  assert.equal(secure.open(invalidPath, 'r'), -1, `jalur berbahaya ditolak: ${JSON.stringify(invalidPath)}`);
+}
+const normalizedFd = secure.open('/./private.txt', 'r');
+assert.ok(normalizedFd >= 3, 'segmen titik dinormalisasi secara konsisten');
+assert.equal(secure.close(normalizedFd), true);
+assert.equal(vfs.getOpenHandlesCount(app.pid), 2, 'penolakan jalur tidak boleh membuat descriptor bocor');
+
 
 currentPid = 0;
 manager.process_exit(app.pid, 0);
