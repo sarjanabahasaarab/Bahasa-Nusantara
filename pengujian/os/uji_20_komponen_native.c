@@ -353,7 +353,7 @@ static void test_boundaries(void) {
         assert(!nus_capability_authorizes(&cap,0u,2u,1u,9u));
         assert(!nus_capability_authorizes(&cap,1u,0u,1u,9u));
         assert(nus_capability_authorizes(&cap,1u,2u,0xFFFFFFFFu,9u));
-        assert(!nus_capability_authorizes(&cap,1u,2u,0x100000000u,9u));
+        assert(!nus_capability_authorizes(&cap,1u,2u,0x80000000u,9u));
     }
     {
         char maximum_identifier[128];
