@@ -220,4 +220,37 @@ test('55.13 kegagalan pemetaan stack mengembalikan kandidat ke antrean untuk dic
   assert.equal(GDT64Manager.getInstance().getKernelStack(), thread.kernelStackTop);
 });
 
+test('55.14 kegagalan stack kandidat mempertahankan thread sebelumnya yang masih berjalan', () => {
+  GDT64Manager.resetInstance();
+  const { vmm, stacks } = setup();
+  const running = makeThread(55014);
+  const candidate = makeThread(55015);
+  const scheduler = new KernelScheduler(undefined, stacks);
+  scheduler.addThread(running);
+  assert.equal(scheduler.schedule(), running);
+
+  const originalMap = stacks.mapThreadStack.bind(stacks);
+  let failOnce = true;
+  stacks.mapThreadStack = ((thread: Thread) => {
+    if (thread.tid === candidate.tid && failOnce) {
+      failOnce = false;
+      throw new Error('kegagalan pemetaan kandidat');
+    }
+    return originalMap(thread);
+  }) as typeof stacks.mapThreadStack;
+
+  scheduler.addThread(candidate);
+  assert.throws(() => scheduler.schedule(), /kegagalan pemetaan kandidat/);
+  assert.equal(scheduler.getCurrentThread(), running);
+  assert.equal(running.state, 'RUNNING');
+  assert.equal(candidate.state, 'READY');
+  assert.equal(scheduler.getThreadCount(), 2);
+  assert.notEqual(vmm.translate(running.stackBase), null);
+
+  assert.equal(scheduler.schedule(), candidate);
+  assert.equal(candidate.state, 'RUNNING');
+  assert.equal(scheduler.getCurrentThread(), candidate);
+  assert.equal(scheduler.getThreadCount(), 2);
+});
+
 console.log(`HASIL KERNEL STACK MAPPING: ${passed} LULUS, 0 GAGAL`);

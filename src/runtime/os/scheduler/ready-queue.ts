@@ -27,6 +27,16 @@ export class ReadyQueue {
     this.count++;
   }
 
+  /** Hapus satu entri thread tertentu dari antrean tanpa mengubah state thread. */
+  public remove(thread: Thread): boolean {
+    const queue = this.queues.get(thread.priority) ?? this.queues.get(3)!;
+    const index = queue.indexOf(thread);
+    if (index < 0) return false;
+    queue.splice(index, 1);
+    this.count--;
+    return true;
+  }
+
   public dequeue(): Thread | null {
     while (this.count > 0) {
       // Prioritas 5 tertinggi turun ke 1 terendah.
