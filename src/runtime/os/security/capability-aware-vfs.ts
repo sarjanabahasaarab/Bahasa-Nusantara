@@ -12,8 +12,16 @@ import type { SyscallFileOperations } from '../syscall/types.js';
 
 interface DescriptorRecord { readonly path: string; readonly mode: FileMode; readonly processGeneration: string; }
 
+const BATAS_JALUR_BERKAS = 4096;
+const BATAS_OPERASI_BERKAS = 1024 * 1024;
+
 function canonicalPath(path: string): string | null {
-  if (typeof path !== 'string' || !path.startsWith('/') || path.includes('\\') || path.includes('\0')) return null;
+  if (typeof path !== 'string' || path.length === 0 || !path.startsWith('/') || path.includes('\\') || path.includes('\0')) return null;
+  if (new TextEncoder().encode(path).byteLength > BATAS_JALUR_BERKAS) return null;
+  if (/[\\u0000-\\u001F\\u007F]/u.test(path)) return null;
+  for (const segment of path.split('/')) {
+    if (new TextEncoder().encode(segment).byteLength > 255) return null;
+  }
   const parts: string[] = [];
   for (const part of path.split('/')) {
     if (!part || part === '.') continue;
@@ -119,6 +127,7 @@ export class CapabilityAwareVfs {
   }
 
   read(fd: FileDescriptor, length: number): Uint8Array | null {
+    if (!Number.isSafeInteger(length) || length < 0 || length > BATAS_OPERASI_BERKAS) return null;
     const pid = this.context(), record = pid === null ? undefined : this.descriptor(pid, fd);
     if (pid === null || !record || record.mode === 'w' ||
         !this.canTraverseParent(pid, record.path) ||
@@ -126,6 +135,7 @@ export class CapabilityAwareVfs {
     return this.vfs.readForProcess(pid, fd, length);
   }
   write(fd: FileDescriptor, data: Uint8Array): number {
+    if (!(data instanceof Uint8Array) || data.byteLength > BATAS_OPERASI_BERKAS) return -1;
     const pid = this.context(), record = pid === null ? undefined : this.descriptor(pid, fd);
     if (pid === null || !record || record.mode === 'r' ||
         !this.canTraverseParent(pid, record.path) ||
@@ -133,6 +143,7 @@ export class CapabilityAwareVfs {
     return this.vfs.writeForProcess(pid, fd, data);
   }
   seek(fd: FileDescriptor, offset: number, whence: 'set' | 'cur' | 'end'): number {
+    if (!Number.isSafeInteger(offset) || !['set', 'cur', 'end'].includes(whence)) return -1;
     const pid = this.context(), record = pid === null ? undefined : this.descriptor(pid, fd);
     if (pid === null || !record) return -1;
     const capability = record.mode === 'r' ? 'filesystem.read' : 'filesystem.write';
