@@ -47,7 +47,7 @@ assert.doesNotMatch(source, /popen\s*\(/, 'Tidak boleh membuka shell popen()');
 assert.ok(existsSync('native/desktop/linux/smoke.html'), 'Fixture smoke test harus tersedia');
 
 const pemeriksaanPengaturan: Array<[string, boolean]> = [
-  ['Pusat Pengaturan membuka halaman Manajemen Aplikasi', pusatPengaturan.includes("modul.id === 'aplikasi-terpasang' ? <ManajemenAplikasiPengaturan />")],
+  ['Pusat Pengaturan memetakan modul aplikasi-terpasang ke halaman Manajemen Aplikasi', /case 'aplikasi-terpasang':\s*return <ManajemenAplikasiPengaturan\s*\/>/.test(pusatPengaturan)],
   ['Halaman membaca inventaris dari layanan native', manajemenAplikasi.includes('bacaInventarisAplikasiNative()')],
   ['Halaman menyediakan pemuatan ulang inventaris', manajemenAplikasi.includes('Muat ulang')],
   ['Halaman menyediakan pencarian aplikasi', manajemenAplikasi.includes('setPencarian')],
