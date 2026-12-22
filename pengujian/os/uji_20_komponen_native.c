@@ -13,6 +13,7 @@
 #include "../../src/runtime/os/components/09-filesystem-path.h"
 #include "../../src/runtime/os/components/09-file-metadata.h"
 #include "../../src/runtime/os/components/09-inode-table.h"
+#include "../../src/runtime/os/components/09-directory-table.h"
 #include "../../src/runtime/os/components/10-framebuffer.h"
 #include "../../src/runtime/os/components/11-hid-key.h"
 #include "../../src/runtime/os/network/ipv4.h"
@@ -341,6 +342,45 @@ static void test_boundaries(void) {
         assert(table.count == 0u);
         assert(nus_fs_inode_table_init(&table,slots,2u) == NUS_FS_INODE_OK);
         assert(table.count == 0u && nus_fs_inode_table_find(&table,41u) == NULL);
+    }
+
+    /* Component 09: bounded directory-name index and entry lifecycle. */
+    {
+        nus_fs_directory_table table;
+        nus_fs_directory_entry entries[2];
+        const nus_fs_directory_entry *found;
+        assert(nus_fs_directory_table_init(NULL,entries,2u) == NUS_FS_DIR_INVALID);
+        assert(nus_fs_directory_table_init(&table,NULL,2u) == NUS_FS_DIR_INVALID);
+        assert(nus_fs_directory_table_init(&table,entries,0u) == NUS_FS_DIR_INVALID);
+        assert(nus_fs_directory_table_init(&table,entries,2u) == NUS_FS_DIR_OK);
+        assert(table.count == 0u);
+        assert(nus_fs_directory_insert(NULL,1u,2u,"readme",6u) == NUS_FS_DIR_INVALID);
+        assert(nus_fs_directory_insert(&table,0u,2u,"readme",6u) == NUS_FS_DIR_INVALID);
+        assert(nus_fs_directory_insert(&table,1u,0u,"readme",6u) == NUS_FS_DIR_INVALID);
+        assert(nus_fs_directory_insert(&table,1u,2u,NULL,6u) == NUS_FS_DIR_INVALID);
+        assert(nus_fs_directory_insert(&table,1u,2u,"",0u) == NUS_FS_DIR_INVALID);
+        assert(nus_fs_directory_insert(&table,1u,2u,"../secret",9u) == NUS_FS_DIR_INVALID);
+        assert(nus_fs_directory_insert(&table,1u,2u,".",1u) == NUS_FS_DIR_INVALID);
+        assert(nus_fs_directory_insert(&table,1u,2u,"..",2u) == NUS_FS_DIR_INVALID);
+        assert(nus_fs_directory_insert(&table,1u,2u,"bad/name",8u) == NUS_FS_DIR_INVALID);
+        assert(nus_fs_directory_insert(&table,1u,2u,"sp ace",6u) == NUS_FS_DIR_INVALID);
+        assert(nus_fs_directory_insert(&table,1u,2u,"nama-panjang-64-karakter-xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",61u) == NUS_FS_DIR_OK);
+        assert(nus_fs_directory_insert(&table,1u,3u,"readme.txt",10u) == NUS_FS_DIR_OK);
+        assert(nus_fs_directory_insert(&table,1u,4u,"readme.txt",10u) == NUS_FS_DIR_DUPLICATE);
+        assert(nus_fs_directory_insert(&table,9u,4u,"readme.txt",10u) == NUS_FS_DIR_FULL);
+        found = nus_fs_directory_find(&table,1u,"readme.txt",10u);
+        assert(found != NULL && found->child_inode == 3u);
+        assert(nus_fs_directory_find(&table,9u,"readme.txt",10u) == NULL);
+        assert(nus_fs_directory_find(&table,1u,"../secret",9u) == NULL);
+        assert(nus_fs_directory_remove(&table,1u,"missing",7u) == NUS_FS_DIR_NOT_FOUND);
+        assert(nus_fs_directory_remove(&table,1u,"readme.txt",10u) == NUS_FS_DIR_OK);
+        assert(table.count == 1u);
+        assert(nus_fs_directory_insert(&table,1u,5u,"next",4u) == NUS_FS_DIR_OK);
+        assert(table.count == 2u);
+        assert(nus_fs_directory_remove(&table,0u,"next",4u) == NUS_FS_DIR_INVALID);
+        assert(nus_fs_directory_remove(&table,1u,"next",4u) == NUS_FS_DIR_OK);
+        assert(nus_fs_directory_table_init(&table,entries,2u) == NUS_FS_DIR_OK);
+        assert(table.count == 0u && nus_fs_directory_find(&table,1u,"readme.txt",10u) == NULL);
     }
 
     /* Component 09: parent path extraction without allocation. */
