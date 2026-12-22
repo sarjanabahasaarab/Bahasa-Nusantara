@@ -26,3 +26,7 @@ Perubahan ini menetapkan kontrak dan gerbang UI. Repository saat ini belum membu
 `npx tsx pengujian/desktop/uji_pemeriksaan_dependensi_nas_fase516.ts`
 `npm run lint`
 `npm run build`
+
+
+## Status implementasi host konkret
+Status host konkret pada `src/host/paket/host-paket-nas.ts` kini melaporkan `verifikasiDependensi`, `jurnalTransaksi`, `pemulihanOtomatis`, `isolasiPaket`, dan `validasiDependensiSaatCommit` sebagai `false` secara eksplisit. Karena implementasi solver/commit atomik native belum tersedia, `tersedia` harus tetap `false`; kontrak UI atau pengujian tiruan tidak dianggap sebagai bukti implementasi produksi.

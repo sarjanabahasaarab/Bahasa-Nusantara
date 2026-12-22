@@ -35,8 +35,12 @@ const host = buatHostPaketNAS({
 });
 assert.equal(host.versiApi, 1);
 const status = await host.status();
-assert.equal(status.tersedia, true);
+assert.equal(status.tersedia, false, 'Host tidak boleh menyatakan siap tanpa transaksi NAS yang terbukti.');
 assert.equal(status.kemampuan.auditPersisten, true);
+for (const k of ['verifikasiDependensi','jurnalTransaksi','pemulihanOtomatis','isolasiPaket','validasiDependensiSaatCommit'] as const) {
+  assert.equal(status.kemampuan[k], false, k + ' harus dinyatakan belum tersedia secara eksplisit.');
+}
+assert.ok(status.alasan.some(item => item.includes('commit atomik')));
 const preview = await host.nas.pratinjauPemasangan() as { idPratinjau: string; idAplikasi: string };
 assert.equal(dipilih, true);
 assert.equal(preview.idAplikasi, 'demo');

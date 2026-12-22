@@ -91,6 +91,11 @@ export interface StatusHostPaketNAS {
     direktoriTerlindungi: boolean;
     trustStoreTerlindungi: boolean;
     enkripsiArsipAudit: boolean;
+    verifikasiDependensi: boolean;
+    jurnalTransaksi: boolean;
+    pemulihanOtomatis: boolean;
+    isolasiPaket: boolean;
+    validasiDependensiSaatCommit: boolean;
   };
   statusKunciArsipAudit: StatusKesiapanKunciNAS | 'belum_dikonfigurasi';
   alasan: string[];
@@ -236,6 +241,10 @@ export function buatHostPaketNAS(dependensi: DependensiHostPaketNAS) {
     if (!lingkungan.direktoriTerlindungi) alasan.push('Direktori aplikasi belum terbukti dilindungi oleh izin OS.');
     if (!lingkungan.trustStoreTerlindungi) alasan.push('Trust store belum terbukti dilindungi oleh izin OS.');
     if (!lingkungan.auditPersisten) alasan.push('Audit persisten belum dikonfirmasi oleh host.');
+    // Implementasi host konkret belum menyediakan solver dependensi dan commit atomik
+    // yang memenuhi kontrak Phase 516–518. Jangan menyiratkan kemampuan tersebut.
+    alasan.push('Pemeriksaan dependensi dan commit atomik NAS belum diimplementasikan pada host ini.');
+    alasan.push('Jurnal transaksi pemasangan, pemulihan otomatis, dan isolasi paket belum dibuktikan pada host ini.');
     return {
       tersedia: alasan.length === 0,
       api: 1,
@@ -246,6 +255,11 @@ export function buatHostPaketNAS(dependensi: DependensiHostPaketNAS) {
         direktoriTerlindungi: lingkungan.direktoriTerlindungi,
         trustStoreTerlindungi: lingkungan.trustStoreTerlindungi,
         enkripsiArsipAudit,
+        verifikasiDependensi: false,
+        jurnalTransaksi: false,
+        pemulihanOtomatis: false,
+        isolasiPaket: false,
+        validasiDependensiSaatCommit: false,
       },
       statusKunciArsipAudit,
       alasan,
