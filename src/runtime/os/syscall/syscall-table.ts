@@ -137,12 +137,18 @@ export class SyscallTable {
         const modes = new Map<bigint, 'r' | 'w' | 'rw' | 'a'>([[0n, 'r'], [1n, 'w'], [2n, 'rw'], [3n, 'a']]);
         const mode = modes.get(flags);
         if (!mode) return BigInt(SyscallError.K_EINVAL);
-        const pathBytes = ctx.userMemory.copyFromUser(args[0], 4096);
-        if (!pathBytes) return BigInt(SyscallError.K_EFAULT);
-        const terminator = pathBytes.indexOf(0);
-        if (terminator <= 0) return BigInt(SyscallError.K_EINVAL);
+        const pathBytes = new Uint8Array(4096);
+        let pathLength = 0;
+        let terminated = false;
+        for (let i = 0; i < pathBytes.length; i++) {
+          const byte = ctx.userMemory.copyFromUser(args[0] + BigInt(i), 1);
+          if (!byte || byte.length !== 1) return BigInt(SyscallError.K_EFAULT);
+          if (byte[0] === 0) { terminated = true; break; }
+          pathBytes[pathLength++] = byte[0];
+        }
+        if (!terminated || pathLength === 0) return BigInt(SyscallError.K_EINVAL);
         let path: string;
-        try { path = new TextDecoder('utf-8', { fatal: true }).decode(pathBytes.subarray(0, terminator)); }
+        try { path = new TextDecoder('utf-8', { fatal: true }).decode(pathBytes.subarray(0, pathLength)); }
         catch { return BigInt(SyscallError.K_EINVAL); }
         if (!path.startsWith('/') || path.includes(String.fromCharCode(92)) || path.split('/').includes('..')) return BigInt(SyscallError.K_EINVAL);
         const fd = backend.open(path, mode);
