@@ -345,6 +345,26 @@ function lstatOpsionalNAS(jalur: string): ReturnType<typeof safeFS.lstatSync> | 
   }
 }
 
+/** Menolak symlink pada setiap komponen jalur induk, bukan hanya komponen terakhir. */
+function validasiRantaiDirektoriNAS(jalur: string): void {
+  let saatIni = safePath.resolve(jalur);
+  const rantai: string[] = [];
+  while (true) {
+    rantai.push(saatIni);
+    const induk = safePath.dirname(saatIni);
+    if (induk === saatIni) break;
+    saatIni = induk;
+  }
+  for (let i = rantai.length - 1; i >= 0; i--) {
+    const status = lstatOpsionalNAS(rantai[i]);
+    // Komponen yang belum ada tidak dapat memiliki turunan yang ada.
+    if (!status) return;
+    if (!status.isDirectory() || status.isSymbolicLink()) {
+      throw new Error('Rantai direktori NAS mengandung symlink atau objek non-direktori: ' + rantai[i]);
+    }
+  }
+}
+
 function simpanJurnalNAS(jalur: string, jurnal: JurnalPembaruanNAS): void {
   // Nama tetap '.tmp' dapat dipersiapkan sebagai symlink ke berkas di luar transaksi.
   // mkdtemp membuat direktori unik secara eksklusif pada filesystem induk.
@@ -364,13 +384,12 @@ export function pulihkanPembaruanNAS(direktoriTerpasang: string): HasilNAS {
   const induk = safePath.dirname(tujuan);
   const jalurJurnal = jalurJurnalNAS(tujuan);
   try {
-    // Validasi induk sebelum menyentuh jurnal atau artefak transaksi. lstat
-    // memastikan komponen induk terakhir bukan symlink ke lokasi eksternal.
+    // Periksa seluruh rantai komponen sebelum menyentuh jurnal/artefak.
+    // lstat pada komponen terakhir saja tidak mendeteksi symlink leluhur
+    // ketika komponen anak di bawah symlink tersebut belum ada.
+    validasiRantaiDirektoriNAS(induk);
     const statusInduk = lstatOpsionalNAS(induk);
     if (!statusInduk) return { sukses: true, jalur: tujuan, pesan: 'Tidak ada jurnal pembaruan NAS yang perlu dipulihkan.' };
-    if (!statusInduk.isDirectory() || statusInduk.isSymbolicLink()) {
-      throw new Error('Direktori induk pemulihan NAS harus berupa direktori biasa, bukan symlink.');
-    }
     const statusJurnal = lstatOpsionalNAS(jalurJurnal);
     if (!statusJurnal) return { sukses: true, jalur: tujuan, pesan: 'Tidak ada jurnal pembaruan NAS yang perlu dipulihkan.' };
     if (!statusJurnal.isFile() || statusJurnal.isSymbolicLink()) throw new Error('Jurnal pembaruan NAS bukan berkas biasa; pemulihan dihentikan.');

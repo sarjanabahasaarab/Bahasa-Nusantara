@@ -346,6 +346,19 @@ try {
   pastikan(fs.existsSync(jurnalMelaluiIndukTautan), 'Jurnal di luar tidak boleh dihapus melalui direktori induk symlink.');
   fs.unlinkSync(indukTautanPemulihan);
 
+  // Symlink pada komponen leluhur tetap harus ditolak meski komponen anak
+  // belum ada; lstat hanya pada induk terakhir akan mengembalikan ENOENT.
+  const akarLeluhurLuar = path.join(sementara, 'akar-leluhur-luar');
+  const tautanLeluhur = path.join(sementara, 'tautan-leluhur-pemulihan');
+  fs.mkdirSync(akarLeluhurLuar, { recursive: true });
+  fs.symlinkSync(akarLeluhurLuar, tautanLeluhur, process.platform === 'win32' ? 'junction' : 'dir');
+  const pemulihanLeluhurTautan = pulihkanPembaruanNAS(path.join(tautanLeluhur, 'anak-belum-ada', 'aplikasi'));
+  pastikan(!pemulihanLeluhurTautan.sukses,
+    'Pemulihan harus menolak symlink pada komponen leluhur walaupun direktori induk akhir belum ada.');
+  pastikan(fs.readdirSync(akarLeluhurLuar).length === 0,
+    'Penolakan symlink leluhur tidak boleh membuat atau mengubah data di luar.');
+  fs.unlinkSync(tautanLeluhur);
+
   // Simulasikan proses mati setelah instalasi lama dipindah ke direktori cadangan.
   const direktoriPulih = path.join(sementara, 'uji-pemulihan', 'aplikasi');
   const indukPulih = path.dirname(direktoriPulih);
