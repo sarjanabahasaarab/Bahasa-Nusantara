@@ -3,6 +3,7 @@ on:
   pull_request:
     paths:
       - 'native/desktop/linux/**'
+      - 'pengujian/desktop/uji_linux_webkit_host_fase391.ts'
       - 'src/desktop/ManajemenAplikasiPengaturan.tsx'
       - 'src/desktop/PusatPengaturan.css'
       - 'pengujian/desktop/uji_filter_sumber_aplikasi_fase399.ts'
@@ -49,6 +50,8 @@ jobs:
         run: npm ci
       - name: Uji kontrak launcher desktop Linux
         run: npx tsx pengujian/desktop/uji_linux_desktop_launcher_fase395.ts
+      - name: Uji kontrak keamanan origin host WebKit Fase 391
+        run: npx tsx pengujian/desktop/uji_linux_webkit_host_fase391.ts
       - name: Uji inventaris aplikasi Linux hanya-baca
         run: npx tsx pengujian/desktop/uji_linux_app_inventory_fase396.ts
       - name: Uji inventaris multi-sumber Linux Fase 398
