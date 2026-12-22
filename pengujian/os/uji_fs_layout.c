@@ -12,7 +12,7 @@ int main(void) {
     layout.bitmap_lba=4u;
     assert(nus_fs_layout_validate(&device,&sb,&layout)==NUS_FS_LAYOUT_OVERLAP);
 
-    layout.bitmap_lba=15u;
+    layout.bitmap_lba=16u;
     assert(nus_fs_layout_validate(&device,&sb,&layout)==NUS_FS_LAYOUT_OUT_OF_RANGE);
 
     layout.bitmap_lba=1u;
