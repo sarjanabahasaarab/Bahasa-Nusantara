@@ -53,7 +53,7 @@ static void test_20(void){
  assert(nus_release_manifest_verify_payload(&m,"abc",3u));
  assert(!nus_release_manifest_verify_payload(&m,"abd",3u));
  assert(!nus_release_manifest_verify_payload(&m,NULL,1u));
- m.sha256[0]=0u;assert(!nus_release_manifest_validate(&m));
+ memset(m.sha256,0,sizeof m.sha256);assert(!nus_release_manifest_validate(&m));
  {
   static const uint8_t empty_digest[32]={
    0xe3u,0xb0u,0xc4u,0x42u,0x98u,0xfcu,0x1cu,0x14u,0x9au,0xfbu,0xf4u,0xc8u,0x99u,0x6fu,0xb9u,0x24u,
@@ -75,7 +75,7 @@ static void test_20(void){
  {
   static const uint8_t digest100[32]={
    0xbcu,0xe0u,0xafu,0xf1u,0x9cu,0xf5u,0xaau,0x6au,0x74u,0x69u,0xa3u,0x0du,0x61u,0xd0u,0x4eu,0x43u,
-   0x76u,0xe4u,0xbfu,0x63u,0x81u,0x05u,0x2eu,0xe9u,0xe7u,0xf3u,0x39u,0x25u,0xc9u,0x54u,0xd5u,0x2u
+   0x76u,0xe4u,0xbbu,0xf6u,0x38u,0x10u,0x52u,0xeeu,0x9eu,0x7fu,0x33u,0x92u,0x5cu,0x95u,0x4du,0x52u
   };
   uint8_t payload[100];
   for(size_t i=0;i<sizeof payload;i++)payload[i]=(uint8_t)i;
@@ -102,7 +102,7 @@ static void test_boundaries(void) {
     assert(!nus_memory_range_valid((nus_memory_range){0u,0u}));
     assert(!nus_memory_range_valid((nus_memory_range){UINT64_MAX-3u,8u}));
     assert(nus_memory_range_contains((nus_memory_range){0x1000u,0x1000u},
-                                     (nus_memory_range){0x2000u,1u}));
+                                     (nus_memory_range){0x1fffu,1u}));
 
     nus_idt_gate64 gate;
     assert(!nus_idt_gate_build(&gate, 0x1000u, 8u, 8u, 0u));
