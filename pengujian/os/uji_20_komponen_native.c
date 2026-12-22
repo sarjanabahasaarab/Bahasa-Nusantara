@@ -346,6 +346,23 @@ static void test_boundaries(void) {
         assert(nus_ipc_frame_validate(&ipc,8u,8u) == NUS_IPC_FRAME_INVALID);
     }
 
+    /* Component 14: complete USB descriptor-chain framing. */
+    {
+        const uint8_t chain[] = {2u,1u,3u,2u,0xAAu,2u,3u};
+        const uint8_t truncated[] = {2u,1u,4u,2u,0xAAu};
+        const uint8_t zero_length[] = {0u,1u};
+        size_t count = 99u;
+        assert(nus_usb_descriptor_chain_validate(chain,sizeof chain,&count));
+        assert(count == 3u);
+        count = 99u;
+        assert(!nus_usb_descriptor_chain_validate(truncated,sizeof truncated,&count));
+        assert(count == 99u);
+        assert(!nus_usb_descriptor_chain_validate(zero_length,sizeof zero_length,&count));
+        assert(!nus_usb_descriptor_chain_validate(NULL,sizeof chain,&count));
+        assert(!nus_usb_descriptor_chain_validate(chain,sizeof chain,NULL));
+        assert(!nus_usb_descriptor_chain_validate(chain,0u,&count));
+    }
+
     /* Components 17-20: adversarial identity, length and range edges. */
     {
         nus_capability cap = {1u,2u,0xFFFFFFFFu,9u};
