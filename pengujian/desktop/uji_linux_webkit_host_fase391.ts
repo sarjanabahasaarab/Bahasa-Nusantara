@@ -29,6 +29,7 @@ const checks: Array<[string, RegExp]> = [
   ['Proses native tidak memakai shell', /g_spawn_sync/],
   ['URI awal dibatasi ke sumber tepercaya', /uri_tepercaya/],
   ['Navigasi eksternal ditolak', /webkit_policy_decision_ignore/],
+  ['Navigasi file menyelesaikan symlink sebelum membatasi direktori UI', /realpath\(awal_path, NULL\)[\s\S]*realpath\(tujuan_path, NULL\)/],
   ['Build memakai WebKitGTK 4.1', /webkit2gtk-4\.1/],
   ['CI memasang header WebKitGTK 4.1', /libwebkit2gtk-4\.1-dev/],
   ['Host menyediakan API daftar aplikasi baca-saja', /aplikasi=Object\.freeze\(\{listar:\(\)=>call\('aplikasiDaftar'\)\}\)/],

@@ -65,12 +65,21 @@ static gboolean navigasi_dalam_origin_tepercaya(const gchar *awal, const gchar *
     if (error) { g_error_free(error); error = NULL; }
     if (!awal_path || !tujuan_path) sama = FALSE;
     else {
-      gchar *akar = g_path_get_dirname(awal_path);
-      gchar *akar_real = g_canonicalize_filename(akar, NULL);
-      gchar *tujuan_real = g_canonicalize_filename(tujuan_path, NULL);
-      gchar *prefix = g_strconcat(akar_real, G_DIR_SEPARATOR_S, NULL);
-      sama = g_str_has_prefix(tujuan_real, prefix) || g_strcmp0(tujuan_real, akar_real) == 0;
-      g_free(prefix); g_free(akar_real); g_free(tujuan_real); g_free(akar);
+      // Canonicalisasi leksikal saja tidak menyelesaikan symlink. Gunakan realpath
+      // agar navigasi file:// melalui symlink tidak dapat keluar dari direktori UI.
+      gchar *awal_real = realpath(awal_path, NULL);
+      gchar *tujuan_real = realpath(tujuan_path, NULL);
+      if (!awal_real || !tujuan_real) sama = FALSE;
+      else {
+        gchar *akar_real = g_path_get_dirname(awal_real);
+        gchar *prefix = g_strconcat(akar_real, G_DIR_SEPARATOR_S, NULL);
+        sama = g_str_has_prefix(tujuan_real, prefix) ||
+          g_strcmp0(tujuan_real, akar_real) == 0;
+        g_free(prefix);
+        g_free(akar_real);
+      }
+      free(awal_real);
+      free(tujuan_real);
     }
     g_free(awal_path); g_free(tujuan_path);
   } else sama = FALSE;
