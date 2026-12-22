@@ -8,18 +8,30 @@ export default function PengaturanJaringan(){
  const [sibuk,setSibuk]=useState<Kunci|null>(null);
  const [pesan,setPesan]=useState('');
  const host=typeof window!=='undefined'?window.nusantaraNative?.jaringan:undefined;
- const muat=useCallback(async()=>{
-  if(!host){setData(undefined);setStatus('tidak-tersedia');return;}
+ const muat=useCallback(async():Promise<StatusJaringan|undefined>=>{
+  if(!host){setData(undefined);setStatus('tidak-tersedia');return undefined;}
   setStatus('memuat');
-  try{const hasil=normalisasiStatusJaringan(await host.bacaStatus());setData(hasil);setStatus(hasil?'tersedia':'gagal');}
-  catch{setData(undefined);setStatus('gagal');}
+  try{
+   const hasil=normalisasiStatusJaringan(await host.bacaStatus());
+   setData(hasil);setStatus(hasil?'tersedia':'gagal');
+   return hasil;
+  }catch{setData(undefined);setStatus('gagal');return undefined;}
  },[host]);
  useEffect(()=>{void muat();},[muat]);
  const ubah=async(kunci:Kunci,aktif:boolean)=>{
   if(!host?.atur){setPesan('Host native belum menyediakan kontrol untuk fitur ini.');return;}
   setSibuk(kunci);setPesan('');
-  try{const berhasil=await host.atur(kunci,aktif);if(berhasil!==true){setPesan('Host native tidak mengonfirmasi perubahan.');return;}await muat();setPesan('Perintah diterima host native.');}
-  catch{setPesan('Perubahan gagal. Periksa layanan jaringan perangkat.');}
+  try{
+   const berhasil=await host.atur(kunci,aktif);
+   if(berhasil!==true){setPesan('Host native tidak mengonfirmasi perubahan.');return;}
+   const hasilBaca=await muat();
+   const nilaiTerverifikasi=kunci==='wifi'?hasilBaca?.wifiAktif:hasilBaca?.bluetoothAktif;
+   if(nilaiTerverifikasi!==aktif){
+    setPesan('Perintah diterima, tetapi status akhir belum cocok atau belum dapat diverifikasi. Periksa perangkat sebelum mencoba lagi.');
+    return;
+   }
+   setPesan(aktif?'Perubahan berhasil dan status Aktif sudah diverifikasi.':'Perubahan berhasil dan status Nonaktif sudah diverifikasi.');
+  }catch{setPesan('Perubahan gagal. Periksa layanan jaringan perangkat.');}
   finally{setSibuk(null);}
  };
  const sakelar=(label:string,kunci:Kunci,aktif?:boolean)=> <div className="nsp-network-toggle"><div><b>{label}</b><small>{aktif===undefined?'Status belum dilaporkan':aktif?'Aktif':'Nonaktif'}</small></div><button type="button" disabled={aktif===undefined||!host?.atur||sibuk!==null} aria-pressed={aktif===true} onClick={()=>void ubah(kunci,!aktif)}>{sibuk===kunci?'Memproses…':aktif?'Matikan':'Aktifkan'}</button></div>;
