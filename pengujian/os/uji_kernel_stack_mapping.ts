@@ -11,6 +11,7 @@ import { VirtualMemoryManager } from '../../src/runtime/os/memory/virtual-memory
 import { PAGE_SIZE, PagePermissions } from '../../src/runtime/os/memory/types.js';
 import { KernelScheduler } from '../../src/runtime/os/scheduler/kernel-scheduler.js';
 import { ReadyQueue } from '../../src/runtime/os/scheduler/ready-queue.js';
+import { ThreadState } from '../../src/runtime/os/process/types.js';
 import { GDT64Manager } from '../../src/runtime/os/hal/gdt-tss.js';
 
 let passed = 0;
@@ -252,6 +253,43 @@ test('55.14 kegagalan stack kandidat mempertahankan thread sebelumnya yang masih
   assert.equal(candidate.state, 'RUNNING');
   assert.equal(scheduler.getCurrentThread(), candidate);
   assert.equal(scheduler.getThreadCount(), 2);
+});
+
+test('55.16 enqueue idempoten dan memindahkan thread ke bucket prioritas terbaru', () => {
+  const queue = new ReadyQueue();
+  const thread = makeThread(55017);
+  queue.enqueue(thread);
+  queue.enqueue(thread);
+  assert.equal(queue.size(), 1);
+  thread.priority = 5;
+  queue.enqueue(thread);
+  assert.equal(queue.size(), 1);
+  assert.equal(queue.dequeue(), thread);
+  assert.equal(queue.isEmpty(), true);
+});
+
+test('55.17 enqueue menolak thread yang sedang RUNNING, BLOCKED, WAITING, atau TERMINATED', () => {
+  const queue = new ReadyQueue();
+  const running = makeThread(55018);
+  running.state = 'RUNNING' as ThreadState;
+  queue.enqueue(running);
+  assert.equal(queue.size(), 0);
+
+  const blocked = makeThread(55019);
+  blocked.state = 'BLOCKED' as ThreadState;
+  queue.enqueue(blocked);
+  assert.equal(queue.size(), 0);
+
+  const waiting = makeThread(55020);
+  waiting.state = 'WAITING' as ThreadState;
+  queue.enqueue(waiting);
+  assert.equal(queue.size(), 0);
+
+  const terminated = makeThread(55021);
+  terminated.state = 'TERMINATED' as ThreadState;
+  queue.enqueue(terminated);
+  assert.equal(queue.size(), 0);
+  assert.equal(terminated.state, 'TERMINATED');
 });
 
 test('55.15 remove menemukan thread walau prioritas berubah setelah enqueue dan membersihkan duplikat', () => {
