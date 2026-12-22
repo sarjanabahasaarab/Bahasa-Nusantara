@@ -131,18 +131,26 @@ export async function layaniKoneksiIPCNativeV1(
   let frameDikirim = 0;
   let byteDiterima = 0;
   let byteDikirim = 0;
-  try {
+
+  async function* aliranTerhitung(): AsyncGenerator<Uint8Array> {
     for await (const potongan of kanal.masuk) {
       if (!(potongan instanceof Uint8Array)) throw new GalatTransportIPCNativeV1('KANAL_TIDAK_VALID');
       byteDiterima += potongan.byteLength;
+      yield potongan;
     }
-    // Stream sudah selesai dibaca; gunakan iterator ulang di bawah melalui sumber terbungkus.
-  } catch {
-    // Iterasi pertama sengaja tidak boleh mengonsumsi stream; jalur ini digantikan
-    // oleh implementasi iterator tunggal pada blok di bawah.
-    throw new GalatTransportIPCNativeV1('KANAL_TIDAK_VALID');
-  } finally {
-    // Tidak menutup di sini; koneksi ditutup setelah seluruh respons dikirim.
   }
-  return { frameDiterima, frameDikirim, byteDiterima, byteDikirim };
+
+  try {
+    for await (const pesan of bacaFrameIPCNativeV1(aliranTerhitung(), batas)) {
+      frameDiterima += 1;
+      const respons = await dispatcher.tangani(pesan);
+      const frame = enkodeFrameIPCNativeV1(respons, batas);
+      await kanal.kirim(frame);
+      frameDikirim += 1;
+      byteDikirim += frame.byteLength;
+    }
+    return { frameDiterima, frameDikirim, byteDiterima, byteDikirim };
+  } finally {
+    await kanal.tutup();
+  }
 }
