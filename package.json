@@ -194,7 +194,8 @@
     "test:gpt-v522": "tsx pengujian/os/uji_gpt_fase522.ts",
     "test:block-device-v523": "tsx pengujian/os/uji_block_device_fase523.ts",
     "test:gpt-device-v524": "tsx pengujian/os/uji_gpt_perangkat_fase524.ts",
-    "test:native-system-contract-v1": "tsx pengujian/desktop/uji_kontrak_layanan_sistem_nusantara_v1.ts"
+    "test:native-system-contract-v1": "tsx pengujian/desktop/uji_kontrak_layanan_sistem_nusantara_v1.ts",
+    "test:native-system-host-adapter-v1": "tsx pengujian/desktop/uji_adapter_layanan_sistem_native_v1.ts"
   },
   "dependencies": {
     "@google/genai": "^2.4.0",
