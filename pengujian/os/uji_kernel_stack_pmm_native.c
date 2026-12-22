@@ -206,7 +206,7 @@ int main(void)
            NUS_X86_64_KERNEL_STACK_OK);
     assert(stack.active == 0u && stack.page_count == 0u);
     assert(nusantara_os_pmm_free_frames(&pmm) == 4u);
-    assert(fake.releases == 3u);
+    assert(fake.releases == 6u);
     assert(fake.invalidations == 12u);
     assert(lookup_leaf(&fake, valid_base) == 0);
     assert(lookup_leaf(&fake, valid_base + NUS_X86_64_PT_PAGE_SIZE) == 0);
