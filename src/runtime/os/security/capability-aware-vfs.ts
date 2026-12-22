@@ -18,7 +18,7 @@ const BATAS_OPERASI_BERKAS = 1024 * 1024;
 function canonicalPath(path: string): string | null {
   if (typeof path !== 'string' || path.length === 0 || !path.startsWith('/') || path.includes('\\') || path.includes('\0')) return null;
   if (new TextEncoder().encode(path).byteLength > BATAS_JALUR_BERKAS) return null;
-  if (/[\\u0000-\\u001F\\u007F]/u.test(path)) return null;
+  if (/[\u0000-\u001F\u007F]/u.test(path)) return null;
   for (const segment of path.split('/')) {
     if (new TextEncoder().encode(segment).byteLength > 255) return null;
   }
