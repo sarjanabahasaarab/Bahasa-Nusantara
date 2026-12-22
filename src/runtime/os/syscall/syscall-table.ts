@@ -144,7 +144,7 @@ export class SyscallTable {
         let path: string;
         try { path = new TextDecoder('utf-8', { fatal: true }).decode(pathBytes.subarray(0, terminator)); }
         catch { return BigInt(SyscallError.K_EINVAL); }
-        if (!path.startsWith('/') || path.includes('\\\\') || path.split('/').includes('..')) return BigInt(SyscallError.K_EINVAL);
+        if (!path.startsWith('/') || path.includes(String.fromCharCode(92)) || path.split('/').includes('..')) return BigInt(SyscallError.K_EINVAL);
         const fd = backend.open(path, mode);
         return Number.isSafeInteger(fd) && fd >= 0 ? BigInt(fd) : BigInt(SyscallError.K_EIO);
       },
