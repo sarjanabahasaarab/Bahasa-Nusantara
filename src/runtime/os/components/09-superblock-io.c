@@ -15,8 +15,8 @@ nus_fs_superblock_io_result nus_fs_superblock_read(
     nus_fs_superblock *output) {
     nus_fs_superblock decoded;
     if(output==0 || device==0 || scratch==0) return NUS_FS_SB_IO_INVALID;
-    if(device->block_size<NUS_FS_SUPERBLOCK_BYTES || device->block_size==0u)
-        return NUS_FS_SB_IO_INVALID;
+    if(device->block_size<NUS_FS_SUPERBLOCK_BYTES || device->block_size==0u ||
+       device->total_blocks==0u) return NUS_FS_SB_IO_INVALID;
     if(scratch_capacity<(size_t)device->block_size)
         return NUS_FS_SB_IO_BUFFER_SMALL;
     if(lba>=device->total_blocks) return NUS_FS_SB_IO_INVALID;
@@ -25,7 +25,8 @@ nus_fs_superblock_io_result nus_fs_superblock_read(
     if(nus_fs_superblock_decode(scratch,scratch_capacity,&decoded)!=NUS_FS_SB_OK)
         return NUS_FS_SB_IO_FORMAT;
     if(decoded.block_size!=device->block_size ||
-       decoded.total_blocks>device->total_blocks) return NUS_FS_SB_IO_FORMAT;
+       decoded.total_blocks>device->total_blocks ||
+       lba>=decoded.total_blocks) return NUS_FS_SB_IO_FORMAT;
     *output=decoded;
     return NUS_FS_SB_IO_OK;
 }
@@ -39,14 +40,13 @@ nus_fs_superblock_io_result nus_fs_superblock_write(
         return scratch_capacity < (device!=0 ? (size_t)device->block_size : 0u)
             ? NUS_FS_SB_IO_BUFFER_SMALL : NUS_FS_SB_IO_INVALID;
     if(superblock->block_size!=device->block_size ||
-       superblock->total_blocks>device->total_blocks)
-        return NUS_FS_SB_IO_FORMAT;
+       superblock->total_blocks>device->total_blocks ||
+       lba>=superblock->total_blocks) return NUS_FS_SB_IO_FORMAT;
     {
         nus_fs_superblock_result encoded =
             nus_fs_superblock_encode(superblock,scratch,scratch_capacity);
         if(encoded!=NUS_FS_SB_OK) return NUS_FS_SB_IO_FORMAT;
     }
-    /* Keep the remainder of the physical block deterministic and zeroed. */
     {
         size_t i;
         for(i=NUS_FS_SUPERBLOCK_BYTES;i<(size_t)device->block_size;++i)
