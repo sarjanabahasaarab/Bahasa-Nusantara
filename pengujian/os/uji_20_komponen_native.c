@@ -268,6 +268,19 @@ static void test_boundaries(void) {
         assert(nus_block_request_validate((nus_block_request){0u,1u},0u) == NUS_BLOCK_OUT_OF_RANGE);
     }
 
+    /* Component 09: allocation-free path component iteration. */
+    {
+        size_t offset = 77u, length = 88u;
+        assert(nus_fs_path_component_at("/one/two/",9u,9u,0u,&offset,&length) == 1);
+        assert(offset == 1u && length == 3u);
+        assert(nus_fs_path_component_at("/one/two/",9u,9u,1u,&offset,&length) == 1);
+        assert(offset == 5u && length == 3u);
+        assert(nus_fs_path_component_at("/one/two/",9u,9u,2u,&offset,&length) == 0);
+        assert(nus_fs_path_component_at("/one/../two",11u,32u,0u,&offset,&length) == -1);
+        assert(offset == 5u && length == 3u);
+        assert(nus_fs_path_component_at("/one",4u,32u,0u,NULL,&length) == -1);
+    }
+
     /* Component 09: path root, trailing separator, and exact length cap. */
     assert(nus_fs_path_validate("/",1u,1u) == NUS_PATH_OK);
     assert(nus_fs_path_validate("/folder/",8u,8u) == NUS_PATH_OK);
