@@ -1,7 +1,12 @@
 /* SPDX-License-Identifier: Apache-2.0 */
 #include "kernel-stack-pmm.h"
 
-#include <string.h>
+static void zero_bytes(void *memory, size_t length)
+{
+    unsigned char *bytes = (unsigned char *)memory;
+    size_t i;
+    for (i = 0u; i < length; ++i) bytes[i] = 0u;
+}
 
 static int canonical_higher_half(uint64_t address)
 {
@@ -102,9 +107,9 @@ int nus_x86_64_kernel_stack_pmm_init(
     if (stack->initialized != 0u && stack->page_count != 0u)
         return NUS_X86_64_KERNEL_STACK_BUSY;
 
-    memset(stack, 0, sizeof(*stack));
-    memset(frame_storage, 0, capacity * sizeof(*frame_storage));
-    memset(mapped_storage, 0, capacity * sizeof(*mapped_storage));
+    zero_bytes(stack, sizeof(*stack));
+    zero_bytes(frame_storage, capacity * sizeof(*frame_storage));
+    zero_bytes(mapped_storage, capacity * sizeof(*mapped_storage));
     stack->pmm = pmm;
     stack->page_table = page_table;
     stack->pml4_physical = pml4_physical;
