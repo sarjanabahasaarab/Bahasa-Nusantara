@@ -1,0 +1,19 @@
+name: Komponen 12 - Native IPv4 parser
+on:
+  pull_request:
+    paths:
+      - "src/runtime/os/network/**"
+      - "pengujian/os/uji_network_ipv4_native.*"
+      - ".github/workflows/network-ipv4-native.yml"
+  push:
+    paths:
+      - "src/runtime/os/network/**"
+      - "pengujian/os/uji_network_ipv4_native.*"
+      - ".github/workflows/network-ipv4-native.yml"
+jobs:
+  native-parser:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compile and test standalone parser
+        run: bash pengujian/os/uji_network_ipv4_native.sh
