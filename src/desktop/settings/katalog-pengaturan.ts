@@ -49,7 +49,7 @@ export const KATALOG_PENGATURAN: readonly KategoriPengaturan[] = [
   {
     id: 'aplikasi', nama: 'Aplikasi & Program', ikon: 'app-window', ringkasan: 'Pusat pengelolaan seluruh aplikasi yang terpasang.',
     modul: [
-      rencana('aplikasi-terpasang', 'Aplikasi terpasang', 'Daftar, pencarian, ukuran, sumber, dan versi aplikasi.', 'Daftar aplikasi', 'Penyimpanan aplikasi', 'Detail dan dependensi'),
+      bertahap('aplikasi-terpasang', 'Aplikasi terpasang', 'Daftar, pencarian, ukuran, sumber, dan versi aplikasi.', 'Daftar aplikasi', 'Penyimpanan aplikasi', 'Detail dan dependensi'),
       rencana('pasang-hapus-aplikasi', 'Pasang dan hapus aplikasi', 'Pemasangan, pembaruan, perbaikan, dan uninstall.', 'Pasang paket .NAS', 'Uninstall bersih dan konfirmasi', 'Perbaiki atau pulihkan aplikasi'),
       bertahap('izin-aplikasi', 'Izin aplikasi', 'Lihat dan kelola akses aplikasi ke data dan perangkat melalui host native.', 'Kamera dan mikrofon', 'Berkas dan lokasi', 'Jaringan dan notifikasi', 'Riwayat perubahan izin'),
       bertahap('aplikasi-bawaan', 'Aplikasi bawaan', 'Pilih aplikasi bawaan untuk jenis berkas dan protokol melalui host native.', 'Browser dan tautan web', 'Dokumen, gambar, audio, dan video', 'Asosiasi ekstensi dan format NUSANTARA'),
@@ -67,7 +67,7 @@ export const KATALOG_PENGATURAN: readonly KategoriPengaturan[] = [
   {
     id: 'perangkat', nama: 'Perangkat Keras & Driver', ikon: 'cpu', ringkasan: 'Inventaris perangkat, driver, firmware, dan diagnostik.',
     modul: [
-      rencana('inventaris-perangkat', 'Perangkat terhubung', 'Daftar perangkat dan status deteksinya.', 'Perangkat internal dan eksternal', 'ID perangkat', 'Status perangkat'),
+      bertahap('inventaris-perangkat', 'Perangkat terhubung', 'Daftar perangkat dan status deteksinya.', 'Perangkat internal dan eksternal', 'ID perangkat', 'Status perangkat'),
       rencana('driver', 'Manajemen driver', 'Pasang, perbarui, pulihkan, dan hapus driver.', 'Driver jaringan', 'Driver grafis dan audio', 'Driver chipset dan periferal'),
       rencana('firmware', 'Firmware', 'Informasi firmware dan pembaruan yang tervalidasi.', 'Versi firmware', 'Verifikasi sumber', 'Pemulihan aman'),
     ],
@@ -119,7 +119,7 @@ export const KATALOG_PENGATURAN: readonly KategoriPengaturan[] = [
     id: 'kinerja', nama: 'Kinerja & Layanan Sistem', ikon: 'activity', ringkasan: 'Proses, layanan latar belakang, log, dan pemantauan sistem.',
     modul: [
       rencana('proses', 'Proses dan sumber daya', 'Pemantauan proses, CPU, memori, dan GPU.', 'Daftar proses', 'Pemakaian sumber daya', 'Penghentian proses dengan izin'),
-      rencana('layanan', 'Layanan sistem', 'Kelola layanan dan dependensinya.', 'Status layanan', 'Mulai/hentikan layanan', 'Kebijakan mulai otomatis'),
+      bertahap('layanan', 'Layanan sistem', 'Kelola layanan dan dependensinya.', 'Status layanan', 'Mulai/hentikan layanan', 'Kebijakan mulai otomatis'),
       rencana('log-sistem', 'Log dan diagnostik', 'Log sistem, laporan, dan ekspor diagnostik.', 'Log sistem', 'Laporan kerusakan', 'Ekspor diagnostik'),
     ],
   },
