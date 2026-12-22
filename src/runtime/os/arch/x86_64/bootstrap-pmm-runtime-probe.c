@@ -85,6 +85,7 @@ typedef struct mmio_probe_trace {
     int (*allocate_table)(void *, uint64_t *, uint64_t **);
     int (*release_table)(void *, uint64_t);
     void (*invalidate_page)(void *, uint64_t);
+    int (*invalidate_page_sync)(void *, uint64_t);
 } mmio_probe_trace;
 
 static int trace_table_pointer(void *opaque, uint64_t physical, uint64_t **entries)
@@ -116,9 +117,22 @@ static int trace_release_table(void *opaque, uint64_t physical)
 static void trace_invalidate_page(void *opaque, uint64_t address)
 {
     mmio_probe_trace *t = (mmio_probe_trace *)opaque;
-    serial_text("NUSANTARA_MMIO_INVALIDATE_BEGIN\r\n");
+    serial_text("NUSANTARA_MMIO_INVALIDATE_BEGIN\\r\\n");
     t->invalidate_page(t->backend_context, address);
-    serial_text("NUSANTARA_MMIO_INVALIDATE_DONE\r\n");
+    serial_text("NUSANTARA_MMIO_INVALIDATE_DONE\\r\\n");
+}
+
+static int trace_invalidate_page_sync(void *opaque, uint64_t address)
+{
+    mmio_probe_trace *t = (mmio_probe_trace *)opaque;
+    serial_text("NUSANTARA_MMIO_INVALIDATE_SYNC_BEGIN\\r\\n");
+    if (t->invalidate_page_sync == 0) return -1;
+    {
+        int status = t->invalidate_page_sync(t->backend_context, address);
+        serial_text(status == 0 ? "NUSANTARA_MMIO_INVALIDATE_SYNC_DONE\\r\\n" :
+                                  "NUSANTARA_MMIO_INVALIDATE_SYNC_FAIL\\r\\n");
+        return status;
+    }
 }
 
 /*
@@ -281,11 +295,13 @@ int nusantara_kernel_native_bootstrap_pmm_probe(void)
             trace.allocate_table = ops.allocate_table;
             trace.release_table = ops.release_table;
             trace.invalidate_page = ops.invalidate_page;
+            trace.invalidate_page_sync = ops.invalidate_page_sync;
             ops.context = &trace;
             ops.table_pointer = trace_table_pointer;
             ops.allocate_table = trace_allocate_table;
             ops.release_table = trace_release_table;
             ops.invalidate_page = trace_invalidate_page;
+            ops.invalidate_page_sync = trace_invalidate_page_sync;
             map_status = nus_x86_64_pt_map_mmio_page(
                 &ops, root_physical, test_virtual, target_physical, 52u);
             serial_text("NUSANTARA_MMIO_MAP_STATUS=");
