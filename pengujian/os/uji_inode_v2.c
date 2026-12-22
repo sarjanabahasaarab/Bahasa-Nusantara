@@ -37,7 +37,7 @@ int main(void) {
             0u,0u
         };
         assert(nus_fs_inode_v2_encode(&empty,bytes,sizeof bytes)==NUS_FS_INODE_V2_OK);
-        bytes[72]=1u;
+        bytes[76]=1u;
         assert(nus_fs_inode_v2_decode(bytes,sizeof bytes,&decoded)
                ==NUS_FS_INODE_V2_CORRUPT);
     }
