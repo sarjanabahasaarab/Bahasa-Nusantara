@@ -364,6 +364,13 @@ export function pulihkanPembaruanNAS(direktoriTerpasang: string): HasilNAS {
   const induk = safePath.dirname(tujuan);
   const jalurJurnal = jalurJurnalNAS(tujuan);
   try {
+    // Validasi induk sebelum menyentuh jurnal atau artefak transaksi. lstat
+    // memastikan komponen induk terakhir bukan symlink ke lokasi eksternal.
+    const statusInduk = lstatOpsionalNAS(induk);
+    if (!statusInduk) return { sukses: true, jalur: tujuan, pesan: 'Tidak ada jurnal pembaruan NAS yang perlu dipulihkan.' };
+    if (!statusInduk.isDirectory() || statusInduk.isSymbolicLink()) {
+      throw new Error('Direktori induk pemulihan NAS harus berupa direktori biasa, bukan symlink.');
+    }
     const statusJurnal = lstatOpsionalNAS(jalurJurnal);
     if (!statusJurnal) return { sukses: true, jalur: tujuan, pesan: 'Tidak ada jurnal pembaruan NAS yang perlu dipulihkan.' };
     if (!statusJurnal.isFile() || statusJurnal.isSymbolicLink()) throw new Error('Jurnal pembaruan NAS bukan berkas biasa; pemulihan dihentikan.');
