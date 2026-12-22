@@ -390,6 +390,31 @@ export function pulihkanPembaruanNAS(direktoriTerpasang: string): HasilNAS {
     const statusCadangan = statusSementara ? lstatOpsionalNAS(cadangan) : undefined;
     const statusTujuan = lstatOpsionalNAS(tujuan);
     if (jurnal.status === 'versi-baru-terpasang' && statusTujuan?.isDirectory() && !statusTujuan.isSymbolicLink()) {
+      // Status jurnal saja tidak cukup untuk menghapus cadangan versi lama.
+      const manifestTujuan = safePath.join(tujuan, 'manifest.nas.json');
+      const statusManifestTujuan = lstatOpsionalNAS(manifestTujuan);
+      if (!statusManifestTujuan || !statusManifestTujuan.isFile() || statusManifestTujuan.isSymbolicLink()) {
+        throw new Error('Manifest instalasi baru tidak valid; cadangan versi lama dipertahankan.');
+      }
+      try {
+        const manifestBaru = JSON.parse(safeFS.readFileSync(manifestTujuan));
+        if (manifestBaru.format !== 'NUSANTARA-APP' || manifestBaru.versiFormat !== 1 ||
+            typeof manifestBaru.nama !== 'string' || typeof manifestBaru.id !== 'string' ||
+            typeof manifestBaru.versi !== 'string' || !TARGET_VALID.has(manifestBaru.target) ||
+            !Array.isArray(manifestBaru.izin) || manifestBaru.izin.some((izin: string) => !IZIN_VALID.has(izin)) ||
+            !Array.isArray(manifestBaru.berkas) || manifestBaru.berkas.length === 0 ||
+            typeof manifestBaru.titikMasuk !== 'string' || !jalurRelatifAman(manifestBaru.titikMasuk)) {
+          throw new Error('Struktur manifest instalasi baru tidak dikenali.');
+        }
+        validasiIdentitas(manifestBaru.nama, manifestBaru.id, manifestBaru.versi);
+        if (!manifestBaru.berkas.some((entri: any) => entri && entri.jalur === manifestBaru.titikMasuk &&
+            Number.isSafeInteger(entri.ukuran) && entri.ukuran >= 0 &&
+            typeof entri.sha256 === 'string' && /^[a-f0-9]{64}$/i.test(entri.sha256))) {
+          throw new Error('Titik masuk manifest instalasi baru tidak valid.');
+        }
+      } catch (error: any) {
+        throw new Error('Instalasi baru tidak dapat diverifikasi; cadangan dipertahankan. ' + (error?.message || String(error)));
+      }
       safeFS.rmSync(sementara, { recursive: true, force: true });
       safeFS.rmSync(jalurJurnal, { force: true });
       safeFS.rmSync(jalurJurnal + '.tmp', { force: true });
