@@ -156,13 +156,28 @@ int main(void)
         NUS_X86_64_KERNEL_STACK_CAPACITY);
     assert(nusantara_os_pmm_free_frames(&pmm) == 4u);
 
+    /* A guard slot already mapped by another subsystem must reject the
+     * stack before the PMM allocator consumes any frame. */
+    assert(nus_x86_64_pt_map_mmio_page(
+        &ops, FAKE_ROOT_PHYSICAL,
+        valid_base - NUS_X86_64_PT_PAGE_SIZE,
+        UINT64_C(0x200000), 48u) == NUS_X86_64_PT_OK);
+    assert(nus_x86_64_kernel_stack_pmm_map(
+        &stack, valid_base, 2u) ==
+        NUS_X86_64_KERNEL_STACK_GUARD_CONFLICT);
+    assert(nusantara_os_pmm_free_frames(&pmm) == 4u);
+    assert(nus_x86_64_pt_unmap_mmio_page(
+        &ops, FAKE_ROOT_PHYSICAL,
+        valid_base - NUS_X86_64_PT_PAGE_SIZE,
+        UINT64_C(0x200000), 48u) == NUS_X86_64_PT_OK);
+
     /* Exercise real page-table map operations with two PMM-backed stack pages. */
     assert(nus_x86_64_kernel_stack_pmm_map(
         &stack, valid_base, 2u) == NUS_X86_64_KERNEL_STACK_OK);
     assert(stack.active == 1u && stack.page_count == 2u);
     assert(nusantara_os_pmm_free_frames(&pmm) == 2u);
     assert(fake.allocations == 3u);
-    assert(fake.invalidations == 2u);
+    assert(fake.invalidations == 4u);
 
     first_leaf = lookup_leaf(&fake, valid_base);
     second_leaf = lookup_leaf(&fake, valid_base + NUS_X86_64_PT_PAGE_SIZE);
@@ -192,7 +207,7 @@ int main(void)
     assert(stack.active == 0u && stack.page_count == 0u);
     assert(nusantara_os_pmm_free_frames(&pmm) == 4u);
     assert(fake.releases == 3u);
-    assert(fake.invalidations == 7u);
+    assert(fake.invalidations == 9u);
     assert(lookup_leaf(&fake, valid_base) == 0);
     assert(lookup_leaf(&fake, valid_base + NUS_X86_64_PT_PAGE_SIZE) == 0);
     assert(lookup_leaf(&fake, valid_base - NUS_X86_64_PT_PAGE_SIZE) == 0);
