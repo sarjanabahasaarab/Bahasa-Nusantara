@@ -98,7 +98,7 @@ export function buatOtorisatorKapabilitasProsesIPCNativeV1(penyedia: PenyediaOto
       if (!sesi || typeof sesi.idSesi !== 'string' || !IDAMAN.test(sesi.idSesi) ||
           typeof sesi.subjek !== 'string' || sesi.subjek.trim().length === 0) return false;
 
-      const aturan = ATURAN[layanan]?.[metode];
+      const aturan = (ATURAN as Readonly<Record<LayananIPCNativeV1, Readonly<Record<string, Aturan>>>>)[layanan]?.[metode];
       if (!aturan) return false;
 
       let proses: KonteksProsesTerpercayaIPCNativeV1 | null;
