@@ -61,7 +61,7 @@ async function utama() {
 
   const berkas = await import('node:fs/promises');
   const sumber = await berkas.readFile('src/desktop/PusatPengaturan.tsx', 'utf8');
-  assert.ok(sumber.includes("modul.id === 'pusat-keamanan'"));
+  assert.ok(/case 'pusat-keamanan':\s*return[\s\S]*?<RiwayatAktivitasNAS\s*\/>/.test(sumber), "Riwayat audit harus tetap terhubung pada panel Pusat Keamanan.");
   assert.ok(sumber.includes('<RiwayatAktivitasNAS />'));
   console.log('Fase 344: 8 pemeriksaan riwayat audit Pengaturan lulus.');
 }
