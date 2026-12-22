@@ -245,7 +245,7 @@ static gboolean konfirmasi_perubahan_radio(HostState *state,
   return respons == GTK_RESPONSE_ACCEPT;
 }
 
-static gchar *terapkan_pengaturan(const gchar *kunci, JsonNode *nilai_node) {
+static gchar *terapkan_pengaturan(HostState *state, const gchar *kunci, JsonNode *nilai_node) {
   gint status = -1;
   gchar *out = NULL;
   gboolean nilai_bool = FALSE;
@@ -654,7 +654,7 @@ static void pesan_host(WebKitUserContentManager *manager,
     JsonNode *key_node = json_array_get_element(args, 0);
     const gchar *key = (key_node && JSON_NODE_HOLDS_VALUE(key_node) &&
       json_node_get_value_type(key_node) == G_TYPE_STRING) ? json_node_get_string(key_node) : NULL;
-    if (key) data = terapkan_pengaturan(key, json_array_get_element(args, 1)); else ok = FALSE;
+    if (key) data = terapkan_pengaturan(state, key, json_array_get_element(args, 1)); else ok = FALSE;
   } else {
     ok = FALSE;
   }
