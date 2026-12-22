@@ -42,4 +42,30 @@ const valid = periksaAdapterHostNAS({
 });
 assert.equal(valid.tersedia, true);
 assert.equal(valid.alasan, 'Adapter host NAS tersedia.');
-console.log('NAS host bridge: 5 pemeriksaan lulus.');
+
+const getterRusak = Object.defineProperty({}, 'versiKontrak', {
+  get() { throw new Error('detail internal host'); },
+});
+const hasilGetterRusak = periksaAdapterHostNAS(getterRusak);
+assert.equal(hasilGetterRusak.tersedia, false);
+assert.match(hasilGetterRusak.alasan, /gagal diperiksa/i);
+assert.doesNotMatch(hasilGetterRusak.alasan, /detail internal host/);
+
+const proxyRusak = new Proxy({}, {
+  get() { throw new Error('proxy host error'); },
+});
+const hasilProxyRusak = periksaAdapterHostNAS(proxyRusak);
+assert.equal(hasilProxyRusak.tersedia, false);
+assert.match(hasilProxyRusak.alasan, /gagal diperiksa/i);
+
+const platformTidakDikenal = periksaAdapterHostNAS({
+  versiKontrak: 1,
+  platform: 'platform-asing',
+  bacaKatalog: async () => ({}),
+  bacaAplikasiTerpasang: async () => ({}),
+  periksaKesehatan: async () => ({}),
+  bacaRiwayatVersi: async () => ({}),
+});
+assert.equal(platformTidakDikenal.tersedia, false);
+
+console.log('NAS host bridge: 8 pemeriksaan lulus.');

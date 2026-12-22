@@ -24,23 +24,55 @@ export interface StatusAdapterHostNAS {
   alasan: string;
 }
 
+const PLATFORM_DIDUKUNG = new Set([
+  'pc-x86_64',
+  'pc-arm64',
+  'mobile-arm64',
+  'mobile-x86_64',
+  'pengembangan',
+]);
+const OPERASI_WAJIB = [
+  'bacaKatalog',
+  'bacaAplikasiTerpasang',
+  'periksaKesehatan',
+  'bacaRiwayatVersi',
+] as const;
+
+function tolakAdapter(alasan: string): StatusAdapterHostNAS {
+  return { tersedia: false, alasan };
+}
+
+/**
+ * Memeriksa bentuk adapter tanpa menjalankan operasinya.
+ * Getter/Proxy yang melempar dianggap sebagai host tidak tepercaya dan ditolak.
+ */
 export function periksaAdapterHostNAS(value: unknown): StatusAdapterHostNAS {
-  if (!value || typeof value !== 'object') {
-    return { tersedia: false, alasan: 'Host NUSANTARA OS belum menyediakan adapter NAS.' };
+  if (!value || (typeof value !== 'object' && typeof value !== 'function')) {
+    return tolakAdapter('Host NUSANTARA OS belum menyediakan adapter NAS.');
   }
-  const kandidat = value as Partial<AdapterHostNAS>;
-  if (kandidat.versiKontrak !== 1) {
-    return { tersedia: false, alasan: 'Versi kontrak adapter NAS tidak didukung.' };
+
+  try {
+    const versi = Reflect.get(value, 'versiKontrak');
+    if (versi !== 1) {
+      return tolakAdapter('Versi kontrak adapter NAS tidak didukung.');
+    }
+
+    const platform = Reflect.get(value, 'platform');
+    const platformValid = typeof platform === 'string' && PLATFORM_DIDUKUNG.has(platform);
+    const operasiValid = OPERASI_WAJIB.every(nama =>
+      typeof Reflect.get(value, nama) === 'function',
+    );
+
+    if (!platformValid || !operasiValid) {
+      return tolakAdapter('Adapter NAS tidak lengkap atau platform host tidak dikenal.');
+    }
+
+    return {
+      tersedia: true,
+      adapter: value as AdapterHostNAS,
+      alasan: 'Adapter host NAS tersedia.',
+    };
+  } catch {
+    return tolakAdapter('Adapter NAS ditolak karena properti host gagal diperiksa.');
   }
-  const platformValid = ['pc-x86_64', 'pc-arm64', 'mobile-arm64', 'mobile-x86_64', 'pengembangan'].includes(String(kandidat.platform));
-  const operasiValid = ['bacaKatalog', 'bacaAplikasiTerpasang', 'periksaKesehatan', 'bacaRiwayatVersi']
-    .every(nama => typeof Reflect.get(value, nama) === 'function');
-  if (!platformValid || !operasiValid) {
-    return { tersedia: false, alasan: 'Adapter NAS tidak lengkap atau platform host tidak dikenal.' };
-  }
-  return {
-    tersedia: true,
-    adapter: kandidat as AdapterHostNAS,
-    alasan: 'Adapter host NAS tersedia.',
-  };
 }
