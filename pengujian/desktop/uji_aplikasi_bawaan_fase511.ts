@@ -42,6 +42,6 @@ async function jalankan(){
   assert.equal(perubahanMacet.berhasil,false);
   assert.match(perubahanMacet.pesan,/terlalu lama/);
  }finally{if(lama===undefined)Reflect.deleteProperty(g,'window');else g.window=lama;}
- console.log('Fase 511 — aplikasi bawaan dan asosiasi berkas: LULUS (7 skenario).');
+ console.log('Fase 511 — aplikasi bawaan dan asosiasi berkas: LULUS (10 kelompok skenario).');
 }
 void jalankan();
