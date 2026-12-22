@@ -54,7 +54,7 @@ const pemeriksaanPengaturan: Array<[string, boolean]> = [
   ['Halaman menyediakan pencarian aplikasi', manajemenAplikasi.includes('setPencarian')],
   ['Status berhasil hanya mengikuti hasil host yang tervalidasi', manajemenAplikasi.includes('setTersedia(hasil.berhasil)')],
   ['Bridge menyediakan pembacaan status jaringan native', source.includes("const jaringan=Object.freeze({bacaStatus:()=>call('jaringanStatus')")],
-  ['Bridge jaringan mengirim permintaan radio ke handler host', source.includes("atur:(k,v)=>call('terapkan',[k,v])")],
+  ['Bridge jaringan mengirim permintaan radio ke handler host dan memverifikasi nilai baca ulang', source.includes("atur:async(k,v)=>{const r=await call('terapkan',[k,v]);return !!r?.berhasil&&r.nilai===v;}")],
   ['Host menjalankan nmcli dengan argumen tetap', source.includes('"DEVICE,TYPE,STATE,CONNECTION", "device", "status"')],
   ['Status Ethernet hanya ditampilkan bila perangkat Ethernet ditemukan', source.includes('ethernet_ditemukan') && source.includes('"ethernetTerhubung"')],
   ['Status internet tidak diklaim tanpa pemeriksaan konektivitas internet', !source.includes('"internetTerhubung"')],
