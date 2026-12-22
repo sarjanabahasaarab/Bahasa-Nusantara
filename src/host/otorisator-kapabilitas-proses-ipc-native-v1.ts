@@ -86,8 +86,11 @@ function konteksValid(v: KonteksProsesTerpercayaIPCNativeV1 | null): v is Kontek
 
 /** Menghasilkan fungsi izinkan() yang dapat dipasang langsung pada dispatcher Fase 515. */
 export function buatOtorisatorKapabilitasProsesIPCNativeV1(penyedia: PenyediaOtorisasiIPCNativeV1) {
-  const sesiGenerasi = new Map<string, string>();
-  const prosesSesi = new Map<string, string>();
+  // Satu sesi terikat ke satu pasangan PID+generasi, bukan generasi saja.
+  // Ini mencegah sesi yang sama berpindah ke proses lain tanpa autentikasi baru.
+  const sesiIdentitasProses = new Map<string, string>();
+  // PID hanya boleh dimiliki satu pasangan sesi+generasi pada satu waktu.
+  const prosesPemilik = new Map<string, string>();
 
   return Object.freeze({
     async izinkan(
@@ -107,14 +110,18 @@ export function buatOtorisatorKapabilitasProsesIPCNativeV1(penyedia: PenyediaOto
       if (!konteksValid(proses) || proses.dicabut === true ||
           proses.idSesi !== sesi.idSesi || proses.subjek !== sesi.subjek) return false;
 
-      // PID saja tidak pernah menjadi identitas. Generasi dan sesi harus konsisten.
-      const kunciProses = String(proses.idProses);
-      const generasiLama = sesiGenerasi.get(sesi.idSesi);
-      const sesiLama = prosesSesi.get(kunciProses);
-      if (generasiLama !== undefined && generasiLama !== proses.generasiProses) return false;
-      if (sesiLama !== undefined && sesiLama !== sesi.idSesi) return false;
-      sesiGenerasi.set(sesi.idSesi, proses.generasiProses);
-      prosesSesi.set(kunciProses, sesi.idSesi);
+      // Identitas proses adalah pasangan PID+generasi. Mengikat sesi hanya ke
+      // generasi membuka celah bila provider keliru mengembalikan PID lain
+      // dengan token generasi yang sama.
+      const kunciPid = String(proses.idProses);
+      const identitasProses = `${kunciPid}:${proses.generasiProses}`;
+      const pemilikProses = `${sesi.idSesi}:${proses.generasiProses}`;
+      const identitasLama = sesiIdentitasProses.get(sesi.idSesi);
+      const pemilikLama = prosesPemilik.get(kunciPid);
+      if (identitasLama !== undefined && identitasLama !== identitasProses) return false;
+      if (pemilikLama !== undefined && pemilikLama !== pemilikProses) return false;
+      sesiIdentitasProses.set(sesi.idSesi, identitasProses);
+      prosesPemilik.set(kunciPid, pemilikProses);
 
       if (!proses.kapabilitas.includes(aturan.kapabilitas)) return false;
       if (aturan.wajibAdministrator && !proses.administratorDisahkan) return false;
@@ -123,13 +130,15 @@ export function buatOtorisatorKapabilitasProsesIPCNativeV1(penyedia: PenyediaOto
 
     cabutSesi(idSesi: string): void {
       if (!IDAMAN.test(idSesi)) return;
-      sesiGenerasi.delete(idSesi);
-      for (const [pid, sesi] of prosesSesi) if (sesi === idSesi) prosesSesi.delete(pid);
+      sesiIdentitasProses.delete(idSesi);
+      for (const [pid, pemilik] of prosesPemilik) {
+        if (pemilik.startsWith(`${idSesi}:`)) prosesPemilik.delete(pid);
+      }
     },
 
     bersihkan(): void {
-      sesiGenerasi.clear();
-      prosesSesi.clear();
+      sesiIdentitasProses.clear();
+      prosesPemilik.clear();
     },
   });
 }
