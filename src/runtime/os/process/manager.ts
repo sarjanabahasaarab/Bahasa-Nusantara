@@ -12,13 +12,16 @@ import { ProcessID, ProcessState, ThreadID, ThreadState } from './types';
 import { AddressSpace } from '../memory/address-space';
 
 import type { SyscallContext } from '../syscall/types';
-import { ProcessCapabilityRegistry, type ProcessCapability } from '../security/process-capabilities';
+import type { ProcessCapability } from '../security/process-capabilities';
+import { buatOtoritasKapabilitasKernelNASV1, type IdentitasGenerasiProsesNASV1 } from '../security/kernel-process-capability-authority';
 
 export class ProcessManager {
   private static instance?: ProcessManager;
   private readonly processes: Map<ProcessID, Process> = new Map();
   private readonly waitingParents: Map<ProcessID, ((code: number) => void)[]> = new Map();
-  private readonly capabilityRegistry = new ProcessCapabilityRegistry();
+  private readonly capabilityAuthority = buatOtoritasKapabilitasKernelNASV1();
+  private readonly processGenerations = new Map<ProcessID, IdentitasGenerasiProsesNASV1>();
+  private nextProcessGeneration = 1;
   private readonly processExitHooks = new Set<(pid: ProcessID) => void>();
 
   constructor(private readonly currentProcessId: () => ProcessID | null = () => null) {
@@ -80,6 +83,12 @@ export class ProcessManager {
       parentPid
     );
     this.processes.set(proc.pid, proc);
+    const identitas = Object.freeze({ pid: proc.pid, generasi: `nas-proc-${proc.pid}-${this.nextProcessGeneration++}` });
+    if (!this.capabilityAuthority.kontrolKernel.daftarkanProses(identitas)) {
+      this.processes.delete(proc.pid);
+      throw new Error('Gagal mendaftarkan generasi proses pada otoritas kapabilitas kernel.');
+    }
+    this.processGenerations.set(proc.pid, identitas);
     return proc;
   }
 
@@ -114,7 +123,7 @@ export class ProcessManager {
     if (!proc) return;
 
     this.notifyProcessExit(pid);
-    this.capabilityRegistry.revokeAll(pid);
+    this.akhiriOtoritasKapabilitas(pid);
     proc.terminate(exitCode);
     proc.state = ProcessState.ZOMBIE;
 
@@ -165,10 +174,18 @@ export class ProcessManager {
     if (!proc) return false;
 
     this.notifyProcessExit(pid);
-    this.capabilityRegistry.revokeAll(pid);
+    this.akhiriOtoritasKapabilitas(pid);
     proc.terminate(-9);
     proc.state = ProcessState.TERMINATED;
     return true;
+  }
+
+  /** Mengakhiri generasi otoritas dan mencabut semua grant sebelum proses dilepas. */
+  private akhiriOtoritasKapabilitas(pid: ProcessID): void {
+    const identitas = this.processGenerations.get(pid);
+    if (!identitas) return;
+    this.capabilityAuthority.kontrolKernel.akhiriProses(identitas);
+    this.processGenerations.delete(pid);
   }
 
   /**
@@ -242,7 +259,8 @@ export class ProcessManager {
     const actor = this.processes.get(actorPid);
     const target = this.processes.get(targetPid);
     if (!actor?.isKernelProcess || !target || target.state === ProcessState.TERMINATED || target.state === ProcessState.ZOMBIE) return false;
-    return this.capabilityRegistry.grant(targetPid, capability, scope);
+    const identitas = this.processGenerations.get(targetPid);
+    return !!identitas && this.capabilityAuthority.kontrolKernel.berikan(identitas, capability, scope);
   }
 
   /** Pencabutan kapabilitas memakai identitas proses aktif dari provider tepercaya. */
@@ -252,7 +270,8 @@ export class ProcessManager {
     if (actorPid === null || !Number.isSafeInteger(actorPid) || actorPid < 0) return false;
     const actor = this.processes.get(actorPid);
     if (!actor?.isKernelProcess || !this.processes.has(targetPid)) return false;
-    return this.capabilityRegistry.revoke(targetPid, capability, scope);
+    const identitas = this.processGenerations.get(targetPid);
+    return !!identitas && this.capabilityAuthority.kontrolKernel.cabut(identitas, capability, scope);
   }
 
   /** Identitas proses aktif selalu dibaca dari provider kernel; tidak menerima PID dari pemanggil. */
@@ -273,7 +292,8 @@ export class ProcessManager {
   public has_capability(pid: ProcessID, capability: ProcessCapability, resourcePath = '/'): boolean {
     const process = this.processes.get(pid);
     if (!process || process.state === ProcessState.TERMINATED || process.state === ProcessState.ZOMBIE) return false;
-    return this.capabilityRegistry.has(pid, capability, resourcePath);
+    const identitas = this.processGenerations.get(pid);
+    return !!identitas && this.capabilityAuthority.pembaca.memiliki(identitas, capability, resourcePath);
   }
 
   public getActiveProcessCount(): number {
