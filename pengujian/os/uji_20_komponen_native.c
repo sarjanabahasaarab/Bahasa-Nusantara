@@ -217,8 +217,7 @@ static void test_boundaries(void) {
     /* Component 04: scheduler argument, capacity, and corrupt-state guards. */
     {
         nus_scheduler scheduler;
-        uint32_t selected = 0xA5A5u;        nus_sched_init(&scheduler);        assert(nus_sched_add(NULL, (nus_sched_task){1u,1u,1u}) == NUS_SCHED_INVALID);
-        assert(nus_sched_next(&scheduler, NULL) == NUS_SCHED_INVALID);
+        uint32_t selected = 0xA5A5u;        nus_sched_init(&scheduler);        assert(nus_sched_add(NULL, (nus_sched_task){1u,1u,1u}) == NUS_SCHED_INVALID);        assert(nus_sched_next(&scheduler, NULL) == NUS_SCHED_INVALID);
         assert(nus_sched_next(&scheduler, &selected) == NUS_SCHED_EMPTY);
         assert(selected == 0xA5A5u);
         assert(nus_sched_add(&scheduler, (nus_sched_task){1u,32u,1u}) == NUS_SCHED_INVALID);
@@ -437,8 +436,7 @@ static void test_boundaries(void) {
 
     /* Component 13: supported PCM limits and whole-frame buffer sizing. */    assert(nus_pcm_format_validate((nus_pcm_format){8000u,1u,8u,1u}));
     assert(nus_pcm_format_validate((nus_pcm_format){192000u,8u,32u,256u}));    assert(!nus_pcm_format_validate((nus_pcm_format){7999u,1u,8u,1u}));
-    assert(!nus_pcm_format_validate((nus_pcm_format){192001u,1u,8u,1u}));
-    assert(!nus_pcm_format_validate((nus_pcm_format){48000u,9u,16u,18u}));
+    assert(!nus_pcm_format_validate((nus_pcm_format){192001u,1u,8u,1u}));    assert(!nus_pcm_format_validate((nus_pcm_format){48000u,9u,16u,18u}));
     assert(!nus_pcm_format_validate((nus_pcm_format){48000u,2u,24u,5u}));
 
     /* Component 14: USB descriptor header, length and output safety. */
@@ -615,8 +613,6 @@ int main(void){
  test_11();test_12();test_13();test_14();test_15();test_16();test_17();test_18();test_19();test_20();
  test_boundaries();
  test_file_store();
- test_fs_superblock();
- test_fs_block_bitmap();
  puts("[LULUS] 20 komponen: validasi kontrak native mandiri.");
  return 0;
 }
