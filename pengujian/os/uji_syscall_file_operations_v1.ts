@@ -46,8 +46,11 @@ const context: SyscallContext = {
   fileOperations: operations,
   userMemory: {
     copyFromUser(address, length) {
-      const data = memory.get(address);
-      return data ? data.slice(0, length) : null;
+      for (const [base, data] of memory) {
+        const offset = Number(address - base);
+        if (offset >= 0 && offset < data.length) return data.slice(offset, offset + length);
+      }
+      return null;
     },
     copyToUser(address, data) {
       memory.set(address, data.slice());
@@ -96,8 +99,11 @@ const actualContext: SyscallContext = {
   isKernelCaller: true,
   userMemory: {
     copyFromUser(address, length) {
-      const bytes = actualMemory.get(address);
-      return bytes ? bytes.slice(0, length) : null;
+      for (const [base, bytes] of actualMemory) {
+        const offset = Number(address - base);
+        if (offset >= 0 && offset < bytes.length) return bytes.slice(offset, offset + length);
+      }
+      return null;
     },
     copyToUser(address, bytes) {
       actualMemory.set(address, bytes.slice());
