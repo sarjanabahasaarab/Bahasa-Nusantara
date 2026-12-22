@@ -59,5 +59,5 @@ if(!tPutus.berhasil) throw new Error('Tantangan keenam gagal');
 auth.putuskan('connection-01');
 assert.equal(await auth.bacaSesiTepercaya('connection-01'),null);
 auth.putuskan('connection-07');
-assert.equal(auth.statistik().sesiAktif,0);
+assert.equal(auth.statistik().sesiAktif,0);\nconst authRusak=buatAutentikatorPeerIPCNativeV1({\n  bacaIdentitasPeerTerautentikasi:async()=>{throw new Error('OS credential provider unavailable');},\n  buatNilaiAcak:async()=> 'R'.repeat(43),\n  verifikasiBukti:async()=>true,\n});\nconst providerGagal=await authRusak.buatTantangan('connection-08');\nassert.equal(providerGagal.berhasil,false);
 console.log('Fase 518: identitas peer, bukti kriptografis terinjeksi, anti-replay, binding koneksi, expiry, revoke lulus.');
