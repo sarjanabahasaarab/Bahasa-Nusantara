@@ -87,6 +87,8 @@ function gagal(kode: 'KONEKSI_TIDAK_VALID' | 'IDENTITAS_TIDAK_VALID' | 'TANTANGA
 export function buatAutentikatorPeerIPCNativeV1(penyedia: PenyediaKeamananPeerIPCNativeV1) {
   const tantangan = new Map<string, TantanganTersimpan>();
   const sesi = new Map<string, SesiPeerIPCNativeV1>();
+  const generasiKoneksi = new Map<string, number>();
+  let pembuatanTantanganAktif = 0;
   const sekarang = penyedia.sekarang ?? (() => Date.now());
   const ttlTantangan = Math.min(60_000, Math.max(1_000, penyedia.masaBerlakuTantanganMs ?? 15_000));
   const ttlSesi = Math.min(8 * 60 * 60_000, Math.max(60_000, penyedia.masaBerlakuSesiMs ?? 30 * 60_000));
@@ -102,7 +104,11 @@ export function buatAutentikatorPeerIPCNativeV1(penyedia: PenyediaKeamananPeerIP
     if (!REGEX_ID.test(idKoneksi)) return null;
     try {
       const nilai = await penyedia.bacaIdentitasPeerTerautentikasi(idKoneksi);
-      return identitasValid(nilai) ? nilai : null;
+      return identitasValid(nilai) ? Object.freeze({
+        idPeer: nilai.idPeer,
+        subjek: nilai.subjek,
+        sidikKredensial: nilai.sidikKredensial,
+      }) : null;
     } catch {
       // Kegagalan provider identitas harus menolak autentikasi, bukan bocor sebagai exception.
       return null;
@@ -113,22 +119,37 @@ export function buatAutentikatorPeerIPCNativeV1(penyedia: PenyediaKeamananPeerIP
     async buatTantangan(idKoneksi: string): Promise<HasilTantanganPeerIPCNativeV1 | HasilAutentikasiPeerIPCNativeV1> {
       bersihkan();
       if (!REGEX_ID.test(idKoneksi)) return gagal('KONEKSI_TIDAK_VALID', 'ID koneksi host tidak valid.');
-      if (tantangan.size >= maksimum) return gagal('GAGAL', 'Kapasitas tantangan sementara penuh.');
-      const peer = await identitas(idKoneksi);
-      if (!peer) return gagal('IDENTITAS_TIDAK_VALID', 'Kredensial peer tidak dapat diverifikasi oleh host.');
-      const [idTantangan, nonce] = await Promise.all([
-        penyedia.buatNilaiAcak(24),
-        penyedia.buatNilaiAcak(32),
-      ]);
-      if (!REGEX_ACAK.test(idTantangan) || !REGEX_ACAK.test(nonce)) {
-        return gagal('GAGAL', 'Penyedia CSPRNG menghasilkan nilai yang tidak valid.');
+      // Reservasi dilakukan sebelum await agar panggilan paralel tidak melewati batas kapasitas.
+      if (tantangan.size + pembuatanTantanganAktif >= maksimum) {
+        return gagal('GAGAL', 'Kapasitas tantangan sementara penuh.');
       }
-      const berlakuSampai = sekarang() + ttlTantangan;
-      if (tantangan.has(idTantangan) || [...sesi.values()].some(x => x.idSesi === idTantangan)) {
-        return gagal('GAGAL', 'Penyedia CSPRNG menghasilkan ID tantangan duplikat.');
+      pembuatanTantanganAktif += 1;
+      try {
+        const peer = await identitas(idKoneksi);
+        if (!peer) return gagal('IDENTITAS_TIDAK_VALID', 'Kredensial peer tidak dapat diverifikasi oleh host.');
+        let idTantangan: string;
+        let nonce: string;
+        try {
+          [idTantangan, nonce] = await Promise.all([
+            penyedia.buatNilaiAcak(24),
+            penyedia.buatNilaiAcak(32),
+          ]);
+        } catch {
+          return gagal('GAGAL', 'Penyedia CSPRNG gagal membuat tantangan.');
+        }
+        if (!REGEX_ACAK.test(idTantangan) || !REGEX_ACAK.test(nonce)) {
+          return gagal('GAGAL', 'Penyedia CSPRNG menghasilkan nilai yang tidak valid.');
+        }
+        const berlakuSampai = sekarang() + ttlTantangan;
+        if (tantangan.has(idTantangan) ||
+            [...sesi.values()].some(x => x.idSesi === idTantangan)) {
+          return gagal('GAGAL', 'Penyedia CSPRNG menghasilkan ID tantangan duplikat.');
+        }
+        tantangan.set(idTantangan, { idKoneksi, identitas: peer, nonce, berlakuSampai });
+        return { berhasil: true, tantangan: { idTantangan, nonce, versiProtokol: 1, berlakuSampai } };
+      } finally {
+        pembuatanTantanganAktif -= 1;
       }
-      tantangan.set(idTantangan, { idKoneksi, identitas: peer, nonce, berlakuSampai });
-      return { berhasil: true, tantangan: { idTantangan, nonce, versiProtokol: 1, berlakuSampai } };
     },
 
     async autentikasi(input: { idKoneksi: string; idTantangan: string; bukti: string }): Promise<HasilAutentikasiPeerIPCNativeV1> {
@@ -143,7 +164,10 @@ export function buatAutentikatorPeerIPCNativeV1(penyedia: PenyediaKeamananPeerIP
       tantangan.delete(input.idTantangan);
       if (!tersimpan || tersimpan.idKoneksi !== input.idKoneksi) return gagal('TANTANGAN_TIDAK_VALID', 'Tantangan tidak dikenal atau bukan milik koneksi ini.');
       if (tersimpan.berlakuSampai <= sekarang()) return gagal('TANTANGAN_KEDALUWARSA', 'Tantangan telah kedaluwarsa.');
+      const generasi = generasiKoneksi.get(input.idKoneksi) ?? 0;
+      const koneksiMasihAktif = () => (generasiKoneksi.get(input.idKoneksi) ?? 0) === generasi;
       const peerSekarang = await identitas(input.idKoneksi);
+      if (!koneksiMasihAktif()) return gagal('KONEKSI_TIDAK_VALID', 'Koneksi telah diputus selama autentikasi.');
       if (!peerSekarang || !samaIdentitas(tersimpan.identitas, peerSekarang)) {
         return gagal('IDENTITAS_TIDAK_VALID', 'Identitas peer berubah atau tidak lagi tepercaya.');
       }
@@ -158,9 +182,17 @@ export function buatAutentikatorPeerIPCNativeV1(penyedia: PenyediaKeamananPeerIP
           bukti: input.bukti,
         });
       } catch { valid = false; }
+      if (!koneksiMasihAktif()) return gagal('KONEKSI_TIDAK_VALID', 'Koneksi telah diputus selama autentikasi.');
       if (!valid) return gagal('BUKTI_TIDAK_VALID', 'Bukti kriptografis peer ditolak.');
-      const [idSesi,] = await Promise.all([penyedia.buatNilaiAcak(32)]);
-      if (!REGEX_ACAK.test(idSesi)) return gagal('GAGAL', 'Penyedia CSPRNG gagal membuat ID sesi.');
+      let idSesi: string;
+      try { idSesi = await penyedia.buatNilaiAcak(32); }
+      catch { return gagal('GAGAL', 'Penyedia CSPRNG gagal membuat ID sesi.'); }
+      if (!koneksiMasihAktif()) return gagal('KONEKSI_TIDAK_VALID', 'Koneksi telah diputus selama autentikasi.');
+      if (!REGEX_ACAK.test(idSesi) ||
+          [...sesi.values()].some(x => x.idSesi === idSesi) ||
+          tantangan.has(idSesi)) {
+        return gagal('GAGAL', 'Penyedia CSPRNG menghasilkan ID sesi tidak valid atau duplikat.');
+      }
       const hasil: SesiPeerIPCNativeV1 = Object.freeze({
         idSesi,
         subjek: tersimpan.identitas.subjek,
@@ -177,6 +209,8 @@ export function buatAutentikatorPeerIPCNativeV1(penyedia: PenyediaKeamananPeerIP
       const aktif = sesi.get(idKoneksi);
       if (!aktif) return null;
       const peer = await identitas(idKoneksi);
+      // Putuskan/penggantian sesi dapat terjadi saat provider identitas sedang await.
+      if (sesi.get(idKoneksi) !== aktif) return null;
       if (!peer || peer.idPeer !== aktif.idPeer || peer.subjek !== aktif.subjek ||
           peer.sidikKredensial !== aktif.sidikKredensial) {
         sesi.delete(idKoneksi);
@@ -186,6 +220,7 @@ export function buatAutentikatorPeerIPCNativeV1(penyedia: PenyediaKeamananPeerIP
     },
 
     putuskan(idKoneksi: string): void {
+      generasiKoneksi.set(idKoneksi, (generasiKoneksi.get(idKoneksi) ?? 0) + 1);
       sesi.delete(idKoneksi);
       for (const [id, t] of tantangan) if (t.idKoneksi === idKoneksi) tantangan.delete(id);
     },
