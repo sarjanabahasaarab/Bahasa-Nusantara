@@ -22,7 +22,7 @@ async function utama() {
   assert.ok(dispatch.includes('json_array_get_length(args) == 1'), 'Operasi dengan payload harus membatasi jumlah argumen');
 
   const bridge = sumber.slice(sumber.indexOf('static const gchar *skrip_bridge'), sumber.indexOf('static gboolean navigasi_diizinkan'));
-  for (const kontrak of ['const nas=Object.freeze','pratinjauPemasangan:()=>call','pasang:(input)=>call','hapus:(input)=>call','const status=()=>call','versiApi:1,aplikasi,pengaturan,nas,keamanan,status']) {
+  for (const kontrak of ['const nas=Object.freeze','pratinjauPemasangan:()=>call','pasang:(input)=>call','hapus:(input)=>call','const status=()=>call','versiApi:1,aplikasi,pengaturan,jaringan,nas,keamanan,status']) {
     assert.ok(bridge.includes(kontrak), 'Bridge JavaScript harus mengekspos kontrak ' + kontrak);
   }
   assert.ok(bridge.includes('Object.freeze({pratinjauPemasangan'), 'Objek NAS harus dibekukan');
