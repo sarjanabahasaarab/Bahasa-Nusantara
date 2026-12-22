@@ -536,6 +536,29 @@ export function hapusPaketNAS(direktori: string, idDiharapkan?: string): HasilNA
     if (manifest.format !== 'NUSANTARA-APP' || manifest.versiFormat !== 1) throw new Error('Direktori bukan instalasi NAS yang dikenali.');
     validasiIdentitas(manifest.nama, manifest.id, manifest.versi);
     if (idDiharapkan && manifest.id !== idDiharapkan) throw new Error('ID aplikasi tidak cocok; penghapusan dibatalkan.');
+    // Manifest yang hanya meniru identitas tidak cukup untuk mengizinkan
+    // penghapusan rekursif direktori. Pastikan struktur paket NAS masuk akal.
+    if (!TARGET_VALID.has(manifest.target) ||
+        !Array.isArray(manifest.izin) ||
+        manifest.izin.some((izin) => !IZIN_VALID.has(izin)) ||
+        !Array.isArray(manifest.berkas) || manifest.berkas.length === 0 ||
+        typeof manifest.titikMasuk !== 'string' ||
+        !jalurRelatifAman(manifest.titikMasuk)) {
+      throw new Error('Struktur manifest NAS tidak valid; penghapusan dibatalkan.');
+    }
+    const jalurManifest = new Set<string>();
+    for (const entri of manifest.berkas) {
+      if (!entri || typeof entri.jalur !== 'string' ||
+          !jalurRelatifAman(entri.jalur) || jalurManifest.has(entri.jalur) ||
+          !Number.isSafeInteger(entri.ukuran) || entri.ukuran < 0 ||
+          typeof entri.sha256 !== 'string' || !/^[a-f0-9]{64}$/i.test(entri.sha256)) {
+        throw new Error('Daftar berkas pada manifest NAS tidak valid; penghapusan dibatalkan.');
+      }
+      jalurManifest.add(entri.jalur);
+    }
+    if (!jalurManifest.has(manifest.titikMasuk)) {
+      throw new Error('Titik masuk tidak terdaftar pada manifest NAS; penghapusan dibatalkan.');
+    }
 
     // Deteksi pergantian objek selama pembacaan manifest sebelum operasi hapus.
     const rootTerakhir = safeFS.lstatSync(root);
