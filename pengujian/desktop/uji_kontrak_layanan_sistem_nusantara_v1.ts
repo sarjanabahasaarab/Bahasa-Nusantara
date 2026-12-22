@@ -1,0 +1,14 @@
+import assert from 'node:assert/strict';
+import { hasilLayananValid, type HasilLayanan, type LayananSistemNusantaraV1 } from '../../src/desktop/settings/kontrak-layanan-sistem-nusantara-v1';
+const sukses: HasilLayanan<{ aktif: boolean }> = { berhasil: true, data: { aktif: true }, idPermintaan: 'req-001' };
+const gagal: HasilLayanan<never> = { berhasil: false, kode: 'TIDAK_DIOTORISASI', pesan: 'Perlu otorisasi.', idPermintaan: 'req-002' };
+assert.equal(hasilLayananValid(sukses), true);
+assert.equal(hasilLayananValid(gagal), true);
+assert.equal(hasilLayananValid({ berhasil: true, data: {}, idPermintaan: '' }), false);
+assert.equal(hasilLayananValid({ berhasil: false, kode: 'ROOT', pesan: 'x', idPermintaan: 'req' }), false);
+assert.equal(hasilLayananValid({ berhasil: false, kode: 'GAGAL', pesan: 'x'.repeat(501), idPermintaan: 'req' }), false);
+assert.equal(hasilLayananValid(null), false);
+assert.equal(hasilLayananValid([]), false);
+const layanan: LayananSistemNusantaraV1 = { versiKontrak: 1 };
+assert.equal(layanan.versiKontrak, 1);
+console.log('Kontrak layanan sistem native NUSANTARA OS v1: LULUS (8 pemeriksaan).');
