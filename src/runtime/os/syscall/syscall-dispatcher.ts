@@ -92,18 +92,13 @@ export class SyscallDispatcher {
         // jika generasi proses tidak memiliki grant yang sesuai.
         const requiredCapabilities: string[] =
           syscallNumber === SyscallNumber.FILE_READ ? ['filesystem.read'] :
-          syscallNumber === SyscallNumber.FILE_WRITE ? ['filesystem.write'] :
-          syscallNumber === SyscallNumber.FILE_OPEN
-            ? (args[1] === 0n ? ['filesystem.read'] : args[1] === 1n || args[1] === 3n
-              ? ['filesystem.write'] : args[1] === 2n ? ['filesystem.read', 'filesystem.write'] : [])
-            : [];
+          syscallNumber === SyscallNumber.FILE_WRITE ? ['filesystem.write'] : [];
         let authorized = true;
         if (requiredCapabilities.length && ctx.hasCapability) {
           try { authorized = requiredCapabilities.every((capability) => ctx.hasCapability!(capability, '/')); }
           catch { authorized = false; }
         }
-        if ((syscallNumber === SyscallNumber.FILE_OPEN && requiredCapabilities.length === 0) ||
-            (requiredCapabilities.length && ctx.hasCapability && !authorized)) {
+        if (requiredCapabilities.length && ctx.hasCapability && !authorized) {
           result = BigInt(SyscallError.K_EPERM);
         } else {
           const pointerError = this.validatePointersForSyscall(syscallNumber, args, ctx);
