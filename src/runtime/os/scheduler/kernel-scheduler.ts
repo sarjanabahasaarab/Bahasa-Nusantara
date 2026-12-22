@@ -65,7 +65,17 @@ export class KernelScheduler {
     // Jika backend pemetaan stack disediakan, pastikan semua halaman stack
     // sudah memiliki frame fisik supervisor sebelum TSS diarahkan ke stack ini.
     if (this.kernelStackManager && !this.kernelStackManager.getMapping(next.tid)) {
-      this.kernelStackManager.mapThreadStack(next);
+      try {
+        this.kernelStackManager.mapThreadStack(next);
+      } catch (error) {
+        // schedule()/yield() dequeue the candidate before activation. Restore it
+        // to READY and clear the stale current-thread pointer so a later retry
+        // cannot lose the candidate or leave a READY thread marked as current.
+        next.state = ThreadState.READY;
+        this.readyQueue.enqueue(next);
+        this.currentThread = null;
+        throw error;
+      }
     }
     ContextSwitch.switchThreads(previous, next);
     GDT64Manager.getInstance().setKernelStack(next.kernelStackTop);
