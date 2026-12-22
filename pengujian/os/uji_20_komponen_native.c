@@ -53,7 +53,7 @@ static void test_20(void){
  assert(nus_release_manifest_verify_payload(&m,"abc",3u));
  assert(!nus_release_manifest_verify_payload(&m,"abd",3u));
  assert(!nus_release_manifest_verify_payload(&m,NULL,1u));
- m.sha256[0]=0u;assert(!nus_release_manifest_validate(&m));
+ memset(m.sha256,0,sizeof m.sha256);assert(!nus_release_manifest_validate(&m));
  {
   static const uint8_t empty_digest[32]={
    0xe3u,0xb0u,0xc4u,0x42u,0x98u,0xfcu,0x1cu,0x14u,0x9au,0xfbu,0xf4u,0xc8u,0x99u,0x6fu,0xb9u,0x24u,
