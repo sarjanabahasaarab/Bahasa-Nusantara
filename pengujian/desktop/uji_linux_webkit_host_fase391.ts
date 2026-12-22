@@ -30,7 +30,7 @@ const checks: Array<[string, RegExp]> = [
   ['URI awal dibatasi ke sumber tepercaya', /uri_tepercaya/],
   ['Navigasi eksternal ditolak', /webkit_policy_decision_ignore/],
   ['Navigasi file menyelesaikan symlink sebelum membatasi direktori UI', /realpath\(awal_path, NULL\)[\s\S]*realpath\(tujuan_path, NULL\)/],
-  ['URI awal file dibekukan ke jalur nyata sebelum WebKit dimulai', /kanonisasi_uri_awal\(argv\[1\]\)[\s\S]*g_filename_to_uri\(path_real, NULL, &error\)/],
+  ['URI awal file dikanonisasi ke jalur nyata sebelum WebKit dimulai', /static gchar \*kanonisasi_uri_awal\([\s\S]*g_filename_to_uri\(path_real, NULL, &error\)[\s\S]*int main\([\s\S]*kanonisasi_uri_awal\(argv\[1\]\)/],
   ['Build memakai WebKitGTK 4.1', /webkit2gtk-4\.1/],
   ['CI memasang header WebKitGTK 4.1', /libwebkit2gtk-4\.1-dev/],
   ['Host menyediakan API daftar aplikasi baca-saja', /aplikasi=Object\.freeze\(\{listar:\(\)=>call\('aplikasiDaftar'\)\}\)/],
@@ -58,5 +58,6 @@ for (const [description, berhasil] of pemeriksaanPengaturan) {
 
 assert.ok(source.includes('g_printerr("NUSANTARA_WEBKIT_HOST_ACTIVATE\\n");'), 'Log aktivasi host harus memakai newline C');
 assert.ok(source.includes('bukan berkas UI reguler.\\n");'), 'Pesan kegagalan startup harus memakai newline C');
+assert.ok(source.includes('g_printerr("NUSANTARA_WEBKIT_HOST_MAIN\n");'), 'Log utama host harus memakai newline C');
 
 console.log(`Fase 391/397 — host Linux WebKitGTK dan integrasi Manajemen Aplikasi: LULUS (${checks.length + pemeriksaanPengaturan.length + 5} pemeriksaan)`);
