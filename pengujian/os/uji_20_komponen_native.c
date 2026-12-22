@@ -43,9 +43,80 @@ static void test_17(void){nus_capability c={1,2,7,3};assert(nus_capability_autho
 static void test_18(void){nus_app_manifest m={"nusantara.editor",16,1,0,0};assert(nus_app_manifest_validate(&m));m.identifier="../evil";m.identifier_length=7;assert(!nus_app_manifest_validate(&m));}
 static void test_19(void){nus_gpt_partition_range a={2048,4095},b={4096,8191};assert(nus_gpt_partition_range_valid(a,10000));assert(!nus_gpt_partition_ranges_overlap(a,b));}
 static void test_20(void){nus_release_manifest m={"1.0.0",5,"x86_64",6,{1}};assert(nus_release_manifest_validate(&m));m.sha256[0]=0;assert(!nus_release_manifest_validate(&m));}
+
+/* Boundary and malformed-input regression coverage for all standalone contracts. */
+static void test_boundaries(void) {
+    const uint8_t short_tag[] = {1,0,0,0,7,0,0,0};
+    nus_boot_tag tag;
+    assert(nus_boot_tag_at(NULL, 8u, 0u, &tag) == NUS_BOOT_INVALID);
+    assert(nus_boot_tag_at(short_tag, sizeof short_tag, 0u, &tag) == NUS_BOOT_MALFORMED);
+    assert(nus_boot_tag_at(short_tag, sizeof short_tag, sizeof short_tag, &tag) == NUS_BOOT_TRUNCATED);
+
+    nus_kernel_handoff handoff = {0x1011u,0x1000u,0x1000u,0x3000u,0x1000u,64u};
+    assert(nus_kernel_handoff_validate(&handoff) == NUS_KERNEL_INVALID);
+    handoff.entry = 0x1010u; handoff.stack_start = 0x1800u;
+    assert(nus_kernel_handoff_validate(&handoff) == NUS_KERNEL_INVALID);
+    handoff.stack_start = UINT64_MAX - 7u; handoff.stack_size = 16u;
+    assert(nus_kernel_handoff_validate(&handoff) == NUS_KERNEL_OVERFLOW);
+
+    assert(!nus_memory_range_valid((nus_memory_range){0u,0u}));
+    assert(!nus_memory_range_valid((nus_memory_range){UINT64_MAX-3u,8u}));
+    assert(nus_memory_range_contains((nus_memory_range){0x1000u,0x1000u},
+                                     (nus_memory_range){0x2000u,1u}));
+
+    nus_idt_gate64 gate;
+    assert(!nus_idt_gate_build(&gate, 0x1000u, 8u, 8u, 0u));
+    assert(!nus_idt_gate_build(&gate, 0x1000u, 8u, 0u, 4u));
+
+    assert(!nus_pci_resource_valid((nus_pci_resource){0x1000u,0u,0u,0u}));
+    assert(!nus_pci_resource_valid((nus_pci_resource){UINT64_MAX-3u,8u,0u,0u}));
+
+    assert(nus_block_request_validate((nus_block_request){10u,0u},15u) == NUS_BLOCK_INVALID);
+    assert(nus_block_request_validate((nus_block_request){15u,1u},15u) == NUS_BLOCK_OUT_OF_RANGE);
+
+    assert(nus_fs_path_validate("relative",8u,255u) == NUS_PATH_INVALID);
+    assert(nus_fs_path_validate("/a//b",5u,255u) == NUS_PATH_INVALID);
+    assert(nus_fs_path_validate("/a/../b",7u,255u) == NUS_PATH_TRAVERSAL);
+
+    assert(!nus_framebuffer_validate((nus_framebuffer){0x1000u,10u,10u,40u,1u},400u));
+    assert(!nus_framebuffer_validate((nus_framebuffer){0x1000u,10u,10u,40u,4u},399u));
+
+    assert(!nus_hid_key_event_valid((nus_hid_key_event){2u,4u,1u}));
+    assert(!nus_hid_key_event_valid((nus_hid_key_event){1u,0x66u,0u}));
+
+    assert(!nus_pcm_format_validate((nus_pcm_format){7999u,2u,16u,4096u}));
+    assert(!nus_pcm_format_validate((nus_pcm_format){48000u,0u,16u,4096u}));
+
+    const uint8_t bad_usb[] = {1u,3u};
+    nus_usb_descriptor descriptor;
+    assert(!nus_usb_descriptor_read(bad_usb,sizeof bad_usb,&descriptor));
+
+    nus_ipc_frame_header ipc = {1u,2u,1025u,9u};
+    assert(nus_ipc_frame_validate(&ipc,1025u,1024u) == NUS_IPC_FRAME_TOO_LARGE);
+
+    nus_capability cap = {1u,2u,7u,3u};
+    assert(!nus_capability_authorizes(&cap,1u,2u,3u,4u));
+
+    nus_app_manifest app = {"valid.app",9u,1u,0u,0u};
+    assert(nus_app_manifest_validate(&app));
+    app.abi_major = 0u;
+    assert(!nus_app_manifest_validate(&app));
+
+    assert(!nus_gpt_partition_range_valid((nus_gpt_partition_range){4095u,4096u},4096u));
+    assert(nus_gpt_partition_ranges_overlap((nus_gpt_partition_range){10u,20u},
+                                            (nus_gpt_partition_range){20u,30u}));
+
+    nus_release_manifest release = {"1.0.0",5u,"x86_64",6u,{0}};
+    assert(!nus_release_manifest_validate(&release));
+    release.sha256[0] = 1u;
+    release.version = "../1"; release.version_length = 4u;
+    assert(!nus_release_manifest_validate(&release));
+}
+
 int main(void){
  test_01();test_02();test_03();test_04();test_05();test_06();test_07();test_08();test_09();test_10();
  test_11();test_12();test_13();test_14();test_15();test_16();test_17();test_18();test_19();test_20();
+ test_boundaries();
  puts("[LULUS] 20 komponen: validasi kontrak native mandiri.");
  return 0;
 }
