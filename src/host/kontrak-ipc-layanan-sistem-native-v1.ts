@@ -32,7 +32,7 @@ export interface ResponsIPCNativeV1 {
   id: string;
   berhasil: boolean;
   data?: unknown;
-  galat?: { kode: 'PERMINTAAN_TIDAK_VALID' | 'TIDAK_DIDUKUNG' | 'GAGAL'; pesan: string };
+  galat?: { kode: 'PERMINTAAN_TIDAK_VALID' | 'TIDAK_DIDUKUNG' | 'TIDAK_DIOTORISASI' | 'SESI_TIDAK_VALID' | 'WAKTU_HABIS' | 'GAGAL'; pesan: string };
 }
 
 export type HasilValidasiIPCNativeV1 =
