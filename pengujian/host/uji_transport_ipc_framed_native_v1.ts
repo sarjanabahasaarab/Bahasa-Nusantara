@@ -29,18 +29,18 @@ const dispatcher=buatDispatcherIPCNativeV1({
   eksekusi:async(req)=>({hasil:req.id}),
   tulisAudit:async(e)=>{audit.push(e.status);},
 });
-const masuk=enkodeFrameIPCNativeV1(a);
+const masuk=new Uint8Array([...enkodeFrameIPCNativeV1(a),...enkodeFrameIPCNativeV1(b)]);
 const keluar:Uint8Array[]=[];
 let ditutup=0;
 const statistik=await layaniKoneksiIPCNativeV1({
-  masuk:(async function*(){yield masuk.slice(0,2);yield masuk.slice(2);})(),
+  masuk:(async function*(){yield masuk.slice(0,2);yield masuk.slice(2,11);yield masuk.slice(11);})(),
   kirim:async(x)=>{keluar.push(x);},
   tutup:()=>{ditutup++;},
 },dispatcher);
 assert.equal(statistik.frameDiterima,1);
 assert.equal(statistik.frameDikirim,1);
 assert.equal(ditutup,1);
-assert.deepEqual(audit,['dimulai','berhasil']);
+assert.deepEqual(audit,['dimulai','berhasil','dimulai','berhasil']);
 const respons=[] as unknown[];
 for await(const x of bacaFrameIPCNativeV1((async function*(){yield keluar[0];})())) respons.push(x);
 assert.equal((respons[0] as any).berhasil,true);
