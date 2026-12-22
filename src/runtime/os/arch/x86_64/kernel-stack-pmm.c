@@ -137,6 +137,38 @@ int nus_x86_64_kernel_stack_pmm_map(
     if (page_count > stack->capacity)
         return NUS_X86_64_KERNEL_STACK_CAPACITY;
 
+    /* Preflight both guard slots and every stack page before allocating any
+     * PMM frame. The caller must serialize this manager with other address-
+     * space mutations across the complete map/unmap operation. */
+    {
+        int guard_status = nus_x86_64_pt_check_page_unmapped(
+            stack->page_table, stack->pml4_physical,
+            stack_base - NUS_X86_64_PT_PAGE_SIZE,
+            stack->physical_address_bits);
+        if (guard_status == NUS_X86_64_PT_ALREADY_MAPPED)
+            return NUS_X86_64_KERNEL_STACK_GUARD_CONFLICT;
+        if (guard_status != NUS_X86_64_PT_OK)
+            return NUS_X86_64_KERNEL_STACK_MAP_FAILURE;
+
+        guard_status = nus_x86_64_pt_check_page_unmapped(
+            stack->page_table, stack->pml4_physical,
+            stack_base + (uint64_t)page_count * NUS_X86_64_PT_PAGE_SIZE,
+            stack->physical_address_bits);
+        if (guard_status == NUS_X86_64_PT_ALREADY_MAPPED)
+            return NUS_X86_64_KERNEL_STACK_GUARD_CONFLICT;
+        if (guard_status != NUS_X86_64_PT_OK)
+            return NUS_X86_64_KERNEL_STACK_MAP_FAILURE;
+    }
+
+    for (i = 0u; i < page_count; ++i) {
+        uint64_t address = stack_base +
+                           (uint64_t)i * NUS_X86_64_PT_PAGE_SIZE;
+        if (nus_x86_64_pt_check_page_unmapped(
+                stack->page_table, stack->pml4_physical, address,
+                stack->physical_address_bits) != NUS_X86_64_PT_OK)
+            return NUS_X86_64_KERNEL_STACK_MAP_FAILURE;
+    }
+
     stack->stack_base = stack_base;
     for (i = 0u; i < page_count; ++i) {
         uint64_t frame = 0u;
