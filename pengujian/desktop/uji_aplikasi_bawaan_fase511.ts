@@ -27,7 +27,21 @@ async function jalankan(){
   assert.equal(katalogMacet.tersedia,false);
   assert.match(katalogMacet.pesan,/terlalu lama/);
   assert.equal((await aturAsosiasiAplikasiBawaan('root','app.galeri')).berhasil,false);
+  assert.equal((await bacaAsosiasiAplikasiBawaan(0)).tersedia,false);
+  assert.equal((await aturAsosiasiAplikasiBawaan('gambar','app.galeri',0)).berhasil,false);
+  g.window={nusantaraNative:{versiApi:1,aplikasiBawaan:{
+   bacaAsosiasi:()=>new Promise(()=>{}),aturAsosiasi:async()=>({berhasil:true}),daftarAplikasiTersedia:async()=>[{id:'app.galeri',nama:'Galeri',jenisDidukung:['gambar']}]
+  }}} as never;
+  const asosiasiMacet=await bacaAsosiasiAplikasiBawaan(1);
+  assert.equal(asosiasiMacet.tersedia,false);
+  assert.match(asosiasiMacet.pesan,/Gagal membaca asosiasi/);
+  g.window={nusantaraNative:{versiApi:1,aplikasiBawaan:{
+   bacaAsosiasi:async()=>[],aturAsosiasi:()=>new Promise(()=>{}),daftarAplikasiTersedia:async()=>[{id:'app.galeri',nama:'Galeri',jenisDidukung:['gambar']}]
+  }}} as never;
+  const perubahanMacet=await aturAsosiasiAplikasiBawaan('gambar','app.galeri',1);
+  assert.equal(perubahanMacet.berhasil,false);
+  assert.match(perubahanMacet.pesan,/terlalu lama/);
  }finally{if(lama===undefined)Reflect.deleteProperty(g,'window');else g.window=lama;}
- console.log('Fase 511 — aplikasi bawaan dan asosiasi berkas: LULUS (7 skenario).');
+ console.log('Fase 511 — aplikasi bawaan dan asosiasi berkas: LULUS (10 kelompok skenario).');
 }
 void jalankan();

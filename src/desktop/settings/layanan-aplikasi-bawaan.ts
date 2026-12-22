@@ -16,6 +16,16 @@ export interface AplikasiTersediaBawaan { id: string; nama: string; jenisDidukun
 const ID=/^[a-z0-9][a-z0-9._-]{0,119}$/i;
 const JENIS_VALID=JENIS_ASOSIASI_BAWAAN.map(x=>x.jenis) as readonly string[];
 export const BATAS_WAKTU_KATALOG_APLIKASI_BAWAAN_MS=15_000;
+async function denganBatasWaktu<T>(operasi:()=>Promise<T>,batasWaktuMs:number):Promise<T> {
+ let pengaturWaktu:ReturnType<typeof setTimeout>|undefined;
+ try {
+  return await Promise.race([
+   Promise.resolve().then(operasi),
+   new Promise<never>((_,reject)=>{pengaturWaktu=setTimeout(()=>reject(new Error('batas-waktu')),batasWaktuMs);})
+  ]);
+ } finally {if(pengaturWaktu!==undefined)clearTimeout(pengaturWaktu);}
+}
+function batasWaktuValid(nilai:number):boolean{return Number.isFinite(nilai)&&nilai>=1&&nilai<=60_000;}
 function hostBawaan() {
  if(typeof window==='undefined') return undefined;
  const host=window.nusantaraNative, api=host?.aplikasiBawaan;
@@ -54,35 +64,35 @@ export function normalisasiDaftarAplikasiBawaan(raw:unknown,jenis:string):Aplika
 }
 export async function daftarAplikasiBawaan(jenis:string,batasWaktuMs=BATAS_WAKTU_KATALOG_APLIKASI_BAWAAN_MS):Promise<{tersedia:boolean;aplikasi:AplikasiTersediaBawaan[];pesan:string}> {
  const host=hostBawaan();
- if(!Number.isFinite(batasWaktuMs)||batasWaktuMs<1||batasWaktuMs>60_000)return{tersedia:false,aplikasi:[],pesan:'Batas waktu katalog aplikasi tidak valid.'};
+ if(!batasWaktuValid(batasWaktuMs))return{tersedia:false,aplikasi:[],pesan:'Batas waktu katalog aplikasi tidak valid.'};
  if(!host||typeof host.daftarAplikasiTersedia!=='function')return{tersedia:false,aplikasi:[],pesan:'Host native belum menyediakan katalog aplikasi terpasang.'};
  if(!JENIS_VALID.includes(jenis))return{tersedia:false,aplikasi:[],pesan:'Jenis berkas tidak dikenal.'};
- let pengaturWaktu:ReturnType<typeof setTimeout>|undefined;
  try {
-  const respons=await Promise.race([host.daftarAplikasiTersedia(jenis),new Promise<never>((_,reject)=>{pengaturWaktu=setTimeout(()=>reject(new Error('batas-waktu')),batasWaktuMs);})]);
+  const respons=await denganBatasWaktu(()=>host.daftarAplikasiTersedia(jenis),batasWaktuMs);
   const aplikasi=normalisasiDaftarAplikasiBawaan(respons,jenis);
   return aplikasi===null?{tersedia:false,aplikasi:[],pesan:'Katalog aplikasi dari host tidak valid.'}:
    {tersedia:true,aplikasi,pesan:aplikasi.length?'Daftar aplikasi kompatibel dimuat dari host native.':'Tidak ada aplikasi terpasang yang dinyatakan kompatibel.'};
  } catch(error){return{tersedia:false,aplikasi:[],pesan:error instanceof Error&&error.message==='batas-waktu'?'Host terlalu lama merespons katalog aplikasi. Coba muat ulang.':'Gagal membaca katalog aplikasi terpasang.'};}
- finally{if(pengaturWaktu!==undefined)clearTimeout(pengaturWaktu);}
 }
-export async function bacaAsosiasiAplikasiBawaan():Promise<{tersedia:boolean;entri:EntriAsosiasiBawaan[];pesan:string}> {
+export async function bacaAsosiasiAplikasiBawaan(batasWaktuMs=BATAS_WAKTU_KATALOG_APLIKASI_BAWAAN_MS):Promise<{tersedia:boolean;entri:EntriAsosiasiBawaan[];pesan:string}> {
+ if(!batasWaktuValid(batasWaktuMs))return{tersedia:false,entri:[],pesan:'Batas waktu layanan aplikasi tidak valid.'};
  const host=hostBawaan();if(!host)return{tersedia:false,entri:[],pesan:'Host native belum menyediakan layanan aplikasi bawaan. Asosiasi sistem tidak diubah.'};
- try {const entri=normalisasiAsosiasiBawaan(await host.bacaAsosiasi());
+ try {const entri=normalisasiAsosiasiBawaan(await denganBatasWaktu(()=>host.bacaAsosiasi(),batasWaktuMs));
   return entri===null?{tersedia:false,entri:[],pesan:'Data asosiasi dari host tidak valid.'}:{tersedia:true,entri,pesan:'Asosiasi dibaca dari host native.'};
- }catch{return{tersedia:false,entri:[],pesan:'Gagal membaca asosiasi aplikasi bawaan.'};}
+ }catch(error){return{tersedia:false,entri:[],pesan:error instanceof Error&&error.message==='batas-waktu'?'Host terlalu lama membaca asosiasi aplikasi. Coba muat ulang.':'Gagal membaca asosiasi aplikasi bawaan.'};}
 }
-export async function aturAsosiasiAplikasiBawaan(jenis:string,idAplikasi:string):Promise<{berhasil:boolean;pesan:string}> {
+export async function aturAsosiasiAplikasiBawaan(jenis:string,idAplikasi:string,batasWaktuMs=BATAS_WAKTU_KATALOG_APLIKASI_BAWAAN_MS):Promise<{berhasil:boolean;pesan:string}> {
+ if(!batasWaktuValid(batasWaktuMs))return{berhasil:false,pesan:'Batas waktu layanan aplikasi tidak valid.'};
  const host=hostBawaan();if(!host)return{berhasil:false,pesan:'Layanan aplikasi bawaan native belum tersedia.'};
  if(!JENIS_VALID.includes(jenis)||!ID.test(idAplikasi))return{berhasil:false,pesan:'Jenis berkas atau ID aplikasi tidak valid.'};
  if(typeof host.daftarAplikasiTersedia!=='function')return{berhasil:false,pesan:'Host belum menyediakan katalog aplikasi; perubahan ditolak.'};
  try {
-  const daftar=normalisasiDaftarAplikasiBawaan(await host.daftarAplikasiTersedia(jenis),jenis);
+  const daftar=normalisasiDaftarAplikasiBawaan(await denganBatasWaktu(()=>host.daftarAplikasiTersedia(jenis),batasWaktuMs),jenis);
   if(!daftar)return{berhasil:false,pesan:'Katalog aplikasi tidak valid; asosiasi dibatalkan.'};
   if(!daftar.some(x=>x.id===idAplikasi))return{berhasil:false,pesan:'Aplikasi tidak tercatat terpasang atau tidak kompatibel; asosiasi dibatalkan.'};
-  const raw=await host.aturAsosiasi({jenis,idAplikasi});
+  const raw=await denganBatasWaktu(()=>host.aturAsosiasi({jenis,idAplikasi}),batasWaktuMs);
   if(!raw||typeof raw!=='object'||Array.isArray(raw)||(raw as Record<string,unknown>).berhasil!==true)
    return{berhasil:false,pesan:raw&&typeof raw==='object'&&typeof (raw as Record<string,unknown>).pesan==='string'?String((raw as Record<string,unknown>).pesan).slice(0,240):'Host tidak mengonfirmasi perubahan asosiasi.'};
   return{berhasil:true,pesan:typeof (raw as Record<string,unknown>).pesan==='string'?String((raw as Record<string,unknown>).pesan).slice(0,240):'Asosiasi diperbarui oleh host.'};
- }catch{return{berhasil:false,pesan:'Perubahan asosiasi gagal. Muat ulang status dari host.'};}
+ }catch(error){return{berhasil:false,pesan:error instanceof Error&&error.message==='batas-waktu'?'Host terlalu lama menyelesaikan operasi asosiasi. Periksa ulang status sebelum mencoba lagi.':'Perubahan asosiasi gagal. Muat ulang status dari host.'};}
 }
