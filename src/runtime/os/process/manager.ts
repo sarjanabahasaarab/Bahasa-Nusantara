@@ -252,6 +252,20 @@ export class ProcessManager {
     };
   }
 
+  /** Token generasi proses yang tidak dapat ditebak/dipilih oleh ruang pengguna. */
+  public get_process_generation(pid: ProcessID): string | null {
+    return this.processGenerations.get(pid)?.generasi ?? null;
+  }
+
+  /** Validasi bahwa PID masih menunjuk generasi proses yang sama dan masih aktif. */
+  public is_process_generation_active(pid: ProcessID, generation: string): boolean {
+    if (typeof generation !== 'string' || generation.length === 0) return false;
+    const process = this.processes.get(pid);
+    const identity = this.processGenerations.get(pid);
+    return !!process && process.state !== ProcessState.TERMINATED &&
+      process.state !== ProcessState.ZOMBIE && identity?.generasi === generation;
+  }
+
   public getAllProcesses(): Process[] {
     return Array.from(this.processes.values());
   }
