@@ -27,14 +27,22 @@ export class ReadyQueue {
     this.count++;
   }
 
-  /** Hapus satu entri thread tertentu dari antrean tanpa mengubah state thread. */
+  /**
+   * Hapus seluruh entri milik thread dari semua antrean prioritas.
+   * Prioritas thread bisa berubah setelah enqueue; karena itu lokasi antrean
+   * tidak boleh ditentukan hanya dari nilai priority saat remove dipanggil.
+   */
   public remove(thread: Thread): boolean {
-    const queue = this.queues.get(thread.priority) ?? this.queues.get(3)!;
-    const index = queue.indexOf(thread);
-    if (index < 0) return false;
-    queue.splice(index, 1);
-    this.count--;
-    return true;
+    let removed = false;
+    for (const queue of this.queues.values()) {
+      for (let index = queue.length - 1; index >= 0; index--) {
+        if (queue[index] !== thread) continue;
+        queue.splice(index, 1);
+        this.count--;
+        removed = true;
+      }
+    }
+    return removed;
   }
 
   public dequeue(): Thread | null {
