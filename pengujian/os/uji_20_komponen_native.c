@@ -11,6 +11,7 @@
 #include "../../src/runtime/os/components/07-driver-match.h"
 #include "../../src/runtime/os/components/08-block-range.h"
 #include "../../src/runtime/os/components/09-filesystem-path.h"
+#include "../../src/runtime/os/components/09-file-metadata.h"
 #include "../../src/runtime/os/components/10-framebuffer.h"
 #include "../../src/runtime/os/components/11-hid-key.h"
 #include "../../src/runtime/os/network/ipv4.h"
@@ -266,6 +267,38 @@ static void test_boundaries(void) {
         assert(nus_block_request_validate((nus_block_request){UINT64_MAX,1u},UINT64_MAX) == NUS_BLOCK_OUT_OF_RANGE);
         assert(nus_block_request_validate((nus_block_request){0u,UINT32_MAX},UINT64_MAX) == NUS_BLOCK_OK);
         assert(nus_block_request_validate((nus_block_request){0u,1u},0u) == NUS_BLOCK_OUT_OF_RANGE);
+    }
+
+    /* Component 09: inode metadata contract and invalid-field rejection. */
+    {
+        nus_fs_metadata meta = {1u,4096u,100u,200u,1000u,1000u,0644u,1u,0u,NUS_FS_NODE_REGULAR};
+        assert(nus_fs_metadata_validate(&meta));
+        meta.type = NUS_FS_NODE_DIRECTORY;
+        meta.permissions = 0755u;
+        assert(nus_fs_metadata_validate(&meta));
+        meta.type = NUS_FS_NODE_SYMLINK;
+        assert(nus_fs_metadata_validate(&meta));
+        assert(!nus_fs_metadata_validate(NULL));
+        meta.inode_number = 0u;
+        assert(!nus_fs_metadata_validate(&meta));
+        meta.inode_number = 1u;
+        meta.link_count = 0u;
+        assert(!nus_fs_metadata_validate(&meta));
+        meta.link_count = 1u;
+        meta.permissions = 01000u;
+        assert(!nus_fs_metadata_validate(&meta));
+        meta.permissions = 0644u;
+        meta.flags = 0x80000000u;
+        assert(!nus_fs_metadata_validate(&meta));
+        meta.flags = NUS_FS_META_IMMUTABLE | NUS_FS_META_APPEND_ONLY;
+        assert(nus_fs_metadata_validate(&meta));
+        meta.modified_ns = 99u;
+        meta.created_ns = 100u;
+        assert(!nus_fs_metadata_validate(&meta));
+        meta.modified_ns = 200u;
+        meta.created_ns = 100u;
+        meta.type = (nus_fs_node_type)99;
+        assert(!nus_fs_metadata_validate(&meta));
     }
 
     /* Component 09: parent path extraction without allocation. */
