@@ -225,6 +225,88 @@ static gchar *kapabilitas(void) {
 
 /* Radio jaringan mengubah konektivitas perangkat. Konfirmasi dilakukan
  * oleh proses host GTK, bukan dialog HTML yang dapat dipalsukan renderer. */
+static gchar *baca_status_jaringan(void) {
+  gboolean wifi = FALSE, bluetooth = FALSE;
+  gboolean ada_data = FALSE;
+  JsonBuilder *builder = json_builder_new();
+  json_builder_begin_object(builder);
+
+  if (baca_wifi(&wifi)) {
+    json_builder_set_member_name(builder, "wifiAktif");
+    json_builder_add_boolean_value(builder, wifi);
+    ada_data = TRUE;
+  }
+  if (baca_bluetooth(&bluetooth)) {
+    json_builder_set_member_name(builder, "bluetoothAktif");
+    json_builder_add_boolean_value(builder, bluetooth);
+    ada_data = TRUE;
+  }
+
+  /* Perintah dan seluruh argumen ditetapkan oleh host, bukan renderer. */
+  gchar *argv[] = { "nmcli", "-t", "-f",
+    "DEVICE,TYPE,STATE,CONNECTION", "device", "status", NULL };
+  gchar *stdout_text = NULL, *stderr_text = NULL;
+  GError *error = NULL;
+  gint status = -1;
+  gboolean dijalankan = g_spawn_sync(NULL, argv, NULL, G_SPAWN_SEARCH_PATH,
+    NULL, NULL, &stdout_text, &stderr_text, &status, &error);
+  if (error) g_error_free(error);
+  g_free(stderr_text);
+
+  if (dijalankan && status == 0 && stdout_text &&
+      strlen(stdout_text) <= 1024 * 1024) {
+    gboolean ethernet_ditemukan = FALSE;
+    gboolean ethernet_aktif = FALSE;
+    gchar *nama_wifi = NULL;
+    gchar **baris = g_strsplit(stdout_text, "\n", -1);
+    for (guint i = 0; baris[i]; i++) {
+      gchar *line = g_strstrip(baris[i]);
+      if (!*line) continue;
+      gchar **kolom = g_strsplit(line, ":", 4);
+      if (kolom[0] && kolom[1] && kolom[2]) {
+        const gboolean terhubung = g_str_has_prefix(kolom[2], "connected");
+        if (g_strcmp0(kolom[1], "ethernet") == 0) {
+          ethernet_ditemukan = TRUE;
+          ethernet_aktif = ethernet_aktif || terhubung;
+        } else if ((g_strcmp0(kolom[1], "wifi") == 0 ||
+                    g_strcmp0(kolom[1], "wifi-p2p") == 0) &&
+                   terhubung && kolom[3] && *kolom[3]) {
+          g_free(nama_wifi);
+          nama_wifi = g_strdup(kolom[3]);
+        }
+      }
+      g_strfreev(kolom);
+    }
+    g_strfreev(baris);
+    if (ethernet_ditemukan) {
+      json_builder_set_member_name(builder, "ethernetTerhubung");
+      json_builder_add_boolean_value(builder, ethernet_aktif);
+      ada_data = TRUE;
+    }
+    if (nama_wifi) {
+      json_builder_set_member_name(builder, "namaWifi");
+      json_builder_add_string_value(builder, nama_wifi);
+      ada_data = TRUE;
+      g_free(nama_wifi);
+    }
+  }
+  g_free(stdout_text);
+
+  if (!ada_data) {
+    g_object_unref(builder);
+    return g_strdup("null");
+  }
+  json_builder_end_object(builder);
+  JsonGenerator *generator = json_generator_new();
+  JsonNode *root = json_builder_get_root(builder);
+  json_generator_set_root(generator, root);
+  gchar *json = json_generator_to_data(generator, NULL);
+  json_node_free(root);
+  g_object_unref(generator);
+  g_object_unref(builder);
+  return json ? json : g_strdup("null");
+}
+
 static gboolean konfirmasi_perubahan_radio(HostState *state,
                                             const gchar *kunci,
                                             gboolean aktif) {
@@ -645,6 +727,8 @@ static void pesan_host(WebKitUserContentManager *manager,
 
   } else if (g_strcmp0(method, "bacaKapabilitas") == 0 && (!args || json_array_get_length(args) == 0)) {
     data = kapabilitas();
+  } else if (g_strcmp0(method, "jaringanStatus") == 0 && (!args || json_array_get_length(args) == 0)) {
+    data = baca_status_jaringan();
   } else if (g_strcmp0(method, "baca") == 0 && args && json_array_get_length(args) == 1) {
     JsonNode *key_node = json_array_get_element(args, 0);
     const gchar *key = (key_node && JSON_NODE_HOLDS_VALUE(key_node) &&
@@ -679,9 +763,11 @@ static const gchar *skrip_bridge =
 "pasang:(input)=>call('nasPasang',[input]),hapus:(input)=>call('nasHapus',[input])});"
 "const keamanan=Object.freeze({periksaTrustStore:()=>call('periksaTrustStore')});"
 "const status=()=>call('status');"
+"const jaringan=Object.freeze({bacaStatus:()=>call('jaringanStatus'),"
+"atur:async(k,v)=>{const r=await call('terapkan',[k,v]);return !!r?.berhasil&&r.nilai===v;}});"
 "const pengaturan=Object.freeze({bacaKapabilitas:()=>call('bacaKapabilitas'),"
 "baca:(k)=>call('baca',[k]),terapkan:(k,v)=>call('terapkan',[k,v])});"
-"Object.defineProperty(window,'nusantaraNative',{value:Object.freeze({versiApi:1,aplikasi,pengaturan,nas,keamanan,status}),"
+"Object.defineProperty(window,'nusantaraNative',{value:Object.freeze({versiApi:1,aplikasi,pengaturan,jaringan,nas,keamanan,status}),"
 "configurable:false,enumerable:true,writable:false});"
 "})();";
 

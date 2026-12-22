@@ -14,7 +14,7 @@ const checks: Array<[string, RegExp]> = [
   ['Bridge dipasang sebelum dokumen berjalan', /WEBKIT_USER_SCRIPT_INJECT_AT_DOCUMENT_START/],
   ['API native didaftarkan dengan descriptor window', /Object\.defineProperty\(window,\s*['"]nusantaraNative['"]/],
   ['API native bersifat tidak dapat ditulis', /writable:false/],
-  ['API native dibekukan dan memuat inventaris, pengaturan, NAS, keamanan, serta status', /Object\.freeze\(\{versiApi:1,aplikasi,pengaturan,nas,keamanan,status\}\)/],
+  ['API native dibekukan dan memuat inventaris, pengaturan, jaringan, NAS, keamanan, serta status', /Object\.freeze\(\{versiApi:1,aplikasi,pengaturan,jaringan,nas,keamanan,status\}\)/],
   ['Bridge menggunakan kanal pesan WebKit khusus', /messageHandlers\.nusantaraHost\.postMessage/],
   ['Parser menolak akar JSON selain objek', /JSON_NODE_HOLDS_OBJECT\(root\)/],
   ['Parser memvalidasi tipe string ID dan metode', /json_node_get_value_type\(id_node\) == G_TYPE_STRING/],
@@ -26,6 +26,7 @@ const checks: Array<[string, RegExp]> = [
   ['Backend Wi-Fi memakai nmcli', /nmcli/],
   ['Backend Bluetooth memakai bluetoothctl', /bluetoothctl/],
   ['Backend volume memakai wpctl', /wpctl/],
+
   ['Perubahan radio jaringan meminta konfirmasi melalui dialog GTK native', /konfirmasi_perubahan_radio[\s\S]*GTK_DIALOG_MODAL[\s\S]*GTK_MESSAGE_WARNING/],
   ['Dialog radio menolak secara default sampai pengguna menyetujui', /gtk_dialog_set_default_response\(GTK_DIALOG\(dialog\), GTK_RESPONSE_CANCEL\)/],
   ['Operasi radio dibatalkan sebelum perintah sistem dijalankan', /if \(!konfirmasi_perubahan_radio\(state, kunci, nilai_bool\)\)[\s\S]*OPERASI_DIBATALKAN[\s\S]*jalankan\("nmcli"/],
@@ -52,6 +53,12 @@ const pemeriksaanPengaturan: Array<[string, boolean]> = [
   ['Halaman menyediakan pemuatan ulang inventaris', manajemenAplikasi.includes('Muat ulang')],
   ['Halaman menyediakan pencarian aplikasi', manajemenAplikasi.includes('setPencarian')],
   ['Status berhasil hanya mengikuti hasil host yang tervalidasi', manajemenAplikasi.includes('setTersedia(hasil.berhasil)')],
+  ['Bridge menyediakan pembacaan status jaringan native', source.includes("const jaringan=Object.freeze({bacaStatus:()=>call('jaringanStatus')")],
+  ['Bridge jaringan mengirim permintaan radio ke handler host dan memverifikasi nilai baca ulang', source.includes("atur:async(k,v)=>{const r=await call('terapkan',[k,v]);return !!r?.berhasil&&r.nilai===v;}")],
+  ['Host menjalankan nmcli dengan argumen tetap', source.includes('"DEVICE,TYPE,STATE,CONNECTION", "device", "status"')],
+  ['Status Ethernet hanya ditampilkan bila perangkat Ethernet ditemukan', source.includes('ethernet_ditemukan') && source.includes('"ethernetTerhubung"')],
+  ['Status internet tidak diklaim tanpa pemeriksaan konektivitas internet', !source.includes('"internetTerhubung"')],
+
   ['Layanan membatasi inventaris hingga 2000 entri', layananInventaris.includes('data.aplikasi.length > 2000')],
   ['Layanan menolak ID aplikasi duplikat', layananInventaris.includes('new Set(ids).size !== ids.length')],
 ];

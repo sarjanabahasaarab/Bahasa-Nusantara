@@ -22,3 +22,14 @@ Kapabilitas hanya diumumkan apabila utilitas terkait tersedia, keluar dengan sta
 ## Verifikasi
 
 `npm run test:linux-settings-backend-v390` menguji pembacaan, perubahan, verifikasi ulang, nilai tidak valid, utilitas hilang, keluaran tidak dikenal, dan penolakan platform selain Linux. Pengujian menggunakan runner tiruan; pengoperasian perangkat nyata tetap memerlukan uji desktop Linux dengan NetworkManager, BlueZ, dan PipeWire/WirePlumber.
+
+## Status jaringan hanya-baca pada host WebKitGTK
+
+Host Linux WebKitGTK menyediakan API `nusantaraNative.jaringan.bacaStatus()` untuk membaca:
+- status radio Wi-Fi melalui `nmcli radio wifi`;
+- status daya Bluetooth melalui `bluetoothctl show`;
+- status koneksi perangkat Ethernet dan nama koneksi Wi-Fi aktif melalui `nmcli device status`.
+
+Perintah `nmcli` menggunakan executable dan argumen tetap dari host. Renderer tidak dapat menyisipkan perintah, opsi, atau nama perangkat. Keluaran dibatasi 1 MiB dan dibangun menjadi JSON dengan JsonBuilder agar nama koneksi tidak disisipkan langsung ke string JSON.
+
+Host hanya melaporkan bidang yang berhasil dibaca. Status koneksi perangkat tidak dianggap sebagai bukti akses internet; alamat IP, gateway, DNS, pemindaian SSID, VPN, dan hotspot belum diklaim tersedia dari API ini. Kontrol Wi-Fi/Bluetooth pada panel jaringan meneruskan permintaan ke jalur host yang sama dan tetap memerlukan dialog konfirmasi GTK native.
