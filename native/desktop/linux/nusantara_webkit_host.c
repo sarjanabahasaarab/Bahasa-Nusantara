@@ -711,7 +711,7 @@ int main(int argc, char **argv) {
   }
   gtk_init(&argc, &argv);
   HostState state = { uri, NULL, NULL };
-  g_printerr("NUSANTARA_WEBKIT_HOST_MAIN\\n");
+  g_printerr("NUSANTARA_WEBKIT_HOST_MAIN\n");
   aktifkan(&state);
   gtk_main();
   g_free(uri);
