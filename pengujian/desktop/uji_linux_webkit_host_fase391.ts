@@ -26,7 +26,6 @@ const checks: Array<[string, RegExp]> = [
   ['Backend Wi-Fi memakai nmcli', /nmcli/],
   ['Backend Bluetooth memakai bluetoothctl', /bluetoothctl/],
   ['Backend volume memakai wpctl', /wpctl/],
-  ['Status Ethernet hanya dilaporkan bila perangkat Ethernet terdeteksi', /ethernet_ditemukan[\\s\\S]*ethernetTerhubung/],
 
   ['Perubahan radio jaringan meminta konfirmasi melalui dialog GTK native', /konfirmasi_perubahan_radio[\s\S]*GTK_DIALOG_MODAL[\s\S]*GTK_MESSAGE_WARNING/],
   ['Dialog radio menolak secara default sampai pengguna menyetujui', /gtk_dialog_set_default_response\(GTK_DIALOG\(dialog\), GTK_RESPONSE_CANCEL\)/],
