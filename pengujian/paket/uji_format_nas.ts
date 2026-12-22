@@ -348,6 +348,11 @@ try {
   const transaksiCommit = path.join(indukCommit, '.nusantara-nas-upgrade-commit');
   fs.mkdirSync(direktoriCommit, { recursive: true });
   fs.writeFileSync(path.join(direktoriCommit, 'versi.txt'), 'versi-baru');
+  fs.writeFileSync(path.join(direktoriCommit, 'manifest.nas.json'), JSON.stringify({
+    format: 'NUSANTARA-APP', versiFormat: 1, nama: 'Aplikasi Uji', id: 'id.nusantara.uji',
+    versi: '2.0.0', target: 'sumber-nusantara', titikMasuk: 'utama.nusantara',
+    izin: [], berkas: [{ jalur: 'utama.nusantara', ukuran: 1, sha256: 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa' }],
+  }));
   fs.mkdirSync(path.join(transaksiCommit, 'versi-sebelumnya'), { recursive: true });
   fs.writeFileSync(path.join(transaksiCommit, 'versi-sebelumnya', 'versi.txt'), 'versi-lama');
   const sidikCommit = ArchiveBuilder.computeSha256(new TextEncoder().encode(path.resolve(direktoriCommit))).slice(0, 24);
@@ -360,6 +365,26 @@ try {
   pastikan(commitDipulihkan.sukses, 'Jurnal berstatus terpasang harus dapat menyelesaikan pembersihan: ' + commitDipulihkan.pesan);
   pastikan(fs.readFileSync(path.join(direktoriCommit, 'versi.txt'), 'utf8') === 'versi-baru', 'Pemulihan tidak boleh mengganti versi baru yang sudah tercatat selesai.');
   pastikan(!fs.existsSync(jurnalCommit) && !fs.existsSync(transaksiCommit), 'Cadangan transaksi selesai harus dibersihkan.');
+
+  // Manifest rusak tidak boleh membuat pemulihan menghapus cadangan versi lama.
+  const direktoriRusak = path.join(sementara, 'uji-commit-rusak', 'aplikasi');
+  const indukRusak = path.dirname(direktoriRusak);
+  const transaksiRusak = path.join(indukRusak, '.nusantara-nas-upgrade-rusak');
+  fs.mkdirSync(direktoriRusak, { recursive: true });
+  fs.writeFileSync(path.join(direktoriRusak, 'manifest.nas.json'), '{ bukan json');
+  fs.mkdirSync(path.join(transaksiRusak, 'versi-sebelumnya'), { recursive: true });
+  fs.writeFileSync(path.join(transaksiRusak, 'versi-sebelumnya', 'versi.txt'), 'versi-lama-utuh');
+  const sidikRusak = ArchiveBuilder.computeSha256(new TextEncoder().encode(path.resolve(direktoriRusak))).slice(0, 24);
+  const jurnalRusak = path.join(indukRusak, '.nusantara-nas-update-' + sidikRusak + '.json');
+  fs.writeFileSync(jurnalRusak, JSON.stringify({
+    format: 'NUSANTARA-NAS-UPDATE', versi: 1, tujuan: path.basename(direktoriRusak),
+    direktoriSementara: path.basename(transaksiRusak), status: 'versi-baru-terpasang',
+  }));
+  const gagalPulih = pulihkanPembaruanNAS(direktoriRusak);
+  pastikan(!gagalPulih.sukses, 'Pemulihan harus menolak manifest instalasi baru yang rusak.');
+  pastikan(fs.readFileSync(path.join(transaksiRusak, 'versi-sebelumnya', 'versi.txt'), 'utf8') === 'versi-lama-utuh',
+    'Cadangan versi lama harus tetap utuh jika instalasi baru tidak dapat diverifikasi.');
+  pastikan(fs.existsSync(jurnalRusak), 'Jurnal gagal verifikasi harus dipertahankan.');
 
   // Identitas palsu dengan manifest tidak lengkap tidak boleh mengizinkan
   // penghapusan rekursif direktori sembarang.
