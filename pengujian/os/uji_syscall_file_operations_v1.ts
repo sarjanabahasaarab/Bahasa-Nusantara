@@ -3,6 +3,10 @@ import { SyscallDispatcher } from '../../src/runtime/os/syscall/syscall-dispatch
 import { SyscallTable } from '../../src/runtime/os/syscall/syscall-table.js';
 import { SyscallNumber } from '../../src/runtime/os/syscall/syscall-numbers.js';
 import type { SyscallContext } from '../../src/runtime/os/syscall/types.js';
+import { ProcessManager } from '../../src/runtime/os/process/manager.js';
+import { CapabilityAwareVfs } from '../../src/runtime/os/security/capability-aware-vfs.js';
+import { VirtualFileSystem } from '../../src/runtime/os/filesystem/vfs.js';
+import { RamFS } from '../../src/runtime/os/filesystem/ramfs.js';
 
 const files = new Map<number, Uint8Array>();
 let nextFd = 10;
@@ -65,3 +69,54 @@ assert.equal(await dispatcher.dispatch(SyscallNumber.FILE_CLOSE, [fd], context),
 const withoutBackend: SyscallContext = { ...context, fileOperations: undefined };
 assert.equal(await dispatcher.dispatch(SyscallNumber.FILE_OPEN, [0x1000n, 2n], withoutBackend), -38n);
 console.log('[LULUS] Fase 524: FILE_OPEN/READ/WRITE/CLOSE memakai backend descriptor dan copyin/copyout.');
+
+/* Integrasi adapter VFS nyata: FD harus mengikuti PID/generasi dari scheduler. */
+let currentPid = 0;
+const manager = new ProcessManager(() => currentPid);
+const app = manager.process_create('syscall-vfs-integration');
+assert.equal(manager.process_start(app.pid), true);
+const vfs = new VirtualFileSystem();
+assert.equal(vfs.mount('/', new RamFS()), true);
+const seedFd = vfs.open('/catatan.txt', 'w');
+assert.ok(seedFd >= 0);
+assert.equal(vfs.write(seedFd, new TextEncoder().encode('isi awal')), 8);
+assert.equal(vfs.close(seedFd), true);
+const secureVfs = new CapabilityAwareVfs(vfs, manager);
+assert.equal(manager.grant_capability(app.pid, 'filesystem.traverse', '/'), true);
+assert.equal(manager.grant_capability(app.pid, 'filesystem.read', '/catatan.txt'), true);
+assert.equal(manager.grant_capability(app.pid, 'filesystem.write', '/catatan.txt'), true);
+currentPid = app.pid;
+const actualMemory = new Map<bigint, Uint8Array>([
+  [0x4000n, new TextEncoder().encode('/catatan.txt\\0')],
+  [0x5000n, new TextEncoder().encode('diubah')],
+]);
+const actualContext: SyscallContext = {
+  callingProcessId: app.pid,
+  callingThreadId: app.getAllThreads()[0].tid,
+  isKernelCaller: true,
+  userMemory: {
+    copyFromUser(address, length) {
+      const bytes = actualMemory.get(address);
+      return bytes ? bytes.slice(0, length) : null;
+    },
+    copyToUser(address, bytes) {
+      actualMemory.set(address, bytes.slice());
+      return true;
+    },
+  },
+  fileOperations: secureVfs.asSyscallFileOperations(),
+};
+const actualFd = await dispatcher.dispatch(SyscallNumber.FILE_OPEN, [0x4000n, 2n], actualContext);
+assert.ok(actualFd >= 3n);
+assert.equal(await dispatcher.dispatch(SyscallNumber.FILE_WRITE, [actualFd, 0x5000n, 6n], actualContext), 6n);
+const out = new Uint8Array(16);
+actualMemory.set(0x6000n, out);
+assert.equal(await dispatcher.dispatch(SyscallNumber.FILE_READ, [actualFd, 0x6000n, 16n], actualContext), 6n);
+assert.equal(new TextDecoder().decode(actualMemory.get(0x6000n)), 'diubah');
+currentPid = 0;
+manager.process_exit(app.pid, 0);
+currentPid = app.pid;
+assert.equal(await dispatcher.dispatch(SyscallNumber.FILE_READ, [actualFd, 0x6000n, 1n], actualContext), -9n);
+assert.equal(await dispatcher.dispatch(SyscallNumber.FILE_CLOSE, [actualFd], actualContext), -9n);
+secureVfs.dispose();
+console.log('[LULUS] Fase 524: syscall berkas terhubung ke CapabilityAwareVfs dan descriptor dicabut saat proses exit.');
