@@ -1,0 +1,43 @@
+/**
+ * @license
+ * SPDX-License-Identifier: Apache-2.0
+ * Fase 523: descriptor harus terikat pada generasi proses yang membukanya.
+ */
+import assert from 'node:assert/strict';
+import { ProcessManager } from '../../src/runtime/os/process/manager.js';
+import { CapabilityAwareVfs } from '../../src/runtime/os/security/capability-aware-vfs.js';
+import { RamFS } from '../../src/runtime/os/filesystem/ramfs.js';
+import { VirtualFileSystem } from '../../src/runtime/os/filesystem/vfs.js';
+
+let currentPid = 0;
+const manager = new ProcessManager(() => currentPid);
+const app = manager.process_create('descriptor-generation-test');
+assert.equal(manager.process_start(app.pid), true);
+const generation = manager.get_process_generation(app.pid);
+assert.ok(generation);
+assert.equal(manager.is_process_generation_active(app.pid, generation), true);
+
+const vfs = new VirtualFileSystem();
+const fs = new RamFS();
+assert.equal(vfs.mount('/', fs), true);
+assert.equal(vfs.open('/private.txt', 'w'), 3);
+assert.equal(vfs.write(3, new TextEncoder().encode('private')), 7);
+assert.equal(vfs.close(3), true);
+const secure = new CapabilityAwareVfs(vfs, manager);
+assert.equal(manager.grant_capability(app.pid, 'filesystem.traverse', '/'), true);
+assert.equal(manager.grant_capability(app.pid, 'filesystem.read', '/private.txt'), true);
+currentPid = app.pid;
+const fd = secure.open('/private.txt', 'r');
+assert.ok(fd >= 3);
+assert.equal(new TextDecoder().decode(secure.read(fd, 16)!), 'private');
+
+currentPid = 0;
+manager.process_exit(app.pid, 0);
+assert.equal(manager.is_process_generation_active(app.pid, generation), false);
+currentPid = app.pid;
+assert.equal(secure.read(fd, 16), null, 'descriptor generasi lama tidak boleh dipakai setelah proses exit');
+assert.equal(secure.seek(fd, 0, 'set'), -1, 'seek descriptor generasi lama harus ditolak');
+assert.equal(secure.close(fd), false, 'descriptor yang sudah dicabut tidak boleh ditutup dari konteks lain');
+assert.equal(vfs.getOpenHandlesCount(app.pid), 0, 'seluruh handle harus dibersihkan saat proses exit');
+secure.dispose();
+console.log('[LULUS] Fase 523: descriptor VFS terikat pada generasi proses dan dicabut saat exit.');
