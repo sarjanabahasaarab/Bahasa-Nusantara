@@ -358,8 +358,17 @@ export function pulihkanPembaruanNAS(direktoriTerpasang: string): HasilNAS {
       throw new Error('Isi jurnal pembaruan NAS tidak valid; data dipertahankan untuk pemeriksaan manual.');
     }
     const sementara = safePath.join(induk, jurnal.direktoriSementara);
+    const statusSementara = lstatOpsionalNAS(sementara);
+    // Jangan pernah mengikuti direktori staging berupa symlink: jalur cadangan
+    // di bawahnya dapat menunjuk ke direktori di luar area transaksi.
+    if (statusSementara && (!statusSementara.isDirectory() || statusSementara.isSymbolicLink())) {
+      throw new Error('Direktori staging pembaruan NAS bukan direktori biasa; pemulihan dihentikan.');
+    }
+    if (!statusSementara && jurnal.status !== 'versi-baru-terpasang') {
+      throw new Error('Direktori staging pembaruan NAS hilang; bukti transaksi dipertahankan untuk pemeriksaan manual.');
+    }
     const cadangan = safePath.join(sementara, 'versi-sebelumnya');
-    const statusCadangan = lstatOpsionalNAS(cadangan);
+    const statusCadangan = statusSementara ? lstatOpsionalNAS(cadangan) : undefined;
     const statusTujuan = lstatOpsionalNAS(tujuan);
     if (jurnal.status === 'versi-baru-terpasang' && statusTujuan?.isDirectory() && !statusTujuan.isSymbolicLink()) {
       safeFS.rmSync(sementara, { recursive: true, force: true });
