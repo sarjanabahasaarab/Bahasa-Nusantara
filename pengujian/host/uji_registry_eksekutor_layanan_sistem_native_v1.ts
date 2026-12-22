@@ -10,9 +10,9 @@ const registry=buatRegistryEksekutorLayananNativeV1({layanan:{
   jaringan:{
     kapabilitas:async()=>({tersedia:true,versiKontrak:1 as const,operasi:['daftarPerangkat','aturRadio']}),
     daftarPerangkat:async()=>{jumlahEksekusi++;return hasilOk([]);},
-    bacaKonfigurasi:async()=>hasilOk({modeAlamat:'otomatis'}),
+    bacaKonfigurasi:async()=>hasilOk({modeAlamat:'otomatis' as const}),
     aturRadio:async(device:string,aktif:boolean)=>{jumlahEksekusi++;return hasilOk({id:device,jenis:'wifi' as const,tersedia:true,aktif,terhubung:false});},
-    aturKonfigurasi:async()=>hasilOk({modeAlamat:'otomatis'}),
+    aturKonfigurasi:async()=>hasilOk({modeAlamat:'otomatis' as const}),
   },
 }});
 const eksekusi=registry.eksekusi;
