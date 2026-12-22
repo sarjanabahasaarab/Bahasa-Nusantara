@@ -94,6 +94,25 @@ try {
     cek(!fs.existsSync(s.jurnalPath) && !fs.existsSync(s.sementara), 'Staging transaksi yang belum dimulai harus dibersihkan.');
   }
 
+  // Direktori staging berupa symlink tidak boleh mengarahkan pemulihan ke luar area transaksi.
+  {
+    const s = buatSkenario('staging-symlink');
+    const luar = path.join(akar, 'staging-di-luar');
+    const tujuanLama = path.join(s.tujuan, 'penanda.txt');
+    fs.mkdirSync(s.tujuan, { recursive: true });
+    fs.writeFileSync(tujuanLama, 'instalasi-lama');
+    fs.mkdirSync(path.join(luar, 'versi-sebelumnya'), { recursive: true });
+    fs.writeFileSync(path.join(luar, 'versi-sebelumnya', 'penanda.txt'), 'cadangan-luar');
+    fs.rmSync(s.sementara, { recursive: true, force: true });
+    fs.symlinkSync(luar, s.sementara, 'dir');
+    tulisJurnal(s, 'versi-lama-dipindah');
+    const hasil = pulihkanPembaruanNAS(s.tujuan);
+    cek(!hasil.sukses, 'Direktori staging berupa symlink harus ditolak.');
+    cek(fs.readFileSync(tujuanLama, 'utf8') === 'instalasi-lama', 'Instalasi tujuan tidak boleh dihapus ketika staging adalah symlink.');
+    cek(fs.readFileSync(path.join(luar, 'versi-sebelumnya', 'penanda.txt'), 'utf8') === 'cadangan-luar', 'Cadangan di luar area transaksi tidak boleh dipindahkan.');
+    cek(fs.lstatSync(s.sementara).isSymbolicLink() && fs.existsSync(s.jurnalPath), 'Symlink dan jurnal harus dipertahankan untuk pemeriksaan manual.');
+  }
+
   // Jurnal rusak: hentikan pemulihan dan pertahankan bukti untuk pemeriksaan manual.
   {
     const s = buatSkenario('jurnal-rusak');
