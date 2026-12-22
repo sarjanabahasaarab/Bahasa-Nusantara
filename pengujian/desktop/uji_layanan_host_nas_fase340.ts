@@ -57,6 +57,7 @@ pastikan(typeof gagalPeriksa.pesan==='string'&&!gagalPeriksa.pesan.includes(pesa
 
 // Audit gagal setelah perubahan sistem tidak boleh mengubah hasil operasi yang sudah diketahui.
 const auditAsli=otorisasi.catatAudit;
+pilihan='/host/dialog/contoh.nas';
 token='token_pratinjau_0004';
 const pratinjauAudit=await layanan.pratinjauPemasangan() as Record<string,unknown>;
 pastikan(typeof pratinjauAudit.idPratinjau==='string','Pratinjau harus berhasil sebelum kegagalan audit pemasangan disimulasikan.');
