@@ -182,10 +182,15 @@ try {
   const tujuanJurnalSymlink = path.join(sementara, 'uji-jurnal-tmp-symlink', 'aplikasi');
   const indukJurnalSymlink = path.dirname(tujuanJurnalSymlink);
   fs.mkdirSync(tujuanJurnalSymlink, { recursive: true });
+  const isiLamaJurnalSymlink = 'program Halo\\nmulai\\nselesai\\n';
+  fs.mkdirSync(path.join(tujuanJurnalSymlink, 'src'), { recursive: true });
+  fs.writeFileSync(path.join(tujuanJurnalSymlink, 'src', 'utama.nusantara'), isiLamaJurnalSymlink);
   fs.writeFileSync(path.join(tujuanJurnalSymlink, 'manifest.nas.json'), JSON.stringify({
     format: 'NUSANTARA-APP', versiFormat: 1, id: 'id.nusantara.halo',
     nama: 'Halo Nusantara', versi: '1.2.3', target: 'sumber-nusantara',
-    titikMasuk: 'src/utama.nusantara', izin: [], berkas: [],
+    titikMasuk: 'src/utama.nusantara', izin: [],
+    berkas: [{ jalur: 'src/utama.nusantara', ukuran: Buffer.byteLength(isiLamaJurnalSymlink),
+      sha256: ArchiveBuilder.computeSha256(new TextEncoder().encode(isiLamaJurnalSymlink)) }],
   }));
   const sidikJurnalSymlink = ArchiveBuilder.computeSha256(new TextEncoder().encode(path.resolve(tujuanJurnalSymlink))).slice(0, 24);
   const jalurJurnalSymlink = path.join(indukJurnalSymlink, `.nusantara-nas-update-${sidikJurnalSymlink}.json`);
