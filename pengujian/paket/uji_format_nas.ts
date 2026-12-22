@@ -322,6 +322,30 @@ try {
     'Kegagalan snapshot harus mempertahankan instalasi versi lama tanpa perubahan.');
   pastikan(fs.readdirSync(luarRiwayatUpdate).length === 0, 'Update yang dibatalkan tidak boleh menulis snapshot ke lokasi symlink di luar.');
 
+  // Pemulihan tidak boleh mengikuti direktori induk instalasi yang berupa symlink.
+  const indukAsliSymlink = path.join(sementara, 'induk-asli-pemulihan');
+  const indukTautanPemulihan = path.join(sementara, 'induk-tautan-pemulihan');
+  fs.mkdirSync(indukAsliSymlink, { recursive: true });
+  fs.mkdirSync(indukTautanPemulihan, { recursive: true });
+  const tujuanDiLuar = path.join(indukAsliSymlink, 'aplikasi');
+  const transaksiDiLuar = path.join(indukAsliSymlink, '.nusantara-nas-upgrade-luar');
+  fs.mkdirSync(tujuanDiLuar, { recursive: true });
+  fs.mkdirSync(path.join(transaksiDiLuar, 'versi-sebelumnya'), { recursive: true });
+  fs.writeFileSync(path.join(transaksiDiLuar, 'versi-sebelumnya', 'data.txt'), 'DATA LUAR TETAP');
+  const sidikTujuanDiLuar = ArchiveBuilder.computeSha256(new TextEncoder().encode(path.resolve(path.join(indukTautanPemulihan, 'aplikasi')))).slice(0, 24);
+  const jurnalMelaluiIndukTautan = path.join(indukAsliSymlink, `.nusantara-nas-update-${sidikTujuanDiLuar}.json`);
+  fs.writeFileSync(jurnalMelaluiIndukTautan, JSON.stringify({
+    format: 'NUSANTARA-NAS-UPDATE', versi: 1, tujuan: 'aplikasi',
+    direktoriSementara: path.basename(transaksiDiLuar), status: 'versi-lama-dipindah',
+  }));
+  fs.symlinkSync(indukAsliSymlink, indukTautanPemulihan, process.platform === 'win32' ? 'junction' : 'dir');
+  const pemulihanIndukTautan = pulihkanPembaruanNAS(path.join(indukTautanPemulihan, 'aplikasi'));
+  pastikan(!pemulihanIndukTautan.sukses, 'Pemulihan harus menolak direktori induk yang berupa symlink.');
+  pastikan(fs.readFileSync(path.join(transaksiDiLuar, 'versi-sebelumnya', 'data.txt'), 'utf8') === 'DATA LUAR TETAP',
+    'Penolakan direktori induk symlink harus mempertahankan cadangan di luar.');
+  pastikan(fs.existsSync(jurnalMelaluiIndukTautan), 'Jurnal di luar tidak boleh dihapus melalui direktori induk symlink.');
+  fs.unlinkSync(indukTautanPemulihan);
+
   // Simulasikan proses mati setelah instalasi lama dipindah ke direktori cadangan.
   const direktoriPulih = path.join(sementara, 'uji-pemulihan', 'aplikasi');
   const indukPulih = path.dirname(direktoriPulih);
