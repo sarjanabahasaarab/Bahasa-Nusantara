@@ -97,14 +97,14 @@ export class CapabilityAwareVfs {
     return this.vfs.readForProcess(pid, fd, length);
   }
   write(fd: FileDescriptor, data: Uint8Array): number {
-    const pid = this.context(), record = pid === null ? undefined : this.descriptors.get(pid)?.get(fd);
+    const pid = this.context(), record = pid === null ? undefined : this.descriptor(pid, fd);
     if (pid === null || !record || record.mode === 'r' ||
         !this.canTraverseParent(pid, record.path) ||
         !this.allowed(pid, 'filesystem.write', record.path)) return -1;
     return this.vfs.writeForProcess(pid, fd, data);
   }
   seek(fd: FileDescriptor, offset: number, whence: 'set' | 'cur' | 'end'): number {
-    const pid = this.context(), record = pid === null ? undefined : this.descriptors.get(pid)?.get(fd);
+    const pid = this.context(), record = pid === null ? undefined : this.descriptor(pid, fd);
     if (pid === null || !record) return -1;
     const capability = record.mode === 'r' ? 'filesystem.read' : 'filesystem.write';
     if (!this.canTraverseParent(pid, record.path) || !this.allowed(pid, capability, record.path)) return -1;
