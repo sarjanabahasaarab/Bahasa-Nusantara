@@ -13,6 +13,7 @@ Kapabilitas hanya diumumkan apabila utilitas terkait tersedia, keluar dengan sta
 ## Batas keamanan
 
 - Tidak menggunakan `shell: true`, `sudo`, atau perintah gabungan.
+- Host WebKitGTK meminta persetujuan melalui dialog GTK native sebelum mengaktifkan/menonaktifkan radio Wi-Fi atau Bluetooth. Dialog dimiliki proses host, bersifat modal, dan default ke Batal; renderer tidak dapat menyimulasikan klik persetujuan di dalam halaman.
 - Nama executable dan argumen operasional ditentukan backend; renderer tidak dapat memasukkan perintah atau jalur.
 - Batas waktu proses 3 detik dan keluaran dibatasi.
 - Kunci lain seperti kunci layar, notifikasi, skala layar, dan nama pengguna tetap tidak didukung oleh backend ini. Tidak ada klaim bahwa pengaturan tersebut berubah.
