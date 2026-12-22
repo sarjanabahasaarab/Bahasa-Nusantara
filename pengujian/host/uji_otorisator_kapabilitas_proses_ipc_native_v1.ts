@@ -24,6 +24,11 @@ konteks = { ...konteks, administratorDisahkan: true };
 assert.equal(await otorisator.izinkan(sesi, 'jaringan', 'aturRadio'), true);
 assert.equal(await otorisator.izinkan(sesi, 'jaringan', 'aturKonfigurasi'), true);
 
+konteks = { ...konteks, idProses: 43 };
+assert.equal(await otorisator.izinkan(sesi, 'jaringan', 'aturRadio'), false,
+  'satu sesi tidak boleh berpindah ke PID lain walau token generasinya sama');
+konteks = { ...konteks, idProses: 42 };
+
 konteks = { ...konteks, generasiProses: 'generation-0002' };
 assert.equal(await otorisator.izinkan(sesi, 'jaringan', 'aturRadio'), false,
   'perubahan generasi proses dalam sesi yang sama harus ditolak');
