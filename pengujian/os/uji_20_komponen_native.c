@@ -345,6 +345,61 @@ static void test_boundaries(void) {
         ipc.opcode = 7u; ipc.request_id = 0u;
         assert(nus_ipc_frame_validate(&ipc,8u,8u) == NUS_IPC_FRAME_INVALID);
     }
+
+    /* Components 17-20: adversarial identity, length and range edges. */
+    {
+        nus_capability cap = {1u,2u,0xFFFFFFFFu,9u};
+        assert(!nus_capability_authorizes(NULL,1u,2u,1u,9u));
+        assert(!nus_capability_authorizes(&cap,0u,2u,1u,9u));
+        assert(!nus_capability_authorizes(&cap,1u,0u,1u,9u));
+        assert(nus_capability_authorizes(&cap,1u,2u,0xFFFFFFFFu,9u));
+        assert(!nus_capability_authorizes(&cap,1u,2u,0x80000000u,9u));
+    }
+    {
+        char maximum_identifier[128];
+        char embedded_nul[9] = {'v','a','l','i','d','.', 'a','p','p'};
+        nus_app_manifest app;
+        memset(maximum_identifier, 'a', sizeof maximum_identifier);
+        app = (nus_app_manifest){maximum_identifier,sizeof maximum_identifier,1u,0u,0u};
+        assert(nus_app_manifest_validate(&app));
+        app.identifier = embedded_nul;
+        app.identifier_length = sizeof embedded_nul;
+        assert(nus_app_manifest_validate(&app));
+        embedded_nul[6] = '\\0';
+        assert(!nus_app_manifest_validate(&app));
+        app.identifier_length = 129u;
+        assert(!nus_app_manifest_validate(&app));
+    }
+    {
+        nus_gpt_partition_range first = {2u,2u};
+        nus_gpt_partition_range last = {98u,98u};
+        assert(nus_gpt_partition_range_valid(first,100u));
+        assert(nus_gpt_partition_range_valid(last,100u));
+        assert(!nus_gpt_partition_range_valid((nus_gpt_partition_range){99u,99u},100u));
+        assert(!nus_gpt_partition_range_valid((nus_gpt_partition_range){2u,2u},2u));
+        assert(nus_gpt_partition_ranges_overlap((nus_gpt_partition_range){2u,8u},
+                                                (nus_gpt_partition_range){8u,12u}));
+        assert(!nus_gpt_partition_ranges_overlap((nus_gpt_partition_range){2u,7u},
+                                                 (nus_gpt_partition_range){8u,12u}));
+    }
+    {
+        char token64[64];
+        char bad_version[] = "1.0/0";
+        nus_release_manifest release = {"1.0.0",5u,"x86_64",6u,{1u}};
+        memset(token64,'v',sizeof token64);
+        release.version = token64;
+        release.version_length = sizeof token64;
+        assert(nus_release_manifest_validate(&release));
+        release.version = bad_version;
+        release.version_length = sizeof bad_version - 1u;
+        assert(!nus_release_manifest_validate(&release));
+        release.version = "1.0.0";
+        release.version_length = 5u;
+        release.architecture = "x86_64";
+        release.architecture_length = 6u;
+        assert(nus_release_manifest_validate(&release));
+    }
+
 }
 
 int main(void){
