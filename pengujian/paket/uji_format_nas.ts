@@ -178,6 +178,38 @@ try {
   const duplikat = pasangPaketNAS(paket, tujuan);
   pastikan(!duplikat.sukses, 'Instalasi tidak boleh menimpa direktori tujuan yang sudah ada.');
 
+  // Symlink pada nama sementara jurnal tetap tidak boleh menjadi target penulisan.
+  const tujuanJurnalSymlink = path.join(sementara, 'uji-jurnal-tmp-symlink', 'aplikasi');
+  const indukJurnalSymlink = path.dirname(tujuanJurnalSymlink);
+  fs.mkdirSync(tujuanJurnalSymlink, { recursive: true });
+  fs.writeFileSync(path.join(tujuanJurnalSymlink, 'manifest.nas.json'), JSON.stringify({
+    format: 'NUSANTARA-APP', versiFormat: 1, id: 'id.nusantara.halo',
+    nama: 'Halo Nusantara', versi: '1.2.3', target: 'sumber-nusantara',
+    titikMasuk: 'src/utama.nusantara', izin: [], berkas: [],
+  }));
+  const sidikJurnalSymlink = ArchiveBuilder.computeSha256(new TextEncoder().encode(path.resolve(tujuanJurnalSymlink))).slice(0, 24);
+  const jalurJurnalSymlink = path.join(indukJurnalSymlink, `.nusantara-nas-update-${sidikJurnalSymlink}.json`);
+  const jalurTmpTetap = jalurJurnalSymlink + '.tmp';
+  const sasaranLuarTmp = path.join(sementara, 'berkas-luar-jurnal-tmp.txt');
+  fs.writeFileSync(sasaranLuarTmp, 'JANGAN DITIMPA');
+  fs.symlinkSync(sasaranLuarTmp, jalurTmpTetap);
+  const proyekJurnalSymlink = path.join(sementara, 'proyek-jurnal-symlink');
+  fs.mkdirSync(proyekJurnalSymlink, { recursive: true });
+  fs.writeFileSync(path.join(proyekJurnalSymlink, 'utama.nusantara'), 'program Halo\nmulai\nselesai\n');
+  const paketJurnalSymlink = path.join(sementara, 'paket-jurnal-symlink.nas');
+  const dibuatJurnalSymlink = buatPaketNAS({
+    direktoriSumber: proyekJurnalSymlink, berkasKeluaran: paketJurnalSymlink,
+    nama: 'Halo Nusantara', id: 'id.nusantara.halo', versi: '1.2.4',
+    target: 'sumber-nusantara', titikMasuk: 'utama.nusantara',
+  });
+  pastikan(dibuatJurnalSymlink.sukses, 'Paket fixture untuk uji symlink jurnal harus berhasil dibuat.');
+  const updateJurnalSymlink = perbaruiPaketNAS(paketJurnalSymlink, tujuanJurnalSymlink);
+  pastikan(updateJurnalSymlink.sukses, 'Pembaruan harus berhasil dengan nama sementara jurnal eksklusif: ' + updateJurnalSymlink.pesan);
+  pastikan(fs.readFileSync(sasaranLuarTmp, 'utf8') === 'JANGAN DITIMPA',
+    'Penulisan jurnal tidak boleh mengikuti symlink .tmp atau mengubah berkas di luar transaksi.');
+  pastikan(fs.lstatSync(jalurTmpTetap).isSymbolicLink(),
+    'Symlink .tmp yang disiapkan harus tetap tidak tersentuh.');
+
   // Pembaruan hanya boleh mengganti versi lebih baru dengan ID aplikasi yang sama.
   const proyekBaru = path.join(sementara, 'contoh-aplikasi-baru');
   fs.mkdirSync(path.join(proyekBaru, 'src'), { recursive: true });
