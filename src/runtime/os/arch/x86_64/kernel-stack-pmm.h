@@ -28,7 +28,8 @@ typedef enum nus_x86_64_kernel_stack_status {
 } nus_x86_64_kernel_stack_status;
 
 /*
- * One instance manages one thread stack. The caller owns the metadata arrays
+ * Zero-initialize the manager before its first init call. One instance manages
+ * one thread stack. The caller owns the metadata arrays
  * and must serialize calls for this instance and the associated page tables.
  * frame_storage and mapped_storage each contain capacity entries.
  *
