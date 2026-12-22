@@ -325,6 +325,62 @@ int nus_x86_64_pt_unmap_mmio_page(
 
 /* Kernel stacks are normal cacheable RAM: supervisor-only, writable, NX.
  * Unlike the MMIO path, PWT and PCD remain clear. */
+/* Read-only preflight used for stack guard slots and stack-page ownership. */
+static int check_page_unmapped_locked(
+    const nus_x86_64_page_table_ops *ops,
+    uint64_t pml4_physical, uint64_t virtual_address,
+    uint8_t physical_address_bits)
+{
+    uint64_t *table = 0;
+    const unsigned int indexes[4] = {
+        (unsigned int)((virtual_address >> 39) & 0x1FFu),
+        (unsigned int)((virtual_address >> 30) & 0x1FFu),
+        (unsigned int)((virtual_address >> 21) & 0x1FFu),
+        (unsigned int)((virtual_address >> 12) & 0x1FFu)
+    };
+    unsigned int level;
+
+    if (!valid_ops(ops) ||
+        !valid_frame(pml4_physical, physical_address_bits) ||
+        (virtual_address & (NUS_X86_64_PT_PAGE_SIZE - 1u)) != 0u)
+        return NUS_X86_64_PT_INVALID_ARGUMENT;
+    if (!canonical_48(virtual_address)) return NUS_X86_64_PT_NON_CANONICAL;
+    if (ops->table_pointer(ops->context, pml4_physical, &table) != 0 ||
+        table == 0)
+        return NUS_X86_64_PT_BACKEND_FAILURE;
+
+    for (level = 0u; level < 3u; ++level) {
+        const uint64_t entry = table[indexes[level]];
+        uint64_t physical;
+        if ((entry & NUS_X86_64_PTE_PRESENT) == 0u)
+            return NUS_X86_64_PT_OK;
+        if ((entry & NUS_X86_64_PTE_LARGE) != 0u)
+            return NUS_X86_64_PT_CONFLICT;
+        if ((entry & NUS_X86_64_PTE_WRITABLE) == 0u)
+            return NUS_X86_64_PT_CONFLICT;
+        physical = entry & NUS_X86_64_PTE_ADDRESS_MASK;
+        if (!valid_frame(physical, physical_address_bits) ||
+            ops->table_pointer(ops->context, physical, &table) != 0 ||
+            table == 0)
+            return NUS_X86_64_PT_BACKEND_FAILURE;
+    }
+    return (table[indexes[3]] & NUS_X86_64_PTE_PRESENT) == 0u
+        ? NUS_X86_64_PT_OK : NUS_X86_64_PT_ALREADY_MAPPED;
+}
+
+int nus_x86_64_pt_check_page_unmapped(
+    const nus_x86_64_page_table_ops *ops,
+    uint64_t pml4_physical, uint64_t virtual_address,
+    uint8_t physical_address_bits)
+{
+    int status = acquire_guard(ops);
+    if (status != NUS_X86_64_PT_OK) return status;
+    status = check_page_unmapped_locked(
+        ops, pml4_physical, virtual_address, physical_address_bits);
+    release_guard(ops);
+    return status;
+}
+
 int nus_x86_64_pt_map_kernel_stack_page(
     const nus_x86_64_page_table_ops *ops,
     uint64_t pml4_physical, uint64_t virtual_address,
