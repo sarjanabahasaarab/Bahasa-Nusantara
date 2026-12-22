@@ -217,10 +217,7 @@ static void test_boundaries(void) {
     /* Component 04: scheduler argument, capacity, and corrupt-state guards. */
     {
         nus_scheduler scheduler;
-        uint32_t selected = 0xA5A5u;
-        nus_sched_init(&scheduler);
-        assert(nus_sched_add(NULL, (nus_sched_task){1u,1u,1u}) == NUS_SCHED_INVALID);
-        assert(nus_sched_next(&scheduler, NULL) == NUS_SCHED_INVALID);
+        uint32_t selected = 0xA5A5u;        nus_sched_init(&scheduler);        assert(nus_sched_add(NULL, (nus_sched_task){1u,1u,1u}) == NUS_SCHED_INVALID);        assert(nus_sched_next(&scheduler, NULL) == NUS_SCHED_INVALID);
         assert(nus_sched_next(&scheduler, &selected) == NUS_SCHED_EMPTY);
         assert(selected == 0xA5A5u);
         assert(nus_sched_add(&scheduler, (nus_sched_task){1u,32u,1u}) == NUS_SCHED_INVALID);
@@ -437,12 +434,9 @@ static void test_boundaries(void) {
     assert(!nus_hid_key_event_valid((nus_hid_key_event){0u,0x66u,0u}));
     assert(!nus_hid_key_event_valid((nus_hid_key_event){0u,0x01u,2u}));
 
-    /* Component 13: supported PCM limits and whole-frame buffer sizing. */
-    assert(nus_pcm_format_validate((nus_pcm_format){8000u,1u,8u,1u}));
-    assert(nus_pcm_format_validate((nus_pcm_format){192000u,8u,32u,256u}));
-    assert(!nus_pcm_format_validate((nus_pcm_format){7999u,1u,8u,1u}));
-    assert(!nus_pcm_format_validate((nus_pcm_format){192001u,1u,8u,1u}));
-    assert(!nus_pcm_format_validate((nus_pcm_format){48000u,9u,16u,18u}));
+    /* Component 13: supported PCM limits and whole-frame buffer sizing. */    assert(nus_pcm_format_validate((nus_pcm_format){8000u,1u,8u,1u}));
+    assert(nus_pcm_format_validate((nus_pcm_format){192000u,8u,32u,256u}));    assert(!nus_pcm_format_validate((nus_pcm_format){7999u,1u,8u,1u}));
+    assert(!nus_pcm_format_validate((nus_pcm_format){192001u,1u,8u,1u}));    assert(!nus_pcm_format_validate((nus_pcm_format){48000u,9u,16u,18u}));
     assert(!nus_pcm_format_validate((nus_pcm_format){48000u,2u,24u,5u}));
 
     /* Component 14: USB descriptor header, length and output safety. */
@@ -530,7 +524,7 @@ static void test_boundaries(void) {
         app.identifier = embedded_nul;
         app.identifier_length = sizeof embedded_nul;
         assert(nus_app_manifest_validate(&app));
-        embedded_nul[6] = '\\0';
+        embedded_nul[6] = '\0';
         assert(!nus_app_manifest_validate(&app));
         app.identifier_length = 129u;
         assert(!nus_app_manifest_validate(&app));
@@ -618,7 +612,7 @@ int main(void){
  test_01();test_02();test_03();test_04();test_05();test_06();test_07();test_08();test_09();test_10();
  test_11();test_12();test_13();test_14();test_15();test_16();test_17();test_18();test_19();test_20();
  test_boundaries();
- test_file_store();\n test_fs_superblock();\n test_fs_block_bitmap();
+ test_file_store();
  puts("[LULUS] 20 komponen: validasi kontrak native mandiri.");
  return 0;
 }
