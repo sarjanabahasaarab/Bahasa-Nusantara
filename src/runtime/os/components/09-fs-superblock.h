@@ -28,12 +28,11 @@ typedef enum {
     NUS_FS_SB_UNSUPPORTED_FEATURE = 6
 } nus_fs_superblock_result;
 
-/*
- * Decode the fixed 64-byte version-1 disk format (all integers little-endian).
- * This function validates layout metadata only; it performs no disk I/O.
- */
+/* Fixed 64-byte version-1 disk format; all integers are little-endian. */
 nus_fs_superblock_result nus_fs_superblock_decode(
     const uint8_t *bytes, size_t length, nus_fs_superblock *output);
+nus_fs_superblock_result nus_fs_superblock_encode(
+    const nus_fs_superblock *superblock, uint8_t *bytes, size_t length);
 nus_fs_superblock_result nus_fs_superblock_validate(
     const nus_fs_superblock *superblock);
 
