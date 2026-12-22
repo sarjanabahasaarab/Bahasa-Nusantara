@@ -150,4 +150,45 @@ test('55.10 konflik pada halaman tengah membatalkan halaman sebelumnya tanpa mer
   assert.equal(stacks.getMappedThreadCount(), 0);
 });
 
+
+test('55.11 kegagalan pelepasan sementara mempertahankan metadata dan dapat dicoba ulang', () => {
+  const { pmm, vmm, stacks } = setup();
+  const thread = makeThread(55011);
+  const freeBefore = pmm.getFreeFrameCount();
+  const mapping = stacks.mapThreadStack(thread);
+  const originalUnmap = vmm.unmapPage.bind(vmm);
+  let failOnce = true;
+  vmm.unmapPage = ((address: bigint, freePhysicalFrame = true): boolean => {
+    if (address === mapping.mappedPages[0] && failOnce) {
+      failOnce = false;
+      return false;
+    }
+    return originalUnmap(address, freePhysicalFrame);
+  }) as typeof vmm.unmapPage;
+
+  assert.throws(() => stacks.unmapThreadStack(thread.tid), /belum selesai/);
+  const pending = stacks.getMapping(thread.tid);
+  assert.notEqual(pending, null);
+  assert.deepEqual(pending!.mappedPages, [mapping.mappedPages[0]]);
+  assert.equal(vmm.translate(mapping.mappedPages[0]), mapping.physicalFrames[0]);
+  assert.equal(stacks.unmapThreadStack(thread.tid), true);
+  assert.equal(stacks.getMapping(thread.tid), null);
+  assert.equal(pmm.getFreeFrameCount(), freeBefore);
+});
+
+test('55.12 mapping pengganti tidak pernah dilepas sebagai frame milik stack', () => {
+  const { pmm, vmm, stacks } = setup();
+  const thread = makeThread(55012);
+  const mapping = stacks.mapThreadStack(thread);
+  const replacement = pmm.allocateFrame();
+  assert.notEqual(replacement, null);
+  vmm.mapPage(thread.stackBase, replacement!, PagePermissions.READ_WRITE);
+
+  assert.throws(() => stacks.unmapThreadStack(thread.tid), /belum selesai/);
+  assert.equal(vmm.translate(thread.stackBase), replacement);
+  assert.equal(stacks.getMapping(thread.tid)!.mappedPages[0], thread.stackBase);
+  assert.equal(stacks.getMapping(thread.tid)!.physicalFrames[0], mapping.physicalFrames[0]);
+  assert.equal(stacks.getMappedThreadCount(), 1);
+});
+
 console.log(`HASIL KERNEL STACK MAPPING: ${passed} LULUS, 0 GAGAL`);
