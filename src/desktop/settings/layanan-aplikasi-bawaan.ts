@@ -73,14 +73,13 @@ export async function daftarAplikasiBawaan(jenis:string,batasWaktuMs=BATAS_WAKTU
   return aplikasi===null?{tersedia:false,aplikasi:[],pesan:'Katalog aplikasi dari host tidak valid.'}:
    {tersedia:true,aplikasi,pesan:aplikasi.length?'Daftar aplikasi kompatibel dimuat dari host native.':'Tidak ada aplikasi terpasang yang dinyatakan kompatibel.'};
  } catch(error){return{tersedia:false,aplikasi:[],pesan:error instanceof Error&&error.message==='batas-waktu'?'Host terlalu lama merespons katalog aplikasi. Coba muat ulang.':'Gagal membaca katalog aplikasi terpasang.'};}
- finally{}
 }
 export async function bacaAsosiasiAplikasiBawaan(batasWaktuMs=BATAS_WAKTU_KATALOG_APLIKASI_BAWAAN_MS):Promise<{tersedia:boolean;entri:EntriAsosiasiBawaan[];pesan:string}> {
  if(!batasWaktuValid(batasWaktuMs))return{tersedia:false,entri:[],pesan:'Batas waktu layanan aplikasi tidak valid.'};
  const host=hostBawaan();if(!host)return{tersedia:false,entri:[],pesan:'Host native belum menyediakan layanan aplikasi bawaan. Asosiasi sistem tidak diubah.'};
  try {const entri=normalisasiAsosiasiBawaan(await denganBatasWaktu(()=>host.bacaAsosiasi(),batasWaktuMs));
   return entri===null?{tersedia:false,entri:[],pesan:'Data asosiasi dari host tidak valid.'}:{tersedia:true,entri,pesan:'Asosiasi dibaca dari host native.'};
- }catch{return{tersedia:false,entri:[],pesan:'Gagal membaca asosiasi aplikasi bawaan.'};}
+ }catch(error){return{tersedia:false,entri:[],pesan:error instanceof Error&&error.message==='batas-waktu'?'Host terlalu lama membaca asosiasi aplikasi. Coba muat ulang.':'Gagal membaca asosiasi aplikasi bawaan.'};}
 }
 export async function aturAsosiasiAplikasiBawaan(jenis:string,idAplikasi:string,batasWaktuMs=BATAS_WAKTU_KATALOG_APLIKASI_BAWAAN_MS):Promise<{berhasil:boolean;pesan:string}> {
  if(!batasWaktuValid(batasWaktuMs))return{berhasil:false,pesan:'Batas waktu layanan aplikasi tidak valid.'};
@@ -95,5 +94,5 @@ export async function aturAsosiasiAplikasiBawaan(jenis:string,idAplikasi:string,
   if(!raw||typeof raw!=='object'||Array.isArray(raw)||(raw as Record<string,unknown>).berhasil!==true)
    return{berhasil:false,pesan:raw&&typeof raw==='object'&&typeof (raw as Record<string,unknown>).pesan==='string'?String((raw as Record<string,unknown>).pesan).slice(0,240):'Host tidak mengonfirmasi perubahan asosiasi.'};
   return{berhasil:true,pesan:typeof (raw as Record<string,unknown>).pesan==='string'?String((raw as Record<string,unknown>).pesan).slice(0,240):'Asosiasi diperbarui oleh host.'};
- }catch(error){return{berhasil:false,pesan:error instanceof Error&&error.message==='batas-waktu'?'Host terlalu lama memproses perubahan asosiasi. Periksa ulang status sebelum mencoba lagi.':'Perubahan asosiasi gagal. Muat ulang status dari host.'};}
+ }catch(error){return{berhasil:false,pesan:error instanceof Error&&error.message==='batas-waktu'?'Host terlalu lama menyelesaikan operasi asosiasi. Periksa ulang status sebelum mencoba lagi.':'Perubahan asosiasi gagal. Muat ulang status dari host.'};}
 }
