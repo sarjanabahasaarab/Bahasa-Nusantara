@@ -141,4 +141,4 @@ assert.equal(vfs.write(coreFd, 'bukan-byte' as unknown as Uint8Array), -1, 'VFS 
 assert.equal(vfs.seek(coreFd, 0, 'invalid' as 'set'), -1, 'VFS inti menolak mode seek tidak dikenal');
 assert.equal(vfs.close(coreFd), true);
 
-console.log('[LULUS] Uji VFS capability-aware, pencabutan izin, dan fail-closed selesai.');
+console.log('[LULUS] Fase 529: batas input VFS inti dan adapter, pencabutan izin, serta fail-closed selesai.');
