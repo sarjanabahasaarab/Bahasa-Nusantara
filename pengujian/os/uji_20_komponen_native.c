@@ -87,10 +87,16 @@ static void test_20(void){
 /* Boundary and malformed-input regression coverage for all standalone contracts. */
 static void test_boundaries(void) {
     const uint8_t short_tag[] = {1,0,0,0,7,0,0,0};
+    const uint8_t valid_tag[] = {2,0,0,0,10,0,0,0,0xAA,0xBB};
     nus_boot_tag tag;
     assert(nus_boot_tag_at(NULL, 8u, 0u, &tag) == NUS_BOOT_INVALID);
+    assert(nus_boot_tag_at(valid_tag, sizeof valid_tag, 0u, NULL) == NUS_BOOT_INVALID);
     assert(nus_boot_tag_at(short_tag, sizeof short_tag, 0u, &tag) == NUS_BOOT_MALFORMED);
     assert(nus_boot_tag_at(short_tag, sizeof short_tag, sizeof short_tag, &tag) == NUS_BOOT_TRUNCATED);
+    assert(nus_boot_tag_at(valid_tag, sizeof valid_tag, 0u, &tag) == NUS_BOOT_OK);
+    assert(tag.type == 2u && tag.size == 10u && tag.payload_size == 2u);
+    assert(tag.payload[0] == 0xAAu && tag.payload[1] == 0xBBu);
+    assert(nus_boot_tag_at(valid_tag, sizeof valid_tag, 1u, &tag) == NUS_BOOT_TRUNCATED);
 
     nus_kernel_handoff handoff = {0x1011u,0x1000u,0x1000u,0x3000u,0x1000u,64u};
     assert(nus_kernel_handoff_validate(&handoff) == NUS_KERNEL_INVALID);
@@ -98,11 +104,21 @@ static void test_boundaries(void) {
     assert(nus_kernel_handoff_validate(&handoff) == NUS_KERNEL_INVALID);
     handoff.stack_start = UINT64_MAX - 7u; handoff.stack_size = 16u;
     assert(nus_kernel_handoff_validate(&handoff) == NUS_KERNEL_OVERFLOW);
+    handoff.stack_start = 0x3000u; handoff.stack_size = 0x1000u; handoff.cpu_mode = 32u;
+    assert(nus_kernel_handoff_validate(&handoff) == NUS_KERNEL_INVALID);
+    handoff.cpu_mode = 64u; handoff.image_start = UINT64_MAX - 7u; handoff.image_size = 16u;
+    assert(nus_kernel_handoff_validate(&handoff) == NUS_KERNEL_OVERFLOW);
 
     assert(!nus_memory_range_valid((nus_memory_range){0u,0u}));
     assert(!nus_memory_range_valid((nus_memory_range){UINT64_MAX-3u,8u}));
     assert(nus_memory_range_contains((nus_memory_range){0x1000u,0x1000u},
                                      (nus_memory_range){0x1fffu,1u}));
+    assert(nus_memory_range_contains((nus_memory_range){0x1000u,0x1000u},
+                                     (nus_memory_range){0x1000u,0x1000u}));
+    assert(!nus_memory_range_contains((nus_memory_range){0x1000u,0x1000u},
+                                      (nus_memory_range){0x2000u,1u}));
+    assert(!nus_memory_ranges_overlap((nus_memory_range){0x1000u,0x1000u},
+                                      (nus_memory_range){0x2000u,0x1000u}));
 
     nus_idt_gate64 gate;
     assert(!nus_idt_gate_build(&gate, 0x1000u, 8u, 8u, 0u));
