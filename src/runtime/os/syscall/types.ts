@@ -30,6 +30,16 @@ export interface UserMemoryAccess {
 
 export type SyscallCapabilityCheck = (capability: string, resourcePath?: string) => boolean;
 
+/** Backend descriptor kernel yang diikat ke identitas proses oleh composition root.
+ * Implementasi wajib memvalidasi kepemilikan descriptor dan kapabilitas per path.
+ */
+export interface SyscallFileOperations {
+  open(path: string, mode: 'r' | 'w' | 'rw' | 'a'): number;
+  read(fd: number, length: number): Uint8Array | null;
+  write(fd: number, data: Uint8Array): number;
+  close(fd: number): boolean;
+}
+
 export interface SyscallContext {
   callingProcessId: number;
   callingThreadId: number;
@@ -40,6 +50,8 @@ export interface SyscallContext {
   userMemory?: UserMemoryAccess;
   /** Pemeriksa kapabilitas terikat generasi proses; hanya dipasang oleh ProcessManager tepercaya. */
   hasCapability?: SyscallCapabilityCheck;
+  /** Hanya backend berkas kernel tepercaya; tidak boleh diisi dari ruang pengguna. */
+  fileOperations?: SyscallFileOperations;
 }
 
 export interface SyscallEntry {

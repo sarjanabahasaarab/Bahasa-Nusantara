@@ -90,14 +90,15 @@ export class SyscallDispatcher {
       try {
         // Enforcement untuk jalur runtime tepercaya. FILE_READ/WRITE ditolak sebelum handler
         // jika generasi proses tidak memiliki grant yang sesuai.
-        const requiredCapability =
-          syscallNumber === SyscallNumber.FILE_READ ? 'filesystem.read' :
-          syscallNumber === SyscallNumber.FILE_WRITE ? 'filesystem.write' : null;
+        const requiredCapabilities: string[] =
+          syscallNumber === SyscallNumber.FILE_READ ? ['filesystem.read'] :
+          syscallNumber === SyscallNumber.FILE_WRITE ? ['filesystem.write'] : [];
         let authorized = true;
-        if (requiredCapability && ctx.hasCapability) {
-          try { authorized = ctx.hasCapability(requiredCapability); } catch { authorized = false; }
+        if (requiredCapabilities.length && !ctx.fileOperations && ctx.hasCapability) {
+          try { authorized = requiredCapabilities.every((capability) => ctx.hasCapability!(capability, '/')); }
+          catch { authorized = false; }
         }
-        if (requiredCapability && ctx.hasCapability && !authorized) {
+        if (requiredCapabilities.length && !ctx.fileOperations && ctx.hasCapability && !authorized) {
           result = BigInt(SyscallError.K_EPERM);
         } else {
           const pointerError = this.validatePointersForSyscall(syscallNumber, args, ctx);

@@ -130,9 +130,29 @@ export class SyscallTable {
       number: SyscallNumber.FILE_OPEN,
       name: SYSCALL_NAMES[SyscallNumber.FILE_OPEN],
       minArgs: 1,
-      handler: (_args, _ctx) => {
-        // Mock default handle fd 3
-        return 3n;
+      handler: (args, ctx) => {
+        const backend = ctx.fileOperations;
+        if (!backend || !ctx.userMemory) return BigInt(SyscallError.K_ENOSYS);
+        const flags = args.length > 1 ? args[1] : 0n;
+        const modes = new Map<bigint, 'r' | 'w' | 'rw' | 'a'>([[0n, 'r'], [1n, 'w'], [2n, 'rw'], [3n, 'a']]);
+        const mode = modes.get(flags);
+        if (!mode) return BigInt(SyscallError.K_EINVAL);
+        const pathBytes = new Uint8Array(4096);
+        let pathLength = 0;
+        let terminated = false;
+        for (let i = 0; i < pathBytes.length; i++) {
+          const byte = ctx.userMemory.copyFromUser(args[0] + BigInt(i), 1);
+          if (!byte || byte.length !== 1) return BigInt(SyscallError.K_EFAULT);
+          if (byte[0] === 0) { terminated = true; break; }
+          pathBytes[pathLength++] = byte[0];
+        }
+        if (!terminated || pathLength === 0) return BigInt(SyscallError.K_EINVAL);
+        let path: string;
+        try { path = new TextDecoder('utf-8', { fatal: true }).decode(pathBytes.subarray(0, pathLength)); }
+        catch { return BigInt(SyscallError.K_EINVAL); }
+        if (!path.startsWith('/') || path.includes(String.fromCharCode(92)) || path.split('/').includes('..')) return BigInt(SyscallError.K_EINVAL);
+        const fd = backend.open(path, mode);
+        return Number.isSafeInteger(fd) && fd >= 0 ? BigInt(fd) : BigInt(SyscallError.K_EIO);
       },
     });
 
@@ -141,11 +161,17 @@ export class SyscallTable {
       number: SyscallNumber.FILE_READ,
       name: SYSCALL_NAMES[SyscallNumber.FILE_READ],
       minArgs: 3,
-      handler: (args, _ctx) => {
-        const fd = Number(args[0]);
-        const count = Number(args[2]);
-        if (fd < 0) return BigInt(SyscallError.K_EBADF);
-        return BigInt(count);
+      handler: (args, ctx) => {
+        const backend = ctx.fileOperations;
+        if (!backend || !ctx.userMemory) return BigInt(SyscallError.K_ENOSYS);
+        const fd = Number(args[0]), count = Number(args[2]);
+        if (!Number.isSafeInteger(fd) || fd < 0) return BigInt(SyscallError.K_EBADF);
+        if (!Number.isSafeInteger(count) || count < 0 || count > 1024 * 1024) return BigInt(SyscallError.K_EINVAL);
+        const data = backend.read(fd, count);
+        if (data === null) return BigInt(SyscallError.K_EBADF);
+        if (data.length > count) return BigInt(SyscallError.K_EIO);
+        if (data.length && !ctx.userMemory.copyToUser(args[1], data)) return BigInt(SyscallError.K_EFAULT);
+        return BigInt(data.length);
       },
     });
 
@@ -154,11 +180,17 @@ export class SyscallTable {
       number: SyscallNumber.FILE_WRITE,
       name: SYSCALL_NAMES[SyscallNumber.FILE_WRITE],
       minArgs: 3,
-      handler: (args, _ctx) => {
-        const fd = Number(args[0]);
-        const count = Number(args[2]);
-        if (fd < 0) return BigInt(SyscallError.K_EBADF);
-        return BigInt(count);
+      handler: (args, ctx) => {
+        const backend = ctx.fileOperations;
+        if (!backend || !ctx.userMemory) return BigInt(SyscallError.K_ENOSYS);
+        const fd = Number(args[0]), count = Number(args[2]);
+        if (!Number.isSafeInteger(fd) || fd < 0) return BigInt(SyscallError.K_EBADF);
+        if (!Number.isSafeInteger(count) || count < 0 || count > 1024 * 1024) return BigInt(SyscallError.K_EINVAL);
+        const data = ctx.userMemory.copyFromUser(args[1], count);
+        if (data === null || data.length !== count) return BigInt(SyscallError.K_EFAULT);
+        const written = backend.write(fd, data);
+        return Number.isSafeInteger(written) && written >= 0 && written <= count
+          ? BigInt(written) : BigInt(SyscallError.K_EBADF);
       },
     });
 
@@ -167,10 +199,12 @@ export class SyscallTable {
       number: SyscallNumber.FILE_CLOSE,
       name: SYSCALL_NAMES[SyscallNumber.FILE_CLOSE],
       minArgs: 1,
-      handler: (args, _ctx) => {
+      handler: (args, ctx) => {
+        const backend = ctx.fileOperations;
+        if (!backend) return BigInt(SyscallError.K_ENOSYS);
         const fd = Number(args[0]);
-        if (fd < 0) return BigInt(SyscallError.K_EBADF);
-        return 0n;
+        if (!Number.isSafeInteger(fd) || fd < 0) return BigInt(SyscallError.K_EBADF);
+        return backend.close(fd) ? 0n : BigInt(SyscallError.K_EBADF);
       },
     });
   }

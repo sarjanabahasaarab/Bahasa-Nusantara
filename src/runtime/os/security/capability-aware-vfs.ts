@@ -8,6 +8,7 @@ import type { DirectoryEntry, FileDescriptor, FileMetadata, FileMode } from '../
 import { VirtualFileSystem } from '../filesystem/vfs.js';
 import { ProcessManager } from '../process/manager.js';
 import type { ProcessCapability } from './process-capabilities.js';
+import type { SyscallFileOperations } from '../syscall/types.js';
 
 interface DescriptorRecord { readonly path: string; readonly mode: FileMode; readonly processGeneration: string; }
 
@@ -40,6 +41,18 @@ export class CapabilityAwareVfs {
     const closed = this.vfs.closeAllForProcess(processId);
     this.descriptors.delete(processId);
     return closed;
+  }
+
+  /** Backend syscall yang tetap mengambil PID dari provider scheduler tepercaya.
+   * Descriptor tetap dikelola adapter ini dan terikat pada generasi proses pembuka.
+   */
+  asSyscallFileOperations(): SyscallFileOperations {
+    return {
+      open: (path, mode) => this.open(path, mode),
+      read: (fd, length) => this.read(fd, length),
+      write: (fd, data) => this.write(fd, data),
+      close: (fd) => this.close(fd),
+    };
   }
 
   /** Lepaskan hook saat adapter tidak lagi digunakan. */
