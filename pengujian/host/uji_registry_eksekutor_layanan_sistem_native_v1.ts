@@ -36,7 +36,7 @@ const registryGagal=buatRegistryEksekutorLayananNativeV1({layanan:{versiKontrak:
 await assert.rejects(()=>registryGagal.eksekusi(req('daftarPerangkat'),ctx),/SERVICE_OPERATION_FAILED/);
 const registryTidakTersedia=buatRegistryEksekutorLayananNativeV1({layanan:{versiKontrak:1,jaringan:{
   kapabilitas:async()=>({tersedia:false,versiKontrak:1 as const,operasi:[],alasan:'Belum ada driver'}),
-  daftarPerangkat:async()=>hasilOk([]),bacaKonfigurasi:async()=>hasilOk({}),aturRadio:async()=>hasilOk({}),aturKonfigurasi:async()=>hasilOk({}),
+  daftarPerangkat:async()=>hasilOk([]),bacaKonfigurasi:async()=>hasilOk({modeAlamat:'otomatis' as const}),aturRadio:async(device:string,aktif:boolean)=>hasilOk({id:device,jenis:'wifi' as const,tersedia:true,aktif,terhubung:false}),aturKonfigurasi:async()=>hasilOk({modeAlamat:'otomatis' as const}),
 }}});
 assert.equal(((await registryTidakTersedia.eksekusi(req('kapabilitas'),ctx) as any).data.tersedia),false);
 assert.equal((await registryTidakTersedia.eksekusi(req('daftarPerangkat'),ctx) as any).kode,'TIDAK_DIDUKUNG');
