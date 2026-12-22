@@ -1,4 +1,5 @@
 name: 20 Komponen Native - Standalone Contract Tests
+# CI juga menjalankan pengujian mount filesystem metadata.
 on:
   pull_request:
     paths:
