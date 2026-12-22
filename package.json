@@ -203,7 +203,8 @@
     "test:native-ipc-peer-authentication-v1": "tsx pengujian/host/uji_autentikator_peer_ipc_native_v1.ts",
     "test:native-ipc-process-authorization-v1": "tsx pengujian/host/uji_otorisator_kapabilitas_proses_ipc_native_v1.ts",
     "test:native-kernel-process-capability-authority-v1": "tsx pengujian/os/uji_kernel_process_capability_authority_v1.ts",
-    "test:native-syscall-capability-enforcement-v1": "tsx pengujian/os/uji_syscall_capability_enforcement_v1.ts"
+    "test:native-syscall-capability-enforcement-v1": "tsx pengujian/os/uji_syscall_capability_enforcement_v1.ts",
+    "test:native-process-lifecycle-capability-authority-v1": "tsx pengujian/os/uji_native_process_lifecycle_capability_authority_v1.ts"
   },
   "dependencies": {
     "@google/genai": "^2.4.0",
