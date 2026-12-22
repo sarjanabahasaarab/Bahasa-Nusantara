@@ -39,4 +39,19 @@ pastikan(hapusBerhasil.berhasil===true&&Number(hapusDipanggil)===1,'Penghapusan 
 pilihan=null;const batal=await layanan.pratinjauPemasangan() as Record<string,unknown>;
 pastikan(batal.pesan==='Pemilihan paket dibatalkan.','Pembatalan dialog tidak mengubah sistem.');
 pastikan(audit.some(item=>item.tindakan==='pasang'&&item.berhasil),'Operasi pemasangan tercatat dalam audit.');
+
+// Error native dapat mengandung jalur lokal atau data internal; renderer hanya menerima pesan aman.
+const pesanRahasia='/home/pengguna/.rahasia/paket-internal.nas';
+const mesinPemilihGagal={...mesin,async pilihPaketNAS(){throw new Error(pesanRahasia);}};
+const layananPemilihGagal=buatLayananHostNAS({mesin:mesinPemilihGagal,otorisasi});
+const gagalPilih=await layananPemilihGagal.pratinjauPemasangan() as Record<string,unknown>;
+pastikan(gagalPilih.berhasil===false,'Kegagalan pemilih ditolak.');
+pastikan(typeof gagalPilih.pesan==='string'&&!gagalPilih.pesan.includes(pesanRahasia),'Pesan exception pemilih tidak bocor.');
+
+const mesinPemeriksaGagal={...mesin,async periksaPaketNAS(){throw new Error(pesanRahasia);}};
+const layananPemeriksaGagal=buatLayananHostNAS({mesin:mesinPemeriksaGagal,otorisasi});
+const gagalPeriksa=await layananPemeriksaGagal.pratinjauPemasangan() as Record<string,unknown>;
+pastikan(gagalPeriksa.berhasil===false,'Kegagalan pemeriksa ditolak.');
+pastikan(typeof gagalPeriksa.pesan==='string'&&!gagalPeriksa.pesan.includes(pesanRahasia),'Pesan exception pemeriksa tidak bocor.');
+
 console.log('Fase 340: '+lulus+' pemeriksaan layanan host NAS lulus.');
