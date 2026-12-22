@@ -57,6 +57,8 @@ function validasiPratinjau(value: PratinjauHostNAS): string | undefined {
 /** Membuat API yang diekspos host sebagai window.nusantaraNative.nas versi 1. */
 export function buatLayananHostNAS(opsi: OpsiLayananHostNAS) {
   const tiket = new Map<string, TiketPratinjauNAS>();
+  // Reservasi menutup celah race ketika beberapa pratinjau melewati await audit bersamaan.
+  const reservasiPratinjau = new Set<string>();
   const masaBerlaku = opsi.masaBerlakuPratinjauMs ?? 120_000;
   const batasAktif = opsi.batasPratinjauAktif ?? 8;
   const audit = async (tindakan: 'pratinjau'|'pasang'|'hapus', berhasil: boolean, alasan: string, idAplikasi?: string) => {
@@ -72,19 +74,28 @@ export function buatLayananHostNAS(opsi: OpsiLayananHostNAS) {
     async pratinjauPemasangan(): Promise<unknown> {
       bersihkanTiket();
       try {
+        if (tiket.size + reservasiPratinjau.size >= batasAktif)
+          return responsGagal('Terlalu banyak pratinjau aktif; ulangi setelah beberapa saat.');
         const jalur = await opsi.mesin.pilihPaketNAS();
         if (!jalur) return responsGagal('Pemilihan paket dibatalkan.');
         const hasil = await opsi.mesin.periksaPaketNAS(jalur);
         const alasan = validasiPratinjau(hasil);
         if (alasan) { await audit('pratinjau',false,alasan,hasil?.idAplikasi); return responsGagal(alasan); }
-        if (tiket.size >= batasAktif) return responsGagal('Terlalu banyak pratinjau aktif; ulangi setelah beberapa saat.');
+        if (tiket.size + reservasiPratinjau.size >= batasAktif)
+          return responsGagal('Terlalu banyak pratinjau aktif; ulangi setelah beberapa saat.');
         const token = opsi.otorisasi.buatTokenAman();
-        if (!TOKEN_VALID.test(token) || tiket.has(token)) throw new Error('Pembangkit token aman host menghasilkan token tidak valid atau duplikat.');
-        // Audit harus berhasil sebelum tiket dipublikasikan. Jika audit gagal,
-        // renderer tidak menerima token dan tiket tidak boleh tertinggal di memori.
-        await audit('pratinjau',true,'Paket lolos verifikasi host.',hasil.idAplikasi);
-        tiket.set(token,{token,jalurTerpilih:jalur,pratinjau:hasil,kedaluwarsaPada:opsi.otorisasi.sekarang()+masaBerlaku});
-        return {idPratinjau:token,...hasil};
+        if (!TOKEN_VALID.test(token) || tiket.has(token) || reservasiPratinjau.has(token))
+          throw new Error('Pembangkit token aman host menghasilkan token tidak valid atau duplikat.');
+        reservasiPratinjau.add(token);
+        try {
+          // Audit harus berhasil sebelum tiket dipublikasikan. Reservasi membatasi
+          // konkurensi tanpa menerbitkan tiket yang belum tercatat dalam audit.
+          await audit('pratinjau',true,'Paket lolos verifikasi host.',hasil.idAplikasi);
+          tiket.set(token,{token,jalurTerpilih:jalur,pratinjau:hasil,kedaluwarsaPada:opsi.otorisasi.sekarang()+masaBerlaku});
+          return {idPratinjau:token,...hasil};
+        } finally {
+          reservasiPratinjau.delete(token);
+        }
       } catch {
         // Error native dapat memuat jalur lokal, nama akun, atau detail internal.
         // Jangan teruskan pesan exception mentah ke renderer/UI.
