@@ -14,6 +14,11 @@ const fd = vfs.openForProcess(71, '/data/penting.txt', 'rw');
 assert.ok(fd >= 3);
 assert.equal(vfs.writeForProcess(71, fd, new TextEncoder().encode('NUSANTARA')), 9);
 
+// Penulisan memajukan offset descriptor ke akhir berkas; atur ulang offset
+// sebelum membaca agar pengujian benar-benar memverifikasi isi yang ditulis.
+assert.equal(vfs.seekForProcess(71, fd, 0, 'set'), 0);
+assert.equal(vfs.getOpenHandlesCount(71), 1);
+
 // Descriptor aktif dari proses mana pun mencegah pelepasan filesystem.
 assert.equal(vfs.unmount('/'), false);
 assert.equal(fs.isMounted(), true);
