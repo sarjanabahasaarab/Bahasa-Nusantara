@@ -14,7 +14,11 @@ function pastikan(kondisi: unknown, pesan: string): asserts kondisi {
   if (!kondisi) throw new Error(pesan);
   lulus++;
 }
-const sementara = fs.mkdtempSync(path.join(os.tmpdir(), 'uji-format-nas-'));
+// macOS mengekspos /var sebagai symlink ke /private/var. Gunakan akar temp
+// kanonis agar pengujian symlink leluhur menguji tautan buatan fixture, bukan
+// alias direktori sistem yang sah.
+const akarSementaraKanonis = fs.realpathSync(os.tmpdir());
+const sementara = fs.mkdtempSync(path.join(akarSementaraKanonis, 'uji-format-nas-'));
 try {
   const tanpaJurnal = pulihkanPembaruanNAS(path.join(sementara, 'belum-ada', 'aplikasi'));
   pastikan(tanpaJurnal.sukses, 'Tidak adanya jurnal NAS harus dianggap kondisi normal: ' + tanpaJurnal.pesan);
