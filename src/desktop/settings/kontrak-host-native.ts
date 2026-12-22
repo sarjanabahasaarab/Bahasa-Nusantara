@@ -55,8 +55,12 @@ export interface JembatanPengelolaBerkasV1 {
   bukaDengan(jalur: string): Promise<unknown>;
 }
 
+import type { LayananSistemNusantaraV1 } from './kontrak-layanan-sistem-nusantara-v1';
+
 export interface KontrakHostNativeV1 {
   versiApi: 1;
+  /** API layanan OS netral-host; tidak boleh berupa shim perintah shell renderer. */
+  layananSistem?: LayananSistemNusantaraV1;
   aplikasi?: JembatanAplikasiNativeV1;
   pengaturan?: JembatanPengaturanNativeV1;
   keamanan?: JembatanKeamananPerangkatV1;
