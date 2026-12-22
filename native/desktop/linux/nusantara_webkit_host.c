@@ -764,7 +764,7 @@ static const gchar *skrip_bridge =
 "const keamanan=Object.freeze({periksaTrustStore:()=>call('periksaTrustStore')});"
 "const status=()=>call('status');"
 "const jaringan=Object.freeze({bacaStatus:()=>call('jaringanStatus'),"
-"atur:(k,v)=>call('terapkan',[k,v])});"
+"atur:async(k,v)=>{const r=await call('terapkan',[k,v]);return !!r?.berhasil&&r.nilai===v;}});"
 "const pengaturan=Object.freeze({bacaKapabilitas:()=>call('bacaKapabilitas'),"
 "baca:(k)=>call('baca',[k]),terapkan:(k,v)=>call('terapkan',[k,v])});"
 "Object.defineProperty(window,'nusantaraNative',{value:Object.freeze({versiApi:1,aplikasi,pengaturan,jaringan,nas,keamanan,status}),"
