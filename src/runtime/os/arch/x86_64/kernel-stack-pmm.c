@@ -85,6 +85,7 @@ int nus_x86_64_kernel_stack_pmm_init(
 {
     if (stack == 0 || pmm == 0 || page_table == 0 ||
         frame_storage == 0 || mapped_storage == 0 || capacity == 0u ||
+        capacity > SIZE_MAX / sizeof(*frame_storage) ||
         pmm->initialized == 0u ||
         page_table->table_pointer == 0 ||
         page_table->allocate_table == 0 ||
