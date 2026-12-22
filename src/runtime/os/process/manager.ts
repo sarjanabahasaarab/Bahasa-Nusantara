@@ -11,7 +11,7 @@ import { Thread } from './thread';
 import { ProcessID, ProcessState, ThreadID, ThreadState } from './types';
 import { AddressSpace } from '../memory/address-space';
 
-import type { SyscallContext } from '../syscall/types';
+import type { SyscallContext, SyscallFileOperations } from '../syscall/types';
 import type { ProcessCapability } from '../security/process-capabilities';
 import { buatOtoritasKapabilitasKernelNASV1, type IdentitasGenerasiProsesNASV1 } from '../security/kernel-process-capability-authority';
 
@@ -22,6 +22,7 @@ export class ProcessManager {
   private readonly capabilityAuthority = buatOtoritasKapabilitasKernelNASV1();
   private readonly processGenerations = new Map<ProcessID, IdentitasGenerasiProsesNASV1>();
   private nextProcessGeneration = 1;
+  private syscallFileOperationsProvider?: (pid: ProcessID) => SyscallFileOperations | null;
   private readonly processExitHooks = new Set<(pid: ProcessID) => void>();
 
   constructor(private readonly currentProcessId: () => ProcessID | null = () => null) {
@@ -230,6 +231,19 @@ export class ProcessManager {
    * Pemanggil tidak dapat menyisipkan AddressSpace milik proses lain atau
    * menaikkan hak akses: kedua nilai diturunkan dari proses terdaftar.
    */
+  /**
+   * Daftarkan penyedia backend berkas tepercaya dari composition root kernel.
+   * Penyedia hanya dipanggil untuk PID yang sedang aktif menurut scheduler.
+   */
+  public register_syscall_file_operations_provider(
+    provider: (pid: ProcessID) => SyscallFileOperations | null,
+  ): () => void {
+    this.syscallFileOperationsProvider = provider;
+    return () => {
+      if (this.syscallFileOperationsProvider === provider) this.syscallFileOperationsProvider = undefined;
+    };
+  }
+
   public createSyscallContext(pid: ProcessID, tid: ThreadID): SyscallContext | null {
     const process = this.processes.get(pid);
     if (!process || process.state === ProcessState.TERMINATED) return null;
@@ -249,6 +263,13 @@ export class ProcessManager {
           capability as ProcessCapability,
           resourcePath,
         ),
+      // Backend hanya disuntikkan pada konteks proses yang benar-benar aktif.
+      ...(this.get_current_process_id() === pid && this.syscallFileOperationsProvider
+        ? (() => {
+            try { return { fileOperations: this.syscallFileOperationsProvider!(pid) ?? undefined }; }
+            catch { return {}; }
+          })()
+        : {}),
     };
   }
 
