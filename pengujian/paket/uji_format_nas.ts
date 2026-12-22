@@ -427,6 +427,34 @@ try {
   pastikan(fs.readFileSync(path.join(transaksiRusak, 'versi-sebelumnya', 'versi.txt'), 'utf8') === 'versi-lama-utuh',
     'Cadangan versi lama harus tetap utuh jika instalasi baru tidak dapat diverifikasi.');
   pastikan(fs.existsSync(jurnalRusak), 'Jurnal gagal verifikasi harus dipertahankan.');
+  // Berkas tambahan yang tidak tercatat juga harus menghentikan pembersihan.
+  const direktoriTambahan = path.join(sementara, 'uji-commit-tambahan', 'aplikasi');
+  const indukTambahan = path.dirname(direktoriTambahan);
+  const transaksiTambahan = path.join(indukTambahan, '.nusantara-nas-upgrade-tambahan');
+  fs.mkdirSync(direktoriTambahan, { recursive: true });
+  fs.writeFileSync(path.join(direktoriTambahan, 'utama.nusantara'), 'x');
+  fs.writeFileSync(path.join(direktoriTambahan, 'data-tak-terdaftar.txt'), 'jangan hapus');
+  fs.writeFileSync(path.join(direktoriTambahan, 'manifest.nas.json'), JSON.stringify({
+    format: 'NUSANTARA-APP', versiFormat: 1, nama: 'Aplikasi Uji', id: 'id.nusantara.uji',
+    versi: '2.0.0', target: 'sumber-nusantara', titikMasuk: 'utama.nusantara', izin: [],
+    berkas: [{ jalur: 'utama.nusantara', ukuran: 1, sha256: ArchiveBuilder.computeSha256(new TextEncoder().encode('x')) }],
+  }));
+  fs.mkdirSync(path.join(transaksiTambahan, 'versi-sebelumnya'), { recursive: true });
+  fs.writeFileSync(path.join(transaksiTambahan, 'versi-sebelumnya', 'versi.txt'), 'versi-lama-utuh');
+  const sidikTambahan = ArchiveBuilder.computeSha256(new TextEncoder().encode(path.resolve(direktoriTambahan))).slice(0, 24);
+  const jurnalTambahan = path.join(indukTambahan, '.nusantara-nas-update-' + sidikTambahan + '.json');
+  fs.writeFileSync(jurnalTambahan, JSON.stringify({
+    format: 'NUSANTARA-NAS-UPDATE', versi: 1, tujuan: path.basename(direktoriTambahan),
+    direktoriSementara: path.basename(transaksiTambahan), status: 'versi-baru-terpasang',
+  }));
+  const gagalBerkasTambahan = pulihkanPembaruanNAS(direktoriTambahan);
+  pastikan(!gagalBerkasTambahan.sukses, 'Pemulihan harus menolak berkas yang tidak tercatat pada manifest.');
+  pastikan(fs.readFileSync(path.join(direktoriTambahan, 'data-tak-terdaftar.txt'), 'utf8') === 'jangan hapus',
+    'Berkas tambahan tidak boleh dihapus ketika pemulihan ditolak.');
+  pastikan(fs.readFileSync(path.join(transaksiTambahan, 'versi-sebelumnya', 'versi.txt'), 'utf8') === 'versi-lama-utuh',
+    'Cadangan versi lama harus tetap utuh ketika ditemukan berkas tambahan.');
+  pastikan(fs.existsSync(jurnalTambahan), 'Jurnal harus dipertahankan ketika ditemukan berkas tambahan.');
+
 
   // Identitas palsu dengan manifest tidak lengkap tidak boleh mengizinkan
   // penghapusan rekursif direktori sembarang.
