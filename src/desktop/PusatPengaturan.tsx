@@ -15,7 +15,6 @@ import PanelPengaturanNative from './PanelPengaturanNative';
 import RiwayatAktivitasNAS from './RiwayatAktivitasNAS';
 import StatusKeamananPerangkatPanel from './StatusKeamananPerangkatPanel';
 import PusatKeamananTerpaduPanel from './PusatKeamananTerpaduPanel';
-import ManajemenPerangkatAkunPanel from './ManajemenPerangkatAkunPanel';
 import './PusatPengaturan.css';
 
 const ikonKategori: Record<string, React.ReactNode> = {
@@ -25,6 +24,26 @@ const ikonKategori: Record<string, React.ReactNode> = {
   activity: <Activity />, 'refresh-cw': <RefreshCw />, globe: <Globe />,
   'volume-2': <Volume2 />, 'book-open': <BookOpen />,
 };
+
+function isiModulPengaturan(id: string): React.ReactNode | undefined {
+  switch (id) {
+    case 'tentang-sistem': return <PengaturanTentangSistem />;
+    case 'koneksi': return <PengaturanJaringan />;
+    case 'aplikasi-terpasang': return <ManajemenAplikasiPengaturan />;
+    case 'izin-aplikasi': return <ManajemenIzinAplikasi />;
+    case 'aplikasi-bawaan': return <AplikasiBawaanPengaturan />;
+    case 'inventaris-perangkat':
+    case 'perangkat-terhubung': return <ManajemenPerangkatKeras />;
+    case 'manajemen-perangkat-lunak': return <ManajemenPerangkatLunak />;
+    case 'layanan': return <ManajemenPerangkatLunak tampilan="layanan" />;
+    case 'pusat-keamanan': return <><PusatKeamananTerpaduPanel /><StatusKeamananPerangkatPanel /><RiwayatAktivitasNAS /></>;
+    case 'sesi-keamanan':
+    case 'profil':
+    case 'volume-ui':
+    case 'skala-layar': return <PanelPengaturanNative modulId={id} />;
+    default: return undefined;
+  }
+}
 
 export default function PusatPengaturan({ nativeSettingsAvailable = false }: { nativeSettingsAvailable?: boolean }) {
   const [kategoriAktif, setKategoriAktif] = useState(KATALOG_PENGATURAN[0].id);
@@ -61,6 +80,7 @@ export default function PusatPengaturan({ nativeSettingsAvailable = false }: { n
     setKategoriAktif(kategoriId);
     setModulAktif(modulId);
   };
+  const panelAktif = modul ? isiModulPengaturan(modul.id) : undefined;
 
   return <div className="nsp-root">
     <header className="nsp-header">
@@ -97,7 +117,7 @@ export default function PusatPengaturan({ nativeSettingsAvailable = false }: { n
           {!kata && modulTerlihat.length === 0 && <p className="nsp-empty">Tidak ada modul yang cocok di kategori ini.</p>}
         </div>
 
-        {modul ? (modul.id === 'aplikasi-terpasang' ? <ManajemenAplikasiPengaturan /> : modul.id === 'pusat-keamanan' ? <><PusatKeamananTerpaduPanel /><RiwayatAktivitasNAS /></> : <article className="nsp-module-detail">
+        {modul ? panelAktif ?? <article className="nsp-module-detail">
           <div className="nsp-detail-title"><div><small>Rincian modul</small><h3>{modul.nama}</h3></div><span className={'nsp-status '+(modul.statusAwal === 'bertahap' ? 'partial' : 'planned')}>{modul.statusAwal === 'bertahap' ? 'Implementasi bertahap' : 'Belum tersedia'}</span></div>
           <p>{modul.ringkasan}</p>
           <h4>Cakupan fitur</h4>
@@ -105,7 +125,7 @@ export default function PusatPengaturan({ nativeSettingsAvailable = false }: { n
           <div className="nsp-notice">{modul.statusAwal === 'bertahap'
             ? 'Sebagian preferensi atau antarmuka sudah tersedia. Integrasi native akan ditampilkan sesuai kapabilitas layanan yang benar-benar terdeteksi.'
             : 'Modul sudah masuk katalog pusat Pengaturan, tetapi layanan operasionalnya belum diaktifkan. Tidak ada perubahan perangkat yang diklaim berhasil dari halaman ini.'}</div>
-        </article>) : <p className="nsp-empty">Pilih modul pengaturan untuk melihat rinciannya.</p>}
+        </article> : <p className="nsp-empty">Pilih modul pengaturan untuk melihat rinciannya.</p>}
       </section>
     </div>
   </div>;
