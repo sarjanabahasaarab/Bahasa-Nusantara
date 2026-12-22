@@ -7,11 +7,11 @@
 - Mode open: 0 baca, 1 tulis, 2 baca/tulis, 3 append.
 - FILE_READ memakai backend lalu copyout; FILE_WRITE memakai copyin; jumlah transfer dibatasi 1 MiB per syscall.
 - FILE_CLOSE mengembalikan EBADF untuk descriptor tidak sah.
-- FILE_OPEN memeriksa kapabilitas baca/tulis dari konteks proses.
+- Backend `CapabilityAwareVfs` memeriksa kapabilitas per path saat open/read/write/close; dispatcher tidak memakai pemeriksaan root yang dapat menolak grant terbatas.
 - Backend yang tidak dipasang mengembalikan ENOSYS; tidak ada sukses palsu.
 
 ## Integrasi wajib
-Composition root kernel harus memasang `fileOperations` yang terikat pada PID + generasi proses dan meneruskan ke `CapabilityAwareVfs`. Backend wajib menegakkan kepemilikan FD dan izin per resource pada setiap operasi; jangan memasang backend global yang menerima FD tanpa konteks proses.
+Composition root kernel memasang `fileOperations` dari `CapabilityAwareVfs.asSyscallFileOperations()`. Adapter membaca PID dari provider scheduler tepercaya, menyimpan generasi pada setiap descriptor, memeriksa grant per path, dan membersihkan FD saat proses keluar. Jangan memasang backend global yang menerima FD tanpa konteks proses.
 
 ## Batasan
 Fase ini menyediakan syscall runtime dan kontrak backend. Ia belum membuktikan adanya VFS kernel Ring 0 atau syscall hardware pada perangkat fisik. Uji menggunakan backend terkontrol untuk memverifikasi alur copyin/copyout dan hasil syscall.
