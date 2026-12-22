@@ -267,6 +267,35 @@ static void test_boundaries(void) {
         assert(nus_block_request_validate((nus_block_request){0u,UINT32_MAX},UINT64_MAX) == NUS_BLOCK_OK);
         assert(nus_block_request_validate((nus_block_request){0u,1u},0u) == NUS_BLOCK_OUT_OF_RANGE);
     }
+
+    /* Component 09: path root, trailing separator, and exact length cap. */
+    assert(nus_fs_path_validate("/",1u,1u) == NUS_PATH_OK);
+    assert(nus_fs_path_validate("/folder/",8u,8u) == NUS_PATH_OK);
+    assert(nus_fs_path_validate("/folder",7u,6u) == NUS_PATH_TOO_LONG);
+    assert(nus_fs_path_validate("/a/./b",6u,255u) == NUS_PATH_OK);
+    assert(nus_fs_path_validate("/a/..",5u,255u) == NUS_PATH_TRAVERSAL);
+    assert(nus_fs_path_validate("/a/../",6u,255u) == NUS_PATH_TRAVERSAL);
+
+    /* Component 10: accepted pixel sizes and exact mapped-size boundary. */
+    assert(nus_framebuffer_validate((nus_framebuffer){0x1000u,2u,2u,4u,2u},8u));
+    assert(nus_framebuffer_validate((nus_framebuffer){0x1000u,2u,2u,6u,3u},12u));
+    assert(!nus_framebuffer_validate((nus_framebuffer){0x1000u,2u,2u,7u,4u},14u));
+    assert(!nus_framebuffer_validate((nus_framebuffer){0x1000u,UINT32_MAX,1u,UINT32_MAX,4u},SIZE_MAX));
+    assert(!nus_framebuffer_validate((nus_framebuffer){0u,2u,2u,8u,4u},16u));
+
+    /* Component 11: pressed/released values and modifier byte preservation. */
+    assert(nus_hid_key_event_valid((nus_hid_key_event){0xFFu,0x65u,0u}));
+    assert(nus_hid_key_event_valid((nus_hid_key_event){0xFFu,0x65u,1u}));
+    assert(!nus_hid_key_event_valid((nus_hid_key_event){0u,0x66u,0u}));
+    assert(!nus_hid_key_event_valid((nus_hid_key_event){0u,0x01u,2u}));
+
+    /* Component 13: supported PCM limits and whole-frame buffer sizing. */
+    assert(nus_pcm_format_validate((nus_pcm_format){8000u,1u,8u,1u}));
+    assert(nus_pcm_format_validate((nus_pcm_format){192000u,8u,32u,256u}));
+    assert(!nus_pcm_format_validate((nus_pcm_format){7999u,1u,8u,1u}));
+    assert(!nus_pcm_format_validate((nus_pcm_format){192001u,1u,8u,1u}));
+    assert(!nus_pcm_format_validate((nus_pcm_format){48000u,9u,16u,18u}));
+    assert(!nus_pcm_format_validate((nus_pcm_format){48000u,2u,24u,5u}));
 }
 
 int main(void){
