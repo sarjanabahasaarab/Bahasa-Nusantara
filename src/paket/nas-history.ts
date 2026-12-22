@@ -208,14 +208,20 @@ export function simpanRiwayatVersiNAS(
       }
       return { sukses: true, jalur: tujuan, manifest, jumlahBerkas: manifest.berkas.length, ukuranByte: statLama.size, pesan: 'Snapshot versi ' + manifest.versi + ' yang sudah ada digunakan kembali.' };
     }
-    const sementara = tujuan + '.tmp';
-    safeFS.writeFileSync(sementara, arsip);
-    const valid = periksaPaketNAS(sementara);
-    if (!valid.sukses || valid.manifest?.id !== manifest.id || valid.manifest?.versi !== manifest.versi) {
-      safeFS.rmSync(sementara, { force: true });
-      throw new Error('Snapshot riwayat gagal diverifikasi: ' + valid.pesan);
+    // Direktori unik dan eksklusif mencegah penyerang mempersiapkan symlink
+    // pada nama sementara tetap tujuan + '.tmp'.
+    const direktoriSementara = safeFS.mkdtempSync(safePath.join(folder, '.nusantara-nas-history-tmp-'));
+    const sementara = safePath.join(direktoriSementara, 'snapshot.nas');
+    try {
+      safeFS.writeFileSync(sementara, arsip);
+      const valid = periksaPaketNAS(sementara);
+      if (!valid.sukses || valid.manifest?.id !== manifest.id || valid.manifest?.versi !== manifest.versi) {
+        throw new Error('Snapshot riwayat gagal diverifikasi: ' + valid.pesan);
+      }
+      safeFS.renameSync(sementara, tujuan);
+    } finally {
+      safeFS.rmSync(direktoriSementara, { recursive: true, force: true });
     }
-    safeFS.renameSync(sementara, tujuan);
     return { sukses: true, jalur: tujuan, manifest, jumlahBerkas: manifest.berkas.length, ukuranByte: arsip.length, pesan: 'Snapshot versi ' + manifest.versi + ' berhasil disimpan.' };
   } catch (error: any) {
     return { sukses: false, pesan: error?.message || String(error) };

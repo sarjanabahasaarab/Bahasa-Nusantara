@@ -98,6 +98,25 @@ try {
   pastikan(!pulihKorup.sukses, 'Pemulihan harus menolak snapshot riwayat yang korup.');
   pastikan(fs.readFileSync(path.join(root, 'src/utama.nusantara'), 'utf8') === kontenAktifSebelum, 'Snapshot korup tidak boleh mengubah instalasi aktif.');
 
+  // Nama sementara tetap .tmp tidak boleh diikuti ketika membuat snapshot.
+  const rootTmpSymlink = path.join(sementara, 'aplikasi-tmp-symlink', 'halo');
+  fs.mkdirSync(path.join(rootTmpSymlink, 'src'), { recursive: true });
+  fs.writeFileSync(path.join(rootTmpSymlink, 'src/utama.nusantara'), sumberLama);
+  fs.writeFileSync(path.join(rootTmpSymlink, 'manifest.nas.json'), JSON.stringify(manifest, null, 2));
+  const folderTmpSymlink = path.join(path.dirname(rootTmpSymlink), '.nusantara-nas-history', 'id.nusantara.halo');
+  fs.mkdirSync(folderTmpSymlink, { recursive: true });
+  const tujuanTmpSymlink = path.join(folderTmpSymlink, '1.0.0.nas');
+  const jalurTmpSymlink = tujuanTmpSymlink + '.tmp';
+  const berkasLuarTmp = path.join(sementara, 'berkas-luar-snapshot.tmp');
+  fs.writeFileSync(berkasLuarTmp, 'JANGAN DITIMPA');
+  fs.symlinkSync(berkasLuarTmp, jalurTmpSymlink);
+  const snapshotTmpSymlink = simpanRiwayatVersiNAS(rootTmpSymlink);
+  pastikan(snapshotTmpSymlink.sukses, 'Snapshot harus berhasil meskipun nama .tmp lama berupa symlink: ' + snapshotTmpSymlink.pesan);
+  pastikan(fs.readFileSync(berkasLuarTmp, 'utf8') === 'JANGAN DITIMPA',
+    'Pembuatan snapshot tidak boleh menulis melalui symlink .tmp ke berkas luar.');
+  pastikan(fs.lstatSync(jalurTmpSymlink).isSymbolicLink(),
+    'Symlink .tmp yang sudah ada tidak boleh diikuti atau diubah oleh penulis snapshot.');
+
   // Direktori riwayat yang berupa symlink tidak boleh mengalihkan penulisan arsip.
   const rootSymlink = path.join(sementara, 'aplikasi-symlink', 'halo');
   fs.mkdirSync(path.join(rootSymlink, 'src'), { recursive: true });
