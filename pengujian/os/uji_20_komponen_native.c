@@ -39,7 +39,7 @@ static void test_13(void){assert(nus_pcm_format_validate((nus_pcm_format){48000,
 static void test_14(void){const uint8_t d[]={4,3,0,0};nus_usb_descriptor x;assert(nus_usb_descriptor_read(d,sizeof d,&x)&&x.type==3);assert(!nus_usb_descriptor_read(d,1,&x));}
 static void test_15(void){assert(nus_power_transition_valid(NUS_POWER_RUNNING,NUS_POWER_SUSPENDING));assert(!nus_power_transition_valid(NUS_POWER_HALTED,NUS_POWER_RUNNING));}
 static void test_16(void){nus_ipc_frame_header h={1,2,16,9};assert(nus_ipc_frame_validate(&h,16,1024)==NUS_IPC_FRAME_OK);assert(nus_ipc_frame_validate(&h,8,1024)==NUS_IPC_FRAME_TRUNCATED);}
-static void test_17(void){nus_capability c={1,2,7,3};assert(nus_capability_authorizes(&c,1,2,3,3));assert(!nus_capability_authorizes(&c,1,2,8,3));}
+static void test_17(void){nus_capability c={1,2,7,3};assert(nus_capability_authorizes(&c,1,2,3,3));assert(nus_capability_authorizes(&c,1,2,7,3));assert(!nus_capability_authorizes(&c,1,2,8,3));assert(!nus_capability_authorizes(&c,9,2,1,3));assert(!nus_capability_authorizes(&c,1,9,1,3));assert(!nus_capability_authorizes(&c,1,2,1,4));assert(!nus_capability_authorizes(&c,1,2,0,3));c.generation=0u;assert(!nus_capability_authorizes(&c,1,2,1,0));c.generation=3u;c.rights=0u;assert(!nus_capability_authorizes(&c,1,2,1,3));}
 static void test_18(void){nus_app_manifest m={"nusantara.editor",16,1,0,0};assert(nus_app_manifest_validate(&m));m.identifier="../evil";m.identifier_length=7;assert(!nus_app_manifest_validate(&m));}
 static void test_19(void){nus_gpt_partition_range a={2048,4095},b={4096,8191};assert(nus_gpt_partition_range_valid(a,10000));assert(!nus_gpt_partition_ranges_overlap(a,b));}
 static void test_20(void){
