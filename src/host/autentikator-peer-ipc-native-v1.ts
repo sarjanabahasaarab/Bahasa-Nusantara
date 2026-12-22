@@ -124,8 +124,11 @@ export function buatAutentikatorPeerIPCNativeV1(penyedia: PenyediaKeamananPeerIP
         return gagal('GAGAL', 'Kapasitas tantangan sementara penuh.');
       }
       pembuatanTantanganAktif += 1;
+      const generasi = generasiKoneksi.get(idKoneksi) ?? 0;
+      const koneksiMasihAktif = () => (generasiKoneksi.get(idKoneksi) ?? 0) === generasi;
       try {
         const peer = await identitas(idKoneksi);
+        if (!koneksiMasihAktif()) return gagal('KONEKSI_TIDAK_VALID', 'Koneksi telah diputus saat pembuatan tantangan.');
         if (!peer) return gagal('IDENTITAS_TIDAK_VALID', 'Kredensial peer tidak dapat diverifikasi oleh host.');
         let idTantangan: string;
         let nonce: string;
@@ -137,6 +140,7 @@ export function buatAutentikatorPeerIPCNativeV1(penyedia: PenyediaKeamananPeerIP
         } catch {
           return gagal('GAGAL', 'Penyedia CSPRNG gagal membuat tantangan.');
         }
+        if (!koneksiMasihAktif()) return gagal('KONEKSI_TIDAK_VALID', 'Koneksi telah diputus saat pembuatan tantangan.');
         if (!REGEX_ACAK.test(idTantangan) || !REGEX_ACAK.test(nonce)) {
           return gagal('GAGAL', 'Penyedia CSPRNG menghasilkan nilai yang tidak valid.');
         }
