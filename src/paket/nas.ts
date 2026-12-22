@@ -334,9 +334,16 @@ function lstatOpsionalNAS(jalur: string): ReturnType<typeof safeFS.lstatSync> | 
 }
 
 function simpanJurnalNAS(jalur: string, jurnal: JurnalPembaruanNAS): void {
-  const sementara = jalur + '.tmp';
-  safeFS.writeFileSync(sementara, JSON.stringify(jurnal) + '\n');
-  safeFS.renameSync(sementara, jalur);
+  // Nama tetap '.tmp' dapat dipersiapkan sebagai symlink ke berkas di luar transaksi.
+  // mkdtemp membuat direktori unik secara eksklusif pada filesystem induk.
+  const direktoriSementara = safeFS.mkdtempSync(jalur + '.tmp-');
+  const berkasSementara = safePath.join(direktoriSementara, 'jurnal.json');
+  try {
+    safeFS.writeFileSync(berkasSementara, JSON.stringify(jurnal) + '\n');
+    safeFS.renameSync(berkasSementara, jalur);
+  } finally {
+    safeFS.rmSync(direktoriSementara, { recursive: true, force: true });
+  }
 }
 
 /** Memulihkan atau membersihkan transaksi NAS yang tertinggal setelah proses/mesin terhenti. */
