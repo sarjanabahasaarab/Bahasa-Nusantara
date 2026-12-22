@@ -36,9 +36,11 @@ export class CapabilityAwareVfs {
     this.unregisterExitHook = this.processes.register_process_exit_hook((pid) => {
       this.releaseProcess(pid);
     });
-    this.unregisterSyscallProvider = this.processes.register_syscall_file_operations_provider((pid) =>
-      this.processes.get_current_process_id() === pid ? this.asSyscallFileOperations() : null,
-    );
+    this.unregisterSyscallProvider = this.processes.register_syscall_file_operations_provider((pid) => {
+      if (this.processes.get_current_process_id() !== pid) return null;
+      const generation = this.processes.get_process_generation(pid);
+      return generation ? this.asSyscallFileOperations(pid, generation) : null;
+    });
   }
 
   private releaseProcess(processId: number): number {
@@ -50,12 +52,21 @@ export class CapabilityAwareVfs {
   /** Backend syscall yang tetap mengambil PID dari provider scheduler tepercaya.
    * Descriptor tetap dikelola adapter ini dan terikat pada generasi proses pembuka.
    */
-  asSyscallFileOperations(): SyscallFileOperations {
+  asSyscallFileOperations(expectedPid?: number, expectedGeneration?: string): SyscallFileOperations {
+    // Snapshot identity when the backend is created. An old syscall context
+    // must not regain access if the scheduler later reuses the same numeric PID.
+    const pid = expectedPid ?? this.context();
+    const generation = expectedGeneration ?? (pid === null ? null : this.processes.get_process_generation(pid));
+    const valid = (): boolean =>
+      pid !== null &&
+      generation !== null &&
+      this.context() === pid &&
+      this.processes.is_process_generation_active(pid, generation);
     return {
-      open: (path, mode) => this.open(path, mode),
-      read: (fd, length) => this.read(fd, length),
-      write: (fd, data) => this.write(fd, data),
-      close: (fd) => this.close(fd),
+      open: (path, mode) => valid() ? this.open(path, mode) : -1,
+      read: (fd, length) => valid() ? this.read(fd, length) : null,
+      write: (fd, data) => valid() ? this.write(fd, data) : -1,
+      close: (fd) => valid() ? this.close(fd) : false,
     };
   }
 
