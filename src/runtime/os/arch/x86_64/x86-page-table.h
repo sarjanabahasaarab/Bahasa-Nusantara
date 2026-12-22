@@ -49,6 +49,9 @@ int nus_x86_64_pt_unmap_mmio_page(const nus_x86_64_page_table_ops *,
     uint64_t, uint64_t, uint64_t, uint8_t);
 /* Normal cached supervisor RW/NX mapping for kernel stacks. USER, PWT, and
  * PCD are clear; the caller owns the physical data frame. */
+/* Return PT_OK only when the address has no present 4 KiB or large-page mapping. */
+int nus_x86_64_pt_check_page_unmapped(const nus_x86_64_page_table_ops *,
+    uint64_t, uint64_t, uint8_t);
 int nus_x86_64_pt_map_kernel_stack_page(const nus_x86_64_page_table_ops *,
     uint64_t, uint64_t, uint64_t, uint8_t);
 int nus_x86_64_pt_unmap_kernel_stack_page(const nus_x86_64_page_table_ops *,
