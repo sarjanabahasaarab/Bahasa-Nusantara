@@ -114,4 +114,31 @@ assert.equal(secure.open('/ruang/rahasia.txt', 'r'), -1,
 assert.equal(secure.mkdir('/ruang/setelah-terminasi'), false,
   'proses yang sudah berakhir tidak boleh membuat direktori melalui VFS');
 assert.equal(vfs.getOpenHandlesCount(app.pid), 0, 'descriptor ditutup otomatis saat proses diterminasi');
-console.log('[LULUS] Uji VFS capability-aware, pencabutan izin, dan fail-closed selesai.');
+ 
+// Fase 529: batas keamanan juga ditegakkan pada VFS inti, bukan hanya adapter.
+for (const unsafePath of [
+  'ruang/rahasia.txt',
+  '/ruang/../rahasia.txt',
+  '/ruang\\rahasia.txt',
+  '/ruang\u0001rahasia.txt',
+  '/ruang\u007frahasia.txt',
+  '/ruang\u0000rahasia.txt',
+]) {
+  assert.equal(vfs.resolve(unsafePath), null, `VFS inti menolak jalur tidak aman: ${JSON.stringify(unsafePath)}`);
+}
+assert.equal(vfs.resolve('/' + 'x'.repeat(4096)), null, 'VFS inti menolak jalur di atas 4096 byte');
+assert.equal(vfs.resolve('/' + 'x'.repeat(256)), null, 'VFS inti menolak segmen di atas 255 byte');
+assert.equal(vfs.resolve('/' + 'é'.repeat(128)), null, 'VFS inti menghitung panjang segmen dalam byte UTF-8');
+assert.equal(vfs.mount('/bad/../mount', new RamFS()), false, 'mount menolak prefix traversal');
+assert.equal(vfs.mount('/bad\\mount', new RamFS()), false, 'mount menolak separator asing');
+
+const coreFd = vfs.open('/ruang/rahasia.txt', 'rw');
+assert.ok(coreFd >= 3);
+assert.equal(vfs.read(coreFd, -1), null, 'VFS inti menolak panjang baca negatif');
+assert.equal(vfs.read(coreFd, 1024 * 1024 + 1), null, 'VFS inti membatasi baca 1 MiB');
+assert.equal(vfs.write(coreFd, new Uint8Array(1024 * 1024 + 1)), -1, 'VFS inti membatasi tulis 1 MiB');
+assert.equal(vfs.write(coreFd, 'bukan-byte' as unknown as Uint8Array), -1, 'VFS inti menolak tipe data tulis salah');
+assert.equal(vfs.seek(coreFd, 0, 'invalid' as 'set'), -1, 'VFS inti menolak mode seek tidak dikenal');
+assert.equal(vfs.close(coreFd), true);
+
+console.log('[LULUS] Fase 529: batas input VFS inti dan adapter, pencabutan izin, serta fail-closed selesai.');
