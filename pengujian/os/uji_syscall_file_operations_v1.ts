@@ -92,7 +92,7 @@ const actualMemory = new Map<bigint, Uint8Array>([
 ]);
 const actualContext: SyscallContext = {
   callingProcessId: app.pid,
-  callingThreadId: app.getAllThreads()[0].tid,
+  callingThreadId: app.getAllThreads()[0]!.tid,
   isKernelCaller: true,
   userMemory: {
     copyFromUser(address, length) {
