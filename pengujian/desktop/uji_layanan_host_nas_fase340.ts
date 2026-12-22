@@ -71,4 +71,18 @@ const layananTakPasti=buatLayananHostNAS({mesin:mesinHasilTakPasti,otorisasi});
 const hasilTakPasti=await layananTakPasti.pasang({idPratinjau:String(pratinjauTakPasti.idPratinjau),izinDisetujui:['berkas-baca']}) as Record<string,unknown>;
 pastikan(hasilTakPasti.berhasil===false&&hasilTakPasti.hasilTidakDiketahui===true,'Exception saat operasi dimulai dilaporkan sebagai hasil tidak diketahui, bukan gagal pasti.');
 
+
+// Jalur penghapusan juga harus mempertahankan hasil yang diketahui saat audit gagal.
+const mesinHapusAudit={...mesin,async hapusPaketNAS(){return{sukses:true,pesan:'Dihapus.'};}};
+const layananHapusAudit=buatLayananHostNAS({mesin:mesinHapusAudit,otorisasi});
+otorisasi.catatAudit=async(entri)=>{if(entri.tindakan==='hapus')throw new Error('disk penuh');await auditAsli(entri);};
+const hasilHapusAudit=await layananHapusAudit.hapus({idAplikasi:pratinjau.idAplikasi,konfirmasiId:pratinjau.idAplikasi}) as Record<string,unknown>;
+pastikan(hasilHapusAudit.berhasil===true&&String(hasilHapusAudit.pesan).includes('audit gagal'),'Kegagalan audit setelah penghapusan tidak menyamarkan hasil yang sudah diketahui.');
+
+const mesinHapusTakPasti={...mesin,async hapusPaketNAS(){throw new Error('koneksi terputus setelah commit');}};
+const layananHapusTakPasti=buatLayananHostNAS({mesin:mesinHapusTakPasti,otorisasi});
+otorisasi.catatAudit=auditAsli;
+const hasilHapusTakPasti=await layananHapusTakPasti.hapus({idAplikasi:pratinjau.idAplikasi,konfirmasiId:pratinjau.idAplikasi}) as Record<string,unknown>;
+pastikan(hasilHapusTakPasti.berhasil===false&&hasilHapusTakPasti.hasilTidakDiketahui===true,'Exception penghapusan setelah operasi dimulai dilaporkan sebagai hasil tidak diketahui.');
+
 console.log('Fase 340: '+lulus+' pemeriksaan layanan host NAS lulus.');
