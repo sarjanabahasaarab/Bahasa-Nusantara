@@ -48,6 +48,36 @@ static gboolean uri_tepercaya(const gchar *uri) {
   return file_ok || loopback_ok;
 }
 
+static gchar *kanonisasi_uri_awal(const gchar *uri) {
+  GUri *parsed = urai_uri(uri);
+  if (!parsed) return NULL;
+  const gchar *scheme = g_uri_get_scheme(parsed);
+  if (!scheme || g_ascii_strcasecmp(scheme, "file") != 0) {
+    g_uri_unref(parsed);
+    return g_strdup(uri);
+  }
+  g_uri_unref(parsed);
+
+  GError *error = NULL;
+  gchar *path = g_filename_from_uri(uri, NULL, &error);
+  if (error) { g_error_free(error); error = NULL; }
+  if (!path) return NULL;
+
+  gchar *path_real = realpath(path, NULL);
+  g_free(path);
+  if (!path_real) return NULL;
+
+  struct stat info;
+  if (stat(path_real, &info) != 0 || !S_ISREG(info.st_mode)) {
+    free(path_real);
+    return NULL;
+  }
+  gchar *kanonis = g_filename_to_uri(path_real, NULL, &error);
+  free(path_real);
+  if (error) { g_error_free(error); g_free(kanonis); return NULL; }
+  return kanonis;
+}
+
 static gboolean navigasi_dalam_origin_tepercaya(const gchar *awal, const gchar *tujuan) {
   GUri *a = urai_uri(awal);
   GUri *b = urai_uri(tujuan);
@@ -672,7 +702,13 @@ int main(int argc, char **argv) {
     g_printerr("Pemakaian: nusantara-webkit-host <file:///.../dist/index.html atau http://127.0.0.1:port/>\\n");
     return 2;
   }
-  gchar *uri = g_strdup(argv[1]);
+  // Bekukan origin file:// pada target nyata saat proses dimulai. Jangan
+  // menghitung ulang root dari symlink awal pada setiap navigasi.
+  gchar *uri = kanonisasi_uri_awal(argv[1]);
+  if (!uri) {
+    g_printerr("URI awal tidak dapat dikanonisasi atau bukan berkas UI reguler.\\n");
+    return 2;
+  }
   gtk_init(&argc, &argv);
   HostState state = { uri, NULL, NULL };
   g_printerr("NUSANTARA_WEBKIT_HOST_MAIN\\n");
