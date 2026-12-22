@@ -8,6 +8,7 @@ on:
       - "pengujian/os/uji_20_komponen_native.*"
       - "pengujian/os/uji_fs_mount.*"
       - "pengujian/os/uji_inode_table_io.*"
+      - "pengujian/os/uji_directory_record.*"
       - ".github/workflows/20-komponen-native.yml"
   push:
     paths:
@@ -27,3 +28,5 @@ jobs:
         run: bash pengujian/os/uji_fs_mount.sh
       - name: Compile and run persistent inode table tests
         run: bash pengujian/os/uji_inode_table_io.sh
+      - name: Compile and run directory record codec tests
+        run: bash pengujian/os/uji_directory_record.sh
