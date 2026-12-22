@@ -4,6 +4,7 @@ on:
     paths:
       - 'scripts/build-kernel-native.ts'
       - 'src/runtime/os/arch/x86_64/**'
+      - 'src/runtime/os/memory/physical-frame-allocator.*'
       - '.github/workflows/phase597-bootstrap-pmm-runtime-wiring.yml'
   push:
     branches: [main]
@@ -34,3 +35,6 @@ jobs:
           test -s /tmp/nusantara-phase597.elf
           grep -q 'bootstrap-pmm-page-table.c' /tmp/nusantara-phase597.elf.native.json
           grep -q 'NUSANTARA_BOOTSTRAP_PMM_RUNTIME_OK' src/runtime/os/arch/x86_64/pci-enumeration-boot.c
+          grep -q 'kernel-stack-pmm.c' /tmp/nusantara-phase597.elf.native.json
+          grep -q '"nativeKernelStackPmmLinked": true' /tmp/nusantara-phase597.elf.native.json
+          grep -q '"nativeKernelStackPmmInvokedAtRuntime": false' /tmp/nusantara-phase597.elf.native.json
