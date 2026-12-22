@@ -34,7 +34,7 @@ async function jalankan(){
   }}} as never;
   const asosiasiMacet=await bacaAsosiasiAplikasiBawaan(1);
   assert.equal(asosiasiMacet.tersedia,false);
-  assert.match(asosiasiMacet.pesan,/Gagal membaca asosiasi/);
+  assert.match(asosiasiMacet.pesan,/terlalu lama membaca asosiasi/);
   g.window={nusantaraNative:{versiApi:1,aplikasiBawaan:{
    bacaAsosiasi:async()=>[],aturAsosiasi:()=>new Promise(()=>{}),daftarAplikasiTersedia:async()=>[{id:'app.galeri',nama:'Galeri',jenisDidukung:['gambar']}]
   }}} as never;
