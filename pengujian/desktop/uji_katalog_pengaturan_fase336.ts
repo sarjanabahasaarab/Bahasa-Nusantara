@@ -24,4 +24,12 @@ for (const id of [
 assert.equal(cariModulPengaturan('modul-tidak-ada'), undefined);
 assert.equal(cariModulPengaturan('antivirus')?.statusAwal, 'direncanakan');
 
+for (const id of ['aplikasi-terpasang', 'inventaris-perangkat', 'layanan']) {
+  assert.equal(
+    cariModulPengaturan(id)?.statusAwal,
+    'bertahap',
+    `Modul ${id} memiliki panel baca/inventaris yang sudah tersedia dan harus berstatus bertahap.`,
+  );
+}
+
 console.log(`Fase 336 — katalog pusat Pengaturan: LULUS (${ringkasan.kategori} kategori, ${ringkasan.modul} modul)`);
