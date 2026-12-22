@@ -89,6 +89,17 @@ static void invalidate_page(void *opaque, uint64_t virtual_address)
         backend->invalidate(backend->invalidate_context, virtual_address);
 }
 
+/* BSP-only synchronous invalidation: with no APs online, INVLPG on the
+ * current CPU completes the address-space invalidation required here. */
+static int invalidate_page_sync(void *opaque, uint64_t virtual_address)
+{
+    nus_x86_64_bootstrap_pmm_page_table *backend =
+        (nus_x86_64_bootstrap_pmm_page_table *)opaque;
+    if (backend == 0 || backend->invalidate == 0) return -1;
+    backend->invalidate(backend->invalidate_context, virtual_address);
+    return 0;
+}
+
 int nus_x86_64_bootstrap_pmm_page_table_init(
     nus_x86_64_bootstrap_pmm_page_table *backend,
     nus_x86_64_bootstrap_pmm_allocate_fn allocate,
@@ -115,5 +126,6 @@ int nus_x86_64_bootstrap_pmm_page_table_init(
     ops->allocate_table = allocate_table;
     ops->release_table = release_table;
     ops->invalidate_page = invalidate_page;
+    ops->invalidate_page_sync = invalidate_page_sync;
     return 0;
 }
