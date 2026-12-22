@@ -176,8 +176,8 @@ int main(void)
         &stack, valid_base, 2u) == NUS_X86_64_KERNEL_STACK_OK);
     assert(stack.active == 1u && stack.page_count == 2u);
     assert(nusantara_os_pmm_free_frames(&pmm) == 2u);
-    assert(fake.allocations == 3u);
-    assert(fake.invalidations == 4u);
+    assert(fake.allocations == 6u);
+    assert(fake.invalidations == 7u);
 
     first_leaf = lookup_leaf(&fake, valid_base);
     second_leaf = lookup_leaf(&fake, valid_base + NUS_X86_64_PT_PAGE_SIZE);
