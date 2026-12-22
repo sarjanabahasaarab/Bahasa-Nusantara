@@ -173,6 +173,24 @@ static void test_boundaries(void) {
     release.sha256[0] = 1u;
     release.version = "../1"; release.version_length = 4u;
     assert(!nus_release_manifest_validate(&release));
+    release.version = "1.0.0"; release.version_length = 5u;
+    release.architecture = "x86_64"; release.architecture_length = 6u;
+    assert(nus_release_manifest_validate(&release));
+    release.version = NULL;
+    assert(!nus_release_manifest_validate(&release));
+    release.version = "1.0.0"; release.version_length = 0u;
+    assert(!nus_release_manifest_validate(&release));
+    release.version_length = 5u;
+    release.architecture = NULL;
+    assert(!nus_release_manifest_validate(&release));
+    release.architecture = "x86_64"; release.architecture_length = 65u;
+    assert(!nus_release_manifest_validate(&release));
+    release.architecture_length = 6u;
+    release.architecture = "x86/64";
+    assert(!nus_release_manifest_validate(&release));
+    release.architecture = "x86_64";
+    release.version = "1.0.0"; release.version_length = 65u;
+    assert(!nus_release_manifest_validate(&release));
 }
 
 int main(void){
