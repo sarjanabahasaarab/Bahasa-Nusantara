@@ -47,6 +47,12 @@ int nus_x86_64_pt_map_mmio_page(const nus_x86_64_page_table_ops *,
  * safety. */
 int nus_x86_64_pt_unmap_mmio_page(const nus_x86_64_page_table_ops *,
     uint64_t, uint64_t, uint64_t, uint8_t);
+/* Normal cached supervisor RW/NX mapping for kernel stacks. USER, PWT, and
+ * PCD are clear; the caller owns the physical data frame. */
+int nus_x86_64_pt_map_kernel_stack_page(const nus_x86_64_page_table_ops *,
+    uint64_t, uint64_t, uint64_t, uint8_t);
+int nus_x86_64_pt_unmap_kernel_stack_page(const nus_x86_64_page_table_ops *,
+    uint64_t, uint64_t, uint64_t, uint8_t);
 #ifdef __cplusplus
 }
 #endif

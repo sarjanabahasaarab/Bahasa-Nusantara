@@ -101,10 +101,11 @@ static int descend(const nus_x86_64_page_table_ops *ops,
     return NUS_X86_64_PT_OK;
 }
 
-static int map_mmio_page_locked(
+static int map_page_locked(
     const nus_x86_64_page_table_ops *ops,
     uint64_t pml4_physical, uint64_t virtual_address,
-    uint64_t physical_address, uint8_t physical_address_bits) {
+    uint64_t physical_address, uint8_t physical_address_bits,
+    uint64_t leaf_flags) {
     uint64_t *pml4 = 0, *pdpt = 0, *pd = 0, *pt = 0;
     uint64_t *tables[4];
     created_table created[3];
@@ -144,9 +145,7 @@ static int map_mmio_page_locked(
         goto fail;
     }
 
-    pt[indexes[3]] = physical_address | NUS_X86_64_PTE_PRESENT |
-        NUS_X86_64_PTE_WRITABLE | NUS_X86_64_PTE_PWT |
-        NUS_X86_64_PTE_PCD | NUS_X86_64_PTE_NO_EXECUTE;
+    pt[indexes[3]] = physical_address | NUS_X86_64_PTE_PRESENT | leaf_flags;
     if (invalidate_page(ops, virtual_address) != 0) {
         pt[indexes[3]] = 0u;
         (void)invalidate_page(ops, virtual_address);
@@ -161,10 +160,11 @@ fail:
     return status;
 }
 
-static int unmap_mmio_page_locked(
+static int unmap_page_locked(
     const nus_x86_64_page_table_ops *ops,
     uint64_t pml4_physical, uint64_t virtual_address,
-    uint64_t expected_physical_address, uint8_t physical_address_bits) {
+    uint64_t expected_physical_address, uint8_t physical_address_bits,
+    uint64_t expected_leaf_flags) {
     uint64_t *tables[4] = { 0, 0, 0, 0 };
     uint64_t child_physical[4] = { 0u, 0u, 0u, 0u };
     uint64_t entry;
@@ -214,10 +214,9 @@ static int unmap_mmio_page_locked(
         if (leaf_was_present) {
             if ((entry & NUS_X86_64_PTE_ADDRESS_MASK) != expected_physical_address)
                 return NUS_X86_64_PT_CONFLICT;
-            if ((entry & (NUS_X86_64_PTE_USER | NUS_X86_64_PTE_NO_EXECUTE |
-                          NUS_X86_64_PTE_PCD | NUS_X86_64_PTE_PWT)) !=
-                (NUS_X86_64_PTE_NO_EXECUTE | NUS_X86_64_PTE_PCD |
-                 NUS_X86_64_PTE_PWT))
+            if ((entry & (NUS_X86_64_PTE_USER | NUS_X86_64_PTE_WRITABLE |
+                          NUS_X86_64_PTE_NO_EXECUTE | NUS_X86_64_PTE_PCD |
+                          NUS_X86_64_PTE_PWT)) != expected_leaf_flags)
                 return NUS_X86_64_PT_CONFLICT;
             tables[3][indexes[3]] = 0u;
             if (invalidate_page(ops, virtual_address) != 0) {
@@ -301,8 +300,10 @@ int nus_x86_64_pt_map_mmio_page(
 {
     int status = acquire_guard(ops);
     if (status != NUS_X86_64_PT_OK) return status;
-    status = map_mmio_page_locked(ops, pml4_physical, virtual_address,
-                                  physical_address, physical_address_bits);
+    status = map_page_locked(ops, pml4_physical, virtual_address,
+        physical_address, physical_address_bits,
+        NUS_X86_64_PTE_WRITABLE | NUS_X86_64_PTE_PWT |
+        NUS_X86_64_PTE_PCD | NUS_X86_64_PTE_NO_EXECUTE);
     release_guard(ops);
     return status;
 }
@@ -314,9 +315,40 @@ int nus_x86_64_pt_unmap_mmio_page(
 {
     int status = acquire_guard(ops);
     if (status != NUS_X86_64_PT_OK) return status;
-    status = unmap_mmio_page_locked(ops, pml4_physical, virtual_address,
-                                    expected_physical_address,
-                                    physical_address_bits);
+    status = unmap_page_locked(ops, pml4_physical, virtual_address,
+        expected_physical_address, physical_address_bits,
+        NUS_X86_64_PTE_WRITABLE | NUS_X86_64_PTE_PWT |
+        NUS_X86_64_PTE_PCD | NUS_X86_64_PTE_NO_EXECUTE);
+    release_guard(ops);
+    return status;
+}
+
+/* Kernel stacks are normal cacheable RAM: supervisor-only, writable, NX.
+ * Unlike the MMIO path, PWT and PCD remain clear. */
+int nus_x86_64_pt_map_kernel_stack_page(
+    const nus_x86_64_page_table_ops *ops,
+    uint64_t pml4_physical, uint64_t virtual_address,
+    uint64_t physical_address, uint8_t physical_address_bits)
+{
+    int status = acquire_guard(ops);
+    if (status != NUS_X86_64_PT_OK) return status;
+    status = map_page_locked(ops, pml4_physical, virtual_address,
+        physical_address, physical_address_bits,
+        NUS_X86_64_PTE_WRITABLE | NUS_X86_64_PTE_NO_EXECUTE);
+    release_guard(ops);
+    return status;
+}
+
+int nus_x86_64_pt_unmap_kernel_stack_page(
+    const nus_x86_64_page_table_ops *ops,
+    uint64_t pml4_physical, uint64_t virtual_address,
+    uint64_t expected_physical_address, uint8_t physical_address_bits)
+{
+    int status = acquire_guard(ops);
+    if (status != NUS_X86_64_PT_OK) return status;
+    status = unmap_page_locked(ops, pml4_physical, virtual_address,
+        expected_physical_address, physical_address_bits,
+        NUS_X86_64_PTE_WRITABLE | NUS_X86_64_PTE_NO_EXECUTE);
     release_guard(ops);
     return status;
 }
