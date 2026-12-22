@@ -94,11 +94,11 @@ export class SyscallDispatcher {
           syscallNumber === SyscallNumber.FILE_READ ? ['filesystem.read'] :
           syscallNumber === SyscallNumber.FILE_WRITE ? ['filesystem.write'] : [];
         let authorized = true;
-        if (requiredCapabilities.length && ctx.hasCapability) {
+        if (requiredCapabilities.length && !ctx.fileOperations && ctx.hasCapability) {
           try { authorized = requiredCapabilities.every((capability) => ctx.hasCapability!(capability, '/')); }
           catch { authorized = false; }
         }
-        if (requiredCapabilities.length && ctx.hasCapability && !authorized) {
+        if (requiredCapabilities.length && !ctx.fileOperations && ctx.hasCapability && !authorized) {
           result = BigInt(SyscallError.K_EPERM);
         } else {
           const pointerError = this.validatePointersForSyscall(syscallNumber, args, ctx);
