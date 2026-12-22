@@ -28,6 +28,8 @@ on:
       - 'docs/os/PHASE-403-APP-PLATFORM-MANAGEMENT-UI.md'
       - 'src/desktop/settings/layanan-operasi-nas.ts'
       - 'src/paket/nas-host-service.ts'
+      - 'src/host/paket/host-paket-nas.ts'
+      - 'pengujian/desktop/uji_bootstrap_host_paket_nas_fase342.ts'
       - 'pengujian/desktop/uji_layanan_host_nas_fase340.ts'
       - 'src/desktop/settings/kontrak-host-native.ts'
       - 'package.json'
@@ -56,6 +58,8 @@ jobs:
         run: npx tsx pengujian/desktop/uji_linux_webkit_host_fase391.ts
       - name: Uji layanan host pemasangan NAS Fase 340
         run: npm run test:desktop-nas-host-v340
+      - name: Uji bootstrap kesiapan host NAS Fase 342
+        run: npx tsx pengujian/desktop/uji_bootstrap_host_paket_nas_fase342.ts
       - name: Uji inventaris aplikasi Linux hanya-baca
         run: npx tsx pengujian/desktop/uji_linux_app_inventory_fase396.ts
       - name: Uji inventaris multi-sumber Linux Fase 398
