@@ -12,6 +12,7 @@ on:
       - "src/runtime/os/components/**"
       - "src/runtime/os/network/**"
       - "pengujian/os/uji_20_komponen_native.*"
+      - "pengujian/os/uji_fs_mount.*"
       - ".github/workflows/20-komponen-native.yml"
 jobs:
   standalone-native-contracts:
