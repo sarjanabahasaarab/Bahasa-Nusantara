@@ -3,7 +3,7 @@
 ## Perubahan
 - Menghapus perilaku mock yang selalu mengembalikan FD 3 dan jumlah byte seolah berhasil.
 - Menambahkan kontrak `SyscallFileOperations` untuk open/read/write/close.
-- FILE_OPEN membaca path melalui copyin terbatas 4096 byte, mewajibkan terminator NUL, UTF-8 valid, path absolut, dan menolak traversal `..`.
+- FILE_OPEN membaca path melalui copyin byte-per-byte hingga NUL dengan batas 4096 byte, mewajibkan terminator NUL, UTF-8 valid, path absolut, dan menolak traversal `..`.
 - Mode open: 0 baca, 1 tulis, 2 baca/tulis, 3 append.
 - FILE_READ memakai backend lalu copyout; FILE_WRITE memakai copyin; jumlah transfer dibatasi 1 MiB per syscall.
 - FILE_CLOSE mengembalikan EBADF untuk descriptor tidak sah.
