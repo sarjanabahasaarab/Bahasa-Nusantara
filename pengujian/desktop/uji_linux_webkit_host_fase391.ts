@@ -56,4 +56,7 @@ for (const [description, berhasil] of pemeriksaanPengaturan) {
   assert.ok(berhasil, description);
 }
 
+assert.ok(source.includes('g_printerr("NUSANTARA_WEBKIT_HOST_ACTIVATE\\n");'), 'Log aktivasi host harus memakai newline C');
+assert.ok(source.includes('bukan berkas UI reguler.\\n");'), 'Pesan kegagalan startup harus memakai newline C');
+
 console.log(`Fase 391/397 — host Linux WebKitGTK dan integrasi Manajemen Aplikasi: LULUS (${checks.length + pemeriksaanPengaturan.length + 5} pemeriksaan)`);
