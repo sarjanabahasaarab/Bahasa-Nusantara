@@ -55,7 +55,7 @@ function main(): void {
   cek(!validasiPermintaanIPCNativeV1([]).valid, 'Array sebagai pesan ditolak');
   cek(BATAS_IPC_SISTEM_V1.ukuranMaksimumByte === 65536, 'Batas pesan 64 KiB ditetapkan');
   cek(!validasiPermintaanIPCNativeV1({
-    ...dasar, argumen: ['x'.repeat(65000), 'y'.repeat(2000)],
+    ...dasar, argumen: [Array(20).fill('x'.repeat(4096))],
   }).valid, 'Pesan lebih besar dari 64 KiB ditolak');
 
   console.log(`Fase 514: ${jumlah} pemeriksaan protokol IPC native v1 selesai.`);
