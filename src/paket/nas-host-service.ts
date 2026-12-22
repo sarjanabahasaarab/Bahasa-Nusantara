@@ -101,32 +101,58 @@ export function buatLayananHostNAS(opsi: OpsiLayananHostNAS) {
       const alasan=validasiPratinjau(item.pratinjau);
       if(alasan)return responsGagal(alasan);
       if(input.izinDisetujui.some(izin=>!item.pratinjau.izin.includes(izin)))return responsGagal('Persetujuan memuat izin yang tidak diminta oleh paket.');
+      let operasiDimulai=false;
       try {
         const diizinkan=await opsi.otorisasi.autorisasiAdministrator('pasang',item.pratinjau.idAplikasi);
-        if(!diizinkan){await audit('pasang',false,'Otorisasi administrator ditolak.',item.pratinjau.idAplikasi);return responsGagal('Pemasangan memerlukan persetujuan administrator host.');}
+        if(!diizinkan){
+          try { await audit('pasang',false,'Otorisasi administrator ditolak.',item.pratinjau.idAplikasi); }
+          catch { return responsGagal('Audit host gagal; pemasangan tidak dijalankan. Periksa kesiapan host.'); }
+          return responsGagal('Pemasangan memerlukan persetujuan administrator host.');
+        }
         // Mesin host wajib memeriksa ulang signature, trust store, ABI dan integritas tepat sebelum ekstraksi.
+        operasiDimulai=true;
         const hasil=await opsi.mesin.pasangPaketNAS(item.jalurTerpilih,[...input.izinDisetujui]);
-        await audit('pasang',hasil.sukses,hasil.pesan,item.pratinjau.idAplikasi);
-        return {berhasil:hasil.sukses,pesan:hasil.pesan,...(hasil.idAplikasi?{idAplikasi:hasil.idAplikasi}:{}),...(hasil.nama?{nama:hasil.nama}:{}),...(hasil.versi?{versi:hasil.versi}:{})};
+        let auditGagal=false;
+        try { await audit('pasang',hasil.sukses,hasil.pesan,item.pratinjau.idAplikasi); }
+        catch { auditGagal=true; }
+        const pesan=auditGagal
+          ? (hasil.sukses ? 'Paket berhasil dipasang, tetapi pencatatan audit gagal. Periksa jurnal host sebelum operasi berikutnya.' : 'Pemasangan tidak berhasil dan pencatatan audit gagal. Periksa jurnal host.')
+          : hasil.pesan;
+        return {berhasil:hasil.sukses,pesan,...(hasil.idAplikasi?{idAplikasi:hasil.idAplikasi}:{}),...(hasil.nama?{nama:hasil.nama}:{}),...(hasil.versi?{versi:hasil.versi}:{})};
       } catch {
-        try{await audit('pasang',false,'Operasi host gagal atau audit tidak tersedia.',item.pratinjau.idAplikasi);}catch{}
-        return responsGagal('Pemasangan gagal di host; periksa jurnal transaksi sebelum mencoba kembali.');
+        try{await audit('pasang',false,'Hasil operasi host tidak dapat dipastikan.',item.pratinjau.idAplikasi);}catch{}
+        return operasiDimulai
+          ? {berhasil:false,hasilTidakDiketahui:true,pesan:'Host tidak dapat memastikan hasil pemasangan. Periksa jurnal transaksi sebelum mencoba kembali.'}
+          : responsGagal('Pemasangan gagal sebelum perubahan sistem dijalankan.');
       }
     },
     async hapus(input:{idAplikasi:string;konfirmasiId:string}):Promise<unknown>{
       if(!input||typeof input.idAplikasi!=='string'||!ID_VALID.test(input.idAplikasi)||input.konfirmasiId!==input.idAplikasi)return responsGagal('Konfirmasi penghapusan tidak cocok dengan ID aplikasi.');
+      let operasiDimulai=false;
       try{
         const inventaris=await opsi.mesin.daftarAplikasiNAS();
         const aplikasi=inventaris.find(item=>item.id===input.idAplikasi);
         if(!aplikasi)return responsGagal('Aplikasi tidak ditemukan dalam inventaris NAS host.');
         const diizinkan=await opsi.otorisasi.autorisasiAdministrator('hapus',aplikasi.id);
-        if(!diizinkan){await audit('hapus',false,'Otorisasi administrator ditolak.',aplikasi.id);return responsGagal('Penghapusan memerlukan persetujuan administrator host.');}
+        if(!diizinkan){
+          try { await audit('hapus',false,'Otorisasi administrator ditolak.',aplikasi.id); }
+          catch { return responsGagal('Audit host gagal; penghapusan tidak dijalankan. Periksa kesiapan host.'); }
+          return responsGagal('Penghapusan memerlukan persetujuan administrator host.');
+        }
+        operasiDimulai=true;
         const hasil=await opsi.mesin.hapusPaketNAS(aplikasi.id);
-        await audit('hapus',hasil.sukses,hasil.pesan,aplikasi.id);
-        return {berhasil:hasil.sukses,pesan:hasil.pesan,...(hasil.sukses?{idAplikasi:aplikasi.id,nama:aplikasi.nama,versi:aplikasi.versi}:{})};
+        let auditGagal=false;
+        try { await audit('hapus',hasil.sukses,hasil.pesan,aplikasi.id); }
+        catch { auditGagal=true; }
+        const pesan=auditGagal
+          ? (hasil.sukses ? 'Aplikasi berhasil dihapus, tetapi pencatatan audit gagal. Periksa jurnal host sebelum operasi berikutnya.' : 'Penghapusan tidak berhasil dan pencatatan audit gagal. Periksa jurnal host.')
+          : hasil.pesan;
+        return {berhasil:hasil.sukses,pesan,...(hasil.sukses?{idAplikasi:aplikasi.id,nama:aplikasi.nama,versi:aplikasi.versi}:{})};
       }catch{
-        try{await audit('hapus',false,'Operasi host gagal atau audit tidak tersedia.',input.idAplikasi);}catch{}
-        return responsGagal('Penghapusan gagal di host; instalasi dipertahankan untuk pemeriksaan.');
+        try{await audit('hapus',false,'Hasil operasi host tidak dapat dipastikan.',input.idAplikasi);}catch{}
+        return operasiDimulai
+          ? {berhasil:false,hasilTidakDiketahui:true,pesan:'Host tidak dapat memastikan hasil penghapusan. Periksa jurnal transaksi sebelum mencoba kembali.'}
+          : responsGagal('Penghapusan gagal sebelum perubahan sistem dijalankan.');
       }
     },
   };
