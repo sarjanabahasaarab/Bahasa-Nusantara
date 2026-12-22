@@ -1,0 +1,35 @@
+name: Native x86_64 PMM-backed kernel stack contract
+
+on:
+  pull_request:
+    paths:
+      - 'src/runtime/os/arch/x86_64/kernel-stack-pmm.*'
+      - 'src/runtime/os/arch/x86_64/x86-page-table.*'
+      - 'src/runtime/os/memory/physical-frame-allocator.*'
+      - 'pengujian/os/uji_kernel_stack_pmm_native.c'
+      - '.github/workflows/native-kernel-stack-pmm.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'src/runtime/os/arch/x86_64/kernel-stack-pmm.*'
+      - 'src/runtime/os/arch/x86_64/x86-page-table.*'
+      - 'src/runtime/os/memory/physical-frame-allocator.*'
+      - 'pengujian/os/uji_kernel_stack_pmm_native.c'
+      - '.github/workflows/native-kernel-stack-pmm.yml'
+
+jobs:
+  host-contract:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compile strict C11 with sanitizers
+        run: >-
+          cc -std=c11 -Wall -Wextra -Werror -pedantic -g -O1
+          -fno-omit-frame-pointer -fsanitize=address,undefined
+          src/runtime/os/memory/physical-frame-allocator.c
+          src/runtime/os/arch/x86_64/x86-page-table.c
+          src/runtime/os/arch/x86_64/kernel-stack-pmm.c
+          pengujian/os/uji_kernel_stack_pmm_native.c
+          -o /tmp/uji-kernel-stack-pmm-native
+      - name: Run native kernel stack range contract
+        run: /tmp/uji-kernel-stack-pmm-native

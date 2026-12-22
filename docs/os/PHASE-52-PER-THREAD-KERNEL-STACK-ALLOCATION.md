@@ -26,3 +26,16 @@ Scheduler TypeScript saat ini masih merupakan model pengelolaan antrean/konteks,
 ## Bukti penerimaan
 
 Pengujian byte mesin Phase 54 dan sepuluh pemeriksaan stack (54.8–54.17) berjalan melalui skrip yang telah tercantum dalam `npm test`. Build, typecheck, dan QEMU tetap menjadi gerbang CI; statusnya harus dibaca dari hasil workflow PR, bukan diasumsikan.
+
+
+## Implementasi backend native PMM/PTE (jembatan awal)
+
+Backend C awal tersedia pada:
+- `src/runtime/os/arch/x86_64/kernel-stack-pmm.h`
+- `src/runtime/os/arch/x86_64/kernel-stack-pmm.c`
+
+Satu objek backend mengelola satu stack thread dengan metadata frame yang disediakan pemanggil. Backend mengalokasikan frame melalui PMM, memetakan tiap halaman melalui `nus_x86_64_pt_map_kernel_stack_page`, dan melepasnya melalui API unmap yang memeriksa alamat fisik yang diharapkan. Rentang virtual harus page-aligned, canonical higher-half, memiliki satu halaman guard di kedua sisi, dan tidak boleh melebihi kapasitas metadata. Bila map/unmap/free gagal, kepemilikan frame yang belum selesai dipertahankan agar pelepasan dapat dicoba ulang.
+
+Workflow `native-kernel-stack-pmm.yml` mengompilasi C11 dengan `-Wall -Wextra -Werror -pedantic` serta ASan/UBSan dan menguji validasi rentang/capacity.
+
+**Batas yang masih terbuka:** backend ini belum dipasang ke jalur boot allocator/kernel heap, belum menjadi adaptor yang dipanggil oleh `KernelStackManager` TypeScript, belum dihubungkan ke siklus hidup thread/scheduler/TSS, dan belum diuji dengan page table aktif di QEMU atau perangkat keras. Callback invalidasi sinkron SMP wajib disediakan oleh integrator; backend menolak konfigurasi yang hanya menyediakan invalidasi lokal. Karena itu ini adalah jembatan native yang dapat diuji, bukan klaim bahwa proteksi stack hardware sudah aktif di sistem.
