@@ -326,7 +326,6 @@ try {
   const indukAsliSymlink = path.join(sementara, 'induk-asli-pemulihan');
   const indukTautanPemulihan = path.join(sementara, 'induk-tautan-pemulihan');
   fs.mkdirSync(indukAsliSymlink, { recursive: true });
-  fs.mkdirSync(indukTautanPemulihan, { recursive: true });
   const tujuanDiLuar = path.join(indukAsliSymlink, 'aplikasi');
   const transaksiDiLuar = path.join(indukAsliSymlink, '.nusantara-nas-upgrade-luar');
   fs.mkdirSync(tujuanDiLuar, { recursive: true });
