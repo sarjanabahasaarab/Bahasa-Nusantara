@@ -1,4 +1,5 @@
 #include "09-fs-mount.h"
+#include "09-bitmap-persistence.h"
 #include <limits.h>
 
 static int bitmap_has_reserved_blocks(const uint8_t *bitmap,
