@@ -433,10 +433,72 @@ export function pulihkanPembaruanNAS(direktoriTerpasang: string): HasilNAS {
           throw new Error('Struktur manifest instalasi baru tidak dikenali.');
         }
         validasiIdentitas(manifestBaru.nama, manifestBaru.id, manifestBaru.versi);
-        if (!manifestBaru.berkas.some((entri: any) => entri && entri.jalur === manifestBaru.titikMasuk &&
-            Number.isSafeInteger(entri.ukuran) && entri.ukuran >= 0 &&
-            typeof entri.sha256 === 'string' && /^[a-f0-9]{64}$/i.test(entri.sha256))) {
-          throw new Error('Titik masuk manifest instalasi baru tidak valid.');
+
+        // Sebelum cadangan versi lama dihapus, cocokkan seluruh pohon instalasi
+        // dengan manifest: jalur, tipe objek, ukuran, dan hash setiap payload.
+        const berkasDiharapkan = new Map<string, EntriBerkasNAS>();
+        const direktoriDiharapkan = new Set<string>();
+        const jalurPortabel = new Set<string>();
+        for (const entri of manifestBaru.berkas) {
+          if (!entri || typeof entri.jalur !== 'string' || !jalurRelatifAman(entri.jalur) ||
+              !Number.isSafeInteger(entri.ukuran) || entri.ukuran < 0 ||
+              typeof entri.sha256 !== 'string' || !/^[a-f0-9]{64}$/i.test(entri.sha256) ||
+              berkasDiharapkan.has(entri.jalur)) {
+            throw new Error('Daftar berkas pada manifest instalasi baru tidak valid.');
+          }
+          const kunciPortabel = kunciJalurPortabel(entri.jalur);
+          if (jalurPortabel.has(kunciPortabel)) {
+            throw new Error('Jalur manifest instalasi baru bertabrakan setelah normalisasi lintas platform.');
+          }
+          jalurPortabel.add(kunciPortabel);
+          berkasDiharapkan.set(entri.jalur, entri);
+          const bagian = entri.jalur.split('/');
+          for (let i = 1; i < bagian.length; i++) {
+            direktoriDiharapkan.add(bagian.slice(0, i).join('/'));
+          }
+        }
+        if (!berkasDiharapkan.has(manifestBaru.titikMasuk)) {
+          throw new Error('Titik masuk instalasi baru tidak tercatat pada manifest.');
+        }
+        const berkasDitemukan = new Set<string>();
+        const direktoriDitemukan = new Set<string>();
+        const periksaPohon = (direktori: string, awalan: string): void => {
+          for (const nama of safeFS.readdirSync(direktori).sort()) {
+            const relatif = awalan ? awalan + '/' + nama : nama;
+            const absolut = safePath.join(direktori, nama);
+            const status = safeFS.lstatSync(absolut);
+            if (!status || status.isSymbolicLink()) {
+              throw new Error('Instalasi baru berisi symlink atau objek yang tidak dapat diperiksa: ' + relatif);
+            }
+            if (status.isDirectory()) {
+              if (!direktoriDiharapkan.has(relatif)) {
+                throw new Error('Direktori tambahan tidak tercatat pada manifest instalasi baru: ' + relatif);
+              }
+              direktoriDitemukan.add(relatif);
+              periksaPohon(absolut, relatif);
+              continue;
+            }
+            if (!status.isFile()) {
+              throw new Error('Jenis objek instalasi baru tidak didukung: ' + relatif);
+            }
+            if (relatif === 'manifest.nas.json') {
+              berkasDitemukan.add(relatif);
+              continue;
+            }
+            const entri = berkasDiharapkan.get(relatif);
+            if (!entri) throw new Error('Berkas tambahan tidak tercatat pada manifest instalasi baru: ' + relatif);
+            const isi = safeFS.readFileBufferSync(absolut);
+            if (isi.length !== entri.ukuran || hash(isi) !== entri.sha256) {
+              throw new Error('Integritas payload instalasi baru gagal: ' + relatif);
+            }
+            berkasDitemukan.add(relatif);
+          }
+        };
+        periksaPohon(tujuan, '');
+        if (berkasDitemukan.size !== berkasDiharapkan.size + 1 ||
+            direktoriDitemukan.size !== direktoriDiharapkan.size ||
+            [...berkasDiharapkan.keys()].some((jalur) => !berkasDitemukan.has(jalur))) {
+          throw new Error('Isi instalasi baru tidak cocok dengan manifest.');
         }
       } catch (error: any) {
         throw new Error('Instalasi baru tidak dapat diverifikasi; cadangan dipertahankan. ' + (error?.message || String(error)));
