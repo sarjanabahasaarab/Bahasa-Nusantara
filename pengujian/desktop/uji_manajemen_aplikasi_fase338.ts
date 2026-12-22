@@ -27,6 +27,12 @@ async function jalankan() {
     const duplikat = await bacaInventarisAplikasiNative();
     assert.equal(duplikat.berhasil, false);
     assert.match(duplikat.pesan ?? '', /duplikat/i);
+    assert.equal((await bacaInventarisAplikasiNative(0)).berhasil, false);
+    global.window = { nusantaraNative: { versiApi: 1, aplikasi: { listar: () => new Promise(() => {}) } } } as never;
+    const macet = await bacaInventarisAplikasiNative(1);
+    assert.equal(macet.berhasil, false);
+    assert.equal(macet.aplikasi.length, 0);
+    assert.match(macet.pesan ?? '', /terlalu lama merespons inventaris/i);
     global.window = { nusantaraNative: { versiApi: 1, aplikasi: { listar: async () => { throw new Error('rahasia host'); } } } } as never;
     const gagal = await bacaInventarisAplikasiNative();
     assert.equal(gagal.berhasil, false);
