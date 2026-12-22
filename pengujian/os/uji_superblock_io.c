@@ -29,8 +29,8 @@ int main(void) {
     {
         nus_fs_superblock short_volume=sb;
         short_volume.total_blocks=8u;
-        assert(nus_fs_superblock_write(&dev,8u,&short_volume,scratch,sizeof scratch)==NUS_FS_SB_IO_INVALID);
-        assert(nus_fs_superblock_write(&dev,9u,&short_volume,scratch,sizeof scratch)==NUS_FS_SB_IO_INVALID);
+        assert(nus_fs_superblock_write(&dev,8u,&short_volume,scratch,sizeof scratch)==NUS_FS_SB_IO_FORMAT);
+        assert(nus_fs_superblock_write(&dev,9u,&short_volume,scratch,sizeof scratch)==NUS_FS_SB_IO_FORMAT);
     }
     disk.bytes[0]='X';
     assert(nus_fs_superblock_read(&dev,0u,scratch,sizeof scratch,&got)==NUS_FS_SB_IO_FORMAT);
