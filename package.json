@@ -208,7 +208,7 @@
     "test:native-process-lifecycle-capability-authority-v1": "tsx pengujian/os/uji_native_process_lifecycle_capability_authority_v1.ts",
     "test:syscall-file-operations-v1": "tsx pengujian/os/uji_syscall_file_operations_v1.ts",
     "test:syscall-context-vfs-injection-v1": "tsx pengujian/os/uji_syscall_context_vfs_injection_v1.ts",
-    "test:syscall-vfs-generation-bound-context-v1": "tsx pengujian/os/uji_syscall_vfs_generation_bound_context_v1.ts"
+    "test:syscall-vfs-generation-bound-context-v1": "tsx pengujian/os/uji_syscall_context_vfs_injection_v1.ts"
   },
   "dependencies": {
     "@google/genai": "^2.4.0",
