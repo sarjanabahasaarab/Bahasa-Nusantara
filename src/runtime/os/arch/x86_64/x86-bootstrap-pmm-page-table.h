@@ -16,6 +16,8 @@ extern "C" {
  * The bootstrap allocator currently manages only its verified low-memory
  * window and is single-CPU. The caller must keep this adapter BSP-only and
  * serialize page-table mutations until an SMP-safe allocator is available.
+ * invalidate_page_sync is synchronous only for this single active BSP; it
+ * must not be used after APs can execute in the affected address space.
  */
 typedef uint64_t (*nus_x86_64_bootstrap_pmm_allocate_fn)(void);
 typedef uint64_t (*nus_x86_64_bootstrap_pmm_release_fn)(uint64_t frame);
