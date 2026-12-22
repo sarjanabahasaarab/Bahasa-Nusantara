@@ -444,6 +444,24 @@ try {
 
   const idSalah = hapusPaketNAS(tujuan, 'id.nusantara.salah');
   pastikan(!idSalah.sukses, 'Penghapusan harus menolak ID aplikasi yang tidak cocok.');
+  // Uninstall harus mempertahankan data tambahan milik pengguna.
+  const instalasiDenganDataTambahan = path.join(sementara, 'instalasi-data-tambahan');
+  fs.cpSync(tujuan, instalasiDenganDataTambahan, { recursive: true });
+  fs.writeFileSync(path.join(instalasiDenganDataTambahan, 'catatan-pengguna.txt'), 'JANGAN DIHAPUS');
+  const uninstallDataTambahan = hapusPaketNAS(instalasiDenganDataTambahan, 'id.nusantara.halo');
+  pastikan(!uninstallDataTambahan.sukses, 'Uninstall harus menolak direktori yang berisi data tambahan.');
+  pastikan(fs.readFileSync(path.join(instalasiDenganDataTambahan, 'catatan-pengguna.txt'), 'utf8') === 'JANGAN DIHAPUS',
+    'Data tambahan pengguna harus tetap utuh setelah uninstall ditolak.');
+
+  // Uninstall harus menolak payload yang berubah dari hash manifest.
+  const instalasiPayloadBerubah = path.join(sementara, 'instalasi-payload-berubah');
+  fs.cpSync(tujuan, instalasiPayloadBerubah, { recursive: true });
+  fs.appendFileSync(path.join(instalasiPayloadBerubah, 'BACA-SAYA.txt'), ' PERUBAHAN');
+  const uninstallPayloadBerubah = hapusPaketNAS(instalasiPayloadBerubah, 'id.nusantara.halo');
+  pastikan(!uninstallPayloadBerubah.sukses, 'Uninstall harus menolak payload yang hash-nya tidak cocok.');
+  pastikan(fs.existsSync(path.join(instalasiPayloadBerubah, 'BACA-SAYA.txt')),
+    'Payload yang berubah harus tetap dipertahankan untuk pemeriksaan pengguna.');
+
   const dihapus = hapusPaketNAS(tujuan, 'id.nusantara.halo');
   pastikan(dihapus.sukses, `Penghapusan NAS harus berhasil: ${dihapus.pesan}`);
   pastikan(!fs.existsSync(tujuan), 'Direktori instalasi harus dihapus setelah penghapusan berhasil.');

@@ -604,6 +604,61 @@ export function hapusPaketNAS(direktori: string, idDiharapkan?: string): HasilNA
       throw new Error('Titik masuk tidak terdaftar pada manifest NAS; penghapusan dibatalkan.');
     }
 
+    // Verifikasi seluruh pohon instalasi sebelum penghapusan rekursif.
+    // Berkas tambahan, symlink, atau payload yang berubah dapat berisi data
+    // pengguna maupun objek di luar paket; dalam kondisi itu jangan menghapus.
+    const berkasDiharapkan = new Map<string, EntriBerkasNAS>();
+    const direktoriDiharapkan = new Set<string>();
+    for (const entri of manifest.berkas) {
+      berkasDiharapkan.set(entri.jalur, entri);
+      const bagian = entri.jalur.split('/');
+      for (let i = 1; i < bagian.length; i++) {
+        direktoriDiharapkan.add(bagian.slice(0, i).join('/'));
+      }
+    }
+    const berkasDitemukan = new Set<string>();
+    const direktoriDitemukan = new Set<string>();
+    const periksaPohon = (direktori: string, awalan: string): void => {
+      for (const nama of safeFS.readdirSync(direktori).sort()) {
+        const relatif = awalan ? awalan + '/' + nama : nama;
+        const absolut = safePath.join(direktori, nama);
+        const status = safeFS.lstatSync(absolut);
+        if (!status || status.isSymbolicLink()) {
+          throw new Error('Instalasi NAS berisi symlink atau objek yang tidak dapat diperiksa: ' + relatif);
+        }
+        if (status.isDirectory()) {
+          if (!direktoriDiharapkan.has(relatif)) {
+            throw new Error('Direktori tambahan tidak tercatat pada manifest; penghapusan dibatalkan: ' + relatif);
+          }
+          direktoriDitemukan.add(relatif);
+          periksaPohon(absolut, relatif);
+          continue;
+        }
+        if (!status.isFile()) {
+          throw new Error('Jenis objek instalasi tidak didukung; penghapusan dibatalkan: ' + relatif);
+        }
+        if (relatif === 'manifest.nas.json') {
+          berkasDitemukan.add(relatif);
+          continue;
+        }
+        const entri = berkasDiharapkan.get(relatif);
+        if (!entri) {
+          throw new Error('Berkas tambahan tidak tercatat pada manifest; penghapusan dibatalkan: ' + relatif);
+        }
+        const isi = safeFS.readFileBufferSync(absolut);
+        if (isi.length !== entri.ukuran || hash(isi) !== entri.sha256) {
+          throw new Error('Integritas berkas instalasi berubah; penghapusan dibatalkan: ' + relatif);
+        }
+        berkasDitemukan.add(relatif);
+      }
+    };
+    periksaPohon(root, '');
+    if (berkasDitemukan.size !== berkasDiharapkan.size + 1 ||
+        direktoriDitemukan.size !== direktoriDiharapkan.size ||
+        [...berkasDiharapkan.keys()].some((jalur) => !berkasDitemukan.has(jalur))) {
+      throw new Error('Isi direktori instalasi tidak cocok dengan manifest; data dipertahankan.');
+    }
+
     // Deteksi pergantian objek selama pembacaan manifest sebelum operasi hapus.
     const rootTerakhir = safeFS.lstatSync(root);
     const manifestTerakhir = safeFS.lstatSync(manifestPath);
