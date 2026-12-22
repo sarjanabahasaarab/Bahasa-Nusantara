@@ -95,4 +95,23 @@ pastikan(pratinjauGagalAudit.berhasil===false&&!pratinjauGagalAudit.idPratinjau,
 otorisasi.catatAudit=auditAsli;
 const pratinjauUlang=await layananAuditPratinjau.pratinjauPemasangan() as Record<string,unknown>;
 pastikan(pratinjauUlang.idPratinjau===token,'Kegagalan audit tidak meninggalkan tiket pratinjau yatim atau mengunci token.');
+// Batas tiket harus tetap berlaku ketika audit pratinjau berjalan bersamaan.
+let lepaskanAudit!:()=>void;
+let auditGateDimulai=false;
+const auditGate=new Promise<void>(resolve=>{lepaskanAudit=resolve;});
+const otorisasiGate:OtorisasiHostNAS={
+  async autorisasiAdministrator(){return true;},
+  async catatAudit(){auditGateDimulai=true;await auditGate;},
+  buatTokenAman(){return 'token_pratinjau_0007';},
+  sekarang(){return waktu;}
+};
+const layananBatas=buatLayananHostNAS({mesin,otorisasi:otorisasiGate,batasPratinjauAktif:1});
+const pratinjauPertama=layananBatas.pratinjauPemasangan() as Promise<Record<string,unknown>>;
+while(!auditGateDimulai) await Promise.resolve();
+const pratinjauKedua=await layananBatas.pratinjauPemasangan() as Record<string,unknown>;
+pastikan(!pratinjauKedua.idPratinjau,'Reservasi pratinjau menghormati batas aktif selama audit pertama tertunda.');
+lepaskanAudit();
+const hasilPertama=await pratinjauPertama;
+pastikan(hasilPertama.idPratinjau==='token_pratinjau_0007','Pratinjau pertama diterbitkan setelah audit selesai.');
+
 console.log('Fase 340: '+lulus+' pemeriksaan layanan host NAS lulus.');
