@@ -14,4 +14,4 @@
 Composition root kernel memasang `fileOperations` dari `CapabilityAwareVfs.asSyscallFileOperations()`. Adapter membaca PID dari provider scheduler tepercaya, menyimpan generasi pada setiap descriptor, memeriksa grant per path, dan membersihkan FD saat proses keluar. Jangan memasang backend global yang menerima FD tanpa konteks proses.
 
 ## Batasan
-Fase ini menyediakan syscall runtime dan kontrak backend. Ia belum membuktikan adanya VFS kernel Ring 0 atau syscall hardware pada perangkat fisik. Uji menggunakan backend terkontrol untuk memverifikasi alur copyin/copyout dan hasil syscall.
+Fase ini menyediakan syscall runtime dan kontrak backend. Ia belum membuktikan adanya VFS kernel Ring 0 atau syscall hardware pada perangkat fisik. Uji mencakup backend terkontrol serta integrasi `CapabilityAwareVfs` dengan proses, grant per path, dan pencabutan descriptor saat terminasi.
