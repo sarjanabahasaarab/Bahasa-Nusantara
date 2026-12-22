@@ -522,11 +522,30 @@ export function hapusPaketNAS(direktori: string, idDiharapkan?: string): HasilNA
   const root = safePath.resolve(direktori);
   const manifestPath = safePath.join(root, 'manifest.nas.json');
   try {
-    if (!safeFS.existsSync(manifestPath)) throw new Error('Manifest NAS tidak ditemukan; direktori tidak akan dihapus.');
+    // Jangan mengikuti tautan simbolik pada direktori instalasi maupun manifest.
+    // lstat (bukan stat/exists) memeriksa objek jalur itu sendiri.
+    const statusRoot = safeFS.lstatSync(root);
+    if (!statusRoot || !statusRoot.isDirectory() || statusRoot.isSymbolicLink()) {
+      throw new Error('Lokasi instalasi NAS bukan direktori biasa; penghapusan dibatalkan.');
+    }
+    const statusManifest = safeFS.lstatSync(manifestPath);
+    if (!statusManifest || !statusManifest.isFile() || statusManifest.isSymbolicLink()) {
+      throw new Error('Manifest NAS bukan berkas biasa; direktori tidak akan dihapus.');
+    }
     const manifest = JSON.parse(safeFS.readFileSync(manifestPath)) as ManifestNAS;
     if (manifest.format !== 'NUSANTARA-APP' || manifest.versiFormat !== 1) throw new Error('Direktori bukan instalasi NAS yang dikenali.');
     validasiIdentitas(manifest.nama, manifest.id, manifest.versi);
     if (idDiharapkan && manifest.id !== idDiharapkan) throw new Error('ID aplikasi tidak cocok; penghapusan dibatalkan.');
+
+    // Deteksi pergantian objek selama pembacaan manifest sebelum operasi hapus.
+    const rootTerakhir = safeFS.lstatSync(root);
+    const manifestTerakhir = safeFS.lstatSync(manifestPath);
+    if (!rootTerakhir?.isDirectory() || rootTerakhir.isSymbolicLink() ||
+        rootTerakhir.dev !== statusRoot.dev || rootTerakhir.ino !== statusRoot.ino ||
+        !manifestTerakhir?.isFile() || manifestTerakhir.isSymbolicLink() ||
+        manifestTerakhir.dev !== statusManifest.dev || manifestTerakhir.ino !== statusManifest.ino) {
+      throw new Error('Lokasi instalasi berubah saat pemeriksaan; penghapusan dibatalkan.');
+    }
     safeFS.rmSync(root, { recursive: true, force: false });
     return { sukses: true, manifest, jalur: root, pesan: `Aplikasi NAS ${manifest.nama} berhasil dihapus dari ${root}.` };
   } catch (error: any) {

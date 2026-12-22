@@ -349,6 +349,24 @@ try {
   pastikan(fs.readFileSync(path.join(direktoriCommit, 'versi.txt'), 'utf8') === 'versi-baru', 'Pemulihan tidak boleh mengganti versi baru yang sudah tercatat selesai.');
   pastikan(!fs.existsSync(jurnalCommit) && !fs.existsSync(transaksiCommit), 'Cadangan transaksi selesai harus dibersihkan.');
 
+  // Penghapusan harus menolak direktori instalasi yang diarahkan melalui symlink.
+  const tautanInstalasi = path.join(sementara, 'tautan-instalasi-nas');
+  fs.symlinkSync(tujuan, tautanInstalasi, process.platform === 'win32' ? 'junction' : 'dir');
+  const hapusMelaluiTautan = hapusPaketNAS(tautanInstalasi, 'id.nusantara.halo');
+  pastikan(!hapusMelaluiTautan.sukses, 'Penghapusan harus menolak jalur instalasi berupa symlink.');
+  pastikan(fs.existsSync(path.join(tujuan, 'manifest.nas.json')) && fs.lstatSync(tautanInstalasi).isSymbolicLink(),
+    'Penolakan symlink instalasi harus mempertahankan direktori asli dan tautannya.');
+  fs.unlinkSync(tautanInstalasi);
+
+  // Manifest yang berupa symlink tidak boleh dianggap sebagai bukti instalasi.
+  const instalasiManifestTautan = path.join(sementara, 'instalasi-manifest-tautan');
+  fs.mkdirSync(instalasiManifestTautan, { recursive: true });
+  fs.symlinkSync(path.join(tujuan, 'manifest.nas.json'), path.join(instalasiManifestTautan, 'manifest.nas.json'));
+  const hapusManifestTautan = hapusPaketNAS(instalasiManifestTautan, 'id.nusantara.halo');
+  pastikan(!hapusManifestTautan.sukses, 'Penghapusan harus menolak manifest NAS berupa symlink.');
+  pastikan(fs.existsSync(path.join(tujuan, 'manifest.nas.json')) && fs.existsSync(instalasiManifestTautan),
+    'Penolakan manifest symlink tidak boleh menghapus target atau direktori pemeriksaan.');
+
   const idSalah = hapusPaketNAS(tujuan, 'id.nusantara.salah');
   pastikan(!idSalah.sukses, 'Penghapusan harus menolak ID aplikasi yang tidak cocok.');
   const dihapus = hapusPaketNAS(tujuan, 'id.nusantara.halo');
