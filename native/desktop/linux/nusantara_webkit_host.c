@@ -223,6 +223,28 @@ static gchar *kapabilitas(void) {
     baca_volume(&volume) ? "true" : "false");
 }
 
+/* Radio jaringan mengubah konektivitas perangkat. Konfirmasi dilakukan
+ * oleh proses host GTK, bukan dialog HTML yang dapat dipalsukan renderer. */
+static gboolean konfirmasi_perubahan_radio(HostState *state,
+                                            const gchar *kunci,
+                                            gboolean aktif) {
+  const gchar *nama = g_strcmp0(kunci, "wifi") == 0 ? "Wi-Fi" : "Bluetooth";
+  gchar *pesan = g_strdup_printf(
+    "Izinkan host NUSANTARA mengubah radio %s menjadi %s?",
+    nama, aktif ? "aktif" : "nonaktif");
+  GtkWidget *dialog = gtk_message_dialog_new(
+    state && state->window ? GTK_WINDOW(state->window) : NULL,
+    GTK_DIALOG_MODAL | GTK_DIALOG_DESTROY_WITH_PARENT,
+    GTK_MESSAGE_WARNING, GTK_BUTTONS_NONE, "%s", pesan);
+  g_free(pesan);
+  gtk_dialog_add_button(GTK_DIALOG(dialog), "_Batal", GTK_RESPONSE_CANCEL);
+  gtk_dialog_add_button(GTK_DIALOG(dialog), "_Izinkan perubahan", GTK_RESPONSE_ACCEPT);
+  gtk_dialog_set_default_response(GTK_DIALOG(dialog), GTK_RESPONSE_CANCEL);
+  gint respons = gtk_dialog_run(GTK_DIALOG(dialog));
+  gtk_widget_destroy(dialog);
+  return respons == GTK_RESPONSE_ACCEPT;
+}
+
 static gchar *terapkan_pengaturan(const gchar *kunci, JsonNode *nilai_node) {
   gint status = -1;
   gchar *out = NULL;
@@ -232,6 +254,9 @@ static gchar *terapkan_pengaturan(const gchar *kunci, JsonNode *nilai_node) {
         json_node_get_value_type(nilai_node) != G_TYPE_BOOLEAN)
       return status_nilai(FALSE, NULL, "NILAI_TIDAK_VALID", "Nilai harus berupa boolean.");
     nilai_bool = json_node_get_boolean(nilai_node);
+    if (!konfirmasi_perubahan_radio(state, kunci, nilai_bool))
+      return status_nilai(FALSE, NULL, "OPERASI_DIBATALKAN",
+        "Perubahan radio dibatalkan atau tidak diizinkan pada dialog host native.");
     if (g_strcmp0(kunci, "wifi") == 0)
       out = jalankan("nmcli", "radio", "wifi", nilai_bool ? "on" : "off", &status);
     else
