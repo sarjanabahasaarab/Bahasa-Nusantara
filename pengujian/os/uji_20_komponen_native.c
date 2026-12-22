@@ -207,6 +207,144 @@ static void test_boundaries(void) {
     release.architecture = "x86_64";
     release.version = "1.0.0"; release.version_length = 65u;
     assert(!nus_release_manifest_validate(&release));
+
+    /* Component 04: scheduler argument, capacity, and corrupt-state guards. */
+    {
+        nus_scheduler scheduler;
+        uint32_t selected = 0xA5A5u;
+        nus_sched_init(&scheduler);
+        assert(nus_sched_add(NULL, (nus_sched_task){1u,1u,1u}) == NUS_SCHED_INVALID);
+        assert(nus_sched_next(&scheduler, NULL) == NUS_SCHED_INVALID);
+        assert(nus_sched_next(&scheduler, &selected) == NUS_SCHED_EMPTY);
+        assert(selected == 0xA5A5u);
+        assert(nus_sched_add(&scheduler, (nus_sched_task){1u,32u,1u}) == NUS_SCHED_INVALID);
+        for (uint32_t i = 1u; i <= NUS_SCHED_MAX_TASKS; ++i)
+            assert(nus_sched_add(&scheduler, (nus_sched_task){i,1u,1u}) == NUS_SCHED_OK);
+        assert(nus_sched_add(&scheduler, (nus_sched_task){100u,1u,1u}) == NUS_SCHED_FULL);
+        scheduler.count = NUS_SCHED_MAX_TASKS + 1u;
+        assert(nus_sched_next(&scheduler, &selected) == NUS_SCHED_INVALID);
+        assert(nus_sched_set_runnable(&scheduler, 1u, 0) == NUS_SCHED_INVALID);
+    }
+
+    /* Component 05: descriptor layout and privilege encoding. */
+    {
+        nus_idt_gate64 gate;
+        assert(nus_idt_gate_build(&gate, UINT64_C(0x123456789ABCDEF0), 8u, 3u, 3u));
+        assert(gate.offset_low == 0xDEF0u && gate.offset_mid == 0x9ABCu);
+        assert(gate.offset_high == 0x12345678u && gate.reserved == 0u);
+        assert(gate.ist == 3u && gate.attributes == 0xEEu);
+        assert(!nus_idt_gate_build(&gate, 0x1000u, 0u, 0u, 0u));
+        assert(!nus_idt_gate_build(&gate, 0x1000u, 8u, 0u, 4u));
+    }
+
+    /* Component 06: resource type, flags, and adjacent ranges. */
+    {
+        nus_pci_resource a = {0x1000u,0x100u,0u,0u};
+        nus_pci_resource adjacent = {0x1100u,0x100u,0u,0u};
+        assert(nus_pci_resource_valid((nus_pci_resource){0x2000u,0x100u,1u,0u}));
+        assert(!nus_pci_resource_valid((nus_pci_resource){0x2000u,0x100u,1u,1u}));
+        assert(!nus_pci_resource_valid((nus_pci_resource){0x2000u,0x100u,2u,0u}));
+        assert(!nus_pci_resource_valid((nus_pci_resource){0x2000u,0x100u,0u,2u}));
+        assert(!nus_pci_resources_conflict(a, adjacent));
+        assert(!nus_pci_resources_conflict(a, (nus_pci_resource){0x1000u,0x10u,1u,0u}));
+    }
+
+    /* Component 07: class matching and invalid match selector. */
+    {
+        nus_driver_id by_class = {0u,0u,0x03u,0x00u,1u};
+        nus_pci_identity display = {0x1234u,0x5678u,0x03u,0x00u};
+        assert(nus_driver_id_matches(by_class, display));
+        display.subclass = 0x80u;
+        assert(!nus_driver_id_matches(by_class, display));
+        by_class.match_class = 2u;
+        assert(!nus_driver_id_matches(by_class, display));
+    }
+
+    /* Component 08: exact capacity edge and arithmetic extremes. */
+    {
+        assert(nus_block_request_validate((nus_block_request){0u,1u},1u) == NUS_BLOCK_OK);
+        assert(nus_block_request_validate((nus_block_request){UINT64_MAX,1u},UINT64_MAX) == NUS_BLOCK_OUT_OF_RANGE);
+        assert(nus_block_request_validate((nus_block_request){0u,UINT32_MAX},UINT64_MAX) == NUS_BLOCK_OK);
+        assert(nus_block_request_validate((nus_block_request){0u,1u},0u) == NUS_BLOCK_OUT_OF_RANGE);
+    }
+
+    /* Component 09: path root, trailing separator, and exact length cap. */
+    assert(nus_fs_path_validate("/",1u,1u) == NUS_PATH_OK);
+    assert(nus_fs_path_validate("/folder/",8u,8u) == NUS_PATH_OK);
+    assert(nus_fs_path_validate("/folder",7u,6u) == NUS_PATH_TOO_LONG);
+    assert(nus_fs_path_validate("/a/./b",6u,255u) == NUS_PATH_OK);
+    assert(nus_fs_path_validate("/a/..",5u,255u) == NUS_PATH_TRAVERSAL);
+    assert(nus_fs_path_validate("/a/../",6u,255u) == NUS_PATH_TRAVERSAL);
+
+    /* Component 10: accepted pixel sizes and exact mapped-size boundary. */
+    assert(nus_framebuffer_validate((nus_framebuffer){0x1000u,2u,2u,4u,2u},8u));
+    assert(nus_framebuffer_validate((nus_framebuffer){0x1000u,2u,2u,6u,3u},12u));
+    assert(!nus_framebuffer_validate((nus_framebuffer){0x1000u,2u,2u,7u,4u},14u));
+    assert(!nus_framebuffer_validate((nus_framebuffer){0x1000u,UINT32_MAX,1u,UINT32_MAX,4u},SIZE_MAX));
+    assert(!nus_framebuffer_validate((nus_framebuffer){0u,2u,2u,8u,4u},16u));
+
+    /* Component 11: pressed/released values and modifier byte preservation. */
+    assert(nus_hid_key_event_valid((nus_hid_key_event){0xFFu,0x65u,0u}));
+    assert(nus_hid_key_event_valid((nus_hid_key_event){0xFFu,0x65u,1u}));
+    assert(!nus_hid_key_event_valid((nus_hid_key_event){0u,0x66u,0u}));
+    assert(!nus_hid_key_event_valid((nus_hid_key_event){0u,0x01u,2u}));
+
+    /* Component 13: supported PCM limits and whole-frame buffer sizing. */
+    assert(nus_pcm_format_validate((nus_pcm_format){8000u,1u,8u,1u}));
+    assert(nus_pcm_format_validate((nus_pcm_format){192000u,8u,32u,256u}));
+    assert(!nus_pcm_format_validate((nus_pcm_format){7999u,1u,8u,1u}));
+    assert(!nus_pcm_format_validate((nus_pcm_format){192001u,1u,8u,1u}));
+    assert(!nus_pcm_format_validate((nus_pcm_format){48000u,9u,16u,18u}));
+    assert(!nus_pcm_format_validate((nus_pcm_format){48000u,2u,24u,5u}));
+
+    /* Component 14: USB descriptor header, length and output safety. */
+    {
+        const uint8_t descriptor_bytes[] = {3u,5u,0xA5u,0x5Au};
+        nus_usb_descriptor descriptor;
+        assert(nus_usb_descriptor_read(descriptor_bytes,sizeof descriptor_bytes,&descriptor));
+        assert(descriptor.length == 3u && descriptor.type == 5u);
+        assert(descriptor.bytes == descriptor_bytes);
+        assert(!nus_usb_descriptor_read(NULL,sizeof descriptor_bytes,&descriptor));
+        assert(!nus_usb_descriptor_read(descriptor_bytes,sizeof descriptor_bytes,NULL));
+        assert(!nus_usb_descriptor_read(descriptor_bytes,0u,&descriptor));
+        assert(!nus_usb_descriptor_read(descriptor_bytes,1u,&descriptor));
+        {
+            const uint8_t zero_length[] = {0u,5u};
+            const uint8_t one_length[] = {1u,5u};
+            const uint8_t too_long[] = {5u,5u,0u};
+            assert(!nus_usb_descriptor_read(zero_length,sizeof zero_length,&descriptor));
+            assert(!nus_usb_descriptor_read(one_length,sizeof one_length,&descriptor));
+            assert(!nus_usb_descriptor_read(too_long,sizeof too_long,&descriptor));
+        }
+    }
+
+    /* Component 15: legal state graph and invalid enum values. */
+    assert(nus_power_transition_valid(NUS_POWER_RUNNING,NUS_POWER_SHUTTING_DOWN));
+    assert(nus_power_transition_valid(NUS_POWER_SUSPENDING,NUS_POWER_RUNNING));
+    assert(nus_power_transition_valid(NUS_POWER_SUSPENDED,NUS_POWER_RESUMING));
+    assert(nus_power_transition_valid(NUS_POWER_RESUMING,NUS_POWER_SHUTTING_DOWN));
+    assert(nus_power_transition_valid(NUS_POWER_SHUTTING_DOWN,NUS_POWER_HALTED));
+    assert(!nus_power_transition_valid(NUS_POWER_RUNNING,NUS_POWER_SUSPENDED));
+    assert(!nus_power_transition_valid(NUS_POWER_SUSPENDED,NUS_POWER_RUNNING));
+    assert(!nus_power_transition_valid(NUS_POWER_HALTED,NUS_POWER_RUNNING));
+    assert(!nus_power_transition_valid((nus_power_state)-1,NUS_POWER_RUNNING));
+    assert(!nus_power_transition_valid(NUS_POWER_RUNNING,(nus_power_state)99));
+
+    /* Component 16: IPC exact size, invalid identity, and zero payload. */
+    {
+        nus_ipc_frame_header ipc = {1u,7u,0u,1u};
+        assert(nus_ipc_frame_validate(&ipc,0u,0u) == NUS_IPC_FRAME_OK);
+        ipc.payload_length = 8u;
+        assert(nus_ipc_frame_validate(&ipc,8u,8u) == NUS_IPC_FRAME_OK);
+        assert(nus_ipc_frame_validate(&ipc,7u,8u) == NUS_IPC_FRAME_TRUNCATED);
+        assert(nus_ipc_frame_validate(&ipc,8u,7u) == NUS_IPC_FRAME_TOO_LARGE);
+        ipc.version = 2u;
+        assert(nus_ipc_frame_validate(&ipc,8u,8u) == NUS_IPC_FRAME_INVALID);
+        ipc.version = 1u; ipc.opcode = 0u;
+        assert(nus_ipc_frame_validate(&ipc,8u,8u) == NUS_IPC_FRAME_INVALID);
+        ipc.opcode = 7u; ipc.request_id = 0u;
+        assert(nus_ipc_frame_validate(&ipc,8u,8u) == NUS_IPC_FRAME_INVALID);
+    }
 }
 
 int main(void){
