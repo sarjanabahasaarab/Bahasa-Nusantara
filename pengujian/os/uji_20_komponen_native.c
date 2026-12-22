@@ -12,6 +12,7 @@
 #include "../../src/runtime/os/components/08-block-range.h"
 #include "../../src/runtime/os/components/09-filesystem-path.h"
 #include "../../src/runtime/os/components/09-file-metadata.h"
+#include "../../src/runtime/os/components/09-inode-table.h"
 #include "../../src/runtime/os/components/10-framebuffer.h"
 #include "../../src/runtime/os/components/11-hid-key.h"
 #include "../../src/runtime/os/network/ipv4.h"
@@ -299,6 +300,47 @@ static void test_boundaries(void) {
         meta.created_ns = 100u;
         meta.type = (nus_fs_node_type)99;
         assert(!nus_fs_metadata_validate(&meta));
+    }
+
+    /* Component 09: bounded in-memory inode table lifecycle. */
+    {
+        nus_fs_inode_table table;
+        nus_fs_inode_slot slots[2];
+        nus_fs_metadata first = {41u,128u,10u,20u,100u,100u,0644u,1u,0u,NUS_FS_NODE_REGULAR};
+        nus_fs_metadata second = {42u,0u,10u,10u,0u,0u,0755u,1u,0u,NUS_FS_NODE_DIRECTORY};
+        const nus_fs_metadata *found;
+        assert(nus_fs_inode_table_init(NULL,slots,2u) == NUS_FS_INODE_INVALID);
+        assert(nus_fs_inode_table_init(&table,NULL,2u) == NUS_FS_INODE_INVALID);
+        assert(nus_fs_inode_table_init(&table,slots,0u) == NUS_FS_INODE_INVALID);
+        assert(nus_fs_inode_table_init(&table,slots,2u) == NUS_FS_INODE_OK);
+        assert(table.count == 0u && table.capacity == 2u);
+        assert(nus_fs_inode_table_insert(NULL,&first) == NUS_FS_INODE_INVALID);
+        assert(nus_fs_inode_table_insert(&table,NULL) == NUS_FS_INODE_INVALID);
+        assert(nus_fs_inode_table_insert(&table,&first) == NUS_FS_INODE_OK);
+        assert(nus_fs_inode_table_insert(&table,&first) == NUS_FS_INODE_DUPLICATE);
+        found = nus_fs_inode_table_find(&table,41u);
+        assert(found != NULL && found->size_bytes == 128u);
+        assert(nus_fs_inode_table_find(&table,0u) == NULL);
+        assert(nus_fs_inode_table_find(&table,99u) == NULL);
+        assert(nus_fs_inode_table_insert(&table,&second) == NUS_FS_INODE_OK);
+        assert(table.count == 2u);
+        {
+            nus_fs_metadata third = {43u,1u,1u,1u,1u,1u,0600u,1u,0u,NUS_FS_NODE_REGULAR};
+            assert(nus_fs_inode_table_insert(&table,&third) == NUS_FS_INODE_FULL);
+        }
+        second.permissions = 01000u;
+        assert(nus_fs_inode_table_insert(&table,&second) == NUS_FS_INODE_INVALID);
+        assert(nus_fs_inode_table_remove(&table,999u) == NUS_FS_INODE_NOT_FOUND);
+        assert(nus_fs_inode_table_remove(&table,41u) == NUS_FS_INODE_OK);
+        assert(table.count == 1u && nus_fs_inode_table_find(&table,41u) == NULL);
+        assert(nus_fs_inode_table_insert(&table,&first) == NUS_FS_INODE_OK);
+        assert(table.count == 2u);
+        assert(nus_fs_inode_table_remove(&table,0u) == NUS_FS_INODE_INVALID);
+        assert(nus_fs_inode_table_remove(&table,42u) == NUS_FS_INODE_OK);
+        assert(nus_fs_inode_table_remove(&table,41u) == NUS_FS_INODE_OK);
+        assert(table.count == 0u);
+        assert(nus_fs_inode_table_init(&table,slots,2u) == NUS_FS_INODE_OK);
+        assert(table.count == 0u && nus_fs_inode_table_find(&table,41u) == NULL);
     }
 
     /* Component 09: parent path extraction without allocation. */
