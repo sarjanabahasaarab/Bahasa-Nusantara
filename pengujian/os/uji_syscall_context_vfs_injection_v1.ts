@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { ProcessManager } from '../../src/runtime/os/process/manager.js';
+import { Process } from '../../src/runtime/os/process/process.js';
 import { CapabilityAwareVfs } from '../../src/runtime/os/security/capability-aware-vfs.js';
 import { VirtualFileSystem } from '../../src/runtime/os/filesystem/vfs.js';
 import { RamFS } from '../../src/runtime/os/filesystem/ramfs.js';
@@ -53,6 +54,36 @@ manager.process_exit(app.pid, 0);
 currentPid = app.pid;
 assert.equal(appContext.fileOperations.read(fd, 1), null);
 assert.equal(appContext.fileOperations.close(fd), false);
+
+// Simulasikan penggunaan ulang PID setelah proses lama berakhir.
+// Konteks syscall lama tidak boleh memperoleh akses ke FD baru milik generasi baru.
+Process.resetPidCounter();
+currentPid = 0;
+const replacementProcess = manager.process_create('fase526-pid-reuse');
+assert.equal(replacementProcess.pid, app.pid, 'fixture harus menggunakan ulang PID lama');
+assert.equal(manager.process_start(replacementProcess.pid), true);
+assert.equal(manager.grant_capability(replacementProcess.pid, 'filesystem.traverse', '/'), true);
+assert.equal(manager.grant_capability(replacementProcess.pid, 'filesystem.read', '/catatan.txt'), true);
+currentPid = replacementProcess.pid;
+const replacementContext = manager.createSyscallContext(
+  replacementProcess.pid,
+  replacementProcess.getAllThreads()[0]!.tid,
+);
+assert.ok(replacementContext?.fileOperations, 'generasi baru memperoleh backend sendiri');
+const replacementFd = replacementContext.fileOperations.open('/catatan.txt', 'r');
+assert.ok(replacementFd >= 3);
+assert.equal(
+  appContext.fileOperations.read(replacementFd, 9),
+  null,
+  'konteks generasi lama harus tetap ditolak meskipun PID dan nomor FD dipakai ulang',
+);
+assert.equal(
+  new TextDecoder().decode(replacementContext.fileOperations.read(replacementFd, 9)!),
+  'NUSANTARA',
+  'konteks generasi baru tetap dapat membaca FD miliknya',
+);
+currentPid = 0;
+manager.process_terminate(replacementProcess.pid, 'test-cleanup');
 secure.dispose();
 
-console.log('[LULUS] Fase 525: backend VFS otomatis terpasang pada konteks syscall aktif, terisolasi per PID, dan dicabut saat exit.');
+console.log('[LULUS] Fase 526: backend syscall terikat pada PID+generasi; konteks lama ditolak setelah PID digunakan ulang.');
