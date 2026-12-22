@@ -21,6 +21,13 @@ export interface KernelStackMapping {
   readonly guardBelow: bigint;
   readonly guardAbove: bigint;
   readonly mappedPages: readonly bigint[];
+  /** Physical frames owned by this manager, in mappedPages order. */
+  readonly physicalFrames: readonly bigint[];
+}
+
+interface OwnedStackPage {
+  readonly address: bigint;
+  readonly frame: bigint;
 }
 
 export class KernelStackManager {
@@ -28,15 +35,41 @@ export class KernelStackManager {
 
   constructor(private readonly memory: VirtualMemoryManager) {}
 
+  private createMapping(thread: Thread, pages: readonly OwnedStackPage[]): KernelStackMapping {
+    return Object.freeze({
+      threadId: thread.tid,
+      stackBase: thread.stackBase,
+      stackTop: thread.kernelStackTop,
+      stackSize: thread.stackSize,
+      guardBelow: thread.stackBase - BigInt(PAGE_SIZE),
+      guardAbove: thread.stackBase + BigInt(thread.stackSize),
+      mappedPages: Object.freeze(pages.map((page) => page.address)),
+      physicalFrames: Object.freeze(pages.map((page) => page.frame)),
+    });
+  }
+
   /**
-   * Back every page in a thread's reserved stack with a PMM-owned frame.
-   * The page immediately below the stack and the page immediately above it
-   * must remain absent, forming unmapped guard pages on both boundaries.
-   * Kernel pages are supervisor RW and deliberately lack PagePermissions.USER.
+   * Best-effort rollback. Only unmaps a page while it still resolves to the
+   * exact frame allocated by this manager; a replacement mapping is never
+   * treated as owned. Pages that could not be safely released remain tracked
+   * so a later unmapThreadStack call can retry instead of losing ownership.
    */
+  private releaseOwnedPages(pages: readonly OwnedStackPage[]): OwnedStackPage[] {
+    const remaining: OwnedStackPage[] = [];
+    for (let index = pages.length - 1; index >= 0; index--) {
+      const page = pages[index];
+      const physical = this.memory.translate(page.address);
+      if (physical === null) continue;
+      if (physical !== page.frame || !this.memory.unmapPage(page.address, true)) {
+        remaining.push(page);
+      }
+    }
+    return remaining.reverse();
+  }
+
   public mapThreadStack(thread: Thread): KernelStackMapping {
     if (this.mappings.has(thread.tid)) {
-      throw new Error(`Stack kernel thread ${thread.tid} sudah dipetakan.`);
+      throw new Error(`Stack kernel thread ${thread.tid} sudah dipetakan atau menunggu pembersihan.`);
     }
     Thread.validateKernelStackRange(thread.stackBase, thread.stackSize);
     const size = BigInt(thread.stackSize);
@@ -52,51 +85,61 @@ export class KernelStackManager {
       throw new Error('Guard page stack kernel harus tidak terpetakan sebelum alokasi.');
     }
 
-    const pages: bigint[] = [];
-    for (let address = thread.stackBase; address < endExclusive; address += BigInt(PAGE_SIZE)) {
-      if (this.memory.translate(address) !== null) {
-        for (const mapped of pages) this.memory.unmapPage(mapped, true);
-        throw new Error(`Halaman stack kernel sudah dipetakan: 0x${address.toString(16)}`);
+    const pages: OwnedStackPage[] = [];
+    try {
+      for (let address = thread.stackBase; address < endExclusive; address += BigInt(PAGE_SIZE)) {
+        if (this.memory.translate(address) !== null) {
+          throw new Error(`Halaman stack kernel sudah dipetakan: 0x${address.toString(16)}`);
+        }
+        const frame = this.memory.allocateAndMap(address, PagePermissions.READ_WRITE);
+        if (frame === null) {
+          throw new Error('Memori fisik tidak cukup untuk memetakan seluruh stack kernel.');
+        }
+        pages.push({ address, frame });
       }
-      const frame = this.memory.allocateAndMap(address, PagePermissions.READ_WRITE);
-      if (frame === null) {
-        for (const mapped of pages) this.memory.unmapPage(mapped, true);
-        throw new Error('Memori fisik tidak cukup untuk memetakan seluruh stack kernel.');
+    } catch (error) {
+      const remaining = this.releaseOwnedPages(pages);
+      if (remaining.length > 0) {
+        this.mappings.set(thread.tid, this.createMapping(thread, remaining));
+        throw new Error(
+          `Pemetaan stack thread ${thread.tid} gagal dan ${remaining.length} halaman belum aman dilepas; metadata dipertahankan untuk percobaan ulang. Penyebab: ${String(error)}`,
+        );
       }
-      pages.push(address);
+      throw error;
     }
 
-    const mapping: KernelStackMapping = Object.freeze({
-      threadId: thread.tid,
-      stackBase: thread.stackBase,
-      stackTop: thread.kernelStackTop,
-      stackSize: thread.stackSize,
-      guardBelow,
-      guardAbove,
-      mappedPages: Object.freeze([...pages]),
-    });
+    const mapping = this.createMapping(thread, pages);
     this.mappings.set(thread.tid, mapping);
     return mapping;
   }
 
-  /** Unmap stack pages and return only manager-owned frames to the PMM. */
+  /**
+   * Unmap only pages that still resolve to the exact PMM frames recorded at
+   * allocation time. Successful pages are removed from the retry metadata;
+   * a failure or ownership mismatch keeps the remaining pages tracked.
+   */
   public unmapThreadStack(threadId: number): boolean {
     const mapping = this.mappings.get(threadId);
     if (!mapping) return false;
-    // Preflight seluruh rentang agar pelepasan tidak meninggalkan setengah
-    // stack ter-unmap bila invariant pemetaan sudah rusak.
-    for (const address of mapping.mappedPages) {
-      if (this.memory.translate(address) === null) {
-        throw new Error(`Pemetaan stack thread ${threadId} hilang saat pelepasan.`);
-      }
+
+    const pages = mapping.mappedPages.map((address, index) => ({
+      address,
+      frame: mapping.physicalFrames[index],
+    }));
+    const remaining = this.releaseOwnedPages(pages);
+    if (remaining.length === 0) {
+      this.mappings.delete(threadId);
+      return true;
     }
-    for (const address of mapping.mappedPages) {
-      if (!this.memory.unmapPage(address, true)) {
-        throw new Error(`Gagal melepas halaman stack thread ${threadId}.`);
-      }
-    }
-    this.mappings.delete(threadId);
-    return true;
+
+    this.mappings.set(threadId, Object.freeze({
+      ...mapping,
+      mappedPages: Object.freeze(remaining.map((page) => page.address)),
+      physicalFrames: Object.freeze(remaining.map((page) => page.frame)),
+    }));
+    throw new Error(
+      `Pelepasan stack thread ${threadId} belum selesai: ${remaining.length} halaman masih dipertahankan untuk keamanan.`,
+    );
   }
 
   public getMapping(threadId: number): KernelStackMapping | null {
