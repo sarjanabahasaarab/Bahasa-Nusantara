@@ -25,7 +25,7 @@ typedef enum {
 /*
  * Version-2 fixed record: the v1 metadata fields at bytes 0..55,
  * extent-map start LBA at 56..63, extent-map block count at 64..71,
- * and eight reserved zero bytes at 72..79. No v1 record is reinterpreted.
+ * version u32 at 72..75, and four reserved zero bytes at 76..79. No v1 record is reinterpreted.
  */
 nus_fs_inode_v2_result nus_fs_inode_v2_encode(
     const nus_fs_inode_v2 *inode, uint8_t *bytes, size_t length);
