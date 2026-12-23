@@ -25,14 +25,14 @@ int main(void) {
 
     assert(nus_fs_resolve_path("/", 1u, 128u, 1u, &inodes, &directories, &found) == NUS_FS_RESOLVE_OK);
     assert(found == 1u);
-    assert(nus_fs_resolve_path("/dokumen/arsip/catatan.txt", 27u, 128u, 1u, &inodes, &directories, &found) == NUS_FS_RESOLVE_OK);
+    assert(nus_fs_resolve_path("/dokumen/arsip/catatan.txt", sizeof("/dokumen/arsip/catatan.txt") - 1u, 128u, 1u, &inodes, &directories, &found) == NUS_FS_RESOLVE_OK);
     assert(found == 4u);
-    assert(nus_fs_resolve_path("/dokumen/arsip/", 15u, 128u, 1u, &inodes, &directories, &found) == NUS_FS_RESOLVE_OK);
+    assert(nus_fs_resolve_path("/dokumen/arsip/", sizeof("/dokumen/arsip/") - 1u, 128u, 1u, &inodes, &directories, &found) == NUS_FS_RESOLVE_OK);
     assert(found == 3u);
-    assert(nus_fs_resolve_path("/dokumen/hilang", 15u, 128u, 1u, &inodes, &directories, &found) == NUS_FS_RESOLVE_NOT_FOUND);
-    assert(nus_fs_resolve_path("/dokumen/arsip/catatan.txt/anak", 32u, 128u, 1u, &inodes, &directories, &found) == NUS_FS_RESOLVE_NOT_DIRECTORY);
-    assert(nus_fs_resolve_path("/dokumen/../catatan.txt", 24u, 128u, 1u, &inodes, &directories, &found) == NUS_FS_RESOLVE_INVALID);
-    assert(nus_fs_resolve_path("/dokumen//arsip", 15u, 128u, 1u, &inodes, &directories, &found) == NUS_FS_RESOLVE_INVALID);
+    assert(nus_fs_resolve_path("/dokumen/hilang", sizeof("/dokumen/hilang") - 1u, 128u, 1u, &inodes, &directories, &found) == NUS_FS_RESOLVE_NOT_FOUND);
+    assert(nus_fs_resolve_path("/dokumen/arsip/catatan.txt/anak", sizeof("/dokumen/arsip/catatan.txt/anak") - 1u, 128u, 1u, &inodes, &directories, &found) == NUS_FS_RESOLVE_NOT_DIRECTORY);
+    assert(nus_fs_resolve_path("/dokumen/../catatan.txt", sizeof("/dokumen/../catatan.txt") - 1u, 128u, 1u, &inodes, &directories, &found) == NUS_FS_RESOLVE_INVALID);
+    assert(nus_fs_resolve_path("/dokumen//arsip", sizeof("/dokumen//arsip") - 1u, 128u, 1u, &inodes, &directories, &found) == NUS_FS_RESOLVE_INVALID);
     assert(found == 3u);
     return 0;
 }
