@@ -13,5 +13,6 @@ CC="${CC:-cc}"
  "$ROOT/src/runtime/os/components/09-block-bitmap.c" \
  "$ROOT/src/runtime/os/components/09-inode-v2-table-io.c" \
  "$ROOT/src/runtime/os/components/09-inode-v2.c" \
+ "$ROOT/src/runtime/os/components/09-file-metadata.c" \
  -o "$BUILD/uji-fs-mount-v2-format"
 "$BUILD/uji-fs-mount-v2-format"
