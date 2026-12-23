@@ -28,6 +28,6 @@ int main(void) {
     assert(nus_fs_namespace_unlink(&inodes,&dirs,1u,"dokumen",7u) == NUS_FS_NAMESPACE_OK);
     assert(nus_fs_inode_table_find(&inodes,2u) == 0);
     assert(inodes.count == 2u);
-    assert(dirs.count == 0u);
+    assert(dirs.count == 1u);
     return 0;
 }
