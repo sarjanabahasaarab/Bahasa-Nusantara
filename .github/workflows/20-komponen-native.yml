@@ -11,6 +11,7 @@ on:
       - "pengujian/os/uji_directory_record.*"
       - "pengujian/os/uji_directory_record_io.*"
       - "pengujian/os/uji_path_resolve.*"
+      - "pengujian/os/uji_filesystem_namespace.*"
       - "pengujian/os/uji_file_data_io.*"
       - "pengujian/os/uji_extent_map_format.*"
       - "pengujian/os/uji_extent_map_io.*"
@@ -43,6 +44,8 @@ jobs:
         run: bash pengujian/os/uji_directory_record_io.sh
       - name: Compile and run filesystem path resolution tests
         run: bash pengujian/os/uji_path_resolve.sh
+      - name: Compile and run filesystem namespace mutation tests
+        run: bash pengujian/os/uji_filesystem_namespace.sh
       - name: Compile and run filesystem file-data extent tests
         run: bash pengujian/os/uji_file_data_io.sh
       - name: Compile and run extent map format tests
