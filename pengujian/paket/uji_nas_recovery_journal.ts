@@ -92,7 +92,7 @@ try {
         ukuran: Buffer.byteLength(isiVersiBaru),
         sha256: createHash('sha256').update(isiVersiBaru).digest('hex'),
       }],
-    }) + '\\n');
+    }));
     fs.mkdirSync(s.cadangan, { recursive: true });
     tulisJurnal(s, 'versi-baru-terpasang');
     const hasil = pulihkanPembaruanNAS(s.tujuan);
