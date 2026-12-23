@@ -32,6 +32,8 @@ int main(void) {
     assert(nus_fs_superblock_v2_encode(&sb,disk.data,BS)==NUS_FS_SB_V2_OK);
     memset(bitmap,0,sizeof bitmap);
     for(unsigned i=0;i<6u;i++) bitmap[i/8u]|=(uint8_t)(1u<<(i%8u));
+    /* A data block already allocated on disk must remain allocated after mount. */
+    bitmap[9u/8u]|=(uint8_t)(1u<<(9u%8u));
     memcpy(disk.data+BS,bitmap,sizeof bitmap);
     assert(nus_fs_inode_v2_encode(&root,disk.data+2u*BS,80u)==NUS_FS_INODE_V2_OK);
     memset(&mount,0,sizeof mount);
@@ -39,6 +41,8 @@ int main(void) {
         inode_scratch,sizeof inode_scratch,&mount,&table)==NUS_FS_V2_MOUNT_OK);
     assert(mount.mounted==1 && mount.superblock.format_version==2u);
     assert(table.count==1u && table.slots[0].inode.metadata.inode_number==1u);
+    assert(nus_fs_block_is_allocated(&mount.allocator,9u));
+    assert(mount.allocator.allocated_count==7u);
     {
         nus_fs_v2_mount before=mount;
         bitmap[0]&=(uint8_t)~1u;
