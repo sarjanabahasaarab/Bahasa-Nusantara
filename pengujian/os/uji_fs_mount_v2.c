@@ -21,7 +21,6 @@ int main(void) {
     nus_block_device dev;
     nus_fs_layout layout={0u,1u,1u};
     nus_fs_superblock sb={1u,BS,NB,4u,4u,16u,1u,0u};
-    nus_fs_block_bitmap allocator;
     uint8_t bitmap[NB/8u]={0u}, scratch[BS], inode_scratch[BS*4u];
     nus_fs_mount mount;
     nus_fs_inode_v2_slot slots[25];
