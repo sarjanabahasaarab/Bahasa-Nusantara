@@ -99,10 +99,44 @@ nus_fs_namespace_result nus_fs_namespace_unlink(
             ? NUS_FS_NAMESPACE_NOT_FOUND : NUS_FS_NAMESPACE_INVALID;
 
     if (nus_fs_inode_table_remove(inodes, target_inode) != NUS_FS_INODE_OK) {
-        /* Restore the namespace edge if the inode table unexpectedly fails. */
         (void)nus_fs_directory_insert(
             directories, parent_inode, target_inode, name, name_length);
         return NUS_FS_NAMESPACE_CORRUPT;
     }
     return NUS_FS_NAMESPACE_OK;
+}
+
+nus_fs_namespace_result nus_fs_namespace_rename(
+    nus_fs_inode_table *inodes, nus_fs_directory_table *directories,
+    uint64_t parent_inode, const char *old_name, size_t old_length,
+    const char *new_name, size_t new_length) {
+    const nus_fs_metadata *parent;
+    const nus_fs_directory_entry *entry;
+    const nus_fs_metadata *target;
+    nus_fs_directory_result result;
+
+    if (!tables_valid(inodes, directories) || parent_inode == 0u ||
+        old_name == 0 || new_name == 0 || old_length == 0u ||
+        new_length == 0u || old_length > NUS_FS_NAME_MAX ||
+        new_length > NUS_FS_NAME_MAX)
+        return NUS_FS_NAMESPACE_INVALID;
+
+    parent = nus_fs_inode_table_find(inodes, parent_inode);
+    if (parent == 0) return NUS_FS_NAMESPACE_CORRUPT;
+    if (parent->type != NUS_FS_NODE_DIRECTORY)
+        return NUS_FS_NAMESPACE_NOT_DIRECTORY;
+
+    entry = nus_fs_directory_find(directories, parent_inode, old_name, old_length);
+    if (entry == 0) return NUS_FS_NAMESPACE_NOT_FOUND;
+    target = nus_fs_inode_table_find(inodes, entry->child_inode);
+    if (target == 0) return NUS_FS_NAMESPACE_CORRUPT;
+    if ((target->flags & NUS_FS_META_IMMUTABLE) != 0u)
+        return NUS_FS_NAMESPACE_PROTECTED;
+
+    result = nus_fs_directory_rename(
+        directories, parent_inode, old_name, old_length, new_name, new_length);
+    if (result == NUS_FS_DIR_OK) return NUS_FS_NAMESPACE_OK;
+    if (result == NUS_FS_DIR_DUPLICATE) return NUS_FS_NAMESPACE_EXISTS;
+    if (result == NUS_FS_DIR_NOT_FOUND) return NUS_FS_NAMESPACE_NOT_FOUND;
+    return NUS_FS_NAMESPACE_INVALID;
 }
