@@ -329,13 +329,13 @@ test('55.18 clear mengosongkan antrean dan mengembalikan thread READY ke CREATED
   assert.equal(first.state, 'RUNNING');
 });
 
-test('55.15 remove menemukan thread walau prioritas berubah setelah enqueue dan membersihkan duplikat', () => {
+test('55.15 enqueue idempoten dan remove menemukan thread setelah prioritas berubah', () => {
   const queue = new ReadyQueue();
   const thread = makeThread(55016);
   queue.enqueue(thread);
-  // Simulasikan entri ganda akibat jalur pemulihan yang dipanggil dua kali.
+  // Retry enqueue untuk thread yang sama tidak boleh membuat entri duplikat.
   queue.enqueue(thread);
-  assert.equal(queue.size(), 2);
+  assert.equal(queue.size(), 1);
 
   thread.priority = 5;
   assert.equal(queue.remove(thread), true);
