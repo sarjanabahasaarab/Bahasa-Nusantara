@@ -14,7 +14,8 @@ function pastikan(kondisi: unknown, pesan: string): asserts kondisi {
   if (!kondisi) throw new Error(pesan);
 }
 
-const akar = fs.mkdtempSync(path.join(os.tmpdir(), 'uji-jurnal-pemulihan-nas-'));
+// Gunakan jalur temp kanonis: pada macOS /var sering menjadi symlink ke /private/var.
+const akar = fs.mkdtempSync(path.join(fs.realpathSync(os.tmpdir()), 'uji-jurnal-pemulihan-nas-'));
 let lulus = 0;
 
 function cek(kondisi: unknown, pesan: string): void {
@@ -73,7 +74,25 @@ try {
   {
     const s = buatSkenario('selesai-versi-baru');
     fs.mkdirSync(s.tujuan, { recursive: true });
-    fs.writeFileSync(path.join(s.tujuan, 'penanda.txt'), 'versi-baru');
+    const isiVersiBaru = 'versi-baru';
+    fs.writeFileSync(path.join(s.tujuan, 'penanda.txt'), isiVersiBaru);
+    // Status "versi-baru-terpasang" hanya boleh dibersihkan setelah payload
+    // benar-benar cocok dengan manifest NAS yang valid, bukan sekadar marker.
+    fs.writeFileSync(path.join(s.tujuan, 'manifest.nas.json'), JSON.stringify({
+      format: 'NUSANTARA-APP',
+      versiFormat: 1,
+      id: 'id.nusantara.uji-pemulihan',
+      nama: 'Uji Pemulihan NAS',
+      versi: '1.0.0',
+      target: 'sumber-nusantara',
+      titikMasuk: 'penanda.txt',
+      izin: [],
+      berkas: [{
+        jalur: 'penanda.txt',
+        ukuran: Buffer.byteLength(isiVersiBaru),
+        sha256: createHash('sha256').update(isiVersiBaru).digest('hex'),
+      }],
+    }) + '\\n');
     fs.mkdirSync(s.cadangan, { recursive: true });
     tulisJurnal(s, 'versi-baru-terpasang');
     const hasil = pulihkanPembaruanNAS(s.tujuan);
