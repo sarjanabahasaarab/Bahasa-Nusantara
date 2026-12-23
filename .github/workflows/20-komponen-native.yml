@@ -48,3 +48,5 @@ jobs:
         run: bash pengujian/os/uji_inode_v2_table_io.sh
       - name: Compile and run integrated filesystem v2 mount tests
         run: bash pengujian/os/uji_fs_mount_v2.sh
+      - name: Compile and run filesystem superblock v2 tests
+        run: bash pengujian/os/uji_fs_superblock_v2.sh
