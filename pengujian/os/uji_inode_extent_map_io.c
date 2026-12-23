@@ -25,7 +25,7 @@ int main(void) {
     nus_fs_data_extent loaded[2] = {{0}};
     nus_fs_inode_v2 inode = {{7u, 1536u, 1u, 1u, 1u, 1u, 0644u, 1u, 0u,
                               NUS_FS_NODE_REGULAR}, 2u, 1u};
-    uint8_t buffer[BS];
+    uint8_t buffer[2u * BS];
     size_t count = 0u;
     uint64_t blocks = 0u, stored = 0u;
     assert(nus_fs_extent_map_store(&dev, 2u, source, 2u, buffer,
