@@ -45,5 +45,12 @@ nus_fs_directory_result nus_fs_directory_remove(nus_fs_directory_table *table,
                                                  uint64_t parent_inode,
                                                  const char *name,
                                                  size_t name_length);
+/* Rename an entry in the same directory without changing its child inode. */
+nus_fs_directory_result nus_fs_directory_rename(nus_fs_directory_table *table,
+                                                  uint64_t parent_inode,
+                                                  const char *old_name,
+                                                  size_t old_length,
+                                                  const char *new_name,
+                                                  size_t new_length);
 
 #endif
