@@ -21,8 +21,8 @@ nus_fs_directory_io_result nus_fs_directory_records_store(
         buffer == 0 || blocks_written == 0 || device->block_size == 0u ||
         device->write_blocks == 0)
         return NUS_FS_DIR_IO_INVALID;
-    if (device->block_size > SIZE_MAX ||
-        buffer_capacity < device->block_size)
+    if ((uint64_t)device->block_size > (uint64_t)SIZE_MAX ||
+        buffer_capacity < (size_t)device->block_size)
         return NUS_FS_DIR_IO_BUFFER_SMALL;
     blocks = (uint64_t)buffer_capacity / device->block_size;
     if (blocks == 0u || blocks > device->total_blocks ||
