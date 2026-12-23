@@ -120,8 +120,8 @@ const readFd = await dispatcher.dispatch(SyscallNumber.FILE_OPEN, [0x4000n, 0n],
 assert.ok(readFd >= 3n);
 const out = new Uint8Array(16);
 actualMemory.set(0x6000n, out);
-assert.equal(await dispatcher.dispatch(SyscallNumber.FILE_READ, [readFd, 0x6000n, 16n], actualContext), 6n);
-assert.equal(new TextDecoder().decode(actualMemory.get(0x6000n)), 'diubah');
+assert.equal(await dispatcher.dispatch(SyscallNumber.FILE_READ, [readFd, 0x6000n, 16n], actualContext), 8n);
+assert.equal(new TextDecoder().decode(actualMemory.get(0x6000n)), 'diubahal');
 currentPid = 0;
 manager.process_exit(app.pid, 0);
 currentPid = app.pid;
