@@ -9,6 +9,7 @@ on:
       - "pengujian/os/uji_fs_mount.*"
       - "pengujian/os/uji_inode_table_io.*"
       - "pengujian/os/uji_directory_record.*"
+      - "pengujian/os/uji_directory_record_io.*"
       - "pengujian/os/uji_file_data_io.*"
       - "pengujian/os/uji_extent_map_format.*"
       - "pengujian/os/uji_extent_map_io.*"
@@ -37,6 +38,8 @@ jobs:
         run: bash pengujian/os/uji_inode_table_io.sh
       - name: Compile and run directory record codec tests
         run: bash pengujian/os/uji_directory_record.sh
+      - name: Compile and run persistent directory record I/O tests
+        run: bash pengujian/os/uji_directory_record_io.sh
       - name: Compile and run filesystem file-data extent tests
         run: bash pengujian/os/uji_file_data_io.sh
       - name: Compile and run extent map format tests
