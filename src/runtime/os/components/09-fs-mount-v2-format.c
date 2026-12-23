@@ -1,6 +1,5 @@
 #include "09-fs-mount-v2-format.h"
 #include "09-bitmap-persistence.h"
-#include <string.h>
 
 nus_fs_v2_mount_result nus_fs_mount_v2(
     const nus_block_device *device,
@@ -54,14 +53,20 @@ nus_fs_v2_mount_result nus_fs_mount_v2(
         if ((bitmap_buffer[bitmap_bytes - 1u] & padding) != padding)
             return NUS_FS_V2_MOUNT_BITMAP_CORRUPT;
     }
-    if (nus_fs_block_bitmap_init(&completed.allocator, bitmap_buffer,
-        bitmap_capacity, sb.total_blocks, sb.data_start) != NUS_FS_BITMAP_OK)
-        return NUS_FS_V2_MOUNT_INVALID;
-    memcpy(completed.allocator.bitmap, bitmap_buffer, bitmap_bytes);
-    completed.allocator.allocated_count=0u;
-    for (block=0u; block<sb.total_blocks; ++block)
-        if ((bitmap_buffer[(size_t)(block/8u)] &
-             (uint8_t)(1u << (block%8u))) != 0u)
+
+    /*
+     * The bitmap was loaded from disk: do not call bitmap_init(), because it
+     * clears caller memory. Bind the validated on-disk bits directly and
+     * derive the allocator's accounting from those preserved bits.
+     */
+    completed.allocator.bitmap = bitmap_buffer;
+    completed.allocator.bitmap_bytes = bitmap_capacity;
+    completed.allocator.total_blocks = sb.total_blocks;
+    completed.allocator.first_allocatable_block = sb.data_start;
+    completed.allocator.allocated_count = 0u;
+    for (block = 0u; block < sb.total_blocks; ++block)
+        if ((bitmap_buffer[(size_t)(block / 8u)] &
+             (uint8_t)(1u << (block % 8u))) != 0u)
             ++completed.allocator.allocated_count;
 
     if (sb.inode_table_blocks > UINT64_MAX / sb.block_size)
