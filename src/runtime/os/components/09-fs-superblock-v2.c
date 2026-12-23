@@ -67,7 +67,7 @@ nus_fs_superblock_v2_result nus_fs_superblock_v2_decode(
     if (b == 0 || out == 0 || n < NUS_FS_SUPERBLOCK_V2_BYTES)
         return NUS_FS_SB_V2_INVALID;
     if (memcmp(b, magic, 8u) != 0) return NUS_FS_SB_V2_BAD_MAGIC;
-    for (i=96u; i<NUS_FS_SUPERBLOCK_V2_BYTES; ++i)
+    for (i=100u; i<NUS_FS_SUPERBLOCK_V2_BYTES; ++i)
         if (b[i] != 0u) return NUS_FS_SB_V2_BAD_RESERVED;
     s.format_version=rd32(b+8); s.superblock_bytes=rd32(b+12);
     s.block_size=rd32(b+16); s.inode_record_version=rd32(b+20);
