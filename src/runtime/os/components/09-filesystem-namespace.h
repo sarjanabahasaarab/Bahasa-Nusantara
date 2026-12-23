@@ -29,4 +29,10 @@ nus_fs_namespace_result nus_fs_namespace_unlink(
     nus_fs_inode_table *inodes, nus_fs_directory_table *directories,
     uint64_t parent_inode, const char *name, size_t name_length);
 
+/* Rename within one parent directory. Does not move entries or persist changes. */
+nus_fs_namespace_result nus_fs_namespace_rename(
+    nus_fs_inode_table *inodes, nus_fs_directory_table *directories,
+    uint64_t parent_inode, const char *old_name, size_t old_length,
+    const char *new_name, size_t new_length);
+
 #endif
