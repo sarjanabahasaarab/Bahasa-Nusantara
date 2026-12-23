@@ -204,7 +204,7 @@ jobs:
           ACTIVITY_STATE="$(adb shell dumpsys activity 2>&1)"
           PROCESS_STATE="$(adb shell ps -A 2>&1)"
           echo "[Android ActivityManager]"
-          printf '%s\n' "$ACTIVITY_STATE" | grep -E 'MainActivity|id.nusantara.aplikasi|ResumedActivity|topResumedActivity' | head -n 40 || true
+          printf '%s\n' "$ACTIVITY_STATE" | grep -E 'MainActivity|id.nusantara.aplikasi|ResumedActivity|topResumedActivity' | sed -n '1,40p' || true
           echo "[Android process]"
           printf '%s\n' "$PROCESS_STATE" | grep -E 'id.nusantara.aplikasi|id.nusantara.mobile' || true
           if ! printf '%s\n' "$PROCESS_STATE" | grep -q 'id.nusantara.aplikasi'; then
