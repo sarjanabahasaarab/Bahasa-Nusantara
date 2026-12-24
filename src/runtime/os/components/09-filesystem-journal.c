@@ -25,13 +25,6 @@ static uint32_t crc32(const uint8_t *data, size_t length) {
     }
     return ~crc;
 }
-static nus_fs_journal_result map_io(nus_block_io_result r) {
-    if (r==NUS_BLOCK_IO_OK) return NUS_FS_JOURNAL_OK;
-    if (r==NUS_BLOCK_IO_RANGE) return NUS_FS_JOURNAL_RANGE;
-    if (r==NUS_BLOCK_IO_BUFFER_SMALL) return NUS_FS_JOURNAL_BUFFER_SMALL;
-    if (r==NUS_BLOCK_IO_INVALID) return NUS_FS_JOURNAL_INVALID;
-    return NUS_FS_JOURNAL_DEVICE;
-}
 static int overlaps(uint64_t a, uint64_t an, uint64_t b, uint64_t bn) {
     return a < b + bn && b < a + an;
 }
