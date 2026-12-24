@@ -7,6 +7,7 @@ CC="${CC:-cc}"
 "$CC" -std=c11 -Wall -Wextra -Werror -pedantic -O2 \
   "$ROOT/pengujian/os/uji_fs_mount_v2.c" \
   "$ROOT/src/runtime/os/components/09-fs-mount-v2.c" \
+  "$ROOT/src/runtime/os/components/09-filesystem-journal.c" \
   "$ROOT/src/runtime/os/components/09-fs-mount.c" \
   "$ROOT/src/runtime/os/components/09-inode-v2-table-io.c" \
   "$ROOT/src/runtime/os/components/09-inode-v2.c" \

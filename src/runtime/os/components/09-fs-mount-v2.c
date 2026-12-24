@@ -45,3 +45,42 @@ nus_fs_mount_v2_result nus_fs_mount_metadata_v2(
     *inode_table = completed_table;
     return NUS_FS_MOUNT_V2_OK;
 }
+
+nus_fs_mount_v2_result nus_fs_mount_metadata_v2_with_journal(
+    const nus_block_device *device, const nus_fs_layout *layout,
+    uint64_t journal_lba, uint64_t journal_blocks,
+    uint8_t *journal_scratch, size_t journal_scratch_capacity,
+    uint64_t *replayed_sequence,
+    uint8_t *bitmap_buffer, size_t bitmap_capacity,
+    uint8_t *mount_scratch, size_t mount_scratch_capacity,
+    uint8_t *inode_scratch, size_t inode_scratch_capacity,
+    nus_fs_mount *mount_output, nus_fs_inode_v2_table *inode_table) {
+    uint64_t completed_sequence = 0u;
+    nus_fs_journal_result journal_result;
+
+    if (device == 0 || layout == 0 || journal_scratch == 0 ||
+        replayed_sequence == 0 || mount_output == 0 || inode_table == 0)
+        return NUS_FS_MOUNT_V2_INVALID;
+
+    journal_result = nus_fs_journal_recover(
+        device, journal_lba, journal_blocks, journal_scratch,
+        journal_scratch_capacity, &completed_sequence);
+    if (journal_result != NUS_FS_JOURNAL_OK)
+        return NUS_FS_MOUNT_V2_JOURNAL_RECOVERY;
+
+    {
+        nus_fs_mount completed_mount;
+        nus_fs_inode_v2_table completed_table = *inode_table;
+        nus_fs_mount_v2_result result = nus_fs_mount_metadata_v2(
+            device, layout, bitmap_buffer, bitmap_capacity,
+            mount_scratch, mount_scratch_capacity,
+            inode_scratch, inode_scratch_capacity,
+            &completed_mount, &completed_table);
+        if (result != NUS_FS_MOUNT_V2_OK) return result;
+        *mount_output = completed_mount;
+        *inode_table = completed_table;
+    }
+
+    *replayed_sequence = completed_sequence;
+    return NUS_FS_MOUNT_V2_OK;
+}
