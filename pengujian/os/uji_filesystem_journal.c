@@ -21,7 +21,7 @@ int main(void) {
  assert(memcmp(disk.data+8u*BS,payload,sizeof payload)==0);
  assert(nus_fs_journal_recover(&dev,1u,4u,scratch,sizeof scratch,&replayed)==NUS_FS_JOURNAL_OK);
  assert(replayed==0u);
- /* Simulate a crash after durable COMMITTED header, before home write. */
+ /* Simulate power loss after COMMITTED header, before home metadata write. */
  disk.fail_lba=8;
  assert(nus_fs_journal_commit(&dev,1u,4u,8u,2u,payload,sizeof payload,8u,scratch,sizeof scratch)==NUS_FS_JOURNAL_DEVICE);
  disk.fail_lba=-1;
@@ -31,9 +31,13 @@ int main(void) {
  assert(nus_fs_journal_recover(&dev,1u,4u,scratch,sizeof scratch,&replayed)==NUS_FS_JOURNAL_OK);
  assert(replayed==0u);
  assert(nus_fs_journal_commit(&dev,1u,4u,2u,1u,payload,BS,9u,scratch,sizeof scratch)==NUS_FS_JOURNAL_RANGE);
- /* Corrupt committed payload: recovery must not overwrite home. */
- assert(nus_fs_journal_commit(&dev,1u,4u,8u,2u,payload,sizeof payload,10u,scratch,sizeof scratch)==NUS_FS_JOURNAL_OK);
+ /* Corrupt the payload of a still-committed transaction. */
+ disk.fail_lba=8;
+ assert(nus_fs_journal_commit(&dev,1u,4u,8u,2u,payload,sizeof payload,10u,scratch,sizeof scratch)==NUS_FS_JOURNAL_DEVICE);
+ disk.fail_lba=-1;
  disk.data[2u*BS]^=1u;
+ memset(disk.data+8u*BS,0,sizeof payload);
  assert(nus_fs_journal_recover(&dev,1u,4u,scratch,sizeof scratch,&replayed)==NUS_FS_JOURNAL_CORRUPT);
+ assert(disk.data[8u*BS]==0u);
  return 0;
 }
