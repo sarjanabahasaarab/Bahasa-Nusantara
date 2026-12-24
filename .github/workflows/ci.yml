@@ -229,6 +229,12 @@ jobs:
           rm -rf "$TMP_C_DIR"
           echo "[OK] Header stdio.h, glibc, clang, dan ld.lld terverifikasi end-to-end."
 
+      - name: Uji Jurnal Pemulihan Filesystem Native (Ubuntu)
+        if: runner.os == 'Linux'
+        shell: bash
+        run: |
+          CC=clang sh scripts/test-filesystem-journal.sh
+
       - name: Uji Khusus Phase 29 SQLite Native & Browser Fallback Lintas Platform
         shell: bash
         run: |
