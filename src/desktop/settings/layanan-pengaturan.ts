@@ -44,7 +44,8 @@ const tipeNilai: Record<PengaturanKunci, 'boolean' | 'number' | 'string'> = {
 
 function validasiNilai(kunci: PengaturanKunci, nilai: NilaiPengaturan): boolean {
   if (typeof nilai !== tipeNilai[kunci]) return false;
-  if (kunci === 'volume' || kunci === 'kecerahan') return Number.isFinite(nilai as number) && (nilai as number) >= 0 && (nilai as number) <= 100;
+  if (kunci === 'volume') return Number.isFinite(nilai as number) && (nilai as number) >= 0 && (nilai as number) <= 100;
+  if (kunci === 'kecerahan') return Number.isInteger(nilai) && (nilai as number) >= 0 && (nilai as number) <= 100;
   if (kunci === 'skala-tampilan') return ['90%', '100%', '110%', '125%'].includes(nilai as string);
   if (kunci === 'nama-pengguna') return (nilai as string).trim().length > 0 && (nilai as string).length <= 40;
   return true;
