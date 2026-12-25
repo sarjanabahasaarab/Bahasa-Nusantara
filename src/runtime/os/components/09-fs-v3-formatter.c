@@ -41,7 +41,11 @@ static nus_fs_v3_format_result workspace_validate(
     const nus_fs_v3_format_workspace *w,
     size_t bitmap_bytes, size_t inode_bytes,
     size_t directory_bytes, size_t payload_bytes,
-    size_t block_size) {
+    size_t block_size,
+    const nus_fs_journal_durable_device *durable,
+    const nus_fs_v3_format_target *target,
+    const nus_fs_v3_format_authorization *authorization,
+    const nus_fs_v3_format_layout *layout) {
     if (w == 0 || w->bitmap_image == 0 || w->inode_table_image == 0 ||
         w->directory_image == 0 || w->metadata_payload_scratch == 0 ||
         w->journal_header_scratch == 0 || w->superblock_block_scratch == 0)
@@ -53,6 +57,44 @@ static nus_fs_v3_format_result workspace_validate(
         w->journal_header_capacity < block_size ||
         w->superblock_block_capacity < block_size)
         return NUS_FS_V3_FORMAT_CAPACITY;
+    /*
+     * Workspace writes must never alias caller-owned control structures.
+     * These objects are read again after the first workspace memset, so an
+     * alias could corrupt geometry or authorization before the first device
+     * write even though all workspace buffers are mutually disjoint.
+     */
+    if (ranges_overlap(w->bitmap_image, bitmap_bytes, durable, sizeof *durable) ||
+        ranges_overlap(w->bitmap_image, bitmap_bytes, durable->device, sizeof *durable->device) ||
+        ranges_overlap(w->bitmap_image, bitmap_bytes, target, sizeof *target) ||
+        ranges_overlap(w->bitmap_image, bitmap_bytes, authorization, sizeof *authorization) ||
+        ranges_overlap(w->bitmap_image, bitmap_bytes, layout, sizeof *layout) ||
+        ranges_overlap(w->inode_table_image, inode_bytes, durable, sizeof *durable) ||
+        ranges_overlap(w->inode_table_image, inode_bytes, durable->device, sizeof *durable->device) ||
+        ranges_overlap(w->inode_table_image, inode_bytes, target, sizeof *target) ||
+        ranges_overlap(w->inode_table_image, inode_bytes, authorization, sizeof *authorization) ||
+        ranges_overlap(w->inode_table_image, inode_bytes, layout, sizeof *layout) ||
+        ranges_overlap(w->directory_image, directory_bytes, durable, sizeof *durable) ||
+        ranges_overlap(w->directory_image, directory_bytes, durable->device, sizeof *durable->device) ||
+        ranges_overlap(w->directory_image, directory_bytes, target, sizeof *target) ||
+        ranges_overlap(w->directory_image, directory_bytes, authorization, sizeof *authorization) ||
+        ranges_overlap(w->directory_image, directory_bytes, layout, sizeof *layout) ||
+        ranges_overlap(w->metadata_payload_scratch, payload_bytes, durable, sizeof *durable) ||
+        ranges_overlap(w->metadata_payload_scratch, payload_bytes, durable->device, sizeof *durable->device) ||
+        ranges_overlap(w->metadata_payload_scratch, payload_bytes, target, sizeof *target) ||
+        ranges_overlap(w->metadata_payload_scratch, payload_bytes, authorization, sizeof *authorization) ||
+        ranges_overlap(w->metadata_payload_scratch, payload_bytes, layout, sizeof *layout) ||
+        ranges_overlap(w->journal_header_scratch, block_size, durable, sizeof *durable) ||
+        ranges_overlap(w->journal_header_scratch, block_size, durable->device, sizeof *durable->device) ||
+        ranges_overlap(w->journal_header_scratch, block_size, target, sizeof *target) ||
+        ranges_overlap(w->journal_header_scratch, block_size, authorization, sizeof *authorization) ||
+        ranges_overlap(w->journal_header_scratch, block_size, layout, sizeof *layout) ||
+        ranges_overlap(w->superblock_block_scratch, block_size, durable, sizeof *durable) ||
+        ranges_overlap(w->superblock_block_scratch, block_size, durable->device, sizeof *durable->device) ||
+        ranges_overlap(w->superblock_block_scratch, block_size, target, sizeof *target) ||
+        ranges_overlap(w->superblock_block_scratch, block_size, authorization, sizeof *authorization) ||
+        ranges_overlap(w->superblock_block_scratch, block_size, layout, sizeof *layout))
+        return NUS_FS_V3_FORMAT_ALIAS;
+
     if (ranges_overlap(w->bitmap_image, bitmap_bytes,
                        w->inode_table_image, inode_bytes) ||
         ranges_overlap(w->bitmap_image, bitmap_bytes,
@@ -146,7 +188,7 @@ nus_fs_v3_format_result nus_fs_format_v3_durable(
     {
         nus_fs_v3_format_result workspace_result = workspace_validate(
             workspace, bitmap_transfer, inode_bytes, directory_bytes,
-            payload_bytes, block_size);
+            payload_bytes, block_size, durable, target, authorization, layout);
         if (workspace_result != NUS_FS_V3_FORMAT_OK)
             return workspace_result;
     }
