@@ -57,6 +57,7 @@ int main(void) {
         journal_header,sizeof journal_header,superblock,sizeof superblock
     };
     nus_fs_v3_format_authorization wrong_auth;
+    nus_fs_v3_format_workspace aliased_workspace;
     nus_fs_v3_mount mounted={0};
     nus_fs_inode_v2_slot inode_slots[INODE_BYTES/80u];
     nus_fs_inode_v2_slot candidate_inode_slots[INODE_BYTES/80u];
@@ -99,6 +100,12 @@ int main(void) {
     /* Insufficient journal capacity is rejected before the first write. */
     assert(nus_fs_format_v3_durable(&durable,&target,&auth,&too_small,
         &workspace)==NUS_FS_V3_FORMAT_CAPACITY);
+    assert(disk.writes==writes_before);
+
+    aliased_workspace=workspace;
+    aliased_workspace.superblock_block_scratch=bitmap;
+    assert(nus_fs_format_v3_durable(&durable,&target,&auth,&layout,
+        &aliased_workspace)==NUS_FS_V3_FORMAT_ALIAS);
     assert(disk.writes==writes_before);
 
     /* A superblock publication failure leaves the volume unmountable. */
