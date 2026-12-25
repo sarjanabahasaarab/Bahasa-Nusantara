@@ -57,15 +57,16 @@ export default function PusatPengaturan({ nativeSettingsAvailable = false }: { n
     ...kategori,
     modul: kategori.modul.filter(modul =>
       !kata || [modul.nama, modul.ringkasan, ...modul.fitur, kategori.nama]
-        .join(' ').toLocaleLowerCase('id-ID').includes(kata)
+        .join(' ').toLocaleLowerCase('id-ID').includes(kata)) &&
+      (!hanyaTersedia || modul.statusAwal === 'bertahap')
     ),
-  })).filter(kategori => !kata || kategori.nama.toLocaleLowerCase('id-ID').includes(kata) || kategori.modul.length > 0), [kata]);
+  })).filter(kategori => !kata || kategori.nama.toLocaleLowerCase('id-ID').includes(kata) || kategori.modul.length > 0), [kata, hanyaTersedia]);
 
   const kategori = KATALOG_PENGATURAN.find(item => item.id === kategoriAktif) ?? KATALOG_PENGATURAN[0];
   const hasilGlobal = useMemo(() => cariModulPengaturanGlobal(pencarian).filter(hasil => !hanyaTersedia || hasil.modul.statusAwal === 'bertahap'), [pencarian, hanyaTersedia]);
   const modulTerlihat = kata
     ? hasilGlobal.filter(hasil => hasil.kategoriId === kategoriAktif).map(hasil => hasil.modul)
-    : kategori.modul;
+    : kategori.modul.filter(item => !hanyaTersedia || item.statusAwal === 'bertahap');
   const modul = kata
     ? hasilGlobal.find(hasil => hasil.modul.id === modulAktif)?.modul ?? hasilGlobal[0]?.modul
     : [...kategori.modul, ...KATALOG_PENGATURAN.flatMap(item => item.modul)]
@@ -97,6 +98,7 @@ export default function PusatPengaturan({ nativeSettingsAvailable = false }: { n
     </div>
     <div className="nsp-layout">
       <nav className="nsp-categories" aria-label="Kategori Pengaturan">
+        <div className="nsp-filter-row"><button type="button" className={!hanyaTersedia ? 'active' : ''} onClick={() => setHanyaTersedia(false)}>Semua</button><button type="button" className={hanyaTersedia ? 'active' : ''} onClick={() => setHanyaTersedia(true)}>Ada integrasi</button></div>
         <div className="nsp-filter-row"><button type="button" className={!hanyaTersedia ? 'active' : ''} onClick={() => setHanyaTersedia(false)}>Semua</button><button type="button" className={hanyaTersedia ? 'active' : ''} onClick={() => setHanyaTersedia(true)}>Ada integrasi</button></div>
         {kategoriTerlihat.map(item => <button key={item.id} className={kategoriAktif === item.id ? 'active' : ''} onClick={() => pilihKategori(item.id)}>
           <span className="nsp-category-icon">{ikonKategori[item.ikon] ?? <Monitor size={18}/>}</span>
