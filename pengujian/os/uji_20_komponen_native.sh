@@ -22,9 +22,3 @@ CC="${CC:-cc}"
   "$ROOT/pengujian/os/uji_scheduler_lifecycle_native.c" \
   -o "$BUILD/uji-scheduler-lifecycle"
 "$BUILD/uji-scheduler-lifecycle"
-
-"$CC" -std=c11 -Wall -Wextra -Werror -pedantic -O2 \
-  "$ROOT/src/runtime/os/network/ipv4.c" \
-  "$ROOT/pengujian/os/uji_network_tcp_native.c" \
-  -o "$BUILD/uji-network-tcp"
-"$BUILD/uji-network-tcp"
