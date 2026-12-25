@@ -194,7 +194,10 @@ export function uraikanPerintahShell(input: string, options: ShellParserOptions 
 
   let command: ShellCommandDefinition | undefined;
   let consumed = 0;
-  const namaPerintah = options.izinkanAliasKompatibilitas\n    ? BY_NAME\n    : new Map(DEFINITIONS.map((definition) => [definition.nama, definition]));\n  for (const [phrase, definition] of namaPerintah) {
+  const namaPerintah = options.izinkanAliasKompatibilitas
+    ? BY_NAME
+    : new Map(DEFINITIONS.map((definition) => [definition.nama, definition]));
+  for (const [phrase, definition] of namaPerintah) {
     const parts = phrase.split(' ');
     if (parts.length <= consumed || parts.length > tokens.length) continue;
     const matches = parts.every((part, index) =>
