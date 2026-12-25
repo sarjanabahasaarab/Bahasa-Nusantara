@@ -7,6 +7,7 @@ Menghubungkan rencana metadata GPT (Phase 573) dengan penulisan perangkat blok d
 - Memerlukan perangkat writable dengan operasi `write` dan `flush`.
 - Memerlukan otorisasi destruktif eksplisit serta identitas target yang sama dengan identitas saat konfirmasi.
 - Memeriksa ulang identitas target sebelum setiap langkah transaksi.
+- Menyalin snapshot seluruh payload tulis secara sinkron sebelum pemeriksaan identitas asinkron pertama agar buffer `Uint8Array` milik pemanggil tidak dapat diubah selama executor menunggu backend.
 - Menulis GPT cadangan, flush dan verifikasi; menulis GPT primer, flush dan verifikasi; protective MBR terakhir, flush dan verifikasi.
 - Pembatalan hanya diperiksa sebelum penulisan pertama. Setelah penulisan dimulai, kegagalan membawa status `recoveryRequired` jika ada data yang sudah ditulis.
 - Tidak melakukan retry otomatis dan tidak berpindah perangkat.
