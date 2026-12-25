@@ -4,6 +4,8 @@
 #include <string.h>
 #define BS 512u
 #define NB 32u
+#define META_BLOCKS 11u
+#define JOURNAL_BLOCKS 12u
 typedef struct { uint8_t bytes[BS*NB]; int fail_lba; } disk_t;
 static int rd(void *ctx,uint64_t l,uint64_t n,void *out) {
  disk_t*d=(disk_t*)ctx; if(l>NB||n>NB-l)return -1;
@@ -19,7 +21,7 @@ int main(void) {
  nus_fs_metadata root={1u,0u,0u,0u,0u,0u,0755u,1u,0u,NUS_FS_NODE_DIRECTORY};
  nus_fs_metadata file={2u,1u,0u,0u,0u,0u,0644u,1u,0u,NUS_FS_NODE_REGULAR};
  nus_fs_directory_entry es[8],cs[8],ls[8]; nus_fs_directory_table dirs,loaded;
- uint8_t payload[BS*2],scratch[BS],recovery[BS*2]; uint64_t seq=0u;
+ uint8_t payload[BS*META_BLOCKS],scratch[BS],recovery[BS*META_BLOCKS]; uint64_t seq=0u;
  memset(&d,0,sizeof d); d.fail_lba=-1;
  dev.context=&d;dev.total_blocks=NB;dev.block_size=BS;dev.read_blocks=rd;dev.write_blocks=wr;
  assert(nus_fs_inode_table_init(&it,is,2u)==NUS_FS_INODE_OK);
@@ -29,24 +31,24 @@ int main(void) {
  assert(nus_fs_directory_insert(&dirs,1u,2u,"lama",4u)==NUS_FS_DIR_OK);
  assert(nus_fs_directory_table_init(&loaded,ls,8u)==NUS_FS_DIR_OK);
  assert(nus_fs_namespace_rename_journaled(&dev,4u,&it,&dirs,cs,8u,
-   payload,sizeof payload,scratch,sizeof scratch,16u,4u,1u,
+   payload,sizeof payload,scratch,sizeof scratch,16u,JOURNAL_BLOCKS,1u,
    1u,"lama",4u,"baru",4u)==NUS_FS_NAMESPACE_IO_OK);
  assert(nus_fs_directory_find(&dirs,1u,"baru",4u)!=0);
- assert(nus_fs_directory_records_load(&dev,4u,2u,&it,&loaded,
+ assert(nus_fs_directory_records_load(&dev,4u,META_BLOCKS,&it,&loaded,
    recovery,sizeof recovery,&seq)==NUS_FS_DIR_IO_OK);
  assert(nus_fs_directory_find(&loaded,1u,"baru",4u)!=0);
- assert(nus_fs_journal_recover(&dev,16u,4u,scratch,sizeof scratch,&seq)==NUS_FS_JOURNAL_OK);
+ assert(nus_fs_journal_recover(&dev,16u,JOURNAL_BLOCKS,scratch,sizeof scratch,&seq)==NUS_FS_JOURNAL_OK);
  assert(seq==0u);
  d.fail_lba=4;
  assert(nus_fs_namespace_rename_journaled(&dev,4u,&it,&dirs,cs,8u,
-   payload,sizeof payload,scratch,sizeof scratch,16u,4u,2u,
+   payload,sizeof payload,scratch,sizeof scratch,16u,JOURNAL_BLOCKS,2u,
    1u,"baru",4u,"pulih",5u)==NUS_FS_NAMESPACE_IO_STORAGE);
  assert(nus_fs_directory_find(&dirs,1u,"baru",4u)!=0);
  assert(nus_fs_directory_find(&dirs,1u,"pulih",5u)==0);
  d.fail_lba=-1;
- assert(nus_fs_journal_recover(&dev,16u,4u,recovery,sizeof recovery,&seq)==NUS_FS_JOURNAL_OK);
+ assert(nus_fs_journal_recover(&dev,16u,JOURNAL_BLOCKS,recovery,sizeof recovery,&seq)==NUS_FS_JOURNAL_OK);
  assert(seq==2u);
- assert(nus_fs_directory_records_load(&dev,4u,2u,&it,&loaded,
+ assert(nus_fs_directory_records_load(&dev,4u,META_BLOCKS,&it,&loaded,
    recovery,sizeof recovery,&seq)==NUS_FS_DIR_IO_OK);
  assert(nus_fs_directory_find(&loaded,1u,"pulih",5u)!=0);
  return 0;
