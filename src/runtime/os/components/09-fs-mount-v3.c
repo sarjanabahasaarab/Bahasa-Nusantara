@@ -4,8 +4,9 @@
 
 static int validate_inode_extents(
     const nus_fs_inode_v2_table *table,
-    const nus_fs_v3_format_layout *layout) {
-    if (table == 0 || table->slots == 0) return 0;
+    const nus_fs_v3_format_layout *layout,
+    const uint8_t *bitmap) {
+    if (table == 0 || table->slots == 0 || bitmap == 0) return 0;
     for (size_t i = 0u; i < table->capacity; ++i) {
         const nus_fs_inode_v2_slot *slot = &table->slots[i];
         uint64_t start, count, end;
@@ -16,6 +17,10 @@ static int validate_inode_extents(
         if (start < layout->data_start || start >= layout->total_blocks ||
             count > layout->total_blocks - start) return 0;
         end = start + count;
+        for (uint64_t block = start; block < end; ++block) {
+            if ((bitmap[(size_t)(block / 8u)] &
+                 (uint8_t)(1u << (block % 8u))) == 0u) return 0;
+        }
         for (size_t j = 0u; j < i; ++j) {
             const nus_fs_inode_v2_slot *prior = &table->slots[j];
             uint64_t prior_start, prior_count;
@@ -159,7 +164,7 @@ nus_fs_v3_mount_result nus_fs_mount_v3_durable(
             layout.inode_table_blocks, layout.root_inode, &completed_inodes,
             inode_scratch, inode_scratch_capacity) != NUS_FS_INODE_V2_IO_OK)
         return NUS_FS_V3_MOUNT_INODE_TABLE;
-    if (!validate_inode_extents(&completed_inodes, &layout))
+    if (!validate_inode_extents(&completed_inodes, &layout, bitmap_buffer))
         return NUS_FS_V3_MOUNT_INODE_EXTENT;
 
     directory_result = nus_fs_directory_records_v2_load(
