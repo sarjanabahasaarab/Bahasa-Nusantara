@@ -41,6 +41,10 @@ static void initialize_disk(disk_t *disk,nus_fs_v3_format_layout *layout) {
     nus_fs_block_bitmap allocator;
     nus_fs_inode_v2 root={{1u,0u,0u,0u,0u,0u,0755u,1u,0u,NUS_FS_NODE_DIRECTORY},0u,0u};
     nus_fs_inode_v2 file={{2u,8u,0u,0u,0u,0u,0644u,1u,0u,NUS_FS_NODE_REGULAR},0u,0u};
+    nus_fs_data_extent data_extent={0u,0u,1u};
+    uint8_t extent_map[BS]={0};
+    size_t extent_map_bytes=0u;
+    uint64_t map_lba=0u,data_lba=0u;
     memset(disk,0,sizeof *disk);disk->fail_lba=-1;
     assert(nus_fs_v3_format_plan_create(NB,BS,INODE_BLOCKS,
         JOURNAL_BLOCKS,1u,layout)==NUS_FS_V3_PLAN_OK);
@@ -48,7 +52,16 @@ static void initialize_disk(disk_t *disk,nus_fs_v3_format_layout *layout) {
     assert(nus_fs_superblock_v3_encode(layout,disk->bytes,BS)==NUS_FS_SB_V3_OK);
     assert(nus_fs_block_bitmap_init(&allocator,bitmap,sizeof bitmap,NB,
         layout->data_start)==NUS_FS_BITMAP_OK);
-    memcpy(disk->bytes+(size_t)layout->bitmap_start*BS,bitmap,sizeof bitmap);
+    assert(nus_fs_block_allocate(&allocator,&map_lba)==NUS_FS_BITMAP_OK);
+    assert(nus_fs_block_allocate(&allocator,&data_lba)==NUS_FS_BITMAP_OK);
+    assert(map_lba==layout->data_start&&data_lba==layout->data_start+1u);
+    file.extent_map_lba=map_lba;file.extent_map_blocks=1u;
+    data_extent.physical_lba=data_lba;
+    assert(nus_fs_extent_map_encode(&data_extent,1u,extent_map,
+        sizeof extent_map,&extent_map_bytes)==NUS_FS_EXTENT_MAP_OK);
+    memcpy(disk->bytes+(size_t)map_lba*BS,extent_map,sizeof extent_map);
+    memset(disk->bytes+(size_t)data_lba*BS,0xD7,BS);
+    memcpy(disk->bytes+(size_t)layout.bitmap_start*BS,bitmap,sizeof bitmap);
     memset(inode_bytes,0,sizeof inode_bytes);
     assert(nus_fs_inode_v2_encode(&root,inode_bytes,sizeof inode_bytes)==NUS_FS_INODE_V2_OK);
     assert(nus_fs_inode_v2_encode(&file,inode_bytes+NUS_FS_INODE_V2_RECORD_BYTES,
@@ -66,13 +79,15 @@ static nus_fs_v3_mount_result mount_disk(
     nus_fs_directory_entry *candidate_directory_entries,
     uint8_t *journal_payload,uint8_t *journal_header,uint8_t *bitmap,
     uint8_t *io,uint8_t *inode_scratch,uint8_t *directory_scratch,
-    uint64_t *sequence) {
+    uint8_t *extent_map_scratch,nus_fs_data_extent *extent_scratch,
+    uint8_t *extent_claim_bitmap,uint64_t *sequence) {
     nus_block_device device={disk,NB,BS,disk_read,disk_write};
     nus_fs_journal_durable_device durable={&device,disk,disk_flush};
     return nus_fs_mount_v3_durable(&durable,
         journal_payload,(JOURNAL_BLOCKS-1u)*BS,
         journal_header,BS,bitmap,NB/8u,io,BS,
         inode_scratch,INODE_BLOCKS*BS,directory_scratch,DIR_BLOCKS*BS,
+        extent_map_scratch,BS,extent_scratch,8u,extent_claim_bitmap,NB/8u,
         mount,inodes,candidate_inode_slots,inodes->capacity,
         directories,candidate_directory_entries,directories->capacity,sequence);
 }
@@ -87,6 +102,8 @@ int main(void) {
     uint8_t journal_payload[(JOURNAL_BLOCKS-1u)*BS],journal_header[BS];
     uint8_t bitmap[NB/8u],io[BS],inode_scratch[INODE_BLOCKS*BS];
     uint8_t directory_scratch[DIR_BLOCKS*BS];
+    uint8_t extent_map_scratch[BS],extent_claim_bitmap[NB/8u];
+    nus_fs_data_extent extent_scratch[8];
     uint64_t sequence=99u;
 
     initialize_disk(&disk,&layout);
@@ -96,7 +113,7 @@ int main(void) {
     assert(nus_fs_directory_insert(&directories,77u,88u,"sentinel",8u)==NUS_FS_DIR_OK);
     assert(mount_disk(&disk,&mounted,&inodes,candidate_slots,&directories,
         candidate_entries,journal_payload,journal_header,bitmap,io,
-        inode_scratch,directory_scratch,&sequence)==NUS_FS_V3_MOUNT_OK);
+        inode_scratch,directory_scratch,extent_map_scratch,extent_scratch,extent_claim_bitmap,&sequence)==NUS_FS_V3_MOUNT_OK);
     assert(mounted.mounted==1&&mounted.layout.data_start==layout.data_start);
     assert(mounted.allocator.first_allocatable_block==layout.data_start);
     assert(inodes.count==2u&&directories.count==1u&&sequence==0u);
