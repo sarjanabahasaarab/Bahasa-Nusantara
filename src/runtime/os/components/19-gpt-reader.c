@@ -1,0 +1,162 @@
+#include "19-gpt-reader.h"
+
+#include <limits.h>
+
+#define GPT_HEADER_MIN_SIZE 92u
+#define GPT_MAX_ENTRY_COUNT 4096u
+#define GPT_MAX_ENTRY_SIZE 4096u
+
+static uint32_t read_le32(const uint8_t *p) {
+    return (uint32_t)p[0] | ((uint32_t)p[1] << 8) |
+           ((uint32_t)p[2] << 16) | ((uint32_t)p[3] << 24);
+}
+
+static uint64_t read_le64(const uint8_t *p) {
+    return (uint64_t)read_le32(p) | ((uint64_t)read_le32(p + 4u) << 32);
+}
+
+static int bytes_nonzero(const uint8_t *p, size_t n) {
+    size_t i;
+    uint8_t value = 0u;
+    for (i = 0u; i < n; ++i) value |= p[i];
+    return value != 0u;
+}
+
+uint32_t nus_gpt_crc32(const void *data, size_t length) {
+    const uint8_t *bytes = (const uint8_t *)data;
+    uint32_t crc = UINT32_C(0xFFFFFFFF);
+    size_t i;
+    unsigned bit;
+    if (bytes == NULL && length != 0u) return 0u;
+    for (i = 0u; i < length; ++i) {
+        crc ^= bytes[i];
+        for (bit = 0u; bit < 8u; ++bit) {
+            const uint32_t mask = (uint32_t)-(int32_t)(crc & 1u);
+            crc = (crc >> 1u) ^ (UINT32_C(0xEDB88320) & mask);
+        }
+    }
+    return ~crc;
+}
+
+nus_gpt_status nus_gpt_header_validate(
+    const uint8_t *sector, size_t sector_size,
+    uint64_t expected_header_lba, uint64_t disk_sectors,
+    nus_gpt_header_info *out) {
+    uint8_t copy[GPT_HEADER_MIN_SIZE];
+    uint32_t header_size, expected_crc;
+    nus_gpt_header_info parsed;
+
+    if (sector == NULL || out == NULL) return NUS_GPT_INVALID_ARGUMENT;
+    if (sector_size < GPT_HEADER_MIN_SIZE || sector_size > 4096u ||
+        (sector_size & (sector_size - 1u)) != 0u)
+        return NUS_GPT_BAD_HEADER_SIZE;
+    if (disk_sectors < 3u || expected_header_lba >= disk_sectors)
+        return NUS_GPT_BAD_GEOMETRY;
+    if (sector[0] != 'E' || sector[1] != 'F' || sector[2] != 'I' ||
+        sector[3] != ' ' || sector[4] != 'P' || sector[5] != 'A' ||
+        sector[6] != 'R' || sector[7] != 'T')
+        return NUS_GPT_BAD_SIGNATURE;
+    if (read_le32(sector + 8u) != UINT32_C(0x00010000))
+        return NUS_GPT_UNSUPPORTED_REVISION;
+
+    header_size = read_le32(sector + 12u);
+    if (header_size < GPT_HEADER_MIN_SIZE || header_size > sector_size)
+        return NUS_GPT_BAD_HEADER_SIZE;
+    if (read_le32(sector + 20u) != 0u)
+        return NUS_GPT_BAD_GEOMETRY;
+
+    expected_crc = read_le32(sector + 16u);
+    {
+        size_t i;
+        for (i = 0u; i < header_size; ++i)
+            copy[i < sizeof copy ? i : 0u] = 0u;
+    }
+    /* GPT v1.0 header size is bounded by 4096; use a local bounded copy. */
+    {
+        uint8_t crc_buffer[4096];
+        size_t i;
+        for (i = 0u; i < header_size; ++i) crc_buffer[i] = sector[i];
+        for (i = 16u; i < 20u; ++i) crc_buffer[i] = 0u;
+        if (nus_gpt_crc32(crc_buffer, header_size) != expected_crc)
+            return NUS_GPT_BAD_HEADER_CRC;
+    }
+
+    parsed.current_lba = read_le64(sector + 24u);
+    parsed.backup_lba = read_le64(sector + 32u);
+    parsed.first_usable_lba = read_le64(sector + 40u);
+    parsed.last_usable_lba = read_le64(sector + 48u);
+    parsed.entries_lba = read_le64(sector + 72u);
+    parsed.entry_count = read_le32(sector + 80u);
+    parsed.entry_size = read_le32(sector + 84u);
+    parsed.entries_crc32 = read_le32(sector + 88u);
+
+    if (parsed.current_lba != expected_header_lba ||
+        parsed.backup_lba >= disk_sectors ||
+        parsed.backup_lba == parsed.current_lba ||
+        parsed.first_usable_lba < 2u ||
+        parsed.first_usable_lba > parsed.last_usable_lba ||
+        parsed.last_usable_lba >= disk_sectors - 1u ||
+        parsed.entries_lba >= disk_sectors)
+        return NUS_GPT_BAD_GEOMETRY;
+    if (parsed.entry_count == 0u || parsed.entry_count > GPT_MAX_ENTRY_COUNT ||
+        parsed.entry_size < 128u || parsed.entry_size > GPT_MAX_ENTRY_SIZE ||
+        (parsed.entry_size & 7u) != 0u ||
+        (uint64_t)parsed.entry_count > UINT64_MAX / parsed.entry_size)
+        return NUS_GPT_BAD_ENTRY_LAYOUT;
+
+    *out = parsed;
+    return NUS_GPT_OK;
+}
+
+nus_gpt_status nus_gpt_entries_validate(
+    const uint8_t *entries, size_t entries_bytes,
+    const nus_gpt_header_info *header,
+    uint32_t *out_active_count) {
+    uint64_t required64;
+    size_t required, i, j;
+    uint32_t active = 0u;
+
+    if (entries == NULL || header == NULL || out_active_count == NULL)
+        return NUS_GPT_INVALID_ARGUMENT;
+    if (header->entry_count == 0u || header->entry_count > GPT_MAX_ENTRY_COUNT ||
+        header->entry_size < 128u || header->entry_size > GPT_MAX_ENTRY_SIZE ||
+        (header->entry_size & 7u) != 0u)
+        return NUS_GPT_BAD_ENTRY_LAYOUT;
+    required64 = (uint64_t)header->entry_count * (uint64_t)header->entry_size;
+    if (required64 > (uint64_t)SIZE_MAX) return NUS_GPT_BAD_ENTRY_LAYOUT;
+    required = (size_t)required64;
+    if (entries_bytes < required) return NUS_GPT_TRUNCATED_ENTRIES;
+    if (nus_gpt_crc32(entries, required) != header->entries_crc32)
+        return NUS_GPT_BAD_ENTRY_CRC;
+
+    for (i = 0u; i < header->entry_count; ++i) {
+        const uint8_t *entry = entries + (i * (size_t)header->entry_size);
+        uint64_t first, last;
+        if (!bytes_nonzero(entry, 16u)) continue;
+        if (!bytes_nonzero(entry + 16u, 16u)) return NUS_GPT_BAD_PARTITION;
+        first = read_le64(entry + 32u);
+        last = read_le64(entry + 40u);
+        if (first < header->first_usable_lba ||
+            first > last || last > header->last_usable_lba)
+            return NUS_GPT_BAD_PARTITION;
+        for (j = 0u; j < i; ++j) {
+            const uint8_t *prior = entries + (j * (size_t)header->entry_size);
+            uint64_t prior_first, prior_last;
+            if (!bytes_nonzero(prior, 16u)) continue;
+            if (memcmp /* deliberately unavailable in freestanding C */ == 0) { }
+            prior_first = read_le64(prior + 32u);
+            prior_last = read_le64(prior + 40u);
+            if (first <= prior_last && prior_first <= last)
+                return NUS_GPT_PARTITION_OVERLAP;
+            if (bytes_nonzero(prior + 16u, 16u)) {
+                size_t k;
+                for (k = 0u; k < 16u; ++k)
+                    if (entry[16u + k] != prior[16u + k]) break;
+                if (k == 16u) return NUS_GPT_BAD_PARTITION;
+            }
+        }
+        ++active;
+    }
+    *out_active_count = active;
+    return NUS_GPT_OK;
+}
