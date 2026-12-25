@@ -2,24 +2,49 @@
 #include "09-bitmap-persistence.h"
 #include <string.h>
 
-static int validate_inode_extents(
+static int bit_is_set(const uint8_t *bitmap, uint64_t block) {
+    return (bitmap[(size_t)(block / 8u)] &
+        (uint8_t)(1u << (block % 8u))) != 0u;
+}
+static int bit_is_claimed(const uint8_t *bitmap, uint64_t block) {
+    return bit_is_set(bitmap, block);
+}
+static void bit_claim(uint8_t *bitmap, uint64_t block) {
+    bitmap[(size_t)(block / 8u)] |= (uint8_t)(1u << (block % 8u));
+}
+static int validate_inode_extents_and_maps(
+    const nus_block_device *device,
     const nus_fs_inode_v2_table *table,
     const nus_fs_v3_format_layout *layout,
-    const uint8_t *bitmap) {
-    if (table == 0 || table->slots == 0 || bitmap == 0) return 0;
+    const uint8_t *bitmap,
+    uint8_t *claimed,
+    uint8_t *map_scratch, size_t map_scratch_capacity,
+    nus_fs_data_extent *extent_scratch, size_t extent_capacity) {
+    if (device == 0 || table == 0 || table->slots == 0 || bitmap == 0 ||
+        claimed == 0 || map_scratch == 0 || extent_scratch == 0 ||
+        extent_capacity == 0u) return 0;
+    memset(claimed, 0, (size_t)layout->bitmap_bytes);
+
+    /* Reserve every inode's extent-map blocks before considering file data. */
     for (size_t i = 0u; i < table->capacity; ++i) {
         const nus_fs_inode_v2_slot *slot = &table->slots[i];
         uint64_t start, count, end;
         if (!slot->occupied) continue;
         start = slot->inode.extent_map_lba;
         count = slot->inode.extent_map_blocks;
-        if (count == 0u) continue;
-        if (start < layout->data_start || start >= layout->total_blocks ||
+        if (count == 0u) {
+            if (slot->inode.metadata.type == NUS_FS_NODE_REGULAR &&
+                slot->inode.metadata.size_bytes != 0u) return 0;
+            continue;
+        }
+        if (slot->inode.metadata.type != NUS_FS_NODE_REGULAR ||
+            start < layout->data_start || start >= layout->total_blocks ||
             count > layout->total_blocks - start) return 0;
         end = start + count;
         for (uint64_t block = start; block < end; ++block) {
-            if ((bitmap[(size_t)(block / 8u)] &
-                 (uint8_t)(1u << (block % 8u))) == 0u) return 0;
+            if (!bit_is_set(bitmap, block) || bit_is_claimed(claimed, block))
+                return 0;
+            bit_claim(claimed, block);
         }
         for (size_t j = 0u; j < i; ++j) {
             const nus_fs_inode_v2_slot *prior = &table->slots[j];
@@ -32,6 +57,42 @@ static int validate_inode_extents(
                 return 0;
         }
     }
+
+    /* Validate every regular file's map and globally claim its data blocks. */
+    for (size_t i = 0u; i < table->capacity; ++i) {
+        const nus_fs_inode_v2_slot *slot = &table->slots[i];
+        size_t extent_count = 0u;
+        uint64_t blocks_read = 0u, logical_blocks = 0u, needed_blocks;
+        nus_fs_inode_extent_io_result loaded;
+        if (!slot->occupied ||
+            slot->inode.metadata.type != NUS_FS_NODE_REGULAR ||
+            slot->inode.extent_map_blocks == 0u) continue;
+        loaded = nus_fs_inode_extent_map_load(device, &slot->inode,
+            map_scratch, map_scratch_capacity, extent_scratch,
+            extent_capacity, &extent_count, &blocks_read);
+        if (loaded != NUS_FS_INODE_EXTENT_IO_OK ||
+            blocks_read != slot->inode.extent_map_blocks) return 0;
+        for (size_t j = 0u; j < extent_count; ++j) {
+            const nus_fs_data_extent *extent = &extent_scratch[j];
+            uint64_t end;
+            if (extent->physical_lba < layout->data_start ||
+                extent->physical_lba >= layout->total_blocks ||
+                extent->block_count > layout->total_blocks -
+                    extent->physical_lba ||
+                extent->block_count > UINT64_MAX - logical_blocks)
+                return 0;
+            end = extent->physical_lba + extent->block_count;
+            logical_blocks += extent->block_count;
+            for (uint64_t block = extent->physical_lba; block < end; ++block) {
+                if (!bit_is_set(bitmap, block) || bit_is_claimed(claimed, block))
+                    return 0;
+                bit_claim(claimed, block);
+            }
+        }
+        needed_blocks = slot->inode.metadata.size_bytes / layout->block_size +
+            ((slot->inode.metadata.size_bytes % layout->block_size) != 0u);
+        if (logical_blocks < needed_blocks) return 0;
+    }
     return 1;
 }
 
@@ -43,6 +104,9 @@ nus_fs_v3_mount_result nus_fs_mount_v3_durable(
     uint8_t *io_scratch, size_t io_scratch_capacity,
     uint8_t *inode_scratch, size_t inode_scratch_capacity,
     uint8_t *directory_scratch, size_t directory_scratch_capacity,
+    uint8_t *extent_map_scratch, size_t extent_map_scratch_capacity,
+    nus_fs_data_extent *extent_scratch, size_t extent_capacity,
+    uint8_t *extent_claim_bitmap, size_t extent_claim_bitmap_capacity,
     nus_fs_v3_mount *mount_output,
     nus_fs_inode_v2_table *inode_table,
     nus_fs_inode_v2_slot *candidate_inode_slots,
@@ -66,7 +130,8 @@ nus_fs_v3_mount_result nus_fs_mount_v3_durable(
     if (durable == 0 || durable->device == 0 || durable->flush == 0 ||
         journal_payload_scratch == 0 || journal_header_scratch == 0 ||
         bitmap_buffer == 0 || io_scratch == 0 || inode_scratch == 0 ||
-        directory_scratch == 0 || mount_output == 0 ||
+        directory_scratch == 0 || extent_map_scratch == 0 ||
+        extent_scratch == 0 || extent_claim_bitmap == 0 || mount_output == 0 ||
         inode_table == 0 || inode_table->slots == 0 ||
         inode_table->capacity == 0u || candidate_inode_slots == 0 ||
         candidate_inode_slots == inode_table->slots ||
@@ -117,6 +182,7 @@ nus_fs_v3_mount_result nus_fs_mount_v3_durable(
         inode_bytes > inode_scratch_capacity || inode_bytes > SIZE_MAX ||
         directory_bytes > directory_scratch_capacity ||
         directory_bytes > SIZE_MAX ||
+        extent_claim_bitmap_capacity < (size_t)layout.bitmap_bytes ||
         journal_payload_bytes > journal_payload_capacity ||
         journal_payload_bytes > SIZE_MAX ||
         layout.directory_capacity > directories->capacity)
@@ -164,8 +230,10 @@ nus_fs_v3_mount_result nus_fs_mount_v3_durable(
             layout.inode_table_blocks, layout.root_inode, &completed_inodes,
             inode_scratch, inode_scratch_capacity) != NUS_FS_INODE_V2_IO_OK)
         return NUS_FS_V3_MOUNT_INODE_TABLE;
-    if (!validate_inode_extents(&completed_inodes, &layout, bitmap_buffer))
-        return NUS_FS_V3_MOUNT_INODE_EXTENT;
+    if (!validate_inode_extents_and_maps(device, &completed_inodes, &layout,
+            bitmap_buffer, extent_claim_bitmap, extent_map_scratch,
+            extent_map_scratch_capacity, extent_scratch, extent_capacity))
+        return NUS_FS_V3_MOUNT_EXTENT_MAP;
 
     directory_result = nus_fs_directory_records_v2_load(
         device, layout.directory_start, layout.directory_blocks,
