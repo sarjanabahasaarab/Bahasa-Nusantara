@@ -2,6 +2,28 @@
 #include "09-fs-format-v3-plan.h"
 #include <stdint.h>
 
+static int inode_table_valid(const nus_fs_inode_v2_table *table) {
+    uint8_t encoded[NUS_FS_INODE_V2_RECORD_BYTES];
+    size_t occupied = 0u;
+    if (table == 0 || table->slots == 0 || table->capacity == 0u ||
+        table->count > table->capacity) return 0;
+    for (size_t i = 0u; i < table->capacity; ++i) {
+        const nus_fs_inode_v2_slot *slot = &table->slots[i];
+        if (slot->occupied != 0 && slot->occupied != 1) return 0;
+        if (!slot->occupied) continue;
+        if (nus_fs_inode_v2_encode(&slot->inode, encoded, sizeof encoded) !=
+            NUS_FS_INODE_V2_OK) return 0;
+        for (size_t j = 0u; j < i; ++j) {
+            const nus_fs_inode_v2_slot *prior = &table->slots[j];
+            if (prior->occupied &&
+                prior->inode.metadata.inode_number ==
+                    slot->inode.metadata.inode_number) return 0;
+        }
+        ++occupied;
+    }
+    return occupied == table->count;
+}
+
 static const nus_fs_inode_v2_slot *find_inode(
     const nus_fs_inode_v2_table *table, uint64_t inode_number) {
     for (size_t i = 0u; i < table->capacity; ++i) {
@@ -40,16 +62,16 @@ nus_fs_v3_file_read_result nus_fs_v3_file_read(
     nus_fs_data_result data_result;
 
     if (device == 0 || mount == 0 || inode_table == 0 ||
-        inode_table->slots == 0 || inode_table->capacity == 0u ||
-        inode_table->count > inode_table->capacity || inode_number == 0u ||
+        !inode_table_valid(inode_table) || inode_number == 0u ||
         output == 0 || map_scratch == 0 || extent_scratch == 0 ||
         extent_capacity == 0u || data_scratch == 0 || bytes_read == 0 ||
         device->read_blocks == 0)
         return NUS_FS_V3_FILE_READ_INVALID;
-    if (!mount->mounted) return NUS_FS_V3_FILE_READ_NOT_MOUNTED;
+    if (mount->mounted != 1) return NUS_FS_V3_FILE_READ_NOT_MOUNTED;
     if (nus_fs_v3_format_layout_validate(&mount->layout) != NUS_FS_V3_PLAN_OK ||
         device->block_size != mount->layout.block_size ||
         device->total_blocks != mount->layout.total_blocks ||
+        mount->layout.bitmap_bytes > SIZE_MAX ||
         mount->allocator.bitmap == 0 ||
         mount->allocator.total_blocks != mount->layout.total_blocks ||
         mount->allocator.first_allocatable_block != mount->layout.data_start ||
@@ -65,6 +87,9 @@ nus_fs_v3_file_read_result nus_fs_v3_file_read(
     if (nus_fs_inode_v2_encode(&slot->inode, encoded, sizeof encoded) !=
         NUS_FS_INODE_V2_OK)
         return NUS_FS_V3_FILE_READ_EXTENT_MAP;
+    if (slot->inode.metadata.size_bytes > SIZE_MAX ||
+        slot->inode.metadata.size_bytes > output_capacity)
+        return NUS_FS_V3_FILE_READ_BUFFER_SMALL;
 
     map_result = nus_fs_inode_extent_map_load(device, &slot->inode,
         map_scratch, map_scratch_capacity, extent_scratch, extent_capacity,
