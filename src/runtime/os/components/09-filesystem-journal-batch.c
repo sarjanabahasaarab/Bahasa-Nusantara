@@ -161,6 +161,11 @@ nus_fs_journal_result nus_fs_journal_batch_commit_durable(
         return NUS_FS_JOURNAL_DEVICE;
     if(memcmp(scratch,"NUSJNL01",8u)==0||memcmp(scratch,"NUSJNB02",8u)==0)
         return NUS_FS_JOURNAL_SEQUENCE;
+    /* Never overwrite an unknown/corrupt journal header. Mount's strict
+       recovery path accepts only an all-zero empty header or a valid v2
+       committed record; commit must enforce the same empty-slot contract. */
+    if(!batch_bytes_zero(scratch,(size_t)d->block_size))
+        return NUS_FS_JOURNAL_CORRUPT;
     if(nus_block_device_write(d,jlba+1u,total,payload,bytes)!=NUS_BLOCK_IO_OK||
        !batch_flush(durable))return NUS_FS_JOURNAL_DEVICE;
     encode_batch_header(scratch,(size_t)d->block_size,targets,target_count,total,
