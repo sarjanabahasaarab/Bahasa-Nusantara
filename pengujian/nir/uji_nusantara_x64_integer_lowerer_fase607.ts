@@ -21,7 +21,7 @@ assert.equal(hasilTambah.abi, 'sysv-amd64');
 assert.deepEqual([...hasilTambah.bytes], [
   0x53,                         // push rbx
   0x48, 0x89, 0xfb,             // mov rbx, rdi
-  0x4c, 0x89, 0xe2,             // mov rdx, r12? corrected below by register encoding expectation
+  0x49, 0x89, 0xf4,             // mov r12, rsi
   0x48, 0x89, 0xd8,             // mov rax, rbx
   0x4c, 0x89, 0xe1,             // mov rcx, r12
   0x48, 0x01, 0xc8,             // add rax, rcx
