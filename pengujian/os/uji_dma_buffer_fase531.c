@@ -115,7 +115,7 @@ int main(void) {
         assert(nus_dma_buffers_disjoint(&first, &second) == 0);
 
         second.physical_address = UINT64_C(0x400000);
-        second.virtual_address = (uintptr_t)0x100080u;
+        second.virtual_address = (uintptr_t)0x10007Fu;
         assert(nus_dma_buffers_disjoint(&first, &second) == 0);
 
         second.virtual_address = (uintptr_t)0x200000u;
