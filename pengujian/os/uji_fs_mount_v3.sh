@@ -16,6 +16,9 @@ CC="${CC:-cc}"
   "$ROOT/src/runtime/os/components/09-block-device-io.c" \
   "$ROOT/src/runtime/os/components/09-inode-v2-table-io.c" \
   "$ROOT/src/runtime/os/components/09-inode-v2.c" \
+  "$ROOT/src/runtime/os/components/09-extent-map-format.c" \
+  "$ROOT/src/runtime/os/components/09-extent-map-io.c" \
+  "$ROOT/src/runtime/os/components/09-inode-extent-map-io.c" \
   "$ROOT/src/runtime/os/components/09-file-metadata.c" \
   "$ROOT/src/runtime/os/components/09-directory-record-v2-io.c" \
   "$ROOT/src/runtime/os/components/09-directory-record-v2.c" \
