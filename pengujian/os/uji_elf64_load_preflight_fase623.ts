@@ -13,6 +13,8 @@ function elf(overrides:(v:DataView)=>void=()=>{}):Uint8Array{
 const good=rencanakanPemuatanELF64(elf());assert.equal(good.valid,true);assert.equal(good.rencana?.segmen.length,1);
 assert.equal(rencanakanPemuatanELF64(new Uint8Array(12)).kodeGalat,'BERKAS_TERPOTONG');
 assert.equal(rencanakanPemuatanELF64(elf(v=>v.setUint16(16,3,true))).kodeGalat,'FORMAT_TIDAK_DIDUKUNG');
+assert.equal(rencanakanPemuatanELF64(elf(v=>v.setUint32(64,2,true))).kodeGalat,'FORMAT_TIDAK_DIDUKUNG','PT_DYNAMIC harus ditolak pada loader statis.');
+assert.equal(rencanakanPemuatanELF64(elf(v=>v.setUint32(64,3,true))).kodeGalat,'FORMAT_TIDAK_DIDUKUNG','PT_INTERP harus ditolak sampai dynamic linker tersedia.');
 assert.equal(rencanakanPemuatanELF64(elf(v=>v.setUint32(68,7,true))).kodeGalat,'SEGMEN_TIDAK_VALID');
 assert.equal(rencanakanPemuatanELF64(elf(v=>v.setBigUint64(104,0n,true))).kodeGalat,'SEGMEN_TIDAK_VALID');
 assert.equal(rencanakanPemuatanELF64(elf(v=>v.setBigUint64(24,0x500000n,true))).kodeGalat,'ENTRY_BUKAN_KODE');
