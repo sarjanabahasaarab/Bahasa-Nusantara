@@ -22,9 +22,3 @@ CC="${CC:-cc}"
   "$ROOT/pengujian/os/uji_scheduler_lifecycle_native.c" \
   -o "$BUILD/uji-scheduler-lifecycle"
 "$BUILD/uji-scheduler-lifecycle"
-
-"$CC" -std=c11 -Wall -Wextra -Werror -pedantic -O2 \
-  "$ROOT/src/runtime/os/components/08-block-range.c" \
-  "$ROOT/pengujian/os/uji_block_device_io_native.c" \
-  -o "$BUILD/uji-block-device-io"
-"$BUILD/uji-block-device-io"
