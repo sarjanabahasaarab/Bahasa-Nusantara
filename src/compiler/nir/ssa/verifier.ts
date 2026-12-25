@@ -112,7 +112,7 @@ export class SSAVerifier {
             if (op.kind === NIRValueKind.INSTRUCTION) {
               // Callee async.start adalah simbol fungsi, bukan definisi lokal.
               if (inst.opcode === 'async.start' && inst.getOperands()[0] === op &&
-                  op.constructor.name === 'NIRFunction') {
+                  op instanceof NIRFunction) {
                 continue;
               }
               const defInst = op as NIRInstruction;
