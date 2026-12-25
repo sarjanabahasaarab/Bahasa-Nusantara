@@ -360,6 +360,48 @@ uji('5.2 Menjalankan SSAConverter (Mem2Reg) untuk mempromosikan alloca lokal', (
   pastikan(ssaRes.valid, `SSA Verifier harus valid: ${ssaRes.errors.join(', ')}`);
 });
 
+uji('5.3 Verifier menolak penggunaan nilai sebelum definisinya dalam blok yang sama', () => {
+  const fn = new NIRFunction('urutan_tidak_valid', NIRTypes.i64(), [
+    { name: 'masukan', type: NIRTypes.i64() },
+  ]);
+  const entry = fn.createBasicBlock('entry');
+  const definisi = new NIRBinaryInst(NIROpcode.ADD, fn.parameters[0], NIRConstants.i64(1), 'definisi');
+  const penggunaan = new NIRBinaryInst(NIROpcode.ADD, definisi, NIRConstants.i64(2), 'penggunaan');
+  entry.addInstruction(penggunaan);
+  entry.addInstruction(definisi);
+  new NIRBuilder(entry).createRet(penggunaan);
+
+  const hasil = new SSAVerifier(fn).verify();
+  pastikan(!hasil.valid, 'Verifier harus menolak definisi yang muncul setelah penggunaannya');
+  pastikan(hasil.errors.some((e) => e.includes('tidak mendahului penggunaannya')), 'Pesan harus menjelaskan urutan definisi/penggunaan');
+});
+
+uji('5.4 Verifier menolak nilai Phi yang tidak mendominasi predecessor edge', () => {
+  const fn = new NIRFunction('phi_edge_tidak_valid', NIRTypes.i64(), [
+    { name: 'kondisi', type: NIRTypes.i1() },
+  ]);
+  const entry = fn.createBasicBlock('entry');
+  const kiri = fn.createBasicBlock('kiri');
+  const kanan = fn.createBasicBlock('kanan');
+  const gabung = fn.createBasicBlock('gabung');
+
+  new NIRBuilder(entry).createCondBr(fn.parameters[0], kiri, kanan);
+  const nilaiKiri = new NIRBuilder(kiri).createAdd(NIRConstants.i64(10), NIRConstants.i64(1), 'nilai_kiri');
+  new NIRBuilder(kiri).createBr(gabung);
+  new NIRBuilder(kanan).createBr(gabung);
+
+  const phi = new NIRPhiInst(NIRTypes.i64(), 'hasil_phi');
+  gabung.addInstruction(phi);
+  phi.addIncoming(nilaiKiri, kiri);
+  phi.addIncoming(nilaiKiri, kanan);
+  new NIRBuilder(gabung).createRet(phi);
+  fn.rebuildCFG();
+
+  const hasil = new SSAVerifier(fn).verify();
+  pastikan(!hasil.valid, 'Verifier harus menolak nilai dari cabang kiri yang dipakai pada tepi kanan');
+  pastikan(hasil.errors.some((e) => e.includes('tidak mendominasi predecessor')), 'Pesan harus menyebut pelanggaran dominansi predecessor');
+});
+
 // -----------------------------------------------------------------------------
 // KELOMPOK 6: AST TO NIR LOWERING
 // -----------------------------------------------------------------------------
