@@ -140,32 +140,89 @@ int main(void) {
     assert(memcmp(&mounted,&before_mount,sizeof mounted)==0);
     disk.bytes[(size_t)layout.bitmap_start*BS]|=1u;
 
-    /* An inode extent map may not point into reserved metadata. */
+    /* Extent-map metadata and file-data extents must be allocated, in-range,
+       data-region-only, and globally non-overlapping. */
     {
-        nus_fs_inode_v2 invalid={{2u,8u,0u,0u,0u,0u,0644u,1u,0u,NUS_FS_NODE_REGULAR},26u,1u};
-        uint8_t encoded[NUS_FS_INODE_V2_RECORD_BYTES];
-        assert(nus_fs_inode_v2_encode(&invalid,encoded,sizeof encoded)==NUS_FS_INODE_V2_OK);
+        uint8_t encoded_inode[NUS_FS_INODE_V2_RECORD_BYTES];
+        nus_fs_inode_v2 invalid_map_pointer = {
+            {2u,8u,0u,0u,0u,0u,0644u,1u,0u,NUS_FS_NODE_REGULAR},
+            layout.data_start-1u,1u
+        };
+        assert(nus_fs_inode_v2_encode(&invalid_map_pointer,encoded_inode,
+            sizeof encoded_inode)==NUS_FS_INODE_V2_OK);
         memcpy(disk.bytes+(size_t)layout.inode_table_start*BS+
-            NUS_FS_INODE_V2_RECORD_BYTES,encoded,sizeof encoded);
+            NUS_FS_INODE_V2_RECORD_BYTES,encoded_inode,sizeof encoded_inode);
         assert(mount_disk(&disk,&mounted,&inodes,candidate_slots,&directories,
             candidate_entries,journal_payload,journal_header,bitmap,io,
-            inode_scratch,directory_scratch,&sequence)==NUS_FS_V3_MOUNT_INODE_EXTENT);
+            inode_scratch,directory_scratch,extent_map_scratch,extent_scratch,
+            extent_claim_bitmap,&sequence)==NUS_FS_V3_MOUNT_EXTENT_MAP);
         assert(memcmp(&mounted,&before_mount,sizeof mounted)==0);
+
         {
-            nus_fs_inode_v2 unallocated={{2u,8u,0u,0u,0u,0u,0644u,1u,0u,NUS_FS_NODE_REGULAR},layout.data_start,1u};
-            assert(nus_fs_inode_v2_encode(&unallocated,encoded,sizeof encoded)==NUS_FS_INODE_V2_OK);
+            nus_fs_data_extent bad={0u,layout.data_start+2u,1u};
+            uint8_t map[BS]={0}; size_t written=0u;
+            nus_fs_inode_v2 valid_pointer = {
+                {2u,8u,0u,0u,0u,0u,0644u,1u,0u,NUS_FS_NODE_REGULAR},
+                layout.data_start,1u
+            };
+            assert(nus_fs_inode_v2_encode(&valid_pointer,encoded_inode,
+                sizeof encoded_inode)==NUS_FS_INODE_V2_OK);
             memcpy(disk.bytes+(size_t)layout.inode_table_start*BS+
-                NUS_FS_INODE_V2_RECORD_BYTES,encoded,sizeof encoded);
+                NUS_FS_INODE_V2_RECORD_BYTES,encoded_inode,sizeof encoded_inode);
+            assert(nus_fs_extent_map_encode(&bad,1u,map,sizeof map,&written)==
+                NUS_FS_EXTENT_MAP_OK);
+            memcpy(disk.bytes+(size_t)layout.data_start*BS,map,sizeof map);
             assert(mount_disk(&disk,&mounted,&inodes,candidate_slots,&directories,
                 candidate_entries,journal_payload,journal_header,bitmap,io,
-                inode_scratch,directory_scratch,&sequence)==NUS_FS_V3_MOUNT_INODE_EXTENT);
+                inode_scratch,directory_scratch,extent_map_scratch,extent_scratch,
+                extent_claim_bitmap,&sequence)==NUS_FS_V3_MOUNT_EXTENT_MAP);
+            assert(memcmp(&mounted,&before_mount,sizeof mounted)==0);
+
+            bad.physical_lba=layout.bitmap_start;
+            assert(nus_fs_extent_map_encode(&bad,1u,map,sizeof map,&written)==
+                NUS_FS_EXTENT_MAP_OK);
+            memcpy(disk.bytes+(size_t)layout.data_start*BS,map,sizeof map);
+            assert(mount_disk(&disk,&mounted,&inodes,candidate_slots,&directories,
+                candidate_entries,journal_payload,journal_header,bitmap,io,
+                inode_scratch,directory_scratch,extent_map_scratch,extent_scratch,
+                extent_claim_bitmap,&sequence)==NUS_FS_V3_MOUNT_EXTENT_MAP);
+
+            bad.physical_lba=layout.data_start;
+            assert(nus_fs_extent_map_encode(&bad,1u,map,sizeof map,&written)==
+                NUS_FS_EXTENT_MAP_OK);
+            memcpy(disk.bytes+(size_t)layout.data_start*BS,map,sizeof map);
+            assert(mount_disk(&disk,&mounted,&inodes,candidate_slots,&directories,
+                candidate_entries,journal_payload,journal_header,bitmap,io,
+                inode_scratch,directory_scratch,extent_map_scratch,extent_scratch,
+                extent_claim_bitmap,&sequence)==NUS_FS_V3_MOUNT_EXTENT_MAP);
+
+            nus_fs_inode_v2 missing_map = {
+                {2u,8u,0u,0u,0u,0u,0644u,1u,0u,NUS_FS_NODE_REGULAR},0u,0u
+            };
+            assert(nus_fs_inode_v2_encode(&missing_map,encoded_inode,
+                sizeof encoded_inode)==NUS_FS_INODE_V2_OK);
+            memcpy(disk.bytes+(size_t)layout.inode_table_start*BS+
+                NUS_FS_INODE_V2_RECORD_BYTES,encoded_inode,sizeof encoded_inode);
+            assert(mount_disk(&disk,&mounted,&inodes,candidate_slots,&directories,
+                candidate_entries,journal_payload,journal_header,bitmap,io,
+                inode_scratch,directory_scratch,extent_map_scratch,extent_scratch,
+                extent_claim_bitmap,&sequence)==NUS_FS_V3_MOUNT_EXTENT_MAP);
             assert(memcmp(&mounted,&before_mount,sizeof mounted)==0);
         }
         {
-            nus_fs_inode_v2 valid={{2u,8u,0u,0u,0u,0u,0644u,1u,0u,NUS_FS_NODE_REGULAR},0u,0u};
-            assert(nus_fs_inode_v2_encode(&valid,encoded,sizeof encoded)==NUS_FS_INODE_V2_OK);
+            nus_fs_inode_v2 valid = {
+                {2u,8u,0u,0u,0u,0u,0644u,1u,0u,NUS_FS_NODE_REGULAR},
+                layout.data_start,1u
+            };
+            nus_fs_data_extent valid_extent={0u,layout.data_start+1u,1u};
+            uint8_t map[BS]={0}; size_t written=0u;
+            assert(nus_fs_inode_v2_encode(&valid,encoded_inode,
+                sizeof encoded_inode)==NUS_FS_INODE_V2_OK);
             memcpy(disk.bytes+(size_t)layout.inode_table_start*BS+
-                NUS_FS_INODE_V2_RECORD_BYTES,encoded,sizeof encoded);
+                NUS_FS_INODE_V2_RECORD_BYTES,encoded_inode,sizeof encoded_inode);
+            assert(nus_fs_extent_map_encode(&valid_extent,1u,map,sizeof map,
+                &written)==NUS_FS_EXTENT_MAP_OK);
+            memcpy(disk.bytes+(size_t)layout.data_start*BS,map,sizeof map);
         }
     }
 
