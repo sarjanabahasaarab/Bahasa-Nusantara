@@ -36,7 +36,7 @@ for (const token of ['AplikasiKalkulator','AplikasiKalender','AplikasiCatatan','
 console.log('Phase 590 working built-in desktop apps: PASS');
 
 const productivity = readFileSync('src/desktop/apps/AplikasiKerja.tsx','utf8');
-for (const token of ['localStorage','nusantara-workspace-','Simpan','Tambah baris','Ekspor CSV','Tambah slide','Berikutnya','pointerDown','mailto:','Buka','Toko Aplikasi','Instalasi paket pihak ketiga']) assert.ok(productivity.includes(token),token);
+for (const token of ['localStorage','nusantara-workspace-','Simpan','Tambah baris','Ekspor CSV','Tambah slide','Berikutnya','onPointerDown','mailto:','Buka','Toko Aplikasi','Instalasi paket pihak ketiga']) assert.ok(productivity.includes(token),token);
 for (const token of ['case \'editor\'','case \'lembar-kerja\'','case \'presentasi\'','case \'desain\'','case \'surel\'','case \'bantuan\'','case \'toko\'']) assert.ok(component.includes(token),token);
 for (const token of ['.nd-work-editor','.nd-sheet','.nd-presentation','.nd-design','.nd-mail','.nd-help','.nd-store']) assert.ok(styles.includes(token),token);
 console.log('Phase 590b productivity, creative, mail and help panels: PASS');
