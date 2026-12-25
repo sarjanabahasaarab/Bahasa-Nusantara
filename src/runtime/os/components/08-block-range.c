@@ -5,7 +5,7 @@ nus_block_status nus_block_request_validate(nus_block_request r,uint64_t capacit
  return NUS_BLOCK_OK;
 }
 
-int nus_block_request_buffer_validate(nus_block_request r,uint32_t block_size,size_t buffer_size){
+nus_block_status nus_block_request_buffer_validate(nus_block_request r,uint32_t block_size,size_t buffer_size){
  uint64_t required;
  if(r.blocks==0u||block_size==0u)return NUS_BLOCK_INVALID;
  if((uint64_t)r.blocks>UINT64_MAX/(uint64_t)block_size)return NUS_BLOCK_OUT_OF_RANGE;
