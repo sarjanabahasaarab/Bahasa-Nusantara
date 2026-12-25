@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { PenulisObjekELF64Relokasi } from '../../src/compiler/targets/kernel/nusantara-elf64-relocatable-writer.js';
 import { LinkerNativeNusantara } from '../../src/compiler/targets/kernel/nusantara-native-linker.js';
 import { PembuatExecutableELF64 } from '../../src/compiler/targets/kernel/nusantara-elf64-executable-builder.js';
-import { NusantaraX64IntegerLowerer } from '../../src/compiler/targets/kernel/nusantara-x64-integer-lowerer.js';
+import { ELF64Validator } from '../../src/compiler/targets/kernel/elf64-validator.js';
 
 const obj=new PenulisObjekELF64Relokasi().tulis({
  namaFungsi:'mulai',kode:Uint8Array.from([0xe8,0,0,0,0,0xc3]),
@@ -37,5 +37,8 @@ assert.equal(ev.getUint16(16,true),2);assert.equal(ev.getUint16(18,true),62);
 assert.equal(ev.getBigUint64(24,true),0x401000n);
 assert.equal(ev.getUint32(64,true),1);assert.equal(ev.getUint32(68,true),5);
 assert.equal(ev.getBigUint64(96,true),22n);
+const inspected=ELF64Validator.inspect(exe);
+assert.equal(inspected.valid,true,inspected.errors.join('; '));
+assert.equal(inspected.hasExecutableLoadSegment,true);
 assert.throws(()=>new PembuatExecutableELF64().buat({kode:Uint8Array.of(0xc3),entryOffset:1}),/Entry offset/u);
 console.log('[LULUS] Phase 615-619: ELF RELA, symbol resolution, x64 relocation, ET_EXEC header.');
