@@ -2,6 +2,7 @@
 #include <stdint.h>
 #include <string.h>
 #include "09-directory-record-v2-durable-io.h"
+#include "09-directory-record-v2-io.h"
 
 #define BS 512u
 #define NB 128u
@@ -52,7 +53,7 @@ int main(void) {
     slots[0].inode=root;slots[0].occupied=1;
     slots[1].inode=child;slots[1].occupied=1;
     assert(nus_fs_directory_table_init(&directories,entries,16u)==NUS_FS_DIR_OK);
-    assert(nus_fs_directory_table_insert(&directories,1u,2u,"hello.txt",9u)==
+    assert(nus_fs_directory_insert(&directories,1u,2u,"hello.txt",9u)==
         NUS_FS_DIR_OK);
 
     assert(nus_fs_directory_records_v2_commit_durable(&durable,&layout,
@@ -73,7 +74,7 @@ int main(void) {
     }
 
     /* A failed home write leaves a committed redo record for scoped recovery. */
-    assert(nus_fs_directory_table_insert(&directories,1u,2u,"second.txt",10u)==
+    assert(nus_fs_directory_insert(&directories,1u,2u,"second.txt",10u)==
         NUS_FS_DIR_OK);
     disk.fail_write=1;disk.fail_write_lba=layout.directory_start;
     assert(nus_fs_directory_records_v2_commit_durable(&durable,&layout,
@@ -95,7 +96,7 @@ int main(void) {
 
     /* Invalid parent and invalid names are rejected before disk writes. */
     assert(nus_fs_directory_table_init(&directories,entries,16u)==NUS_FS_DIR_OK);
-    assert(nus_fs_directory_table_insert(&directories,2u,1u,"bad-parent",10u)==
+    assert(nus_fs_directory_insert(&directories,2u,1u,"bad-parent",10u)==
         NUS_FS_DIR_OK);
     {
         unsigned before=disk.flushes;
@@ -105,14 +106,14 @@ int main(void) {
         assert(disk.flushes==before);
     }
     assert(nus_fs_directory_table_init(&directories,entries,16u)==NUS_FS_DIR_OK);
-    assert(nus_fs_directory_table_insert(&directories,1u,2u,"bad/name",8u)==
+    assert(nus_fs_directory_insert(&directories,1u,2u,"bad/name",8u)==
         NUS_FS_DIR_INVALID);
     assert(nus_fs_directory_records_v2_commit_durable(&durable,&layout,
         &inodes,&directories,payload,sizeof payload,header,sizeof header,0u)==
         NUS_FS_DIR_V2_DURABLE_INVALID);
 
     assert(nus_fs_directory_table_init(&directories,entries,16u)==NUS_FS_DIR_OK);
-    assert(nus_fs_directory_table_insert(&directories,1u,1u,"self",4u)==
+    assert(nus_fs_directory_insert(&directories,1u,1u,"self",4u)==
         NUS_FS_DIR_OK);
     assert(nus_fs_directory_records_v2_commit_durable(&durable,&layout,
         &inodes,&directories,payload,sizeof payload,header,sizeof header,3u)==
