@@ -21,6 +21,6 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Compile strict VirtIO Block request contract
-        run: cc -std=c11 -Wall -Wextra -Werror -pedantic src/runtime/os/arch/x86_64/virtio-block.c pengujian/os/uji_virtio_block_fase545.c -o /tmp/uji-virtio-block-phase545
+        run: cc -std=c11 -Wall -Wextra -Werror -pedantic src/runtime/os/arch/x86_64/dma-buffer.c src/runtime/os/arch/x86_64/virtio-block.c pengujian/os/uji_virtio_block_fase545.c -o /tmp/uji-virtio-block-phase545
       - name: Run request validation tests
         run: /tmp/uji-virtio-block-phase545

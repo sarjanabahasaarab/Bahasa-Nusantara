@@ -42,6 +42,10 @@ int nus_dma_buffer_acquire(const nus_dma_constraints *constraints,
                            void *context,
                            nus_dma_buffer *buffer);
 
+/* Returns 1 when both DMA ranges are disjoint, 0 on overlap, -1 if invalid. */
+int nus_dma_buffers_disjoint(const nus_dma_buffer *first,
+                             const nus_dma_buffer *second);
+
 void nus_dma_buffer_release(nus_dma_release_fn release,
                             void *context,
                             nus_dma_buffer *buffer);

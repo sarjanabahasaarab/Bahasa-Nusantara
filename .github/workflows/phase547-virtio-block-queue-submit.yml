@@ -29,6 +29,7 @@ jobs:
           src/runtime/os/arch/x86_64/virtio-descriptor-chain.c
           src/runtime/os/arch/x86_64/dma-sync.c
           src/runtime/os/arch/x86_64/virtio-pci-notify.c
+          src/runtime/os/arch/x86_64/dma-buffer.c
           src/runtime/os/arch/x86_64/virtio-block.c
           pengujian/os/uji_virtio_block_fase547.c
           -o /tmp/uji-virtio-block-phase547
