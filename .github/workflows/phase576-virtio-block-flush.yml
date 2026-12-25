@@ -30,7 +30,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Compile strict C11 flush contract
-        run: cc -std=c11 -Wall -Wextra -Werror -pedantic -ffunction-sections -fdata-sections src/runtime/os/arch/x86_64/virtio-block.c src/runtime/os/arch/x86_64/virtio-pci-features.c pengujian/os/uji_virtio_block_flush_fase576.c -Wl,--gc-sections -o /tmp/uji-virtio-flush-fase576
+        run: cc -std=c11 -Wall -Wextra -Werror -pedantic -ffunction-sections -fdata-sections src/runtime/os/arch/x86_64/dma-buffer.c src/runtime/os/arch/x86_64/virtio-block.c src/runtime/os/arch/x86_64/virtio-pci-features.c pengujian/os/uji_virtio_block_flush_fase576.c -Wl,--gc-sections -o /tmp/uji-virtio-flush-fase576
       - name: Run flush request tests
         run: /tmp/uji-virtio-flush-fase576
       - uses: actions/setup-node@v4
