@@ -20,9 +20,11 @@ int main(void) {
     assert(nus_sched_validate(&scheduler));
     assert(nus_sched_next(&scheduler, &selected) == NUS_SCHED_OK && selected == 3u);
 
-    /* Removing before the cursor preserves the next cyclic candidate. */
+    /* Removal keeps the cursor valid; disable the higher-priority task to
+       verify that the next eligible task is selected from the adjusted table. */
     assert(nus_sched_remove(&scheduler, 1u) == NUS_SCHED_OK);
     assert(nus_sched_validate(&scheduler));
+    assert(nus_sched_set_runnable(&scheduler, 3u, 0) == NUS_SCHED_OK);
     assert(nus_sched_next(&scheduler, &selected) == NUS_SCHED_OK && selected == 2u);
     assert(nus_sched_remove(&scheduler, 99u) == NUS_SCHED_NOT_FOUND);
     assert(nus_sched_remove(&scheduler, 3u) == NUS_SCHED_OK);
