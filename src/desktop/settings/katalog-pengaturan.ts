@@ -43,6 +43,7 @@ export const KATALOG_PENGATURAN: readonly KategoriPengaturan[] = [
     modul: [
       bertahap('desktop', 'Desktop dan wallpaper', 'Wallpaper, tema, ikon, taskbar, dan menu utama.', 'Wallpaper', 'Tema terang/gelap', 'Ikon desktop', 'Taskbar dan menu utama'),
       bertahap('skala-layar', 'Layar', 'Resolusi, skala, orientasi, dan beberapa monitor.', 'Skala antarmuka'),
+      bertahap('kecerahan-layar', 'Kecerahan layar', 'Atur kecerahan panel layar melalui kontrol perangkat Linux yang didukung.', 'Kecerahan 0–100%', 'Kontrol hanya aktif jika brightnessctl dan perangkat panel tersedia'),
       rencana('aksesibilitas', 'Aksesibilitas', 'Fitur bantu untuk semua pengguna.', 'Pembaca layar', 'Kontras tinggi', 'Pembesaran', 'Navigasi papan ketik'),
     ],
   },
