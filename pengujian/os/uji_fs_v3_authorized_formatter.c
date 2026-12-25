@@ -72,7 +72,8 @@ int main(void) {
     uint64_t replayed=77u;
     unsigned writes_before,flushes_before;
 
-    memset(&disk,0xA5,sizeof disk);
+    memset(&disk,0,sizeof disk);
+    memset(disk.bytes,0xA5,sizeof disk.bytes);
     for(size_t i=0u;i<sizeof target.device_identity;++i)
         target.device_identity[i]=(uint8_t)(i+1u);
     memcpy(auth.confirmed_device_identity,target.device_identity,
