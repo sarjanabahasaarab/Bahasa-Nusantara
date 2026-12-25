@@ -8,3 +8,6 @@ export * from './elf64-validator.js';
 export * from './user-elf-builder.js';
 export * from './nusantara-x64-integer-lowerer.js';
 export * from './nusantara-x64-stack-frame.js';
+export * from './nusantara-x64-spill-emitter.js';
+export * from './nusantara-x64-branch-assembler.js';
+export * from './nusantara-elf64-object-writer.js';

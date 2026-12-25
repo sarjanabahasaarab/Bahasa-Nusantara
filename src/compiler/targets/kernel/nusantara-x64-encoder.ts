@@ -124,6 +124,30 @@ export class NusantaraX64Encoder {
     ]) });
   }
 
+  public simpanKeStack(register: Register64, offsetRbp: number): EncodedInstruction {
+    cekRegister(register);
+    if (!Number.isSafeInteger(offsetRbp) || offsetRbp >= 0 || offsetRbp < -0x80000000) {
+      throw new RangeError('Offset stack harus negatif dan muat signed 32-bit.');
+    }
+    const d = offsetRbp >>> 0;
+    return Object.freeze({ mnemonic: 'mov [rbp+disp32], reg', bytes: Uint8Array.from([
+      rex(true, register >> 3, 0, 0), 0x89, 0x85 | ((register & 7) << 3),
+      d & 255, (d >>> 8) & 255, (d >>> 16) & 255, (d >>> 24) & 255,
+    ]) });
+  }
+
+  public muatDariStack(register: Register64, offsetRbp: number): EncodedInstruction {
+    cekRegister(register);
+    if (!Number.isSafeInteger(offsetRbp) || offsetRbp >= 0 || offsetRbp < -0x80000000) {
+      throw new RangeError('Offset stack harus negatif dan muat signed 32-bit.');
+    }
+    const d = offsetRbp >>> 0;
+    return Object.freeze({ mnemonic: 'mov reg, [rbp+disp32]', bytes: Uint8Array.from([
+      rex(true, register >> 3, 0, 0), 0x8b, 0x85 | ((register & 7) << 3),
+      d & 255, (d >>> 8) & 255, (d >>> 16) & 255, (d >>> 24) & 255,
+    ]) });
+  }
+
   public kembali(): EncodedInstruction {
     return Object.freeze({ mnemonic: 'ret', bytes: Uint8Array.from([0xc3]) });
   }
