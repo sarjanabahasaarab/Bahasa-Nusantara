@@ -16,3 +16,7 @@ Menyediakan permintaan FLUSH untuk perangkat VirtIO Block agar lapisan penyimpan
 - Belum ada lifecycle driver lengkap untuk reset, negosiasi fitur, alokasi DMA, discovery PCI/BAR, atau polling completion pada perangkat nyata.
 - Uji fase ini memvalidasi pembentukan permintaan FLUSH di host, bukan persistensi disk QEMU/fisik.
 - ISO belum dinyatakan siap instalasi.
+
+
+## Isolasi DMA
+Submission READ/WRITE dan FLUSH menolak buffer queue, header, data, dan status yang memiliki rentang fisik atau virtual saling tumpang tindih. Kontrak ini mencegah descriptor ring ditimpa oleh payload atau status request. Pemeriksaan rentang memakai aritmetika overflow-safe pada kontrak DMA bersama Phase 531.
