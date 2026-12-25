@@ -21,7 +21,7 @@ export type KodeGalatELF64 =
 export interface HasilPreflightELF64 { readonly valid:boolean; readonly rencana?:RencanaMuatELF64; readonly kodeGalat?:KodeGalatELF64; readonly pesan?:string; }
 const MIN_USER=0x0000_0000_0001_0000n;
 const MAX_USER=0x0000_7fff_ffff_ffffn;
-const PT_LOAD=1, PF_X=1, PF_W=2, PF_R=4;
+const PT_LOAD=1, PT_DYNAMIC=2, PT_INTERP=3, PF_X=1, PF_W=2, PF_R=4;
 function gagal(kodeGalat:KodeGalatELF64,pesan:string):HasilPreflightELF64{return Object.freeze({valid:false,kodeGalat,pesan});}
 function pangkatDua(v:bigint):boolean{return v>0n&&(v&(v-1n))===0n;}
 /** Memvalidasi seluruh header dan segmen sebelum caller melakukan alokasi/mapping. */
@@ -40,6 +40,7 @@ export function rencanakanPemuatanELF64(bytes:Uint8Array):HasilPreflightELF64 {
  const segments:SegmenRencanaELF64[]=[];let total=0n,entryExecutable=false;
  for(let i=0;i<phnum;i++){
   const o=Number(phoff+BigInt(i)*56n),type=v.getUint32(o,true);
+  if(type===PT_DYNAMIC||type===PT_INTERP)return gagal('FORMAT_TIDAK_DIDUKUNG','ELF dinamis/interpreter belum didukung; hanya executable statis yang diterima.');
   if(type!==PT_LOAD)continue;
   const flags=v.getUint32(o+4,true),offset=v.getBigUint64(o+8,true),address=v.getBigUint64(o+16,true);
   const fileSize=v.getBigUint64(o+32,true),memorySize=v.getBigUint64(o+40,true),alignment=v.getBigUint64(o+48,true);
