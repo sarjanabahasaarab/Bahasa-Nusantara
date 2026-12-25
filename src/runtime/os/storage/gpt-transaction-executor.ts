@@ -184,7 +184,9 @@ export async function executeGptMetadataTransaction(
     await assertTargetUnchanged();
     if (options.isCancelled?.()) throw new Error('Transaksi GPT dibatalkan sebelum penulisan dimulai');
 
-    for (const step of plan.steps) {
+    // Jalankan hanya snapshot yang sudah divalidasi dan disalin sebelum await.
+    // Data pada plan pemanggil tetap mutable meskipun objek/array luarnya dibekukan.
+    for (const step of executionPlan.steps) {
       await assertTargetUnchanged();
       if (step.kind === 'write') {
         // Tandai sebelum I/O: driver dapat menulis sebagian lalu melempar error.
