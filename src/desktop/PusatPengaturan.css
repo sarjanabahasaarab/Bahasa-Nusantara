@@ -239,3 +239,9 @@
 @media(max-width:560px){.nsp-audit-coverage li{flex-direction:column;gap:6px}}
 
 
+
+/* Phase 593: settings catalogue capability filter */
+.nsp-filter-row{display:flex;gap:6px;padding:10px 12px;border-bottom:1px solid var(--nsp-border,rgba(128,145,170,.18))}
+.nsp-filter-row button{border:1px solid transparent;border-radius:8px;padding:7px 9px;background:transparent;color:inherit;font:inherit;font-size:11px;cursor:pointer}
+.nsp-filter-row button.active{background:rgba(85,145,220,.15);border-color:rgba(85,145,220,.35)}
+.nsp-filter-row button:focus-visible,.nsp-categories button:focus-visible,.nsp-module:focus-visible{outline:2px solid var(--nsp-accent,#6ba8ff);outline-offset:2px}
