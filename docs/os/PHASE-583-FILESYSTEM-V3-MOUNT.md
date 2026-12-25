@@ -4,9 +4,9 @@
 
 - Membaca dan memvalidasi superblock v3 CRC pada block 0.
 - Mensyaratkan block device yang diberikan adalah slice partisi: total block perangkat harus sama persis dengan total block pada superblock. Semua LBA tetap partition-relative.
-- Memulihkan journal multi-target lebih dahulu menggunakan scoped allowlist yang hanya mencakup bitmap, inode table, directory region, dan data. Superblock dan journal tidak pernah menjadi target replay.
+- Memulihkan journal multi-target lebih dahulu menggunakan scoped allowlist yang hanya mencakup bitmap, inode table, directory region, dan data. Superblock dan journal tidak pernah menjadi target replay. Header kosong harus seluruhnya zero; magic journal v1 atau header tidak dikenal ditolak.
 - Memuat bitmap dan memastikan seluruh metadata sampai data_start telah dialokasikan, termasuk padding bit.
-- Memuat inode v2 ke candidate table, memverifikasi root directory, lalu memastikan extent map hanya berada di data region dan tidak saling overlap.
+- Memuat inode v2 ke candidate table, memverifikasi root directory, lalu memastikan extent map hanya berada di data region, seluruh block extent telah dialokasikan pada bitmap, dan extent map tidak saling overlap.
 - Memuat directory record berbasis inode v2 dengan candidate buffer dan memublikasikan mount/inode/namespace hanya setelah seluruh tahap berhasil.
 - Menambahkan tes mock block-device untuk mount sukses, record direktori rusak, bitmap metadata hilang, extent map yang menunjuk metadata, journal target di luar allowlist, dan replay transaksi direktori yang sah.
 
