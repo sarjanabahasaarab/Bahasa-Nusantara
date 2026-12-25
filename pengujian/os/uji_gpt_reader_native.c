@@ -10,14 +10,20 @@ static void put32(uint8_t *p, uint32_t v) {
 }
 static void put64(uint8_t *p, uint64_t v) { put32(p,(uint32_t)v); put32(p+4u,(uint32_t)(v>>32)); }
 
-static void make_header(uint8_t *s, size_t sector_size) {
+static void make_header(uint8_t *s, size_t sector_size,
+                        uint64_t current, uint64_t backup, uint64_t entries_lba) {
     memset(s,0,sector_size);
     memcpy(s,"EFI PART",8u);
     put32(s+8u,0x00010000u); put32(s+12u,92u);
-    put64(s+24u,1u); put64(s+32u,99u);
+    put64(s+24u,current); put64(s+32u,backup);
     put64(s+40u,34u); put64(s+48u,90u);
-    put64(s+72u,2u); put32(s+80u,4u); put32(s+84u,128u);
+    memset(s+56u,0xA5,16u);
+    put64(s+72u,entries_lba); put32(s+80u,4u); put32(s+84u,128u);
     put32(s+88u,0u);
+    put32(s+16u,nus_gpt_crc32(s,92u));
+}
+static void refresh_header_crc(uint8_t *s) {
+    put32(s+16u,0u);
     put32(s+16u,nus_gpt_crc32(s,92u));
 }
 static void make_entry(uint8_t *e, uint64_t first, uint64_t last, uint8_t id) {
@@ -25,15 +31,16 @@ static void make_entry(uint8_t *e, uint64_t first, uint64_t last, uint8_t id) {
 }
 
 int main(void) {
-    uint8_t sector[512], entries[512];
+    uint8_t primary[512], backup[512], entries[512], backup_entries[512];
     nus_gpt_header_info h;
     uint32_t active=77u;
-    make_header(sector,sizeof sector);
-    assert(nus_gpt_header_validate(sector,sizeof sector,1u,100u,&h)==NUS_GPT_OK);
+
+    make_header(primary,sizeof primary,1u,99u,2u);
+    assert(nus_gpt_header_validate(primary,sizeof primary,1u,100u,&h)==NUS_GPT_OK);
     make_entry(entries,34u,40u,1u);
     make_entry(entries+128u,41u,50u,2u);
     memset(entries+256u,0,256u);
-    h.entries_crc32=nus_gpt_crc32(entries,512u);
+    h.entries_crc32=nus_gpt_crc32(entries,sizeof entries);
     assert(nus_gpt_entries_validate(entries,sizeof entries,&h,&active)==NUS_GPT_OK);
     assert(active==2u);
     assert(nus_gpt_entries_validate(entries,511u,&h,&active)==NUS_GPT_TRUNCATED_ENTRIES);
@@ -44,15 +51,54 @@ int main(void) {
     put64(entries+128u+32u,40u);
     h.entries_crc32=nus_gpt_crc32(entries,sizeof entries);
     assert(nus_gpt_entries_validate(entries,sizeof entries,&h,&active)==NUS_GPT_PARTITION_OVERLAP);
-    make_header(sector,sizeof sector);
-    put64(sector+72u,34u);
-    put32(sector+16u,0u);
-    put32(sector+16u,nus_gpt_crc32(sector,92u));
-    assert(nus_gpt_header_validate(sector,sizeof sector,1u,100u,&h)==NUS_GPT_BAD_GEOMETRY);
-    make_header(sector,sizeof sector);
-    sector[16]^=1u;
-    assert(nus_gpt_header_validate(sector,sizeof sector,1u,100u,&h)==NUS_GPT_BAD_HEADER_CRC);
-    assert(nus_gpt_header_validate(NULL,sizeof sector,1u,100u,&h)==NUS_GPT_INVALID_ARGUMENT);
-    puts("[LULUS] GPT reader native: header CRC, entry CRC, geometry, bounds, overlap.");
+
+    make_header(primary,sizeof primary,1u,99u,2u);
+    put64(primary+72u,34u); refresh_header_crc(primary);
+    assert(nus_gpt_header_validate(primary,sizeof primary,1u,100u,&h)==NUS_GPT_BAD_GEOMETRY);
+    make_header(primary,sizeof primary,1u,99u,2u);
+    primary[16]^=1u;
+    assert(nus_gpt_header_validate(primary,sizeof primary,1u,100u,&h)==NUS_GPT_BAD_HEADER_CRC);
+    assert(nus_gpt_header_validate(NULL,sizeof primary,1u,100u,&h)==NUS_GPT_INVALID_ARGUMENT);
+
+    /* Both copies must be reciprocal, use the same disk GUID and match arrays. */
+    make_header(primary,sizeof primary,1u,99u,2u);
+    make_header(backup,sizeof backup,99u,1u,98u);
+    make_entry(entries,34u,40u,1u);
+    make_entry(entries+128u,41u,50u,2u);
+    memset(entries+256u,0,256u);
+    memcpy(backup_entries,entries,sizeof entries);
+    put32(primary+88u,nus_gpt_crc32(entries,sizeof entries));
+    refresh_header_crc(primary);
+    put32(backup+88u,nus_gpt_crc32(backup_entries,sizeof backup_entries));
+    refresh_header_crc(backup);
+    assert(nus_gpt_pair_validate(primary,backup,sizeof primary,100u,
+        entries,backup_entries,sizeof entries,&active)==NUS_GPT_OK);
+    assert(active==2u);
+
+    backup[56u]^=1u; refresh_header_crc(backup);
+    assert(nus_gpt_pair_validate(primary,backup,sizeof primary,100u,
+        entries,backup_entries,sizeof entries,&active)==NUS_GPT_HEADER_MISMATCH);
+    backup[56u]^=1u; refresh_header_crc(backup);
+
+    put64(backup+32u,2u); refresh_header_crc(backup);
+    assert(nus_gpt_pair_validate(primary,backup,sizeof primary,100u,
+        entries,backup_entries,sizeof entries,&active)==NUS_GPT_BAD_GEOMETRY);
+    put64(backup+32u,1u); refresh_header_crc(backup);
+
+    backup_entries[0]^=1u;
+    assert(nus_gpt_pair_validate(primary,backup,sizeof primary,100u,
+        entries,backup_entries,sizeof entries,&active)==NUS_GPT_BAD_ENTRY_CRC);
+    backup_entries[0]^=1u;
+    backup_entries[127]^=1u;
+    /* Recompute backup table CRC in its header: a divergent but CRC-valid copy
+       must still be rejected as inconsistent with the primary table. */
+    put32(backup+88u,nus_gpt_crc32(backup_entries,sizeof backup_entries));
+    refresh_header_crc(backup);
+    put32(primary+88u,nus_gpt_crc32(entries,sizeof entries));
+    refresh_header_crc(primary);
+    assert(nus_gpt_pair_validate(primary,backup,sizeof primary,100u,
+        entries,backup_entries,sizeof entries,&active)==NUS_GPT_HEADER_MISMATCH);
+
+    puts("[LULUS] GPT reader native: CRC, primary/backup reciprocity, disk GUID, identical arrays, geometry, bounds, overlap.");
     return 0;
 }

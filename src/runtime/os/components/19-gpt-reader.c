@@ -20,6 +20,13 @@ static int bytes_nonzero(const uint8_t *p, size_t n) {
     return value != 0u;
 }
 
+static int bytes_equal(const uint8_t *a, const uint8_t *b, size_t n) {
+    size_t i;
+    for (i = 0u; i < n; ++i)
+        if (a[i] != b[i]) return 0;
+    return 1;
+}
+
 uint32_t nus_gpt_crc32(const void *data, size_t length) {
     const uint8_t *bytes = (const uint8_t *)data;
     uint32_t crc = UINT32_C(0xFFFFFFFF);
@@ -64,7 +71,6 @@ nus_gpt_status nus_gpt_header_validate(
         return NUS_GPT_BAD_GEOMETRY;
 
     expected_crc = read_le32(sector + 16u);
-    /* GPT v1.0 header size is bounded by 4096; use a local bounded copy. */
     {
         uint8_t crc_buffer[4096];
         size_t i;
@@ -78,6 +84,8 @@ nus_gpt_status nus_gpt_header_validate(
     parsed.backup_lba = read_le64(sector + 32u);
     parsed.first_usable_lba = read_le64(sector + 40u);
     parsed.last_usable_lba = read_le64(sector + 48u);
+    for (size_t i = 0u; i < sizeof parsed.disk_guid; ++i)
+        parsed.disk_guid[i] = sector[56u + i];
     parsed.entries_lba = read_le64(sector + 72u);
     parsed.entry_count = read_le32(sector + 80u);
     parsed.entry_size = read_le32(sector + 84u);
@@ -91,6 +99,16 @@ nus_gpt_status nus_gpt_header_validate(
         parsed.last_usable_lba >= disk_sectors - 1u ||
         parsed.entries_lba >= disk_sectors)
         return NUS_GPT_BAD_GEOMETRY;
+    if (!bytes_nonzero(parsed.disk_guid, sizeof parsed.disk_guid))
+        return NUS_GPT_BAD_DISK_GUID;
+    if ((expected_header_lba == 1u &&
+         parsed.backup_lba != disk_sectors - 1u) ||
+        (expected_header_lba == disk_sectors - 1u &&
+         parsed.backup_lba != 1u) ||
+        (expected_header_lba != 1u &&
+         expected_header_lba != disk_sectors - 1u))
+        return NUS_GPT_BAD_GEOMETRY;
+
     if (parsed.entry_count == 0u || parsed.entry_count > GPT_MAX_ENTRY_COUNT ||
         parsed.entry_size < 128u || parsed.entry_size > GPT_MAX_ENTRY_SIZE ||
         (parsed.entry_size & 7u) != 0u ||
@@ -107,10 +125,18 @@ nus_gpt_status nus_gpt_header_validate(
         (parsed.entries_lba <= parsed.current_lba &&
          parsed.current_lba < entries_end) ||
         (parsed.entries_lba <= parsed.backup_lba &&
-         parsed.backup_lba < entries_end) ||
-        (parsed.entries_lba <= parsed.last_usable_lba &&
-         parsed.first_usable_lba < entries_end))
+         parsed.backup_lba < entries_end))
         return NUS_GPT_BAD_GEOMETRY;
+
+    if (expected_header_lba == 1u) {
+        if (parsed.entries_lba <= parsed.current_lba ||
+            entries_end > parsed.first_usable_lba)
+            return NUS_GPT_BAD_GEOMETRY;
+    } else {
+        if (parsed.entries_lba <= parsed.last_usable_lba ||
+            entries_end > parsed.current_lba)
+            return NUS_GPT_BAD_GEOMETRY;
+    }
 
     *out = parsed;
     return NUS_GPT_OK;
@@ -164,6 +190,56 @@ nus_gpt_status nus_gpt_entries_validate(
         }
         ++active;
     }
+    *out_active_count = active;
+    return NUS_GPT_OK;
+}
+
+nus_gpt_status nus_gpt_pair_validate(
+    const uint8_t *primary_sector, const uint8_t *backup_sector,
+    size_t sector_size, uint64_t disk_sectors,
+    const uint8_t *primary_entries, const uint8_t *backup_entries,
+    size_t entries_bytes, uint32_t *out_active_count) {
+    nus_gpt_header_info primary, backup;
+    uint32_t active = 0u;
+    uint64_t required64;
+    size_t required;
+    nus_gpt_status status;
+
+    if (primary_sector == NULL || backup_sector == NULL ||
+        primary_entries == NULL || backup_entries == NULL ||
+        out_active_count == NULL)
+        return NUS_GPT_INVALID_ARGUMENT;
+    status = nus_gpt_header_validate(primary_sector, sector_size, 1u,
+                                     disk_sectors, &primary);
+    if (status != NUS_GPT_OK) return status;
+    status = nus_gpt_header_validate(backup_sector, sector_size,
+                                     disk_sectors - 1u, disk_sectors, &backup);
+    if (status != NUS_GPT_OK) return status;
+
+    if (primary.backup_lba != backup.current_lba ||
+        backup.backup_lba != primary.current_lba ||
+        primary.first_usable_lba != backup.first_usable_lba ||
+        primary.last_usable_lba != backup.last_usable_lba ||
+        primary.entry_count != backup.entry_count ||
+        primary.entry_size != backup.entry_size ||
+        primary.entries_crc32 != backup.entries_crc32 ||
+        !bytes_equal(primary.disk_guid, backup.disk_guid,
+                     sizeof primary.disk_guid))
+        return NUS_GPT_HEADER_MISMATCH;
+
+    required64 = (uint64_t)primary.entry_count * primary.entry_size;
+    if (required64 > (uint64_t)SIZE_MAX) return NUS_GPT_BAD_ENTRY_LAYOUT;
+    required = (size_t)required64;
+    if (entries_bytes < required) return NUS_GPT_TRUNCATED_ENTRIES;
+    status = nus_gpt_entries_validate(primary_entries, entries_bytes,
+                                      &primary, &active);
+    if (status != NUS_GPT_OK) return status;
+    status = nus_gpt_entries_validate(backup_entries, entries_bytes,
+                                      &backup, &active);
+    if (status != NUS_GPT_OK) return status;
+    if (!bytes_equal(primary_entries, backup_entries, required))
+        return NUS_GPT_HEADER_MISMATCH;
+
     *out_active_count = active;
     return NUS_GPT_OK;
 }

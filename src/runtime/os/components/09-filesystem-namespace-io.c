@@ -125,3 +125,53 @@ nus_fs_namespace_io_result nus_fs_namespace_rename_journaled(
     directories->count = candidate.count;
     return NUS_FS_NAMESPACE_IO_OK;
 }
+
+nus_fs_namespace_io_result nus_fs_namespace_rename_journaled_durable(
+    const nus_fs_journal_durable_device *durable, uint64_t metadata_lba,
+    nus_fs_inode_table *inodes, nus_fs_directory_table *directories,
+    nus_fs_directory_entry *candidate_entries, size_t candidate_capacity,
+    uint8_t *payload_buffer, size_t payload_capacity,
+    uint8_t *journal_scratch, size_t journal_scratch_capacity,
+    uint64_t journal_lba, uint64_t journal_blocks, uint64_t sequence,
+    uint64_t parent_inode, const char *old_name, size_t old_length,
+    const char *new_name, size_t new_length) {
+    const nus_block_device *device;
+    nus_fs_directory_table candidate;
+    nus_fs_namespace_result renamed;
+    nus_fs_namespace_io_result encoded;
+    uint64_t payload_blocks = 0u;
+    nus_fs_journal_result committed;
+
+    if (!durable || !durable->device || !durable->flush ||
+        !inodes || !directories || !directories->entries ||
+        !directories->capacity || directories->count > directories->capacity ||
+        !candidate_entries || candidate_capacity < directories->capacity ||
+        !payload_buffer || !journal_scratch || !sequence)
+        return NUS_FS_NAMESPACE_IO_INVALID;
+
+    device = durable->device;
+    memcpy(candidate_entries, directories->entries,
+           directories->capacity * sizeof(*candidate_entries));
+    candidate = *directories;
+    candidate.entries = candidate_entries;
+    renamed = nus_fs_namespace_rename(inodes, &candidate, parent_inode,
+        old_name, old_length, new_name, new_length);
+    if (renamed != NUS_FS_NAMESPACE_OK)
+        return NUS_FS_NAMESPACE_IO_NAMESPACE;
+
+    encoded = encode_directory_candidate(device, &candidate, payload_buffer,
+        payload_capacity, &payload_blocks);
+    if (encoded != NUS_FS_NAMESPACE_IO_OK) return encoded;
+
+    committed = nus_fs_journal_commit_durable(durable, journal_lba,
+        journal_blocks, metadata_lba, payload_blocks, payload_buffer,
+        payload_capacity, sequence, journal_scratch,
+        journal_scratch_capacity);
+    if (committed != NUS_FS_JOURNAL_OK)
+        return NUS_FS_NAMESPACE_IO_STORAGE;
+
+    memcpy(directories->entries, candidate.entries,
+           directories->capacity * sizeof(*directories->entries));
+    directories->count = candidate.count;
+    return NUS_FS_NAMESPACE_IO_OK;
+}

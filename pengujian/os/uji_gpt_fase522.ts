@@ -79,9 +79,14 @@ assert.throws(() => parseGpt(badHeaderCrc), /CRC header/);
 const badEntriesCrc = image.slice(); badEntriesCrc[2 * 512 + 60] ^= 0x01;
 assert.throws(() => parseGpt(badEntriesCrc), /CRC tabel entri/);
 const badPartitionRange = image.slice();
-new DataView(badPartitionRange.buffer).setBigUint64(512 + 40, 99n, true);
+const badEntries = badPartitionRange.subarray(2 * 512, 34 * 512);
+new DataView(badEntries.buffer, badEntries.byteOffset, badEntries.byteLength)
+  .setBigUint64(40, 99n, true);
 const h = badPartitionRange.subarray(512, 1024);
-const hcopy = h.slice(0, 92); new DataView(hcopy.buffer).setUint32(16, 0, true);
-new DataView(h.buffer, h.byteOffset, h.byteLength).setUint32(16, crc32(hcopy), true);
+const hv = new DataView(h.buffer, h.byteOffset, h.byteLength);
+hv.setUint32(88, crc32(badEntries), true);
+const hcopy = h.slice(0, 92);
+new DataView(hcopy.buffer).setUint32(16, 0, true);
+hv.setUint32(16, crc32(hcopy), true);
 assert.throws(() => parseGpt(badPartitionRange), /rentang LBA partisi/);
 console.log('[LULUS] Phase 522: parsing GPT, CRC header/entri, GUID, dan batas partisi.');

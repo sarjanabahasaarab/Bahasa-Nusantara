@@ -16,7 +16,9 @@ typedef enum {
     NUS_GPT_TRUNCATED_ENTRIES,
     NUS_GPT_BAD_ENTRY_CRC,
     NUS_GPT_BAD_PARTITION,
-    NUS_GPT_PARTITION_OVERLAP
+    NUS_GPT_PARTITION_OVERLAP,
+    NUS_GPT_BAD_DISK_GUID,
+    NUS_GPT_HEADER_MISMATCH
 } nus_gpt_status;
 
 typedef struct {
@@ -28,12 +30,13 @@ typedef struct {
     uint32_t entry_count;
     uint32_t entry_size;
     uint32_t entries_crc32;
+    uint8_t disk_guid[16];
 } nus_gpt_header_info;
 
 /* IEEE CRC-32 used by the UEFI GPT format. */
 uint32_t nus_gpt_crc32(const void *data, size_t length);
 
-/* Validate a GPT header sector without unaligned loads or allocation. */
+/* Validate a primary (LBA 1) or backup (last LBA) GPT header. */
 nus_gpt_status nus_gpt_header_validate(
     const uint8_t *sector, size_t sector_size,
     uint64_t expected_header_lba, uint64_t disk_sectors,
@@ -48,5 +51,15 @@ nus_gpt_status nus_gpt_entries_validate(
     const uint8_t *entries, size_t entries_bytes,
     const nus_gpt_header_info *header,
     uint32_t *out_active_count);
+
+/*
+ * Validate both GPT copies as one consistent disk layout. The entry arrays
+ * must be independently CRC-valid and byte-identical. No disk I/O/allocation.
+ */
+nus_gpt_status nus_gpt_pair_validate(
+    const uint8_t *primary_sector, const uint8_t *backup_sector,
+    size_t sector_size, uint64_t disk_sectors,
+    const uint8_t *primary_entries, const uint8_t *backup_entries,
+    size_t entries_bytes, uint32_t *out_active_count);
 
 #endif
