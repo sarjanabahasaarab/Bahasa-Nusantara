@@ -30,10 +30,9 @@ export class PenulisObjekELF64Relokasi {
     v.setUint16(16,1,true);v.setUint16(18,62,true);v.setUint32(20,1,true);v.setBigUint64(40,BigInt(shOffFile),true);
     v.setUint16(52,64,true);v.setUint16(58,64,true);v.setUint16(60,6,true);v.setUint16(62,3,true);
     out.set(o.kode,textOff);out.set(shBytes,shstrOff);out.set(strBytes,strOff);
-    syms.forEach((s,i)=>{const p=symOff+(i+1)*24;v.setUint32(p,strOff===0?0:strOff.get?strOff.get(s.nama)??0:strOff,true);});
     // Build symbol table using string offsets.
-    syms.forEach((s,i)=>{const p=symOff+(i+1)*24;v.setUint32(p,strOffMap(s.nama),true);out[p+4]=(s.eksternal?0:0x10)|2;v.setUint16(p+6,s.eksternal?0:1,true);v.setBigUint64(p+8,BigInt(s.offset??0),true);v.setBigUint64(p+16,BigInt(s.ukuran??0),true);});
-    function strOffMap(n:string):number{return strBytes.indexOf(0,...[])===-1?0:(()=>{let p=1;for(const s of syms){if(s.nama===n)return p;p+=new TextEncoder().encode(s.nama).length+1;}return 0;})();}
+    syms.forEach((s,i)=>{const p=symOff+(i+1)*24;v.setUint32(p,symbolStringOffsets.get(s.nama)!,true);out[p+4]=(s.eksternal?0:0x10)|2;v.setUint16(p+6,s.eksternal?0:1,true);v.setBigUint64(p+8,BigInt(s.offset??0),true);v.setBigUint64(p+16,BigInt(s.ukuran??0),true);});
+    const symbolStringOffsets=new Map<string,number>(); let stringCursor=1; for(const s of syms){symbolStringOffsets.set(s.nama,stringCursor);stringCursor+=new TextEncoder().encode(s.nama).length+1;}
     rel.forEach((r,i)=>{const p=relaOff+i*24;const si=symIndex.get(r.simbol)!;const typ=r.tipe==='R_X86_64_64'?1:r.tipe==='R_X86_64_PC32'?2:4;v.setBigUint64(p,BigInt(r.offset),true);v.setBigUint64(p+8,BigInt(si*0x100000000+typ),true);v.setBigInt64(p+16,BigInt(r.addend),true);});
     const sh=(i:number,n:string,t:number,flags:bigint,off:number,size:number,link:number,info:number,a:number,e:number)=>{const p=shOffFile+i*64;v.setUint32(p,shOff.get(n)??0,true);v.setUint32(p+4,t,true);v.setBigUint64(p+8,flags,true);v.setBigUint64(p+24,BigInt(off),true);v.setBigUint64(p+32,BigInt(size),true);v.setUint32(p+40,link,true);v.setUint32(p+44,info,true);v.setBigUint64(p+48,BigInt(a),true);v.setBigUint64(p+56,BigInt(e),true);};
     sh(1,'.text',1,6n,textOff,o.kode.length,0,0,16,0);sh(2,'.rela.text',4,0n,relaOff,relaSize,4,1,8,24);sh(3,'.shstrtab',3,0n,shstrOff,shBytes.length,0,0,1,0);sh(4,'.symtab',2,0n,symOff,symSize,5,1,8,24);sh(5,'.strtab',3,0n,strOff,strBytes.length,0,0,1,0);
