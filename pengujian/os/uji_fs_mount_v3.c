@@ -125,7 +125,7 @@ int main(void) {
     disk.bytes[(size_t)layout.directory_start*BS+20u]=1u;
     assert(mount_disk(&disk,&mounted,&inodes,candidate_slots,&directories,
         candidate_entries,journal_payload,journal_header,bitmap,io,
-        inode_scratch,directory_scratch,&sequence)==NUS_FS_V3_MOUNT_DIRECTORY);
+        inode_scratch,directory_scratch,extent_map_scratch,extent_scratch,extent_claim_bitmap,&sequence)==NUS_FS_V3_MOUNT_DIRECTORY);
     assert(memcmp(&mounted,&before_mount,sizeof mounted)==0);
     assert(memcmp(live_slots,before_slots,sizeof live_slots)==0);
     assert(memcmp(live_entries,before_entries,sizeof live_entries)==0);
@@ -136,7 +136,7 @@ int main(void) {
     disk.bytes[(size_t)layout.bitmap_start*BS]&=(uint8_t)~1u;
     assert(mount_disk(&disk,&mounted,&inodes,candidate_slots,&directories,
         candidate_entries,journal_payload,journal_header,bitmap,io,
-        inode_scratch,directory_scratch,&sequence)==NUS_FS_V3_MOUNT_BITMAP_CORRUPT);
+        inode_scratch,directory_scratch,extent_map_scratch,extent_scratch,extent_claim_bitmap,&sequence)==NUS_FS_V3_MOUNT_BITMAP_CORRUPT);
     assert(memcmp(&mounted,&before_mount,sizeof mounted)==0);
     disk.bytes[(size_t)layout.bitmap_start*BS]|=1u;
 
@@ -239,7 +239,7 @@ int main(void) {
         disk.fail_lba=-1;
         assert(mount_disk(&disk,&mounted,&inodes,candidate_slots,&directories,
             candidate_entries,journal_payload,journal_header,bitmap,io,
-            inode_scratch,directory_scratch,&sequence)==NUS_FS_V3_MOUNT_JOURNAL_RECOVERY);
+            inode_scratch,directory_scratch,extent_map_scratch,extent_scratch,extent_claim_bitmap,&sequence)==NUS_FS_V3_MOUNT_JOURNAL_RECOVERY);
         assert(memcmp(&mounted,&before_mount,sizeof mounted)==0);
         memset(disk.bytes+(size_t)layout.journal_start*BS,0,
             (size_t)layout.journal_blocks*BS);
@@ -249,7 +249,7 @@ int main(void) {
     memcpy(disk.bytes+(size_t)layout.journal_start*BS,"NUSJNL01",8u);
     assert(mount_disk(&disk,&mounted,&inodes,candidate_slots,&directories,
         candidate_entries,journal_payload,journal_header,bitmap,io,
-        inode_scratch,directory_scratch,&sequence)==NUS_FS_V3_MOUNT_JOURNAL_RECOVERY);
+        inode_scratch,directory_scratch,extent_map_scratch,extent_scratch,extent_claim_bitmap,&sequence)==NUS_FS_V3_MOUNT_JOURNAL_RECOVERY);
     assert(memcmp(&mounted,&before_mount,sizeof mounted)==0);
     memset(disk.bytes+(size_t)layout.journal_start*BS,0,
         (size_t)layout.journal_blocks*BS);
@@ -269,7 +269,7 @@ int main(void) {
         disk.fail_lba=-1;sequence=0u;
         assert(mount_disk(&disk,&mounted,&inodes,candidate_slots,&directories,
             candidate_entries,journal_payload,journal_header,bitmap,io,
-            inode_scratch,directory_scratch,&sequence)==NUS_FS_V3_MOUNT_OK);
+            inode_scratch,directory_scratch,extent_map_scratch,extent_scratch,extent_claim_bitmap,&sequence)==NUS_FS_V3_MOUNT_OK);
         assert(sequence==42u&&directories.count==1u);
         assert(nus_fs_directory_find(&directories,1u,"recovered",9u)!=0);
     }
