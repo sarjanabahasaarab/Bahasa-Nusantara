@@ -27,11 +27,10 @@ static int valid_name_bytes(const uint8_t *name, size_t length) {
     }
     return 1;
 }
-static nus_fs_inode_v2_slot *find_inode(
+static const nus_fs_inode_v2_slot *find_inode(
     const nus_fs_inode_v2_table *table, uint64_t inode_number) {
     for (size_t i = 0u; i < table->capacity; ++i) {
-        nus_fs_inode_v2_slot *slot =
-            (nus_fs_inode_v2_slot *)&table->slots[i];
+        const nus_fs_inode_v2_slot *slot = &table->slots[i];
         if (slot->occupied && slot->inode.metadata.inode_number == inode_number)
             return slot;
     }
@@ -87,8 +86,8 @@ nus_fs_directory_record_result nus_fs_directory_record_v2_load(
         const uint8_t *record = bytes + offset;
         uint64_t parent, child;
         size_t name_length;
-        nus_fs_inode_v2_slot *parent_slot;
-        nus_fs_inode_v2_slot *child_slot;
+        const nus_fs_inode_v2_slot *parent_slot;
+        const nus_fs_inode_v2_slot *child_slot;
         nus_fs_directory_result inserted;
 
         if (bytes_zero(record, NUS_FS_DIRECTORY_RECORD_BYTES)) continue;
