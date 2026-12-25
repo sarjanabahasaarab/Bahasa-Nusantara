@@ -48,9 +48,10 @@ static int valid_name(const nus_fs_directory_entry *entry) {
 }
 static nus_fs_directory_v2_durable_result validate_tables(
     const nus_fs_inode_v2_table *inodes,
-    const nus_fs_directory_table *directories) {
+    const nus_fs_directory_table *directories, uint64_t root_inode) {
     uint8_t encoded[NUS_FS_INODE_V2_RECORD_BYTES];
     size_t inode_count = 0u, directory_count = 0u;
+    const nus_fs_inode_v2_slot *root;
     if (inodes == 0 || inodes->slots == 0 || inodes->capacity == 0u ||
         inodes->count > inodes->capacity || directories == 0 ||
         directories->entries == 0 || directories->capacity == 0u ||
@@ -75,6 +76,9 @@ static nus_fs_directory_v2_durable_result validate_tables(
     }
     if (inode_count != inodes->count)
         return NUS_FS_DIR_V2_DURABLE_INODE;
+    root = find_inode(inodes, root_inode);
+    if (root == 0 || root->inode.metadata.type != NUS_FS_NODE_DIRECTORY)
+        return NUS_FS_DIR_V2_DURABLE_INODE;
 
     for (size_t i = 0u; i < directories->capacity; ++i) {
         const nus_fs_directory_entry *entry = &directories->entries[i];
@@ -83,7 +87,7 @@ static nus_fs_directory_v2_durable_result validate_tables(
             return NUS_FS_DIR_V2_DURABLE_TABLE;
         if (!entry->occupied) continue;
         if (entry->parent_inode == 0u || entry->child_inode == 0u ||
-            !valid_name(entry))
+            entry->parent_inode == entry->child_inode || !valid_name(entry))
             return NUS_FS_DIR_V2_DURABLE_NAME;
         parent = find_inode(inodes, entry->parent_inode);
         child = find_inode(inodes, entry->child_inode);
@@ -136,7 +140,7 @@ nus_fs_directory_v2_durable_result nus_fs_directory_records_v2_commit_durable(
     if (bytes64 > SIZE_MAX || bytes64 > payload_capacity ||
         bytes64 % NUS_FS_DIRECTORY_RECORD_BYTES != 0u)
         return NUS_FS_DIR_V2_DURABLE_CAPACITY;
-    tables = validate_tables(inodes, directories);
+    tables = validate_tables(inodes, directories, layout->root_inode);
     if (tables != NUS_FS_DIR_V2_DURABLE_OK) return tables;
     if (directories->count > bytes64 / NUS_FS_DIRECTORY_RECORD_BYTES ||
         inodes->capacity > SIZE_MAX / sizeof(*inodes->slots) ||
