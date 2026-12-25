@@ -25,3 +25,5 @@ CC="${CC:-cc}"
 
 
 bash "$ROOT/pengujian/os/uji_hid_key_queue_native.sh"
+
+bash "$ROOT/pengujian/os/uji_ps2_set1_native.sh"
