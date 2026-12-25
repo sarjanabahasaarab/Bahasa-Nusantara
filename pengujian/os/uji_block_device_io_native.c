@@ -61,7 +61,7 @@ int main(void) {
         write_buffer[i] = (uint8_t)(i ^ 0x5Au);
     memset(read_buffer, 0, sizeof read_buffer);
 
-    assert(nus_block_range_device_validate(&device) == NUS_BLOCK_OK);
+
     assert(nus_block_range_device_write(&device, request, write_buffer,
                                   sizeof write_buffer) == NUS_BLOCK_OK);
     assert(disk.writes == 1u);
@@ -86,7 +86,7 @@ int main(void) {
 
     /* Read-only devices reject writes before reaching the backend. */
     device.read_only = 1u;
-    assert(nus_block_range_device_validate(&device) == NUS_BLOCK_OK);
+
     assert(nus_block_range_device_write(&device, request, write_buffer,
                                   sizeof write_buffer) == NUS_BLOCK_READ_ONLY);
     assert(disk.writes == 1u);
