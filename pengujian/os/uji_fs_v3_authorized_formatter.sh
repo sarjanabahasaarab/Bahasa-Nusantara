@@ -24,6 +24,7 @@ CC="${CC:-cc}"
   "$ROOT/src/runtime/os/components/09-directory-record.c" \
   "$ROOT/src/runtime/os/components/09-directory-table.c" \
   "$ROOT/src/runtime/os/components/09-inode-extent-map-io.c" \
+  "$ROOT/src/runtime/os/components/09-extent-map-io.c" \
   "$ROOT/src/runtime/os/components/09-extent-map-format.c" \
   -o "$BUILD/uji-fs-v3-authorized-formatter"
 "$BUILD/uji-fs-v3-authorized-formatter"
