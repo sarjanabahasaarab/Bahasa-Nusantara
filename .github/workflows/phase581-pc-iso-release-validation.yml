@@ -1,0 +1,107 @@
+name: Phase 581 PC ISO Release Validation
+
+on:
+  pull_request:
+    paths:
+      - "scripts/make-iso"
+      - "scripts/build-kernel"
+      - "scripts/build-kernel-native.ts"
+      - "scripts/check-toolchain.sh"
+      - "src/compiler/targets/kernel/**"
+      - "src/runtime/os/**"
+      - "package.json"
+      - "package-lock.json"
+      - "pengujian/os/uji_make_iso_branding_fase214.sh"
+      - "pengujian/os/uji_iso_release_hardening_fase520.sh"
+      - "pengujian/os/uji_pci_boot_fase528.sh"
+      - ".github/workflows/phase581-pc-iso-release-validation.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-boot-verify:
+    name: Build, checksum and boot PC ISO
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+
+      - name: Install native ISO toolchain
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            clang lld llvm gcc nasm make \
+            grub-common grub-pc-bin grub-efi-amd64-bin \
+            xorriso mtools qemu-system-x86
+
+      - name: Install project dependencies
+        run: npm ci
+
+      - name: Validate build scripts and regression tests
+        run: |
+          set -euo pipefail
+          bash -n scripts/make-iso
+          bash -n scripts/build-kernel
+          bash pengujian/os/uji_make_iso_branding_fase214.sh
+          bash pengujian/os/uji_iso_release_hardening_fase520.sh
+          bash pengujian/os/uji_pci_boot_fase528.sh
+
+      - name: Build native kernel and BIOS/UEFI ISO
+        run: |
+          set -euo pipefail
+          mkdir -p artifacts/phase581
+          bash scripts/build-kernel artifacts/phase581/nusantara-kernel.elf
+          NUSANTARA_REQUIRE_UEFI=1 \
+            bash scripts/make-iso artifacts/phase581/nusantara-kernel.elf artifacts/phase581/nusantara-os.iso
+
+      - name: Verify image format and checksums
+        run: |
+          set -euo pipefail
+          test -s artifacts/phase581/nusantara-os.iso
+          grub-file --is-x86-multiboot2 artifacts/phase581/nusantara-kernel.elf
+          xorriso -indev artifacts/phase581/nusantara-os.iso -report_el_torito plain | tee artifacts/phase581/el-torito-report.txt
+          sha256sum artifacts/phase581/nusantara-kernel.elf artifacts/phase581/nusantara-os.iso > artifacts/phase581/SHA256SUMS
+          sha256sum -c artifacts/phase581/SHA256SUMS
+
+      - name: Boot ISO in QEMU and require kernel sentinel
+        shell: bash
+        run: |
+          set -euo pipefail
+          log="artifacts/phase581/qemu-serial.log"
+          qemu_exit=0
+          timeout --signal=TERM --kill-after=2s 15s qemu-system-x86_64 \
+            -machine pc -cpu qemu64,+nx -m 512M \
+            -cdrom artifacts/phase581/nusantara-os.iso -boot d \
+            -serial "file:$log" -display none -no-reboot -no-shutdown || qemu_exit=$?
+          if [[ "$qemu_exit" -ne 124 && "$qemu_exit" -ne 0 ]]; then
+            echo "[GAGAL] QEMU exited with unexpected status: $qemu_exit"
+            exit 1
+          fi
+          test -s "$log"
+          grep -Fq "NUSANTARA_KERNEL_BOOT_OK" "$log"
+          cat "$log"
+
+      - name: Finalize artifact manifest
+        run: |
+          set -euo pipefail
+          cd artifacts/phase581
+          sha256sum nusantara-kernel.elf nusantara-os.iso el-torito-report.txt qemu-serial.log > SHA256SUMS
+          sha256sum -c SHA256SUMS
+          printf 'commit=%s\n' "$GITHUB_SHA" > RELEASE-METADATA.txt
+
+      - name: Upload boot-verified PC ISO
+        uses: actions/upload-artifact@v4
+        with:
+          name: nusantara-os-phase581-pc-iso
+          path: artifacts/phase581/
+          if-no-files-found: error
+          retention-days: 30
