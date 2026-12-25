@@ -39,7 +39,22 @@ static void test_07(void){nus_driver_id d={0x1234,0x5678,0,0,0};nus_pci_identity
 static void test_08(void){assert(nus_block_request_validate((nus_block_request){10,5},15)==NUS_BLOCK_OK);assert(nus_block_request_validate((nus_block_request){10,6},15)==NUS_BLOCK_OUT_OF_RANGE);}
 static void test_09(void){assert(nus_fs_path_validate("/usr/bin",8,255)==NUS_PATH_OK);assert(nus_fs_path_validate("/a/../b",7,255)==NUS_PATH_TRAVERSAL);}
 static void test_10(void){assert(nus_framebuffer_validate((nus_framebuffer){0x1000,640,480,2560,4},2560u*480u));assert(!nus_framebuffer_validate((nus_framebuffer){0x1000,640,480,100,4},2560u*480u));}
-static void test_11(void){assert(nus_hid_key_event_valid((nus_hid_key_event){2,4,1}));assert(!nus_hid_key_event_valid((nus_hid_key_event){0,255,1}));}
+static void test_11(void){
+ nus_hid_key_event storage[2],out={0u,0u,0u};nus_hid_key_queue q;
+ assert(nus_hid_key_event_valid((nus_hid_key_event){2,4,1}));
+ assert(nus_hid_key_event_valid((nus_hid_key_event){0,0xE0,1}));
+ assert(!nus_hid_key_event_valid((nus_hid_key_event){0,0,1}));
+ assert(!nus_hid_key_event_valid((nus_hid_key_event){0,0xE8,1}));
+ assert(nus_hid_key_queue_init(&q,storage,2u)==NUS_HID_KEY_OK);
+ assert(nus_hid_key_queue_push(&q,(nus_hid_key_event){2,4,1})==NUS_HID_KEY_OK);
+ assert(nus_hid_key_queue_push(&q,(nus_hid_key_event){0,0xE0,1})==NUS_HID_KEY_OK);
+ assert(nus_hid_key_queue_push(&q,(nus_hid_key_event){0,5,1})==NUS_HID_KEY_FULL);
+ assert(nus_hid_key_queue_pop(&q,&out)==NUS_HID_KEY_OK&&out.keycode==4u);
+ assert(nus_hid_key_queue_push(&q,(nus_hid_key_event){0,5,1})==NUS_HID_KEY_OK);
+ assert(nus_hid_key_queue_pop(&q,&out)==NUS_HID_KEY_OK&&out.keycode==0xE0u);
+ assert(nus_hid_key_queue_pop(&q,&out)==NUS_HID_KEY_OK&&out.keycode==5u);
+ assert(nus_hid_key_queue_pop(&q,&out)==NUS_HID_KEY_EMPTY);
+}
 static void test_12(void){const uint8_t f[14]={0,1,2,3,4,5,6,7,8,9,10,11,8,0};nus_eth_frame e;assert(nus_net_parse_ethernet(f,sizeof f,&e)==NUS_NET_OK&&e.ether_type==0x0800u);}
 static void test_13(void){assert(nus_pcm_format_validate((nus_pcm_format){48000,2,16,4096}));assert(!nus_pcm_format_validate((nus_pcm_format){48000,2,12,4096}));}
 static void test_14(void){const uint8_t d[]={4,3,0,0};nus_usb_descriptor x;assert(nus_usb_descriptor_read(d,sizeof d,&x)&&x.type==3);assert(!nus_usb_descriptor_read(d,1,&x));}
@@ -431,7 +446,7 @@ static void test_boundaries(void) {
     /* Component 11: pressed/released values and modifier byte preservation. */
     assert(nus_hid_key_event_valid((nus_hid_key_event){0xFFu,0x65u,0u}));
     assert(nus_hid_key_event_valid((nus_hid_key_event){0xFFu,0x65u,1u}));
-    assert(!nus_hid_key_event_valid((nus_hid_key_event){0u,0x66u,0u}));
+    assert(nus_hid_key_event_valid((nus_hid_key_event){0u,0x66u,0u}));
     assert(!nus_hid_key_event_valid((nus_hid_key_event){0u,0x01u,2u}));
 
     /* Component 13: supported PCM limits and whole-frame buffer sizing. */    assert(nus_pcm_format_validate((nus_pcm_format){8000u,1u,8u,1u}));
