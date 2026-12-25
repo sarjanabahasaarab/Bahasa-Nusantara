@@ -12,6 +12,7 @@ import { NIRBasicBlock } from '../../nir/basic-block.js';
 import { NIRFunction } from '../../nir/function.js';
 import { NIRBinaryInst, NIROpcode } from '../../nir/instruction.js';
 import { NIRReturnInst } from '../../nir/terminator.js';
+import { NIRTypeKind } from '../../nir/type.js';
 import { NIRValue } from '../../nir/value.js';
 import { EncodedInstruction, NusantaraX64Encoder, Register64 } from './nusantara-x64-encoder.js';
 
@@ -38,7 +39,7 @@ export class NusantaraX64IntegerLowerer {
 
   public turunkanFungsi(fn: NIRFunction): X64LoweringResult {
     if (fn.isDeclaration) throw new Error('Deklarasi fungsi tidak dapat diturunkan menjadi kode.');
-    if (!fn.returnType.isInteger() || fn.returnType.kind !== 'i64') {
+    if (!fn.returnType.isInteger() || fn.returnType.kind !== NIRTypeKind.INT64) {
       throw new Error('Phase 607 hanya mendukung fungsi dengan hasil i64.');
     }
     if (fn.basicBlocks.length !== 1) {
@@ -69,7 +70,7 @@ export class NusantaraX64IntegerLowerer {
 
     for (let i = 0; i < fn.parameters.length; i++) {
       const parameter = fn.parameters[i];
-      if (parameter.type.kind !== 'i64') throw new Error('Semua parameter Phase 607 harus bertipe i64.');
+      if (parameter.type.kind !== NIRTypeKind.INT64) throw new Error('Semua parameter Phase 607 harus bertipe i64.');
       const tujuan = alokasi();
       lokasiNilai.set(parameter, tujuan);
       instructions.push(this.encoder.movRegisterTujuanDariSumber(tujuan, ARGUMENT_REGISTERS[i]));
@@ -91,7 +92,7 @@ export class NusantaraX64IntegerLowerer {
           ![NIROpcode.ADD, NIROpcode.SUB, NIROpcode.MUL].includes(inst.opcode)) {
         throw new Error(`Instruksi NIR '${inst.opcode}' belum didukung Phase 607.`);
       }
-      if (inst.type.kind !== 'i64' || inst.lhs.type.kind !== 'i64' || inst.rhs.type.kind !== 'i64') {
+      if (inst.type.kind !== NIRTypeKind.INT64 || inst.lhs.type.kind !== NIRTypeKind.INT64 || inst.rhs.type.kind !== NIRTypeKind.INT64) {
         throw new Error('Operasi aritmetika Phase 607 hanya mendukung i64.');
       }
       const hasil = alokasi();
@@ -109,6 +110,7 @@ export class NusantaraX64IntegerLowerer {
     }
 
     const returnValue = block.terminator.returnValue;
+    if (returnValue.type.kind !== NIRTypeKind.INT64) throw new Error('Nilai kembali harus bertipe i64.');
     ambilKeRegister(returnValue, Register64.RAX);
 
     const registersToSave = VALUE_REGISTERS.slice(0, registerIndex)
