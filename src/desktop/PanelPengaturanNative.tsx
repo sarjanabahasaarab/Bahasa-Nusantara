@@ -10,13 +10,14 @@ import {
   type PengaturanKunci,
 } from './settings/layanan-pengaturan';
 
-type ModulNative = 'koneksi' | 'sesi-keamanan' | 'profil' | 'volume-ui' | 'skala-layar';
+type ModulNative = 'koneksi' | 'sesi-keamanan' | 'profil' | 'volume-ui' | 'skala-layar' | 'kecerahan-layar';
 type NilaiTersimpan = Partial<Record<PengaturanKunci, NilaiPengaturan>>;
 
 const LABEL: Record<PengaturanKunci, string> = {
   wifi: 'Wi-Fi',
   bluetooth: 'Bluetooth',
   volume: 'Volume',
+  kecerahan: 'Kecerahan layar',
   'kunci-layar': 'Kunci layar otomatis',
   notifikasi: 'Notifikasi',
   'skala-tampilan': 'Skala tampilan',
@@ -29,6 +30,7 @@ const KUNCI_MODUL: Record<ModulNative, PengaturanKunci[]> = {
   profil: ['nama-pengguna'],
   'volume-ui': ['volume'],
   'skala-layar': ['skala-tampilan'],
+  'kecerahan-layar': ['kecerahan'],
 };
 
 const PILIHAN_SKALA = ['90%', '100%', '110%', '125%'];
@@ -120,7 +122,7 @@ export default function PanelPengaturanNative({ modulId }: { modulId: ModulNativ
             {item === 'wifi' || item === 'bluetooth' || item === 'kunci-layar' || item === 'notifikasi'
               ? <label><input type="checkbox" checked={value === true} disabled={!didukung || value === undefined || memuat || menyimpan !== null}
                   onChange={event => ubah(item, event.target.checked)}/><span>{value === true ? 'Aktif' : 'Nonaktif'}</span></label>
-              : item === 'volume'
+              : item === 'volume' || item === 'kecerahan'
                 ? <label><input type="range" min="0" max="100" step="1" value={typeof value === 'number' ? value : 0}
                     disabled={!didukung || typeof value !== 'number' || memuat || menyimpan !== null}
                     onChange={event => ubah(item, Number(event.target.value))}/><span>{typeof value === 'number' ? value + '%' : '—'}</span></label>
