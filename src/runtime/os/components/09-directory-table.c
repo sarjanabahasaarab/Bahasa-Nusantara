@@ -92,3 +92,33 @@ nus_fs_directory_result nus_fs_directory_remove(nus_fs_directory_table *table,
     }
     return NUS_FS_DIR_NOT_FOUND;
 }
+
+nus_fs_directory_result nus_fs_directory_rename(nus_fs_directory_table *table,
+                                                  uint64_t parent_inode,
+                                                  const char *old_name,
+                                                  size_t old_length,
+                                                  const char *new_name,
+                                                  size_t new_length) {
+    nus_fs_directory_entry *source = 0;
+    if (!table_valid(table) || parent_inode == 0u ||
+        !name_valid(old_name, old_length) || !name_valid(new_name, new_length))
+        return NUS_FS_DIR_INVALID;
+    for (size_t i = 0u; i < table->capacity; ++i) {
+        nus_fs_directory_entry *entry = &table->entries[i];
+        if (entry->occupied && entry->parent_inode == parent_inode &&
+            entry->name_length == old_length &&
+            memcmp(entry->name, old_name, old_length) == 0) {
+            source = entry;
+            break;
+        }
+    }
+    if (source == 0) return NUS_FS_DIR_NOT_FOUND;
+    if (old_length == new_length &&
+        memcmp(old_name, new_name, old_length) == 0) return NUS_FS_DIR_OK;
+    if (nus_fs_directory_find(table, parent_inode, new_name, new_length) != 0)
+        return NUS_FS_DIR_DUPLICATE;
+    memset(source->name, 0, sizeof(source->name));
+    memcpy(source->name, new_name, new_length);
+    source->name_length = new_length;
+    return NUS_FS_DIR_OK;
+}
