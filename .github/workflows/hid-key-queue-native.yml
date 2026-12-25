@@ -1,23 +1,29 @@
-name: HID Keyboard Event Queue Native Contract
+name: HID and PS/2 Keyboard Native Contracts
 on:
   pull_request:
     paths:
       - 'src/runtime/os/components/11-hid-key.*'
+      - 'src/runtime/os/components/11-ps2-set1.*'
       - 'pengujian/os/uji_hid_key_queue_native.*'
+      - 'pengujian/os/uji_ps2_set1_native.*'
       - '.github/workflows/hid-key-queue-native.yml'
   push:
     branches: [main]
     paths:
       - 'src/runtime/os/components/11-hid-key.*'
+      - 'src/runtime/os/components/11-ps2-set1.*'
       - 'pengujian/os/uji_hid_key_queue_native.*'
+      - 'pengujian/os/uji_ps2_set1_native.*'
       - '.github/workflows/hid-key-queue-native.yml'
 permissions:
   contents: read
 jobs:
-  hid-key-queue:
-    name: HID key queue host contract
+  keyboard-native:
+    name: HID queue and PS/2 Set 1 host contracts
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Compile and run native tests
+      - name: Compile and run HID event queue tests
         run: bash pengujian/os/uji_hid_key_queue_native.sh
+      - name: Compile and run PS/2 Set 1 decoder tests
+        run: bash pengujian/os/uji_ps2_set1_native.sh
