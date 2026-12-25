@@ -34,8 +34,9 @@ typedef enum {
  * The scoped journal allowlist excludes the superblock and journal itself.
  *
  * Scratch buffers and candidate arrays are caller-owned and must be disjoint
- * from the live output arrays. bitmap_buffer remains owned by the mounted
- * allocator for the lifetime of the mount. Live mount, inode table, directory
+ * from live output arrays. extent_map_scratch, extent_claim_bitmap, and
+ * bitmap_buffer must also be pairwise disjoint. bitmap_buffer must be fresh
+ * scratch, then remains owned by the mounted allocator for the mount lifetime. Live mount, inode table, directory
  * table, and replayed_sequence are published only after every stage succeeds.
  */
 nus_fs_v3_mount_result nus_fs_mount_v3_durable(
