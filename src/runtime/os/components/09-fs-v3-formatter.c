@@ -37,21 +37,22 @@ static int authorization_valid(
 static void bitmap_set(uint8_t *bitmap, uint64_t block) {
     bitmap[(size_t)(block / 8u)] |= (uint8_t)(1u << (block % 8u));
 }
-static int workspace_valid(const nus_fs_v3_format_workspace *w,
-                           size_t bitmap_bytes, size_t inode_bytes,
-                           size_t directory_bytes, size_t payload_bytes,
-                           size_t block_size) {
+static nus_fs_v3_format_result workspace_validate(
+    const nus_fs_v3_format_workspace *w,
+    size_t bitmap_bytes, size_t inode_bytes,
+    size_t directory_bytes, size_t payload_bytes,
+    size_t block_size) {
     if (w == 0 || w->bitmap_image == 0 || w->inode_table_image == 0 ||
         w->directory_image == 0 || w->metadata_payload_scratch == 0 ||
         w->journal_header_scratch == 0 || w->superblock_block_scratch == 0)
-        return 0;
+        return NUS_FS_V3_FORMAT_INVALID;
     if (w->bitmap_image_capacity < bitmap_bytes ||
         w->inode_table_image_capacity < inode_bytes ||
         w->directory_image_capacity < directory_bytes ||
         w->metadata_payload_capacity < payload_bytes ||
         w->journal_header_capacity < block_size ||
         w->superblock_block_capacity < block_size)
-        return 0;
+        return NUS_FS_V3_FORMAT_CAPACITY;
     if (ranges_overlap(w->bitmap_image, bitmap_bytes,
                        w->inode_table_image, inode_bytes) ||
         ranges_overlap(w->bitmap_image, bitmap_bytes,
@@ -82,8 +83,8 @@ static int workspace_valid(const nus_fs_v3_format_workspace *w,
                        w->metadata_payload_scratch, payload_bytes) ||
         ranges_overlap(w->superblock_block_scratch, block_size,
                        w->journal_header_scratch, block_size))
-        return 0;
-    return 1;
+        return NUS_FS_V3_FORMAT_ALIAS;
+    return NUS_FS_V3_FORMAT_OK;
 }
 
 nus_fs_v3_format_result nus_fs_format_v3_durable(
@@ -142,9 +143,13 @@ nus_fs_v3_format_result nus_fs_format_v3_durable(
     if (payload_bytes64 > SIZE_MAX) return NUS_FS_V3_FORMAT_CAPACITY;
     payload_bytes = (size_t)payload_bytes64;
     block_size = layout->block_size;
-    if (!workspace_valid(workspace, bitmap_transfer, inode_bytes,
-                         directory_bytes, payload_bytes, block_size))
-        return NUS_FS_V3_FORMAT_CAPACITY;
+    {
+        nus_fs_v3_format_result workspace_result = workspace_validate(
+            workspace, bitmap_transfer, inode_bytes, directory_bytes,
+            payload_bytes, block_size);
+        if (workspace_result != NUS_FS_V3_FORMAT_OK)
+            return workspace_result;
+    }
     if (inode_bytes < NUS_FS_INODE_V2_RECORD_BYTES ||
         bitmap_bytes == 0u || bitmap_bytes > bitmap_transfer ||
         directory_bytes % NUS_FS_V3_DIRECTORY_RECORD_BYTES != 0u)
