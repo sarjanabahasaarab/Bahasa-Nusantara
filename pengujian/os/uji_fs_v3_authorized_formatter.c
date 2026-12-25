@@ -114,7 +114,7 @@ int main(void) {
      */
     aliased_workspace=workspace;
     aliased_workspace.bitmap_image=(uint8_t *)&layout;
-    aliased_workspace.bitmap_image_capacity=sizeof layout;
+    aliased_workspace.bitmap_image_capacity=sizeof bitmap;
     writes_before=disk.writes;
     {
         nus_fs_v3_format_layout layout_before=layout;
@@ -125,7 +125,7 @@ int main(void) {
     }
     aliased_workspace=workspace;
     aliased_workspace.metadata_payload_scratch=(uint8_t *)&auth;
-    aliased_workspace.metadata_payload_capacity=sizeof auth;
+    aliased_workspace.metadata_payload_capacity=sizeof payload;
     assert(nus_fs_format_v3_durable(&durable,&target,&auth,&layout,
         &aliased_workspace)==NUS_FS_V3_FORMAT_ALIAS);
     assert(disk.writes==writes_before);
