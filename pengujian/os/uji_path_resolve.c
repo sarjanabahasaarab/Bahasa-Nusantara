@@ -1,8 +1,48 @@
 #include "../../src/runtime/os/components/09-path-resolve.h"
+#include "../../src/runtime/os/components/09-filesystem-path.h"
 #include <assert.h>
 #include <stdint.h>
 
+static void test_path_slice_contracts(void) {
+    size_t offset = 777u, length = 888u;
+    const char control_path[] = {'/', 'a', 1, 'b'};
+    const char embedded_nul[] = {'/', 'a', '\0', 'b'};
+
+    assert(nus_fs_path_validate("/", 1u, 1u) == NUS_PATH_OK);
+    assert(nus_fs_path_validate("/a", 2u, 2u) == NUS_PATH_OK);
+    assert(nus_fs_path_validate("/a", 2u, 1u) == NUS_PATH_TOO_LONG);
+    assert(nus_fs_path_validate("a", 1u, 8u) == NUS_PATH_INVALID);
+    assert(nus_fs_path_validate("/a/../b", 7u, 8u) == NUS_PATH_TRAVERSAL);
+    assert(nus_fs_path_validate("/a/./b", 6u, 8u) == NUS_PATH_OK);
+    assert(nus_fs_path_validate("/a//b", 5u, 8u) == NUS_PATH_INVALID);
+    assert(nus_fs_path_validate(control_path, sizeof control_path, 8u) == NUS_PATH_INVALID);
+    assert(nus_fs_path_validate(embedded_nul, sizeof embedded_nul, 8u) == NUS_PATH_INVALID);
+
+    assert(nus_fs_path_component_at("/", 1u, 8u, 0u, &offset, &length) == 0);
+    assert(offset == 777u && length == 888u);
+    assert(nus_fs_path_component_at("/alpha/beta/", 12u, 16u, 0u, &offset, &length) == 1);
+    assert(offset == 1u && length == 5u);
+    assert(nus_fs_path_component_at("/alpha/beta/", 12u, 16u, 1u, &offset, &length) == 1);
+    assert(offset == 7u && length == 4u);
+    assert(nus_fs_path_component_at("/alpha/beta/", 12u, 16u, 2u, &offset, &length) == 0);
+    assert(offset == 7u && length == 4u);
+    assert(nus_fs_path_component_at("/a//b", 5u, 8u, 0u, &offset, &length) == -1);
+    assert(offset == 7u && length == 4u);
+
+    assert(nus_fs_path_parent("/", 1u, 8u, &offset, &length) == 0);
+    assert(offset == 7u && length == 4u);
+    assert(nus_fs_path_parent("/alpha", 6u, 8u, &offset, &length) == 1);
+    assert(offset == 0u && length == 1u);
+    assert(nus_fs_path_parent("/alpha/beta", 11u, 16u, &offset, &length) == 1);
+    assert(offset == 0u && length == 6u);
+    assert(nus_fs_path_parent("/alpha/beta/", 12u, 16u, &offset, &length) == 1);
+    assert(offset == 0u && length == 6u);
+    assert(nus_fs_path_parent("/a//b", 5u, 8u, &offset, &length) == -1);
+    assert(offset == 0u && length == 6u);
+}
+
 int main(void) {
+    test_path_slice_contracts();
     nus_fs_inode_slot inode_slots[4];
     nus_fs_inode_table inodes;
     nus_fs_directory_entry directory_entries[4];
