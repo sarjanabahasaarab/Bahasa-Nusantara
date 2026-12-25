@@ -189,7 +189,8 @@ export async function executeGptMetadataTransaction(
       if (step.kind === 'write') {
         // Tandai sebelum I/O: driver dapat menulis sebagian lalu melempar error.
         progress.attemptedWrites += 1;
-        await writeBlocks(device, step.lba, step.data);
+        // Backend menerima salinan tersendiri agar driver/DMA tidak dapat mengubah byte pembanding verifikasi.
+        await writeBlocks(device, step.lba, step.data.slice());
         progress.writes += 1;
       } else if (step.kind === 'flush') {
         await flushBlockDevice(device);
