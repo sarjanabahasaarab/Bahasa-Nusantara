@@ -10,6 +10,7 @@ CC="${CC:-cc}"
   "$ROOT/src/runtime/os/components/09-directory-record-v2-io.c" \
   "$ROOT/src/runtime/os/components/09-directory-record-v2.c" \
   "$ROOT/src/runtime/os/components/09-directory-record.c" \
+  "$ROOT/src/runtime/os/components/09-inode-table.c" \
   "$ROOT/src/runtime/os/components/09-directory-table.c" \
   "$ROOT/src/runtime/os/components/09-inode-v2.c" \
   "$ROOT/src/runtime/os/components/09-file-metadata.c" \
