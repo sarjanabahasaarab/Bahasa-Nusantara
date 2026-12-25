@@ -8,12 +8,12 @@ import { LayananPengaturanDesktop } from '../../src/desktop/settings/layanan-pen
 assert.equal(buatAdapterPengaturanNative(undefined), undefined, 'Browser biasa tidak boleh membuat adapter palsu.');
 
 let perubahan: ((data: unknown) => void) | undefined;
-const nilai = new Map<string, boolean | number | string>([['wifi', false], ['volume', 35]]);
+const nilai = new Map<string, boolean | number | string>([['wifi', false], ['volume', 35], ['mute', false], ['kecerahan', 72]]);
 const host: HostNusantaraNative = {
   versiApi: 1,
   pengaturan: {
     async bacaKapabilitas() {
-      return { wifi: true, volume: true, bluetooth: 'ya', fiturAsing: true };
+      return { wifi: true, volume: true, mute: true, kecerahan: true, bluetooth: 'ya', fiturAsing: true };
     },
     async baca(kunci) {
       const value = nilai.get(kunci);
@@ -35,18 +35,24 @@ const host: HostNusantaraNative = {
 const adapter = buatAdapterPengaturanNative(host);
 assert.ok(adapter);
 const layanan = new LayananPengaturanDesktop(adapter);
-assert.deepEqual(await layanan.kapabilitas(), { wifi: true, volume: true }, 'Kapabilitas asing atau bertipe salah harus dibuang.');
+assert.deepEqual(await layanan.kapabilitas(), { wifi: true, volume: true, mute: true, kecerahan: true }, 'Kapabilitas asing atau bertipe salah harus dibuang.');
 assert.deepEqual(await layanan.baca('wifi'), { berhasil: true, nilai: false });
 assert.deepEqual(await layanan.terapkan('wifi', true), { berhasil: true, nilai: true });
 assert.deepEqual(await layanan.baca('wifi'), { berhasil: true, nilai: true });
 assert.equal((await layanan.terapkan('volume', 150)).berhasil, false, 'Nilai di luar batas harus ditolak.');
+assert.deepEqual(await layanan.baca('mute'), { berhasil: true, nilai: false });
+assert.deepEqual(await layanan.terapkan('mute', true), { berhasil: true, nilai: true });
+assert.deepEqual(await layanan.baca('kecerahan'), { berhasil: true, nilai: 72 });
+assert.deepEqual(await layanan.terapkan('kecerahan', 48), { berhasil: true, nilai: 48 });
+assert.equal((await layanan.terapkan('kecerahan', 101)).berhasil, false, 'Kecerahan di luar batas harus ditolak.');
 
 let eventCount = 0;
 const stop = layanan.berlangganan(() => { eventCount += 1; });
 perubahan?.({ kunci: 'wifi', nilai: false });
 perubahan?.({ kunci: 'wifi', nilai: 'on' });
 perubahan?.({ kunci: 'fiturAsing', nilai: true });
-assert.equal(eventCount, 1, 'Hanya peristiwa yang valid boleh diteruskan.');
+perubahan?.({ kunci: 'mute', nilai: true });
+assert.equal(eventCount, 2, 'Hanya peristiwa yang valid boleh diteruskan.');
 stop();
 assert.equal(perubahan, undefined);
 
