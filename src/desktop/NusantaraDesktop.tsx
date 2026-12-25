@@ -11,18 +11,29 @@ import { buatAdapterPengaturanNative } from './settings/adapter-pengaturan-nativ
 import PusatPengaturan from './PusatPengaturan';
 import PengelolaBerkasNative from './PengelolaBerkasNative';
 
-type AppId = 'berkas' | 'peramban' | 'editor' | 'terminal' | 'pengaturan' | 'tentang' | 'kalkulator' | 'foto';
+type AppId = 'berkas' | 'peramban' | 'editor' | 'terminal' | 'pengaturan' | 'tentang' | 'kalkulator' | 'foto' | 'dokumen' | 'lembar-kerja' | 'presentasi' | 'kalender' | 'surel' | 'musik' | 'video' | 'desain' | 'toko' | 'bantuan';
+type AppCategory = 'Perkantoran' | 'Internet' | 'Multimedia' | 'Grafik & Desain' | 'Pengembangan' | 'Sistem' | 'Pengaturan' | 'Bantuan';
 type DesktopWindow = { id: AppId; title: string; x: number; y: number; width: number; height: number; minimized?: boolean; maximized?: boolean };
 
-const apps: { id: AppId; title: string; subtitle: string; icon: React.ReactNode; color: string }[] = [
-  { id: 'berkas', title: 'Berkas', subtitle: 'Jelajahi dokumen dan folder', icon: <Folder />, color: 'amber' },
-  { id: 'peramban', title: 'Peramban', subtitle: 'Jelajahi internet', icon: <Globe />, color: 'blue' },
-  { id: 'editor', title: 'Editor NUSANTARA', subtitle: 'Tulis dan jalankan kode', icon: <Code2 />, color: 'violet' },
-  { id: 'terminal', title: 'Terminal', subtitle: 'Perintah sistem', icon: <Terminal />, color: 'slate' },
-  { id: 'pengaturan', title: 'Pengaturan', subtitle: 'Personalisasi perangkat', icon: <Settings />, color: 'cyan' },
-  { id: 'kalkulator', title: 'Kalkulator', subtitle: 'Hitung dengan mudah', icon: <Calculator />, color: 'green' },
-  { id: 'foto', title: 'Galeri', subtitle: 'Foto dan gambar', icon: <ImageIcon />, color: 'pink' },
-  { id: 'tentang', title: 'Tentang NUSANTARA', subtitle: 'Informasi sistem operasi', icon: <Monitor />, color: 'gold' },
+const apps: { id: AppId; title: string; subtitle: string; icon: React.ReactNode; color: string; category: AppCategory }[] = [
+  { id: 'berkas', title: 'Berkas', subtitle: 'Jelajahi dokumen dan folder', icon: <Folder />, color: 'amber', category: 'Sistem' },
+  { id: 'peramban', title: 'Peramban', subtitle: 'Jelajahi internet', icon: <Globe />, color: 'blue', category: 'Internet' },
+  { id: 'surel', title: 'Surat', subtitle: 'Kelola pesan dan email', icon: <Bell />, color: 'blue', category: 'Internet' },
+  { id: 'editor', title: 'Editor NUSANTARA', subtitle: 'Tulis dan jalankan kode', icon: <Code2 />, color: 'violet', category: 'Pengembangan' },
+  { id: 'terminal', title: 'Terminal', subtitle: 'Perintah sistem', icon: <Terminal />, color: 'slate', category: 'Pengembangan' },
+  { id: 'dokumen', title: 'Pengolah Kata', subtitle: 'Buat dan edit dokumen', icon: <FileText />, color: 'blue', category: 'Perkantoran' },
+  { id: 'lembar-kerja', title: 'Lembar Kerja', subtitle: 'Data, tabel, dan perhitungan', icon: <Grid2X2 />, color: 'green', category: 'Perkantoran' },
+  { id: 'presentasi', title: 'Presentasi', subtitle: 'Susun materi presentasi', icon: <AppWindow />, color: 'pink', category: 'Perkantoran' },
+  { id: 'kalender', title: 'Kalender', subtitle: 'Agenda dan pengingat', icon: <CalendarDays />, color: 'cyan', category: 'Perkantoran' },
+  { id: 'kalkulator', title: 'Kalkulator', subtitle: 'Hitung dengan mudah', icon: <Calculator />, color: 'green', category: 'Perkantoran' },
+  { id: 'foto', title: 'Galeri', subtitle: 'Foto dan gambar', icon: <ImageIcon />, color: 'pink', category: 'Multimedia' },
+  { id: 'musik', title: 'Pemutar Musik', subtitle: 'Putar koleksi audio', icon: <Volume2 />, color: 'violet', category: 'Multimedia' },
+  { id: 'video', title: 'Pemutar Video', subtitle: 'Putar video lokal', icon: <Monitor />, color: 'slate', category: 'Multimedia' },
+  { id: 'desain', title: 'Studio Desain', subtitle: 'Alat gambar dan kreativitas', icon: <Palette />, color: 'pink', category: 'Grafik & Desain' },
+  { id: 'pengaturan', title: 'Pengaturan', subtitle: 'Personalisasi perangkat', icon: <Settings />, color: 'cyan', category: 'Pengaturan' },
+  { id: 'toko', title: 'Toko Aplikasi', subtitle: 'Temukan aplikasi baru', icon: <HardDrive />, color: 'gold', category: 'Sistem' },
+  { id: 'tentang', title: 'Tentang NUSANTARA', subtitle: 'Informasi sistem operasi', icon: <ShieldCheck />, color: 'gold', category: 'Bantuan' },
+  { id: 'bantuan', title: 'Pusat Bantuan', subtitle: 'Panduan dan pemecahan masalah', icon: <Command />, color: 'blue', category: 'Bantuan' },
 ];
 
 const initialWindows: DesktopWindow[] = [
@@ -35,6 +46,7 @@ export default function NusantaraDesktop() {
   const [startOpen, setStartOpen] = useState(false);
   const [quickOpen, setQuickOpen] = useState(false);
   const [search, setSearch] = useState('');
+  const [appCategory, setAppCategory] = useState('Semua');
   const [clock, setClock] = useState(new Date());
   const [wallpaper, setWallpaper] = useState<'malam' | 'senja' | 'laut'>('malam');
   const [wifiEnabled, setWifiEnabled] = useState(false);
@@ -81,6 +93,13 @@ export default function NusantaraDesktop() {
       notificationsEnabled, displayScale, userName
     })); } catch { /* Penyimpanan lokal mungkin tidak tersedia pada mode privat. */ }
   }, [settingsLoaded, wallpaper, wifiEnabled, bluetoothEnabled, soundVolume, screenLockEnabled, notificationsEnabled, displayScale, userName]);
+  const favoriteApps: AppId[] = ['berkas', 'peramban', 'editor', 'terminal', 'pengaturan'];
+  const appCategories = ['Semua', 'Favorit', 'Perkantoran', 'Internet', 'Multimedia', 'Grafik & Desain', 'Pengembangan', 'Sistem', 'Pengaturan', 'Bantuan'];
+  const visibleApps = apps.filter(app => {
+    const matchesSearch = (app.title + ' ' + app.subtitle).toLowerCase().includes(search.trim().toLowerCase());
+    const matchesCategory = appCategory === 'Semua' || (appCategory === 'Favorit' ? favoriteApps.includes(app.id) : app.category === appCategory);
+    return matchesSearch && matchesCategory;
+  });
   const [terminalText, setTerminalText] = useState('Selamat datang di Terminal NUSANTARA.\nKetik “bantuan” untuk melihat perintah.');
   const drag = useRef<{ id: AppId; dx: number; dy: number } | null>(null);
 
@@ -132,6 +151,7 @@ export default function NusantaraDesktop() {
       case 'tentang': return <div className="nd-about"><div className="nd-about-logo">N</div><h2>NUSANTARA OS</h2><p>Sistem operasi mandiri yang dibangun untuk semua.</p><div className="nd-about-grid"><span>Versi<strong>Pratinjau pengembangan</strong></span><span>Bahasa<strong>Indonesia</strong></span><span>Arsitektur<strong>PC • ARM64</strong></span><span>Lisensi<strong>Apache-2.0</strong></span></div><small>Antarmuka desktop tahap awal — bukan bukti kernel telah menjalankan desktop native.</small></div>;
       case 'kalkulator': return <div className="nd-simple"><Calculator size={42}/><h2>Kalkulator</h2><p>Aplikasi kalkulator akan dihubungkan ke layanan sistem.</p></div>;
       case 'foto': return <div className="nd-simple"><ImageIcon size={42}/><h2>Galeri</h2><p>Belum ada gambar. Berkas gambar akan tampil di sini.</p></div>;
+      default: { const app = apps.find(item => item.id === id); return <div className="nd-simple"><AppWindow size={42}/><h2>{app?.title ?? 'Aplikasi NUSANTARA'}</h2><p>{app?.subtitle ?? 'Aplikasi sistem'}</p><span className="nd-app-preview-note">Katalog dan pintasan aplikasi sudah tersedia. Integrasi layanan aplikasi ini akan ditambahkan bertahap.</span></div>; }
     }
   };
 
@@ -143,7 +163,7 @@ export default function NusantaraDesktop() {
       <div className="nd-window-content">{renderContent(w.id)}</div>
     </section>)}
     {quickOpen&&<div className="nd-quick"><h3>Pengaturan cepat</h3><div className="nd-quick-grid"><button onClick={()=>setWifiEnabled(v=>!v)}><Wifi/> Wi-Fi {wifiEnabled?'Aktif':'Mati'}</button><button onClick={()=>openApp('pengaturan')}><Volume2/> Suara</button><button><BatteryFull/> Daya</button><button onClick={()=>openApp('pengaturan')}><Settings/> Pengaturan</button></div><p>Perangkat siap digunakan</p></div>}
-    {startOpen&&<section className="nd-start"><div className="nd-start-head"><div className="nd-user"><span className="nd-user-avatar">N</span><div><b>{userName||'Pengguna NUSANTARA'}</b><small>Akun lokal</small></div></div><button onClick={()=>setStartOpen(false)}><X size={16}/></button></div><label className="nd-search"><Search size={17}/><input value={search} onChange={e=>setSearch(e.target.value)} placeholder="Cari aplikasi, berkas, dan pengaturan"/></label><div className="nd-start-label">Aplikasi tersemat <button onClick={()=>setSearch('')}>Semua aplikasi <ChevronRight size={14}/></button></div><div className="nd-app-grid">{apps.filter(a=>a.title.toLowerCase().includes(search.toLowerCase())).map(app=><button key={app.id} onClick={()=>openApp(app.id)}><span className={'nd-app-icon '+app.color}>{app.icon}</span><small>{app.title}</small></button>)}</div><div className="nd-start-bottom"><span>◉　NUSANTARA OS</span><button aria-label="Daya"><Power size={17}/></button></div></section>}
+    {startOpen&&<section className="nd-start"><div className="nd-start-head"><div className="nd-user"><span className="nd-user-avatar">N</span><div><b>{userName||'Pengguna NUSANTARA'}</b><small>Akun lokal · Menu aplikasi</small></div></div><button onClick={()=>setStartOpen(false)} aria-label="Tutup menu"><X size={16}/></button></div><label className="nd-search"><Search size={17}/><input value={search} onChange={e=>setSearch(e.target.value)} placeholder="Cari aplikasi..."/></label><div className="nd-start-body"><aside className="nd-start-categories" aria-label="Kategori aplikasi">{appCategories.map(category=><button key={category} className={appCategory===category?'selected':''} onClick={()=>setAppCategory(category)}>{category}</button>)}</aside><div className="nd-start-results"><div className="nd-start-label">{appCategory==='Semua'?'Semua aplikasi':appCategory} <span>{visibleApps.length} aplikasi</span></div><div className="nd-app-grid">{visibleApps.map(app=><button key={app.id} onClick={()=>openApp(app.id)} title={app.subtitle}><span className={'nd-app-icon '+app.color}>{app.icon}</span><small>{app.title}</small></button>)}</div>{visibleApps.length===0&&<p className="nd-empty-apps">Tidak ada aplikasi yang cocok dengan pencarian.</p>}</div></div><div className="nd-start-bottom"><span>◉　NUSANTARA OS</span><button aria-label="Daya"><Power size={17}/></button></div></section>}
     <nav className="nd-dock"><button className={'nd-dock-launcher'+(startOpen?' selected':'')} onClick={()=>setStartOpen(v=>!v)} aria-label="Menu utama"><Grid2X2 size={21}/></button><div className="nd-dock-divider"/>{apps.slice(0,7).map(app=><button key={app.id} className={'nd-dock-app'+(windows.some(w=>w.id===app.id&&!w.minimized)?' running':'')} onClick={()=>openApp(app.id)} title={app.title}><span className={'nd-app-icon '+app.color}>{app.icon}</span></button>)}<div className="nd-dock-spacer"/><button className="nd-dock-notify" onClick={()=>setQuickOpen(v=>!v)} aria-label="Notifikasi"><Bell size={18}/></button></nav>
     <div className="nd-desktop-hint">Klik dua kali ikon untuk membuka aplikasi</div>
   </main>;
