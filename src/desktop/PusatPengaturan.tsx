@@ -58,7 +58,7 @@ export default function PusatPengaturan({ nativeSettingsAvailable = false }: { n
     ...kategori,
     modul: kategori.modul.filter(modul =>
       !kata || [modul.nama, modul.ringkasan, ...modul.fitur, kategori.nama]
-        .join(' ').toLocaleLowerCase('id-ID').includes(kata)) &&
+        .join(' ').toLocaleLowerCase('id-ID').includes(kata) &&
       (!hanyaTersedia || modul.statusAwal === 'bertahap')
     ),
   })).filter(kategori => !kata || kategori.nama.toLocaleLowerCase('id-ID').includes(kata) || kategori.modul.length > 0), [kata, hanyaTersedia]);
