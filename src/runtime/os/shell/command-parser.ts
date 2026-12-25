@@ -171,7 +171,12 @@ function tokenisasi(input: string): { tokens?: string[]; error?: ShellParseError
  * Mengurai satu perintah NUSANTARA tanpa mengeksekusinya.
  * Tidak memakai eval, proses shell host, ekspansi variabel, pipeline, atau substitusi perintah.
  */
-export function uraikanPerintahShell(input: string): ShellParseResult {
+export interface ShellParserOptions {
+  /** Aktifkan alias asing hanya untuk migrasi atau kompatibilitas eksplisit. */
+  readonly izinkanAliasKompatibilitas?: boolean;
+}
+
+export function uraikanPerintahShell(input: string, options: ShellParserOptions = {}): ShellParseResult {
   if (typeof input !== 'string' || input.trim().length === 0) {
     return gagal('INPUT_KOSONG', 'Masukkan perintah. Ketik "bantuan" untuk melihat daftar perintah.');
   }
@@ -189,7 +194,7 @@ export function uraikanPerintahShell(input: string): ShellParseResult {
 
   let command: ShellCommandDefinition | undefined;
   let consumed = 0;
-  for (const [phrase, definition] of BY_NAME) {
+  const namaPerintah = options.izinkanAliasKompatibilitas\n    ? BY_NAME\n    : new Map(DEFINITIONS.map((definition) => [definition.nama, definition]));\n  for (const [phrase, definition] of namaPerintah) {
     const parts = phrase.split(' ');
     if (parts.length <= consumed || parts.length > tokens.length) continue;
     const matches = parts.every((part, index) =>
