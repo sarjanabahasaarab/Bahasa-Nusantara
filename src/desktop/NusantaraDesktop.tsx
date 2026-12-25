@@ -15,6 +15,7 @@ import AplikasiKalkulator from './apps/AplikasiKalkulator';
 import AplikasiKalender from './apps/AplikasiKalender';
 import AplikasiCatatan from './apps/AplikasiCatatan';
 import AplikasiMediaLokal from './apps/AplikasiMediaLokal';
+import AplikasiKerja from './apps/AplikasiKerja';
 
 type AppId = 'berkas' | 'peramban' | 'editor' | 'terminal' | 'pengaturan' | 'tentang' | 'kalkulator' | 'foto' | 'dokumen' | 'lembar-kerja' | 'presentasi' | 'kalender' | 'surel' | 'musik' | 'video' | 'desain' | 'toko' | 'bantuan' | 'catatan';
 type AppCategory = 'Perkantoran' | 'Internet' | 'Multimedia' | 'Grafik & Desain' | 'Pengembangan' | 'Sistem' | 'Pengaturan' | 'Bantuan';
@@ -179,6 +180,13 @@ export default function NusantaraDesktop() {
       case 'kalkulator': return <AplikasiKalkulator />;
       case 'kalender': return <AplikasiKalender />;
       case 'dokumen': case 'catatan': return <AplikasiCatatan />;
+      case 'editor': return <AplikasiKerja mode="editor" />;
+      case 'lembar-kerja': return <AplikasiKerja mode="spreadsheet" />;
+      case 'presentasi': return <AplikasiKerja mode="presentation" />;
+      case 'desain': return <AplikasiKerja mode="design" />;
+      case 'surel': return <AplikasiKerja mode="mail" />;
+      case 'bantuan': return <AplikasiKerja mode="help" />;
+      case 'toko': return <AplikasiKerja mode="store" onOpenApp={openApp} />;
       case 'foto': return <AplikasiMediaLokal mode="gambar" />;
       case 'musik': return <AplikasiMediaLokal mode="audio" />;
       case 'video': return <AplikasiMediaLokal mode="video" />;
