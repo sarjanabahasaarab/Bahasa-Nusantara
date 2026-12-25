@@ -9,3 +9,9 @@ for (const token of ['.nd-dock','.nd-start','.nd-window','.nd-files','.nd-termin
 assert.ok(entry.includes("get('mode') === 'desktop'"));
 assert.ok(entry.includes('<App />'));
 console.log('Phase 224 desktop shell source contract: PASS');
+
+const launcher = component.slice(component.indexOf('const apps:'), component.indexOf('const initialWindows'));
+for (const token of ['Perkantoran','Internet','Multimedia','Grafik & Desain','Pengembangan','Sistem','Pengaturan','Bantuan','Lembar Kerja','Presentasi','Pusat Bantuan']) assert.ok(launcher.includes(token), token);
+for (const token of ['appCategories','visibleApps','matchesSearch','matchesCategory','nd-start-categories','nd-empty-apps']) assert.ok(component.includes(token), token);
+for (const token of ['.nd-start-body','.nd-start-categories','.nd-start-results','@media(max-width:700px)']) assert.ok(styles.includes(token), token);
+console.log('Phase 588 categorized application launcher source contract: PASS');
