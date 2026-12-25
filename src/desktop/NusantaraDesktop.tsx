@@ -10,6 +10,7 @@ import { LayananPengaturanDesktop, type KapabilitasPengaturan } from './settings
 import { buatAdapterPengaturanNative } from './settings/adapter-pengaturan-native';
 import PusatPengaturan from './PusatPengaturan';
 import PengelolaBerkasNative from './PengelolaBerkasNative';
+import { bacaInventarisAplikasiNative, type AplikasiTerpasangDesktop } from './settings/layanan-manajemen-aplikasi';
 
 type AppId = 'berkas' | 'peramban' | 'editor' | 'terminal' | 'pengaturan' | 'tentang' | 'kalkulator' | 'foto' | 'dokumen' | 'lembar-kerja' | 'presentasi' | 'kalender' | 'surel' | 'musik' | 'video' | 'desain' | 'toko' | 'bantuan';
 type AppCategory = 'Perkantoran' | 'Internet' | 'Multimedia' | 'Grafik & Desain' | 'Pengembangan' | 'Sistem' | 'Pengaturan' | 'Bantuan';
@@ -47,6 +48,10 @@ export default function NusantaraDesktop() {
   const [quickOpen, setQuickOpen] = useState(false);
   const [search, setSearch] = useState('');
   const [appCategory, setAppCategory] = useState('Semua');
+  const [nativeApplications, setNativeApplications] = useState<AplikasiTerpasangDesktop[]>([]);
+  const [nativeInventoryMessage, setNativeInventoryMessage] = useState('Memeriksa layanan host...');
+  const [nativeInventoryLoading, setNativeInventoryLoading] = useState(false);
+  const [nativeInventoryRefresh, setNativeInventoryRefresh] = useState(0);
   const [clock, setClock] = useState(new Date());
   const [wallpaper, setWallpaper] = useState<'malam' | 'senja' | 'laut'>('malam');
   const [wifiEnabled, setWifiEnabled] = useState(false);
@@ -93,9 +98,26 @@ export default function NusantaraDesktop() {
       notificationsEnabled, displayScale, userName
     })); } catch { /* Penyimpanan lokal mungkin tidak tersedia pada mode privat. */ }
   }, [settingsLoaded, wallpaper, wifiEnabled, bluetoothEnabled, soundVolume, screenLockEnabled, notificationsEnabled, displayScale, userName]);
+  useEffect(() => {
+    let aktif = true;
+    setNativeInventoryLoading(true);
+    bacaInventarisAplikasiNative().then(hasil => {
+      if (!aktif) return;
+      setNativeApplications(hasil.berhasil ? hasil.aplikasi : []);
+      setNativeInventoryMessage(hasil.berhasil
+        ? `${hasil.aplikasi.length} aplikasi terbaca dari host.`
+        : (hasil.pesan ?? 'Inventaris aplikasi belum tersedia pada host ini.'));
+    }).catch(() => {
+      if (aktif) { setNativeApplications([]); setNativeInventoryMessage('Layanan inventaris aplikasi tidak dapat dihubungi.'); }
+    }).finally(() => { if (aktif) setNativeInventoryLoading(false); });
+    return () => { aktif = false; };
+  }, [nativeInventoryRefresh]);
+
   const favoriteApps: AppId[] = ['berkas', 'peramban', 'editor', 'terminal', 'pengaturan'];
-  const appCategories = ['Semua', 'Favorit', 'Perkantoran', 'Internet', 'Multimedia', 'Grafik & Desain', 'Pengembangan', 'Sistem', 'Pengaturan', 'Bantuan'];
+  const appCategories = ['Semua', 'Favorit', 'Terpasang', 'Perkantoran', 'Internet', 'Multimedia', 'Grafik & Desain', 'Pengembangan', 'Sistem', 'Pengaturan', 'Bantuan'];
+  const visibleNativeApps = nativeApplications.filter(app => (app.nama + ' ' + app.versi + ' ' + app.sumber).toLowerCase().includes(search.trim().toLowerCase()));
   const visibleApps = apps.filter(app => {
+    if (appCategory === 'Terpasang') return false;
     const matchesSearch = (app.title + ' ' + app.subtitle).toLowerCase().includes(search.trim().toLowerCase());
     const matchesCategory = appCategory === 'Semua' || (appCategory === 'Favorit' ? favoriteApps.includes(app.id) : app.category === appCategory);
     return matchesSearch && matchesCategory;
@@ -163,7 +185,7 @@ export default function NusantaraDesktop() {
       <div className="nd-window-content">{renderContent(w.id)}</div>
     </section>)}
     {quickOpen&&<div className="nd-quick"><h3>Pengaturan cepat</h3><div className="nd-quick-grid"><button onClick={()=>setWifiEnabled(v=>!v)}><Wifi/> Wi-Fi {wifiEnabled?'Aktif':'Mati'}</button><button onClick={()=>openApp('pengaturan')}><Volume2/> Suara</button><button><BatteryFull/> Daya</button><button onClick={()=>openApp('pengaturan')}><Settings/> Pengaturan</button></div><p>Perangkat siap digunakan</p></div>}
-    {startOpen&&<section className="nd-start"><div className="nd-start-head"><div className="nd-user"><span className="nd-user-avatar">N</span><div><b>{userName||'Pengguna NUSANTARA'}</b><small>Akun lokal · Menu aplikasi</small></div></div><button onClick={()=>setStartOpen(false)} aria-label="Tutup menu"><X size={16}/></button></div><label className="nd-search"><Search size={17}/><input value={search} onChange={e=>setSearch(e.target.value)} placeholder="Cari aplikasi..."/></label><div className="nd-start-body"><aside className="nd-start-categories" aria-label="Kategori aplikasi">{appCategories.map(category=><button key={category} className={appCategory===category?'selected':''} onClick={()=>setAppCategory(category)}>{category}</button>)}</aside><div className="nd-start-results"><div className="nd-start-label">{appCategory==='Semua'?'Semua aplikasi':appCategory} <span>{visibleApps.length} aplikasi</span></div><div className="nd-app-grid">{visibleApps.map(app=><button key={app.id} onClick={()=>openApp(app.id)} title={app.subtitle}><span className={'nd-app-icon '+app.color}>{app.icon}</span><small>{app.title}</small></button>)}</div>{visibleApps.length===0&&<p className="nd-empty-apps">Tidak ada aplikasi yang cocok dengan pencarian.</p>}</div></div><div className="nd-start-bottom"><span>◉　NUSANTARA OS</span><button aria-label="Daya"><Power size={17}/></button></div></section>}
+    {startOpen&&<section className="nd-start"><div className="nd-start-head"><div className="nd-user"><span className="nd-user-avatar">N</span><div><b>{userName||'Pengguna NUSANTARA'}</b><small>Akun lokal · Menu aplikasi</small></div></div><button onClick={()=>setStartOpen(false)} aria-label="Tutup menu"><X size={16}/></button></div><label className="nd-search"><Search size={17}/><input value={search} onChange={e=>setSearch(e.target.value)} placeholder="Cari aplikasi..."/></label><div className="nd-start-body"><aside className="nd-start-categories" aria-label="Kategori aplikasi">{appCategories.map(category=><button key={category} className={appCategory===category?'selected':''} onClick={()=>setAppCategory(category)}>{category}</button>)}</aside><div className="nd-start-results"><div className="nd-start-label">{appCategory==='Semua'?'Semua aplikasi':appCategory} <span>{appCategory==='Terpasang'?visibleNativeApps.length:visibleApps.length} aplikasi</span></div>{appCategory==='Terpasang'?<><div className="nd-native-app-toolbar"><span>{nativeInventoryMessage}</span><button onClick={()=>setNativeInventoryRefresh(value=>value+1)} disabled={nativeInventoryLoading}>{nativeInventoryLoading?'Memuat...':'Muat ulang'}</button></div><div className="nd-native-app-list">{visibleNativeApps.map(app=><article className="nd-native-app-item" key={app.id}><span className="nd-app-icon slate"><HardDrive/></span><span><b>{app.nama}</b><small>{app.versi || 'Versi tidak diketahui'} · {app.sumber}</small></span><em>{app.status==='sehat'?'Sehat':app.status==='perlu-perhatian'?'Perlu perhatian':'Status belum diketahui'}</em></article>)}</div>{!nativeInventoryLoading&&visibleNativeApps.length===0&&<p className="nd-empty-apps">{nativeInventoryMessage}</p>}<p className="nd-native-app-note">Daftar ini hanya membaca metadata instalasi. Peluncuran aplikasi pihak ketiga belum diaktifkan karena host belum menyediakan kontrak launch yang tervalidasi.</p></>:<><div className="nd-app-grid">{visibleApps.map(app=><button key={app.id} onClick={()=>openApp(app.id)} title={app.subtitle}><span className={'nd-app-icon '+app.color}>{app.icon}</span><small>{app.title}</small></button>)}</div>{visibleApps.length===0&&<p className="nd-empty-apps">Tidak ada aplikasi yang cocok dengan pencarian.</p>}</>}</div></div><div className="nd-start-bottom"><span>◉　NUSANTARA OS</span><button aria-label="Daya"><Power size={17}/></button></div></section>}
     <nav className="nd-dock"><button className={'nd-dock-launcher'+(startOpen?' selected':'')} onClick={()=>setStartOpen(v=>!v)} aria-label="Menu utama"><Grid2X2 size={21}/></button><div className="nd-dock-divider"/>{apps.slice(0,7).map(app=><button key={app.id} className={'nd-dock-app'+(windows.some(w=>w.id===app.id&&!w.minimized)?' running':'')} onClick={()=>openApp(app.id)} title={app.title}><span className={'nd-app-icon '+app.color}>{app.icon}</span></button>)}<div className="nd-dock-spacer"/><button className="nd-dock-notify" onClick={()=>setQuickOpen(v=>!v)} aria-label="Notifikasi"><Bell size={18}/></button></nav>
     <div className="nd-desktop-hint">Klik dua kali ikon untuk membuka aplikasi</div>
   </main>;
