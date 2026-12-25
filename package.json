@@ -210,7 +210,8 @@
     "test:syscall-context-vfs-injection-v1": "tsx pengujian/os/uji_syscall_context_vfs_injection_v1.ts",
     "test:syscall-vfs-generation-bound-context-v1": "tsx pengujian/os/uji_syscall_context_vfs_injection_v1.ts",
     "test:vfs-input-bounds-v1": "tsx pengujian/os/uji_file_descriptor_generation_v1.ts",
-    "test:nusantara-x64-lowering-v607": "tsx pengujian/nir/uji_nusantara_x64_integer_lowerer_fase607.ts && tsx pengujian/nir/uji_nusantara_x64_encoder_fase606.ts"
+    "test:nusantara-x64-lowering-v607": "tsx pengujian/nir/uji_nusantara_x64_integer_lowerer_fase607.ts && tsx pengujian/nir/uji_nusantara_x64_encoder_fase606.ts",
+    "test:nusantara-linear-scan-v610": "tsx pengujian/nir/uji_nusantara_linear_scan_allocator_fase610.ts"
   },
   "dependencies": {
     "@google/genai": "^2.4.0",
