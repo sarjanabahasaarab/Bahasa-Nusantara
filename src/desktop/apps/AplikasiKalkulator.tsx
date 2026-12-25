@@ -51,7 +51,7 @@ export default function AplikasiKalkulator() {
   const [error, setError] = useState('');
   const tekan = (nilai: string) => {
     setError(''); setHasil('');
-    setDisplay(sebelumnya => sebelumnya === '0' && /[0-9.]/.test(nilai) ? nilai : sebelumnya + nilai);
+    setDisplay(sebelumnya => { const dasar = hasil ? (/[0-9.]/.test(nilai) ? '' : hasil) : sebelumnya; return (!dasar || dasar === '0') && /[0-9.]/.test(nilai) ? nilai : dasar + nilai; });
   };
   const tombol = ['7','8','9','÷','4','5','6','×','1','2','3','−','0','.','(',')','C','⌫','%','+','−','×','÷','='];
   const klik = (nilai: string) => {
