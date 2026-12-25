@@ -5,7 +5,7 @@
 
 #define NUS_FS_V3_LAYOUT_VERSION 3u
 #define NUS_FS_V3_DIRECTORY_RECORD_BYTES 88u
-#define NUS_FS_V3_JOURNAL_MIN_BLOCKS 2u
+#define NUS_FS_V3_JOURNAL_MIN_BLOCKS 12u
 
 typedef struct {
     uint32_t layout_version;
