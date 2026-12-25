@@ -3,6 +3,7 @@
 
 #include "09-filesystem-namespace.h"
 #include "09-directory-record-io.h"
+#include "09-filesystem-journal.h"
 
 typedef enum {
     NUS_FS_NAMESPACE_IO_OK = 0,
@@ -23,6 +24,20 @@ nus_fs_namespace_io_result nus_fs_namespace_rename_persist(
     uint8_t *io_buffer, size_t io_buffer_capacity,
     uint64_t *blocks_written, uint64_t parent_inode,
     const char *old_name, size_t old_length,
+    const char *new_name, size_t new_length);
+
+
+/* Journaled same-directory rename. Caller reserves metadata and journal LBA
+ * ranges. The live directory table is published only after journal commit.
+ * Durability depends on ordered writes and atomic header-block writes. */
+nus_fs_namespace_io_result nus_fs_namespace_rename_journaled(
+    const nus_block_device *device, uint64_t metadata_lba,
+    nus_fs_inode_table *inodes, nus_fs_directory_table *directories,
+    nus_fs_directory_entry *candidate_entries, size_t candidate_capacity,
+    uint8_t *payload_buffer, size_t payload_capacity,
+    uint8_t *journal_scratch, size_t journal_scratch_capacity,
+    uint64_t journal_lba, uint64_t journal_blocks, uint64_t sequence,
+    uint64_t parent_inode, const char *old_name, size_t old_length,
     const char *new_name, size_t new_length);
 
 #endif

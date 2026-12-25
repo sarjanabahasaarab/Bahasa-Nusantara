@@ -13,6 +13,8 @@ on:
       - "pengujian/os/uji_path_resolve.*"
       - "pengujian/os/uji_filesystem_namespace.*"
       - "pengujian/os/uji_filesystem_namespace_io.*"
+      - "pengujian/os/uji_filesystem_namespace_journal.*"
+      - "scripts/test-filesystem-namespace-journal.sh"
       - "pengujian/os/uji_filesystem_journal.*"
       - "scripts/test-filesystem-journal.sh"
       - "pengujian/os/uji_file_data_io.*"
@@ -49,6 +51,8 @@ jobs:
         run: bash pengujian/os/uji_directory_record_io.sh
       - name: Compile and run filesystem path resolution tests
         run: bash pengujian/os/uji_path_resolve.sh
+      - name: Compile and run journaled filesystem namespace tests
+        run: CC=clang sh scripts/test-filesystem-namespace-journal.sh
       - name: Compile and run filesystem namespace mutation tests
         run: bash pengujian/os/uji_filesystem_namespace.sh
       - name: Compile and run persistent filesystem namespace rename tests
