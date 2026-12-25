@@ -45,6 +45,11 @@ int main(void) {
     h.entries_crc32=nus_gpt_crc32(entries,sizeof entries);
     assert(nus_gpt_entries_validate(entries,sizeof entries,&h,&active)==NUS_GPT_PARTITION_OVERLAP);
     make_header(sector,sizeof sector);
+    put64(sector+72u,34u);
+    put32(sector+16u,0u);
+    put32(sector+16u,nus_gpt_crc32(sector,92u));
+    assert(nus_gpt_header_validate(sector,sizeof sector,1u,100u,&h)==NUS_GPT_BAD_GEOMETRY);
+    make_header(sector,sizeof sector);
     sector[16]^=1u;
     assert(nus_gpt_header_validate(sector,sizeof sector,1u,100u,&h)==NUS_GPT_BAD_HEADER_CRC);
     assert(nus_gpt_header_validate(NULL,sizeof sector,1u,100u,&h)==NUS_GPT_INVALID_ARGUMENT);
