@@ -26,7 +26,8 @@ set -euo pipefail
 OUT="$2"
 ISO_DIR="$3"
 
-[[ "$STAGING_DIR" == .nusantara-iso.* ]]
+# ISO staging directory is passed as the third grub-mkrescue argument.
+[[ "$ISO_DIR" == "$REPO"/.nusantara-iso.* ]] || [[ "$ISO_DIR" == "$TMP"/.nusantara-iso.* ]]
 if [ "${GRUB_MKRESCUE_FAIL:-0}" = "1" ]; then exit 42; fi
 test -s "$ISO_DIR/boot/kernel.elf"
 test -s "$ISO_DIR/boot/grub/fonts/unicode.pf2"
