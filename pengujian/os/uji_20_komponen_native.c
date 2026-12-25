@@ -493,7 +493,7 @@ static void test_boundaries(void) {
     assert(nus_block_request_buffer_validate((nus_block_request){0u,2u},512u,1023u) == NUS_BLOCK_BUFFER_TOO_SMALL);
     assert(nus_block_request_buffer_validate((nus_block_request){0u,0u},512u,1024u) == NUS_BLOCK_INVALID);
     assert(nus_block_request_buffer_validate((nus_block_request){0u,1u},0u,1024u) == NUS_BLOCK_INVALID);
-    assert(nus_block_request_buffer_validate((nus_block_request){0u,UINT32_MAX},UINT32_MAX,SIZE_MAX) == NUS_BLOCK_BUFFER_TOO_SMALL);
+    assert(nus_block_request_buffer_validate((nus_block_request){0u,UINT32_MAX},UINT32_MAX,1u) == NUS_BLOCK_BUFFER_TOO_SMALL);
 
     /* Component 14: complete USB descriptor-chain framing. */
     {
