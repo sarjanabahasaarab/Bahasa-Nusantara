@@ -5,6 +5,7 @@ BUILD="$(mktemp -d)"
 trap 'rm -rf "$BUILD"' EXIT
 CC="${CC:-cc}"
 "$CC" -std=c11 -Wall -Wextra -Werror -pedantic -O2 \
+  -I "$ROOT/src/runtime/os/components" \
   "$ROOT/pengujian/os/uji_fs_format_v2_plan.c" \
   "$ROOT/src/runtime/os/components/09-fs-format-v2-plan.c" \
   "$ROOT/src/runtime/os/components/09-fs-superblock-v2.c" \
