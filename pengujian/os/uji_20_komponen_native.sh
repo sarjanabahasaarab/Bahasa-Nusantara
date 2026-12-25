@@ -34,3 +34,10 @@ bash "$ROOT/pengujian/os/uji_ps2_set1_native.sh"
   "$ROOT/pengujian/os/uji_usb_descriptor_contract.c" \
   -o "$BUILD/uji-usb-descriptor"
 "$BUILD/uji-usb-descriptor"
+
+
+ "$CC" -std=c11 -Wall -Wextra -Werror -pedantic -O2 \
+  "$ROOT/src/runtime/os/components/19-gpt-partition.c" \
+  "$ROOT/pengujian/os/uji_gpt_partition_range_native.c" \
+  -o "$BUILD/uji-gpt-partition-range"
+"$BUILD/uji-gpt-partition-range"
