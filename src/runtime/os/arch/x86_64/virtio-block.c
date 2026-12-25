@@ -281,7 +281,13 @@ int nus_virtio_blk_submit_dma(
         !dma_buffer_has_range(header_memory,
                               (uint32_t)sizeof(nus_virtio_blk_request_header)) ||
         !dma_buffer_has_range(data_memory, data_length) ||
-        !dma_buffer_has_range(status_memory, 1u)) return -3;
+        !dma_buffer_has_range(status_memory, 1u) ||
+        nus_dma_buffers_disjoint(queue_memory, header_memory) != 1 ||
+        nus_dma_buffers_disjoint(queue_memory, data_memory) != 1 ||
+        nus_dma_buffers_disjoint(queue_memory, status_memory) != 1 ||
+        nus_dma_buffers_disjoint(header_memory, data_memory) != 1 ||
+        nus_dma_buffers_disjoint(header_memory, status_memory) != 1 ||
+        nus_dma_buffers_disjoint(data_memory, status_memory) != 1) return -3;
     header_cpu = (uint8_t *)header_memory->virtual_address;
     status_cpu = (uint8_t *)status_memory->virtual_address;
     if (nus_virtio_blk_prepare_rw(
@@ -371,7 +377,10 @@ int nus_virtio_blk_submit_flush_dma(
         !queue_config_matches_memory(queue, queue_memory, queue_config) ||
         !dma_buffer_has_range(header_memory,
             (uint32_t)sizeof(nus_virtio_blk_request_header)) ||
-        !dma_buffer_has_range(status_memory, 1u)) return -3;
+        !dma_buffer_has_range(status_memory, 1u) ||
+        nus_dma_buffers_disjoint(queue_memory, header_memory) != 1 ||
+        nus_dma_buffers_disjoint(queue_memory, status_memory) != 1 ||
+        nus_dma_buffers_disjoint(header_memory, status_memory) != 1) return -3;
 
     header_cpu = (uint8_t *)header_memory->virtual_address;
     status_cpu = (uint8_t *)status_memory->virtual_address;
