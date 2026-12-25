@@ -42,10 +42,10 @@ nus_block_status nus_block_request_buffer_validate(nus_block_request request,
                                                      uint32_t block_size_bytes,
                                                      size_t buffer_size_bytes);
 nus_block_status nus_block_device_validate(const nus_block_device *device);
-nus_block_status nus_block_device_read(nus_block_device *device,
+nus_block_status nus_block_range_device_read(nus_block_device *device,
                                        nus_block_request request,
                                        void *buffer, size_t buffer_bytes);
-nus_block_status nus_block_device_write(nus_block_device *device,
+nus_block_status nus_block_range_device_write(nus_block_device *device,
                                         nus_block_request request,
                                         const void *buffer, size_t buffer_bytes);
 nus_block_status nus_block_device_flush(nus_block_device *device);
