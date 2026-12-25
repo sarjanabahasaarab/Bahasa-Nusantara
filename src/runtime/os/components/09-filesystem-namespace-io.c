@@ -72,7 +72,7 @@ static nus_fs_namespace_io_result encode_directory_candidate(
         if (!entry->occupied) continue;
         if (!entry->parent_inode || !entry->child_inode ||
             !entry->name_length || entry->name_length > NUS_FS_NAME_MAX ||
-            entry->name[entry->name_length] != '\\0')
+            entry->name[entry->name_length] != '\0')
             return NUS_FS_NAMESPACE_IO_INVALID;
         if (nus_fs_directory_record_encode(entry->parent_inode,
             entry->child_inode, entry->name, entry->name_length,
