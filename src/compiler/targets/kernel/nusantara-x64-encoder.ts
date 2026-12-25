@@ -83,6 +83,47 @@ export class NusantaraX64Encoder {
     return Object.freeze({ mnemonic: 'imul', bytes: Uint8Array.from(bytes) });
   }
 
+  public movImmediate64(register: Register64, nilai: bigint): EncodedInstruction {
+    cekRegister(register);
+    if (nilai < -(1n << 63n) || nilai > (1n << 64n) - 1n) {
+      throw new RangeError('Operand immediate harus muat dalam 64-bit.');
+    }
+    let n = BigInt.asUintN(64, nilai);
+    const bytes = [rex(true, 0, 0, register >> 3), 0xb8 | (register & 7)];
+    for (let i = 0; i < 8; i++) { bytes.push(Number(n & 0xffn)); n >>= 8n; }
+    return Object.freeze({ mnemonic: 'mov', bytes: Uint8Array.from(bytes) });
+  }
+
+  public tambahRegister(tujuan: Register64, sumber: Register64): EncodedInstruction {
+    cekRegister(tujuan); cekRegister(sumber);
+    return Object.freeze({ mnemonic: 'add', bytes: Uint8Array.from([
+      rex(true, sumber >> 3, 0, tujuan >> 3), 0x01,
+      0xc0 | ((sumber & 7) << 3) | (tujuan & 7),
+    ]) });
+  }
+
+  public kurangRegister(tujuan: Register64, sumber: Register64): EncodedInstruction {
+    cekRegister(tujuan); cekRegister(sumber);
+    return Object.freeze({ mnemonic: 'sub', bytes: Uint8Array.from([
+      rex(true, sumber >> 3, 0, tujuan >> 3), 0x29,
+      0xc0 | ((sumber & 7) << 3) | (tujuan & 7),
+    ]) });
+  }
+
+  public simpanRegister(register: Register64): EncodedInstruction {
+    cekRegister(register);
+    return Object.freeze({ mnemonic: 'push', bytes: Uint8Array.from([
+      ...(register >= 8 ? [0x41] : []), 0x50 | (register & 7),
+    ]) });
+  }
+
+  public pulihkanRegister(register: Register64): EncodedInstruction {
+    cekRegister(register);
+    return Object.freeze({ mnemonic: 'pop', bytes: Uint8Array.from([
+      ...(register >= 8 ? [0x41] : []), 0x58 | (register & 7),
+    ]) });
+  }
+
   public kembali(): EncodedInstruction {
     return Object.freeze({ mnemonic: 'ret', bytes: Uint8Array.from([0xc3]) });
   }
