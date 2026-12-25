@@ -8,7 +8,7 @@
 - Memuat bitmap dan memastikan seluruh metadata sampai data_start telah dialokasikan, termasuk padding bit.
 - Memuat inode v2 ke candidate table, memverifikasi root directory, lalu memastikan extent map hanya berada di data region, seluruh block extent telah dialokasikan pada bitmap, dan extent map tidak saling overlap.
 - Memuat directory record berbasis inode v2 dengan candidate buffer dan memublikasikan mount/inode/namespace hanya setelah seluruh tahap berhasil.
-- Menambahkan tes mock block-device untuk mount sukses, record direktori rusak, bitmap metadata hilang, extent map yang menunjuk metadata, journal target di luar allowlist, dan replay transaksi direktori yang sah.
+- Menambahkan tes mock block-device untuk mount sukses, record direktori rusak, bitmap metadata hilang, pointer extent map dan data extent yang invalid/tidak dialokasikan, overlap dengan metadata, file nonempty tanpa map, journal target di luar allowlist, dan replay transaksi direktori yang sah.
 
 ## Batas cakupan
 
