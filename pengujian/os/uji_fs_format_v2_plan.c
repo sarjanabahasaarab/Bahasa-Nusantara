@@ -32,9 +32,14 @@ int main(void) {
     }
     assert(nus_fs_v2_format_plan_create(128u, 1000u, 1u, 1u,
         &sb, &bitmap_bytes) == NUS_FS_V2_FORMAT_PLAN_INVALID);
-    assert(nus_fs_v2_format_plan_create(UINT64_MAX, 512u, 1u, 1u,
-        &sb, &bitmap_bytes) == NUS_FS_V2_FORMAT_PLAN_OK);
-    assert(bitmap_bytes == UINT64_MAX / 8u + 1u);
+    before = sb;
+    {
+        uint64_t old_bitmap_bytes = bitmap_bytes;
+        assert(nus_fs_v2_format_plan_create(UINT64_MAX, 512u, 1u, 1u,
+            &sb, &bitmap_bytes) == NUS_FS_V2_FORMAT_PLAN_OVERFLOW);
+        assert(memcmp(&sb, &before, sizeof sb) == 0);
+        assert(bitmap_bytes == old_bitmap_bytes);
+    }
     assert(nus_fs_v2_format_plan_create(128u, 512u, 0u, 1u,
         &sb, &bitmap_bytes) == NUS_FS_V2_FORMAT_PLAN_INVALID);
     assert(nus_fs_v2_format_plan_create(128u, 512u, 1u, 0u,
