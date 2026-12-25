@@ -79,14 +79,20 @@ nus_pmm_status nus_pmm_reserve(nus_pmm_allocator *a,
         return NUS_PMM_INVALID;
     first = offset / a->frame_size;
     count = length / a->frame_size;
-    for (uint64_t i = 0u; i < count; ++i) {
-        if (bit_is_set(a->allocated_bitmap, first + i))
-            return NUS_PMM_CONFLICT;
-    }
-    for (uint64_t i = 0u; i < count; ++i) {
-        if (!bit_is_set(a->reserved_bitmap, first + i)) {
-            bit_set(a->reserved_bitmap, first + i);
-            --a->free_frames;
+    {
+        uint64_t newly_reserved = 0u;
+        for (uint64_t i = 0u; i < count; ++i) {
+            if (bit_is_set(a->allocated_bitmap, first + i))
+                return NUS_PMM_CONFLICT;
+            if (!bit_is_set(a->reserved_bitmap, first + i))
+                ++newly_reserved;
+        }
+        if (newly_reserved > a->free_frames) return NUS_PMM_INVALID;
+        for (uint64_t i = 0u; i < count; ++i) {
+            if (!bit_is_set(a->reserved_bitmap, first + i)) {
+                bit_set(a->reserved_bitmap, first + i);
+                --a->free_frames;
+            }
         }
     }
     return NUS_PMM_OK;
@@ -149,6 +155,7 @@ nus_pmm_status nus_pmm_free(nus_pmm_allocator *a, uint64_t physical,
     if (offset >= total) return NUS_PMM_RANGE;
     first = offset / a->frame_size;
     if (count > a->frame_count - first) return NUS_PMM_RANGE;
+    if (count > a->frame_count - a->free_frames) return NUS_PMM_INVALID;
     for (uint64_t i = 0u; i < count; ++i) {
         if (bit_is_set(a->reserved_bitmap, first + i) ||
             !bit_is_set(a->allocated_bitmap, first + i))
