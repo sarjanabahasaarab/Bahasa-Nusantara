@@ -1,0 +1,27 @@
+name: Block Device I/O Native Contract
+
+on:
+  pull_request:
+    paths:
+      - 'src/runtime/os/components/08-block-range.*'
+      - 'pengujian/os/uji_block_device_io_native.*'
+      - '.github/workflows/block-device-io-native.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'src/runtime/os/components/08-block-range.*'
+      - 'pengujian/os/uji_block_device_io_native.*'
+      - '.github/workflows/block-device-io-native.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  block-device-io:
+    name: Block device I/O host contract
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Compile and run native tests
+        run: bash pengujian/os/uji_block_device_io_native.sh

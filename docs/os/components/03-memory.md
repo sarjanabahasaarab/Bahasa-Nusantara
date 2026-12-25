@@ -1,42 +1,27 @@
 # Komponen 03 — Manajemen memori
 
-## Status awal
-**IMPLEMENTASI BELUM DIAUDIT ULANG PER BERKAS.** Daftar area kode di bawah adalah titik awal penelusuran, bukan bukti bahwa seluruh fungsi telah selesai.
+## Implementasi native yang tersedia
 
-## Tanggung jawab
-PMM, VMM, page table, pemetaan MMIO, proteksi halaman, heap, reclaim, OOM dan pengujian stress.
+- `03-memory-range.[ch]`: validasi rentang alamat, containment, dan overlap dengan pemeriksaan overflow.
+- `03-physical-frame-allocator.[ch]`: allocator PMM bitmap statis dengan buffer metadata yang disediakan caller.
+- `nus_pmm_reserve`: menandai rentang frame firmware/kernel sebagai reserved; operasi idempotent dan menolak konflik dengan frame yang sedang dialokasikan.
+- `nus_pmm_alloc`: mencari run frame fisik berurutan, menerapkan alignment terhadap PFN fisik, dan memperbarui cursor pencarian.
+- `nus_pmm_free`: memvalidasi seluruh rentang sebelum mengubah bitmap sehingga kegagalan free parsial tidak membebaskan sebagian frame.
 
-## Area repository untuk diaudit
-src/runtime/os/arch; docs/os/memory-validation.md; fase x86 page-table/PMM
+Allocator memisahkan bitmap allocated dan reserved. Semua metadata disediakan caller; tidak ada heap allocation tersembunyi. Ini adalah primitive PMM host-testable, belum allocator yang otomatis membaca memory map firmware.
 
-Sebelum menulis kode baru, petakan fungsi, file, tes, dan dependensi yang sudah tersedia. Pertahankan implementasi yang benar; perbaiki atau satukan yang tumpang tindih setelah seluruh pemakai dan tes teridentifikasi.
+## Pengujian
 
-## Dependensi komponen
-Kernel, firmware map, bus, proses.
+`pengujian/os/uji_pmm_frame_allocator_native.c` mencakup reservasi idempotent, alokasi contiguous/aligned, pembebasan, double-free, konflik, rentang/buffer invalid, dan atomicity saat free gagal. Runner `pengujian/os/uji_pmm_frame_allocator_native.sh` dikaitkan dengan workflow `.github/workflows/pmm-frame-allocator-native.yml` yang berdiri sendiri agar tidak mengubah runner bersama milik kontribusi lain.
 
-## Kontrak integrasi
-- Sediakan antarmuka yang eksplisit, terversi bila kontrak lintas modul berubah.
-- Validasi semua input, ukuran, alamat, identitas, status, dan hak akses pada batas modul.
-- Kegagalan harus mengembalikan status/error yang terdokumentasi; jangan diam-diam berpura-pura berhasil.
-- Hindari ketergantungan siklik. Arah dependensi harus mengikuti urutan pada `docs/os/components/README.md`.
-- Adapter host untuk pengembangan harus dipisahkan dari implementasi native NUSANTARA OS.
+## Batas yang belum selesai
 
-## Kriteria penerimaan
-Tidak ada overlap alokasi; overflow ditolak; pemetaan punya hak akses; reclaim dan kegagalan alokasi aman.
+- Belum ada ingestion memory map UEFI/Multiboot2 dan normalisasi reserved regions otomatis.
+- Belum ada integrasi allocator ke kernel boot path atau allocator page-table.
+- Belum ada VMM/page-table mapping, guard page, reclaim, NUMA, DMA zone, atau OOM policy.
+- Belum ada stress test SMP/lock contention; primitive ini belum thread-safe dan caller wajib melakukan serialisasi.
+- Bitmap buffers harus terpisah dan tidak overlap; allocator tidak dapat membuktikan validitas alamat buffer yang diberikan caller.
 
-## Rencana pengujian minimum
-1. Uji unit untuk kondisi normal, batas nilai, input rusak, dan kegagalan resource.
-2. Uji integrasi dengan komponen prasyarat menggunakan mock/fake hanya untuk kontrak yang memang dapat disimulasikan.
-3. Uji regresi pada jalur yang sudah ada sebelum perubahan.
-4. Uji QEMU untuk perilaku boot/perangkat virtual yang relevan.
-5. Uji perangkat fisik untuk klaim dukungan hardware; catat model, revisi firmware, ID perangkat, log, dan keterbatasan.
+## Kriteria penerimaan PMM penuh
 
-## Bukti yang wajib dicatat
-- Path kode dan commit/PR.
-- Perintah tes dan hasil CI.
-- Log/artifact yang relevan.
-- Konfigurasi QEMU atau identitas perangkat fisik.
-- Bug terbuka, risiko, dan batas dukungan.
-
-## Riwayat perubahan
-Belum ada implementasi baru yang diklaim oleh dokumen ini.
+Firmware memory map diparse dan dinormalisasi; reserved/kernel/module ranges dikecualikan; allocator terhubung ke page allocator dan VMM; concurrency dilindungi; dan QEMU stress tests membuktikan tidak ada double allocation/overlap.

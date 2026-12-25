@@ -200,3 +200,66 @@ nus_net_status nus_net_parse_udp(const nus_ipv4_packet *ipv4,
     result->payload_length = (size_t)udp_length - NUS_UDP_HEADER_SIZE;
     return NUS_NET_OK;
 }
+
+#define NUS_IPPROTO_TCP 6u
+#define NUS_TCP_MIN_HEADER_SIZE 20u
+#define NUS_TCP_MAX_HEADER_SIZE 60u
+
+nus_net_status nus_net_parse_tcp(const nus_ipv4_packet *ipv4,
+                                 nus_tcp_segment *result)
+{
+    const uint8_t *tcp;
+    uint8_t data_offset;
+    size_t header_length;
+    uint32_t sum;
+
+    if (ipv4 == NULL || result == NULL || ipv4->payload == NULL)
+        return NUS_NET_INVALID_ARGUMENT;
+    if (ipv4->protocol != NUS_IPPROTO_TCP)
+        return NUS_NET_UNSUPPORTED;
+    /* Reassembly is deliberately outside this bounded parser. */
+    if (ipv4->fragment_offset != 0u || ipv4->more_fragments != 0u)
+        return NUS_NET_UNSUPPORTED;
+    if (ipv4->payload_length < NUS_TCP_MIN_HEADER_SIZE)
+        return NUS_NET_TRUNCATED;
+    if (ipv4->payload_length > UINT16_MAX)
+        return NUS_NET_MALFORMED;
+
+    tcp = ipv4->payload;
+    data_offset = (uint8_t)(tcp[12u] >> 4);
+    if (data_offset < 5u)
+        return NUS_NET_MALFORMED;
+    header_length = (size_t)data_offset * 4u;
+    if (header_length > NUS_TCP_MAX_HEADER_SIZE)
+        return NUS_NET_MALFORMED;
+    if (header_length > ipv4->payload_length)
+        return NUS_NET_TRUNCATED;
+    /* The three reserved bits must be zero; NS is retained as a flag. */
+    if ((tcp[12u] & 0x0Eu) != 0u)
+        return NUS_NET_MALFORMED;
+
+    /* TCP checksum is mandatory and covers the complete IPv4 payload. */
+    sum = 0u;
+    sum += (ipv4->source_address >> 16) & 0xFFFFu;
+    sum += ipv4->source_address & 0xFFFFu;
+    sum += (ipv4->destination_address >> 16) & 0xFFFFu;
+    sum += ipv4->destination_address & 0xFFFFu;
+    sum += NUS_IPPROTO_TCP;
+    sum += (uint32_t)ipv4->payload_length;
+    sum = checksum_accumulate(sum, tcp, ipv4->payload_length);
+    if (sum != 0xFFFFu)
+        return NUS_NET_BAD_CHECKSUM;
+
+    result->source_port = read_be16(tcp);
+    result->destination_port = read_be16(tcp + 2u);
+    result->sequence_number = read_be32(tcp + 4u);
+    result->acknowledgment_number = read_be32(tcp + 8u);
+    result->header_length = (uint8_t)header_length;
+    result->flags = (uint16_t)(((uint16_t)(tcp[12u] & 0x01u) << 8) |
+                               (uint16_t)tcp[13u]);
+    result->window_size = read_be16(tcp + 14u);
+    result->urgent_pointer = read_be16(tcp + 18u);
+    result->payload = tcp + header_length;
+    result->payload_length = ipv4->payload_length - header_length;
+    return NUS_NET_OK;
+}
