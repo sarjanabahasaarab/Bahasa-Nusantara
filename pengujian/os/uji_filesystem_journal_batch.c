@@ -31,6 +31,11 @@ int main(void){
  assert(nus_fs_journal_batch_commit_durable(&durable,20u,5u,t,2u,payload,sizeof payload,8u,header,sizeof header)==NUS_FS_JOURNAL_DEVICE);
  assert(d.b[4u*BS]==0x11u&&d.b[9u*BS]==0x22u);
  d.fail_flush=0u;d.flushes=0u;
+ d.b[20u*BS+150u]=1u;
+ assert(nus_fs_journal_batch_recover_durable(&durable,20u,5u,replay,
+     sizeof replay,header,sizeof header,&seq)==NUS_FS_JOURNAL_CORRUPT);
+ assert(d.b[4u*BS]==0x11u&&d.b[9u*BS]==0x22u);
+ d.b[20u*BS+150u]=0u;
  assert(nus_fs_journal_batch_recover_durable(&durable,20u,5u,replay,sizeof replay,header,sizeof header,&seq)==NUS_FS_JOURNAL_OK);
  assert(seq==8u&&d.b[4u*BS]==0x31u&&d.b[9u*BS]==0x72u);
  /* Overlap with journal and target-to-target overlap are rejected. */
