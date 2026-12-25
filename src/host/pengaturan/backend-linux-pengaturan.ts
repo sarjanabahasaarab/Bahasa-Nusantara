@@ -83,8 +83,9 @@ export class BackendPengaturanLinux implements BackendPengaturanNative {
       this.baca('wifi'),
       this.baca('bluetooth'),
       this.baca('volume'),
+      this.baca('kecerahan'),
     ]);
-    const kunci: PengaturanKunci[] = ['wifi', 'bluetooth', 'volume'];
+    const kunci: PengaturanKunci[] = ['wifi', 'bluetooth', 'volume', 'kecerahan'];
     const kapabilitas: KapabilitasPengaturan = {};
     hasil.forEach((status, indeks) => {
       if (status.berhasil) kapabilitas[kunci[indeks]] = true;
@@ -115,6 +116,15 @@ export class BackendPengaturanLinux implements BackendPengaturanNative {
       const fraksi = Number(cocok[1]);
       if (!Number.isFinite(fraksi) || fraksi < 0 || fraksi > 1) return gagal();
       return { berhasil: true, nilai: Math.round(fraksi * 100) };
+    }
+    if (kunci === 'kecerahan') {
+      const saatIni = this.perintahBerhasil('brightnessctl', ['get']);
+      const maksimum = this.perintahBerhasil('brightnessctl', ['max']);
+      if (saatIni.status !== 0 || maksimum.status !== 0) return gagal();
+      const nilai = Number(saatIni.stdout.trim());
+      const batas = Number(maksimum.stdout.trim());
+      if (!Number.isSafeInteger(nilai) || !Number.isSafeInteger(batas) || batas <= 0 || nilai < 0 || nilai > batas) return gagal();
+      return { berhasil: true, nilai: Math.round((nilai / batas) * 100) };
     }
     return tidakDidukung();
   }
