@@ -81,8 +81,22 @@ function makeEntry(entries: Uint8Array, offset: number, first: bigint, last: big
   });
 }
 
+function makeProtectiveMbr(disk: Uint8Array): void {
+  const mbr = disk.subarray(0, SECTOR_SIZE);
+  const view = new DataView(mbr.buffer, mbr.byteOffset, mbr.byteLength);
+  mbr[446] = 0x00;
+  mbr[447] = 0x00; mbr[448] = 0x02; mbr[449] = 0x00;
+  mbr[450] = 0xee;
+  mbr[451] = 0xff; mbr[452] = 0xff; mbr[453] = 0xff;
+  view.setUint32(454, 1, true);
+  view.setUint32(458, DISK_SECTORS - 1, true);
+  mbr[510] = 0x55;
+  mbr[511] = 0xaa;
+}
+
 function image(): Uint8Array {
   const disk = new Uint8Array(DISK_SECTORS * SECTOR_SIZE);
+  makeProtectiveMbr(disk);
   const primaryEntries = disk.subarray(
     PRIMARY_ENTRIES_LBA * SECTOR_SIZE,
     PRIMARY_ENTRIES_LBA * SECTOR_SIZE + ENTRY_BYTES,
@@ -132,6 +146,7 @@ assert.equal(table.diskGuid, 'aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee');
 assert.equal(table.partitions.length, 1);
 assert.equal(table.partitions[0].name, 'NUSANTARA');
 assert.deepEqual(disk.reads, [
+  { offset: 0n, length: 512 },
   { offset: 512n, length: 512 },
   { offset: 99n * 512n, length: 512 },
   { offset: 2n * 512n, length: ENTRY_BYTES },
@@ -142,6 +157,26 @@ assert.ok(disk.reads.reduce((sum, read) => sum + read.length, 0) < bytes.byteLen
 
 await assert.rejects(() => readGptFromDevice(new Disk(overlappingImage())),
   /bertumpang tindih/u);
+
+const badMbrSignature = bytes.slice();
+badMbrSignature[510] = 0;
+await assert.rejects(() => readGptFromDevice(new Disk(badMbrSignature)),
+  /signature protective MBR/u);
+
+const missingProtectiveEntry = bytes.slice();
+missingProtectiveEntry[450] = 0;
+await assert.rejects(() => readGptFromDevice(new Disk(missingProtectiveEntry)),
+  /entri protective MBR/u);
+
+const shortProtectiveRange = bytes.slice();
+new DataView(shortProtectiveRange.buffer).setUint32(458, DISK_SECTORS - 2, true);
+await assert.rejects(() => readGptFromDevice(new Disk(shortProtectiveRange)),
+  /ukuran protective MBR/u);
+
+const hybridMbr = bytes.slice();
+hybridMbr[462 + 4] = 0x83;
+await assert.rejects(() => readGptFromDevice(new Disk(hybridMbr)),
+  /hybrid MBR tidak didukung/u);
 
 const badPrimaryHeader = bytes.slice();
 badPrimaryHeader[512 + 24] ^= 1;
