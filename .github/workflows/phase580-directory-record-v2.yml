@@ -4,13 +4,17 @@ on:
   pull_request:
     paths:
       - "src/runtime/os/components/09-directory-record-v2.*"
+      - "src/runtime/os/components/09-directory-record-v2-io.*"
       - "pengujian/os/uji_directory_record_v2.*"
+      - "pengujian/os/uji_directory_record_v2_io.*"
       - ".github/workflows/phase580-directory-record-v2.yml"
   push:
     branches: [main]
     paths:
       - "src/runtime/os/components/09-directory-record-v2.*"
+      - "src/runtime/os/components/09-directory-record-v2-io.*"
       - "pengujian/os/uji_directory_record_v2.*"
+      - "pengujian/os/uji_directory_record_v2_io.*"
       - ".github/workflows/phase580-directory-record-v2.yml"
 
 permissions:
@@ -22,4 +26,6 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Compile and validate inode-v2 directory records
-        run: bash pengujian/os/uji_directory_record_v2.sh
+        run: |
+          bash pengujian/os/uji_directory_record_v2.sh
+          bash pengujian/os/uji_directory_record_v2_io.sh
