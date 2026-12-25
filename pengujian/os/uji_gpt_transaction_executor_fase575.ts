@@ -182,4 +182,29 @@ for (const sectorSize of [512, 4096] as const) {
   assert.equal(f.events.length, 0);
 }
 
+{
+  const f = fixture(512);
+  const backupEntries = f.plan.steps.find(step =>
+    step.kind === 'write' && step.purpose === 'backup-entries');
+  assert.ok(backupEntries && backupEntries.kind === 'write');
+  const expected = backupEntries.data.slice();
+  let mutated = false;
+  const result = await executeGptMetadataTransaction(f.device, f.plan, {
+    authorization: { confirmed: true, targetIdentity: 'disk-test-001' },
+    readTargetIdentity: async () => {
+      if (!mutated) {
+        mutated = true;
+        backupEntries.data[0] ^= 0xff;
+      }
+      return f.identity;
+    },
+  });
+  assert.equal(result.status, 'completed');
+  assert.deepEqual(
+    f.memory.slice(Number(backupEntries.lba) * 512,
+      Number(backupEntries.lba) * 512 + expected.byteLength),
+    expected,
+  );
+}
+
 console.log('[LULUS] Phase 575: executor order, 512/4096, target guard, cancellation, flush failure recovery, read-only rejection.');
