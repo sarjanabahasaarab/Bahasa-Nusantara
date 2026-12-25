@@ -58,7 +58,7 @@ int main(void) {
  d.flush_count=0; d.fail_flush_at=0;
  assert(nus_fs_namespace_rename_journaled_durable(&durable,4u,&it,&dirs,cs,8u,
    payload,sizeof payload,recovery,sizeof recovery,16u,JOURNAL_BLOCKS,3u,
-   1u,"pulih",5u,"awet",4u)==NUS_FS_NAMESPACE_IO_OK);
+   1u,"baru",4u,"awet",4u)==NUS_FS_NAMESPACE_IO_OK);
  assert(d.flush_count==4);
  assert(nus_fs_directory_find(&dirs,1u,"awet",4u)!=0);
 
