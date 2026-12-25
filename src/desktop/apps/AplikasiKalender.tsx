@@ -4,14 +4,13 @@ import { ChevronLeft, ChevronRight, CalendarDays } from 'lucide-react';
 export default function AplikasiKalender() {
   const [bulan, setBulan] = useState(() => new Date(new Date().getFullYear(), new Date().getMonth(), 1));
   const [terpilih, setTerpilih] = useState(() => new Date().toISOString().slice(0,10));
-  const [agenda, setAgenda] = useState<Record<string,string>>({});
+  const [agenda, setAgenda] = useState<Record<string,string>>(() => { try { const saved=localStorage.getItem('nusantara-calendar-agenda-v1'); const parsed=saved?JSON.parse(saved):{}; return parsed&&typeof parsed==='object'&&!Array.isArray(parsed)?parsed as Record<string,string>:{}; } catch { return {}; } });
   const tanggal = useMemo(() => {
     const awal = new Date(bulan.getFullYear(), bulan.getMonth(), 1);
     const mulai = new Date(awal); mulai.setDate(1 - ((awal.getDay()+6)%7));
     return Array.from({length:42},(_,i)=>{const d=new Date(mulai);d.setDate(mulai.getDate()+i);return d;});
   },[bulan]);
   const kunci = (d:Date) => [d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-');
-  useEffect(()=>{try{const saved=localStorage.getItem('nusantara-calendar-agenda-v1');if(saved){const parsed=JSON.parse(saved);if(parsed&&typeof parsed==='object'&&!Array.isArray(parsed))setAgenda(parsed as Record<string,string>);}}catch{/* Data agenda rusak diabaikan. */}},[]);
   useEffect(()=>{try{localStorage.setItem('nusantara-calendar-agenda-v1',JSON.stringify(agenda));}catch{/* Penyimpanan lokal mungkin tidak tersedia. */}},[agenda]);
   const catatan = agenda[terpilih] ?? '';
   return <section className="nd-calendar">
