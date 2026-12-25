@@ -11,3 +11,7 @@ export * from './nusantara-x64-stack-frame.js';
 export * from './nusantara-x64-spill-emitter.js';
 export * from './nusantara-x64-branch-assembler.js';
 export * from './nusantara-elf64-object-writer.js';
+export * from './nusantara-elf64-relocatable-writer.js';
+export * from './nusantara-native-linker.js';
+export * from './nusantara-elf64-executable-builder.js';
+export * from './nusantara-native-pipeline.js';
