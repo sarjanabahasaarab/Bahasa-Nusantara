@@ -144,12 +144,12 @@ await assert.rejects(() => readGptFromDevice(new Disk(overlappingImage())),
   /bertumpang tindih/u);
 
 const badPrimaryHeader = bytes.slice();
-badPrimaryHeader[512 + 20] ^= 1;
+badPrimaryHeader[512 + 24] ^= 1;
 await assert.rejects(() => readGptFromDevice(new Disk(badPrimaryHeader)),
   /CRC header salinan utama/u);
 
 const badBackupHeader = bytes.slice();
-badBackupHeader[99 * SECTOR_SIZE + 20] ^= 1;
+badBackupHeader[99 * SECTOR_SIZE + 24] ^= 1;
 await assert.rejects(() => readGptFromDevice(new Disk(badBackupHeader)),
   /CRC header salinan cadangan/u);
 
