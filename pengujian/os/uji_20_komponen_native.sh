@@ -10,3 +10,9 @@ CC="${CC:-cc}"
   "$ROOT/pengujian/os/uji_20_komponen_native.c" \
   -o "$BUILD/uji-20-komponen"
 "$BUILD/uji-20-komponen"
+ 
+"$CC" -std=c11 -Wall -Wextra -Werror -pedantic -O2 \
+  "$ROOT/src/runtime/os/components/19-gpt-reader.c" \
+  "$ROOT/pengujian/os/uji_gpt_reader_native.c" \
+  -o "$BUILD/uji-gpt-reader"
+"$BUILD/uji-gpt-reader"
