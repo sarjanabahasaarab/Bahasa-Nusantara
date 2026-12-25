@@ -111,6 +111,23 @@ Fitur tidak dianggap selesai hanya karena dokumen, mock, simulator, parser, atau
 
 ## 8. Aturan pelaksanaan untuk semua phase
 
+### 8.1 Batas host pengembangan dan sistem target
+
+- Kode yang berjalan pada host pengembangan (misalnya Linux, Windows, atau macOS) harus dipisahkan secara eksplisit dari kode yang berjalan pada NUSANTARA OS hasil boot.
+- Adapter host seperti `nmcli`, `wpctl`, `brightnessctl`, POSIX API, atau pustaka desktop host hanya boleh dipakai untuk pengujian, simulasi, bring-up, atau alat pengembangan yang diberi label jelas. Adapter tersebut bukan layanan inti NUSANTARA OS dan tidak boleh menjadi dependensi wajib image rilis mandiri.
+- Setiap fitur perangkat keras harus memiliki kontrak layanan NUSANTARA yang independen dari nama perintah host. Implementasi target harus memakai driver/HAL dan layanan NUSANTARA sendiri atau komponen standar yang diaudit dan dipaketkan secara eksplisit.
+- Build target harus membuktikan bahwa kernel dan userland NUSANTARA tidak memerlukan kernel Linux/Windows/macOS/Android sebagai induk. Build host boleh memakai toolchain host, tetapi hasil target harus dapat diuji melalui boot mandiri pada QEMU/perangkat yang disebutkan.
+- Semua dependensi wajib dicatat dalam inventaris: komponen, versi, lisensi, fungsi, apakah build-time atau runtime, target arsitektur, dan rencana penggantian/port bila berasal dari OS host.
+- Kompatibilitas aplikasi lintas ekosistem harus berjalan di atas ABI dan layanan NUSANTARA. Jangan menyamakan penggunaan tool host saat membangun dengan ketergantungan runtime pada OS host.
+
+### 8.2 Gerbang bahasa Indonesia
+
+- Setiap fitur baru wajib menyediakan nama menu, label, bantuan, pesan sukses/gagal, dan dokumentasi pengguna dalam Bahasa Indonesia.
+- Perintah administrasi resmi menggunakan kata kerja dan nama opsi Bahasa Indonesia yang konsisten. Alias teknis internasional boleh disediakan untuk interoperabilitas, tetapi bukan satu-satunya antarmuka.
+- Compiler, debugger, SDK, terminal, dan dokumentasi bahasa Nusantara harus memiliki diagnostik dan contoh berbahasa Indonesia.
+- Nama protokol, format biner, instruksi CPU, simbol ABI, dan API pihak ketiga tetap mengikuti spesifikasi aslinya; antarmuka pengguna harus menjelaskan artinya dalam Bahasa Indonesia.
+- Tambahkan pemeriksaan lokalisasi untuk string UI dan pengujian perintah pada setiap phase yang mengubah pengalaman pengguna.
+
 1. Audit dependensi dan implementasi sebelum menambah fitur; cari celah nyata, bukan sekadar menambah nomor phase.
 2. Prioritaskan perbaikan kerusakan, keamanan, integrasi, dan kemampuan yang dibutuhkan untuk membuat OS dapat di-boot dan digunakan.
 3. Perubahan dilakukan pada branch kerja terpisah dan melalui Pull Request agar tidak menimpa pekerjaan kontributor lain.
