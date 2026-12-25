@@ -141,6 +141,9 @@ export class BackendPengaturanLinux implements BackendPengaturanNative {
     } else if (kunci === 'volume' && typeof nilai === 'number' && Number.isFinite(nilai) && nilai >= 0 && nilai <= 100) {
       perintah = 'wpctl';
       argumen = ['set-volume', '@DEFAULT_AUDIO_SINK@', (nilai / 100).toFixed(2)];
+    } else if (kunci === 'kecerahan' && typeof nilai === 'number' && Number.isFinite(nilai) && nilai >= 0 && nilai <= 100) {
+      perintah = 'brightnessctl';
+      argumen = ['set', `${Math.round(nilai)}%`];
     } else {
       return { berhasil: false, kode: 'NILAI_TIDAK_VALID', pesan: 'Nilai tidak sesuai dengan pengaturan Linux yang didukung.' };
     }
