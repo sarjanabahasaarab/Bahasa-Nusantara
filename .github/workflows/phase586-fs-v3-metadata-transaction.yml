@@ -1,0 +1,22 @@
+name: Phase 586 Atomic Filesystem v3 Metadata Transaction
+on:
+  pull_request:
+    paths:
+      - "src/runtime/os/components/09-fs-v3-metadata-transaction.*"
+      - "pengujian/os/uji_fs_v3_metadata_transaction.*"
+      - ".github/workflows/phase586-fs-v3-metadata-transaction.yml"
+  push:
+    branches: [main]
+    paths:
+      - "src/runtime/os/components/09-fs-v3-metadata-transaction.*"
+      - "pengujian/os/uji_fs_v3_metadata_transaction.*"
+      - ".github/workflows/phase586-fs-v3-metadata-transaction.yml"
+permissions:
+  contents: read
+jobs:
+  filesystem-v3-metadata-transaction:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compile and test atomic metadata transaction
+        run: bash pengujian/os/uji_fs_v3_metadata_transaction.sh
