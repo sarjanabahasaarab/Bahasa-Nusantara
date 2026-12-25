@@ -14,6 +14,7 @@ import { bacaInventarisAplikasiNative, type AplikasiTerpasangDesktop } from './s
 import AplikasiKalkulator from './apps/AplikasiKalkulator';
 import AplikasiKalender from './apps/AplikasiKalender';
 import AplikasiCatatan from './apps/AplikasiCatatan';
+import AplikasiMediaLokal from './apps/AplikasiMediaLokal';
 
 type AppId = 'berkas' | 'peramban' | 'editor' | 'terminal' | 'pengaturan' | 'tentang' | 'kalkulator' | 'foto' | 'dokumen' | 'lembar-kerja' | 'presentasi' | 'kalender' | 'surel' | 'musik' | 'video' | 'desain' | 'toko' | 'bantuan' | 'catatan';
 type AppCategory = 'Perkantoran' | 'Internet' | 'Multimedia' | 'Grafik & Desain' | 'Pengembangan' | 'Sistem' | 'Pengaturan' | 'Bantuan';
@@ -178,7 +179,9 @@ export default function NusantaraDesktop() {
       case 'kalkulator': return <AplikasiKalkulator />;
       case 'kalender': return <AplikasiKalender />;
       case 'dokumen': case 'catatan': return <AplikasiCatatan />;
-      case 'foto': return <div className="nd-simple"><ImageIcon size={42}/><h2>Galeri</h2><p>Belum ada gambar. Berkas gambar akan tampil di sini.</p></div>;
+      case 'foto': return <AplikasiMediaLokal mode="gambar" />;
+      case 'musik': return <AplikasiMediaLokal mode="audio" />;
+      case 'video': return <AplikasiMediaLokal mode="video" />;
       default: { const app = apps.find(item => item.id === id); return <div className="nd-simple"><AppWindow size={42}/><h2>{app?.title ?? 'Aplikasi NUSANTARA'}</h2><p>{app?.subtitle ?? 'Aplikasi sistem'}</p><span className="nd-app-preview-note">Katalog dan pintasan aplikasi sudah tersedia. Integrasi layanan aplikasi ini akan ditambahkan bertahap.</span></div>; }
     }
   };
