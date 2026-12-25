@@ -1,42 +1,31 @@
 # Komponen 11 — Keyboard, mouse dan HID
 
-## Status awal
-**IMPLEMENTASI BELUM DIAUDIT ULANG PER BERKAS.** Daftar area kode di bawah adalah titik awal penelusuran, bukan bukti bahwa seluruh fungsi telah selesai.
+## Implementasi native yang tersedia
 
-## Tanggung jawab
-PS/2/USB HID, keyboard layout Indonesia, pointer, key repeat, hotplug dan input routing.
+File `src/runtime/os/components/11-hid-key.[ch]` menyediakan:
+- validasi event keyboard HID dengan usage key non-error `0x04..0xE7`, termasuk modifier usages `0xE0..0xE7);
+- bounded ring queue menggunakan storage yang disediakan pemanggil, tanpa alokasi dinamis;
+- operasi `nus_hid_key_queue_init`, `nus_hid_key_queue_push`, `nus_hid_key_queue_pop`, dan `nus_hid_key_queue_count`;
+- status terpisah untuk invalid input/descriptor, queue kosong, dan queue penuh.
 
-## Area repository untuk diaudit
-src/runtime/os/arch; src/desktop input
+Queue tidak menimpa event lama ketika penuh. Pemanggil bertanggung jawab melakukan sinkronisasi jika producer dan consumer berjalan pada CPU/thread berbeda; implementasi ini belum lock-free atau SMP-safe.
 
-Sebelum menulis kode baru, petakan fungsi, file, tes, dan dependensi yang sudah tersedia. Pertahankan implementasi yang benar; perbaiki atau satukan yang tumpang tindih setelah seluruh pemakai dan tes teridentifikasi.
+## Batas yang belum selesai
 
-## Dependensi komponen
-USB, driver, interrupt, desktop.
+Ini bukan driver HID lengkap. Belum ada USB HID report descriptor parser, USB host-controller transport, PS/2 scan-code decoder, keyboard layout Bahasa Indonesia, key repeat, input routing ke desktop, hotplug, mouse, touchpad, atau Bluetooth HID. Usage range validation juga tidak menggantikan validasi report descriptor dari perangkat.
 
-## Kontrak integrasi
-- Sediakan antarmuka yang eksplisit, terversi bila kontrak lintas modul berubah.
-- Validasi semua input, ukuran, alamat, identitas, status, dan hak akses pada batas modul.
-- Kegagalan harus mengembalikan status/error yang terdokumentasi; jangan diam-diam berpura-pura berhasil.
-- Hindari ketergantungan siklik. Arah dependensi harus mengikuti urutan pada `docs/os/components/README.md`.
-- Adapter host untuk pengembangan harus dipisahkan dari implementasi native NUSANTARA OS.
+## Pengujian
 
-## Kriteria penerimaan
-Input tidak hilang saat hotplug; scan code divalidasi; layout Indonesia diuji; input rusak tidak menggantung sistem.
+Jalankan `bash pengujian/os/uji_hid_key_queue_native.sh`. Test memeriksa usage valid/invalid, modifier usage, empty/full, wraparound, FIFO ordering, dan invalid arguments dengan C11 serta warnings-as-errors.
 
-## Rencana pengujian minimum
-1. Uji unit untuk kondisi normal, batas nilai, input rusak, dan kegagalan resource.
-2. Uji integrasi dengan komponen prasyarat menggunakan mock/fake hanya untuk kontrak yang memang dapat disimulasikan.
-3. Uji regresi pada jalur yang sudah ada sebelum perubahan.
-4. Uji QEMU untuk perilaku boot/perangkat virtual yang relevan.
-5. Uji perangkat fisik untuk klaim dukungan hardware; catat model, revisi firmware, ID perangkat, log, dan keterbatasan.
+## Kriteria integrasi berikutnya
 
-## Bukti yang wajib dicatat
-- Path kode dan commit/PR.
-- Perintah tes dan hasil CI.
-- Log/artifact yang relevan.
-- Konfigurasi QEMU atau identitas perangkat fisik.
-- Bug terbuka, risiko, dan batas dukungan.
+1. Hubungkan USB HID report parser dengan event normalisasi yang sama.
+2. Tambahkan decoder PS/2 dan adapter perangkat.
+3. Tambahkan synchronization policy yang sesuai dengan interrupt context dan SMP.
+4. Tambahkan input routing, keyboard layout, repeat, dan hotplug lifecycle.
+5. Uji perangkat virtual QEMU dan perangkat fisik; jangan mengklaim dukungan hardware tanpa bukti.
 
-## Riwayat perubahan
-Belum ada implementasi baru yang diklaim oleh dokumen ini.
+## Bukti perubahan
+
+Implementasi queue dan pengujian kontrak berada pada PR #1276. CI khusus harus lulus sebelum perubahan digabung.
