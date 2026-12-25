@@ -163,7 +163,7 @@ export class BackendPengaturanLinux implements BackendPengaturanNative {
     } else if (kunci === 'mute-mikrofon' && typeof nilai === 'boolean') {
       perintah = 'wpctl';
       argumen = ['set-mute', '@DEFAULT_AUDIO_SOURCE@', nilai ? '1' : '0'];
-    } else if (kunci === 'kecerahan' && typeof nilai === 'number' && Number.isFinite(nilai) && nilai >= 0 && nilai <= 100) {
+    } else if (kunci === 'kecerahan' && typeof nilai === 'number' && Number.isInteger(nilai) && nilai >= 0 && nilai <= 100) {
       perintah = 'brightnessctl';
       argumen = ['set', `${Math.round(nilai)}%`];
     } else {

@@ -70,6 +70,7 @@ assert.equal(panggilan.some(p => p.perintah === 'bluetoothctl' && p.argumen.join
 assert.equal(panggilan.some(p => p.perintah === 'wpctl' && p.argumen[0] === 'set-volume' && p.argumen[2] === '0.42'), true);
 assert.equal(panggilan.some(p => p.perintah === 'brightnessctl' && p.argumen[0] === 'set' && p.argumen[1] === '35%'), true);
 assert.equal((await backend.terapkan('kecerahan', 101)).berhasil, false);
+assert.equal((await backend.terapkan('kecerahan', 35.5)).berhasil, false, 'Kecerahan harus berupa persentase integer agar readback konsisten.');
 
 assert.equal((await backend.terapkan('volume', 101)).berhasil, false);
 assert.equal((await backend.terapkan('wifi', 'on')).berhasil, false);

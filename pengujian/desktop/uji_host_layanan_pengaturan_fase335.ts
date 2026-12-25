@@ -44,6 +44,7 @@ const host = new HostLayananPengaturan(backend, (kunci) => kunci === 'wifi');
 assert.deepEqual(await host.baca('wifi'), { berhasil: true, nilai: false });
 assert.deepEqual(await host.terapkan('wifi', true), { berhasil: true, nilai: true });
 assert.equal((await host.terapkan('volume', 101)).berhasil, false);
+assert.equal((await host.terapkan('kecerahan', 44.5)).berhasil, false, 'Host harus menolak kecerahan pecahan.');
 assert.equal((await host.terapkan('bluetooth', true)).berhasil, false, 'Izin perubahan Bluetooth harus ditolak.');
 assert.equal((await host.terapkan('wifi' as PengaturanKunci, 'aktif' as NilaiPengaturan)).berhasil, false);
 
