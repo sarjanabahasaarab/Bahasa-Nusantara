@@ -14,6 +14,7 @@ import { NIRValue } from '../../nir/value.js';
 import { rencanakanAlokasiNIR } from './nusantara-nir-live-intervals.js';
 import { EncodedInstruction, NusantaraX64Encoder, Register64 } from './nusantara-x64-encoder.js';
 
+const ARGUMENT_REGISTERS: readonly Register64[] = [Register64.RDI, Register64.RSI, Register64.RDX, Register64.RCX, Register64.R8, Register64.R9];
 const PRESERVED = new Set<Register64>([
   Register64.RBX, Register64.R12, Register64.R13, Register64.R14, Register64.R15,
 ]);
@@ -39,6 +40,7 @@ export class NusantaraX64AllocatedLowerer {
       throw new Error('Lowerer alokasi hanya menerima definisi fungsi dengan hasil i64.');
     }
     if (fn.basicBlocks.length !== 1) throw new Error('Lowerer alokasi hanya mendukung satu basic block.');
+    if (fn.parameters.length > ARGUMENT_REGISTERS.length) throw new Error('Maksimal enam parameter sesuai register argumen System V AMD64.');
     const block = fn.basicBlocks[0];
     if (block.phiNodes.length !== 0 || block.successors.length !== 0 ||
         !(block.terminator instanceof NIRReturnInst) || !block.terminator.returnValue) {
@@ -69,6 +71,17 @@ export class NusantaraX64AllocatedLowerer {
     if (plan.frame.ukuranFrame > 0) {
       output.push(this.encoder.kurangiImmediate(Register64.RSP, plan.frame.ukuranFrame));
     }
+    // Pindahkan semua argumen sebelum instruksi badan dapat memakai scratch register.
+    fn.parameters.forEach((parameter, index) => {
+      const source = ARGUMENT_REGISTERS[index];
+      const destination = plan.register.get(parameter.id);
+      if (destination !== undefined) output.push(this.encoder.movRegisterTujuanDariSumber(destination, source));
+      else {
+        const offset = plan.slotSpill.get(parameter.id);
+        if (offset === undefined) throw new Error('Parameter tidak memiliki lokasi alokasi: ' + parameter.id);
+        output.push(this.encoder.simpanKeStack(source, offset));
+      }
+    });
 
     const load = (value: NIRValue, target: Register64): void => {
       if (value instanceof NIRConstantInt) {
