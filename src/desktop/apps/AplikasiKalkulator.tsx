@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 
-function hitungEkspresi(teks: string): number {
+export function hitungEkspresi(teks: string): number {
   const token = teks.replace(/\s+/g, '');
   let posisi = 0;
   function ekspresi(): number {
