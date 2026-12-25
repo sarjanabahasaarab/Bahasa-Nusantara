@@ -45,6 +45,8 @@ const fiturBelumDidukung = await layanan.terapkan('bluetooth', true);
 assert.equal(fiturBelumDidukung.berhasil, false);
 if (!fiturBelumDidukung.berhasil) assert.equal(fiturBelumDidukung.kode, 'TIDAK_DIDUKUNG');
 
+const kecerahanPecahan = await layanan.terapkan('kecerahan', 50.5);
+assert.equal(kecerahanPecahan.berhasil, false, 'Kecerahan pecahan harus ditolak karena backend menerapkan persen integer.');
 const skalaTidakValid = await layanan.terapkan('skala-tampilan', '300%');
 assert.equal(skalaTidakValid.berhasil, false);
 console.log('Fase 332 — kontrak layanan pengaturan native: LULUS (8 pemeriksaan)');
