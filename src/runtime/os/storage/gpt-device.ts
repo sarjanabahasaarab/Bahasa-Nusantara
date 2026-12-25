@@ -48,6 +48,32 @@ function guid(bytes: Uint8Array, offset: number): string {
   return `${a}-${b}-${c}-${tail.slice(0, 4)}-${tail.slice(4)}`;
 }
 
+function validateProtectiveMbr(sector: Uint8Array, sectorCount: bigint): void {
+  if (sector.byteLength < 512 || sector[510] !== 0x55 || sector[511] !== 0xaa) {
+    fail('signature protective MBR tidak valid');
+  }
+  const view = new DataView(sector.buffer, sector.byteOffset, sector.byteLength);
+  const entryOffset = 446;
+  if (sector[entryOffset] !== 0x00 || sector[entryOffset + 4] !== 0xee ||
+      view.getUint32(entryOffset + 8, true) !== 1) {
+    fail('entri protective MBR utama tidak valid');
+  }
+  const expectedSectors = Number(
+    sectorCount - 1n > 0xffffffffn ? 0xffffffffn : sectorCount - 1n,
+  );
+  if (view.getUint32(entryOffset + 12, true) !== expectedSectors) {
+    fail('ukuran protective MBR tidak mencakup rentang disk yang benar');
+  }
+  for (let index = 1; index < 4; index += 1) {
+    const offset = entryOffset + index * 16;
+    for (let byte = 0; byte < 16; byte += 1) {
+      if (sector[offset + byte] !== 0) {
+        fail('hybrid MBR tidak didukung; entri selain protective MBR harus kosong');
+      }
+    }
+  }
+}
+
 function parseHeader(
   sector: Uint8Array,
   expectedLba: bigint,
@@ -162,6 +188,8 @@ export async function readGptFromDevice(device: BlockDevice): Promise<GptTable> 
   const sectorCount = device.capacityBytes / BigInt(sectorSize);
   if (sectorCount < 6n) fail('perangkat terlalu kecil untuk GPT utama dan cadangan');
 
+  const protectiveMbr = await readBlocks(device, 0n, 1);
+  validateProtectiveMbr(protectiveMbr, sectorCount);
   const primarySector = await readBlocks(device, 1n, 1);
   const backupHeaderLba = sectorCount - 1n;
   const backupSector = await readBlocks(device, backupHeaderLba, 1);
