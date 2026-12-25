@@ -33,6 +33,11 @@ static nus_fs_journal_result validate_batch(
     const nus_fs_journal_range *allowed,size_t allowed_count,
     uint64_t *total) {
     uint64_t offset=0u;
+    if(!d||!d->block_size||d->block_size<BATCH_HEADER_BYTES||
+       !d->total_blocks||!d->read_blocks||!d->write_blocks||
+       jlba>=d->total_blocks||jblocks<2u||jblocks>d->total_blocks-jlba||
+       !t||n==0u||n>NUS_FS_JOURNAL_BATCH_MAX_TARGETS)
+        return NUS_FS_JOURNAL_INVALID;
     if ((allowed == 0 && allowed_count != 0u) ||
         (allowed != 0 && allowed_count == 0u))
         return NUS_FS_JOURNAL_INVALID;
@@ -51,10 +56,6 @@ static nus_fs_journal_result validate_batch(
                 return NUS_FS_JOURNAL_RANGE;
         }
     }
-    if(!d||!d->block_size||d->block_size<BATCH_HEADER_BYTES||
-       !d->total_blocks||!d->read_blocks||!d->write_blocks||
-       jlba>=d->total_blocks||jblocks<2u||jblocks>d->total_blocks-jlba||
-       !t||n==0u||n>NUS_FS_JOURNAL_BATCH_MAX_TARGETS) return NUS_FS_JOURNAL_INVALID;
     for(size_t i=0u;i<n;++i) {
         if(!t[i].block_count||t[i].target_lba>=d->total_blocks||
            t[i].block_count>d->total_blocks-t[i].target_lba||
@@ -184,7 +185,8 @@ static nus_fs_journal_result batch_recover_durable_impl(
     if(!durable||!durable->device||!durable->flush||!payload||!header||!replayed_sequence)
         return NUS_FS_JOURNAL_INVALID;
     d=durable->device;
-    if(header_capacity<(size_t)d->block_size||d->block_size<BATCH_HEADER_BYTES||
+    if(!d->block_size||!d->total_blocks||!d->read_blocks||!d->write_blocks||
+       header_capacity<(size_t)d->block_size||d->block_size<BATCH_HEADER_BYTES||
        jlba>=d->total_blocks||jblocks<2u||jblocks>d->total_blocks-jlba)
         return NUS_FS_JOURNAL_INVALID;
     *replayed_sequence=0u;
