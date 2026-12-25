@@ -16,3 +16,4 @@ export * from './nusantara-native-linker.js';
 export * from './nusantara-elf64-executable-builder.js';
 export * from './nusantara-native-pipeline.js';
 export * from './nusantara-nir-live-intervals.js';
+export * from './nusantara-x64-allocated-lowerer.js';

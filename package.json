@@ -215,7 +215,8 @@
     "test:nusantara-stack-frame-v611": "tsx pengujian/nir/uji_nusantara_x64_stack_frame_fase611.ts",
     "test:nusantara-x64-native-output-v612": "tsx pengujian/nir/uji_nusantara_x64_spill_branch_elf64_fase612.ts",
     "test:nusantara-native-linker-v615": "tsx pengujian/nir/uji_nusantara_native_linker_elf_fase615.ts",
-    "test:nusantara-nir-live-intervals-v621": "tsx pengujian/nir/uji_nusantara_nir_live_intervals_fase621.ts"
+    "test:nusantara-nir-live-intervals-v621": "tsx pengujian/nir/uji_nusantara_nir_live_intervals_fase621.ts",
+    "test:nusantara-x64-allocated-lowering-v622": "tsx pengujian/nir/uji_nusantara_x64_allocated_lowerer_fase622.ts"
   },
   "dependencies": {
     "@google/genai": "^2.4.0",
