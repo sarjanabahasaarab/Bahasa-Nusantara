@@ -41,6 +41,7 @@ nus_gpt_status nus_gpt_header_validate(
     uint64_t expected_header_lba, uint64_t disk_sectors,
     nus_gpt_header_info *out) {
     uint32_t header_size, expected_crc;
+    uint64_t entry_bytes, entry_sectors, entries_end;
     nus_gpt_header_info parsed;
 
     if (sector == NULL || out == NULL) return NUS_GPT_INVALID_ARGUMENT;
@@ -95,6 +96,21 @@ nus_gpt_status nus_gpt_header_validate(
         (parsed.entry_size & 7u) != 0u ||
         (uint64_t)parsed.entry_count > UINT64_MAX / parsed.entry_size)
         return NUS_GPT_BAD_ENTRY_LAYOUT;
+
+    entry_bytes = (uint64_t)parsed.entry_count * parsed.entry_size;
+    entry_sectors = (entry_bytes + (uint64_t)sector_size - 1u) /
+                    (uint64_t)sector_size;
+    if (entry_sectors == 0u || parsed.entries_lba > UINT64_MAX - entry_sectors)
+        return NUS_GPT_BAD_ENTRY_LAYOUT;
+    entries_end = parsed.entries_lba + entry_sectors;
+    if (entries_end > disk_sectors ||
+        (parsed.entries_lba <= parsed.current_lba &&
+         parsed.current_lba < entries_end) ||
+        (parsed.entries_lba <= parsed.backup_lba &&
+         parsed.backup_lba < entries_end) ||
+        (parsed.entries_lba <= parsed.last_usable_lba &&
+         parsed.first_usable_lba < entries_end))
+        return NUS_GPT_BAD_GEOMETRY;
 
     *out = parsed;
     return NUS_GPT_OK;
