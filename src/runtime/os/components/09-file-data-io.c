@@ -1,0 +1,78 @@
+#include "09-file-data-io.h"
+#include <string.h>
+
+static int add_overflows_u64(uint64_t a, uint64_t b) {
+    return b > UINT64_MAX - a;
+}
+
+static nus_fs_data_result validate_extents(
+    const nus_block_device *device, const nus_fs_data_extent *extents,
+    size_t count, uint64_t needed_blocks) {
+    uint64_t next_logical = 0u;
+    size_t i, j;
+    if (device == 0 || extents == 0 || count == 0u ||
+        device->block_size == 0u || device->total_blocks == 0u)
+        return NUS_FS_DATA_INVALID;
+    for (i = 0u; i < count; ++i) {
+        const nus_fs_data_extent *e = &extents[i];
+        if (e->block_count == 0u || e->logical_block != next_logical ||
+            add_overflows_u64(e->logical_block, e->block_count) ||
+            add_overflows_u64(e->physical_lba, e->block_count))
+            return NUS_FS_DATA_EXTENT_CORRUPT;
+        if (e->physical_lba >= device->total_blocks ||
+            e->block_count > device->total_blocks - e->physical_lba)
+            return NUS_FS_DATA_RANGE;
+        next_logical += e->block_count;
+        for (j = 0u; j < i; ++j) {
+            uint64_t a0 = e->physical_lba;
+            uint64_t a1 = a0 + e->block_count;
+            uint64_t b0 = extents[j].physical_lba;
+            uint64_t b1 = b0 + extents[j].block_count;
+            if (a0 < b1 && b0 < a1)
+                return NUS_FS_DATA_EXTENT_CORRUPT;
+        }
+    }
+    return next_logical < needed_blocks
+        ? NUS_FS_DATA_EXTENT_CORRUPT : NUS_FS_DATA_OK;
+}
+
+nus_fs_data_result nus_fs_file_read_extents(
+    const nus_block_device *device,
+    const nus_fs_data_extent *extents, size_t extent_count,
+    uint64_t file_size,
+    void *output, size_t output_capacity,
+    uint8_t *scratch, size_t scratch_capacity) {
+    uint64_t needed_blocks, logical = 0u, remaining = file_size;
+    size_t i;
+    uint8_t *dst = (uint8_t *)output;
+    nus_fs_data_result valid;
+    if (device == 0 || output == 0 || scratch == 0 ||
+        device->block_size == 0u)
+        return NUS_FS_DATA_INVALID;
+    if (file_size > (uint64_t)output_capacity)
+        return NUS_FS_DATA_BUFFER_SMALL;
+    if (scratch_capacity < device->block_size)
+        return NUS_FS_DATA_BUFFER_SMALL;
+    if (file_size == 0u) return NUS_FS_DATA_OK;
+    needed_blocks = file_size / device->block_size;
+    if (file_size % device->block_size != 0u) ++needed_blocks;
+    valid = validate_extents(device, extents, extent_count, needed_blocks);
+    if (valid != NUS_FS_DATA_OK) return valid;
+    for (i = 0u; i < extent_count && remaining != 0u; ++i) {
+        uint64_t b;
+        for (b = 0u; b < extents[i].block_count && remaining != 0u; ++b) {
+            size_t copy_bytes = remaining < device->block_size
+                ? (size_t)remaining : (size_t)device->block_size;
+            if (nus_block_device_read(device,
+                    extents[i].physical_lba + b, 1u,
+                    scratch, scratch_capacity) != NUS_BLOCK_IO_OK)
+                return NUS_FS_DATA_DEVICE;
+            memcpy(dst, scratch, copy_bytes);
+            dst += copy_bytes;
+            remaining -= copy_bytes;
+            ++logical;
+        }
+    }
+    (void)logical;
+    return remaining == 0u ? NUS_FS_DATA_OK : NUS_FS_DATA_EXTENT_CORRUPT;
+}

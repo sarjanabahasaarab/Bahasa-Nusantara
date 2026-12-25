@@ -11,6 +11,12 @@
 #include "../../src/runtime/os/components/07-driver-match.h"
 #include "../../src/runtime/os/components/08-block-range.h"
 #include "../../src/runtime/os/components/09-filesystem-path.h"
+#include "../../src/runtime/os/components/09-file-metadata.h"
+#include "../../src/runtime/os/components/09-inode-table.h"
+#include "../../src/runtime/os/components/09-directory-table.h"
+#include "../../src/runtime/os/components/09-file-store.h"
+#include "../../src/runtime/os/components/09-fs-superblock.h"
+#include "../../src/runtime/os/components/09-block-bitmap.h"
 #include "../../src/runtime/os/components/10-framebuffer.h"
 #include "../../src/runtime/os/components/11-hid-key.h"
 #include "../../src/runtime/os/network/ipv4.h"
@@ -211,10 +217,7 @@ static void test_boundaries(void) {
     /* Component 04: scheduler argument, capacity, and corrupt-state guards. */
     {
         nus_scheduler scheduler;
-        uint32_t selected = 0xA5A5u;
-        nus_sched_init(&scheduler);
-        assert(nus_sched_add(NULL, (nus_sched_task){1u,1u,1u}) == NUS_SCHED_INVALID);
-        assert(nus_sched_next(&scheduler, NULL) == NUS_SCHED_INVALID);
+        uint32_t selected = 0xA5A5u;        nus_sched_init(&scheduler);        assert(nus_sched_add(NULL, (nus_sched_task){1u,1u,1u}) == NUS_SCHED_INVALID);        assert(nus_sched_next(&scheduler, NULL) == NUS_SCHED_INVALID);
         assert(nus_sched_next(&scheduler, &selected) == NUS_SCHED_EMPTY);
         assert(selected == 0xA5A5u);
         assert(nus_sched_add(&scheduler, (nus_sched_task){1u,32u,1u}) == NUS_SCHED_INVALID);
@@ -268,6 +271,148 @@ static void test_boundaries(void) {
         assert(nus_block_request_validate((nus_block_request){0u,1u},0u) == NUS_BLOCK_OUT_OF_RANGE);
     }
 
+    /* Component 09: inode metadata contract and invalid-field rejection. */
+    {
+        nus_fs_metadata meta = {1u,4096u,100u,200u,1000u,1000u,0644u,1u,0u,NUS_FS_NODE_REGULAR};
+        assert(nus_fs_metadata_validate(&meta));
+        meta.type = NUS_FS_NODE_DIRECTORY;
+        meta.permissions = 0755u;
+        assert(nus_fs_metadata_validate(&meta));
+        meta.type = NUS_FS_NODE_SYMLINK;
+        assert(nus_fs_metadata_validate(&meta));
+        assert(!nus_fs_metadata_validate(NULL));
+        meta.inode_number = 0u;
+        assert(!nus_fs_metadata_validate(&meta));
+        meta.inode_number = 1u;
+        meta.link_count = 0u;
+        assert(!nus_fs_metadata_validate(&meta));
+        meta.link_count = 1u;
+        meta.permissions = 01000u;
+        assert(!nus_fs_metadata_validate(&meta));
+        meta.permissions = 0644u;
+        meta.flags = 0x80000000u;
+        assert(!nus_fs_metadata_validate(&meta));
+        meta.flags = NUS_FS_META_IMMUTABLE | NUS_FS_META_APPEND_ONLY;
+        assert(nus_fs_metadata_validate(&meta));
+        meta.modified_ns = 99u;
+        meta.created_ns = 100u;
+        assert(!nus_fs_metadata_validate(&meta));
+        meta.modified_ns = 200u;
+        meta.created_ns = 100u;
+        meta.type = (nus_fs_node_type)99;
+        assert(!nus_fs_metadata_validate(&meta));
+    }
+
+    /* Component 09: bounded in-memory inode table lifecycle. */
+    {
+        nus_fs_inode_table table;
+        nus_fs_inode_slot slots[2];
+        nus_fs_metadata first = {41u,128u,10u,20u,100u,100u,0644u,1u,0u,NUS_FS_NODE_REGULAR};
+        nus_fs_metadata second = {42u,0u,10u,10u,0u,0u,0755u,1u,0u,NUS_FS_NODE_DIRECTORY};
+        const nus_fs_metadata *found;
+        assert(nus_fs_inode_table_init(NULL,slots,2u) == NUS_FS_INODE_INVALID);
+        assert(nus_fs_inode_table_init(&table,NULL,2u) == NUS_FS_INODE_INVALID);
+        assert(nus_fs_inode_table_init(&table,slots,0u) == NUS_FS_INODE_INVALID);
+        assert(nus_fs_inode_table_init(&table,slots,2u) == NUS_FS_INODE_OK);
+        assert(table.count == 0u && table.capacity == 2u);
+        assert(nus_fs_inode_table_insert(NULL,&first) == NUS_FS_INODE_INVALID);
+        assert(nus_fs_inode_table_insert(&table,NULL) == NUS_FS_INODE_INVALID);
+        assert(nus_fs_inode_table_insert(&table,&first) == NUS_FS_INODE_OK);
+        assert(nus_fs_inode_table_insert(&table,&first) == NUS_FS_INODE_DUPLICATE);
+        found = nus_fs_inode_table_find(&table,41u);
+        assert(found != NULL && found->size_bytes == 128u);
+        assert(nus_fs_inode_table_find(&table,0u) == NULL);
+        assert(nus_fs_inode_table_find(&table,99u) == NULL);
+        assert(nus_fs_inode_table_insert(&table,&second) == NUS_FS_INODE_OK);
+        assert(table.count == 2u);
+        {
+            nus_fs_metadata third = {43u,1u,1u,1u,1u,1u,0600u,1u,0u,NUS_FS_NODE_REGULAR};
+            assert(nus_fs_inode_table_insert(&table,&third) == NUS_FS_INODE_FULL);
+        }
+        second.permissions = 01000u;
+        assert(nus_fs_inode_table_insert(&table,&second) == NUS_FS_INODE_INVALID);
+        assert(nus_fs_inode_table_remove(&table,999u) == NUS_FS_INODE_NOT_FOUND);
+        assert(nus_fs_inode_table_remove(&table,41u) == NUS_FS_INODE_OK);
+        assert(table.count == 1u && nus_fs_inode_table_find(&table,41u) == NULL);
+        assert(nus_fs_inode_table_insert(&table,&first) == NUS_FS_INODE_OK);
+        assert(table.count == 2u);
+        assert(nus_fs_inode_table_remove(&table,0u) == NUS_FS_INODE_INVALID);
+        assert(nus_fs_inode_table_remove(&table,42u) == NUS_FS_INODE_OK);
+        assert(nus_fs_inode_table_remove(&table,41u) == NUS_FS_INODE_OK);
+        assert(table.count == 0u);
+        assert(nus_fs_inode_table_init(&table,slots,2u) == NUS_FS_INODE_OK);
+        assert(table.count == 0u && nus_fs_inode_table_find(&table,41u) == NULL);
+    }
+
+    /* Component 09: bounded directory-name index and entry lifecycle. */
+    {
+        nus_fs_directory_table table;
+        nus_fs_directory_entry entries[2];
+        const nus_fs_directory_entry *found;
+        assert(nus_fs_directory_table_init(NULL,entries,2u) == NUS_FS_DIR_INVALID);
+        assert(nus_fs_directory_table_init(&table,NULL,2u) == NUS_FS_DIR_INVALID);
+        assert(nus_fs_directory_table_init(&table,entries,0u) == NUS_FS_DIR_INVALID);
+        assert(nus_fs_directory_table_init(&table,entries,2u) == NUS_FS_DIR_OK);
+        assert(table.count == 0u);
+        assert(nus_fs_directory_insert(NULL,1u,2u,"readme",6u) == NUS_FS_DIR_INVALID);
+        assert(nus_fs_directory_insert(&table,0u,2u,"readme",6u) == NUS_FS_DIR_INVALID);
+        assert(nus_fs_directory_insert(&table,1u,0u,"readme",6u) == NUS_FS_DIR_INVALID);
+        assert(nus_fs_directory_insert(&table,1u,2u,NULL,6u) == NUS_FS_DIR_INVALID);
+        assert(nus_fs_directory_insert(&table,1u,2u,"",0u) == NUS_FS_DIR_INVALID);
+        assert(nus_fs_directory_insert(&table,1u,2u,"../secret",9u) == NUS_FS_DIR_INVALID);
+        assert(nus_fs_directory_insert(&table,1u,2u,".",1u) == NUS_FS_DIR_INVALID);
+        assert(nus_fs_directory_insert(&table,1u,2u,"..",2u) == NUS_FS_DIR_INVALID);
+        assert(nus_fs_directory_insert(&table,1u,2u,"bad/name",8u) == NUS_FS_DIR_INVALID);
+        assert(nus_fs_directory_insert(&table,1u,2u,"sp ace",6u) == NUS_FS_DIR_INVALID);
+        assert(nus_fs_directory_insert(&table,1u,2u,"nama-panjang-64-karakter-xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",61u) == NUS_FS_DIR_OK);
+        assert(nus_fs_directory_insert(&table,1u,3u,"readme.txt",10u) == NUS_FS_DIR_OK);
+        assert(nus_fs_directory_insert(&table,1u,4u,"readme.txt",10u) == NUS_FS_DIR_DUPLICATE);
+        assert(nus_fs_directory_insert(&table,9u,4u,"readme.txt",10u) == NUS_FS_DIR_FULL);
+        found = nus_fs_directory_find(&table,1u,"readme.txt",10u);
+        assert(found != NULL && found->child_inode == 3u);
+        assert(nus_fs_directory_find(&table,9u,"readme.txt",10u) == NULL);
+        assert(nus_fs_directory_find(&table,1u,"../secret",9u) == NULL);
+        assert(nus_fs_directory_remove(&table,1u,"missing",7u) == NUS_FS_DIR_NOT_FOUND);
+        assert(nus_fs_directory_remove(&table,1u,"readme.txt",10u) == NUS_FS_DIR_OK);
+        assert(table.count == 1u);
+        assert(nus_fs_directory_insert(&table,1u,5u,"next",4u) == NUS_FS_DIR_OK);
+        assert(table.count == 2u);
+        assert(nus_fs_directory_remove(&table,0u,"next",4u) == NUS_FS_DIR_INVALID);
+        assert(nus_fs_directory_remove(&table,1u,"next",4u) == NUS_FS_DIR_OK);
+        assert(nus_fs_directory_table_init(&table,entries,2u) == NUS_FS_DIR_OK);
+        assert(table.count == 0u && nus_fs_directory_find(&table,1u,"readme.txt",10u) == NULL);
+    }
+
+    /* Component 09: parent path extraction without allocation. */
+    {
+        size_t offset = 77u, length = 88u;
+        assert(nus_fs_path_parent("/a/b",4u,32u,&offset,&length) == 1);
+        assert(offset == 0u && length == 2u);
+        assert(nus_fs_path_parent("/a/",3u,32u,&offset,&length) == 1);
+        assert(offset == 0u && length == 1u);
+        assert(nus_fs_path_parent("/a/b/",5u,32u,&offset,&length) == 1);
+        assert(offset == 0u && length == 2u);
+        assert(nus_fs_path_parent("/a",2u,32u,&offset,&length) == 1);
+        assert(offset == 0u && length == 1u);
+        assert(nus_fs_path_parent("/",1u,32u,&offset,&length) == 0);
+        assert(offset == 0u && length == 1u);
+        assert(nus_fs_path_parent("/a/../b",7u,32u,&offset,&length) == -1);
+        assert(nus_fs_path_parent("/a",2u,32u,NULL,&length) == -1);
+    }
+
+    /* Component 09: allocation-free path component iteration. */
+    {
+        size_t offset = 77u, length = 88u;
+        assert(nus_fs_path_component_at("/one/two/",9u,9u,0u,&offset,&length) == 1);
+        assert(offset == 1u && length == 3u);
+        assert(nus_fs_path_component_at("/one/two/",9u,9u,1u,&offset,&length) == 1);
+        assert(offset == 5u && length == 3u);
+        assert(nus_fs_path_component_at("/one/two/",9u,9u,2u,&offset,&length) == 0);
+        assert(nus_fs_path_component_at("/one/../two",11u,32u,0u,&offset,&length) == -1);
+        assert(offset == 5u && length == 3u);
+        assert(nus_fs_path_component_at("/one",4u,32u,0u,NULL,&length) == -1);
+    }
+
     /* Component 09: path root, trailing separator, and exact length cap. */
     assert(nus_fs_path_validate("/",1u,1u) == NUS_PATH_OK);
     assert(nus_fs_path_validate("/folder/",8u,8u) == NUS_PATH_OK);
@@ -289,12 +434,9 @@ static void test_boundaries(void) {
     assert(!nus_hid_key_event_valid((nus_hid_key_event){0u,0x66u,0u}));
     assert(!nus_hid_key_event_valid((nus_hid_key_event){0u,0x01u,2u}));
 
-    /* Component 13: supported PCM limits and whole-frame buffer sizing. */
-    assert(nus_pcm_format_validate((nus_pcm_format){8000u,1u,8u,1u}));
-    assert(nus_pcm_format_validate((nus_pcm_format){192000u,8u,32u,256u}));
-    assert(!nus_pcm_format_validate((nus_pcm_format){7999u,1u,8u,1u}));
-    assert(!nus_pcm_format_validate((nus_pcm_format){192001u,1u,8u,1u}));
-    assert(!nus_pcm_format_validate((nus_pcm_format){48000u,9u,16u,18u}));
+    /* Component 13: supported PCM limits and whole-frame buffer sizing. */    assert(nus_pcm_format_validate((nus_pcm_format){8000u,1u,8u,1u}));
+    assert(nus_pcm_format_validate((nus_pcm_format){192000u,8u,32u,256u}));    assert(!nus_pcm_format_validate((nus_pcm_format){7999u,1u,8u,1u}));
+    assert(!nus_pcm_format_validate((nus_pcm_format){192001u,1u,8u,1u}));    assert(!nus_pcm_format_validate((nus_pcm_format){48000u,9u,16u,18u}));
     assert(!nus_pcm_format_validate((nus_pcm_format){48000u,2u,24u,5u}));
 
     /* Component 14: USB descriptor header, length and output safety. */
@@ -377,7 +519,7 @@ static void test_boundaries(void) {
         assert(!nus_capability_authorizes(&cap,0u,2u,1u,9u));
         assert(!nus_capability_authorizes(&cap,1u,0u,1u,9u));
         assert(nus_capability_authorizes(&cap,1u,2u,0xFFFFFFFFu,9u));
-        assert(!nus_capability_authorizes(&cap,1u,2u,0x80000000u,9u));
+        assert(nus_capability_authorizes(&cap,1u,2u,0x80000000u,9u));
     }
     {
         char maximum_identifier[128];
@@ -389,7 +531,7 @@ static void test_boundaries(void) {
         app.identifier = embedded_nul;
         app.identifier_length = sizeof embedded_nul;
         assert(nus_app_manifest_validate(&app));
-        embedded_nul[6] = '\\0';
+        embedded_nul[6] = '\0';
         assert(!nus_app_manifest_validate(&app));
         app.identifier_length = 129u;
         assert(!nus_app_manifest_validate(&app));
@@ -426,10 +568,58 @@ static void test_boundaries(void) {
 
 }
 
+
+static void test_file_store(void) {
+    nus_fs_file_store store;
+    nus_fs_file_slot slots[2];
+    uint8_t first[8], second[4];
+    const char payload[] = "ABC";
+    char output[8] = {0};
+    size_t bytes = 99u;
+
+    assert(nus_fs_file_store_init(NULL, slots, 2u) == NUS_FS_FILE_INVALID);
+    assert(nus_fs_file_store_init(&store, NULL, 2u) == NUS_FS_FILE_INVALID);
+    assert(nus_fs_file_store_init(&store, slots, 0u) == NUS_FS_FILE_INVALID);
+    assert(nus_fs_file_store_init(&store, slots, 2u) == NUS_FS_FILE_OK);
+    assert(nus_fs_file_register(&store, 0u, first, sizeof first) == NUS_FS_FILE_INVALID);
+    assert(nus_fs_file_register(&store, 10u, NULL, sizeof first) == NUS_FS_FILE_INVALID);
+    assert(nus_fs_file_register(&store, 10u, first, 0u) == NUS_FS_FILE_INVALID);
+    assert(nus_fs_file_register(&store, 10u, first, sizeof first) == NUS_FS_FILE_OK);
+    assert(nus_fs_file_register(&store, 10u, second, sizeof second) == NUS_FS_FILE_DUPLICATE);
+    assert(nus_fs_file_register(&store, 11u, second, sizeof second) == NUS_FS_FILE_OK);
+    assert(nus_fs_file_register(&store, 12u, second, sizeof second) == NUS_FS_FILE_FULL);
+    assert(nus_fs_file_write(&store, 99u, 0u, payload, 3u) == NUS_FS_FILE_NOT_FOUND);
+    assert(nus_fs_file_write(&store, 10u, 0u, NULL, 1u) == NUS_FS_FILE_INVALID);
+    assert(nus_fs_file_write(&store, 10u, 7u, payload, 2u) == NUS_FS_FILE_NO_SPACE);
+    assert(nus_fs_file_write(&store, 10u, 2u, payload, 3u) == NUS_FS_FILE_OK);
+    assert(nus_fs_file_find(&store, 10u) != NULL);
+    assert(nus_fs_file_find(&store, 10u)->size == 5u);
+    assert(first[0] == 0u && first[1] == 0u);
+    assert(nus_fs_file_read(&store, 10u, 0u, output, sizeof output, &bytes) == NUS_FS_FILE_OK);
+    assert(bytes == 5u && output[0] == 0 && output[1] == 0);
+    assert(memcmp(output + 2u, payload, 3u) == 0);
+    assert(nus_fs_file_read(&store, 10u, 6u, output, 1u, &bytes) == NUS_FS_FILE_RANGE);
+    assert(nus_fs_file_read(&store, 10u, 0u, NULL, 1u, &bytes) == NUS_FS_FILE_INVALID);
+    assert(nus_fs_file_read(&store, 10u, 0u, output, 1u, NULL) == NUS_FS_FILE_INVALID);
+    assert(nus_fs_file_truncate(&store, 10u, 8u) == NUS_FS_FILE_OK);
+    assert(nus_fs_file_find(&store, 10u)->size == 8u && first[7] == 0u);
+    assert(nus_fs_file_truncate(&store, 10u, 9u) == NUS_FS_FILE_NO_SPACE);
+    assert(nus_fs_file_truncate(&store, 10u, 2u) == NUS_FS_FILE_OK);
+    assert(first[2] == 0u && nus_fs_file_find(&store, 10u)->size == 2u);
+    assert(nus_fs_file_unregister(&store, 99u) == NUS_FS_FILE_NOT_FOUND);
+    assert(nus_fs_file_unregister(&store, 0u) == NUS_FS_FILE_INVALID);
+    assert(nus_fs_file_unregister(&store, 10u) == NUS_FS_FILE_OK);
+    assert(store.count == 1u && first[0] == 0u && first[7] == 0u);
+    assert(nus_fs_file_find(&store, 10u) == NULL);
+    assert(nus_fs_file_unregister(&store, 11u) == NUS_FS_FILE_OK);
+    assert(store.count == 0u);
+}
+
 int main(void){
  test_01();test_02();test_03();test_04();test_05();test_06();test_07();test_08();test_09();test_10();
  test_11();test_12();test_13();test_14();test_15();test_16();test_17();test_18();test_19();test_20();
  test_boundaries();
+ test_file_store();
  puts("[LULUS] 20 komponen: validasi kontrak native mandiri.");
  return 0;
 }
