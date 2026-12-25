@@ -1,0 +1,22 @@
+name: Phase 585 Durable Directory v2 Persistence
+on:
+  pull_request:
+    paths:
+      - "src/runtime/os/components/09-directory-record-v2-durable-io.*"
+      - "pengujian/os/uji_directory_record_v2_durable_io.*"
+      - ".github/workflows/phase585-directory-v2-durable.yml"
+  push:
+    branches: [main]
+    paths:
+      - "src/runtime/os/components/09-directory-record-v2-durable-io.*"
+      - "pengujian/os/uji_directory_record_v2_durable_io.*"
+      - ".github/workflows/phase585-directory-v2-durable.yml"
+permissions:
+  contents: read
+jobs:
+  directory-v2-durable:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compile and test journaled directory persistence
+        run: bash pengujian/os/uji_directory_record_v2_durable_io.sh
