@@ -90,9 +90,11 @@ int main(void) {
     assert(disk.flushes==before_flush);
 
     /* Buffer aliasing is rejected before the payload is overwritten. */
+    memset(payload,0,sizeof payload);
+    memcpy(payload,bitmap_image,BS);
     assert(nus_fs_v3_metadata_commit_durable(&durable,&layout,
-        bitmap_image,sizeof bitmap_image,inode_image,sizeof inode_image,
-        directory_image,sizeof directory_image,bitmap_image,sizeof bitmap_image,
+        payload,sizeof payload,inode_image,sizeof inode_image,
+        directory_image,sizeof directory_image,payload,sizeof payload,
         header,sizeof header,2u)==NUS_FS_V3_METADATA_TX_ALIAS);
 
     /* A mid-commit home write failure leaves a committed transaction.
