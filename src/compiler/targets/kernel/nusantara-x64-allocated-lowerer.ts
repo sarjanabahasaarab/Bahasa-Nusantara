@@ -74,6 +74,7 @@ export class NusantaraX64AllocatedLowerer {
     // Pindahkan semua argumen sebelum instruksi badan dapat memakai scratch register.
     fn.parameters.forEach((parameter, index) => {
       const source = ARGUMENT_REGISTERS[index];
+      if (source === undefined) throw new Error('Register argumen ABI tidak tersedia untuk parameter.');
       const destination = plan.register.get(parameter.id);
       if (destination !== undefined) output.push(this.encoder.movRegisterTujuanDariSumber(destination, source));
       else {
