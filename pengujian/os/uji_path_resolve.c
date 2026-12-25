@@ -1,11 +1,12 @@
-
-
-int main(void) {
-    test_path_slice_contracts();
-    nus_fs_inode_slot inode_sl
+#include "../../src/runtime/os/components/09-path-resolve.h"
+#include "../../src/runtime/os/components/09-filesystem-path.h"
+#include <assert.h>
+#include <stdint.h>
 
 static void test_path_slice_contracts(void) {
     size_t offset = 777u, length = 888u;
+    const char control_path[] = {'/', 'a', 1, 'b'};
+    const char embedded_nul[] = {'/', 'a', '\0', 'b'};
 
     assert(nus_fs_path_validate("/", 1u, 1u) == NUS_PATH_OK);
     assert(nus_fs_path_validate("/a", 2u, 2u) == NUS_PATH_OK);
@@ -14,11 +15,8 @@ static void test_path_slice_contracts(void) {
     assert(nus_fs_path_validate("/a/../b", 7u, 8u) == NUS_PATH_TRAVERSAL);
     assert(nus_fs_path_validate("/a/./b", 6u, 8u) == NUS_PATH_OK);
     assert(nus_fs_path_validate("/a//b", 5u, 8u) == NUS_PATH_INVALID);
-    assert(nus_fs_path_validate("/a\\x01b", 4u, 8u) == NUS_PATH_INVALID);
-    {
-        const char embedded_nul[] = {'/', 'a', '\\0', 'b'};
-        assert(nus_fs_path_validate(embedded_nul, sizeof embedded_nul, 8u) == NUS_PATH_INVALID);
-    }
+    assert(nus_fs_path_validate(control_path, sizeof control_path, 8u) == NUS_PATH_INVALID);
+    assert(nus_fs_path_validate(embedded_nul, sizeof embedded_nul, 8u) == NUS_PATH_INVALID);
 
     assert(nus_fs_path_component_at("/", 1u, 8u, 0u, &offset, &length) == 0);
     assert(offset == 777u && length == 888u);
@@ -43,11 +41,9 @@ static void test_path_slice_contracts(void) {
     assert(offset == 0u && length == 6u);
 }
 
-#include "../../src/runtime/os/components/09-path-resolve.h"
-#include <assert.h>
-#include <stdint.h>
-#include "../../src/runtime/os/components/09-filesystem-path.h"
-ots[4];
+int main(void) {
+    test_path_slice_contracts();
+    nus_fs_inode_slot inode_slots[4];
     nus_fs_inode_table inodes;
     nus_fs_directory_entry directory_entries[4];
     nus_fs_directory_table directories;
