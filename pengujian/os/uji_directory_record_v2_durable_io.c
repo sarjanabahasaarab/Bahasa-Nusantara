@@ -110,5 +110,24 @@ int main(void) {
     assert(nus_fs_directory_records_v2_commit_durable(&durable,&layout,
         &inodes,&directories,payload,sizeof payload,header,sizeof header,0u)==
         NUS_FS_DIR_V2_DURABLE_INVALID);
+
+    assert(nus_fs_directory_table_init(&directories,entries,16u)==NUS_FS_DIR_OK);
+    assert(nus_fs_directory_table_insert(&directories,1u,1u,"self",4u)==
+        NUS_FS_DIR_OK);
+    assert(nus_fs_directory_records_v2_commit_durable(&durable,&layout,
+        &inodes,&directories,payload,sizeof payload,header,sizeof header,3u)==
+        NUS_FS_DIR_V2_DURABLE_NAME);
+
+    {
+        nus_fs_inode_v2_slot saved=slots[0];
+        slots[0].occupied=0;
+        --inodes.count;
+        assert(nus_fs_directory_table_init(&directories,entries,16u)==NUS_FS_DIR_OK);
+        assert(nus_fs_directory_records_v2_commit_durable(&durable,&layout,
+            &inodes,&directories,payload,sizeof payload,header,sizeof header,3u)==
+            NUS_FS_DIR_V2_DURABLE_INODE);
+        slots[0]=saved;
+        ++inodes.count;
+    }
     return 0;
 }
