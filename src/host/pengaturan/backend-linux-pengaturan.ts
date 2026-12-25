@@ -84,9 +84,10 @@ export class BackendPengaturanLinux implements BackendPengaturanNative {
       this.baca('bluetooth'),
       this.baca('volume'),
       this.baca('mute'),
+      this.baca('mute-mikrofon'),
       this.baca('kecerahan'),
     ]);
-    const kunci: PengaturanKunci[] = ['wifi', 'bluetooth', 'volume', 'mute', 'kecerahan'];
+    const kunci: PengaturanKunci[] = ['wifi', 'bluetooth', 'volume', 'mute', 'mute-mikrofon', 'kecerahan'];
     const kapabilitas: KapabilitasPengaturan = {};
     hasil.forEach((status, indeks) => {
       if (status.berhasil) kapabilitas[kunci[indeks]] = true;
@@ -125,6 +126,13 @@ export class BackendPengaturanLinux implements BackendPengaturanNative {
       if (/Volume:\s*(?:0(?:\.\d+)?|1(?:\.0+)?)/i.test(hasil.stdout)) return { berhasil: true, nilai: false };
       return gagal('Status mute audio tidak dapat dibaca.');
     }
+    if (kunci === 'mute-mikrofon') {
+      const hasil = this.perintahBerhasil('wpctl', ['get-volume', '@DEFAULT_AUDIO_SOURCE@']);
+      if (hasil.status !== 0) return gagal('Status mikrofon tidak dapat dibaca.');
+      if (/\[MUTED\]/i.test(hasil.stdout)) return { berhasil: true, nilai: true };
+      if (/Volume:\s*(?:0(?:\.\d+)?|1(?:\.0+)?)/i.test(hasil.stdout)) return { berhasil: true, nilai: false };
+      return gagal('Status mute mikrofon tidak dapat dibaca.');
+    }
     if (kunci === 'kecerahan') {
       const saatIni = this.perintahBerhasil('brightnessctl', ['get']);
       const maksimum = this.perintahBerhasil('brightnessctl', ['max']);
@@ -152,6 +160,9 @@ export class BackendPengaturanLinux implements BackendPengaturanNative {
     } else if (kunci === 'mute' && typeof nilai === 'boolean') {
       perintah = 'wpctl';
       argumen = ['set-mute', '@DEFAULT_AUDIO_SINK@', nilai ? '1' : '0'];
+    } else if (kunci === 'mute-mikrofon' && typeof nilai === 'boolean') {
+      perintah = 'wpctl';
+      argumen = ['set-mute', '@DEFAULT_AUDIO_SOURCE@', nilai ? '1' : '0'];
     } else if (kunci === 'kecerahan' && typeof nilai === 'number' && Number.isFinite(nilai) && nilai >= 0 && nilai <= 100) {
       perintah = 'brightnessctl';
       argumen = ['set', `${Math.round(nilai)}%`];
