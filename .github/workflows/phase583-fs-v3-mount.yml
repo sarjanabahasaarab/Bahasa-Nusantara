@@ -1,0 +1,26 @@
+name: Phase 583 Durable Filesystem v3 Mount
+on:
+  pull_request:
+    paths:
+      - "src/runtime/os/components/09-fs-mount-v3.*"
+      - "src/runtime/os/components/09-directory-record-v2.*"
+      - "src/runtime/os/components/09-filesystem-journal-batch.*"
+      - "pengujian/os/uji_fs_mount_v3.*"
+      - ".github/workflows/phase583-fs-v3-mount.yml"
+  push:
+    branches: [main]
+    paths:
+      - "src/runtime/os/components/09-fs-mount-v3.*"
+      - "src/runtime/os/components/09-directory-record-v2.*"
+      - "src/runtime/os/components/09-filesystem-journal-batch.*"
+      - "pengujian/os/uji_fs_mount_v3.*"
+      - ".github/workflows/phase583-fs-v3-mount.yml"
+permissions:
+  contents: read
+jobs:
+  filesystem-v3-mount:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compile and test recovery-first v3 mount
+        run: bash pengujian/os/uji_fs_mount_v3.sh
