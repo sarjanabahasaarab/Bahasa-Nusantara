@@ -26,12 +26,13 @@ export type PemeriksaIzinPengaturan = (
 ) => boolean | Promise<boolean>;
 
 const kunciDikenal: PengaturanKunci[] = [
-  'wifi', 'bluetooth', 'volume', 'kecerahan', 'kunci-layar', 'notifikasi',
+  'wifi', 'bluetooth', 'volume', 'mute', 'kecerahan', 'kunci-layar', 'notifikasi',
   'skala-tampilan', 'nama-pengguna',
 ];
 
 function nilaiValid(kunci: PengaturanKunci, nilai: unknown): nilai is NilaiPengaturan {
   if (['wifi', 'bluetooth', 'kunci-layar', 'notifikasi'].includes(kunci)) return typeof nilai === 'boolean';
+  if (kunci === 'mute') return typeof nilai === 'boolean';
   if (kunci === 'volume' || kunci === 'kecerahan') return typeof nilai === 'number' && Number.isFinite(nilai) && nilai >= 0 && nilai <= 100;
   if (kunci === 'skala-tampilan') return typeof nilai === 'string' && ['90%', '100%', '110%', '125%'].includes(nilai);
   return kunci === 'nama-pengguna' && typeof nilai === 'string' && nilai.trim().length > 0 && nilai.length <= 40;
@@ -83,7 +84,7 @@ export class HostLayananPengaturan implements JembatanPengaturanNative {
   ): Promise<boolean> {
     if (!this.pencatatKeamanan) return true;
     const aksi: Record<PengaturanKunci, string> = {
-      wifi: 'ubah_wifi', bluetooth: 'ubah_bluetooth', volume: 'ubah_volume', kecerahan: 'ubah_kecerahan',
+      wifi: 'ubah_wifi', bluetooth: 'ubah_bluetooth', volume: 'ubah_volume', mute: 'ubah_mute_audio', kecerahan: 'ubah_kecerahan',
       'kunci-layar': 'ubah_kunci_layar', notifikasi: 'ubah_notifikasi',
       'skala-tampilan': 'ubah_skala_tampilan', 'nama-pengguna': 'ubah_nama_pengguna',
     };

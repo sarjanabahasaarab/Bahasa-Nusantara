@@ -4,6 +4,7 @@ import { BackendPengaturanLinux } from '../../src/host/pengaturan/backend-linux-
 let wifi = true;
 let bluetooth = false;
 let volume = 65;
+let mute = false;
 let kecerahan = 72;
 const panggilan: Array<{ perintah: string; argumen: string[] }> = [];
 const jalankan = (perintah: string, argumen: readonly string[]) => {
@@ -23,8 +24,9 @@ const jalankan = (perintah: string, argumen: readonly string[]) => {
     return { status: 0, stdout: 'Changing power succeeded' };
   }
   if (perintah === 'wpctl' && argumen[0] === 'get-volume') {
-    return { status: 0, stdout: `Volume: ${(volume / 100).toFixed(2)}\n` };
+    return { status: 0, stdout: `Volume: ${(volume / 100).toFixed(2)}${mute ? ' [MUTED]' : ''}\n` };
   }
+  if (perintah === 'wpctl' && argumen[0] === 'set-mute') { mute = argumen[2] === '1'; return { status: 0, stdout: '' }; }
   if (perintah === 'wpctl' && argumen[0] === 'set-volume') {
     volume = Math.round(Number(argumen[2]) * 100);
     return { status: 0, stdout: '' };
@@ -36,15 +38,18 @@ const jalankan = (perintah: string, argumen: readonly string[]) => {
 };
 
 const backend = new BackendPengaturanLinux({ platform: 'linux', jalankan });
-assert.deepEqual(await backend.kapabilitas(), { wifi: true, bluetooth: true, volume: true, kecerahan: true });
+assert.deepEqual(await backend.kapabilitas(), { wifi: true, bluetooth: true, volume: true, mute: true, kecerahan: true });
 assert.deepEqual(await backend.baca('wifi'), { berhasil: true, nilai: true });
 assert.deepEqual(await backend.baca('bluetooth'), { berhasil: true, nilai: false });
 assert.deepEqual(await backend.baca('volume'), { berhasil: true, nilai: 65 });
+assert.deepEqual(await backend.baca('mute'), { berhasil: true, nilai: false });
 assert.deepEqual(await backend.baca('kecerahan'), { berhasil: true, nilai: 72 });
 
 assert.deepEqual(await backend.terapkan('wifi', false), { berhasil: true, nilai: false });
 assert.deepEqual(await backend.terapkan('bluetooth', true), { berhasil: true, nilai: true });
 assert.deepEqual(await backend.terapkan('volume', 42), { berhasil: true, nilai: 42 });
+assert.deepEqual(await backend.terapkan('mute', true), { berhasil: true, nilai: true });
+assert.equal(panggilan.some(p => p.perintah === 'wpctl' && p.argumen.join(' ') === 'set-mute @DEFAULT_AUDIO_SINK@ 1'), true);
 assert.deepEqual(await backend.terapkan('kecerahan', 35), { berhasil: true, nilai: 35 });
 assert.equal(panggilan.some(p => p.perintah === 'nmcli' && p.argumen.join(' ') === 'radio wifi off'), true);
 assert.equal(panggilan.some(p => p.perintah === 'bluetoothctl' && p.argumen.join(' ') === 'power on'), true);

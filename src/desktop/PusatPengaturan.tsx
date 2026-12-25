@@ -100,7 +100,6 @@ export default function PusatPengaturan({ nativeSettingsAvailable = false }: { n
     <div className="nsp-layout">
       <nav className="nsp-categories" aria-label="Kategori Pengaturan">
         <div className="nsp-filter-row"><button type="button" className={!hanyaTersedia ? 'active' : ''} onClick={() => setHanyaTersedia(false)}>Semua</button><button type="button" className={hanyaTersedia ? 'active' : ''} onClick={() => setHanyaTersedia(true)}>Ada integrasi</button></div>
-        <div className="nsp-filter-row"><button type="button" className={!hanyaTersedia ? 'active' : ''} onClick={() => setHanyaTersedia(false)}>Semua</button><button type="button" className={hanyaTersedia ? 'active' : ''} onClick={() => setHanyaTersedia(true)}>Ada integrasi</button></div>
         {kategoriTerlihat.map(item => <button key={item.id} className={kategoriAktif === item.id ? 'active' : ''} onClick={() => pilihKategori(item.id)}>
           <span className="nsp-category-icon">{ikonKategori[item.ikon] ?? <Monitor size={18}/>}</span>
           <span className="nsp-category-name">{item.nama}</span>

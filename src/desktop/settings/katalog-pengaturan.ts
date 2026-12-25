@@ -142,7 +142,7 @@ export const KATALOG_PENGATURAN: readonly KategoriPengaturan[] = [
   {
     id: 'suara', nama: 'Suara, Kamera & Multimedia', ikon: 'volume-2', ringkasan: 'Perangkat audio, kamera, notifikasi, dan media.',
     modul: [
-      bertahap('volume-ui', 'Preferensi suara', 'Preferensi volume pada antarmuka desktop.', 'Penggeser volume antarmuka'),
+      bertahap('volume-ui', 'Preferensi suara', 'Kontrol volume dan mute keluaran audio default melalui PipeWire/WirePlumber.', 'Penggeser volume', 'Bisukan dan aktifkan kembali audio'),
       rencana('perangkat-audio', 'Perangkat audio', 'Perangkat masukan dan keluaran audio.', 'Speaker dan headphone', 'Mikrofon', 'Volume per aplikasi'),
       rencana('kamera-media', 'Kamera dan multimedia', 'Perangkat kamera dan izin multimedia.', 'Kamera', 'Akses multimedia', 'Uji perangkat'),
     ],
