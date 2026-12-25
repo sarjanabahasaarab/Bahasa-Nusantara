@@ -41,9 +41,9 @@ int main(void) {
     {
         uint64_t second;
         assert(nus_pmm_alloc(&pmm, 1u, 1u, &second) == NUS_PMM_OK);
+        assert(nus_pmm_free(&pmm, second, 1u) == NUS_PMM_OK);
         assert(nus_pmm_free(&pmm, address, 2u) == NUS_PMM_CONFLICT);
         assert(nus_pmm_free(&pmm, address, 1u) == NUS_PMM_OK);
-        assert(nus_pmm_free(&pmm, second, 1u) == NUS_PMM_OK);
     }
 
     assert(nus_pmm_alloc(&pmm, 0u, 1u, &address) == NUS_PMM_INVALID);
