@@ -1,48 +1,42 @@
 # Komponen 04 — Proses, thread, scheduler dan CPU
 
-## Status awal
-**IMPLEMENTASI BELUM DIAUDIT ULANG PER BERKAS.** Daftar area kode di bawah adalah titik awal penelusuran, bukan bukti bahwa seluruh fungsi telah selesai.
+## Status implementasi terverifikasi
 
-## Tanggung jawab
-Identitas proses, lifecycle, context switch, scheduler, syscall, affinity dan isolasi ruang alamat.
+`src/runtime/os/components/04-scheduler.[ch]` menyediakan primitive pemilihan tugas statis yang dapat diuji secara mandiri. Implementasi saat ini mengelola maksimum 64 entri, memvalidasi identitas/prioritas/status, memilih prioritas tertinggi, dan menerapkan round-robin untuk prioritas yang sama.
 
-## Area repository untuk diaudit
-src/runtime/os/abi; ProcessManager; fase process capability dan usermode
+API lifecycle:
+- `nus_sched_add`: menambahkan ID unik dengan prioritas 0–31.
+- `nus_sched_remove`: menghapus tugas dan mempertahankan posisi cursor siklik.
+- `nus_sched_set_priority`: mengubah prioritas tugas yang terdaftar.
+- `nus_sched_set_runnable`: menandai tugas runnable/non-runnable.
+- `nus_sched_validate`: memeriksa kapasitas, cursor, ID unik, prioritas, dan flag runnable.
+- `nus_sched_next`: memilih tugas runnable dengan prioritas tertinggi; urutan cyclic memecah seri.
 
-Sebelum menulis kode baru, petakan fungsi, file, tes, dan dependensi yang sudah tersedia. Pertahankan implementasi yang benar; perbaiki atau satukan yang tumpang tindih setelah seluruh pemakai dan tes teridentifikasi.
+Semua fungsi mengembalikan status eksplisit. Operasi menolak state scheduler yang rusak sebelum memodifikasinya. API ini bukan scheduler preemptive dan belum melakukan context switch CPU.
 
-## Dependensi komponen
-Kernel, memori, interrupt, IPC.
+## Batas yang belum selesai
 
-## Kontrak integrasi
-- Sediakan antarmuka yang eksplisit, terversi bila kontrak lintas modul berubah.
-- Validasi semua input, ukuran, alamat, identitas, status, dan hak akses pada batas modul.
-- Kegagalan harus mengembalikan status/error yang terdokumentasi; jangan diam-diam berpura-pura berhasil.
-- Hindari ketergantungan siklik. Arah dependensi harus mengikuti urutan pada `docs/os/components/README.md`.
-- Adapter host untuk pengembangan harus dipisahkan dari implementasi native NUSANTARA OS.
+Komponen ini **belum dapat disebut subsistem proses/thread lengkap**. Masih diperlukan:
+- struktur process/thread dan lifecycle create/exit/wait;
+- alokasi serta penjagaan stack kernel per task;
+- penyimpanan/pemulihan register dan context switch assembly per arsitektur;
+- timer interrupt dan preemption;
+- sinkronisasi SMP, affinity, dan pengendalian race;
+- prioritas dinamis/aging untuk mitigasi starvation;
+- address-space isolation, syscall validation, dan integrasi IPC/capability.
 
-## Kriteria penerimaan
-PID reuse aman; context switch menjaga konteks; proses terisolasi; syscall divalidasi; starvation dan race diuji.
+## Pengujian
 
-## Rencana pengujian minimum
-1. Uji unit untuk kondisi normal, batas nilai, input rusak, dan kegagalan resource.
-2. Uji integrasi dengan komponen prasyarat menggunakan mock/fake hanya untuk kontrak yang memang dapat disimulasikan.
-3. Uji regresi pada jalur yang sudah ada sebelum perubahan.
-4. Uji QEMU untuk perilaku boot/perangkat virtual yang relevan.
-5. Uji perangkat fisik untuk klaim dukungan hardware; catat model, revisi firmware, ID perangkat, log, dan keterbatasan.
+- `pengujian/os/uji_20_komponen_native.c`: kontrak scheduler dasar dan guard kapasitas/state.
+- `pengujian/os/uji_scheduler_lifecycle_native.c`: add/remove, cursor saat penghapusan, perubahan prioritas, runnable state, not-found, dan state korup.
+- `pengujian/os/uji_20_komponen_native.sh`: mengompilasi dedicated test dengan C11, `-Wall -Wextra -Werror -pedantic`.
 
-## Bukti yang wajib dicatat
-- Path kode dan commit/PR.
-- Perintah tes dan hasil CI.
-- Log/artifact yang relevan.
-- Konfigurasi QEMU atau identitas perangkat fisik.
-- Bug terbuka, risiko, dan batas dukungan.
+## Kriteria penerimaan subsistem penuh
 
-## Implementasi primitive scheduler (C11)
-`src/runtime/os/components/04-scheduler.[ch]` menyediakan tabel tugas statis maksimum 64 entri, validasi ID/prioritas, status runnable, pemilihan prioritas tertinggi, dan round-robin untuk tugas dengan prioritas sama. Ini masih primitive scheduler host-testable: belum melakukan context switch CPU, penyimpanan register, preemption timer, affinity, sinkronisasi SMP, atau isolasi proses.
+PID/TID reuse aman; context switch menjaga konteks; proses terisolasi; syscall divalidasi; starvation dan race diuji; timer/preemption berjalan pada QEMU; dan dukungan perangkat keras dibuktikan pada platform yang disebutkan.
 
-Tes regresi `test_04` memeriksa scheduler kosong, prioritas tertinggi, fairness tugas berprioritas sama, skip tugas non-runnable, ID duplikat, dan kondisi tidak ada tugas runnable.
+## Riwayat
 
-## Riwayat perubahan
 - PR #1209: primitive scheduler awal.
-- Perbaikan lanjutan: pemilihan cyclic round-robin agar tugas dengan prioritas sama mendapat giliran; ditambah uji regresi.
+- PR lanjutan: cyclic round-robin.
+- Perubahan lifecycle ini menambahkan remove, set-priority, invariant validation, serta dedicated regression suite. Belum mengklaim context switch atau kesiapan produksi.
