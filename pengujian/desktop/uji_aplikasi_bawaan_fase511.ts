@@ -22,7 +22,7 @@ async function jalankan(){
   assert.equal((await aturAsosiasiAplikasiBawaan('gambar','app.galeri')).berhasil,true);
   assert.equal(panggil,1);
   assert.equal((await daftarAplikasiBawaan('gambar',0)).tersedia,false);
-  g.window={nusantaraNative:{versiApi:1,aplikasiBawaan:{daftarAplikasiTersedia:()=>new Promise(()=>{})}}} as never;
+  g.window={nusantaraNative:{versiApi:1,aplikasiBawaan:{bacaAsosiasi:async()=>[],aturAsosiasi:async()=>({berhasil:true}),daftarAplikasiTersedia:()=>new Promise(()=>{})}}} as never;
   const katalogMacet=await daftarAplikasiBawaan('gambar',1);
   assert.equal(katalogMacet.tersedia,false);
   assert.match(katalogMacet.pesan,/terlalu lama/);
