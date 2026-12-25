@@ -5,6 +5,7 @@ import { NIRBinaryInst, NIROpcode } from '../../src/compiler/nir/instruction.js'
 import { NIRTypes } from '../../src/compiler/nir/type.js';
 import { NIRReturnInst } from '../../src/compiler/nir/terminator.js';
 import { NusantaraX64AllocatedLowerer } from '../../src/compiler/targets/kernel/nusantara-x64-allocated-lowerer.js';
+import { PipelineNativeNusantara } from '../../src/compiler/targets/kernel/nusantara-native-pipeline.js';
 
 const fn=new NIRFunction('agregasi_spill',NIRTypes.i64(),Array.from({length:6},(_,i)=>({name:'p'+i,type:NIRTypes.i64()})));
 const block=fn.createBasicBlock('masuk');
@@ -32,4 +33,8 @@ const entry=simple.createBasicBlock('masuk');entry.setTerminator(new NIRReturnIn
 const simpleResult=new NusantaraX64AllocatedLowerer().turunkanFungsi(simple);
 assert.equal(simpleResult.spillCount,0);
 assert.ok(simpleResult.bytes.length>0);
+const native=new PipelineNativeNusantara().kompilasiDenganAlokasi(simple,'identitas_alokasi');
+assert.ok(native.objekELF.length>64);
+assert.deepEqual([...native.executableELF.slice(0,4)],[0x7f,0x45,0x4c,0x46]);
+assert.ok(native.alamatEntry>0n);
 console.log('[LULUS] Phase 622: allocated lowering, stack spill/reload, callee-save and return.');
