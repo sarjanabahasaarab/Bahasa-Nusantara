@@ -83,6 +83,39 @@ int nus_dma_buffer_acquire(const nus_dma_constraints *constraints,
     return 0;
 }
 
+int nus_dma_buffers_disjoint(const nus_dma_buffer *first,
+                             const nus_dma_buffer *second) {
+    uint64_t first_physical_last;
+    uint64_t second_physical_last;
+    uintptr_t first_virtual_last;
+    uintptr_t second_virtual_last;
+
+    if (first == NULL || second == NULL ||
+        first->physical_address == 0u || second->physical_address == 0u ||
+        first->virtual_address == (uintptr_t)0u ||
+        second->virtual_address == (uintptr_t)0u ||
+        first->length == 0u || second->length == 0u) return -1;
+    if ((uint64_t)(first->length - 1u) >
+            UINT64_MAX - first->physical_address ||
+        (uint64_t)(second->length - 1u) >
+            UINT64_MAX - second->physical_address ||
+        (uintptr_t)(first->length - 1u) >
+            UINTPTR_MAX - first->virtual_address ||
+        (uintptr_t)(second->length - 1u) >
+            UINTPTR_MAX - second->virtual_address) return -1;
+
+    first_physical_last = first->physical_address + first->length - 1u;
+    second_physical_last = second->physical_address + second->length - 1u;
+    first_virtual_last = first->virtual_address + first->length - 1u;
+    second_virtual_last = second->virtual_address + second->length - 1u;
+
+    if (first->physical_address <= second_physical_last &&
+        second->physical_address <= first_physical_last) return 0;
+    if (first->virtual_address <= second_virtual_last &&
+        second->virtual_address <= first_virtual_last) return 0;
+    return 1;
+}
+
 void nus_dma_buffer_release(nus_dma_release_fn release,
                             void *context,
                             nus_dma_buffer *buffer) {
