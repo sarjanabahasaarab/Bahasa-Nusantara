@@ -15,3 +15,4 @@ export * from './nusantara-elf64-relocatable-writer.js';
 export * from './nusantara-native-linker.js';
 export * from './nusantara-elf64-executable-builder.js';
 export * from './nusantara-native-pipeline.js';
+export * from './nusantara-nir-live-intervals.js';
