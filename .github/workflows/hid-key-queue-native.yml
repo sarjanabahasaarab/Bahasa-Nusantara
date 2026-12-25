@@ -1,0 +1,23 @@
+name: HID Keyboard Event Queue Native Contract
+on:
+  pull_request:
+    paths:
+      - 'src/runtime/os/components/11-hid-key.*'
+      - 'pengujian/os/uji_hid_key_queue_native.*'
+      - '.github/workflows/hid-key-queue-native.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'src/runtime/os/components/11-hid-key.*'
+      - 'pengujian/os/uji_hid_key_queue_native.*'
+      - '.github/workflows/hid-key-queue-native.yml'
+permissions:
+  contents: read
+jobs:
+  hid-key-queue:
+    name: HID key queue host contract
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compile and run native tests
+        run: bash pengujian/os/uji_hid_key_queue_native.sh
