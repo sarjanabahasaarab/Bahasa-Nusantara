@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { rencanakanPemuatanELF64 } from '../../src/runtime/os/process/elf64-load-preflight.js';
 function elf(overrides:(v:DataView)=>void=()=>{}):Uint8Array{
- const b=new Uint8Array(120);const v=new DataView(b.buffer);
+ const b=new Uint8Array(176);const v=new DataView(b.buffer);
  b.set([0x7f,0x45,0x4c,0x46,2,1,1]);
  v.setUint16(16,2,true);v.setUint16(18,0x3e,true);v.setUint32(20,1,true);
  v.setBigUint64(24,0x400000n,true);v.setBigUint64(32,64n,true);
@@ -19,6 +19,6 @@ assert.equal(rencanakanPemuatanELF64(elf(v=>v.setUint32(68,7,true))).kodeGalat,'
 assert.equal(rencanakanPemuatanELF64(elf(v=>v.setBigUint64(104,0n,true))).kodeGalat,'SEGMEN_TIDAK_VALID');
 assert.equal(rencanakanPemuatanELF64(elf(v=>v.setBigUint64(24,0x500000n,true))).kodeGalat,'ENTRY_BUKAN_KODE');
 assert.equal(rencanakanPemuatanELF64(elf(v=>v.setBigUint64(72,0xffffffffffffffffn,true))).kodeGalat,'SEGMEN_TIDAK_VALID');
-const overlap=elf(v=>{v.setUint16(56,2,true);v.setUint32(120,1,true);v.setUint32(124,4,true);});
-assert.equal(rencanakanPemuatanELF64(overlap).kodeGalat,'TABEL_PROGRAM_DI_LUAR_BERKAS');
+const overlap=elf(v=>{v.setUint16(56,2,true);v.setUint32(120,1,true);v.setUint32(124,4,true);v.setBigUint64(128,176n,true);v.setBigUint64(136,0x400800n,true);v.setBigUint64(152,0n,true);v.setBigUint64(160,1024n,true);v.setBigUint64(168,1n,true);});
+assert.equal(rencanakanPemuatanELF64(overlap).kodeGalat,'SEGMEN_TUMPANG_TINDIH');
 console.log('[LULUS] Phase 623 ELF64 load preflight validation.');
