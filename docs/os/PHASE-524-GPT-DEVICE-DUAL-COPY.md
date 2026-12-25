@@ -6,6 +6,7 @@
 
 Sebelum mengembalikan daftar partisi, pembaca memeriksa:
 
+- Protective MBR: signature 0x55AA, satu entri tipe 0xEE mulai LBA 1, ukuran cakupan disk, serta penolakan hybrid MBR.
 - Signature, revisi GPT 1.0, ukuran header, reserved field, dan CRC setiap header.
 - Posisi header utama/cadangan dan hubungan LBA yang saling menunjuk.
 - Disk GUID, rentang usable, jumlah/ukuran entri, dan batas maksimum tabel.
@@ -22,10 +23,10 @@ Operasi ini tetap read-only. Tidak ada pemulihan otomatis dari satu salinan yang
 npx tsx pengujian/os/uji_gpt_perangkat_fase524.ts
 ```
 
-Pengujian mencakup citra GPT valid, pembacaan metadata terbatas, overlap partisi, CRC header utama/cadangan, CRC tabel utama/cadangan, header yang tidak konsisten, tabel cadangan yang berbeda, dan short read perangkat.
+Pengujian mencakup citra GPT valid, pembacaan metadata terbatas, overlap partisi, protective MBR hilang/tidak valid, hybrid MBR, CRC header utama/cadangan, CRC tabel utama/cadangan, header yang tidak konsisten, tabel cadangan yang berbeda, overlap partisi, dan short read perangkat.
 
 Workflow `phase570-gpt-overlap-guard.yml` sudah memantau file implementasi dan pengujian ini.
 
 ## Batasan yang masih tersisa
 
-Pembaca ini belum memvalidasi protective MBR dan belum menerapkan kebijakan recovery saat hanya satu salinan GPT yang valid. Installer juga belum menyelesaikan filesystem formatting, root filesystem deployment, bootloader installation, atau pengujian instalasi ke perangkat fisik. Semua operasi tulis harus tetap melalui executor GPT dengan identitas target dan persetujuan destruktif eksplisit.
+Pembaca ini menolak hybrid MBR dan belum menerapkan kebijakan recovery saat hanya satu salinan GPT yang valid. Installer juga belum menyelesaikan filesystem formatting, root filesystem deployment, bootloader installation, atau pengujian instalasi ke perangkat fisik. Semua operasi tulis harus tetap melalui executor GPT dengan identitas target dan persetujuan destruktif eksplisit.
