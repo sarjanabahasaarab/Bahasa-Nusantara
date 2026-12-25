@@ -18,12 +18,24 @@ int main(void){
  memset(payload,0x31,BS*2u);memset(payload+BS*2u,0x72,BS);
  assert(nus_fs_journal_batch_commit_durable(&durable,20u,5u,t,2u,payload,sizeof payload,7u,header,sizeof header)==NUS_FS_JOURNAL_OK);
  assert(d.flushes==4u&&memcmp(d.b+4u*BS,payload,BS*2u)==0&&memcmp(d.b+9u*BS,payload+2u*BS,BS)==0);
+ /* Unknown non-zero journal headers are corruption, not empty slots. */
+ memset(d.b+20u*BS,0xA7,BS);
+ d.flushes=0u;
+ assert(nus_fs_journal_batch_commit_durable(&durable,20u,5u,t,2u,
+     payload,sizeof payload,71u,header,sizeof header)==NUS_FS_JOURNAL_CORRUPT);
+ assert(d.flushes==0u&&d.b[4u*BS]==payload[0]);
+ memset(d.b+20u*BS,0,BS);
  /* New transaction interrupted after COMMITTED: no home target is written. */
  memset(d.b+4u*BS,0x11,BS*2u);memset(d.b+9u*BS,0x22,BS);
  d.flushes=0u;d.fail_flush=2u;
  assert(nus_fs_journal_batch_commit_durable(&durable,20u,5u,t,2u,payload,sizeof payload,8u,header,sizeof header)==NUS_FS_JOURNAL_DEVICE);
  assert(d.b[4u*BS]==0x11u&&d.b[9u*BS]==0x22u);
  d.fail_flush=0u;d.flushes=0u;
+ d.b[20u*BS+150u]=1u;
+ assert(nus_fs_journal_batch_recover_durable(&durable,20u,5u,replay,
+     sizeof replay,header,sizeof header,&seq)==NUS_FS_JOURNAL_CORRUPT);
+ assert(d.b[4u*BS]==0x11u&&d.b[9u*BS]==0x22u);
+ d.b[20u*BS+150u]=0u;
  assert(nus_fs_journal_batch_recover_durable(&durable,20u,5u,replay,sizeof replay,header,sizeof header,&seq)==NUS_FS_JOURNAL_OK);
  assert(seq==8u&&d.b[4u*BS]==0x31u&&d.b[9u*BS]==0x72u);
  /* Overlap with journal and target-to-target overlap are rejected. */

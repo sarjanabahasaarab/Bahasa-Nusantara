@@ -29,6 +29,16 @@ static int batch_bytes_zero(const uint8_t *p, size_t n) {
         if (p[i] != 0u) return 0;
     return 1;
 }
+static int batch_header_reserved_zero(const uint8_t *header,
+                                     size_t block_size) {
+    if (block_size < BATCH_HEADER_BYTES ||
+        !batch_bytes_zero(header + 36u, 4u) ||
+        !batch_bytes_zero(header + 144u, 16u))
+        return 0;
+    return block_size == BATCH_HEADER_BYTES ||
+        batch_bytes_zero(header + BATCH_HEADER_BYTES,
+                         block_size - BATCH_HEADER_BYTES);
+}
 static int batch_flush(const nus_fs_journal_durable_device *d) {
     return d->flush(d->flush_context)==0;
 }
@@ -116,7 +126,8 @@ static nus_fs_journal_result decode_batch_header(
     uint32_t stored,actual,n;
     nus_fs_journal_result v;
     if(memcmp(h,"NUSJNB02",8u)!=0){*sequence=0u;return NUS_FS_JOURNAL_OK;}
-    if(bget32(h+8u)!=BATCH_VERSION||bget32(h+12u)!=BATCH_COMMITTED)
+    if(bget32(h+8u)!=BATCH_VERSION||bget32(h+12u)!=BATCH_COMMITTED ||
+       !batch_header_reserved_zero(h,(size_t)d->block_size))
         return NUS_FS_JOURNAL_CORRUPT;
     stored=bget32(h+44u); bput32(h+44u,0u);
     actual=batch_crc(h,BATCH_HEADER_BYTES); bput32(h+44u,stored);
@@ -161,6 +172,11 @@ nus_fs_journal_result nus_fs_journal_batch_commit_durable(
         return NUS_FS_JOURNAL_DEVICE;
     if(memcmp(scratch,"NUSJNL01",8u)==0||memcmp(scratch,"NUSJNB02",8u)==0)
         return NUS_FS_JOURNAL_SEQUENCE;
+    /* Never overwrite an unknown/corrupt journal header. Mount's strict
+       recovery path accepts only an all-zero empty header or a valid v2
+       committed record; commit must enforce the same empty-slot contract. */
+    if(!batch_bytes_zero(scratch,(size_t)d->block_size))
+        return NUS_FS_JOURNAL_CORRUPT;
     if(nus_block_device_write(d,jlba+1u,total,payload,bytes)!=NUS_BLOCK_IO_OK||
        !batch_flush(durable))return NUS_FS_JOURNAL_DEVICE;
     encode_batch_header(scratch,(size_t)d->block_size,targets,target_count,total,
@@ -203,7 +219,8 @@ static nus_fs_journal_result batch_recover_durable_impl(
         return NUS_FS_JOURNAL_OK;
     }
     /* First validate descriptor geometry using the header; payload CRC follows the read. */
-    if(bget32(header+8u)!=BATCH_VERSION||bget32(header+12u)!=BATCH_COMMITTED)
+    if(bget32(header+8u)!=BATCH_VERSION||bget32(header+12u)!=BATCH_COMMITTED ||
+       !batch_header_reserved_zero(header,(size_t)d->block_size))
         return NUS_FS_JOURNAL_CORRUPT;
     {
         uint32_t saved=bget32(header+44u); bput32(header+44u,0u);
