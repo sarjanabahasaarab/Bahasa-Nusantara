@@ -7,6 +7,7 @@ export type PengaturanKunci =
   | 'bluetooth'
   | 'volume'
   | 'mute'
+  | 'mute-mikrofon'
   | 'kecerahan'
   | 'kunci-layar'
   | 'notifikasi'
@@ -33,6 +34,7 @@ const tipeNilai: Record<PengaturanKunci, 'boolean' | 'number' | 'string'> = {
   bluetooth: 'boolean',
   volume: 'number',
   mute: 'boolean',
+  'mute-mikrofon': 'boolean',
   kecerahan: 'number',
   'kunci-layar': 'boolean',
   notifikasi: 'boolean',
