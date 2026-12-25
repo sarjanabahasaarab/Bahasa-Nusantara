@@ -145,4 +145,41 @@ for (const sectorSize of [512, 4096] as const) {
   );
 }
 
+
+{
+  const f = fixture(512);
+  const forged = {
+    ...f.plan,
+    steps: f.plan.steps.map(step => step.kind === 'write' && step.purpose === 'primary-entries'
+      ? { ...step, lba: 64n }
+      : step),
+  };
+  await assert.rejects(
+    () => executeGptMetadataTransaction(f.device, forged, {
+      authorization: { confirmed: true, targetIdentity: 'disk-test-001' },
+      readTargetIdentity: async () => f.identity,
+    }),
+    /lokasi\/ukuran metadata GPT kanonis/u,
+  );
+  assert.equal(f.events.length, 0);
+}
+
+{
+  const f = fixture(512);
+  const forged = {
+    ...f.plan,
+    steps: f.plan.steps.map(step => step.kind === 'write' && step.purpose === 'backup-header'
+      ? { ...step, data: new Uint8Array(1024) }
+      : step),
+  };
+  await assert.rejects(
+    () => executeGptMetadataTransaction(f.device, forged, {
+      authorization: { confirmed: true, targetIdentity: 'disk-test-001' },
+      readTargetIdentity: async () => f.identity,
+    }),
+    /lokasi\/ukuran metadata GPT kanonis/u,
+  );
+  assert.equal(f.events.length, 0);
+}
+
 console.log('[LULUS] Phase 575: executor order, 512/4096, target guard, cancellation, flush failure recovery, read-only rejection.');

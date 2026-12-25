@@ -94,11 +94,38 @@ function validatePlan(device: BlockDevice, plan: GptTransactionPlan): void {
       actualSequence.some((step, index) => step !== expectedSequence[index])) {
     throw new RangeError('Urutan transaksi GPT tidak sesuai protokol backup-primer-MBR');
   }
+  const capacitySectors = device.capacityBytes / BigInt(device.sectorSize);
+  const entryBytes = 128n * 128n;
+  const entrySectors = (entryBytes + BigInt(device.sectorSize) - 1n) / BigInt(device.sectorSize);
+  if (capacitySectors <= entrySectors + 3n) {
+    throw new RangeError('Perangkat terlalu kecil untuk metadata GPT standar');
+  }
+
+  // Jangan hanya mempercayai planner: executor adalah batas terakhir sebelum
+  // I/O destruktif, sehingga setiap tujuan tulis harus cocok dengan lokasi GPT
+  // kanonis dan tidak boleh diarahkan ke sektor data partisi.
+  const expectedWrites = new Map<string, { lba: bigint; byteLength: number }>([
+    ['backup-entries', {
+      lba: capacitySectors - 1n - entrySectors,
+      byteLength: Number(entrySectors) * device.sectorSize,
+    }],
+    ['backup-header', { lba: capacitySectors - 1n, byteLength: device.sectorSize }],
+    ['primary-entries', { lba: 2n, byteLength: Number(entrySectors) * device.sectorSize }],
+    ['primary-header', { lba: 1n, byteLength: device.sectorSize }],
+    ['protective-mbr', { lba: 0n, byteLength: device.sectorSize }],
+  ]);
+
   for (const step of plan.steps) {
     if (!isWrite(step)) continue;
-    if (!(step.data instanceof Uint8Array) || step.data.byteLength === 0 ||
-        step.data.byteLength % device.sectorSize !== 0) {
-      throw new RangeError(`Rentang ${step.purpose} bukan data sektor penuh`);
+    const expected = expectedWrites.get(step.purpose);
+    if (!expected || step.lba !== expected.lba ||
+        !(step.data instanceof Uint8Array) ||
+        step.data.byteLength !== expected.byteLength) {
+      throw new RangeError(`Rentang ${step.purpose} tidak berada pada lokasi/ukuran metadata GPT kanonis`);
+    }
+    const sectors = BigInt(step.data.byteLength / device.sectorSize);
+    if (step.lba < 0n || step.lba + sectors > capacitySectors) {
+      throw new RangeError(`Rentang ${step.purpose} berada di luar kapasitas perangkat`);
     }
   }
 }
