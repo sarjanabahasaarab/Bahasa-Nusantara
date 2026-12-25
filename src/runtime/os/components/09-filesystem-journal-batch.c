@@ -1,7 +1,7 @@
 #include "09-filesystem-journal-batch.h"
 #include <string.h>
 
-#define BATCH_HEADER_BYTES 128u
+#define BATCH_HEADER_BYTES 160u
 #define BATCH_VERSION 2u
 #define BATCH_COMMITTED 2u
 #define DESC_OFFSET 48u
