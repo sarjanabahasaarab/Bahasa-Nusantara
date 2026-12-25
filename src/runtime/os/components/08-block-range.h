@@ -48,8 +48,6 @@ nus_block_status nus_block_range_device_read(nus_block_range_device *device,
 nus_block_status nus_block_range_device_write(nus_block_range_device *device,
                                                nus_block_request request,
                                                const void *buffer, size_t buffer_bytes);
-                                        nus_block_request request,
-                                        const void *buffer, size_t buffer_bytes);
 nus_block_status nus_block_range_device_flush(nus_block_range_device *device);
 
 #endif
