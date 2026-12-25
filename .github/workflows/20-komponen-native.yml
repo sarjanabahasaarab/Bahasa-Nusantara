@@ -17,6 +17,7 @@ on:
       - "pengujian/os/uji_filesystem_namespace_journal.*"
       - "scripts/test-filesystem-namespace-journal.sh"
       - "pengujian/os/uji_filesystem_journal.*"
+      - "pengujian/os/uji_filesystem_journal_batch.*"
       - "scripts/test-filesystem-journal.sh"
       - "pengujian/os/uji_file_data_io.*"
       - "pengujian/os/uji_extent_map_format.*"
@@ -62,6 +63,8 @@ jobs:
         run: bash pengujian/os/uji_20_komponen_native.sh
       - name: Compile and run filesystem redo journal recovery tests
         run: CC=clang sh scripts/test-filesystem-journal.sh
+      - name: Compile and run durable multi-target redo journal tests
+        run: CC=clang sh pengujian/os/uji_filesystem_journal_batch.sh
       - name: Compile and run filesystem mount tests
         run: bash pengujian/os/uji_fs_mount.sh
       - name: Compile and run persistent inode table tests
