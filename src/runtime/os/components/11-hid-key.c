@@ -8,7 +8,7 @@ nus_hid_key_status nus_hid_key_queue_init(nus_hid_key_queue *q,nus_hid_key_event
 nus_hid_key_status nus_hid_key_queue_push(nus_hid_key_queue *q,nus_hid_key_event e){
  size_t tail;if(!queue_valid(q)||!nus_hid_key_event_valid(e))return NUS_HID_KEY_INVALID;
  if(q->count==q->capacity)return NUS_HID_KEY_FULL;
- tail=q->head+q->count;if(tail>=q->capacity)tail-=q->capacity;
+ if(q->count>=q->capacity-q->head)tail=q->count-(q->capacity-q->head);else tail=q->head+q->count;
  q->events[tail]=e;q->count++;return NUS_HID_KEY_OK;
 }
 nus_hid_key_status nus_hid_key_queue_pop(nus_hid_key_queue *q,nus_hid_key_event *e){
