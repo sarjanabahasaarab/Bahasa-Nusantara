@@ -24,6 +24,11 @@ static uint32_t batch_crc(const uint8_t *p,size_t n) {
     for(size_t i=0u;i<n;++i){c^=p[i];for(unsigned j=0u;j<8u;++j)c=(c>>1)^(0xedb88320u&(uint32_t)-(int32_t)(c&1u));}
     return ~c;
 }
+static int batch_bytes_zero(const uint8_t *p, size_t n) {
+    for (size_t i = 0u; i < n; ++i)
+        if (p[i] != 0u) return 0;
+    return 1;
+}
 static int batch_flush(const nus_fs_journal_durable_device *d) {
     return d->flush(d->flush_context)==0;
 }
@@ -177,7 +182,7 @@ nus_fs_journal_result nus_fs_journal_batch_commit_durable(
 }
 static nus_fs_journal_result batch_recover_durable_impl(
     const nus_fs_journal_durable_device *durable,uint64_t jlba,uint64_t jblocks,
-    const nus_fs_journal_range *allowed,size_t allowed_count,
+    const nus_fs_journal_range *allowed,size_t allowed_count,int strict_magic,
     uint8_t *payload,size_t payload_capacity,uint8_t *header,size_t header_capacity,
     uint64_t *replayed_sequence) {
     const nus_block_device *d; nus_fs_journal_target targets[NUS_FS_JOURNAL_BATCH_MAX_TARGETS];
@@ -192,7 +197,11 @@ static nus_fs_journal_result batch_recover_durable_impl(
     *replayed_sequence=0u;
     if(nus_block_device_read(d,jlba,1u,header,header_capacity)!=NUS_BLOCK_IO_OK)
         return NUS_FS_JOURNAL_DEVICE;
-    if(memcmp(header,"NUSJNB02",8u)!=0)return NUS_FS_JOURNAL_OK;
+    if(memcmp(header,"NUSJNB02",8u)!=0) {
+        if (strict_magic && !batch_bytes_zero(header, (size_t)d->block_size))
+            return NUS_FS_JOURNAL_CORRUPT;
+        return NUS_FS_JOURNAL_OK;
+    }
     /* First validate descriptor geometry using the header; payload CRC follows the read. */
     if(bget32(header+8u)!=BATCH_VERSION||bget32(header+12u)!=BATCH_COMMITTED)
         return NUS_FS_JOURNAL_CORRUPT;
@@ -237,7 +246,7 @@ nus_fs_journal_result nus_fs_journal_batch_recover_durable(
     const nus_fs_journal_durable_device *durable,uint64_t jlba,uint64_t jblocks,
     uint8_t *payload,size_t payload_capacity,uint8_t *header,size_t header_capacity,
     uint64_t *replayed_sequence) {
-    return batch_recover_durable_impl(durable,jlba,jblocks,0,0u,payload,
+    return batch_recover_durable_impl(durable,jlba,jblocks,0,0u,0,payload,
         payload_capacity,header,header_capacity,replayed_sequence);
 }
 
@@ -249,6 +258,6 @@ nus_fs_journal_result nus_fs_journal_batch_recover_durable_scoped(
     if (allowed == 0 || allowed_count == 0u)
         return NUS_FS_JOURNAL_INVALID;
     return batch_recover_durable_impl(durable,jlba,jblocks,allowed,
-        allowed_count,payload,payload_capacity,header,header_capacity,
+        allowed_count,1,payload,payload_capacity,header,header_capacity,
         replayed_sequence);
 }
