@@ -131,7 +131,9 @@ nus_fs_v3_mount_result nus_fs_mount_v3_durable(
         journal_payload_scratch == 0 || journal_header_scratch == 0 ||
         bitmap_buffer == 0 || io_scratch == 0 || inode_scratch == 0 ||
         directory_scratch == 0 || extent_map_scratch == 0 ||
-        extent_scratch == 0 || extent_claim_bitmap == 0 || mount_output == 0 ||
+        extent_scratch == 0 || extent_capacity == 0u || extent_claim_bitmap == 0 ||
+        extent_map_scratch == bitmap_buffer || extent_claim_bitmap == bitmap_buffer ||
+        extent_map_scratch == extent_claim_bitmap || mount_output == 0 ||
         inode_table == 0 || inode_table->slots == 0 ||
         inode_table->capacity == 0u || candidate_inode_slots == 0 ||
         candidate_inode_slots == inode_table->slots ||
@@ -148,6 +150,7 @@ nus_fs_v3_mount_result nus_fs_mount_v3_durable(
     if (device->block_size < NUS_FS_SUPERBLOCK_V3_BYTES ||
         device->total_blocks == 0u ||
         io_scratch_capacity < device->block_size ||
+        extent_map_scratch_capacity < device->block_size ||
         journal_header_capacity < device->block_size)
         return NUS_FS_V3_MOUNT_INVALID;
 
