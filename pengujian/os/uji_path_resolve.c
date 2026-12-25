@@ -1,4 +1,9 @@
 
+
+int main(void) {
+    test_path_slice_contracts();
+    nus_fs_inode_slot inode_sl
+
 static void test_path_slice_contracts(void) {
     size_t offset = 777u, length = 888u;
 
@@ -42,10 +47,7 @@ static void test_path_slice_contracts(void) {
 #include <assert.h>
 #include <stdint.h>
 #include "../../src/runtime/os/components/09-filesystem-path.h"
-
-int main(void) {
-    test_path_slice_contracts();
-    nus_fs_inode_slot inode_slots[4];
+ots[4];
     nus_fs_inode_table inodes;
     nus_fs_directory_entry directory_entries[4];
     nus_fs_directory_table directories;
