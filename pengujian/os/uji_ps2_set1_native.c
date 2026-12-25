@@ -7,6 +7,8 @@ int main(void) {
     nus_ps2_set1_event event = {0x55u, 0x66u, 0x77u};
 
     assert(nus_ps2_set1_feed(0, 0x1Eu, &event) == NUS_PS2_SET1_INVALID);
+    decoder.extended_prefix = 2u; /* deterministic malformed decoder state */
+    decoder.pause_index = 0u;
     assert(nus_ps2_set1_feed(&decoder, 0x1Eu, &event) == NUS_PS2_SET1_INVALID);
     nus_ps2_set1_decoder_init(&decoder);
 
