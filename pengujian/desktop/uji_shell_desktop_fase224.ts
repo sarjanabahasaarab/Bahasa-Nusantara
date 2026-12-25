@@ -1,5 +1,6 @@
 import { strict as assert } from 'node:assert';
 import { readFileSync } from 'node:fs';
+import { hitungEkspresi } from '../../src/desktop/apps/AplikasiKalkulator';
 
 const component = readFileSync('src/desktop/NusantaraDesktop.tsx', 'utf8');
 const styles = readFileSync('src/desktop/NusantaraDesktop.css', 'utf8');
@@ -19,3 +20,17 @@ console.log('Phase 588 categorized application launcher source contract: PASS');
 for (const token of ['bacaInventarisAplikasiNative','nativeApplications','nativeInventoryMessage','nativeInventoryRefresh','visibleNativeApps','Terpasang','nd-native-app-list','nd-native-app-note']) assert.ok(component.includes(token), token);
 for (const token of ['.nd-native-app-toolbar','.nd-native-app-item','.nd-native-app-note']) assert.ok(styles.includes(token), token);
 console.log('Phase 589 native installed-app inventory launcher contract: PASS');
+
+const calculator = readFileSync('src/desktop/apps/AplikasiKalkulator.tsx','utf8');
+const calendar = readFileSync('src/desktop/apps/AplikasiKalender.tsx','utf8');
+const documentApp = readFileSync('src/desktop/apps/AplikasiCatatan.tsx','utf8');
+const media = readFileSync('src/desktop/apps/AplikasiMediaLokal.tsx','utf8');
+for (const [expression, expected] of [['2+3*4',14],['(2+3)*4',20],['-5+12',7],['17%5',2],['0.5*8',4]] as const) assert.equal(hitungEkspresi(expression),expected);
+assert.throws(()=>hitungEkspresi('8/0'),/nol/);
+assert.throws(()=>hitungEkspresi('2+'),/valid/);
+assert.throws(()=>hitungEkspresi('1+2x'),/valid/);
+for (const token of ['localStorage','nusantara-calendar-agenda-v1','Bulan sebelumnya','Bulan berikutnya']) assert.ok(calendar.includes(token),token);
+for (const token of ['localStorage','nusantara-document-v1','Simpan','Perubahan belum disimpan']) assert.ok(documentApp.includes(token),token);
+for (const token of ['URL.createObjectURL','URL.revokeObjectURL','audio','video','gambar']) assert.ok(media.includes(token),token);
+for (const token of ['AplikasiKalkulator','AplikasiKalender','AplikasiCatatan','AplikasiMediaLokal','Eksekusi perintah native belum tersedia']) assert.ok(component.includes(token),token);
+console.log('Phase 590 working built-in desktop apps: PASS');
