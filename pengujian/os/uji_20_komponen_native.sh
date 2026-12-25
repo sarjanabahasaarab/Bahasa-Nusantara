@@ -22,3 +22,6 @@ CC="${CC:-cc}"
   "$ROOT/pengujian/os/uji_scheduler_lifecycle_native.c" \
   -o "$BUILD/uji-scheduler-lifecycle"
 "$BUILD/uji-scheduler-lifecycle"
+
+
+bash "$ROOT/pengujian/os/uji_hid_key_queue_native.sh"
