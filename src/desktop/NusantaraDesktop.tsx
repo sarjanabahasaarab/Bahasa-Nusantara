@@ -11,8 +11,11 @@ import { buatAdapterPengaturanNative } from './settings/adapter-pengaturan-nativ
 import PusatPengaturan from './PusatPengaturan';
 import PengelolaBerkasNative from './PengelolaBerkasNative';
 import { bacaInventarisAplikasiNative, type AplikasiTerpasangDesktop } from './settings/layanan-manajemen-aplikasi';
+import AplikasiKalkulator from './apps/AplikasiKalkulator';
+import AplikasiKalender from './apps/AplikasiKalender';
+import AplikasiCatatan from './apps/AplikasiCatatan';
 
-type AppId = 'berkas' | 'peramban' | 'editor' | 'terminal' | 'pengaturan' | 'tentang' | 'kalkulator' | 'foto' | 'dokumen' | 'lembar-kerja' | 'presentasi' | 'kalender' | 'surel' | 'musik' | 'video' | 'desain' | 'toko' | 'bantuan';
+type AppId = 'berkas' | 'peramban' | 'editor' | 'terminal' | 'pengaturan' | 'tentang' | 'kalkulator' | 'foto' | 'dokumen' | 'lembar-kerja' | 'presentasi' | 'kalender' | 'surel' | 'musik' | 'video' | 'desain' | 'toko' | 'bantuan' | 'catatan';
 type AppCategory = 'Perkantoran' | 'Internet' | 'Multimedia' | 'Grafik & Desain' | 'Pengembangan' | 'Sistem' | 'Pengaturan' | 'Bantuan';
 type DesktopWindow = { id: AppId; title: string; x: number; y: number; width: number; height: number; minimized?: boolean; maximized?: boolean };
 
@@ -22,7 +25,8 @@ const apps: { id: AppId; title: string; subtitle: string; icon: React.ReactNode;
   { id: 'surel', title: 'Surat', subtitle: 'Kelola pesan dan email', icon: <Bell />, color: 'blue', category: 'Internet' },
   { id: 'editor', title: 'Editor NUSANTARA', subtitle: 'Tulis dan jalankan kode', icon: <Code2 />, color: 'violet', category: 'Pengembangan' },
   { id: 'terminal', title: 'Terminal', subtitle: 'Perintah sistem', icon: <Terminal />, color: 'slate', category: 'Pengembangan' },
-  { id: 'dokumen', title: 'Pengolah Kata', subtitle: 'Buat dan edit dokumen', icon: <FileText />, color: 'blue', category: 'Perkantoran' },
+  { id: 'dokumen', title: 'Pengolah Kata', subtitle: 'Buat, edit, dan simpan dokumen teks', icon: <FileText />, color: 'blue', category: 'Perkantoran' },
+  { id: 'catatan', title: 'Catatan', subtitle: 'Catatan pribadi tersimpan di perangkat', icon: <FileText />, color: 'amber', category: 'Perkantoran' },
   { id: 'lembar-kerja', title: 'Lembar Kerja', subtitle: 'Data, tabel, dan perhitungan', icon: <Grid2X2 />, color: 'green', category: 'Perkantoran' },
   { id: 'presentasi', title: 'Presentasi', subtitle: 'Susun materi presentasi', icon: <AppWindow />, color: 'pink', category: 'Perkantoran' },
   { id: 'kalender', title: 'Kalender', subtitle: 'Agenda dan pengingat', icon: <CalendarDays />, color: 'cyan', category: 'Perkantoran' },
@@ -166,12 +170,14 @@ export default function NusantaraDesktop() {
   const renderContent = (id: AppId) => {
     switch (id) {
       case 'berkas': return <PengelolaBerkasNative />;
-      case 'peramban': return <div className="nd-browser"><div className="nd-address">⌕　https://nusantara.id　 <span>↻</span></div><div className="nd-browser-home"><div className="nd-mark">N</div><h2>Jelajahi dunia bersama NUSANTARA</h2><p>Peramban bawaan untuk aktivitas digitalmu.</p><input placeholder="Cari di internet atau masukkan alamat" /><div className="nd-shortcuts"><span>◎　Pencarian</span><span>◈　Berita</span><span>▦　Pustaka</span></div></div></div>;
+      case 'peramban': return <div className="nd-browser"><div className="nd-browser-home"><div className="nd-mark">N</div><h2>Jelajahi dunia bersama NUSANTARA</h2><p>Masukkan alamat web atau kata kunci. Halaman dibuka melalui browser sistem yang tersedia.</p><form onSubmit={e=>{e.preventDefault();const q=new FormData(e.currentTarget).get('address')?.toString().trim()||'';if(!q)return;const url=/^https?:\\/\\//i.test(q)?q:/^[a-z0-9.-]+\\.[a-z]{2,}(?:\\/.*)?$/i.test(q)?'https://'+q:'https://www.google.com/search?q='+encodeURIComponent(q);window.open(url,'_blank','noopener,noreferrer');}}><input name="address" placeholder="Cari di internet atau masukkan alamat" aria-label="Alamat web atau pencarian"/><button type="submit">Buka ↗</button></form><div className="nd-shortcuts"><button onClick={()=>window.open('https://www.google.com','_blank','noopener,noreferrer')}>◎　Pencarian</button><button onClick={()=>window.open('https://news.google.com','_blank','noopener,noreferrer')}>◈　Berita</button><button onClick={()=>openApp('berkas')}>▦　Berkas</button></div></div></div>;
       case 'editor': return <div className="nd-editor"><div className="nd-editor-side">PROYEK<br/><br/>▾ proyek-saya<br/>　▤ utama.nusantara<br/>　▤ catatan.nusantara</div><div className="nd-code"><div className="nd-tab">● utama.nusantara</div><pre>{'program HaloNusantara\n\nmulai\n    tampilkan("Halo, Nusantara!")\nselesai'}</pre><div className="nd-editor-foot">Siap　·　Bahasa NUSANTARA</div></div></div>;
       case 'terminal': return <div className="nd-terminal"><pre>{terminalText}</pre><form onSubmit={e => { e.preventDefault(); const form = e.currentTarget; const input = new FormData(form).get('cmd')?.toString() || ''; setTerminalText(t => t + '\n$ ' + input + '\n' + (input === 'bantuan' ? 'Perintah: bantuan, versi, bersihkan' : input === 'versi' ? 'NUSANTARA OS • Pratinjau desktop' : input === 'bersihkan' ? '' : 'Perintah simulasi diterima.')); form.reset(); }}><span>$</span><input name="cmd" aria-label="Perintah terminal" placeholder="Masukkan perintah..." autoComplete="off" /></form></div>;
       case 'pengaturan': return <PusatPengaturan nativeSettingsAvailable={nativeSettingsAvailable} />;
       case 'tentang': return <div className="nd-about"><div className="nd-about-logo">N</div><h2>NUSANTARA OS</h2><p>Sistem operasi mandiri yang dibangun untuk semua.</p><div className="nd-about-grid"><span>Versi<strong>Pratinjau pengembangan</strong></span><span>Bahasa<strong>Indonesia</strong></span><span>Arsitektur<strong>PC • ARM64</strong></span><span>Lisensi<strong>Apache-2.0</strong></span></div><small>Antarmuka desktop tahap awal — bukan bukti kernel telah menjalankan desktop native.</small></div>;
-      case 'kalkulator': return <div className="nd-simple"><Calculator size={42}/><h2>Kalkulator</h2><p>Aplikasi kalkulator akan dihubungkan ke layanan sistem.</p></div>;
+      case 'kalkulator': return <AplikasiKalkulator />;
+      case 'kalender': return <AplikasiKalender />;
+      case 'dokumen': case 'catatan': return <AplikasiCatatan />;
       case 'foto': return <div className="nd-simple"><ImageIcon size={42}/><h2>Galeri</h2><p>Belum ada gambar. Berkas gambar akan tampil di sini.</p></div>;
       default: { const app = apps.find(item => item.id === id); return <div className="nd-simple"><AppWindow size={42}/><h2>{app?.title ?? 'Aplikasi NUSANTARA'}</h2><p>{app?.subtitle ?? 'Aplikasi sistem'}</p><span className="nd-app-preview-note">Katalog dan pintasan aplikasi sudah tersedia. Integrasi layanan aplikasi ini akan ditambahkan bertahap.</span></div>; }
     }
