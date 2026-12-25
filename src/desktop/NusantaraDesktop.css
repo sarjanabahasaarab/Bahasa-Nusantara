@@ -90,3 +90,64 @@
 .nd-native-app-item small{margin-top:4px;font-size:9px;color:#aebbd0}
 .nd-native-app-item em{flex:none;color:#e6ca8e;font-size:9px;font-style:normal}
 .nd-native-app-note{margin:12px 0 0;color:#9cabc0;font-size:10px;line-height:1.55}
+
+
+/* Phase 590 — visual system: macOS glass, Windows window controls, Indonesian identity. */
+.nusantara-desktop{--nd-accent:#d7b36a;--nd-glass:rgba(18,27,43,.68);background:#111d31}
+.nusantara-desktop:before{background:radial-gradient(ellipse at 70% 18%,rgba(83,142,160,.48),transparent 38%),radial-gradient(ellipse at 22% 90%,rgba(193,132,79,.30),transparent 42%),linear-gradient(135deg,#111a2c 0%,#1c3650 48%,#111b30 100%)}
+.nd-topbar{height:42px;padding:0 22px;background:rgba(9,17,30,.58);border-bottom:1px solid #ffffff18;backdrop-filter:blur(28px) saturate(145%)}
+.nd-brand-mark{border-radius:8px;box-shadow:0 3px 12px #0003}
+.nd-window{border-radius:15px;border:1px solid #ffffffb8;box-shadow:0 26px 90px #02091475}
+.nd-window-title{height:48px;background:linear-gradient(180deg,#f8f9fb,#e9edf3);padding:0 14px}
+.nd-window-controls button{width:30px;height:28px;border-radius:8px}
+.nd-dock{bottom:14px;padding:9px 12px;border:1px solid #ffffff40;border-radius:19px;background:rgba(15,24,40,.62);backdrop-filter:blur(30px) saturate(160%);box-shadow:0 12px 38px #02091465}
+.nd-dock-app,.nd-dock-launcher,.nd-dock-notify{border-radius:13px;transition:transform .16s ease,background .16s ease}
+.nd-dock-app:hover,.nd-dock-launcher:hover,.nd-dock-notify:hover{transform:translateY(-5px) scale(1.06);background:#ffffff20}
+.nd-dock-app .nd-app-icon{width:43px;height:43px;border-radius:13px}
+.nd-start{border:1px solid #ffffff35;border-radius:18px;background:rgba(12,22,38,.86);backdrop-filter:blur(32px) saturate(160%);box-shadow:0 25px 85px #0209148c;padding:18px}
+.nd-start-head{padding-bottom:13px;border-bottom:1px solid #ffffff18}
+.nd-search{border:1px solid #ffffff35;background:#ffffff12;border-radius:11px}
+.nd-search:focus-within{border-color:#e6bd69aa;box-shadow:0 0 0 3px #e6bd6925}
+.nd-start-categories button,.nd-app-grid button{transition:background .15s ease,transform .15s ease}
+.nd-app-grid button:hover{background:#ffffff15;transform:translateY(-2px)}
+.nd-calc{height:100%;max-width:480px;margin:0 auto;padding:22px;display:flex;flex-direction:column;gap:18px;background:linear-gradient(145deg,#f6f8fc,#e9eef5);color:#17263c}
+.nd-calc-display{min-height:120px;padding:18px;border-radius:15px;background:linear-gradient(145deg,#172b45,#243f5d);color:#fff;display:flex;flex-direction:column;justify-content:flex-end;gap:8px;box-shadow:inset 0 1px #ffffff25}
+.nd-calc-display small{color:#d8bd83;letter-spacing:1.5px;font-size:10px;font-weight:700}
+.nd-calc-display output{font-size:34px;font-weight:600;text-align:right;overflow-wrap:anywhere}
+.nd-calc-display span{text-align:right;color:#b9c8d9;font-size:11px;min-height:16px}
+.nd-calc-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:9px}
+.nd-calc-grid button{min-height:52px;border:1px solid #d8e0ea;border-radius:12px;background:#fff;color:#20334d;font-size:17px;font-weight:600;box-shadow:0 2px 4px #14243a0d;cursor:pointer}
+.nd-calc-grid button:hover{background:#e7eef7}.nd-calc-grid button.operator{background:#e3ebf5;color:#31577d}.nd-calc-grid button.utility{background:#f5ead4;color:#72552a}.nd-calc-grid button.equals{background:#c79c51;color:#fff;border-color:#c79c51}
+.nd-calendar{height:100%;padding:22px;background:#f7f8fb;color:#1b2b42}
+.nd-calendar>header{display:flex;align-items:center;justify-content:space-between;margin-bottom:20px}
+.nd-calendar header small{font-size:10px;letter-spacing:1.5px;color:#9b7a3d;font-weight:700}
+.nd-calendar h2{margin:5px 0 0;font-size:24px}
+.nd-calendar-nav{display:flex;gap:6px}.nd-calendar-nav button{border:1px solid #dbe2eb;border-radius:9px;padding:8px 11px;background:#fff;color:#344761;cursor:pointer}
+.nd-calendar-layout{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(190px,1fr);gap:18px}
+.nd-calendar-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px}
+.nd-calendar-grid>b{text-align:center;padding:8px 0;color:#7b899b;font-size:11px}
+.nd-calendar-grid>button{height:42px;border:1px solid transparent;border-radius:10px;background:#fff;color:#263a53;cursor:pointer}
+.nd-calendar-grid>button:hover{border-color:#c7a15d}.nd-calendar-grid>button.muted{color:#aeb8c5;background:#f0f2f6}.nd-calendar-grid>button.selected{background:#213c5b;color:white}.nd-calendar-grid>button.has-note:after{content:"";display:block;width:4px;height:4px;margin:2px auto 0;border-radius:50%;background:#c69c52}
+.nd-calendar-layout aside{padding:15px;border:1px solid #e1e6ed;border-radius:13px;background:#fff;display:flex;flex-direction:column;gap:12px}
+.nd-calendar-date{display:flex;align-items:center;gap:9px;color:#294361;font-size:12px}
+.nd-calendar-layout aside label{display:flex;flex-direction:column;gap:7px;font-size:11px;font-weight:600}
+.nd-calendar-layout aside textarea{min-height:130px;resize:vertical;border:1px solid #dce3eb;border-radius:9px;padding:10px;font:inherit;font-weight:400;color:#26364c}
+.nd-calendar-layout aside>small{font-size:10px;color:#8794a5}
+.nd-document{height:100%;display:flex;flex-direction:column;background:#f5f7fa;color:#25364d}
+.nd-document header{display:flex;align-items:center;justify-content:space-between;padding:12px 18px;border-bottom:1px solid #dfe5ed;background:#fff}
+.nd-document header>div{display:flex;align-items:center;gap:9px;min-width:0}
+.nd-document header input{border:0;outline:0;font-size:14px;font-weight:600;color:#25364d;min-width:0}
+.nd-document header button{display:flex;align-items:center;gap:7px;border:0;border-radius:8px;padding:9px 13px;background:#244566;color:white;cursor:pointer}
+.nd-document>textarea{flex:1;min-height:200px;resize:none;border:0;outline:0;padding:28px max(24px,8%);background:#fff;color:#26364b;font:14px/1.8 Georgia,serif}
+.nd-document footer{display:flex;justify-content:space-between;padding:8px 16px;background:#eef1f5;color:#78879a;font-size:10px}
+.nd-media-app{height:100%;padding:24px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;background:#f4f6fa;color:#24364e}
+.nd-media-heading{text-align:center}.nd-media-heading>span{font-size:20px;font-weight:700}.nd-media-heading p{font-size:12px;color:#718198}
+.nd-media-picker{padding:10px 16px;border-radius:9px;background:#244566;color:white;font-size:12px;cursor:pointer}.nd-media-picker input{display:none}
+.nd-media-filename{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12px}
+.nd-media-app audio{width:min(520px,100%)}.nd-media-app video,.nd-media-app img{max-width:100%;max-height:calc(100% - 130px);border-radius:12px;object-fit:contain;background:#101820}
+.nd-media-empty{width:min(520px,100%);padding:40px 15px;border:1px dashed #c5cfdb;border-radius:13px;text-align:center;color:#8492a4;font-size:12px}
+@media(max-width:760px){
+ .nd-calendar{padding:13px}.nd-calendar-layout{grid-template-columns:1fr}.nd-calendar-grid>button{height:35px}
+ .nd-calendar-layout aside textarea{min-height:72px}.nd-window{min-width:calc(100vw - 16px)!important;left:8px!important;top:50px!important;width:calc(100vw - 16px)!important;height:calc(100vh - 126px)!important}
+ .nd-dock{max-width:calc(100vw - 16px);overflow-x:auto}.nd-calc{padding:12px}.nd-calc-grid button{min-height:44px}
+}
