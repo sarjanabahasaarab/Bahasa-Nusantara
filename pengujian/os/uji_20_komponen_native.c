@@ -159,7 +159,7 @@ static void test_boundaries(void) {
     assert(!nus_framebuffer_validate((nus_framebuffer){0x1000u,10u,10u,40u,4u},399u));
 
     assert(!nus_hid_key_event_valid((nus_hid_key_event){2u,4u,2u}));
-    assert(!nus_hid_key_event_valid((nus_hid_key_event){1u,0x66u,0u}));
+    assert(!nus_hid_key_event_valid((nus_hid_key_event){1u,0x03u,0u}));
 
     assert(!nus_pcm_format_validate((nus_pcm_format){7999u,2u,16u,4096u}));
     assert(!nus_pcm_format_validate((nus_pcm_format){48000u,0u,16u,4096u}));
