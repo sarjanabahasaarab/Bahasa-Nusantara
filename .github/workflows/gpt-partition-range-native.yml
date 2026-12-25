@@ -1,0 +1,22 @@
+name: GPT partition range host contract
+on:
+  pull_request:
+    paths:
+      - 'src/runtime/os/components/19-gpt-partition.*'
+      - 'pengujian/os/uji_gpt_partition_range_native.c'
+      - '.github/workflows/gpt-partition-range-native.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'src/runtime/os/components/19-gpt-partition.*'
+      - 'pengujian/os/uji_gpt_partition_range_native.c'
+      - '.github/workflows/gpt-partition-range-native.yml'
+jobs:
+  host-test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compile with strict warnings
+        run: cc -std=c11 -Wall -Wextra -Werror -pedantic -O2 src/runtime/os/components/19-gpt-partition.c pengujian/os/uji_gpt_partition_range_native.c -o /tmp/uji-gpt-partition-range
+      - name: Run GPT partition range tests
+        run: /tmp/uji-gpt-partition-range
