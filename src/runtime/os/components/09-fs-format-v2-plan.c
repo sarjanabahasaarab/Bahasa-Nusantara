@@ -25,7 +25,8 @@ nus_fs_v2_format_plan_result nus_fs_v2_format_plan_create(
     bitmap_bytes = total_blocks / 8u + ((total_blocks % 8u) != 0u);
     bitmap_blocks = bitmap_bytes / block_size +
         ((bitmap_bytes % block_size) != 0u);
-    if (bitmap_blocks == 0u || bitmap_blocks > UINT64_MAX - 1u)
+    if (bitmap_blocks == 0u || bitmap_blocks > UINT64_MAX - 1u ||
+        bitmap_blocks > UINT64_MAX / block_size / 8u)
         return NUS_FS_V2_FORMAT_PLAN_OVERFLOW;
     inode_start = 1u + bitmap_blocks;
     if (inode_table_blocks > UINT64_MAX - inode_start)
