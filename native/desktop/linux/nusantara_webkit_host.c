@@ -187,6 +187,26 @@ static gboolean baca_volume(gint *nilai) {
   return ok;
 }
 
+static gboolean baca_kecerahan(gint *nilai) {
+  gint status_aktif = -1, status_maksimum = -1;
+  gchar *aktif = jalankan("brightnessctl", "get", NULL, NULL, &status_aktif);
+  gchar *maksimum = jalankan("brightnessctl", "max", NULL, NULL, &status_maksimum);
+  if (!aktif || !maksimum || status_aktif != 0 || status_maksimum != 0) {
+    g_free(aktif); g_free(maksimum); return FALSE;
+  }
+  gchar *teks_aktif = g_strstrip(aktif);
+  gchar *teks_maksimum = g_strstrip(maksimum);
+  gchar *akhir_aktif = NULL, *akhir_maksimum = NULL;
+  guint64 sekarang = g_ascii_strtoull(teks_aktif, &akhir_aktif, 10);
+  guint64 batas = g_ascii_strtoull(teks_maksimum, &akhir_maksimum, 10);
+  gboolean valid = akhir_aktif != teks_aktif && akhir_maksimum != teks_maksimum &&
+    akhir_aktif && *akhir_aktif == '\0' && akhir_maksimum && *akhir_maksimum == '\0' &&
+    batas > 0 && sekarang <= batas && batas <= G_MAXINT64;
+  if (valid) *nilai = (gint)llround(((gdouble)sekarang / (gdouble)batas) * 100.0);
+  g_free(aktif); g_free(maksimum);
+  return valid;
+}
+
 static gchar *status_nilai(gboolean berhasil, const gchar *nilai_json,
                            const gchar *kode, const gchar *pesan) {
   if (berhasil) return g_strdup_printf("{\"berhasil\":true,\"nilai\":%s}", nilai_json);
@@ -208,19 +228,26 @@ static gchar *baca_pengaturan(const gchar *kunci) {
     g_free(v);
     return r;
   }
+  if (g_strcmp0(kunci, "kecerahan") == 0 && baca_kecerahan(&n)) {
+    gchar *v = g_strdup_printf("%d", n);
+    gchar *r = status_nilai(TRUE, v, NULL, NULL);
+    g_free(v);
+    return r;
+  }
   if (g_strcmp0(kunci, "wifi") && g_strcmp0(kunci, "bluetooth") &&
-      g_strcmp0(kunci, "volume"))
+      g_strcmp0(kunci, "volume") && g_strcmp0(kunci, "kecerahan"))
     return status_nilai(FALSE, NULL, "TIDAK_DIDUKUNG", "Pengaturan belum didukung host Linux.");
   return status_nilai(FALSE, NULL, "LAYANAN_GAGAL", "Perangkat atau layanan sistem tidak tersedia.");
 }
 
 static gchar *kapabilitas(void) {
   gboolean wifi = FALSE, bt = FALSE;
-  gint volume = 0;
-  return g_strdup_printf("{\"wifi\":%s,\"bluetooth\":%s,\"volume\":%s}",
+  gint volume = 0, kecerahan = 0;
+  return g_strdup_printf("{\"wifi\":%s,\"bluetooth\":%s,\"volume\":%s,\"kecerahan\":%s}",
     baca_wifi(&wifi) ? "true" : "false",
     baca_bluetooth(&bt) ? "true" : "false",
-    baca_volume(&volume) ? "true" : "false");
+    baca_volume(&volume) ? "true" : "false",
+    baca_kecerahan(&kecerahan) ? "true" : "false");
 }
 
 /* Radio jaringan mengubah konektivitas perangkat. Konfirmasi dilakukan
@@ -355,6 +382,18 @@ static gchar *terapkan_pengaturan(HostState *state, const gchar *kunci, JsonNode
     gchar *fraksi = g_strdup_printf("%.2f", v / 100.0);
     out = jalankan("wpctl", "set-volume", "@DEFAULT_AUDIO_SINK@", fraksi, &status);
     g_free(fraksi);
+  } else if (g_strcmp0(kunci, "kecerahan") == 0) {
+    if (!nilai_node || !JSON_NODE_HOLDS_VALUE(nilai_node) ||
+        (json_node_get_value_type(nilai_node) != G_TYPE_INT64 &&
+         json_node_get_value_type(nilai_node) != G_TYPE_DOUBLE))
+      return status_nilai(FALSE, NULL, "NILAI_TIDAK_VALID", "Kecerahan harus berupa angka.");
+    GType tipe = json_node_get_value_type(nilai_node);
+    gdouble v = tipe == G_TYPE_INT64 ? (gdouble)json_node_get_int(nilai_node) : json_node_get_double(nilai_node);
+    if (!isfinite(v) || v < 0 || v > 100)
+      return status_nilai(FALSE, NULL, "NILAI_TIDAK_VALID", "Kecerahan harus antara 0 sampai 100.");
+    gchar *persen = g_strdup_printf("%d%%", (gint)llround(v));
+    out = jalankan("brightnessctl", "set", persen, NULL, &status);
+    g_free(persen);
   } else {
     return status_nilai(FALSE, NULL, "TIDAK_DIDUKUNG", "Pengaturan belum didukung host Linux.");
   }
