@@ -197,6 +197,16 @@ static gboolean baca_mute_audio(gboolean *nilai) {
   return valid;
 }
 
+static gboolean baca_mute_mikrofon(gboolean *nilai) {
+  gint status = -1;
+  gchar *out = jalankan("wpctl", "get-volume", "@DEFAULT_AUDIO_SOURCE@", NULL, &status);
+  if (!out || status != 0) { g_free(out); return FALSE; }
+  gboolean valid = strstr(out, "Volume:") != NULL;
+  if (valid) *nilai = strstr(out, "[MUTED]") != NULL;
+  g_free(out);
+  return valid;
+}
+
 static gboolean baca_kecerahan(gint *nilai) {
   gint status_aktif = -1, status_maksimum = -1;
   gchar *aktif = jalankan("brightnessctl", "get", NULL, NULL, &status_aktif);
@@ -240,6 +250,8 @@ static gchar *baca_pengaturan(const gchar *kunci) {
   }
   if (g_strcmp0(kunci, "mute") == 0 && baca_mute_audio(&b))
     return status_nilai(TRUE, b ? "true" : "false", NULL, NULL);
+  if (g_strcmp0(kunci, "mute-mikrofon") == 0 && baca_mute_mikrofon(&b))
+    return status_nilai(TRUE, b ? "true" : "false", NULL, NULL);
   if (g_strcmp0(kunci, "kecerahan") == 0 && baca_kecerahan(&n)) {
     gchar *v = g_strdup_printf("%d", n);
     gchar *r = status_nilai(TRUE, v, NULL, NULL);
@@ -247,7 +259,7 @@ static gchar *baca_pengaturan(const gchar *kunci) {
     return r;
   }
   if (g_strcmp0(kunci, "wifi") && g_strcmp0(kunci, "bluetooth") &&
-      g_strcmp0(kunci, "volume") && g_strcmp0(kunci, "mute") && g_strcmp0(kunci, "kecerahan"))
+      g_strcmp0(kunci, "volume") && g_strcmp0(kunci, "mute") && g_strcmp0(kunci, "mute-mikrofon") && g_strcmp0(kunci, "kecerahan"))
     return status_nilai(FALSE, NULL, "TIDAK_DIDUKUNG", "Pengaturan belum didukung host Linux.");
   return status_nilai(FALSE, NULL, "LAYANAN_GAGAL", "Perangkat atau layanan sistem tidak tersedia.");
 }
@@ -255,12 +267,13 @@ static gchar *baca_pengaturan(const gchar *kunci) {
 static gchar *kapabilitas(void) {
   gboolean wifi = FALSE, bt = FALSE;
   gint volume = 0, kecerahan = 0;
-  gboolean mute = FALSE;
-  return g_strdup_printf("{\"wifi\":%s,\"bluetooth\":%s,\"volume\":%s,\"mute\":%s,\"kecerahan\":%s}",
+  gboolean mute = FALSE, mute_mikrofon = FALSE;
+  return g_strdup_printf("{\"wifi\":%s,\"bluetooth\":%s,\"volume\":%s,\"mute\":%s,\"mute-mikrofon\":%s,\"kecerahan\":%s}",
     baca_wifi(&wifi) ? "true" : "false",
     baca_bluetooth(&bt) ? "true" : "false",
     baca_volume(&volume) ? "true" : "false",
     baca_mute_audio(&mute) ? "true" : "false",
+    baca_mute_mikrofon(&mute_mikrofon) ? "true" : "false",
     baca_kecerahan(&kecerahan) ? "true" : "false");
 }
 
@@ -401,6 +414,12 @@ static gchar *terapkan_pengaturan(HostState *state, const gchar *kunci, JsonNode
         json_node_get_value_type(nilai_node) != G_TYPE_BOOLEAN)
       return status_nilai(FALSE, NULL, "NILAI_TIDAK_VALID", "Mute harus berupa boolean.");
     out = jalankan("wpctl", "set-mute", "@DEFAULT_AUDIO_SINK@",
+      json_node_get_boolean(nilai_node) ? "1" : "0", &status);
+  } else if (g_strcmp0(kunci, "mute-mikrofon") == 0) {
+    if (!nilai_node || !JSON_NODE_HOLDS_VALUE(nilai_node) ||
+        json_node_get_value_type(nilai_node) != G_TYPE_BOOLEAN)
+      return status_nilai(FALSE, NULL, "NILAI_TIDAK_VALID", "Mute mikrofon harus berupa boolean.");
+    out = jalankan("wpctl", "set-mute", "@DEFAULT_AUDIO_SOURCE@",
       json_node_get_boolean(nilai_node) ? "1" : "0", &status);
   } else if (g_strcmp0(kunci, "kecerahan") == 0) {
     if (!nilai_node || !JSON_NODE_HOLDS_VALUE(nilai_node) ||
