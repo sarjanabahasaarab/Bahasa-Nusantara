@@ -1,0 +1,22 @@
+name: USB descriptor host contract
+on:
+  pull_request:
+    paths:
+      - 'src/runtime/os/components/14-usb-descriptor.*'
+      - 'pengujian/os/uji_usb_descriptor_contract.c'
+      - '.github/workflows/usb-descriptor-native.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'src/runtime/os/components/14-usb-descriptor.*'
+      - 'pengujian/os/uji_usb_descriptor_contract.c'
+      - '.github/workflows/usb-descriptor-native.yml'
+jobs:
+  host-test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compile with strict warnings
+        run: cc -std=c11 -Wall -Wextra -Werror -pedantic -O2 src/runtime/os/components/14-usb-descriptor.c pengujian/os/uji_usb_descriptor_contract.c -o /tmp/uji-usb-descriptor
+      - name: Run USB descriptor contract tests
+        run: /tmp/uji-usb-descriptor
