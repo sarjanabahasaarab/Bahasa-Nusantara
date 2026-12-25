@@ -18,12 +18,12 @@ export interface HostNusantaraNative extends KontrakHostNativeV1 {
 }
 
 const kunciValid: PengaturanKunci[] = [
-  'wifi', 'bluetooth', 'volume', 'mute', 'kecerahan', 'kunci-layar', 'notifikasi',
+  'wifi', 'bluetooth', 'volume', 'mute', 'mute-mikrofon', 'kecerahan', 'kunci-layar', 'notifikasi',
   'skala-tampilan', 'nama-pengguna',
 ];
 
 function validasiNilai(kunci: PengaturanKunci, nilai: unknown): nilai is NilaiPengaturan {
-  if (kunci === 'wifi' || kunci === 'bluetooth' || kunci === 'mute' || kunci === 'kunci-layar' || kunci === 'notifikasi') {
+  if (kunci === 'wifi' || kunci === 'bluetooth' || kunci === 'mute' || kunci === 'mute-mikrofon' || kunci === 'kunci-layar' || kunci === 'notifikasi') {
     return typeof nilai === 'boolean';
   }
   if (kunci === 'volume' || kunci === 'kecerahan') return typeof nilai === 'number' && Number.isFinite(nilai) && nilai >= 0 && nilai <= 100;

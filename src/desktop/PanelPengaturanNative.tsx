@@ -18,6 +18,7 @@ const LABEL: Record<PengaturanKunci, string> = {
   bluetooth: 'Bluetooth',
   volume: 'Volume',
   mute: 'Bisukan audio',
+  'mute-mikrofon': 'Bisukan mikrofon',
   kecerahan: 'Kecerahan layar',
   'kunci-layar': 'Kunci layar otomatis',
   notifikasi: 'Notifikasi',
@@ -29,7 +30,7 @@ const KUNCI_MODUL: Record<ModulNative, PengaturanKunci[]> = {
   koneksi: ['wifi', 'bluetooth'],
   'sesi-keamanan': ['kunci-layar', 'notifikasi'],
   profil: ['nama-pengguna'],
-  'volume-ui': ['volume', 'mute'],
+  'volume-ui': ['volume', 'mute', 'mute-mikrofon'],
   'skala-layar': ['skala-tampilan'],
   'kecerahan-layar': ['kecerahan'],
 };
@@ -120,7 +121,7 @@ export default function PanelPengaturanNative({ modulId }: { modulId: ModulNativ
             {galat[item] && <small role="alert">{galat[item]}</small>}
           </div>
           <div className="nsp-native-control-input">
-            {item === 'wifi' || item === 'bluetooth' || item === 'mute' || item === 'kunci-layar' || item === 'notifikasi'
+            {item === 'wifi' || item === 'bluetooth' || item === 'mute' || item === 'mute-mikrofon' || item === 'kunci-layar' || item === 'notifikasi'
               ? <label><input type="checkbox" checked={value === true} disabled={!didukung || value === undefined || memuat || menyimpan !== null}
                   onChange={event => ubah(item, event.target.checked)}/><span>{value === true ? 'Aktif' : 'Nonaktif'}</span></label>
               : item === 'volume' || item === 'kecerahan'
