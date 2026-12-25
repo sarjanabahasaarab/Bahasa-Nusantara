@@ -6,6 +6,7 @@ export type PengaturanKunci =
   | 'wifi'
   | 'bluetooth'
   | 'volume'
+  | 'mute'
   | 'kecerahan'
   | 'kunci-layar'
   | 'notifikasi'
@@ -31,6 +32,7 @@ const tipeNilai: Record<PengaturanKunci, 'boolean' | 'number' | 'string'> = {
   wifi: 'boolean',
   bluetooth: 'boolean',
   volume: 'number',
+  mute: 'boolean',
   kecerahan: 'number',
   'kunci-layar': 'boolean',
   notifikasi: 'boolean',
