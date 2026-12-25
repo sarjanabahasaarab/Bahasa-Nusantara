@@ -25,8 +25,9 @@ set -euo pipefail
 [ "$1" = "-o" ]
 OUT="$2"
 ISO_DIR="$3"
-[ "$(dirname "$OUT")" = "$EXPECTED_ISO_DIR" ]
-STAGING_DIR="$(basename "$(dirname "$OUT")")"
+STAGING_PATH="$(dirname "$OUT")"
+[ "$(dirname "$STAGING_PATH")" = "$EXPECTED_ISO_DIR" ]
+STAGING_DIR="$(basename "$STAGING_PATH")"
 [[ "$STAGING_DIR" == .nusantara-iso.* ]]
 if [ "${GRUB_MKRESCUE_FAIL:-0}" = "1" ]; then exit 42; fi
 test -s "$ISO_DIR/boot/kernel.elf"

@@ -18,3 +18,13 @@ for (const token of [
 ]) assert.ok(styles.includes(token), `Missing settings style: ${token}`);
 
 console.log('Phase 331 settings navigation and local preference contract: PASS');
+
+const settingsCenter = readFileSync('src/desktop/PusatPengaturan.tsx', 'utf8');
+const settingsStyles = readFileSync('src/desktop/PusatPengaturan.css', 'utf8');
+for (const token of ["hanyaTersedia", "hasilGlobal", "nsp-filter-row", "Ada integrasi", "Belum tersedia"]) {
+  assert.ok(settingsCenter.includes(token), `Missing system settings navigation behavior: ${token}`);
+}
+for (const token of [".nsp-filter-row", ".nsp-filter-row button.active", ".nsp-filter-row button:focus-visible"]) {
+  assert.ok(settingsStyles.includes(token), `Missing settings filter accessibility style: ${token}`);
+}
+console.log('Phase 593 central settings capability filter: PASS');

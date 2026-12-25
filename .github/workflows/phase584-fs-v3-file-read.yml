@@ -1,0 +1,22 @@
+name: Phase 584 Filesystem v3 Read-only File Access
+on:
+  pull_request:
+    paths:
+      - "src/runtime/os/components/09-fs-v3-file-read.*"
+      - "pengujian/os/uji_fs_v3_file_read.*"
+      - ".github/workflows/phase584-fs-v3-file-read.yml"
+  push:
+    branches: [main]
+    paths:
+      - "src/runtime/os/components/09-fs-v3-file-read.*"
+      - "pengujian/os/uji_fs_v3_file_read.*"
+      - ".github/workflows/phase584-fs-v3-file-read.yml"
+permissions:
+  contents: read
+jobs:
+  filesystem-v3-file-read:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compile and test mounted v3 file read
+        run: bash pengujian/os/uji_fs_v3_file_read.sh

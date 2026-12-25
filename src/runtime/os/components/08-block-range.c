@@ -30,7 +30,7 @@ nus_block_status nus_block_range_device_validate(const nus_block_range_device *d
     return NUS_BLOCK_OK;
 }
 
-
+nus_block_status nus_block_range_device_read(nus_block_range_device *device,
                                        nus_block_request request,
                                        void *buffer, size_t buffer_bytes) {
     nus_block_status status;
@@ -49,7 +49,7 @@ nus_block_status nus_block_range_device_validate(const nus_block_range_device *d
     return NUS_BLOCK_OK;
 }
 
-
+nus_block_status nus_block_range_device_write(nus_block_range_device *device,
                                         nus_block_request request,
                                         const void *buffer, size_t buffer_bytes) {
     nus_block_status status;
