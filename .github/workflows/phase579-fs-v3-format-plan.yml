@@ -1,0 +1,29 @@
+name: Phase 579 Filesystem v3 Metadata Layout Planner
+
+on:
+  pull_request:
+    paths:
+      - "src/runtime/os/components/09-fs-format-v3-plan.*"
+      - "src/runtime/os/components/09-fs-superblock-v3.*"
+      - "pengujian/os/uji_fs_superblock_v3.*"
+      - "pengujian/os/uji_fs_format_v3_plan.*"
+      - ".github/workflows/phase579-fs-v3-format-plan.yml"
+  push:
+    branches: [main]
+    paths:
+      - "src/runtime/os/components/09-fs-format-v3-plan.*"
+      - "pengujian/os/uji_fs_format_v3_plan.*"
+      - ".github/workflows/phase579-fs-v3-format-plan.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  format-layout-plan:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compile and test filesystem v3 layout planner
+        run: |
+          bash pengujian/os/uji_fs_format_v3_plan.sh
+          bash pengujian/os/uji_fs_superblock_v3.sh
