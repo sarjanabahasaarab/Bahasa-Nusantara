@@ -40,7 +40,8 @@ function isiModulPengaturan(id: string): React.ReactNode | undefined {
     case 'sesi-keamanan':
     case 'profil':
     case 'volume-ui':
-    case 'skala-layar': return <PanelPengaturanNative modulId={id} />;
+    case 'skala-layar':
+    case 'kecerahan-layar': return <PanelPengaturanNative modulId={id} />;
     default: return undefined;
   }
 }
