@@ -104,7 +104,7 @@ function validatePlan(device: BlockDevice, plan: GptTransactionPlan): void {
   // Jangan hanya mempercayai planner: executor adalah batas terakhir sebelum
   // I/O destruktif, sehingga setiap tujuan tulis harus cocok dengan lokasi GPT
   // kanonis dan tidak boleh diarahkan ke sektor data partisi.
-  const expectedWrites = new Map<GptTransactionStep extends infer _T ? string : never, { lba: bigint; byteLength: number }>([
+  const expectedWrites = new Map<string, { lba: bigint; byteLength: number }>([
     ['backup-entries', {
       lba: capacitySectors - 1n - entrySectors,
       byteLength: Number(entrySectors) * device.sectorSize,
