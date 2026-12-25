@@ -1,6 +1,13 @@
 #include "09-directory-record-v2-durable-io.h"
 #include <string.h>
 
+static int ranges_overlap(const void *left, size_t left_bytes,
+                            const void *right, size_t right_bytes) {
+    uintptr_t a = (uintptr_t)left, b = (uintptr_t)right;
+    if (left_bytes > UINTPTR_MAX - a || right_bytes > UINTPTR_MAX - b)
+        return 1;
+    return a < b + right_bytes && b < a + left_bytes;
+}
 static void put16(uint8_t *p, uint16_t value) {
     p[0] = (uint8_t)value;
     p[1] = (uint8_t)(value >> 8);
@@ -131,8 +138,25 @@ nus_fs_directory_v2_durable_result nus_fs_directory_records_v2_commit_durable(
         return NUS_FS_DIR_V2_DURABLE_CAPACITY;
     tables = validate_tables(inodes, directories);
     if (tables != NUS_FS_DIR_V2_DURABLE_OK) return tables;
-    if (directories->count > bytes64 / NUS_FS_DIRECTORY_RECORD_BYTES)
+    if (directories->count > bytes64 / NUS_FS_DIRECTORY_RECORD_BYTES ||
+        inodes->capacity > SIZE_MAX / sizeof(*inodes->slots) ||
+        directories->capacity > SIZE_MAX / sizeof(*directories->entries))
         return NUS_FS_DIR_V2_DURABLE_CAPACITY;
+    if (ranges_overlap(payload_scratch, payload_capacity,
+                       journal_header_scratch, journal_header_capacity) ||
+        ranges_overlap(payload_scratch, payload_capacity,
+                       inodes->slots,
+                       inodes->capacity * sizeof(*inodes->slots)) ||
+        ranges_overlap(payload_scratch, payload_capacity,
+                       directories->entries,
+                       directories->capacity * sizeof(*directories->entries)) ||
+        ranges_overlap(journal_header_scratch, journal_header_capacity,
+                       inodes->slots,
+                       inodes->capacity * sizeof(*inodes->slots)) ||
+        ranges_overlap(journal_header_scratch, journal_header_capacity,
+                       directories->entries,
+                       directories->capacity * sizeof(*directories->entries)))
+        return NUS_FS_DIR_V2_DURABLE_INVALID;
 
     bytes = (size_t)bytes64;
     memset(payload_scratch, 0, bytes);
