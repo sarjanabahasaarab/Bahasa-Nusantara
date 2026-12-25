@@ -25,6 +25,7 @@ jobs:
           src/runtime/os/arch/x86_64/virtio-queue.c
           src/runtime/os/arch/x86_64/virtio-descriptor-chain.c
           src/runtime/os/arch/x86_64/virtio-pci-notify.c
+          src/runtime/os/arch/x86_64/dma-buffer.c
           src/runtime/os/arch/x86_64/virtio-block.c
           pengujian/os/uji_virtio_block_completion_preserve_fase560.c
           -o /tmp/uji-virtio-block-phase560
