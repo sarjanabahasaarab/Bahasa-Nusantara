@@ -1,0 +1,22 @@
+name: Phase 582 Scoped Filesystem Journal Recovery
+on:
+  pull_request:
+    paths:
+      - "src/runtime/os/components/09-filesystem-journal-batch.*"
+      - "pengujian/os/uji_filesystem_journal_batch.*"
+      - ".github/workflows/phase582-journal-replay-scope.yml"
+  push:
+    branches: [main]
+    paths:
+      - "src/runtime/os/components/09-filesystem-journal-batch.*"
+      - "pengujian/os/uji_filesystem_journal_batch.*"
+      - ".github/workflows/phase582-journal-replay-scope.yml"
+permissions:
+  contents: read
+jobs:
+  scoped-journal-recovery:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compile and test scoped redo replay
+        run: bash pengujian/os/uji_filesystem_journal_batch.sh
