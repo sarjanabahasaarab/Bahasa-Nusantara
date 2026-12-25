@@ -135,6 +135,16 @@ int main(void) {
             inode_scratch,directory_scratch,&sequence)==NUS_FS_V3_MOUNT_INODE_EXTENT);
         assert(memcmp(&mounted,&before_mount,sizeof mounted)==0);
         {
+            nus_fs_inode_v2 unallocated={{2u,8u,0u,0u,0u,0u,0644u,1u,0u,NUS_FS_NODE_REGULAR},layout.data_start,1u};
+            assert(nus_fs_inode_v2_encode(&unallocated,encoded,sizeof encoded)==NUS_FS_INODE_V2_OK);
+            memcpy(disk.bytes+(size_t)layout.inode_table_start*BS+
+                NUS_FS_INODE_V2_RECORD_BYTES,encoded,sizeof encoded);
+            assert(mount_disk(&disk,&mounted,&inodes,candidate_slots,&directories,
+                candidate_entries,journal_payload,journal_header,bitmap,io,
+                inode_scratch,directory_scratch,&sequence)==NUS_FS_V3_MOUNT_INODE_EXTENT);
+            assert(memcmp(&mounted,&before_mount,sizeof mounted)==0);
+        }
+        {
             nus_fs_inode_v2 valid={{2u,8u,0u,0u,0u,0u,0644u,1u,0u,NUS_FS_NODE_REGULAR},0u,0u};
             assert(nus_fs_inode_v2_encode(&valid,encoded,sizeof encoded)==NUS_FS_INODE_V2_OK);
             memcpy(disk.bytes+(size_t)layout.inode_table_start*BS+
@@ -160,6 +170,15 @@ int main(void) {
         memset(disk.bytes+(size_t)layout.journal_start*BS,0,
             (size_t)layout.journal_blocks*BS);
     }
+
+    /* A v1 or unknown journal header is not treated as an empty v2 journal. */
+    memcpy(disk.bytes+(size_t)layout.journal_start*BS,"NUSJNL01",8u);
+    assert(mount_disk(&disk,&mounted,&inodes,candidate_slots,&directories,
+        candidate_entries,journal_payload,journal_header,bitmap,io,
+        inode_scratch,directory_scratch,&sequence)==NUS_FS_V3_MOUNT_JOURNAL_RECOVERY);
+    assert(memcmp(&mounted,&before_mount,sizeof mounted)==0);
+    memset(disk.bytes+(size_t)layout.journal_start*BS,0,
+        (size_t)layout.journal_blocks*BS);
 
     /* A valid committed directory transaction is replayed before namespace load. */
     {
