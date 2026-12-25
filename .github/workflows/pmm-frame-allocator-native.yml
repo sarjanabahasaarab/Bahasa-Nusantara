@@ -1,0 +1,27 @@
+name: PMM Frame Allocator Native Contract
+
+on:
+  pull_request:
+    paths:
+      - 'src/runtime/os/components/03-*'
+      - 'pengujian/os/uji_pmm_frame_allocator_native.*'
+      - '.github/workflows/pmm-frame-allocator-native.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'src/runtime/os/components/03-*'
+      - 'pengujian/os/uji_pmm_frame_allocator_native.*'
+      - '.github/workflows/pmm-frame-allocator-native.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  pmm-frame-allocator:
+    name: PMM bitmap allocator host contract
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Compile and run native tests
+        run: bash pengujian/os/uji_pmm_frame_allocator_native.sh
