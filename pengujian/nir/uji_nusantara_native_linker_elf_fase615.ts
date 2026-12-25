@@ -7,7 +7,7 @@ import { ELF64Validator } from '../../src/compiler/targets/kernel/elf64-validato
 const obj=new PenulisObjekELF64Relokasi().tulis({
  namaFungsi:'mulai',kode:Uint8Array.from([0xe8,0,0,0,0,0xc3]),
  simbolTambahan:[{nama:'fungsi_lain',eksternal:true}],
- relokasi:[{offset:1,simbol:'fungsi_lain',tipe:'R_X86_64_PLT32',addend:-4}],
+ relokasi:[{offset:1,simbol:'fungsi_lain',tipe:'R_X86_64_PLT32' as const,addend:-4}],
 });
 const view=new DataView(obj.buffer,obj.byteOffset,obj.byteLength);
 assert.deepEqual([...obj.slice(0,4)],[127,69,76,70]);
