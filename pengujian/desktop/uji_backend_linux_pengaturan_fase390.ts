@@ -43,12 +43,16 @@ assert.deepEqual(await backend.baca('wifi'), { berhasil: true, nilai: true });
 assert.deepEqual(await backend.baca('bluetooth'), { berhasil: true, nilai: false });
 assert.deepEqual(await backend.baca('volume'), { berhasil: true, nilai: 65 });
 assert.deepEqual(await backend.baca('mute'), { berhasil: true, nilai: false });
+mute = true;
+assert.deepEqual(await backend.baca('mute'), { berhasil: true, nilai: true });
+mute = false;
 assert.deepEqual(await backend.baca('kecerahan'), { berhasil: true, nilai: 72 });
 
 assert.deepEqual(await backend.terapkan('wifi', false), { berhasil: true, nilai: false });
 assert.deepEqual(await backend.terapkan('bluetooth', true), { berhasil: true, nilai: true });
 assert.deepEqual(await backend.terapkan('volume', 42), { berhasil: true, nilai: 42 });
 assert.deepEqual(await backend.terapkan('mute', true), { berhasil: true, nilai: true });
+assert.deepEqual(await backend.terapkan('mute', false), { berhasil: true, nilai: false });
 assert.equal(panggilan.some(p => p.perintah === 'wpctl' && p.argumen.join(' ') === 'set-mute @DEFAULT_AUDIO_SINK@ 1'), true);
 assert.deepEqual(await backend.terapkan('kecerahan', 35), { berhasil: true, nilai: 35 });
 assert.equal(panggilan.some(p => p.perintah === 'nmcli' && p.argumen.join(' ') === 'radio wifi off'), true);
