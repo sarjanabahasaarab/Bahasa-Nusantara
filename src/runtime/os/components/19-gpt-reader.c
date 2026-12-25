@@ -1,7 +1,5 @@
 #include "19-gpt-reader.h"
 
-#include <limits.h>
-
 #define GPT_HEADER_MIN_SIZE 92u
 #define GPT_MAX_ENTRY_COUNT 4096u
 #define GPT_MAX_ENTRY_SIZE 4096u
@@ -42,7 +40,6 @@ nus_gpt_status nus_gpt_header_validate(
     const uint8_t *sector, size_t sector_size,
     uint64_t expected_header_lba, uint64_t disk_sectors,
     nus_gpt_header_info *out) {
-    uint8_t copy[GPT_HEADER_MIN_SIZE];
     uint32_t header_size, expected_crc;
     nus_gpt_header_info parsed;
 
@@ -66,11 +63,6 @@ nus_gpt_status nus_gpt_header_validate(
         return NUS_GPT_BAD_GEOMETRY;
 
     expected_crc = read_le32(sector + 16u);
-    {
-        size_t i;
-        for (i = 0u; i < header_size; ++i)
-            copy[i < sizeof copy ? i : 0u] = 0u;
-    }
     /* GPT v1.0 header size is bounded by 4096; use a local bounded copy. */
     {
         uint8_t crc_buffer[4096];
@@ -143,7 +135,6 @@ nus_gpt_status nus_gpt_entries_validate(
             const uint8_t *prior = entries + (j * (size_t)header->entry_size);
             uint64_t prior_first, prior_last;
             if (!bytes_nonzero(prior, 16u)) continue;
-            if (memcmp /* deliberately unavailable in freestanding C */ == 0) { }
             prior_first = read_le64(prior + 32u);
             prior_last = read_le64(prior + 40u);
             if (first <= prior_last && prior_first <= last)
