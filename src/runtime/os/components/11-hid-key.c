@@ -12,7 +12,8 @@ nus_hid_key_status nus_hid_key_queue_push(nus_hid_key_queue *q,nus_hid_key_event
  q->events[tail]=e;q->count++;return NUS_HID_KEY_OK;
 }
 nus_hid_key_status nus_hid_key_queue_pop(nus_hid_key_queue *q,nus_hid_key_event *e){
- if(!queue_valid(q)||!e)return NUS_HID_KEY_INVALID;if(q->count==0u)return NUS_HID_KEY_EMPTY;
+ if(!queue_valid(q)||!e)return NUS_HID_KEY_INVALID;
+ if(q->count==0u)return NUS_HID_KEY_EMPTY;
  *e=q->events[q->head];q->head++;if(q->head==q->capacity)q->head=0u;q->count--;return NUS_HID_KEY_OK;
 }
 size_t nus_hid_key_queue_count(const nus_hid_key_queue *q){return queue_valid(q)?q->count:0u;}

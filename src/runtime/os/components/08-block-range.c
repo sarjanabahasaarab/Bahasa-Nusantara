@@ -21,7 +21,7 @@ nus_block_status nus_block_request_buffer_validate(nus_block_request r,
     return NUS_BLOCK_OK;
 }
 
-nus_block_status nus_block_device_validate(const nus_block_device *device) {
+nus_block_status nus_block_range_device_validate(const nus_block_range_device *device) {
     if (device == NULL || device->capacity_blocks == 0u ||
         device->block_size_bytes == 0u || device->read_only > 1u ||
         device->read == NULL) return NUS_BLOCK_INVALID;
@@ -30,12 +30,12 @@ nus_block_status nus_block_device_validate(const nus_block_device *device) {
     return NUS_BLOCK_OK;
 }
 
-nus_block_status nus_block_device_read(nus_block_device *device,
+nus_block_status nus_block_range_device_read(nus_block_range_device *device,
                                        nus_block_request request,
                                        void *buffer, size_t buffer_bytes) {
     nus_block_status status;
     uint64_t transfer_bytes;
-    if (nus_block_device_validate(device) != NUS_BLOCK_OK ||
+    if (nus_block_range_device_validate(device) != NUS_BLOCK_OK ||
         buffer == NULL) return NUS_BLOCK_INVALID;
     status = nus_block_request_validate(request, device->capacity_blocks);
     if (status != NUS_BLOCK_OK) return status;
@@ -49,12 +49,12 @@ nus_block_status nus_block_device_read(nus_block_device *device,
     return NUS_BLOCK_OK;
 }
 
-nus_block_status nus_block_device_write(nus_block_device *device,
+nus_block_status nus_block_range_device_write(nus_block_range_device *device,
                                         nus_block_request request,
                                         const void *buffer, size_t buffer_bytes) {
     nus_block_status status;
     uint64_t transfer_bytes;
-    if (nus_block_device_validate(device) != NUS_BLOCK_OK ||
+    if (nus_block_range_device_validate(device) != NUS_BLOCK_OK ||
         buffer == NULL) return NUS_BLOCK_INVALID;
     if (device->read_only != 0u) return NUS_BLOCK_READ_ONLY;
     status = nus_block_request_validate(request, device->capacity_blocks);
@@ -69,8 +69,8 @@ nus_block_status nus_block_device_write(nus_block_device *device,
     return NUS_BLOCK_OK;
 }
 
-nus_block_status nus_block_device_flush(nus_block_device *device) {
-    if (nus_block_device_validate(device) != NUS_BLOCK_OK)
+nus_block_status nus_block_range_device_flush(nus_block_range_device *device) {
+    if (nus_block_range_device_validate(device) != NUS_BLOCK_OK)
         return NUS_BLOCK_INVALID;
     if (device->flush == NULL) return NUS_BLOCK_UNSUPPORTED;
     return device->flush(device->context) == 0 ? NUS_BLOCK_OK : NUS_BLOCK_IO_ERROR;
