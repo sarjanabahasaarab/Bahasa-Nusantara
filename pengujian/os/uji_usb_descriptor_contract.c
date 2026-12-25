@@ -4,7 +4,7 @@
 #include <stdint.h>
 
 int main(void) {
-    static const uint8_t device[] = {18u, 1u, 0x00u, 0x02u};
+    static const uint8_t device[] = {4u, 1u, 0x00u, 0x02u};
     static const uint8_t chain[] = {
         9u, 2u, 0x20u, 0x00u, 1u, 1u, 0u, 0x80u, 50u,
         9u, 4u, 0u, 0u, 1u, 3u, 1u, 1u, 0u,
@@ -13,11 +13,12 @@ int main(void) {
     static const uint8_t short_length[] = {1u, 2u};
     static const uint8_t overrun[] = {4u, 2u, 0u};
     static const uint8_t truncated_header[] = {2u, 1u, 2u};
-    nus_usb_descriptor descriptor = {0xA5u, 0x5Au, (const uint8_t *)1};
+    nus_usb_descriptor descriptor = {0xA5u, 0x5Au, &sentinel};
+    uint8_t sentinel = 0u;
     size_t count = 0xBEEFu;
 
     assert(nus_usb_descriptor_read(device, sizeof(device), &descriptor) == 1);
-    assert(descriptor.length == 18u);
+    assert(descriptor.length == 4u);
     assert(descriptor.type == 1u);
     assert(descriptor.bytes == device);
 
