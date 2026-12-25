@@ -6,3 +6,4 @@ export * from './x86-bootstrap-encoder.js';
 export * from './multiboot2-validator.js';
 export * from './elf64-validator.js';
 export * from './user-elf-builder.js';
+export * from './nusantara-x64-integer-lowerer.js';
