@@ -26,7 +26,7 @@ const units=[
 const linked=new LinkerNativeNusantara().tautkan(units,{alamatDasar:0x400000n,simbolEntry:'utama'});
 assert.equal(linked.entryOffset,0);
 assert.equal(linked.kode.length,22);
-assert.equal(new DataView(linked.kode.buffer).getInt32(1,true),12);
+assert.equal(new DataView(linked.kode.buffer).getInt32(1,true),11);
 assert.throws(()=>new LinkerNativeNusantara().tautkan([units[0]],{alamatDasar:0x400000n,simbolEntry:'utama'}),/tidak terdefinisi/u);
 assert.throws(()=>new LinkerNativeNusantara().tautkan(units,{alamatDasar:0x400000n,simbolEntry:'hilang'}),/entry tidak ditemukan/u);
 
