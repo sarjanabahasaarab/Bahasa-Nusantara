@@ -1,42 +1,27 @@
 # Komponen 09 — Sistem berkas persisten
 
-## Status awal
-**IMPLEMENTASI BELUM DIAUDIT ULANG PER BERKAS.** Daftar area kode di bawah adalah titik awal penelusuran, bukan bukti bahwa seluruh fungsi telah selesai.
+## Implementasi yang sudah tersedia
 
-## Tanggung jawab
-VFS, filesystem native, mount, metadata, journal, permission, fsck/recovery dan persistensi lintas reboot.
+Komponen filesystem memiliki implementasi native dan adapter VFS terpisah. Lapisan native mencakup validasi/ekstraksi path, resolusi inode dan direktori, metadata, mount, superblock, inode table, directory record, extent map, file-data I/O, namespace mutation, serta redo journal. Jalur pengujian terkait berada pada `pengujian/os/` dan `scripts/test-filesystem-*.sh`.
 
-## Area repository untuk diaudit
-src/runtime/os; fase syscall VFS 523–529; file manager
+## Batas status
 
-Sebelum menulis kode baru, petakan fungsi, file, tes, dan dependensi yang sudah tersedia. Pertahankan implementasi yang benar; perbaiki atau satukan yang tumpang tindih setelah seluruh pemakai dan tes teridentifikasi.
+Keberadaan primitive dan tes host tidak membuktikan filesystem sudah siap dipakai sebagai root filesystem bootable. Integrasi penuh dengan block driver kernel, kebijakan permission pada seluruh syscall, crash recovery pada media fisik, fsck, dan persistensi setelah reboot masih harus dibuktikan melalui integrasi kernel, QEMU, dan hardware.
 
-## Dependensi komponen
-Storage, memori, proses, keamanan.
+## Perubahan kontrak path
 
-## Kontrak integrasi
-- Sediakan antarmuka yang eksplisit, terversi bila kontrak lintas modul berubah.
-- Validasi semua input, ukuran, alamat, identitas, status, dan hak akses pada batas modul.
-- Kegagalan harus mengembalikan status/error yang terdokumentasi; jangan diam-diam berpura-pura berhasil.
-- Hindari ketergantungan siklik. Arah dependensi harus mengikuti urutan pada `docs/os/components/README.md`.
-- Adapter host untuk pengembangan harus dipisahkan dari implementasi native NUSANTARA OS.
+`09-filesystem-path.[ch]` menyediakan validasi path absolut, ekstraksi komponen sebagai slice tanpa alokasi, dan pengambilan parent path sebagai slice. Pengujian native memverifikasi root, path satu/bertingkat, trailing slash, traversal, separator ganda, karakter kontrol, NUL tertanam, batas panjang, serta jaminan output tidak berubah ketika hasil bukan sukses.
 
-## Kriteria penerimaan
-Create/read/write/rename/delete konsisten; crash recovery; permission ditegakkan; data bertahan setelah reboot.
+Jalankan `bash pengujian/os/uji_path_resolve.sh` untuk membangun seluruh primitive komponen native bersama uji resolusi path. Workflow `20-komponen-native.yml` juga menjalankan tes tersebut.
 
-## Rencana pengujian minimum
-1. Uji unit untuk kondisi normal, batas nilai, input rusak, dan kegagalan resource.
-2. Uji integrasi dengan komponen prasyarat menggunakan mock/fake hanya untuk kontrak yang memang dapat disimulasikan.
-3. Uji regresi pada jalur yang sudah ada sebelum perubahan.
-4. Uji QEMU untuk perilaku boot/perangkat virtual yang relevan.
-5. Uji perangkat fisik untuk klaim dukungan hardware; catat model, revisi firmware, ID perangkat, log, dan keterbatasan.
+## Kriteria integrasi berikutnya
 
-## Bukti yang wajib dicatat
-- Path kode dan commit/PR.
-- Perintah tes dan hasil CI.
-- Log/artifact yang relevan.
-- Konfigurasi QEMU atau identitas perangkat fisik.
-- Bug terbuka, risiko, dan batas dukungan.
+1. Hubungkan block-device driver kernel dengan mount dan journal native.
+2. Pastikan pemulihan journal berjalan sebelum namespace diekspos setelah boot.
+3. Tegakkan permission dan capability pada setiap jalur syscall/VFS.
+4. Uji kegagalan daya/partial write, remount, dan persistensi pada image disk QEMU.
+5. Catat model perangkat dan log sebelum menyatakan dukungan hardware.
 
-## Riwayat perubahan
-Belum ada implementasi baru yang diklaim oleh dokumen ini.
+## Bukti dan batas klaim
+
+Perubahan pengujian kontrak path native ini menambah cakupan untuk helper slice; perubahan ini tidak mengklaim bahwa seluruh filesystem, driver penyimpanan, atau recovery sudah selesai.
