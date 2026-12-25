@@ -6,8 +6,8 @@
 
 API:
 - `nus_block_device_validate`: memvalidasi kapasitas, ukuran blok, mode read-only, dan callback wajib.
-- `nus_block_device_read`: memeriksa LBA, overflow/ukuran buffer, lalu meneruskan pembacaan ke backend.
-- `nus_block_device_write`: memeriksa batas dan buffer, menolak perangkat read-only, lalu meneruskan penulisan.
+- `nus_block_range_device_read`: memeriksa LBA, overflow/ukuran buffer, lalu meneruskan pembacaan ke backend.
+- `nus_block_range_device_write`: memeriksa batas dan buffer, menolak perangkat read-only, lalu meneruskan penulisan.
 - `nus_block_device_flush`: meneruskan flush atau mengembalikan `NUS_BLOCK_UNSUPPORTED` jika backend tidak menyediakan fungsi tersebut.
 - Status `NUS_BLOCK_IO_ERROR` memastikan kegagalan backend tidak disamarkan sebagai sukses.
 
