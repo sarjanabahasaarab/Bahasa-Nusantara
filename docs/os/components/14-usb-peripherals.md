@@ -1,42 +1,32 @@
 # Komponen 14 — USB dan periferal
 
-## Status awal
-**IMPLEMENTASI BELUM DIAUDIT ULANG PER BERKAS.** Daftar area kode di bawah adalah titik awal penelusuran, bukan bukti bahwa seluruh fungsi telah selesai.
+## Status implementasi yang terverifikasi
 
-## Tanggung jawab
-Host controller, enumeration, endpoint, transfer, storage/HID dan periferal terpilih.
+- `14-usb-descriptor.[ch]` menyediakan pembacaan satu descriptor generik dan validasi batas rantai descriptor yang digabungkan.
+- Pembaca satu descriptor menolak pointer NULL, buffer kurang dari dua byte, panjang descriptor di bawah dua byte, dan panjang yang melebihi buffer tersedia.
+- Validator rantai menolak header/descriptor terpotong dan hanya memperbarui jumlah descriptor setelah seluruh rantai valid.
+- Tes host mandiri: `pengujian/os/uji_usb_descriptor_contract.c`; terintegrasi ke `pengujian/os/uji_20_komponen_native.sh`.
 
-## Area repository untuk diaudit
-src/runtime/os/arch; area driver
+## Batas dukungan
 
-Sebelum menulis kode baru, petakan fungsi, file, tes, dan dependensi yang sudah tersedia. Pertahankan implementasi yang benar; perbaiki atau satukan yang tumpang tindih setelah seluruh pemakai dan tes teridentifikasi.
+Ini **belum merupakan USB host stack atau driver USB**. Belum ada enumerasi perangkat, kontrol transfer, endpoint scheduler, xHCI/EHCI/OHCI controller, DMA mapping, interrupt completion, timeout/recovery, hotplug, USB Mass Storage, atau USB HID transport. Pembacaan generik juga belum memvalidasi semantik dan panjang spesifik setiap descriptor class. Jangan menyatakan dukungan perangkat USB fisik berdasarkan parser ini saja.
 
-## Dependensi komponen
-Bus, driver, DMA, interrupt.
+## Pengujian
 
-## Kontrak integrasi
-- Sediakan antarmuka yang eksplisit, terversi bila kontrak lintas modul berubah.
-- Validasi semua input, ukuran, alamat, identitas, status, dan hak akses pada batas modul.
-- Kegagalan harus mengembalikan status/error yang terdokumentasi; jangan diam-diam berpura-pura berhasil.
-- Hindari ketergantungan siklik. Arah dependensi harus mengikuti urutan pada `docs/os/components/README.md`.
-- Adapter host untuk pengembangan harus dipisahkan dari implementasi native NUSANTARA OS.
+Jalankan:
+- `cc -std=c11 -Wall -Wextra -Werror -pedantic -O2 src/runtime/os/components/14-usb-descriptor.c pengujian/os/uji_usb_descriptor_contract.c -o /tmp/uji-usb-descriptor && /tmp/uji-usb-descriptor`
+- `bash pengujian/os/uji_20_komponen_native.sh`
 
-## Kriteria penerimaan
-Descriptor malformed ditolak; transfer timeout aman; hotplug/unplug diuji; hanya kelas perangkat teruji yang diklaim.
+Tes mencakup descriptor valid, pointer NULL, output tidak berubah saat gagal, panjang terlalu kecil/terlalu besar, rantai multi-descriptor, buffer kosong, dan header/descriptor terpotong.
 
-## Rencana pengujian minimum
-1. Uji unit untuk kondisi normal, batas nilai, input rusak, dan kegagalan resource.
-2. Uji integrasi dengan komponen prasyarat menggunakan mock/fake hanya untuk kontrak yang memang dapat disimulasikan.
-3. Uji regresi pada jalur yang sudah ada sebelum perubahan.
-4. Uji QEMU untuk perilaku boot/perangkat virtual yang relevan.
-5. Uji perangkat fisik untuk klaim dukungan hardware; catat model, revisi firmware, ID perangkat, log, dan keterbatasan.
+## Langkah integrasi berikutnya
 
-## Bukti yang wajib dicatat
-- Path kode dan commit/PR.
-- Perintah tes dan hasil CI.
-- Log/artifact yang relevan.
-- Konfigurasi QEMU atau identitas perangkat fisik.
-- Bug terbuka, risiko, dan batas dukungan.
+1. Tambahkan validator descriptor spesifik Device, Configuration, Interface, dan Endpoint dengan aturan panjang minimum.
+2. Definisikan kontrak transfer control dan status completion/timeout sebelum menghubungkan controller.
+3. Implementasikan controller transport per arsitektur dengan DMA dan IRQ yang aman.
+4. Tambahkan enumerasi, teardown/hotplug, serta kelas HID dan Mass Storage.
+5. Uji QEMU dan perangkat fisik; catat controller, device ID, log, dan keterbatasan.
 
-## Riwayat perubahan
-Belum ada implementasi baru yang diklaim oleh dokumen ini.
+## Bukti perubahan
+
+Tes descriptor generik ditambahkan pada PR yang memperbarui dokumen ini. Hasil CI harus diperiksa sebelum menyatakan kontrak lulus.
