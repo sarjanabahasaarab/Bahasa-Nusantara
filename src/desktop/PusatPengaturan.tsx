@@ -49,6 +49,7 @@ export default function PusatPengaturan({ nativeSettingsAvailable = false }: { n
   const [kategoriAktif, setKategoriAktif] = useState(KATALOG_PENGATURAN[0].id);
   const [modulAktif, setModulAktif] = useState(KATALOG_PENGATURAN[0].modul[0].id);
   const [pencarian, setPencarian] = useState('');
+  const [hanyaTersedia, setHanyaTersedia] = useState(false);
   const ringkasan = useMemo(() => hitungCakupanPengaturan(), []);
   const kata = pencarian.trim().toLocaleLowerCase('id-ID');
 
@@ -61,7 +62,7 @@ export default function PusatPengaturan({ nativeSettingsAvailable = false }: { n
   })).filter(kategori => !kata || kategori.nama.toLocaleLowerCase('id-ID').includes(kata) || kategori.modul.length > 0), [kata]);
 
   const kategori = KATALOG_PENGATURAN.find(item => item.id === kategoriAktif) ?? KATALOG_PENGATURAN[0];
-  const hasilGlobal = useMemo(() => cariModulPengaturanGlobal(pencarian), [pencarian]);
+  const hasilGlobal = useMemo(() => cariModulPengaturanGlobal(pencarian).filter(hasil => !hanyaTersedia || hasil.modul.statusAwal === 'bertahap'), [pencarian, hanyaTersedia]);
   const modulTerlihat = kata
     ? hasilGlobal.filter(hasil => hasil.kategoriId === kategoriAktif).map(hasil => hasil.modul)
     : kategori.modul;
@@ -96,6 +97,7 @@ export default function PusatPengaturan({ nativeSettingsAvailable = false }: { n
     </div>
     <div className="nsp-layout">
       <nav className="nsp-categories" aria-label="Kategori Pengaturan">
+        <div className="nsp-filter-row"><button type="button" className={!hanyaTersedia ? 'active' : ''} onClick={() => setHanyaTersedia(false)}>Semua</button><button type="button" className={hanyaTersedia ? 'active' : ''} onClick={() => setHanyaTersedia(true)}>Ada integrasi</button></div>
         {kategoriTerlihat.map(item => <button key={item.id} className={kategoriAktif === item.id ? 'active' : ''} onClick={() => pilihKategori(item.id)}>
           <span className="nsp-category-icon">{ikonKategori[item.ikon] ?? <Monitor size={18}/>}</span>
           <span className="nsp-category-name">{item.nama}</span>
@@ -108,7 +110,7 @@ export default function PusatPengaturan({ nativeSettingsAvailable = false }: { n
         <div className="nsp-modules">
           {kata ? hasilGlobal.map(hasil => <button key={hasil.modul.id} className={'nsp-module'+(modulAktif === hasil.modul.id ? ' selected' : '')} onClick={() => pilihHasilGlobal(hasil.kategoriId, hasil.modul.id)}>
             <span className="nsp-module-copy"><b>{hasil.modul.nama}</b><small>{hasil.kategoriNama} · {hasil.modul.ringkasan}</small></span>
-            <span className={'nsp-status '+(hasil.modul.statusAwal === 'bertahap' ? 'partial' : 'planned')}>{hasil.modul.statusAwal === 'bertahap' ? 'Bertahap' : 'Roadmap'}</span>
+            <span className={'nsp-status '+(hasil.modul.statusAwal === 'bertahap' ? 'partial' : 'planned')}>{hasil.modul.statusAwal === 'bertahap' ? 'Ada integrasi' : 'Belum tersedia'}</span>
           </button>) : modulTerlihat.map(item => <button key={item.id} className={'nsp-module'+(modulAktif === item.id ? ' selected' : '')} onClick={() => pilihModul(item.id)}>
             <span className="nsp-module-copy"><b>{item.nama}</b><small>{item.ringkasan}</small></span>
             <span className={'nsp-status '+(item.statusAwal === 'bertahap' ? 'partial' : 'planned')}>{item.statusAwal === 'bertahap' ? 'Bertahap' : 'Roadmap'}</span>
@@ -118,7 +120,7 @@ export default function PusatPengaturan({ nativeSettingsAvailable = false }: { n
         </div>
 
         {modul ? panelAktif ?? <article className="nsp-module-detail">
-          <div className="nsp-detail-title"><div><small>Rincian modul</small><h3>{modul.nama}</h3></div><span className={'nsp-status '+(modul.statusAwal === 'bertahap' ? 'partial' : 'planned')}>{modul.statusAwal === 'bertahap' ? 'Implementasi bertahap' : 'Belum tersedia'}</span></div>
+          <div className="nsp-detail-title"><div><small>Rincian modul</small><h3>{modul.nama}</h3></div><span className={'nsp-status '+(modul.statusAwal === 'bertahap' ? 'partial' : 'planned')}>{modul.statusAwal === 'bertahap' ? 'Integrasi parsial' : 'Belum tersedia'}</span></div>
           <p>{modul.ringkasan}</p>
           <h4>Cakupan fitur</h4>
           <ul>{modul.fitur.map(fitur => <li key={fitur}>{fitur}</li>)}</ul>
