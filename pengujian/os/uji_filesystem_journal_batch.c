@@ -31,5 +31,24 @@ int main(void){
  assert(nus_fs_journal_batch_commit_durable(&durable,20u,5u,t,2u,payload,sizeof payload,9u,header,sizeof header)==NUS_FS_JOURNAL_RANGE);
  t[0].target_lba=4u;t[1].target_lba=5u;
  assert(nus_fs_journal_batch_commit_durable(&durable,20u,5u,t,2u,payload,sizeof payload,9u,header,sizeof header)==NUS_FS_JOURNAL_RANGE);
+
+ /* Simulate a crash after COMMITTED with a target outside the mount allowlist. */
+ t[0].target_lba=4u;t[1].target_lba=9u;
+ memset(d.b+4u*BS,0xA1,BS*2u);memset(d.b+9u*BS,0xA2,BS);
+ d.fail_lba=4;d.flushes=0u;
+ assert(nus_fs_journal_batch_commit_durable(&durable,20u,5u,t,2u,payload,sizeof payload,10u,header,sizeof header)==NUS_FS_JOURNAL_DEVICE);
+ d.fail_lba=-1;
+ {
+   const nus_fs_journal_range restricted[1]={{4u,2u}};
+   assert(nus_fs_journal_batch_recover_durable_scoped(&durable,20u,5u,
+       restricted,1u,replay,sizeof replay,header,sizeof header,&seq)==NUS_FS_JOURNAL_CORRUPT);
+   assert(d.b[4u*BS]==0xA1u&&d.b[9u*BS]==0xA2u);
+ }
+ {
+   const nus_fs_journal_range allowed[2]={{4u,2u},{9u,1u}};
+   assert(nus_fs_journal_batch_recover_durable_scoped(&durable,20u,5u,
+       allowed,2u,replay,sizeof replay,header,sizeof header,&seq)==NUS_FS_JOURNAL_OK);
+   assert(seq==10u&&d.b[4u*BS]==0x31u&&d.b[9u*BS]==0x72u);
+ }
  return 0;
 }
