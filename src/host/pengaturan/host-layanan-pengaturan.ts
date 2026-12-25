@@ -33,7 +33,8 @@ const kunciDikenal: PengaturanKunci[] = [
 function nilaiValid(kunci: PengaturanKunci, nilai: unknown): nilai is NilaiPengaturan {
   if (['wifi', 'bluetooth', 'kunci-layar', 'notifikasi'].includes(kunci)) return typeof nilai === 'boolean';
   if (kunci === 'mute' || kunci === 'mute-mikrofon') return typeof nilai === 'boolean';
-  if (kunci === 'volume' || kunci === 'kecerahan') return typeof nilai === 'number' && Number.isFinite(nilai) && nilai >= 0 && nilai <= 100;
+  if (kunci === 'volume') return typeof nilai === 'number' && Number.isFinite(nilai) && nilai >= 0 && nilai <= 100;
+  if (kunci === 'kecerahan') return typeof nilai === 'number' && Number.isInteger(nilai) && nilai >= 0 && nilai <= 100;
   if (kunci === 'skala-tampilan') return typeof nilai === 'string' && ['90%', '100%', '110%', '125%'].includes(nilai);
   return kunci === 'nama-pengguna' && typeof nilai === 'string' && nilai.trim().length > 0 && nilai.length <= 40;
 }
