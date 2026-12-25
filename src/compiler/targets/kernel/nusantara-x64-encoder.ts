@@ -110,6 +110,20 @@ export class NusantaraX64Encoder {
     ]) });
   }
 
+  public simpanRegister(register: Register64): EncodedInstruction {
+    cekRegister(register);
+    return Object.freeze({ mnemonic: 'push', bytes: Uint8Array.from([
+      ...(register >= 8 ? [0x41] : []), 0x50 | (register & 7),
+    ]) });
+  }
+
+  public pulihkanRegister(register: Register64): EncodedInstruction {
+    cekRegister(register);
+    return Object.freeze({ mnemonic: 'pop', bytes: Uint8Array.from([
+      ...(register >= 8 ? [0x41] : []), 0x58 | (register & 7),
+    ]) });
+  }
+
   public kembali(): EncodedInstruction {
     return Object.freeze({ mnemonic: 'ret', bytes: Uint8Array.from([0xc3]) });
   }
