@@ -46,13 +46,21 @@ testCase('mendukung perintah kanonis dua kata', () => {
 });
 
 testCase('mendukung alias Inggris untuk kompatibilitas', () => {
-  const result = uraikanPerintahShell('ls /dokumen');
+  const result = uraikanPerintahShell('ls /dokumen', { izinkanAliasKompatibilitas: true });
   assert.equal(result.ok, true);
   if (result.ok) assert.equal(result.command.id, 'daftar-berkas');
 });
 
+testCase('mode standar hanya menerima perintah kanonis Bahasa Indonesia', () => {
+  for (const input of ['help', 'ls /', 'mkdir dokumen', 'pwd', 'shutdown']) {
+    const result = uraikanPerintahShell(input);
+    assert.equal(result.ok, false, 'Alias asing harus nonaktif secara bawaan: ' + input);
+    if (!result.ok) assert.equal(result.code, 'PERINTAH_TIDAK_DIKENAL');
+  }
+});
+
 testCase('mendukung alias kompatibilitas yang terdiri dari tiga kata', () => {
-  const result = uraikanPerintahShell('where am i');
+  const result = uraikanPerintahShell('where am i', { izinkanAliasKompatibilitas: true });
   assert.equal(result.ok, true);
   if (result.ok) assert.equal(result.command.id, 'lokasi');
 });
