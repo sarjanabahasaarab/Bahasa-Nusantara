@@ -1,0 +1,25 @@
+name: Phase 578 Filesystem v2 Format Layout Planner
+
+on:
+  pull_request:
+    paths:
+      - "src/runtime/os/components/09-fs-format-v2-plan.*"
+      - "pengujian/os/uji_fs_format_v2_plan.*"
+      - ".github/workflows/phase578-fs-v2-format-plan.yml"
+  push:
+    branches: [main]
+    paths:
+      - "src/runtime/os/components/09-fs-format-v2-plan.*"
+      - "pengujian/os/uji_fs_format_v2_plan.*"
+      - ".github/workflows/phase578-fs-v2-format-plan.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  format-layout-plan:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compile and test filesystem format planner
+        run: bash pengujian/os/uji_fs_format_v2_plan.sh
