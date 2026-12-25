@@ -59,8 +59,7 @@ int main(void) {
         &inodes,&directories,payload,sizeof payload,header,sizeof header,1u)==
         NUS_FS_DIR_V2_DURABLE_OK);
     assert(disk.flushes>=4u);
-    assert(memcmp(disk.bytes+(size_t)layout.directory_start*BS,
-        "NUS",3u)==0);
+    assert(disk.bytes[(size_t)layout.directory_start*BS]==1u);
     assert(memcmp(disk.bytes+(size_t)layout.journal_start*BS,"NUSJNB02",8u)!=0);
 
     assert(nus_fs_directory_table_init(&loaded,loaded_entries,16u)==NUS_FS_DIR_OK);
@@ -70,7 +69,7 @@ int main(void) {
             layout.directory_blocks,&inodes,&loaded,entries,16u,payload,
             sizeof payload,&blocks_read)==NUS_FS_DIR_IO_OK);
         assert(blocks_read==layout.directory_blocks);
-        assert(nus_fs_directory_table_find(&loaded,1u,"hello.txt",9u)!=0);
+        assert(nus_fs_directory_find(&loaded,1u,"hello.txt",9u)!=0);
     }
 
     /* A failed home write leaves a committed redo record for scoped recovery. */
@@ -92,7 +91,7 @@ int main(void) {
     assert(nus_fs_directory_records_v2_load(&device,layout.directory_start,
         layout.directory_blocks,&inodes,&loaded,entries,16u,payload,
         sizeof payload,&replayed)==NUS_FS_DIR_IO_OK);
-    assert(nus_fs_directory_table_find(&loaded,1u,"second.txt",10u)!=0);
+    assert(nus_fs_directory_find(&loaded,1u,"second.txt",10u)!=0);
 
     /* Invalid parent and invalid names are rejected before disk writes. */
     assert(nus_fs_directory_table_init(&directories,entries,16u)==NUS_FS_DIR_OK);
