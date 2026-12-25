@@ -158,6 +158,18 @@ export async function executeGptMetadataTransaction(
   }
   validatePlan(device, plan);
 
+  // Ambil snapshot byte secara sinkron sebelum callback identitas pertama yang
+  // melakukan await. Uint8Array tetap mutable walau objek plan dibekukan;
+  // tanpa snapshot, pemanggil dapat mengubah payload ketika executor menunggu
+  // backend identitas, lalu byte yang ditulis berbeda dari byte yang divalidasi.
+  const executionPlan: GptTransactionPlan = Object.freeze({
+    sectorSize: plan.sectorSize,
+    capacityBytes: plan.capacityBytes,
+    steps: Object.freeze(plan.steps.map(step => step.kind === 'write'
+      ? Object.freeze({ ...step, data: step.data.slice() })
+      : Object.freeze({ ...step }))),
+  });
+
   const targetIdentity = options.authorization.targetIdentity;
   const progress = { writes: 0, attemptedWrites: 0, flushes: 0, verifications: 0 };
   const verifications: GptVerificationResult[] = [];
@@ -183,7 +195,7 @@ export async function executeGptMetadataTransaction(
         await flushBlockDevice(device);
         progress.flushes += 1;
       } else {
-        verifications.push(await verifyGptMetadataReadback(device, plan, scopeFor(step)));
+        verifications.push(await verifyGptMetadataReadback(device, executionPlan, scopeFor(step)));
         progress.verifications += 1;
       }
     }
