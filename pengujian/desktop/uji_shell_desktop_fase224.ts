@@ -15,3 +15,7 @@ for (const token of ['Perkantoran','Internet','Multimedia','Grafik & Desain','Pe
 for (const token of ['appCategories','visibleApps','matchesSearch','matchesCategory','nd-start-categories','nd-empty-apps']) assert.ok(component.includes(token), token);
 for (const token of ['.nd-start-body','.nd-start-categories','.nd-start-results','@media(max-width:700px)']) assert.ok(styles.includes(token), token);
 console.log('Phase 588 categorized application launcher source contract: PASS');
+
+for (const token of ['bacaInventarisAplikasiNative','nativeApplications','nativeInventoryMessage','nativeInventoryRefresh','visibleNativeApps','Terpasang','nd-native-app-list','nd-native-app-note']) assert.ok(component.includes(token), token);
+for (const token of ['.nd-native-app-toolbar','.nd-native-app-item','.nd-native-app-note']) assert.ok(styles.includes(token), token);
+console.log('Phase 589 native installed-app inventory launcher contract: PASS');
