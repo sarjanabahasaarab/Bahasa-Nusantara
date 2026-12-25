@@ -41,7 +41,9 @@ for (let i = 0; i < phnum; i++) {
 if (!executableLoad) throw new Error('Payload native tidak tercakup dalam segmen PT_LOAD executable');
 console.log('[LULUS] Phase 528 native PCI probe tertanam di PT_LOAD ELF64');
 NODE
+set -x
 NUSANTARA_REQUIRE_UEFI=1 bash scripts/make-iso "$TMP/nusantara-phase528.elf" "$TMP/nusantara-phase528.iso"
+set +x
 test -s "$TMP/nusantara-phase528.iso"
 QEMU_EXIT=0
 timeout --signal=TERM --kill-after=2s 15s qemu-system-x86_64 \

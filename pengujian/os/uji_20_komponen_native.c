@@ -29,6 +29,69 @@
 #include "../../src/runtime/os/components/19-gpt-partition.h"
 #include "../../src/runtime/os/components/20-release-manifest.h"
 
+typedef struct {
+    uint8_t bytes[16u * 512u];
+    int fail_read;
+    int fail_write;
+    int fail_flush;
+    unsigned flushes;
+} block_range_mock;
+static int block_range_mock_read(void *context,uint64_t lba,uint32_t blocks,
+                                 void *buffer,size_t buffer_bytes) {
+    block_range_mock *mock=(block_range_mock *)context;
+    size_t offset=(size_t)lba*512u,bytes=(size_t)blocks*512u;
+    if(mock->fail_read||offset>sizeof mock->bytes||
+       bytes>sizeof mock->bytes-offset||buffer_bytes<bytes)return -1;
+    memcpy(buffer,mock->bytes+offset,bytes);return 0;
+}
+static int block_range_mock_write(void *context,uint64_t lba,uint32_t blocks,
+                                  const void *buffer,size_t buffer_bytes) {
+    block_range_mock *mock=(block_range_mock *)context;
+    size_t offset=(size_t)lba*512u,bytes=(size_t)blocks*512u;
+    if(mock->fail_write||offset>sizeof mock->bytes||
+       bytes>sizeof mock->bytes-offset||buffer_bytes<bytes)return -1;
+    memcpy(mock->bytes+offset,buffer,bytes);return 0;
+}
+static int block_range_mock_flush(void *context) {
+    block_range_mock *mock=(block_range_mock *)context;
+    ++mock->flushes;return mock->fail_flush?-1:0;
+}
+static void test_block_range_device(void) {
+    block_range_mock mock={0};
+    nus_block_range_device device={16u,512u,0u,&mock,
+        block_range_mock_read,block_range_mock_write,block_range_mock_flush};
+    uint8_t read_buffer[512],write_buffer[512];
+    memset(mock.bytes+2u*512u,0x5Au,512u);
+    memset(write_buffer,0xA5,sizeof write_buffer);
+    assert(nus_block_range_device_validate(&device)==NUS_BLOCK_OK);
+    assert(nus_block_range_device_read(&device,(nus_block_request){2u,1u},
+        read_buffer,sizeof read_buffer)==NUS_BLOCK_OK);
+    assert(read_buffer[0]==0x5Au&&read_buffer[511]==0x5Au);
+    assert(nus_block_range_device_write(&device,(nus_block_request){3u,1u},
+        write_buffer,sizeof write_buffer)==NUS_BLOCK_OK);
+    assert(mock.bytes[3u*512u]==0xA5u);
+    assert(nus_block_range_device_flush(&device)==NUS_BLOCK_OK&&mock.flushes==1u);
+    assert(nus_block_range_device_read(&device,(nus_block_request){16u,1u},
+        read_buffer,sizeof read_buffer)==NUS_BLOCK_OUT_OF_RANGE);
+    assert(nus_block_range_device_read(&device,(nus_block_request){1u,1u},
+        read_buffer,sizeof read_buffer-1u)==NUS_BLOCK_BUFFER_TOO_SMALL);
+    mock.fail_read=1;
+    assert(nus_block_range_device_read(&device,(nus_block_request){1u,1u},
+        read_buffer,sizeof read_buffer)==NUS_BLOCK_IO_ERROR);
+    mock.fail_read=0;mock.fail_write=1;
+    assert(nus_block_range_device_write(&device,(nus_block_request){1u,1u},
+        write_buffer,sizeof write_buffer)==NUS_BLOCK_IO_ERROR);
+    mock.fail_write=0;mock.fail_flush=1;
+    assert(nus_block_range_device_flush(&device)==NUS_BLOCK_IO_ERROR);
+    device.read_only=1u;device.write=NULL;
+    assert(nus_block_range_device_validate(&device)==NUS_BLOCK_OK);
+    assert(nus_block_range_device_write(&device,(nus_block_request){1u,1u},
+        write_buffer,sizeof write_buffer)==NUS_BLOCK_READ_ONLY);
+    device.flush=NULL;
+    assert(nus_block_range_device_flush(&device)==NUS_BLOCK_UNSUPPORTED);
+    device.read=NULL;
+    assert(nus_block_range_device_validate(&device)==NUS_BLOCK_INVALID);
+}
 static void test_01(void){const uint8_t b[]={2,0,0,0,8,0,0,0};nus_boot_tag t;assert(nus_boot_tag_at(b,sizeof b,0,&t)==NUS_BOOT_OK&&t.type==2);assert(nus_boot_tag_at(b,7,0,&t)==NUS_BOOT_TRUNCATED);}
 static void test_02(void){nus_kernel_handoff h={0x1010,0x1000,0x1000,0x3000,0x1000,64};assert(nus_kernel_handoff_validate(&h)==NUS_KERNEL_OK);h.entry=0x5000;assert(nus_kernel_handoff_validate(&h)==NUS_KERNEL_INVALID);}
 static void test_03(void){nus_memory_range a={0x1000,0x1000},b={0x1800,0x100};assert(nus_memory_range_contains(a,b));assert(nus_memory_ranges_overlap(a,b));b.base=0x3000;assert(!nus_memory_ranges_overlap(a,b));}
@@ -631,7 +694,7 @@ static void test_file_store(void) {
 }
 
 int main(void){
- test_01();test_02();test_03();test_04();test_05();test_06();test_07();test_08();test_09();test_10();
+ test_01();test_02();test_03();test_04();test_05();test_06();test_07();test_08();test_block_range_device();test_09();test_10();
  test_11();test_12();test_13();test_14();test_15();test_16();test_17();test_18();test_19();test_20();
  test_boundaries();
  test_file_store();
