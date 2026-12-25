@@ -59,6 +59,7 @@ int main(void) {
     nus_fs_v3_format_authorization wrong_auth;
     nus_fs_v3_mount mounted={0};
     nus_fs_inode_v2_slot inode_slots[INODE_BYTES/80u];
+    nus_fs_inode_v2_slot candidate_inode_slots[INODE_BYTES/80u];
     nus_fs_inode_v2_table inode_table={inode_slots,
         sizeof inode_slots/sizeof inode_slots[0],0u};
     nus_fs_directory_entry directory_entries[64],candidate_directory_entries[64];
@@ -128,8 +129,8 @@ int main(void) {
         mount_extent_map,sizeof mount_extent_map,
         extent_scratch,1u,
         claim_bitmap,sizeof claim_bitmap,
-        &mounted,&inode_table,inode_slots+1u,
-        inode_table.capacity-1u,
+        &mounted,&inode_table,candidate_inode_slots,
+        inode_table.capacity,
         &directories,candidate_directory_entries,64u,
         &replayed)==NUS_FS_V3_MOUNT_OK);
     assert(mounted.mounted==1);
