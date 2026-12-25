@@ -40,4 +40,15 @@ nus_fs_namespace_io_result nus_fs_namespace_rename_journaled(
     uint64_t parent_inode, const char *old_name, size_t old_length,
     const char *new_name, size_t new_length);
 
+/* Strict variant: requires a real durability adapter and flushes every redo-journal boundary before publishing RAM state. */
+nus_fs_namespace_io_result nus_fs_namespace_rename_journaled_durable(
+    const nus_fs_journal_durable_device *durable, uint64_t metadata_lba,
+    nus_fs_inode_table *inodes, nus_fs_directory_table *directories,
+    nus_fs_directory_entry *candidate_entries, size_t candidate_capacity,
+    uint8_t *payload_buffer, size_t payload_capacity,
+    uint8_t *journal_scratch, size_t journal_scratch_capacity,
+    uint64_t journal_lba, uint64_t journal_blocks, uint64_t sequence,
+    uint64_t parent_inode, const char *old_name, size_t old_length,
+    const char *new_name, size_t new_length);
+
 #endif
