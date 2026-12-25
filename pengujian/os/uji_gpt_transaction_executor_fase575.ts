@@ -27,6 +27,7 @@ function fixture(sectorSize: 512 | 4096) {
   let identity = 'disk-test-001';
   let failFlush = false;
   let failWriteAfterMutation = false;
+  let mutateWriteBuffer = false;
   const device: BlockDevice = {
     capacityBytes, sectorSize, writable: true,
     async read(offset, length) {
@@ -36,6 +37,7 @@ function fixture(sectorSize: 512 | 4096) {
     async write(offset, data) {
       events.push(`write:${offset / BigInt(sectorSize)}`);
       memory.set(data, Number(offset));
+      if (mutateWriteBuffer) data[0] ^= 0xff;
       if (failWriteAfterMutation) throw new Error('write injected failure after partial mutation');
     },
     async flush() {
@@ -49,6 +51,7 @@ function fixture(sectorSize: 512 | 4096) {
     set identity(value: string) { identity = value; },
     set failFlush(value: boolean) { failFlush = value; },
     set failWriteAfterMutation(value: boolean) { failWriteAfterMutation = value; },
+    set mutateWriteBuffer(value: boolean) { mutateWriteBuffer = value; },
   };
 }
 
@@ -205,6 +208,17 @@ for (const sectorSize of [512, 4096] as const) {
       Number(backupEntries.lba) * 512 + expected.byteLength),
     expected,
   );
+}
+
+{
+  const f = fixture(512);
+  f.mutateWriteBuffer = true;
+  const result = await executeGptMetadataTransaction(f.device, f.plan, {
+    authorization: { confirmed: true, targetIdentity: 'disk-test-001' },
+    readTargetIdentity: async () => f.identity,
+  });
+  assert.equal(result.status, 'completed');
+  assert.equal(result.completedVerifications, 3);
 }
 
 console.log('[LULUS] Phase 575: executor order, 512/4096, target guard, cancellation, flush failure recovery, read-only rejection.');
