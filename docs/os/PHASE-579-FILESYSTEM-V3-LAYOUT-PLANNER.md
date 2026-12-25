@@ -12,7 +12,7 @@ Semua LBA relatif terhadap partisi filesystem:
 2. Bitmap: dimulai pada block 1 dan mencakup seluruh block partisi.
 3. Tabel inode v2: setelah bitmap.
 4. Region directory record: setelah tabel inode, berisi record tetap 88 byte. Planner memilih jumlah block minimum agar kapasitas region tepat terbagi oleh ukuran record.
-5. Journal v2 multi-target: setelah region direktori, sedikitnya dua block untuk header dan sekurangnya satu block payload.
+5. Journal v2 multi-target: setelah region direktori, 12 block: satu block header dan 11 block payload agar satu region direktori lengkap dapat dijurnal sebagai satu transaksi.
 6. Data: setelah seluruh metadata di atas.
 
 Superblock menyimpan versi record inode, ukuran record direktori, versi journal, geometri dan kapasitas setiap region. Decoder memvalidasi magic, versi, CRC, reserved bytes, dan geometri sebelum menerbitkan output.
@@ -27,4 +27,4 @@ Superblock menyimpan versi record inode, ukuran record direktori, versi journal,
 
 ## Validasi
 
-Tes C strict mencakup layout 512/4096, kapasitas directory record, minimum journal, invalid input, overflow, output immutability, round-trip superblock, CRC corruption, magic, versi dan reserved bytes.
+Tes C strict mencakup layout 512/4096, kapasitas directory record, minimum journal 12 block, invalid input, overflow, output immutability, round-trip superblock, CRC corruption, magic, versi dan reserved bytes.

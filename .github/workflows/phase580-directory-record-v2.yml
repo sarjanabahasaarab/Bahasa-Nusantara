@@ -1,0 +1,31 @@
+name: Phase 580 Directory Records with Inode v2
+
+on:
+  pull_request:
+    paths:
+      - "src/runtime/os/components/09-directory-record-v2.*"
+      - "src/runtime/os/components/09-directory-record-v2-io.*"
+      - "pengujian/os/uji_directory_record_v2.*"
+      - "pengujian/os/uji_directory_record_v2_io.*"
+      - ".github/workflows/phase580-directory-record-v2.yml"
+  push:
+    branches: [main]
+    paths:
+      - "src/runtime/os/components/09-directory-record-v2.*"
+      - "src/runtime/os/components/09-directory-record-v2-io.*"
+      - "pengujian/os/uji_directory_record_v2.*"
+      - "pengujian/os/uji_directory_record_v2_io.*"
+      - ".github/workflows/phase580-directory-record-v2.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  directory-record-v2:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compile and validate inode-v2 directory records
+        run: |
+          bash pengujian/os/uji_directory_record_v2.sh
+          bash pengujian/os/uji_directory_record_v2_io.sh
