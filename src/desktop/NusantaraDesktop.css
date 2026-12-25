@@ -182,3 +182,8 @@
 .nd-help{height:100%;overflow:auto;padding:22px;background:#f7f8fb;color:#293c55}.nd-help header{display:flex;align-items:center;gap:10px;margin-bottom:18px}.nd-help h2{font-size:19px}
 .nd-help details{padding:13px 3px;border-bottom:1px solid #e1e7ef;font-size:12px}.nd-help summary{font-weight:650;cursor:pointer}.nd-help p{color:#6c7c90;line-height:1.7}
 .nd-store{height:100%;overflow:auto;padding:20px;background:#f5f7fa;color:#293c55}.nd-store header{text-align:center;margin-bottom:16px}.nd-store header p,.nd-store>small{color:#7b899b;font-size:11px}.nd-store article{display:flex;align-items:center;justify-content:space-between;padding:12px;margin:7px 0;border:1px solid #e1e6ed;border-radius:10px;background:white;font-size:12px}.nd-store article button{padding:7px 13px;border:0;border-radius:7px;background:#244566;color:white;cursor:pointer}
+
+/* Phase 591 — native radio controls show unavailable/busy states clearly. */
+.nd-quick-grid button:disabled{opacity:.48;cursor:not-allowed;filter:saturate(.45)}
+.nd-quick-grid button:disabled:hover{transform:none;box-shadow:none}
+.nd-quick p[role=status]{min-height:18px;color:#aabbd0;font-size:11px;line-height:1.5}

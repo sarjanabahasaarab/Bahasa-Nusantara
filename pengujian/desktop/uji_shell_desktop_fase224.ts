@@ -40,3 +40,11 @@ for (const token of ['localStorage','nusantara-workspace-','Simpan','Tambah bari
 for (const token of ['case \'editor\'','case \'lembar-kerja\'','case \'presentasi\'','case \'desain\'','case \'surel\'','case \'bantuan\'','case \'toko\'']) assert.ok(component.includes(token),token);
 for (const token of ['.nd-work-editor','.nd-sheet','.nd-presentation','.nd-design','.nd-mail','.nd-help','.nd-store']) assert.ok(styles.includes(token),token);
 console.log('Phase 590b productivity, creative, mail and help panels: PASS');
+
+const hostBridge = readFileSync('native/desktop/linux/nusantara_webkit_host.c','utf8');
+for (const token of ['window.nusantaraNative?.jaringan','jaringan.bacaStatus()','jaringan.atur(fitur, tujuan)','setNetworkBusy','networkMessage','Status aktual telah diperiksa ulang','berhasil diubah dan diverifikasi']) assert.ok(component.includes(token),token);
+assert.ok(component.includes("disabled={networkBusy!==null || !window.nusantaraNative?.jaringan?.atur}"),'Kontrol radio nonaktif bila host native tidak tersedia');
+assert.ok(!/setWifiEnabled\(v=>!v\)|setBluetoothEnabled\(v=>!v\)/.test(component),'Kontrol jaringan tidak boleh sekadar mengubah status lokal');
+assert.ok(!/wifiEnabled, bluetoothEnabled/.test(component),'Status radio tidak disimpan sebagai preferensi palsu browser');
+for (const token of ['konfirmasi_perubahan_radio','GTK_DIALOG_MODAL','GTK_RESPONSE_CANCEL','nmcli','bluetoothctl','jaringanStatus']) assert.ok(hostBridge.includes(token),token);
+console.log('Phase 591 native quick network controls: PASS');

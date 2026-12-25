@@ -62,6 +62,8 @@ export default function NusantaraDesktop() {
   const [wallpaper, setWallpaper] = useState<'malam' | 'senja' | 'laut'>('malam');
   const [wifiEnabled, setWifiEnabled] = useState(false);
   const [bluetoothEnabled, setBluetoothEnabled] = useState(false);
+  const [networkMessage, setNetworkMessage] = useState('Memeriksa layanan jaringan native...');
+  const [networkBusy, setNetworkBusy] = useState<'wifi' | 'bluetooth' | null>(null);
   const [soundVolume, setSoundVolume] = useState(65);
   const [screenLockEnabled, setScreenLockEnabled] = useState(true);
   const [notificationsEnabled, setNotificationsEnabled] = useState(true);
@@ -86,8 +88,6 @@ export default function NusantaraDesktop() {
       if (!saved) return;
       const value = JSON.parse(saved);
       if (['malam', 'senja', 'laut'].includes(value.wallpaper)) setWallpaper(value.wallpaper);
-      if (typeof value.wifiEnabled === 'boolean') setWifiEnabled(value.wifiEnabled);
-      if (typeof value.bluetoothEnabled === 'boolean') setBluetoothEnabled(value.bluetoothEnabled);
       if (Number.isFinite(value.soundVolume)) setSoundVolume(Math.max(0, Math.min(100, value.soundVolume)));
       if (typeof value.screenLockEnabled === 'boolean') setScreenLockEnabled(value.screenLockEnabled);
       if (typeof value.notificationsEnabled === 'boolean') setNotificationsEnabled(value.notificationsEnabled);
@@ -100,10 +100,10 @@ export default function NusantaraDesktop() {
   useEffect(() => {
     if (!settingsLoaded) return;
     try { window.localStorage.setItem('nusantara-desktop-settings-v1', JSON.stringify({
-      wallpaper, wifiEnabled, bluetoothEnabled, soundVolume, screenLockEnabled,
+      wallpaper, soundVolume, screenLockEnabled,
       notificationsEnabled, displayScale, userName
     })); } catch { /* Penyimpanan lokal mungkin tidak tersedia pada mode privat. */ }
-  }, [settingsLoaded, wallpaper, wifiEnabled, bluetoothEnabled, soundVolume, screenLockEnabled, notificationsEnabled, displayScale, userName]);
+  }, [settingsLoaded, wallpaper, soundVolume, screenLockEnabled, notificationsEnabled, displayScale, userName]);
   useEffect(() => {
     let aktif = true;
     setNativeInventoryLoading(true);
@@ -118,6 +118,52 @@ export default function NusantaraDesktop() {
     }).finally(() => { if (aktif) setNativeInventoryLoading(false); });
     return () => { aktif = false; };
   }, [nativeInventoryRefresh]);
+
+  useEffect(() => {
+    let aktif = true;
+    const jaringan = window.nusantaraNative?.jaringan;
+    if (!jaringan || typeof jaringan.bacaStatus !== 'function' || typeof jaringan.atur !== 'function') {
+      setNetworkMessage('Kontrol jaringan nyata tersedia saat desktop dijalankan melalui host Linux native.');
+      return () => { aktif = false; };
+    }
+    jaringan.bacaStatus().then(raw => {
+      if (!aktif) return;
+      if (!raw || typeof raw !== 'object' || Array.isArray(raw)) { setNetworkMessage('Host tidak memberikan status jaringan yang valid.'); return; }
+      const data = raw as Record<string, unknown>;
+      let terbaca = false;
+      if (typeof data.wifiAktif === 'boolean') { setWifiEnabled(data.wifiAktif); terbaca = true; }
+      if (typeof data.bluetoothAktif === 'boolean') { setBluetoothEnabled(data.bluetoothAktif); terbaca = true; }
+      setNetworkMessage(terbaca ? 'Status radio dibaca dari perangkat.' : 'Status radio belum tersedia dari host.');
+    }).catch(() => { if (aktif) setNetworkMessage('Gagal membaca status radio dari host native.'); });
+    return () => { aktif = false; };
+  }, []);
+
+  const ubahRadioJaringan = async (fitur: 'wifi' | 'bluetooth') => {
+    if (networkBusy) return;
+    const jaringan = window.nusantaraNative?.jaringan;
+    if (!jaringan || typeof jaringan.atur !== 'function' || typeof jaringan.bacaStatus !== 'function') {
+      setNetworkMessage('Kontrol ini memerlukan host desktop native; status pratinjau tidak akan dipalsukan.'); return;
+    }
+    const sekarang = fitur === 'wifi' ? wifiEnabled : bluetoothEnabled;
+    const tujuan = !sekarang;
+    setNetworkBusy(fitur); setNetworkMessage('Menunggu konfirmasi keamanan dari host perangkat...');
+    try {
+      const diterapkan = await jaringan.atur(fitur, tujuan);
+      if (diterapkan !== true) {
+        const status = await jaringan.bacaStatus();
+        if (status && typeof status === 'object') { const data = status as Record<string, unknown>; if (typeof data.wifiAktif === 'boolean') setWifiEnabled(data.wifiAktif); if (typeof data.bluetoothAktif === 'boolean') setBluetoothEnabled(data.bluetoothAktif); }
+        setNetworkMessage('Perubahan dibatalkan atau gagal. Status aktual telah diperiksa ulang.'); return;
+      }
+      const status = await jaringan.bacaStatus();
+      if (!status || typeof status !== 'object') { setNetworkMessage('Perintah diterima, tetapi verifikasi status aktual gagal.'); return; }
+      const data = status as Record<string, unknown>;
+      const kunci = fitur === 'wifi' ? 'wifiAktif' : 'bluetoothAktif';
+      if (typeof data.wifiAktif === 'boolean') setWifiEnabled(data.wifiAktif);
+      if (typeof data.bluetoothAktif === 'boolean') setBluetoothEnabled(data.bluetoothAktif);
+      setNetworkMessage(data[kunci] === tujuan ? (fitur === 'wifi' ? 'Wi-Fi' : 'Bluetooth') + ' berhasil diubah dan diverifikasi.' : 'Status radio tidak sesuai hasil perintah; periksa Pengaturan.');
+    } catch { setNetworkMessage('Host native gagal menjalankan perubahan. Periksa status perangkat sebelum mencoba lagi.'); }
+    finally { setNetworkBusy(null); }
+  };
 
   const favoriteApps: AppId[] = ['berkas', 'peramban', 'editor', 'terminal', 'pengaturan'];
   const appCategories = ['Semua', 'Favorit', 'Terpasang', 'Perkantoran', 'Internet', 'Multimedia', 'Grafik & Desain', 'Pengembangan', 'Sistem', 'Pengaturan', 'Bantuan'];
@@ -201,7 +247,7 @@ export default function NusantaraDesktop() {
       <header className="nd-window-title" onPointerDown={e=>moveWindow(e,w.id)}><div className="nd-window-app">{apps.find(a=>a.id===w.id)?.icon}<b>{w.title}</b></div><div className="nd-window-controls"><button aria-label="Minimalkan" onClick={()=>setWindows(cur=>cur.map(x=>x.id===w.id?{...x,minimized:true}:x))}><Minus size={14}/></button><button aria-label="Maksimalkan" onClick={()=>setWindows(cur=>cur.map(x=>x.id===w.id?{...x,maximized:!x.maximized}:x))}><Square size={12}/></button><button aria-label="Tutup" onClick={()=>closeWindow(w.id)}><X size={15}/></button></div></header>
       <div className="nd-window-content">{renderContent(w.id)}</div>
     </section>)}
-    {quickOpen&&<div className="nd-quick"><h3>Pengaturan cepat</h3><div className="nd-quick-grid"><button onClick={()=>setWifiEnabled(v=>!v)}><Wifi/> Wi-Fi {wifiEnabled?'Aktif':'Mati'}</button><button onClick={()=>setBluetoothEnabled(v=>!v)}><Monitor/> Bluetooth {bluetoothEnabled?'Aktif':'Mati'}</button><button onClick={()=>openApp('pengaturan')}><Volume2/> Suara</button><button onClick={()=>openApp('pengaturan')}><BatteryFull/> Status perangkat</button><button onClick={()=>openApp('pengaturan')}><Settings/> Pengaturan</button></div><p>Perangkat siap digunakan</p></div>}
+    {quickOpen&&<div className="nd-quick"><h3>Pengaturan cepat</h3><div className="nd-quick-grid"><button disabled={networkBusy!==null || !window.nusantaraNative?.jaringan?.atur} onClick={()=>void ubahRadioJaringan('wifi')}><Wifi/> Wi-Fi {networkBusy==='wifi'?'Memproses…':wifiEnabled?'Aktif':'Mati'}</button><button disabled={networkBusy!==null || !window.nusantaraNative?.jaringan?.atur} onClick={()=>void ubahRadioJaringan('bluetooth')}><Monitor/> Bluetooth {networkBusy==='bluetooth'?'Memproses…':bluetoothEnabled?'Aktif':'Mati'}</button><button onClick={()=>openApp('pengaturan')}><Volume2/> Suara</button><button onClick={()=>openApp('pengaturan')}><BatteryFull/> Status perangkat</button><button onClick={()=>openApp('pengaturan')}><Settings/> Pengaturan</button></div><p role="status">{networkMessage}</p></div>}
     {startOpen&&<section className="nd-start"><div className="nd-start-head"><div className="nd-user"><span className="nd-user-avatar">N</span><div><b>{userName||'Pengguna NUSANTARA'}</b><small>Akun lokal · Menu aplikasi</small></div></div><button onClick={()=>setStartOpen(false)} aria-label="Tutup menu"><X size={16}/></button></div><label className="nd-search"><Search size={17}/><input value={search} onChange={e=>setSearch(e.target.value)} placeholder="Cari aplikasi..."/></label><div className="nd-start-body"><aside className="nd-start-categories" aria-label="Kategori aplikasi">{appCategories.map(category=><button key={category} className={appCategory===category?'selected':''} onClick={()=>setAppCategory(category)}>{category}</button>)}</aside><div className="nd-start-results"><div className="nd-start-label">{appCategory==='Semua'?'Semua aplikasi':appCategory} <span>{appCategory==='Terpasang'?visibleNativeApps.length:visibleApps.length} aplikasi</span></div>{appCategory==='Terpasang'?<><div className="nd-native-app-toolbar"><span>{nativeInventoryMessage}</span><button onClick={()=>setNativeInventoryRefresh(value=>value+1)} disabled={nativeInventoryLoading}>{nativeInventoryLoading?'Memuat...':'Muat ulang'}</button></div><div className="nd-native-app-list">{visibleNativeApps.map(app=><article className="nd-native-app-item" key={app.id}><span className="nd-app-icon slate"><HardDrive/></span><span><b>{app.nama}</b><small>{app.versi || 'Versi tidak diketahui'} · {app.sumber}</small></span><em>{app.status==='sehat'?'Sehat':app.status==='perlu-perhatian'?'Perlu perhatian':'Status belum diketahui'}</em></article>)}</div>{!nativeInventoryLoading&&visibleNativeApps.length===0&&<p className="nd-empty-apps">{nativeInventoryMessage}</p>}<p className="nd-native-app-note">Daftar ini hanya membaca metadata instalasi. Peluncuran aplikasi pihak ketiga belum diaktifkan karena host belum menyediakan kontrak launch yang tervalidasi.</p></>:<><div className="nd-app-grid">{visibleApps.map(app=><button key={app.id} onClick={()=>openApp(app.id)} title={app.subtitle}><span className={'nd-app-icon '+app.color}>{app.icon}</span><small>{app.title}</small></button>)}</div>{visibleApps.length===0&&<p className="nd-empty-apps">Tidak ada aplikasi yang cocok dengan pencarian.</p>}</>}</div></div><div className="nd-start-bottom"><span>◉　NUSANTARA OS</span><button aria-label="Status daya dan perangkat" onClick={()=>{setStartOpen(false);setQuickOpen(true);}}><Power size={17}/></button></div></section>}
     <nav className="nd-dock"><button className={'nd-dock-launcher'+(startOpen?' selected':'')} onClick={()=>setStartOpen(v=>!v)} aria-label="Menu utama"><Grid2X2 size={21}/></button><div className="nd-dock-divider"/>{apps.slice(0,7).map(app=><button key={app.id} className={'nd-dock-app'+(windows.some(w=>w.id===app.id&&!w.minimized)?' running':'')} onClick={()=>openApp(app.id)} title={app.title}><span className={'nd-app-icon '+app.color}>{app.icon}</span></button>)}<div className="nd-dock-spacer"/><button className="nd-dock-notify" onClick={()=>setQuickOpen(v=>!v)} aria-label="Notifikasi"><Bell size={18}/></button></nav>
     <div className="nd-desktop-hint">Klik dua kali ikon untuk membuka aplikasi</div>
