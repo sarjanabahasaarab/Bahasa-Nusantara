@@ -1,0 +1,22 @@
+name: Phase 587 Authorized Filesystem v3 Formatter
+on:
+  pull_request:
+    paths:
+      - "src/runtime/os/components/09-fs-v3-formatter.*"
+      - "pengujian/os/uji_fs_v3_authorized_formatter.*"
+      - ".github/workflows/phase587-fs-v3-formatter.yml"
+  push:
+    branches: [main]
+    paths:
+      - "src/runtime/os/components/09-fs-v3-formatter.*"
+      - "pengujian/os/uji_fs_v3_authorized_formatter.*"
+      - ".github/workflows/phase587-fs-v3-formatter.yml"
+permissions:
+  contents: read
+jobs:
+  filesystem-v3-authorized-formatter:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compile and test authorized formatter and remount
+        run: bash pengujian/os/uji_fs_v3_authorized_formatter.sh
