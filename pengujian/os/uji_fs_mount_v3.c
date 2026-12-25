@@ -61,7 +61,7 @@ static void initialize_disk(disk_t *disk,nus_fs_v3_format_layout *layout) {
         sizeof extent_map,&extent_map_bytes)==NUS_FS_EXTENT_MAP_OK);
     memcpy(disk->bytes+(size_t)map_lba*BS,extent_map,sizeof extent_map);
     memset(disk->bytes+(size_t)data_lba*BS,0xD7,BS);
-    memcpy(disk->bytes+(size_t)layout.bitmap_start*BS,bitmap,sizeof bitmap);
+    memcpy(disk->bytes+(size_t)layout->bitmap_start*BS,bitmap,sizeof bitmap);
     memset(inode_bytes,0,sizeof inode_bytes);
     assert(nus_fs_inode_v2_encode(&root,inode_bytes,sizeof inode_bytes)==NUS_FS_INODE_V2_OK);
     assert(nus_fs_inode_v2_encode(&file,inode_bytes+NUS_FS_INODE_V2_RECORD_BYTES,
