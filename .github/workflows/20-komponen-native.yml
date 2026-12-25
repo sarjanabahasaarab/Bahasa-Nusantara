@@ -6,6 +6,7 @@ on:
       - "src/runtime/os/components/**"
       - "src/runtime/os/network/**"
       - "pengujian/os/uji_20_komponen_native.*"
+      - "pengujian/os/uji_scheduler_lifecycle_native.*"
       - "pengujian/os/uji_fs_mount.*"
       - "pengujian/os/uji_inode_table_io.*"
       - "pengujian/os/uji_directory_record.*"
