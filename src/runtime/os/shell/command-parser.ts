@@ -171,7 +171,12 @@ function tokenisasi(input: string): { tokens?: string[]; error?: ShellParseError
  * Mengurai satu perintah NUSANTARA tanpa mengeksekusinya.
  * Tidak memakai eval, proses shell host, ekspansi variabel, pipeline, atau substitusi perintah.
  */
-export interface ShellParserOptions {\n  /** Aktifkan alias asing hanya untuk migrasi atau kompatibilitas eksplisit. */\n  readonly izinkanAliasKompatibilitas?: boolean;\n}\n\nexport function uraikanPerintahShell(input: string, options: ShellParserOptions = {}): ShellParseResult {
+export interface ShellParserOptions {
+  /** Aktifkan alias asing hanya untuk migrasi atau kompatibilitas eksplisit. */
+  readonly izinkanAliasKompatibilitas?: boolean;
+}
+
+export function uraikanPerintahShell(input: string, options: ShellParserOptions = {}): ShellParseResult {
   if (typeof input !== 'string' || input.trim().length === 0) {
     return gagal('INPUT_KOSONG', 'Masukkan perintah. Ketik "bantuan" untuk melihat daftar perintah.');
   }
