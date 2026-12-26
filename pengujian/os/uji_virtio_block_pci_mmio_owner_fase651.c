@@ -269,7 +269,7 @@ static void test_failed_rollback_retains_mapping_for_retry(void) {
     fake_maps[2].fail_unmap = 1u;
 
     assert(nus_virtio_blk_pci_mmio_owner_init(
-        &owner, &pci, 0u, 0u, 0u, 0u, &caps, sizes, 52u, ops) == -20);
+        &owner, &pci, 0u, 0u, 0u, 0u, &caps, sizes, 52u, ops) == -22);
     assert(owner.initialized == 0u);
     assert(owner.faulted == 1u);
     assert(owner.mapped_mask == 0x04u);
