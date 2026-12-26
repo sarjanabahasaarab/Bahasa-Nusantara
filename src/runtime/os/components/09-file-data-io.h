@@ -32,4 +32,21 @@ nus_fs_data_result nus_fs_file_read_extents(
     void *output, size_t output_capacity,
     uint8_t *scratch, size_t scratch_capacity);
 
+/*
+ * Writes file bytes into caller-reserved, not-yet-published data extents.
+ * first_data_lba protects filesystem metadata from accidental overwrite.
+ * Extents must cover exactly ceil(file_size / block_size) blocks. The final
+ * physical block is zero-padded. Caller must flush data before publishing
+ * allocation/inode/directory metadata in a separate durable transaction.
+ * A failed write may leave bytes in still-unallocated blocks; metadata must
+ * remain unpublished and those blocks must not be exposed to readers.
+ */
+nus_fs_data_result nus_fs_file_write_extents(
+    const nus_block_device *device,
+    uint64_t first_data_lba,
+    const nus_fs_data_extent *extents, size_t extent_count,
+    const void *input, size_t input_length,
+    uint8_t *scratch, size_t scratch_capacity,
+    uint64_t *blocks_written);
+
 #endif
