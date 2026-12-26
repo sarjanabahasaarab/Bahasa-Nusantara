@@ -52,12 +52,8 @@ int nus_virtio_pci_notify_bind_mapped_region(
     nus_virtio_pci_notify_binding candidate_binding;
     nus_virtio_notify_io candidate_notify;
 
-    if (binding_out == NULL || notify_out == NULL)
-        return -1;
-    memset(binding_out, 0, sizeof(*binding_out));
-    memset(notify_out, 0, sizeof(*notify_out));
-
-    if (capability == NULL || region == NULL || platform == NULL)
+    if (binding_out == NULL || notify_out == NULL ||
+        capability == NULL || region == NULL || platform == NULL)
         return -1;
     if (ranges_overlap(binding_out, sizeof(*binding_out),
                        notify_out, sizeof(*notify_out)) ||
@@ -72,8 +68,17 @@ int nus_virtio_pci_notify_bind_mapped_region(
         ranges_overlap(notify_out, sizeof(*notify_out),
                        region, sizeof(*region)) ||
         ranges_overlap(notify_out, sizeof(*notify_out),
-                       platform, sizeof(*platform)))
+                       platform, sizeof(*platform)) ||
+        ranges_overlap(binding_out, sizeof(*binding_out),
+                       (const void *)region->virtual_address,
+                       region->length) ||
+        ranges_overlap(notify_out, sizeof(*notify_out),
+                       (const void *)region->virtual_address,
+                       region->length))
         return -1;
+
+    memset(binding_out, 0, sizeof(*binding_out));
+    memset(notify_out, 0, sizeof(*notify_out));
     if (capability->cfg_type != NUS_VIRTIO_PCI_CAP_NOTIFY ||
         capability->has_notify_multiplier != 1u)
         return -2;
