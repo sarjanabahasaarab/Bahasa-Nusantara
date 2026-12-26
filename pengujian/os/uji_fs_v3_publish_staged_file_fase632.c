@@ -51,6 +51,11 @@ int main(void){
   mount_extents,4u,claim,sizeof claim,&mounted,&inodes,candidate_slots,
   INODE_BYTES/80u,&dirs,candidate_dirs,64u,&replayed)==NUS_FS_V3_MOUNT_OK);
  assert(mounted.mounted&&inodes.count==1u&&dirs.count==0u);
+ uint64_t boot_inode=0u;
+ assert(nus_fs_v3_publish_empty_directory(&durable,&mounted,&inodes,&dirs,
+  1u,1u,"boot",4u,5u,6u,0u,0u,0755u,0u,1u,&w,&boot_inode)==NUS_FS_V3_FILE_PUBLISH_OK);
+ assert(boot_inode==2u&&inodes.count==2u&&dirs.count==1u&&mounted.mounted);
+ assert(inodes.slots[0].inode.metadata.link_count==3u);
 
  /* Stage a tiny regular file and its extent map in blocks allocated by mount. */
  uint64_t data_lba=0u,map_lba=0u,written=0u,map_written=0u;
@@ -82,15 +87,15 @@ int main(void){
  };
  uint64_t new_inode=0u;
  assert(nus_fs_v3_publish_staged_regular_file(&durable,&mounted,&inodes,&dirs,
-  1u,1u,"kernel.bin",10u,sizeof file_data,10u,11u,1000u,1000u,0644u,
-  map_lba,1u,0u,1u,&w,&new_inode)==NUS_FS_V3_FILE_PUBLISH_OK);
- assert(new_inode==2u&&inodes.count==2u&&dirs.count==1u&&mounted.mounted);
+  1u,boot_inode,"kernel.bin",10u,sizeof file_data,10u,11u,1000u,1000u,0644u,
+  map_lba,1u,1u,2u,&w,&new_inode)==NUS_FS_V3_FILE_PUBLISH_OK);
+ assert(new_inode==3u&&inodes.count==3u&&dirs.count==2u&&mounted.mounted);
  const nus_fs_inode_v2_slot *installed=0;
  for(size_t i=0;i<inodes.capacity;i++)
-  if(inodes.slots[i].occupied&&inodes.slots[i].inode.metadata.inode_number==2u)installed=&inodes.slots[i];
+  if(inodes.slots[i].occupied&&inodes.slots[i].inode.metadata.inode_number==3u)installed=&inodes.slots[i];
  assert(installed&&installed->inode.metadata.size_bytes==sizeof file_data);
  assert(installed->inode.extent_map_lba==map_lba&&installed->inode.extent_map_blocks==1u);
- const nus_fs_directory_entry *entry=nus_fs_directory_find(&dirs,1u,"kernel.bin",10u);
+ const nus_fs_directory_entry *entry=nus_fs_directory_find(&dirs,boot_inode,"kernel.bin",10u);
  assert(entry&&entry->child_inode==2u);
 
  /* Re-mount from disk to prove metadata and extent map survive publication. */
@@ -108,8 +113,8 @@ int main(void){
   r_inode_io,sizeof r_inode_io,r_dir_io,sizeof r_dir_io,r_map_io,sizeof r_map_io,
   r_extents,4u,r_claim,sizeof r_claim,&remounted,&remount_inodes,remount_candidates,
   INODE_BYTES/80u,&remount_dirs,remount_dir_candidates,64u,&r_sequence)==NUS_FS_V3_MOUNT_OK);
- assert(remounted.mounted&&remount_inodes.count==2u&&remount_dirs.count==1u);
- const nus_fs_directory_entry *persisted=nus_fs_directory_find(&remount_dirs,1u,"kernel.bin",10u);
+ assert(remounted.mounted&&remount_inodes.count==3u&&remount_dirs.count==2u);
+ const nus_fs_directory_entry *persisted=nus_fs_directory_find(&remount_dirs,2u,"kernel.bin",10u);
  assert(persisted&&persisted->child_inode==2u);
  nus_fs_inode_v2 installed_inode={0};installed_inode.metadata=installed->inode.metadata;
  installed_inode.extent_map_lba=installed->inode.extent_map_lba;
@@ -127,8 +132,8 @@ int main(void){
   uint64_t untouched=0xA55Au;
   unsigned writes_before=disk.writes;
   assert(nus_fs_v3_publish_staged_regular_file(&durable,&remounted,&remount_inodes,
-   &remount_dirs,1u,1u,"kernel.bin",10u,sizeof file_data,10u,11u,1000u,1000u,0644u,
-   map_lba,1u,1u,2u,&w,&untouched)==NUS_FS_V3_FILE_PUBLISH_DUPLICATE);
+   &remount_dirs,1u,2u,"kernel.bin",10u,sizeof file_data,10u,11u,1000u,1000u,0644u,
+   map_lba,1u,2u,3u,&w,&untouched)==NUS_FS_V3_FILE_PUBLISH_DUPLICATE);
   assert(untouched==0xA55Au&&disk.writes==writes_before);
  }
  /* A journal commit error makes the live mount unusable; remount sees old metadata. */
@@ -147,8 +152,8 @@ int main(void){
   assert(fl(&disk)==0&&written2==1u&&map_written2==1u);
   disk.fail_write=1;disk.fail_lba=layout.journal_start;
   assert(nus_fs_v3_publish_staged_regular_file(&durable,&remounted,&remount_inodes,
-   &remount_dirs,1u,1u,"initrd.bin",9u,sizeof second_data,12u,13u,1000u,1000u,0644u,
-   map2,1u,1u,2u,&w,&new2)==NUS_FS_V3_FILE_PUBLISH_RECOVERY_REQUIRED);
+   &remount_dirs,1u,2u,"initrd.bin",9u,sizeof second_data,12u,13u,1000u,1000u,0644u,
+   map2,1u,2u,3u,&w,&new2)==NUS_FS_V3_FILE_PUBLISH_RECOVERY_REQUIRED);
   assert(!remounted.mounted&&new2==0xBEEFu);
   disk.fail_write=0;
  }
@@ -167,9 +172,10 @@ int main(void){
    q_inode_io,sizeof q_inode_io,q_dir_io,sizeof q_dir_io,q_map_io,sizeof q_map_io,
    q_extents,4u,q_claim,sizeof q_claim,&recovered,&recovered_inodes,recovered_candidates,
    INODE_BYTES/80u,&recovered_dirs,recovered_dir_candidates,64u,&q_sequence)==NUS_FS_V3_MOUNT_OK);
-  assert(recovered.mounted&&recovered_inodes.count==2u&&recovered_dirs.count==1u);
-  assert(nus_fs_directory_find(&recovered_dirs,1u,"kernel.bin",10u)!=0);
-  assert(nus_fs_directory_find(&recovered_dirs,1u,"initrd.bin",9u)==0);
+  assert(recovered.mounted&&recovered_inodes.count==3u&&recovered_dirs.count==2u);
+  assert(nus_fs_directory_find(&recovered_dirs,1u,"boot",4u)!=0);
+  assert(nus_fs_directory_find(&recovered_dirs,2u,"kernel.bin",10u)!=0);
+  assert(nus_fs_directory_find(&recovered_dirs,2u,"initrd.bin",9u)==0);
  }
  return 0;
 }
