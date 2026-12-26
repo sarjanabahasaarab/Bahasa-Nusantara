@@ -5,6 +5,13 @@ static int add_overflows_u64(uint64_t a, uint64_t b) {
     return b > UINT64_MAX - a;
 }
 
+static int memory_ranges_overlap(const void *a, size_t a_bytes,
+                                 const void *b, size_t b_bytes) {
+    uintptr_t aa = (uintptr_t)a, bb = (uintptr_t)b;
+    if (a_bytes > UINTPTR_MAX - aa || b_bytes > UINTPTR_MAX - bb) return 1;
+    return aa < bb + b_bytes && bb < aa + a_bytes;
+}
+
 static nus_fs_data_result validate_extents(
     const nus_block_device *device, const nus_fs_data_extent *extents,
     size_t count, uint64_t needed_blocks) {
@@ -89,11 +96,28 @@ nus_fs_data_result nus_fs_file_write_extents(
     size_t source_offset = 0u;
     if (device == 0 || blocks_written == 0 || scratch == 0 ||
         device->block_size == 0u || device->total_blocks == 0u ||
-        device->write_blocks == 0)
+        device->write_blocks == 0 || (input_length != 0u && input == 0))
+        return NUS_FS_DATA_INVALID;
+    if (extent_count > SIZE_MAX / sizeof(*extents))
+        return NUS_FS_DATA_INVALID;
+    if (memory_ranges_overlap(scratch, device->block_size,
+            blocks_written, sizeof(*blocks_written)) ||
+        memory_ranges_overlap(scratch, device->block_size,
+            device, sizeof(*device)) ||
+        memory_ranges_overlap(blocks_written, sizeof(*blocks_written),
+            device, sizeof(*device)))
+        return NUS_FS_DATA_INVALID;
+    if (input_length != 0u &&
+        (memory_ranges_overlap(scratch, device->block_size, input, input_length) ||
+         memory_ranges_overlap(blocks_written, sizeof(*blocks_written), input, input_length)))
+        return NUS_FS_DATA_INVALID;
+    if (extent_count != 0u &&
+        (memory_ranges_overlap(scratch, device->block_size, extents,
+             extent_count * sizeof(*extents)) ||
+         memory_ranges_overlap(blocks_written, sizeof(*blocks_written), extents,
+             extent_count * sizeof(*extents))))
         return NUS_FS_DATA_INVALID;
     *blocks_written = 0u;
-    if (input_length != 0u && input == 0)
-        return NUS_FS_DATA_INVALID;
     if ((uint64_t)input_length == 0u) {
         return extent_count == 0u ? NUS_FS_DATA_OK : NUS_FS_DATA_EXTENT_CORRUPT;
     }
