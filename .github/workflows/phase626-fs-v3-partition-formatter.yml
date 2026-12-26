@@ -1,0 +1,22 @@
+name: Phase 626 Authorized Partition Filesystem Formatter
+on:
+  pull_request:
+    paths:
+      - "src/runtime/os/components/09-fs-v3-partition-formatter.*"
+      - "pengujian/os/uji_fs_v3_partition_formatter_fase626.*"
+      - ".github/workflows/phase626-fs-v3-partition-formatter.yml"
+  push:
+    branches: [main]
+    paths:
+      - "src/runtime/os/components/09-fs-v3-partition-formatter.*"
+      - "pengujian/os/uji_fs_v3_partition_formatter_fase626.*"
+      - ".github/workflows/phase626-fs-v3-partition-formatter.yml"
+permissions:
+  contents: read
+jobs:
+  partition-formatter:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Uji format filesystem dalam partisi terbatas
+        run: bash pengujian/os/uji_fs_v3_partition_formatter_fase626.sh

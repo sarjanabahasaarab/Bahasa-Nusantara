@@ -1,0 +1,22 @@
+name: Phase 625 Partition Block Device Isolation
+on:
+  pull_request:
+    paths:
+      - "src/runtime/os/components/09-partition-block-device.*"
+      - "pengujian/os/uji_partition_block_device_fase625.*"
+      - ".github/workflows/phase625-partition-block-device.yml"
+  push:
+    branches: [main]
+    paths:
+      - "src/runtime/os/components/09-partition-block-device.*"
+      - "pengujian/os/uji_partition_block_device_fase625.*"
+      - ".github/workflows/phase625-partition-block-device.yml"
+permissions:
+  contents: read
+jobs:
+  partition-device:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Uji batas partisi dan flush
+        run: bash pengujian/os/uji_partition_block_device_fase625.sh
