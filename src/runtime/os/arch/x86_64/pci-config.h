@@ -12,6 +12,7 @@ extern "C" {
 #define NUS_PCI_COMMAND_OFFSET      0x0004u
 #define NUS_PCI_COMMAND_MEMORY_SPACE 0x0002u
 #define NUS_PCI_COMMAND_BUS_MASTER 0x0004u
+#define NUS_PCI_CONFIG_BAR_COUNT 6u
 #define NUS_PCI_FLR_DEVICE_CONTROL_BIT 0x8000u
 #define NUS_PCI_FLR_MINIMUM_DELAY_US 100000u
 
@@ -45,6 +46,27 @@ typedef struct nus_pci_bar_info {
     uint8_t is_64bit;
     uint8_t prefetchable;
 } nus_pci_bar_info;
+
+
+/*
+ * Safely discover implemented BAR sizes for an unclaimed/quiesced function.
+ * The routine temporarily clears PCI Memory Space Enable and Bus Master,
+ * probes BAR masks, restores every BAR, restores the original Memory Space
+ * Enable state, and deliberately leaves Bus Master disabled. It does not
+ * assign BAR addresses, map MMIO, or prove that outstanding device requests
+ * have drained; the caller must quiesce the function before invoking it.
+ *
+ * sizes[i] is zero for an unimplemented BAR and for the upper dword of a
+ * 64-bit BAR. Header type 0 exposes six BAR slots; type 1 exposes two.
+ * Returns 0 on success, -1 invalid arguments, -2 missing 16-bit I/O,
+ * -3 unsupported header type, -4 command bits could not be disabled,
+ * -5 malformed/unsupported BAR layout or mask, -6 BAR restoration mismatch,
+ * -7 BAR size/alignment invalid, or -8 command-register restoration failure.
+ */
+int nus_pci_cf8cfc_probe_bar_sizes(
+    nus_pci_cf8cfc *pci, const nus_pci_io16 *io16,
+    uint8_t bus, uint8_t device, uint8_t function, uint8_t header_type,
+    uint64_t sizes[NUS_PCI_CONFIG_BAR_COUNT]);
 
 /* Read-only result of scanning the conventional PCI capability list. */
 typedef struct nus_pci_pcie_flr_info {
