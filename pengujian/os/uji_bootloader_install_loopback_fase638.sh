@@ -62,7 +62,7 @@ FAIL_STATUS=$?
 set -e
 [[ "$FAIL_STATUS" -ne 0 ]]
 grep -Fq "[PULIH]" <<<"$FAIL_OUTPUT"
-FAIL_BACKUP="$(grep -oE '/var/tmp/nusantara-boot-backup\\.[^[:space:]]+' <<<"$FAIL_OUTPUT" | tail -n1)"
+FAIL_BACKUP="$(grep -oE '/var/tmp/nusantara-boot-backup\.[^[:space:]]+' <<<"$FAIL_OUTPUT" | tail -n1)"
 [[ -n "$FAIL_BACKUP" ]]
 rm -rf "$FAIL_BACKUP"
 AFTER_HASH="$(sha256sum "$DISK_IMAGE" | awk '{print $1}')"
