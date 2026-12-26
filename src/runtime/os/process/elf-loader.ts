@@ -355,6 +355,7 @@ export class ELF64UserLoader {
         let copied = 0n;
         while (copied < filesz) {
           const current = vaddr + copied;
+          const page = current & ~BigInt(PAGE_SIZE - 1);
           const pageOffset = Number(current - page);
           const chunk = Number(filesz - copied > BigInt(PAGE_SIZE - pageOffset)
             ? BigInt(PAGE_SIZE - pageOffset) : filesz - copied);
