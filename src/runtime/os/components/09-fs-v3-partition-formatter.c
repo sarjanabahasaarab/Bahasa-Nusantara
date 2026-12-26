@@ -11,7 +11,7 @@ nus_fs_v3_format_result nus_fs_format_v3_partition_durable(
     nus_block_device slice;
     nus_fs_journal_durable_device durable;
     nus_block_io_result initialized;
-    if (!parent || !parent_flush || !target || !authorization ||
+    if (!parent || !parent->write_blocks || !parent_flush || !target || !authorization ||
         !layout || !workspace)
         return NUS_FS_V3_FORMAT_INVALID;
     initialized = nus_partition_block_device_init(
