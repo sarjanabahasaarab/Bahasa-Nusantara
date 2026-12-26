@@ -56,3 +56,5 @@ bash "$ROOT/pengujian/os/uji_virtio_block_pci_bind_fase647.sh"
 bash "$ROOT/pengujian/os/uji_pmm_dma_buffer_fase648.sh"
 
 bash "$ROOT/pengujian/os/uji_bootstrap_dma_buffer_fase650.sh"
+
+bash "$ROOT/pengujian/os/uji_bootstrap_dma_buffer_fase650.sh"
