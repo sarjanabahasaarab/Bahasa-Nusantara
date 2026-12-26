@@ -44,6 +44,8 @@ int main(void){
  }
  {
   written=77u;
+  assert(nus_fs_file_write_extents(&dev,8u,ext,2u,data,sizeof data,data,sizeof scratch,&written)==NUS_FS_DATA_INVALID);
+  assert(written==77u);
   assert(nus_fs_file_write_extents(&dev,8u,0,0u,0,0u,scratch,sizeof scratch,&written)==NUS_FS_DATA_OK);
   assert(written==0u);
  }
