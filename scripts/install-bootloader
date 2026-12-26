@@ -1,0 +1,223 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+usage() {
+  cat <<'EOF'
+NUSANTARA OS BIOS/UEFI bootloader installer (Linux host/live environment)
+
+Usage:
+  scripts/install-bootloader --disk /dev/sdX --boot-partition /dev/sdX2 \
+    --root-partition /dev/sdX3 --kernel ./nusantara-kernel.elf \
+    [--mode bios|uefi|both] [--dry-run | --apply --confirm-disk /dev/sdX]
+
+This helper does not partition or format disks. The FAT32 boot/ESP partition and
+NUSFS root partition must already exist. Default mode is dry-run.
+UEFI binaries are unsigned; Secure Boot is not supported by this phase.
+EOF
+}
+
+DISK=""
+BOOT_PART=""
+ROOT_PART=""
+KERNEL=""
+MODE="both"
+APPLY=0
+CONFIRM_DISK=""
+
+while (($#)); do
+  case "$1" in
+    --disk) DISK="${2:-}"; shift 2 ;;
+    --boot-partition) BOOT_PART="${2:-}"; shift 2 ;;
+    --root-partition) ROOT_PART="${2:-}"; shift 2 ;;
+    --kernel) KERNEL="${2:-}"; shift 2 ;;
+    --mode) MODE="${2:-}"; shift 2 ;;
+    --apply) APPLY=1; shift ;;
+    --dry-run) APPLY=0; shift ;;
+    --confirm-disk) CONFIRM_DISK="${2:-}"; shift 2 ;;
+    --help|-h) usage; exit 0 ;;
+    *) echo "[GAGAL] Argumen tidak dikenal: $1" >&2; usage >&2; exit 2 ;;
+  esac
+done
+
+if [[ -z "$DISK" || -z "$BOOT_PART" || -z "$ROOT_PART" || -z "$KERNEL" ]]; then
+  usage >&2; exit 2
+fi
+case "$MODE" in bios|uefi|both) ;; *) echo "[GAGAL] Mode harus bios, uefi, atau both." >&2; exit 2 ;; esac
+
+for tool in readlink lsblk blkid findmnt grub-file grub-install mount umount tar dd sync flock; do
+  command -v "$tool" >/dev/null 2>&1 || { echo "[GAGAL] Tool wajib tidak ditemukan: $tool" >&2; exit 1; }
+done
+
+DISK="$(readlink -f -- "$DISK")"
+BOOT_PART="$(readlink -f -- "$BOOT_PART")"
+ROOT_PART="$(readlink -f -- "$ROOT_PART")"
+KERNEL="$(readlink -f -- "$KERNEL")"
+
+[[ -b "$DISK" && -b "$BOOT_PART" && -b "$ROOT_PART" ]] || { echo "[GAGAL] Disk dan kedua partisi harus berupa block device." >&2; exit 1; }
+[[ "$BOOT_PART" != "$ROOT_PART" && "$DISK" != "$BOOT_PART" && "$DISK" != "$ROOT_PART" ]] || { echo "[GAGAL] Disk, boot partition, dan root partition harus berbeda." >&2; exit 1; }
+[[ -s "$KERNEL" ]] || { echo "[GAGAL] Kernel ELF tidak ada atau kosong: $KERNEL" >&2; exit 1; }
+grub-file --is-x86-multiboot2 "$KERNEL" || { echo "[GAGAL] Kernel bukan ELF Multiboot2 x86 yang valid." >&2; exit 1; }
+
+[[ "$(lsblk -dn -o TYPE "$DISK" | tr -d '[:space:]')" == "disk" ]] || { echo "[GAGAL] --disk harus menunjuk ke disk utuh, bukan partisi." >&2; exit 1; }
+[[ "$(lsblk -dn -o TYPE "$BOOT_PART" | tr -d '[:space:]')" == "part" ]] || { echo "[GAGAL] Boot target bukan partisi." >&2; exit 1; }
+[[ "$(lsblk -dn -o TYPE "$ROOT_PART" | tr -d '[:space:]')" == "part" ]] || { echo "[GAGAL] Root target bukan partisi." >&2; exit 1; }
+
+parent_of() {
+  local parent
+  parent="$(lsblk -dn -o PKNAME "$1" | tr -d '[:space:]')"
+  [[ -n "$parent" ]] && printf '/dev/%s' "$parent"
+}
+[[ "$(parent_of "$BOOT_PART")" == "$DISK" ]] || { echo "[GAGAL] Boot partition bukan anak dari disk target." >&2; exit 1; }
+[[ "$(parent_of "$ROOT_PART")" == "$DISK" ]] || { echo "[GAGAL] Root partition bukan anak dari disk target." >&2; exit 1; }
+
+if lsblk -nr -o MOUNTPOINTS "$DISK" | grep -q '[^[:space:]]'; then
+  echo "[GAGAL] Salah satu filesystem pada disk target sedang ter-mount." >&2; exit 1
+fi
+if findmnt -rn -S "$BOOT_PART" >/dev/null 2>&1 || findmnt -rn -S "$ROOT_PART" >/dev/null 2>&1; then
+  echo "[GAGAL] Partisi target sedang digunakan oleh mount aktif." >&2; exit 1
+fi
+
+ROOT_SOURCE="$(findmnt -n -o SOURCE / 2>/dev/null || true)"
+if [[ "$ROOT_SOURCE" == /dev/* ]]; then
+  while IFS= read -r ancestor; do
+    if [[ "$ancestor" == "$DISK" ]]; then
+      echo "[GAGAL] Disk target adalah disk sistem yang sedang menjalankan installer." >&2; exit 1
+    fi
+  done < <(lsblk -s -nr -o PATH "$ROOT_SOURCE" 2>/dev/null || true)
+fi
+
+BOOT_FS="$(blkid -o value -s TYPE "$BOOT_PART" 2>/dev/null || true)"
+[[ "$BOOT_FS" == "vfat" ]] || { echo "[GAGAL] Boot/ESP partition harus sudah diformat FAT32 (vfat)." >&2; exit 1; }
+BOOT_UUID="$(blkid -o value -s UUID "$BOOT_PART" 2>/dev/null || true)"
+ROOT_PARTUUID="$(blkid -o value -s PARTUUID "$ROOT_PART" 2>/dev/null || true)"
+[[ -n "$BOOT_UUID" && -n "$ROOT_PARTUUID" ]] || { echo "[GAGAL] UUID boot atau PARTUUID root tidak tersedia." >&2; exit 1; }
+
+PTTYPE="$(lsblk -dn -o PTTYPE "$DISK" | tr '[:upper:]' '[:lower:]' | tr -d '[:space:]')"
+ESP_GUID="c12a7328-f81f-11d2-ba4b-00a0c93ec93b"
+BIOS_GUID="21686148-6449-6e6f-744e-656564454649"
+BOOT_PARTTYPE="$(lsblk -dn -o PARTTYPE "$BOOT_PART" | tr '[:upper:]' '[:lower:]' | tr -d '[:space:]')"
+if [[ "$MODE" == "uefi" || "$MODE" == "both" ]]; then
+  [[ "$PTTYPE" == "gpt" && "$BOOT_PARTTYPE" == "$ESP_GUID" ]] || {
+    echo "[GAGAL] UEFI membutuhkan GPT dan boot partition bertipe EFI System Partition." >&2; exit 1;
+  }
+fi
+if [[ "$MODE" == "bios" || "$MODE" == "both" ]]; then
+  if [[ "$PTTYPE" == "gpt" ]]; then
+    lsblk -nrpo PARTTYPE "$DISK" | tr '[:upper:]' '[:lower:]' | grep -Fxq "$BIOS_GUID" || {
+      echo "[GAGAL] BIOS pada GPT membutuhkan BIOS Boot Partition (EF02)." >&2; exit 1;
+    }
+  elif [[ "$PTTYPE" != "dos" ]]; then
+    echo "[GAGAL] Tipe tabel partisi tidak didukung untuk instalasi BIOS: $PTTYPE" >&2; exit 1
+  fi
+fi
+
+if [[ "$APPLY" -eq 0 ]]; then
+  cat <<EOF
+[DRY-RUN] Tidak ada perubahan disk dilakukan.
+Disk          : $DISK
+Boot/ESP      : $BOOT_PART (UUID $BOOT_UUID)
+Root          : $ROOT_PART (PARTUUID $ROOT_PARTUUID)
+Mode          : $MODE
+Kernel        : $KERNEL
+Operasi apply : salin kernel, tulis grub.cfg, pasang GRUB BIOS/UEFI.
+EOF
+  exit 0
+fi
+
+[[ "$(id -u)" -eq 0 ]] || { echo "[GAGAL] --apply harus dijalankan sebagai root." >&2; exit 1; }
+[[ "$CONFIRM_DISK" == "$DISK" ]] || {
+  echo "[GAGAL] Untuk menulis disk, --confirm-disk harus sama persis dengan path canonical: $DISK" >&2; exit 1;
+}
+for tool in file df blockdev; do
+  command -v "$tool" >/dev/null 2>&1 || { echo "[GAGAL] Tool wajib tidak ditemukan: $tool" >&2; exit 1; }
+done
+if [[ "$MODE" == "bios" || "$MODE" == "both" ]]; then
+  grub-install --version >/dev/null
+fi
+
+LOCK_FILE="/run/lock/nusantara-bootloader-install.lock"
+exec 9>"$LOCK_FILE"
+flock -n 9 || { echo "[GAGAL] Proses instalasi bootloader lain sedang berjalan." >&2; exit 1; }
+
+BACKUP_DIR="$(mktemp -d /var/tmp/nusantara-boot-backup.XXXXXX)"
+MOUNT_DIR="$(mktemp -d /mnt/nusantara-esp.XXXXXX)"
+MOUNTED=0
+MODIFIED=0
+ROLLBACK_FAILED=0
+
+rollback() {
+  local status=$?
+  if [[ "$MODIFIED" -eq 1 ]]; then
+    echo "[PERINGATAN] Instalasi gagal; mencoba memulihkan MBR/area awal disk dan isi ESP."
+    if [[ "$MOUNTED" -eq 1 ]]; then
+      find "$MOUNT_DIR" -mindepth 1 -maxdepth 1 -exec rm -rf -- {} + || ROLLBACK_FAILED=1
+      tar -C "$MOUNT_DIR" -xpf "$BACKUP_DIR/esp-before.tar" || ROLLBACK_FAILED=1
+    fi
+    dd if="$BACKUP_DIR/disk-prefix.bin" of="$DISK" bs=1M conv=notrunc,fsync status=none || ROLLBACK_FAILED=1
+    sync || ROLLBACK_FAILED=1
+    if [[ "$ROLLBACK_FAILED" -eq 0 ]]; then
+      echo "[PULIH] Boot area dan ESP dipulihkan. Backup tersimpan: $BACKUP_DIR"
+    else
+      echo "[KRITIS] Pemulihan otomatis gagal. Jangan reboot; backup manual: $BACKUP_DIR" >&2
+    fi
+  fi
+  if [[ "$MOUNTED" -eq 1 ]]; then umount "$MOUNT_DIR" || status=1; fi
+  rmdir "$MOUNT_DIR" 2>/dev/null || true
+  if [[ "$MODIFIED" -eq 0 ]]; then rm -rf "$BACKUP_DIR"; else echo "[INFO] Backup dipertahankan di: $BACKUP_DIR"; fi
+  exit "$status"
+}
+trap rollback EXIT
+
+dd if="$DISK" of="$BACKUP_DIR/disk-prefix.bin" bs=1M count=8 iflag=fullblock status=none
+mount -o nodev,nosuid "$BOOT_PART" "$MOUNT_DIR"
+MOUNTED=1
+tar -C "$MOUNT_DIR" -cpf "$BACKUP_DIR/esp-before.tar" .
+MODIFIED=1
+
+mkdir -p "$MOUNT_DIR/boot/grub"
+cp -- "$KERNEL" "$MOUNT_DIR/boot/nusantara-kernel.elf"
+grub-file --is-x86-multiboot2 "$MOUNT_DIR/boot/nusantara-kernel.elf"
+CFG_TMP="$MOUNT_DIR/boot/grub/grub.cfg.tmp"
+cat > "$CFG_TMP" <<EOF
+set timeout=3
+set default=0
+insmod part_gpt
+insmod fat
+search --no-floppy --fs-uuid --set=root $BOOT_UUID
+serial --unit=0 --speed=115200
+terminal_input console serial
+terminal_output console serial
+
+menuentry "NUSANTARA OS (installed)" {
+    multiboot2 /boot/nusantara-kernel.elf root=PARTUUID=$ROOT_PARTUUID
+    boot
+}
+EOF
+mv -f "$CFG_TMP" "$MOUNT_DIR/boot/grub/grub.cfg"
+
+if [[ "$MODE" == "bios" || "$MODE" == "both" ]]; then
+  grub-install --target=i386-pc --boot-directory="$MOUNT_DIR/boot" --recheck "$DISK"
+  [[ -s "$MOUNT_DIR/boot/grub/i386-pc/core.img" ]] || {
+    echo "[GAGAL] GRUB BIOS core.img tidak ditemukan setelah instalasi." >&2; exit 1;
+  }
+fi
+if [[ "$MODE" == "uefi" || "$MODE" == "both" ]]; then
+  grub-install --target=x86_64-efi --efi-directory="$MOUNT_DIR" \
+    --boot-directory="$MOUNT_DIR/boot" --bootloader-id=NUSANTARA \
+    --no-nvram --removable --recheck
+  EFI_FALLBACK="$MOUNT_DIR/EFI/BOOT/BOOTX64.EFI"
+  [[ -s "$EFI_FALLBACK" ]] || { echo "[GAGAL] EFI fallback BOOTX64.EFI tidak dibuat." >&2; exit 1; }
+  file "$EFI_FALLBACK" | grep -Eiq 'PE32\+.*EFI|EFI.*application' || {
+    echo "[GAGAL] Berkas fallback EFI bukan aplikasi PE/COFF EFI yang valid." >&2; exit 1;
+  }
+fi
+
+sync
+blockdev --flushbufs "$DISK"
+umount "$MOUNT_DIR"
+MOUNTED=0
+MODIFIED=0
+echo "[SUKSES] GRUB $MODE terpasang. Kernel dan konfigurasi boot tersimpan di ESP."
+echo "[INFO] Backup sebelum instalasi: $BACKUP_DIR"
+echo "[PERINGATAN] EFI tidak ditandatangani; Secure Boot harus dimatikan atau ditangani melalui rantai tanda tangan tepercaya."
+exit 0
