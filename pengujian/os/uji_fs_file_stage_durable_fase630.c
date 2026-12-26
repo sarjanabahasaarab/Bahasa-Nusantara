@@ -76,6 +76,22 @@ int main(void){
     map,sizeof map,block,sizeof block,&map_lba,&map_blocks,&count,&written)==NUS_FS_FILE_STAGE_DATA_IO);
   assert(a.allocated_count==8u);
  }
+ /* Extent-map write failure rolls back the map and data reservations. */
+ {
+  uint8_t bm[4];nus_fs_block_bitmap a;setup(&disk,&dev,&a,bm);
+  durable=(nus_fs_journal_durable_device){&dev,&disk,fl};disk.fail_write=1;disk.fail_lba=10u;
+  assert(nus_fs_file_stage_durable(&durable,&a,8u,file,sizeof file,ext,16u,
+    map,sizeof map,block,sizeof block,&map_lba,&map_blocks,&count,&written)==NUS_FS_FILE_STAGE_MAP_IO);
+  assert(a.allocated_count==8u);
+ }
+ /* The second flush fails after map write; all new allocations remain unpublished. */
+ {
+  uint8_t bm[4];nus_fs_block_bitmap a;setup(&disk,&dev,&a,bm);
+  durable=(nus_fs_journal_durable_device){&dev,&disk,fl};disk.fail_flush_at=2u;
+  assert(nus_fs_file_stage_durable(&durable,&a,8u,file,sizeof file,ext,16u,
+    map,sizeof map,block,sizeof block,&map_lba,&map_blocks,&count,&written)==NUS_FS_FILE_STAGE_FLUSH);
+  assert(a.allocated_count==8u);
+ }
  /* Empty file is a valid zero-allocation staging result. */
  {
   uint8_t bm[4];nus_fs_block_bitmap a;setup(&disk,&dev,&a,bm);
