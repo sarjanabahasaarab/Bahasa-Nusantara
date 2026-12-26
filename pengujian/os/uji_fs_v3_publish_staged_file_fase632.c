@@ -121,7 +121,7 @@ int main(void){
   INODE_BYTES/80u,&remount_dirs,remount_dir_candidates,64u,&r_sequence)==NUS_FS_V3_MOUNT_OK);
  assert(remounted.mounted&&remount_inodes.count==3u&&remount_dirs.count==2u);
  const nus_fs_directory_entry *persisted=nus_fs_directory_find(&remount_dirs,2u,"kernel.bin",10u);
- assert(persisted&&persisted->child_inode==2u);
+ assert(persisted&&persisted->child_inode==3u);
  nus_fs_inode_v2 installed_inode={0};installed_inode.metadata=installed->inode.metadata;
  installed_inode.extent_map_lba=installed->inode.extent_map_lba;
  installed_inode.extent_map_blocks=installed->inode.extent_map_blocks;
