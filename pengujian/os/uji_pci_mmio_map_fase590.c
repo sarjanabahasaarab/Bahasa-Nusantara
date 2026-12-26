@@ -9,7 +9,7 @@ static int unmap_range(void*c,uint64_t v,uint64_t s){fake_mapper*f=c;assert(v==f
 static int release_range(void*c,uint64_t v,uint64_t s){fake_mapper*f=c;assert(v==f->next_virtual);assert(s==0x2000u);++f->releases;return f->release_result;}
 static int reserve_owned(void*c,uint64_t s,uint64_t a,uint64_t*v,uint64_t*t){fake_mapper*f=c;int r=reserve(c,s,a,v);*t=f->token;return r;}
 static int release_owned(void*c,uint64_t v,uint64_t s,uint64_t t){fake_mapper*f=c;f->last_released_token=t;if(t!=f->token)return -1;return release_range(c,v,s);}
-static nus_pci_mmio_mapping_ops operations(fake_mapper*f){nus_pci_mmio_mapping_ops o={f,reserve,map_range,unmap_range,release_range};return o;}
+static nus_pci_mmio_mapping_ops operations(fake_mapper*f){nus_pci_mmio_mapping_ops o={f,reserve,map_range,unmap_range,release_range,0,0};return o;}
 static nus_pci_mmio_range physical_range(void){nus_pci_mmio_range r={UINT64_C(0xFEBF0000),0x2000u,UINT64_C(0xFEBF1FFF),32u};return r;}
 static int create_fresh(const nus_pci_mmio_mapping_ops*o,const nus_pci_mmio_range*r,nus_pci_mmio_mapping*m){nus_pci_mmio_mapping_init(m);return nus_pci_mmio_mapping_create(o,r,m);}
 static void init_fake(fake_mapper*f){f->reserve_result=f->map_result=f->unmap_result=f->release_result=0;f->reserves=f->maps=f->unmaps=f->releases=0u;f->next_virtual=UINT64_C(0xFFFF800000100000);f->token=UINT64_C(0xA55A);f->last_released_token=0u;f->last_cache_policy=0u;}
