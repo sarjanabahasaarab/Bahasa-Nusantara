@@ -10,7 +10,6 @@ extern "C" {
 
 #define NUS_MMIO_VA_PAGE_SIZE UINT64_C(4096)
 #define NUS_MMIO_VA_MAX_RESERVATIONS 128u
-#define NUS_MMIO_VA_CANONICAL_LOW_MAX UINT64_C(0x00007FFFFFFFFFFF)
 #define NUS_MMIO_VA_STATE_MAGIC UINT32_C(0x4E564152)
 
 typedef int (*nus_mmio_va_lock_fn)(void *context);
