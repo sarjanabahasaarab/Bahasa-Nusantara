@@ -192,12 +192,15 @@ int nus_pci_cf8cfc_probe_bar_sizes(
             size = mask64 == 0u ? 0u : (~mask64 + UINT64_C(1));
             base = ((uint64_t)original_high << 32) |
                    (uint64_t)(original_low & UINT32_C(0xFFFFFFF0));
+        } else if (memory_type == 1u) {
+            /* Below-1-MiB BARs have only a 20-bit address mask. */
+            mask32 = mask_low & UINT32_C(0x000FFFF0);
+            size = (uint64_t)((~mask32 & UINT32_C(0x000FFFFF)) + 1u);
+            base = (uint64_t)(original_low & UINT32_C(0x000FFFF0));
         } else {
-            mask32 = mask_low & (memory_type == 1u ?
-                UINT32_C(0x000FFFF0) : UINT32_C(0xFFFFFFF0));
+            mask32 = mask_low & UINT32_C(0xFFFFFFF0);
             size = (uint64_t)(uint32_t)(~mask32 + 1u);
-            base = (uint64_t)(original_low & (memory_type == 1u ?
-                UINT32_C(0x000FFFF0) : UINT32_C(0xFFFFFFF0)));
+            base = (uint64_t)(original_low & UINT32_C(0xFFFFFFF0));
         }
 
         if (size != 0u) {
