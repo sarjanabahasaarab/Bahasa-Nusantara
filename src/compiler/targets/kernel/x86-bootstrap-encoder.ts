@@ -1855,6 +1855,10 @@ export class X86BootstrapEncoder {
     a.printLabel64('msg_main_entered', 'print_serial64');
     if (config.nativeEntryPoint !== undefined) {
       // mov rax, imm64; call rax; fail closed if the native boot probe reports an error.
+      // SysV AMD64: pass the kernel-owned, bounded Multiboot2 copy and
+      // its full reserved capacity to the native boot callback.
+      a.movRegImm64(Reg64.RDI, BigInt(this.MULTIBOOT2_COPY_BUFFER_ADDR));
+      a.movRegImm64(Reg64.RSI, BigInt(this.MULTIBOOT2_COPY_BUFFER_SIZE));
       a.emit(0x48, 0xB8);
       a.emit64(config.nativeEntryPoint);
       a.emit(0xFF, 0xD0);

@@ -14,7 +14,7 @@ Safety controls:
 - Dry-run is the default; writes require `--apply` and an exact `--confirm-disk` match.
 - Rejects mounted targets and the disk backing the running host root.
 - Uses an exclusive lock.
-- Backs up the disk's initial boot sectors, BIOS Boot Partition (when present), and complete ESP before writes.
+- Backs up the disk's initial boot sectors, BIOS Boot Partition (when present), and a byte-exact image of the complete ESP before writes. Rollback restores raw partition images rather than reconstructing FAT contents from files.
 - Attempts automatic restoration if installation fails.
 - Installs UEFI removable fallback `EFI/BOOT/BOOTX64.EFI` without changing NVRAM boot entries.
 - Verifies the Multiboot2 kernel, GRUB BIOS core image and EFI PE/COFF image.

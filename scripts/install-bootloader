@@ -44,7 +44,7 @@ if [[ -z "$DISK" || -z "$BOOT_PART" || -z "$ROOT_PART" || -z "$KERNEL" ]]; then
 fi
 case "$MODE" in bios|uefi|both) ;; *) echo "[GAGAL] Mode harus bios, uefi, atau both." >&2; exit 2 ;; esac
 
-for tool in readlink lsblk blkid findmnt grub-file grub-install mount umount tar dd sync flock; do
+for tool in readlink lsblk blkid findmnt grub-file grub-install mount umount dd sync flock stat; do
   command -v "$tool" >/dev/null 2>&1 || { echo "[GAGAL] Tool wajib tidak ditemukan: $tool" >&2; exit 1; }
 done
 
@@ -58,7 +58,8 @@ KERNEL="$(readlink -f -- "$KERNEL")"
 [[ -s "$KERNEL" ]] || { echo "[GAGAL] Kernel ELF tidak ada atau kosong: $KERNEL" >&2; exit 1; }
 grub-file --is-x86-multiboot2 "$KERNEL" || { echo "[GAGAL] Kernel bukan ELF Multiboot2 x86 yang valid." >&2; exit 1; }
 
-[[ "$(lsblk -dn -o TYPE "$DISK" | tr -d '[:space:]')" == "disk" ]] || { echo "[GAGAL] --disk harus menunjuk ke disk utuh, bukan partisi." >&2; exit 1; }
+DISK_TYPE="$(lsblk -dn -o TYPE "$DISK" | tr -d '[:space:]')"
+[[ "$DISK_TYPE" == "disk" || "$DISK_TYPE" == "loop" ]] || { echo "[GAGAL] --disk harus menunjuk ke disk utuh atau loopback disk image, bukan partisi." >&2; exit 1; }
 [[ "$(lsblk -dn -o TYPE "$BOOT_PART" | tr -d '[:space:]')" == "part" ]] || { echo "[GAGAL] Boot target bukan partisi." >&2; exit 1; }
 [[ "$(lsblk -dn -o TYPE "$ROOT_PART" | tr -d '[:space:]')" == "part" ]] || { echo "[GAGAL] Root target bukan partisi." >&2; exit 1; }
 
@@ -154,8 +155,11 @@ rollback() {
   if [[ "$MODIFIED" -eq 1 ]]; then
     echo "[PERINGATAN] Instalasi gagal; mencoba memulihkan MBR/area awal disk dan isi ESP."
     if [[ "$MOUNTED" -eq 1 ]]; then
-      find "$MOUNT_DIR" -mindepth 1 -maxdepth 1 -exec rm -rf -- {} + || ROLLBACK_FAILED=1
-      tar -C "$MOUNT_DIR" -xpf "$BACKUP_DIR/esp-before.tar" || ROLLBACK_FAILED=1
+      umount "$MOUNT_DIR" || ROLLBACK_FAILED=1
+      MOUNTED=0
+    fi
+    if [[ -s "$BACKUP_DIR/esp-before.img" ]]; then
+      dd if="$BACKUP_DIR/esp-before.img" of="$BOOT_PART" bs=4M conv=notrunc,fsync status=none || ROLLBACK_FAILED=1
     fi
     if [[ -s "$BACKUP_DIR/bios-boot-partition.bin" && -n "$BIOS_PART" ]]; then
       dd if="$BACKUP_DIR/bios-boot-partition.bin" of="$BIOS_PART" bs=4M conv=notrunc,fsync status=none || ROLLBACK_FAILED=1
@@ -176,12 +180,14 @@ rollback() {
 trap rollback EXIT
 
 dd if="$DISK" of="$BACKUP_DIR/disk-prefix.bin" bs=1M count=1 iflag=fullblock status=none
+ESP_BYTES="$(blockdev --getsize64 "$BOOT_PART")"
+dd if="$BOOT_PART" of="$BACKUP_DIR/esp-before.img" bs=4M iflag=fullblock status=none
+[[ "$(stat -c %s "$BACKUP_DIR/esp-before.img")" == "$ESP_BYTES" ]] || { echo "[GAGAL] Backup ESP tidak lengkap." >&2; exit 1; }
 if [[ -n "$BIOS_PART" ]]; then
   dd if="$BIOS_PART" of="$BACKUP_DIR/bios-boot-partition.bin" bs=4M iflag=fullblock status=none
 fi
 mount -o nodev,nosuid "$BOOT_PART" "$MOUNT_DIR"
 MOUNTED=1
-tar -C "$MOUNT_DIR" -cpf "$BACKUP_DIR/esp-before.tar" .
 MODIFIED=1
 
 mkdir -p "$MOUNT_DIR/boot/grub"

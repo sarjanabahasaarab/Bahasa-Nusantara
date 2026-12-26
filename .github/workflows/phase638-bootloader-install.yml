@@ -25,7 +25,7 @@ jobs:
             clang lld llvm gcc nasm make \
             grub-common grub2-common grub-pc-bin grub-efi-amd64-bin \
             xorriso dosfstools gdisk util-linux file \
-            qemu-system-x86 ovmf
+            qemu-system-x86 ovmf kmod
       - name: Setup Node
         uses: actions/setup-node@v4
         with:
@@ -37,4 +37,6 @@ jobs:
           bash -n scripts/install-bootloader
           bash -n pengujian/os/uji_bootloader_install_loopback_fase638.sh
       - name: Install GRUB on loopback disk and boot BIOS/UEFI in QEMU
-        run: sudo bash pengujian/os/uji_bootloader_install_loopback_fase638.sh
+        run: |
+          sudo modprobe loop
+          sudo bash pengujian/os/uji_bootloader_install_loopback_fase638.sh

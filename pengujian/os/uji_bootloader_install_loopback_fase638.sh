@@ -5,7 +5,7 @@ if [[ "$(id -u)" -ne 0 ]]; then
   echo "[GAGAL] Loopback bootloader integration test must run as root." >&2
   exit 1
 fi
-for tool in sgdisk losetup mkfs.vfat qemu-system-x86_64 grub-install grub-file; do
+for tool in sgdisk losetup mkfs.vfat qemu-system-x86_64 grub-install grub-file sha256sum; do
   command -v "$tool" >/dev/null 2>&1 || { echo "[GAGAL] Tool missing: $tool" >&2; exit 1; }
 done
 TMP="$(mktemp -d)"
@@ -24,17 +24,25 @@ trap cleanup EXIT
 
 bash "$ROOT/scripts/build-kernel" "$TMP/nusantara-kernel.elf"
 truncate -s 512M "$DISK_IMAGE"
+modprobe loop || { echo "[GAGAL] Kernel loop module cannot be loaded." >&2; exit 1; }
+[[ -e /dev/loop-control ]] || { echo "[GAGAL] /dev/loop-control is unavailable in this runner." >&2; exit 1; }
 sgdisk --zap-all "$DISK_IMAGE"
 sgdisk -o \
   -n 1:2048:+1M -t 1:EF02 -c 1:BIOS_BOOT \
   -n 2:0:+256M -t 2:EF00 -c 2:EFI_SYSTEM \
   -n 3:0:0 -t 3:8300 -c 3:NUSANTARA_ROOT "$DISK_IMAGE"
-LOOP="$(losetup --find --show --partscan "$DISK_IMAGE")"
-udevadm settle
+LOOP="$(losetup --find --show --partscan "$DISK_IMAGE")" || { echo "[GAGAL] Could not attach loopback disk." >&2; exit 1; }
+if command -v partx >/dev/null 2>&1; then partx -u "$LOOP" || true; fi
+if command -v udevadm >/dev/null 2>&1; then udevadm settle || true; fi
 BOOT_PART="${LOOP}p2"
 ROOT_PART="${LOOP}p3"
-test -b "$BOOT_PART" && test -b "$ROOT_PART"
-mkfs.vfat -F32 "$BOOT_PART" >/dev/null
+ROOT_PARTUUID="$(blkid -o value -s PARTUUID "$ROOT_PART")"
+for attempt in $(seq 1 50); do
+  [[ -b "$BOOT_PART" && -b "$ROOT_PART" ]] && break
+  sleep 0.1
+done
+[[ -b "$BOOT_PART" && -b "$ROOT_PART" ]] || { echo "[GAGAL] Loop partition devices did not appear: $BOOT_PART / $ROOT_PART" >&2; losetup -l; ls -l /dev/loop* 2>/dev/null || true; exit 1; }
+mkfs.vfat -F32 "$BOOT_PART" >/dev/null || { echo "[GAGAL] Could not format test ESP: $BOOT_PART" >&2; exit 1; }
 
 # Inject a partial BIOS install failure and require byte-for-byte disk rollback.
 BEFORE_HASH="$(sha256sum "$DISK_IMAGE" | awk '{print $1}')"
@@ -55,23 +63,26 @@ MOCK
 chmod +x "$TMP/mockbin/grub-install"
 set +e
 FAIL_OUTPUT="$(PATH="$TMP/mockbin:$PATH" MOCK_BIOS_PART="${LOOP}p1" \
-  "$ROOT/scripts/install-bootloader" --disk "$LOOP" --boot-partition "$BOOT_PART" \
+  bash "$ROOT/scripts/install-bootloader" --disk "$LOOP" --boot-partition "$BOOT_PART" \
   --root-partition "$ROOT_PART" --kernel "$TMP/nusantara-kernel.elf" \
   --mode both --apply --confirm-disk "$LOOP" 2>&1)"
 FAIL_STATUS=$?
 set -e
 [[ "$FAIL_STATUS" -ne 0 ]]
-grep -Fq "[PULIH]" <<<"$FAIL_OUTPUT"
+if ! grep -Fq "[PULIH]" <<<"$FAIL_OUTPUT"; then
+  printf '[GAGAL] Injected installer failure did not reach rollback path (status %s):\n%s\n' "$FAIL_STATUS" "$FAIL_OUTPUT" >&2
+  exit 1
+fi
 FAIL_BACKUP="$(grep -oE '/var/tmp/nusantara-boot-backup\.[^[:space:]]+' <<<"$FAIL_OUTPUT" | tail -n1)"
 [[ -n "$FAIL_BACKUP" ]]
 rm -rf "$FAIL_BACKUP"
 AFTER_HASH="$(sha256sum "$DISK_IMAGE" | awk '{print $1}')"
 [[ "$BEFORE_HASH" == "$AFTER_HASH" ]]
 
-DRY="$("$ROOT/scripts/install-bootloader" --disk "$LOOP" --boot-partition "$BOOT_PART" \
+DRY="$(bash "$ROOT/scripts/install-bootloader" --disk "$LOOP" --boot-partition "$BOOT_PART" \
   --root-partition "$ROOT_PART" --kernel "$TMP/nusantara-kernel.elf" --mode both --dry-run)"
 grep -Fq "[DRY-RUN]" <<<"$DRY"
-APPLY="$("$ROOT/scripts/install-bootloader" --disk "$LOOP" --boot-partition "$BOOT_PART" \
+APPLY="$(bash "$ROOT/scripts/install-bootloader" --disk "$LOOP" --boot-partition "$BOOT_PART" \
   --root-partition "$ROOT_PART" --kernel "$TMP/nusantara-kernel.elf" --mode both \
   --apply --confirm-disk "$LOOP")"
 grep -Fq "[SUKSES]" <<<"$APPLY"
@@ -90,6 +101,7 @@ timeout --signal=TERM --kill-after=2s 20s qemu-system-x86_64 \
   -machine pc -m 512M -drive "file=$DISK_IMAGE,format=raw,if=ide" \
   -serial "file:$BIOS_LOG" -display none -no-reboot -no-shutdown || BIOS_EXIT=$?
 [[ "$BIOS_EXIT" -eq 124 || "$BIOS_EXIT" -eq 0 ]]
+grep -Fq "NUSANTARA_ROOT_PARTUUID_OK $ROOT_PARTUUID" "$BIOS_LOG"
 grep -Fq "NUSANTARA_KERNEL_BOOT_OK" "$BIOS_LOG"
 
 OVMF_CODE=""
@@ -111,6 +123,7 @@ timeout --signal=TERM --kill-after=2s 20s qemu-system-x86_64 \
   -drive "file=$DISK_IMAGE,format=raw,if=ide" \
   -serial "file:$UEFI_LOG" -display none -no-reboot -no-shutdown || UEFI_EXIT=$?
 [[ "$UEFI_EXIT" -eq 124 || "$UEFI_EXIT" -eq 0 ]]
+grep -Fq "NUSANTARA_ROOT_PARTUUID_OK $ROOT_PARTUUID" "$UEFI_LOG"
 grep -Fq "NUSANTARA_KERNEL_BOOT_OK" "$UEFI_LOG"
 
 if [[ -n "$BACKUP" ]]; then rm -rf "$BACKUP"; BACKUP=""; fi
