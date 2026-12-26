@@ -160,6 +160,8 @@ int nusantara_kernel_native_pci_probe(const void *multiboot_info, size_t multibo
             serial_hex32((uint32_t)(int32_t)discovery);
             serial_text(" malformed=0x");
             serial_hex32(virtio_malformed);
+            serial_text(" parse_error=0x");
+            serial_hex32((uint32_t)(int32_t)virtio_parse_error);
             serial_text("\r\n");
             return -7;
         }
