@@ -111,7 +111,7 @@ int nus_virtio_blk_pci_discover(
 
     *count_out = total;
     *malformed_out = malformed;
-    if (malformed != 0u) return -3;
     if (total > candidate_capacity) return -2;
+    if (malformed != 0u) return -3;
     return 0;
 }
