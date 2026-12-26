@@ -55,12 +55,14 @@ int main(void) {
     nus_pci_bar_resource bars[NUS_PCI_BAR_COUNT] = {{0u}};
     nus_virtio_pci_notify_platform platform;
     nus_virtio_blk_pci_binding binding;
+    nus_virtio_blk_pci_binding overlap_binding;
     uint64_t sectors = 0u;
 
     memset(&fake, 0, sizeof(fake));
     memset(&caps, 0, sizeof(caps));
     memset(&platform, 0, sizeof(platform));
     memset(&binding, 0, sizeof(binding));
+    memset(&overlap_binding, 0, sizeof(overlap_binding));
 
     caps.vendor_id = NUS_VIRTIO_PCI_VENDOR_ID;
     caps.device_id = NUS_VIRTIO_BLK_PCI_DEVICE_ID;
@@ -108,6 +110,9 @@ int main(void) {
     assert(binding.notify_io.offset_multiplier == 4u);
     assert(binding.notify_io.write != NULL);
     assert(binding.notify_io.write_barrier != NULL);
+    assert(nus_virtio_blk_pci_bind_mapped(
+        &caps, bars, map_region, &fake, &platform, &binding) == -7);
+    assert(binding.initialized == 1u);
 
     /* Binding exposes callbacks only; it does not ring a doorbell or DMA. */
     assert(fake.writes == 0u && fake.barriers == 0u);
@@ -121,9 +126,8 @@ int main(void) {
 
     fake.fail_notify = 0u;
     assert(nus_virtio_blk_pci_bind_mapped(
-        &caps, bars, map_region, &fake, &platform, &binding) == 0);
-    assert(nus_virtio_blk_pci_bind_mapped(
-        &caps, bars, map_region, &fake, &platform, &binding) == -3);
+        (const nus_virtio_pci_capability_set *)(const void *)&overlap_binding,
+        bars, map_region, &fake, &platform, &overlap_binding) == -3);
 
     puts("[LULUS] Phase 647: VirtIO Block PCI BAR/MMIO binding.");
     return 0;
