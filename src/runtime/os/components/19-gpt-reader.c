@@ -268,7 +268,7 @@ static int parse_partuuid(const char *text, size_t text_length, uint8_t raw_guid
         canonical[byte_index++] = (uint8_t)(((unsigned)high << 4u) | (unsigned)low);
         text_index += 2u;
     }
-    if (text[36u] != '\0' || byte_index != 16u) return 0;
+    if (byte_index != 16u) return 0;
     raw_guid[0] = canonical[3]; raw_guid[1] = canonical[2];
     raw_guid[2] = canonical[1]; raw_guid[3] = canonical[0];
     raw_guid[4] = canonical[5]; raw_guid[5] = canonical[4];
