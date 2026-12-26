@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { AddressSpace } from '../../src/runtime/os/memory/address-space.js';
 import { ELF64UserLoader } from '../../src/runtime/os/process/elf-loader.js';
-import { UserELFBuilder } from '../../src/runtime/os/process/user-elf-builder.js';
+import { UserELFBuilder } from '../../src/compiler/targets/kernel/user-elf-builder.js';
 
 const elf=UserELFBuilder.buildUserTestProgram();
 const space=new AddressSpace();
