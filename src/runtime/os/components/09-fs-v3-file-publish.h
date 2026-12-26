@@ -35,8 +35,8 @@ typedef enum {
  * on-disk extent map and allocation bits, prepares candidate bitmap/inode/
  * directory images, and commits all metadata in one redo-journal transaction.
  *
- * On pre-commit validation failure, the caller retains staged allocations and
- * may retry or release them. Once the journal commit is attempted, any error
+ * On every pre-commit error, the caller retains staged allocations and must
+ * either retry or release them. Once the journal commit is attempted, any error
  * marks the mount unavailable; remount/recovery is mandatory before reuse.
  * Caller must hold the filesystem's exclusive mutation lock for the duration.
  */
