@@ -36,6 +36,38 @@ ROOT_PART="${LOOP}p3"
 test -b "$BOOT_PART" && test -b "$ROOT_PART"
 mkfs.vfat -F32 "$BOOT_PART" >/dev/null
 
+# Inject a partial BIOS install failure and require byte-for-byte disk rollback.
+BEFORE_HASH="$(sha256sum "$DISK_IMAGE" | awk '{print $1}')"
+mkdir -p "$TMP/mockbin"
+cat > "$TMP/mockbin/grub-install" <<'MOCK'
+#!/usr/bin/env bash
+set -euo pipefail
+if [[ "${1:-}" == "--version" ]]; then echo "grub-install mock"; exit 0; fi
+BOOT_DIR=""
+for arg in "$@"; do
+  case "$arg" in --boot-directory=*) BOOT_DIR="${arg#*=}" ;; esac
+done
+mkdir -p "$BOOT_DIR/grub"
+printf 'partial-write' > "$BOOT_DIR/grub/mock-damage"
+dd if=/dev/zero of="$MOCK_BIOS_PART" bs=512 count=1 conv=notrunc status=none
+exit 42
+MOCK
+chmod +x "$TMP/mockbin/grub-install"
+set +e
+FAIL_OUTPUT="$(PATH="$TMP/mockbin:$PATH" MOCK_BIOS_PART="${LOOP}p1" \
+  "$ROOT/scripts/install-bootloader" --disk "$LOOP" --boot-partition "$BOOT_PART" \
+  --root-partition "$ROOT_PART" --kernel "$TMP/nusantara-kernel.elf" \
+  --mode both --apply --confirm-disk "$LOOP" 2>&1)"
+FAIL_STATUS=$?
+set -e
+[[ "$FAIL_STATUS" -ne 0 ]]
+grep -Fq "[PULIH]" <<<"$FAIL_OUTPUT"
+FAIL_BACKUP="$(grep -oE '/var/tmp/nusantara-boot-backup\\.[^[:space:]]+' <<<"$FAIL_OUTPUT" | tail -n1)"
+[[ -n "$FAIL_BACKUP" ]]
+rm -rf "$FAIL_BACKUP"
+AFTER_HASH="$(sha256sum "$DISK_IMAGE" | awk '{print $1}')"
+[[ "$BEFORE_HASH" == "$AFTER_HASH" ]]
+
 DRY="$("$ROOT/scripts/install-bootloader" --disk "$LOOP" --boot-partition "$BOOT_PART" \
   --root-partition "$ROOT_PART" --kernel "$TMP/nusantara-kernel.elf" --mode both --dry-run)"
 grep -Fq "[DRY-RUN]" <<<"$DRY"
