@@ -32,7 +32,7 @@ function compareText(a: string, b: string): number {
   return a < b ? -1 : a > b ? 1 : 0;
 }
 function validateRelativePath(value: string): void {
-  if (!value || value.startsWith('/') || /^[A-Za-z]:/u.test(value) || value.includes(':') || value.includes('\\') ||
+  if (!value || value.length > 4096 || value.startsWith('/') || /^[A-Za-z]:/u.test(value) || value.includes(':') || value.includes('\\') ||
       value.includes('\0') || value !== value.normalize('NFC') ||
       /[\u0000-\u001f\u007f]/u.test(value) ||
       value.split('/').some(part => !part || part.length > 63 || part === '.' || part === '..' || !/^[A-Za-z0-9._-]+$/u.test(part))) {
