@@ -189,7 +189,7 @@ int nus_pci_cf8cfc_probe_bar_sizes(
         } else if (is_64bit != 0u) {
             mask64 = ((uint64_t)mask_high << 32) |
                      (uint64_t)(mask_low & UINT32_C(0xFFFFFFF0));
-            size = ~mask64 + UINT64_C(1);
+            size = mask64 == 0u ? 0u : (~mask64 + UINT64_C(1));
             base = ((uint64_t)original_high << 32) |
                    (uint64_t)(original_low & UINT32_C(0xFFFFFFF0));
         } else {
