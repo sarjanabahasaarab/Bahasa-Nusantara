@@ -1,0 +1,57 @@
+name: Phase 651 VirtIO PCI BAR mapping owner
+
+on:
+  pull_request:
+    paths:
+      - 'src/runtime/os/arch/x86_64/virtio-block-pci-mmio-owner.*'
+      - 'src/runtime/os/arch/x86_64/pci-config.*'
+      - 'src/runtime/os/arch/x86_64/pci-mmio-range.*'
+      - 'src/runtime/os/arch/x86_64/pci-mmio-map.*'
+      - 'src/runtime/os/arch/x86_64/pci-mmio-x86-page-table.*'
+      - 'pengujian/os/uji_pci_mmio_pmm_fase592.c'
+      - 'pengujian/os/uji_virtio_block_pci_mmio_owner_fase651.*'
+      - '.github/workflows/phase651-virtio-pci-mmio-bar-owner.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'src/runtime/os/arch/x86_64/virtio-block-pci-mmio-owner.*'
+      - 'src/runtime/os/arch/x86_64/pci-config.*'
+      - 'src/runtime/os/arch/x86_64/pci-mmio-range.*'
+      - 'src/runtime/os/arch/x86_64/pci-mmio-map.*'
+      - 'src/runtime/os/arch/x86_64/pci-mmio-x86-page-table.*'
+      - 'src/runtime/os/arch/x86_64/x86-page-table.*'
+      - 'src/runtime/os/arch/x86_64/x86-page-table-pmm.*'
+      - 'src/runtime/os/memory/physical-frame-allocator.c'
+      - 'pengujian/os/uji_pci_mmio_pmm_fase592.c'
+      - 'pengujian/os/uji_virtio_block_pci_mmio_owner_fase651.*'
+      - '.github/workflows/phase651-virtio-pci-mmio-bar-owner.yml'
+
+jobs:
+  host-contract:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compile strict PCI BAR and MMIO owner contract
+        run: >-
+          cc -std=c11 -Wall -Wextra -Werror -pedantic -O2
+          src/runtime/os/arch/x86_64/pci-config.c
+          src/runtime/os/arch/x86_64/pci-mmio-range.c
+          src/runtime/os/arch/x86_64/pci-mmio-map.c
+          src/runtime/os/arch/x86_64/virtio-block-pci-mmio-owner.c
+          pengujian/os/uji_virtio_block_pci_mmio_owner_fase651.c
+          -o /tmp/uji-virtio-block-pci-mmio-owner
+      - name: Run BAR ownership, mapping and rollback tests
+        run: /tmp/uji-virtio-block-pci-mmio-owner
+      - name: Compile x86 page-table MMIO backend regression
+        run: >-
+          cc -std=c11 -Wall -Wextra -Werror -pedantic -O2
+          src/runtime/os/arch/x86_64/pci-mmio-range.c
+          src/runtime/os/arch/x86_64/pci-mmio-map.c
+          src/runtime/os/arch/x86_64/pci-mmio-x86-page-table.c
+          src/runtime/os/arch/x86_64/x86-page-table.c
+          src/runtime/os/arch/x86_64/x86-page-table-pmm.c
+          src/runtime/os/memory/physical-frame-allocator.c
+          pengujian/os/uji_pci_mmio_pmm_fase592.c
+          -o /tmp/uji-pci-mmio-pmm
+      - name: Run x86 page-table MMIO backend regression
+        run: /tmp/uji-pci-mmio-pmm

@@ -46,6 +46,11 @@ static void invalidate(void *context, uint64_t va)
         m->invalidations == m->fail_resolve_on_invalidation)
         m->fail_resolve = 1;
 }
+static int invalidate_sync(void *context, uint64_t va)
+{
+    invalidate(context, va);
+    return 0;
+}
 static int reserve_va(void *context, uint64_t size, uint64_t alignment,
                       uint64_t *base)
 {
@@ -83,7 +88,10 @@ int main(void)
 {
     nus_x86_64_page_table_pmm pmm_backend = { 0 };
     nus_x86_64_page_table_ops pt_ops;
+    nus_x86_64_page_table_ops sync_only_ops;
     nus_pci_mmio_x86_page_table_backend range_backend;
+    nus_pci_mmio_x86_page_table_backend sync_only_backend;
+    nus_pci_mmio_mapping_ops sync_only_mapping_ops;
     nus_pci_mmio_mapping_ops mapping_ops;
     nus_pci_mmio_mapping mapping;
     nus_pci_mmio_range physical = {
@@ -102,6 +110,15 @@ int main(void)
     assert(nusantara_os_pmm_allocate(&machine.pmm, &root) == NUSANTARA_OS_PMM_OK);
     assert(nus_x86_64_page_table_pmm_init(&pmm_backend, &machine.pmm,
         resolve_table, &machine, invalidate, &machine, &pt_ops) == 0);
+
+    /* A backend with only the synchronous invalidation contract is valid. */
+    sync_only_ops = pt_ops;
+    sync_only_ops.invalidate_page = 0;
+    sync_only_ops.invalidate_page_sync = invalidate_sync;
+    assert(nus_pci_mmio_x86_page_table_ops_init(&sync_only_backend,
+        &sync_only_ops, root, 36u, &machine, reserve_va, release_va,
+        &sync_only_mapping_ops) == 0);
+
     machine.next_va = va;
     nus_pci_mmio_mapping_init(&mapping);
     assert(nus_pci_mmio_x86_page_table_ops_init(&range_backend, &pt_ops,

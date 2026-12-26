@@ -89,7 +89,8 @@ int nus_pci_mmio_x86_page_table_ops_init(
 {
     if (b == 0 || pt == 0 || pt->table_pointer == 0 ||
         pt->allocate_table == 0 || pt->release_table == 0 ||
-        pt->invalidate_page == 0 || pml4 == 0u || bits < 12u || bits > 52u ||
+        (pt->invalidate_page == 0 && pt->invalidate_page_sync == 0) ||
+        pml4 == 0u || bits < 12u || bits > 52u ||
         reserve == 0 || release == 0 || mapping_ops == 0) return -1;
     b->page_table = *pt;
     b->pml4_physical = pml4;
