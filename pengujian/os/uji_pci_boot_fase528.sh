@@ -18,6 +18,7 @@ if (m.nativePayloadExecutedByBootstrap !== true) throw new Error('Native PCI pro
 if (m.nativePciProbeExecutedBeforeBootSentinel !== true) throw new Error('Native PCI probe belum dijalankan sebelum sentinel');
 if (m.nativeBootstrapPmmProbeExecutedBeforePciEnumeration !== true) throw new Error('Native bootstrap PMM probe belum dijalankan sebelum enumerasi PCI');
 if (m.nativeMultiboot2RootPartuuidParserLinked !== true || m.nativeMultiboot2RootPartuuidParserExecutedBeforeBootSentinel !== true) throw new Error('Native root PARTUUID parser belum tertaut dan dijalankan');
+if (m.nativeVirtioBlockPciDiscoveryLinked !== true || m.nativeVirtioBlockPciDiscoveryExecutedBeforeBootSentinel !== true) throw new Error('Native VirtIO Block PCI discovery belum tertaut dan dijalankan');
 if (m.nativeAlignmentPaddingBytes !== ((16 - (m.bootstrapBytes % 16)) % 16)) throw new Error('Padding alignment native tidak sesuai');
 if (Number(BigInt(m.nativeEntryPoint) % 16n) !== 0) throw new Error('Entry point native tidak sejajar 16 byte');
 if (!Number.isInteger(m.nativePayloadBytes) || m.nativePayloadBytes <= 0) throw new Error('Payload native kosong');
@@ -46,9 +47,13 @@ set -x
 NUSANTARA_REQUIRE_UEFI=1 bash scripts/make-iso "$TMP/nusantara-phase528.elf" "$TMP/nusantara-phase528.iso"
 set +x
 test -s "$TMP/nusantara-phase528.iso"
+VIRTIO_DISK_IMAGE="$TMP/virtio-blk.img"
+truncate -s 64M "$VIRTIO_DISK_IMAGE"
 QEMU_EXIT=0
 timeout --signal=TERM --kill-after=2s 15s qemu-system-x86_64 \
   -machine pc -cpu qemu64,+nx -m 512M \
+  -drive if=none,id=nusantara-root,file="$VIRTIO_DISK_IMAGE",format=raw,cache=none \
+  -device virtio-blk-pci,drive=nusantara-root,disable-legacy=on \
   -cdrom "$TMP/nusantara-phase528.iso" -boot d \
   -serial "file:$TMP/phase528-serial.log" -display none \
   -no-reboot -no-shutdown || QEMU_EXIT=$?
@@ -92,6 +97,10 @@ if ! grep -Fq "NUSANTARA_PMM_LIVE_BITMAP_ALLOC_FREE_OK" "$TMP/phase528-serial.lo
 fi
 if ! grep -Fq "NUSANTARA_PCI_ENUMERATION_OK count=0x" "$TMP/phase528-serial.log"; then
   echo "[GAGAL] Probe PMM lolos, tetapi enumerasi PCI tidak mengirim sentinel sukses." >&2
+  exit 1
+fi
+if ! grep -Fq "NUSANTARA_VIRTIO_BLK_PCI_DISCOVERY_OK count=0x00000001" "$TMP/phase528-serial.log"; then
+  echo "[GAGAL] Perangkat modern VirtIO Block QEMU tidak ditemukan oleh discovery PCI read-only." >&2
   exit 1
 fi
 if ! grep -Fq "NUSANTARA_KERNEL_BOOT_OK" "$TMP/phase528-serial.log"; then
