@@ -162,7 +162,13 @@ nus_fs_v3_stream_install_result nus_fs_v3_install_regular_file_stream(
     overlaps(publish_error_out,sizeof(*publish_error_out),w->publish_workspace->candidate_directory_entries,w->publish_workspace->candidate_directory_capacity*sizeof(*w->publish_workspace->candidate_directory_entries))||
     overlaps(new_inode_out,sizeof(*new_inode_out),stage_error_out,sizeof(*stage_error_out))||
     overlaps(new_inode_out,sizeof(*new_inode_out),publish_error_out,sizeof(*publish_error_out))||
-    overlaps(stage_error_out,sizeof(*stage_error_out),publish_error_out,sizeof(*publish_error_out)))
+    overlaps(stage_error_out,sizeof(*stage_error_out),publish_error_out,sizeof(*publish_error_out))||
+    overlaps(new_inode_out,sizeof(*new_inode_out),name,name_length)||
+    overlaps(stage_error_out,sizeof(*stage_error_out),name,name_length)||
+    overlaps(publish_error_out,sizeof(*publish_error_out),name,name_length)||
+    overlaps(new_inode_out,sizeof(*new_inode_out),expected_sha256,32u)||
+    overlaps(stage_error_out,sizeof(*stage_error_out),expected_sha256,32u)||
+    overlaps(publish_error_out,sizeof(*publish_error_out),expected_sha256,32u))
   return NUS_FS_V3_STREAM_INSTALL_INVALID;
  *stage_error_out=NUS_FS_STREAM_STAGE_OK;
  *publish_error_out=NUS_FS_V3_FILE_PUBLISH_OK;
