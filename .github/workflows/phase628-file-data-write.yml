@@ -1,0 +1,22 @@
+name: Phase 628 Filesystem Extent Data Writer
+on:
+  pull_request:
+    paths:
+      - "src/runtime/os/components/09-file-data-io.*"
+      - "pengujian/os/uji_file_data_write_extents_fase628.*"
+      - ".github/workflows/phase628-file-data-write.yml"
+  push:
+    branches: [main]
+    paths:
+      - "src/runtime/os/components/09-file-data-io.*"
+      - "pengujian/os/uji_file_data_write_extents_fase628.*"
+      - ".github/workflows/phase628-file-data-write.yml"
+permissions:
+  contents: read
+jobs:
+  file-data-writer:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Uji penulisan file ke extent
+        run: bash pengujian/os/uji_file_data_write_extents_fase628.sh
