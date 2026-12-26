@@ -31,11 +31,11 @@ nus_fs_file_stage_result nus_fs_file_stage_durable(
     uint64_t *map_lba_out,uint64_t *map_blocks_out,
     size_t *extent_count_out,uint64_t *data_written_out) {
     const nus_block_device *dev;
-    uint64_t needed,allocated=0u,map_start=0u,map_blocks=0u,data_written=0u;
+    uint64_t needed,map_start=0u,map_blocks=0u,data_written=0u;
     size_t count=0u,map_bytes,map_blocks_size;
     nus_fs_file_stage_result result=NUS_FS_FILE_STAGE_OK;
     if(!durable||!durable->device||!durable->flush||!allocator||
-       !allocator->bitmap||!file_bytes||!file_length||!extents||
+       !allocator->bitmap||(file_length!=0u&&!file_bytes)||!extents||
        !extent_capacity||!map_scratch||!block_scratch||
        !map_lba_out||!map_blocks_out||!extent_count_out||!data_written_out)
         return NUS_FS_FILE_STAGE_INVALID;
@@ -44,11 +44,15 @@ nus_fs_file_stage_result nus_fs_file_stage_durable(
        allocator->first_allocatable_block!=first_data_lba||
        first_data_lba>=dev->total_blocks)
         return NUS_FS_FILE_STAGE_INVALID;
-    if(dev->block_size>block_capacity||file_length>UINT64_MAX)
+    if(dev->block_size>block_capacity)
         return NUS_FS_FILE_STAGE_CAPACITY;
     if(extent_capacity>SIZE_MAX/sizeof(*extents))
         return NUS_FS_FILE_STAGE_CAPACITY;
     if(overlaps(extents,extent_capacity*sizeof(*extents),file_bytes,file_length)||
+       overlaps(extents,extent_capacity*sizeof(*extents),allocator,sizeof(*allocator))||
+       overlaps(extents,extent_capacity*sizeof(*extents),allocator->bitmap,allocator->bitmap_bytes)||
+       overlaps(extents,extent_capacity*sizeof(*extents),durable,sizeof(*durable))||
+       overlaps(extents,extent_capacity*sizeof(*extents),dev,sizeof(*dev))||
        overlaps(extents,extent_capacity*sizeof(*extents),map_scratch,map_capacity)||
        overlaps(extents,extent_capacity*sizeof(*extents),block_scratch,block_capacity)||
        overlaps(map_scratch,map_capacity,block_scratch,block_capacity)||
@@ -59,12 +63,35 @@ nus_fs_file_stage_result nus_fs_file_stage_durable(
        overlaps(map_blocks_out,sizeof(*map_blocks_out),data_written_out,sizeof(*data_written_out))||
        overlaps(extent_count_out,sizeof(*extent_count_out),data_written_out,sizeof(*data_written_out))||
        overlaps(map_scratch,map_capacity,file_bytes,file_length)||
-       overlaps(block_scratch,block_capacity,file_bytes,file_length))
+       overlaps(block_scratch,block_capacity,file_bytes,file_length)||
+       overlaps(map_scratch,map_capacity,allocator,sizeof(*allocator))||
+       overlaps(map_scratch,map_capacity,allocator->bitmap,allocator->bitmap_bytes)||
+       overlaps(block_scratch,block_capacity,allocator,sizeof(*allocator))||
+       overlaps(block_scratch,block_capacity,allocator->bitmap,allocator->bitmap_bytes)||
+       overlaps(map_scratch,map_capacity,durable,sizeof(*durable))||
+       overlaps(block_scratch,block_capacity,durable,sizeof(*durable))||
+       overlaps(map_scratch,map_capacity,dev,sizeof(*dev))||
+       overlaps(block_scratch,block_capacity,dev,sizeof(*dev))||
+       overlaps(map_lba_out,sizeof(*map_lba_out),extents,extent_capacity*sizeof(*extents))||
+       overlaps(map_blocks_out,sizeof(*map_blocks_out),extents,extent_capacity*sizeof(*extents))||
+       overlaps(extent_count_out,sizeof(*extent_count_out),extents,extent_capacity*sizeof(*extents))||
+       overlaps(data_written_out,sizeof(*data_written_out),extents,extent_capacity*sizeof(*extents))||
+       overlaps(map_lba_out,sizeof(*map_lba_out),allocator,sizeof(*allocator))||
+       overlaps(map_blocks_out,sizeof(*map_blocks_out),allocator,sizeof(*allocator))||
+       overlaps(extent_count_out,sizeof(*extent_count_out),allocator,sizeof(*allocator))||
+       overlaps(data_written_out,sizeof(*data_written_out),allocator,sizeof(*allocator))||
+       overlaps(map_lba_out,sizeof(*map_lba_out),durable,sizeof(*durable))||
+       overlaps(map_blocks_out,sizeof(*map_blocks_out),durable,sizeof(*durable))||
+       overlaps(extent_count_out,sizeof(*extent_count_out),durable,sizeof(*durable))||
+       overlaps(data_written_out,sizeof(*data_written_out),durable,sizeof(*durable)))
         return NUS_FS_FILE_STAGE_INVALID;
     needed=(uint64_t)file_length/dev->block_size+
            (((uint64_t)file_length%dev->block_size)!=0u);
-    if(needed==0u||needed>UINT64_MAX/sizeof(*extents))
-        return NUS_FS_FILE_STAGE_CAPACITY;
+    if(needed==0u) {
+        *map_lba_out=0u; *map_blocks_out=0u;
+        *extent_count_out=0u; *data_written_out=0u;
+        return NUS_FS_FILE_STAGE_OK;
+    }
     memset(extents,0,extent_capacity*sizeof(*extents));
     /* Reserve data blocks and coalesce physically adjacent allocations. */
     for(uint64_t i=0;i<needed;++i) {
@@ -87,7 +114,6 @@ nus_fs_file_stage_result nus_fs_file_stage_durable(
             extents[count]=(nus_fs_data_extent){i,block,1u};
             ++count;
         }
-        ++allocated;
     }
     if(count>(SIZE_MAX- NUS_FS_EXTENT_MAP_HEADER_BYTES)/
              NUS_FS_EXTENT_MAP_RECORD_BYTES) {
@@ -97,7 +123,7 @@ nus_fs_file_stage_result nus_fs_file_stage_durable(
               count*NUS_FS_EXTENT_MAP_RECORD_BYTES;
     map_blocks_size=map_bytes/dev->block_size+
                     ((map_bytes%dev->block_size)!=0u);
-    if(map_blocks_size==0u||map_blocks_size>UINT64_MAX/dev->block_size||
+    if(map_blocks_size==0u||map_blocks_size>SIZE_MAX/dev->block_size||
        map_blocks_size*dev->block_size>map_capacity) {
         result=NUS_FS_FILE_STAGE_CAPACITY; goto rollback;
     }
@@ -149,7 +175,6 @@ rollback:
         /* If a non-contiguous map allocation failed, map_start may be set and
            map_blocks counts only the contiguous prefix actually reserved. */
         if(map_blocks!=0u) ok=release_contiguous(allocator,map_start,map_blocks)&&ok;
-        (void)allocated;
         memset(extents,0,extent_capacity*sizeof(*extents));
         if(!ok) return NUS_FS_FILE_STAGE_ROLLBACK;
     }
