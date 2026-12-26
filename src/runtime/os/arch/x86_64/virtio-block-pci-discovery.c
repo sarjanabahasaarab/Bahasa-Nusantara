@@ -32,18 +32,20 @@ static int read_word(nus_pci_cf8cfc *pci, uint8_t bus, uint8_t device,
     return nus_pci_cf8cfc_read32(pci, bus, device, function, offset, value);
 }
 
-int nus_virtio_blk_pci_discover(
+int nus_virtio_blk_pci_discover_ex(
     nus_pci_cf8cfc *pci,
     nus_virtio_blk_pci_candidate *candidates,
     uint16_t candidate_capacity,
     uint16_t *count_out,
-    uint16_t *malformed_out) {
+    uint16_t *malformed_out,
+    int *parse_error_out) {
     uint16_t total = 0u;
     uint16_t malformed = 0u;
     uint16_t bus;
 
     if (count_out != NULL) *count_out = 0u;
     if (malformed_out != NULL) *malformed_out = 0u;
+    if (parse_error_out != NULL) *parse_error_out = 0;
     if (pci == NULL || candidates == NULL || candidate_capacity == 0u ||
         count_out == NULL || malformed_out == NULL) return -1;
     clear_candidates(candidates, candidate_capacity);
@@ -100,6 +102,8 @@ int nus_virtio_blk_pci_discover(
                     read_function_word, &reader, vendor, product,
                     (uint8_t)pointer_word, &candidate.capabilities);
                 if (parse_result != 0) {
+                    if (parse_error_out != NULL && *parse_error_out == 0)
+                        *parse_error_out = parse_result;
                     if (malformed != UINT16_MAX) ++malformed;
                     continue;
                 }
@@ -122,4 +126,14 @@ int nus_virtio_blk_pci_discover(
     if (total > candidate_capacity) return -2;
     if (malformed != 0u) return -3;
     return 0;
+}
+
+int nus_virtio_blk_pci_discover(
+    nus_pci_cf8cfc *pci,
+    nus_virtio_blk_pci_candidate *candidates,
+    uint16_t candidate_capacity,
+    uint16_t *count_out,
+    uint16_t *malformed_out) {
+    return nus_virtio_blk_pci_discover_ex(
+        pci, candidates, candidate_capacity, count_out, malformed_out, NULL);
 }

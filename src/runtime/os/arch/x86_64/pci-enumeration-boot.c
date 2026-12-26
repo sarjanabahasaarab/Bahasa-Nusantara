@@ -85,6 +85,7 @@ int nusantara_kernel_native_pci_probe(const void *multiboot_info, size_t multibo
     nus_virtio_blk_pci_candidate virtio_candidates[8];
     uint16_t virtio_count = 0u;
     uint16_t virtio_malformed = 0u;
+    int virtio_parse_error = 0;
     nus_mb2_root_device root_device;
     nus_mb2_root_result root_result =
         nus_mb2_parse_root_device(multiboot_info, multiboot_info_bytes, &root_device);
@@ -151,8 +152,9 @@ int nusantara_kernel_native_pci_probe(const void *multiboot_info, size_t multibo
      * BARs are not mapped and Bus Master Enable remains clear.
      */
     {
-        int discovery = nus_virtio_blk_pci_discover(
-            &pci, virtio_candidates, 8u, &virtio_count, &virtio_malformed);
+        int discovery = nus_virtio_blk_pci_discover_ex(
+            &pci, virtio_candidates, 8u, &virtio_count, &virtio_malformed,
+            &virtio_parse_error);
         if (discovery != 0) {
             serial_text("NUSANTARA_VIRTIO_BLK_PCI_DISCOVERY_FAILED status=0x");
             serial_hex32((uint32_t)(int32_t)discovery);
