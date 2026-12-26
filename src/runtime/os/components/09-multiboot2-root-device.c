@@ -75,7 +75,7 @@ nus_mb2_root_result nus_mb2_parse_root_device(
                                                   size-MB2_HEADER_BYTES,&candidate);
    if(parsed!=NUS_MB2_ROOT_OK)return parsed;
   }
-  if((size_t)size>SIZE_MAX-7u)return NUS_MB2_ROOT_TAG;
+  if(size>UINT32_MAX-7u)return NUS_MB2_ROOT_TAG;
   size_t aligned=((size_t)size+7u)&~(size_t)7u;
   if(aligned>total-offset)return NUS_MB2_ROOT_TAG;
   offset+=aligned;
