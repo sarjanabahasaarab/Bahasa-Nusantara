@@ -250,7 +250,7 @@ int nus_virtio_blk_pci_mmio_owner_init(
         result = nus_pci_mmio_mapping_create(
             &mapping_ops[i], &ranges[i], &owner->mappings[i]);
         if (result != 0) {
-            if (destroy_mappings(owner) != 0) return -20;
+            if (destroy_mappings(owner) != 0) return -22;
             return -21;
         }
     }
