@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
-import { AddressSpace } from '../../src/runtime/os/memory/address-space.js';
+import { AddressSpace, UserRegionType } from '../../src/runtime/os/memory/address-space.js';
+import { PagePermissions } from '../../src/runtime/os/memory/types.js';
 import { ELF64UserLoader } from '../../src/runtime/os/process/elf-loader.js';
 import { UserELFBuilder } from '../../src/compiler/targets/kernel/user-elf-builder.js';
 
@@ -31,6 +32,12 @@ const oversized=new Uint8Array(elf);
 new DataView(oversized.buffer).setBigUint64(104,64n*1024n*1024n+1n,true);
 const tooLarge=ELF64UserLoader.loadAndPopulate(oversized,new AddressSpace(),()=>true);
 assert.equal(tooLarge.success,false,'ELF dengan kebutuhan memori berlebihan harus ditolak sebelum alokasi.');
+
+const regionCollisionSpace=new AddressSpace();
+regionCollisionSpace.addRegion({id:'elf_loaded_seg_0',type:UserRegionType.DATA,virtualAddress:0x600000n,sizeBytes:4096,permissions:PagePermissions.USER_READ_WRITE,isShared:false,name:'reserved'});
+const regionCollision=ELF64UserLoader.loadAndPopulate(elf,regionCollisionSpace,()=>true);
+assert.equal(regionCollision.success,false,'ID region yang sudah dipakai harus ditolak.');
+assert.equal(regionCollisionSpace.getAllRegions().length,1,'Region yang sudah ada tidak boleh ditimpa.');
 
 const collisionSpace=new AddressSpace();
 collisionSpace.mapPage(0x00400000n,0x02000000n,3,true);
