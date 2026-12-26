@@ -20,7 +20,7 @@ assert.equal(Number(view.getBigUint64(shoff+2*64+32,true)),24);
 assert.throws(()=>new PenulisObjekELF64Relokasi().tulis({namaFungsi:'bad',kode:Uint8Array.of(0xc3),relokasi:[{offset:0,simbol:'missing',tipe:'R_X86_64_PC32',addend:0}]}),/tidak valid/u);
 
 const units=[
- {nama:'utama',kode:Uint8Array.from([0xe8,0,0,0,0,0xc3]),simbol:[{nama:'utama',offset:0,ukuran:6}],relokasi:[{offset:1,simbol:'pembantu',tipe:'R_X86_64_PLT32',addend:-4}]},
+ {nama:'utama',kode:Uint8Array.from([0xe8,0,0,0,0,0xc3]),simbol:[{nama:'utama',offset:0,ukuran:6}],relokasi:[{offset:1,simbol:'pembantu',tipe:'R_X86_64_PLT32' as const,addend:-4}]},
  {nama:'pembantu',kode:Uint8Array.from([0xb8,42,0,0,0,0xc3]),simbol:[{nama:'pembantu',offset:0,ukuran:6}],relokasi:[]},
 ];
 const linked=new LinkerNativeNusantara().tautkan(units,{alamatDasar:0x400000n,simbolEntry:'utama'});

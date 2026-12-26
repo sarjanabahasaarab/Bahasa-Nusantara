@@ -99,7 +99,9 @@ export class NusantaraX64AllocatedLowerer {
       output.push(this.encoder.muatDariStack(target, offset));
     };
 
-    for (const inst of block.instructions) {
+    for (const instruction of block.instructions) {
+      if (!(instruction instanceof NIRBinaryInst)) throw new Error('Instruksi bukan operasi biner yang didukung.');
+      const inst = instruction;
       load(inst.lhs, Register64.RAX);
       load(inst.rhs, Register64.RCX);
       if (inst.opcode === NIROpcode.ADD) output.push(this.encoder.tambahRegister(Register64.RAX, Register64.RCX));
