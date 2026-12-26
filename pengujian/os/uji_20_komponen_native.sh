@@ -42,3 +42,5 @@ bash "$ROOT/pengujian/os/uji_ps2_set1_native.sh"
   "$ROOT/pengujian/os/uji_gpt_partition_range_native.c" \
   -o "$BUILD/uji-gpt-partition-range"
 "$BUILD/uji-gpt-partition-range"
+
+bash "$ROOT/pengujian/os/uji_gpt_partition_device_fase642.sh"
