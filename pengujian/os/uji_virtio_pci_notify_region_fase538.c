@@ -106,6 +106,25 @@ int main(void) {
     assert(nus_virtio_pci_notify_mapped_queue(
                &capability, &region, &platform, &queue) == -4);
 
+    /* Long-lived block-device callbacks must not retain a stack context or
+       depend on the temporary platform descriptor object. */
+    {
+        nus_virtio_pci_notify_binding binding;
+        nus_virtio_notify_io persistent;
+        platform.write16 = fake_write16;
+        platform.write_barrier = fake_barrier;
+        assert(nus_virtio_pci_notify_bind_mapped_region(
+            &capability, &region, &platform, &binding, &persistent) == 0);
+        platform.write16 = NULL;
+        platform.write_barrier = NULL;
+        fake.writes = 0u;
+        fake.barriers = 0u;
+        assert(persistent.write(persistent.context, 8u, 2u, 5u) == 0);
+        assert(persistent.write_barrier(persistent.context) == 0);
+        assert(fake.writes == 1u && fake.barriers == 1u);
+        assert(fake.last_offset == 8u && fake.last_value == 5u);
+    }
+
     puts("Phase 538 VirtIO PCI mapped notify tests: PASS");
     return 0;
 }
