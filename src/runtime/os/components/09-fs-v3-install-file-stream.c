@@ -75,6 +75,42 @@ nus_fs_v3_stream_install_result nus_fs_v3_install_regular_file_stream(
   return NUS_FS_V3_STREAM_INSTALL_INVALID;
  dev=durable->device;
  if(!dev||!dev->block_size||workspaces_overlap(w))return NUS_FS_V3_STREAM_INSTALL_INVALID;
+ {
+  memory_range controls[9]={
+   {durable,sizeof(*durable)},{dev,sizeof(*dev)},{mount,sizeof(*mount)},
+   {&mount->allocator,sizeof(mount->allocator)},
+   {mount->allocator.bitmap,mount->allocator.bitmap_bytes},
+   {inode_table,sizeof(*inode_table)},
+   {inode_table->slots,inode_table->capacity*sizeof(*inode_table->slots)},
+   {directories,sizeof(*directories)},
+   {directories->entries,directories->capacity*sizeof(*directories->entries)}
+  };
+  memory_range stage[4]={
+   {w,sizeof(*w)},
+   {w->stage_extents,w->stage_extent_capacity*sizeof(*w->stage_extents)},
+   {w->stage_map_scratch,w->stage_map_scratch_capacity},
+   {w->stage_block_scratch,w->stage_block_scratch_capacity}
+  };
+  memory_range outputs[3]={
+   {new_inode_out,sizeof(*new_inode_out)},
+   {stage_error_out,sizeof(*stage_error_out)},
+   {publish_error_out,sizeof(*publish_error_out)}
+  };
+  for(size_t i=0;i<4u;++i)for(size_t j=0;j<9u;++j)
+   if(overlaps(stage[i].ptr,stage[i].bytes,controls[j].ptr,controls[j].bytes))
+    return NUS_FS_V3_STREAM_INSTALL_INVALID;
+  for(size_t i=0;i<3u;++i)for(size_t j=0;j<9u;++j)
+   if(overlaps(outputs[i].ptr,outputs[i].bytes,controls[j].ptr,controls[j].bytes))
+    return NUS_FS_V3_STREAM_INSTALL_INVALID;
+  for(size_t j=0;j<9u;++j)
+   if(overlaps(w->publish_workspace,sizeof(*w->publish_workspace),
+       controls[j].ptr,controls[j].bytes))return NUS_FS_V3_STREAM_INSTALL_INVALID;
+  if(overlaps(name,name_length,mount,sizeof(*mount))||
+     overlaps(expected_sha256,32u,mount,sizeof(*mount))||
+     overlaps(name,name_length,durable,sizeof(*durable))||
+     overlaps(expected_sha256,32u,durable,sizeof(*durable)))
+   return NUS_FS_V3_STREAM_INSTALL_INVALID;
+ }
  if(overlaps(name,name_length,w,sizeof(*w))||
     overlaps(expected_sha256,32u,w,sizeof(*w))||
     overlaps(new_inode_out,sizeof(*new_inode_out),w->stage_extents,w->stage_extent_capacity*sizeof(*w->stage_extents))||
