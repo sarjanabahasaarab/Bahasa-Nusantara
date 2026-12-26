@@ -19,15 +19,19 @@ entry.setTerminator(new NIRReturnInst(jumlah));
 const hasilTambah = lowerer.turunkanFungsi(tambah);
 assert.equal(hasilTambah.abi, 'sysv-amd64');
 assert.deepEqual([...hasilTambah.bytes], [
-  0x53,                         // push rbx
+  0x53,                         // push rbx (callee-saved)
+  0x41, 0x54,                   // push r12 (callee-saved)
+  0x41, 0x55,                   // push r13 (temporary result register)
   0x48, 0x89, 0xfb,             // mov rbx, rdi
   0x49, 0x89, 0xf4,             // mov r12, rsi
   0x48, 0x89, 0xd8,             // mov rax, rbx
   0x4c, 0x89, 0xe1,             // mov rcx, r12
   0x48, 0x01, 0xc8,             // add rax, rcx
-  0x48, 0x89, 0xc3,             // mov rbx, rax
-  0x48, 0x89, 0xd8,             // mov rax, rbx
-  0x5b, 0xc3,
+  0x49, 0x89, 0xc5,             // mov r13, rax
+  0x4c, 0x89, 0xe8,             // mov rax, r13
+  0x41, 0x5d,                   // pop r13
+  0x41, 0x5c,                   // pop r12
+  0x5b, 0xc3,                   // pop rbx; ret
 ]);
 const konstanta = new NIRFunction('tambah_tujuh', NIRTypes.i64(), [
   { name: 'nilai', type: NIRTypes.i64() },
