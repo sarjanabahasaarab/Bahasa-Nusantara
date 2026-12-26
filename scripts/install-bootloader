@@ -58,7 +58,8 @@ KERNEL="$(readlink -f -- "$KERNEL")"
 [[ -s "$KERNEL" ]] || { echo "[GAGAL] Kernel ELF tidak ada atau kosong: $KERNEL" >&2; exit 1; }
 grub-file --is-x86-multiboot2 "$KERNEL" || { echo "[GAGAL] Kernel bukan ELF Multiboot2 x86 yang valid." >&2; exit 1; }
 
-[[ "$(lsblk -dn -o TYPE "$DISK" | tr -d '[:space:]')" == "disk" ]] || { echo "[GAGAL] --disk harus menunjuk ke disk utuh, bukan partisi." >&2; exit 1; }
+DISK_TYPE="$(lsblk -dn -o TYPE "$DISK" | tr -d '[:space:]')"
+[[ "$DISK_TYPE" == "disk" || "$DISK_TYPE" == "loop" ]] || { echo "[GAGAL] --disk harus menunjuk ke disk utuh atau loopback disk image, bukan partisi." >&2; exit 1; }
 [[ "$(lsblk -dn -o TYPE "$BOOT_PART" | tr -d '[:space:]')" == "part" ]] || { echo "[GAGAL] Boot target bukan partisi." >&2; exit 1; }
 [[ "$(lsblk -dn -o TYPE "$ROOT_PART" | tr -d '[:space:]')" == "part" ]] || { echo "[GAGAL] Root target bukan partisi." >&2; exit 1; }
 
