@@ -12,7 +12,7 @@ static int rd(void*p,uint64_t l,uint64_t n,void*b){disk_t*d=p;if(l>DISK_BLOCKS||
 static int wr(void*p,uint64_t l,uint64_t n,const void*b){disk_t*d=p;if(l>DISK_BLOCKS||n>DISK_BLOCKS-l)return -1;memcpy(d->bytes+(size_t)l*BS,b,(size_t)n*BS);d->writes++;return 0;}
 static int fl(void*p){((disk_t*)p)->flushes++;return 0;}
 int main(void){
- disk_t disk;memset(&disk,0xA5,sizeof disk);
+ disk_t disk;memset(&disk,0,sizeof disk);memset(disk.bytes,0xA5,sizeof disk.bytes);
  nus_block_device parent={&disk,DISK_BLOCKS,BS,rd,wr};
  nus_fs_v3_format_target target={PART_START,PART_BLOCKS,BS,{0}};
  nus_fs_v3_format_authorization auth={PART_START,PART_BLOCKS,BS,{0},NUS_FS_V3_FORMAT_CONFIRMATION};
@@ -25,12 +25,13 @@ int main(void){
  assert(nus_fs_format_v3_partition_durable(&parent,&disk,fl,&target,&auth,&layout,&workspace)==NUS_FS_V3_FORMAT_OK);
  assert(memcmp(disk.bytes+(size_t)PART_START*BS,"NUSFS003",8u)==0);
  for(size_t i=0;i<(size_t)PART_START*BS;i++)assert(disk.bytes[i]==0xA5);
+ for(size_t i=(size_t)(PART_START+PART_BLOCKS)*BS;i<sizeof disk.bytes;i++)assert(disk.bytes[i]==0xA5);
  assert(disk.flushes>=10u&&disk.writes>0u);
  {
   unsigned before=disk.writes;
   nus_fs_v3_format_target bad=target;bad.partition_start_lba=DISK_BLOCKS-8u;
-  assert(nus_fs_format_v3_partition_durable(&parent,&disk,fl,&bad,&auth,&layout,&workspace)==NUS_FS_V3_FORMAT_NOT_AUTHORIZED ||
-         nus_fs_format_v3_partition_durable(&parent,&disk,fl,&bad,&auth,&layout,&workspace)==NUS_FS_V3_FORMAT_TARGET_MISMATCH);
+  nus_fs_v3_format_result result=nus_fs_format_v3_partition_durable(&parent,&disk,fl,&bad,&auth,&layout,&workspace);
+  assert(result==NUS_FS_V3_FORMAT_TARGET_MISMATCH);
   assert(disk.writes==before);
  }
  return 0;
