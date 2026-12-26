@@ -79,7 +79,7 @@ nus_gpt_status nus_gpt_find_partition_by_partuuid(
     const uint8_t *primary_sector, const uint8_t *backup_sector,
     size_t sector_size, uint64_t disk_sectors,
     const uint8_t *primary_entries, const uint8_t *backup_entries,
-    size_t entries_bytes, const char *partuuid,
+    size_t entries_bytes, const char *partuuid, size_t partuuid_length,
     nus_gpt_partition_info *out);
 
 #endif
