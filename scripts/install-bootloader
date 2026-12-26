@@ -96,6 +96,12 @@ PTTYPE="$(lsblk -dn -o PTTYPE "$DISK" | tr '[:upper:]' '[:lower:]' | tr -d '[:sp
 ESP_GUID="c12a7328-f81f-11d2-ba4b-00a0c93ec93b"
 BIOS_GUID="21686148-6449-6e6f-744e-656564454649"
 BOOT_PARTTYPE="$(lsblk -dn -o PARTTYPE "$BOOT_PART" | tr '[:upper:]' '[:lower:]' | tr -d '[:space:]')"
+BIOS_PART=""
+if [[ "$PTTYPE" == "gpt" ]]; then
+  while read -r candidate parttype; do
+    if [[ "$(printf '%s' "$parttype" | tr '[:upper:]' '[:lower:]')" == "$BIOS_GUID" ]]; then BIOS_PART="$candidate"; break; fi
+  done < <(lsblk -nrpo PATH,PARTTYPE "$DISK")
+fi
 if [[ "$MODE" == "uefi" || "$MODE" == "both" ]]; then
   [[ "$PTTYPE" == "gpt" && "$BOOT_PARTTYPE" == "$ESP_GUID" ]] || {
     echo "[GAGAL] UEFI membutuhkan GPT dan boot partition bertipe EFI System Partition." >&2; exit 1;
@@ -128,12 +134,10 @@ fi
 [[ "$CONFIRM_DISK" == "$DISK" ]] || {
   echo "[GAGAL] Untuk menulis disk, --confirm-disk harus sama persis dengan path canonical: $DISK" >&2; exit 1;
 }
-for tool in file df blockdev; do
+for tool in file blockdev; do
   command -v "$tool" >/dev/null 2>&1 || { echo "[GAGAL] Tool wajib tidak ditemukan: $tool" >&2; exit 1; }
 done
-if [[ "$MODE" == "bios" || "$MODE" == "both" ]]; then
-  grub-install --version >/dev/null
-fi
+grub-install --version >/dev/null
 
 LOCK_FILE="/run/lock/nusantara-bootloader-install.lock"
 exec 9>"$LOCK_FILE"
@@ -153,6 +157,9 @@ rollback() {
       find "$MOUNT_DIR" -mindepth 1 -maxdepth 1 -exec rm -rf -- {} + || ROLLBACK_FAILED=1
       tar -C "$MOUNT_DIR" -xpf "$BACKUP_DIR/esp-before.tar" || ROLLBACK_FAILED=1
     fi
+    if [[ -s "$BACKUP_DIR/bios-boot-partition.bin" && -n "$BIOS_PART" ]]; then
+      dd if="$BACKUP_DIR/bios-boot-partition.bin" of="$BIOS_PART" bs=4M conv=notrunc,fsync status=none || ROLLBACK_FAILED=1
+    fi
     dd if="$BACKUP_DIR/disk-prefix.bin" of="$DISK" bs=1M conv=notrunc,fsync status=none || ROLLBACK_FAILED=1
     sync || ROLLBACK_FAILED=1
     if [[ "$ROLLBACK_FAILED" -eq 0 ]]; then
@@ -168,7 +175,10 @@ rollback() {
 }
 trap rollback EXIT
 
-dd if="$DISK" of="$BACKUP_DIR/disk-prefix.bin" bs=1M count=8 iflag=fullblock status=none
+dd if="$DISK" of="$BACKUP_DIR/disk-prefix.bin" bs=1M count=1 iflag=fullblock status=none
+if [[ -n "$BIOS_PART" ]]; then
+  dd if="$BIOS_PART" of="$BACKUP_DIR/bios-boot-partition.bin" bs=4M iflag=fullblock status=none
+fi
 mount -o nodev,nosuid "$BOOT_PART" "$MOUNT_DIR"
 MOUNTED=1
 tar -C "$MOUNT_DIR" -cpf "$BACKUP_DIR/esp-before.tar" .
@@ -182,6 +192,7 @@ cat > "$CFG_TMP" <<EOF
 set timeout=3
 set default=0
 insmod part_gpt
+insmod part_msdos
 insmod fat
 search --no-floppy --fs-uuid --set=root $BOOT_UUID
 serial --unit=0 --speed=115200
@@ -217,6 +228,8 @@ blockdev --flushbufs "$DISK"
 umount "$MOUNT_DIR"
 MOUNTED=0
 MODIFIED=0
+trap - EXIT
+rmdir "$MOUNT_DIR" 2>/dev/null || true
 echo "[SUKSES] GRUB $MODE terpasang. Kernel dan konfigurasi boot tersimpan di ESP."
 echo "[INFO] Backup sebelum instalasi: $BACKUP_DIR"
 echo "[PERINGATAN] EFI tidak ditandatangani; Secure Boot harus dimatikan atau ditangani melalui rantai tanda tangan tepercaya."
