@@ -15,6 +15,7 @@ CC="${CC:-cc}"
  "$ROOT/src/runtime/os/components/09-filesystem-journal-batch.c" \
  "$ROOT/src/runtime/os/components/09-block-device-io.c" \
  "$ROOT/src/runtime/os/components/09-inode-v2.c" \
+ "$ROOT/src/runtime/os/components/09-inode-table.c" \
  "$ROOT/src/runtime/os/components/09-file-metadata.c" \
  "$ROOT/src/runtime/os/components/09-fs-mount-v3.c" \
  "$ROOT/src/runtime/os/components/09-bitmap-persistence.c" \
