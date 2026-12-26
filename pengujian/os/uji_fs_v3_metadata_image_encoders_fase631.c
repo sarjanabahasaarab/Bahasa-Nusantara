@@ -21,6 +21,13 @@ int main(void) {
  assert(decoded.metadata.inode_number==2u&&decoded.extent_map_lba==12u);
  for(size_t i=160u;i<sizeof inode_image;i++)assert(inode_image[i]==0u);
  assert(nus_fs_inode_v2_table_encode(&inodes,1u,512u,1u,(uint8_t*)slots,sizeof inode_image)==NUS_FS_INODE_V2_IO_INVALID);
+ {
+  nus_fs_inode_v2_slot saved=slots[2];
+  slots[2]=slots[1];inodes.count=3u;
+  assert(nus_fs_inode_v2_table_encode(&inodes,1u,512u,1u,inode_image,sizeof inode_image)==NUS_FS_INODE_V2_IO_DUPLICATE);
+  slots[2]=saved;inodes.count=2u;
+  assert(nus_fs_inode_v2_table_encode(&inodes,1u,512u,99u,inode_image,sizeof inode_image)==NUS_FS_INODE_V2_IO_ROOT_MISSING);
+ }
 
  nus_fs_directory_entry entries[4],candidate_entries[4];
  nus_fs_directory_table dirs={0},loaded={0};
@@ -36,6 +43,12 @@ int main(void) {
  const nus_fs_directory_entry *found=nus_fs_directory_find(&loaded,1u,"kernel.bin",10u);
  assert(found&&found->child_inode==2u);
  assert(nus_fs_directory_record_v2_encode(&inodes,&dirs,(uint8_t*)entries,sizeof directory_image)==NUS_FS_DIR_RECORD_INVALID);
+ {
+  nus_fs_directory_entry duplicate_entries[4];memcpy(duplicate_entries,entries,sizeof entries);
+  duplicate_entries[1]=duplicate_entries[0];
+  nus_fs_directory_table duplicate={duplicate_entries,4u,2u};
+  assert(nus_fs_directory_record_v2_encode(&inodes,&duplicate,directory_image,sizeof directory_image)==NUS_FS_DIR_RECORD_DUPLICATE);
+ }
  {
   nus_fs_directory_entry bad_entries[4];memcpy(bad_entries,entries,sizeof entries);
   bad_entries[0].child_inode=99u;
