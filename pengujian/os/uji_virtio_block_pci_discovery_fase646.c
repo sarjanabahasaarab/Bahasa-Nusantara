@@ -29,7 +29,8 @@ static uint32_t in32(void *opaque, uint16_t port) {
     }
     if (bus == 0u && device == 2u && function == 1u)
         return fake->config[index];
-    if (bus == 0u && device == 4u && function == 0u) {
+    if ((bus == 0u && device == 4u && function == 0u) ||
+        (bus == 0u && device == 6u && function == 0u)) {
         if (index == 0u) return 0x10421AF4u;
         if (index == 3u) return 0x00100000u;
         if (index == 13u) return 0x00000040u;
@@ -102,15 +103,16 @@ int main(void) {
     put_u32(&fake, 0x70u, 8u);
 
     /* Device 2 function 0 is multifunction, function 1 is discovered. */
-    /* Device 4 function 0 is another single-function VirtIO Block candidate,
-       but its empty capability pointer is malformed and must be counted. */
+    /* Device 4 is malformed; device 6 is a second valid single-function disk. */
     assert(nus_virtio_blk_pci_discover(&pci, found, 2u,
                                        &count, &malformed) == -3);
-    assert(count == 1u);
+    assert(count == 2u);
     assert(malformed == 1u);
     assert(found[0].bus == 0u && found[0].device == 2u &&
            found[0].function == 1u);
     assert(found[0].capabilities.count == 3u);
+    assert(found[1].bus == 0u && found[1].device == 6u &&
+           found[1].function == 0u);
     assert(found[0].capabilities.entries[0].cfg_type ==
            NUS_VIRTIO_PCI_CAP_COMMON);
     assert(found[0].capabilities.entries[1].cfg_type ==
@@ -121,8 +123,8 @@ int main(void) {
 
     /* Capacity is explicit: never write past the caller's array. */
     assert(nus_virtio_blk_pci_discover(&pci, found, 1u,
-                                       &count, &malformed) == -3);
-    assert(count == 1u && malformed == 1u);
+                                       &count, &malformed) == -2);
+    assert(count == 2u && malformed == 1u);
     assert(nus_virtio_blk_pci_discover(&pci, found, 0u,
                                        &count, &malformed) == -1);
 
