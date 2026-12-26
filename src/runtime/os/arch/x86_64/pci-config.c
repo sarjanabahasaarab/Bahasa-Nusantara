@@ -47,6 +47,191 @@ int nus_pci_cf8cfc_read32(nus_pci_cf8cfc *pci, uint8_t bus,
     return 0;
 }
 
+
+static void write32_locked(nus_pci_cf8cfc *pci, uint8_t bus,
+                           uint8_t device, uint8_t function,
+                           uint16_t offset, uint32_t value) {
+    pci->io.out32(pci->io.context, NUS_PCI_CONFIG_ADDRESS_PORT,
+                  config_address(bus, device, function, offset));
+    pci->io.out32(pci->io.context, NUS_PCI_CONFIG_DATA_PORT, value);
+}
+
+static uint16_t read16_locked(nus_pci_cf8cfc *pci,
+                              const nus_pci_io16 *io16,
+                              uint8_t bus, uint8_t device,
+                              uint8_t function, uint16_t offset) {
+    pci->io.out32(pci->io.context, NUS_PCI_CONFIG_ADDRESS_PORT,
+                  config_address(bus, device, function, offset));
+    return io16->in16(io16->context, NUS_PCI_CONFIG_DATA_PORT);
+}
+
+static void write16_locked(nus_pci_cf8cfc *pci,
+                           const nus_pci_io16 *io16,
+                           uint8_t bus, uint8_t device,
+                           uint8_t function, uint16_t offset,
+                           uint16_t value) {
+    pci->io.out32(pci->io.context, NUS_PCI_CONFIG_ADDRESS_PORT,
+                  config_address(bus, device, function, offset));
+    io16->out16(io16->context, NUS_PCI_CONFIG_DATA_PORT, value);
+}
+
+int nus_pci_cf8cfc_probe_bar_sizes(
+    nus_pci_cf8cfc *pci, const nus_pci_io16 *io16,
+    uint8_t bus, uint8_t device, uint8_t function, uint8_t header_type,
+    uint64_t sizes[NUS_PCI_CONFIG_BAR_COUNT]) {
+    uint16_t original_command;
+    uint16_t disabled_command;
+    uint16_t verified_command;
+    uint8_t bar_count;
+    uint8_t i;
+    int result = 0;
+
+    if (sizes != 0) {
+        for (i = 0u; i < NUS_PCI_CONFIG_BAR_COUNT; ++i) sizes[i] = 0u;
+    }
+    if (sizes == 0 ||
+        !valid_location(pci, bus, device, function, NUS_PCI_COMMAND_OFFSET) ||
+        !valid_location(pci, bus, device, function, 0x10u))
+        return -1;
+    if (io16 == 0 || io16->in16 == 0 || io16->out16 == 0) return -2;
+
+    header_type = (uint8_t)(header_type & 0x7Fu);
+    if (header_type == 0u) bar_count = 6u;
+    else if (header_type == 1u) bar_count = 2u;
+    else return -3;
+
+    pci->io.lock(pci->io.context);
+    original_command = read16_locked(
+        pci, io16, bus, device, function, NUS_PCI_COMMAND_OFFSET);
+    disabled_command = (uint16_t)(original_command &
+        (uint16_t)~(NUS_PCI_COMMAND_MEMORY_SPACE |
+                    NUS_PCI_COMMAND_BUS_MASTER));
+    write16_locked(pci, io16, bus, device, function,
+                   NUS_PCI_COMMAND_OFFSET, disabled_command);
+    verified_command = read16_locked(
+        pci, io16, bus, device, function, NUS_PCI_COMMAND_OFFSET);
+    if ((verified_command & (NUS_PCI_COMMAND_MEMORY_SPACE |
+                             NUS_PCI_COMMAND_BUS_MASTER)) != 0u) {
+        result = -4;
+        goto restore_command;
+    }
+
+    for (i = 0u; i < bar_count; ++i) {
+        const uint16_t offset = (uint16_t)(0x10u + (uint16_t)i * 4u);
+        uint32_t original_low = 0u;
+        uint32_t original_high = 0u;
+        uint32_t mask_low = 0u;
+        uint32_t mask_high = 0u;
+        uint32_t mask32;
+        uint64_t mask64;
+        uint64_t size;
+        uint64_t base;
+        uint8_t is_io;
+        uint8_t is_64bit = 0u;
+        uint8_t memory_type = 0u;
+
+        read32_locked(pci, bus, device, function, offset, &original_low);
+        if (original_low == UINT32_MAX) {
+            result = -5;
+            break;
+        }
+        is_io = (uint8_t)(original_low & 1u);
+        if (is_io == 0u) {
+            memory_type = (uint8_t)((original_low >> 1) & 3u);
+            if (memory_type == 3u) {
+                result = -5;
+                break;
+            }
+            if (memory_type == 2u) {
+                if ((uint8_t)(i + 1u) >= bar_count) {
+                    result = -5;
+                    break;
+                }
+                is_64bit = 1u;
+                read32_locked(pci, bus, device, function,
+                              (uint16_t)(offset + 4u), &original_high);
+            }
+        }
+
+        /* Disable decoding/bus mastering before writing sizing masks. */
+        write32_locked(pci, bus, device, function, offset, UINT32_MAX);
+        if (is_64bit != 0u)
+            write32_locked(pci, bus, device, function,
+                           (uint16_t)(offset + 4u), UINT32_MAX);
+        read32_locked(pci, bus, device, function, offset, &mask_low);
+        if (is_64bit != 0u)
+            read32_locked(pci, bus, device, function,
+                          (uint16_t)(offset + 4u), &mask_high);
+
+        /* Restore BAR values before interpreting or returning the mask. */
+        if (is_64bit != 0u)
+            write32_locked(pci, bus, device, function,
+                           (uint16_t)(offset + 4u), original_high);
+        write32_locked(pci, bus, device, function, offset, original_low);
+        {
+            uint32_t verify_low = 0u;
+            uint32_t verify_high = 0u;
+            read32_locked(pci, bus, device, function, offset, &verify_low);
+            if (is_64bit != 0u)
+                read32_locked(pci, bus, device, function,
+                              (uint16_t)(offset + 4u), &verify_high);
+            if (verify_low != original_low ||
+                (is_64bit != 0u && verify_high != original_high)) {
+                result = -6;
+                break;
+            }
+        }
+
+        if (is_io != 0u) {
+            mask32 = mask_low & UINT32_C(0xFFFFFFFC);
+            size = (uint64_t)(uint32_t)(~mask32 + 1u);
+            base = (uint64_t)(original_low & UINT32_C(0xFFFFFFFC));
+        } else if (is_64bit != 0u) {
+            mask64 = ((uint64_t)mask_high << 32) |
+                     (uint64_t)(mask_low & UINT32_C(0xFFFFFFF0));
+            size = ~mask64 + UINT64_C(1);
+            base = ((uint64_t)original_high << 32) |
+                   (uint64_t)(original_low & UINT32_C(0xFFFFFFF0));
+        } else {
+            mask32 = mask_low & (memory_type == 1u ?
+                UINT32_C(0x000FFFF0) : UINT32_C(0xFFFFFFF0));
+            size = (uint64_t)(uint32_t)(~mask32 + 1u);
+            base = (uint64_t)(original_low & (memory_type == 1u ?
+                UINT32_C(0x000FFFF0) : UINT32_C(0xFFFFFFF0)));
+        }
+
+        if (size != 0u) {
+            if ((size & (size - 1u)) != 0u ||
+                (base != 0u && (base & (size - 1u)) != 0u)) {
+                result = -7;
+                break;
+            }
+            sizes[i] = size;
+        }
+        if (is_64bit != 0u) {
+            sizes[i + 1u] = 0u;
+            ++i;
+        }
+    }
+
+restore_command:
+    /*
+     * Restore Memory Space Enable to its original state, but leave Bus Master
+     * disabled. A sizing probe is not authorization to resume device DMA.
+     */
+    write16_locked(pci, io16, bus, device, function, NUS_PCI_COMMAND_OFFSET,
+        (uint16_t)(original_command &
+                   (uint16_t)~NUS_PCI_COMMAND_BUS_MASTER));
+    verified_command = read16_locked(
+        pci, io16, bus, device, function, NUS_PCI_COMMAND_OFFSET);
+    pci->io.unlock(pci->io.context);
+    if ((verified_command & NUS_PCI_COMMAND_BUS_MASTER) != 0u ||
+        (verified_command & NUS_PCI_COMMAND_MEMORY_SPACE) !=
+        (original_command & NUS_PCI_COMMAND_MEMORY_SPACE))
+        return -8;
+    return result;
+}
+
 int nus_pci_cf8cfc_enable_memory_space(nus_pci_cf8cfc *pci,
                                        const nus_pci_io16 *io16,
                                        uint8_t bus, uint8_t device,
