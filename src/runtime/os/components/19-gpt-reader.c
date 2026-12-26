@@ -251,10 +251,10 @@ static int hex_value(char c) {
     return -1;
 }
 
-static int parse_partuuid(const char *text, uint8_t raw_guid[16]) {
+static int parse_partuuid(const char *text, size_t text_length, uint8_t raw_guid[16]) {
     uint8_t canonical[16];
     size_t text_index = 0u, byte_index = 0u;
-    if (text == NULL) return 0;
+    if (text == NULL || text_length != 36u) return 0;
     while (text_index < 36u) {
         if (text_index == 8u || text_index == 13u ||
             text_index == 18u || text_index == 23u) {
@@ -281,14 +281,14 @@ nus_gpt_status nus_gpt_find_partition_by_partuuid(
     const uint8_t *primary_sector, const uint8_t *backup_sector,
     size_t sector_size, uint64_t disk_sectors,
     const uint8_t *primary_entries, const uint8_t *backup_entries,
-    size_t entries_bytes, const char *partuuid,
+    size_t entries_bytes, const char *partuuid, size_t partuuid_length,
     nus_gpt_partition_info *out) {
     nus_gpt_header_info primary;
     nus_gpt_partition_info candidate;
     uint8_t raw_guid[16];
     uint32_t active_count = 0u;
     nus_gpt_status status;
-    if (out == NULL || !parse_partuuid(partuuid, raw_guid))
+    if (out == NULL || !parse_partuuid(partuuid, partuuid_length, raw_guid))
         return NUS_GPT_INVALID_ARGUMENT;
     status = nus_gpt_pair_validate(primary_sector, backup_sector, sector_size,
         disk_sectors, primary_entries, backup_entries, entries_bytes, &active_count);
