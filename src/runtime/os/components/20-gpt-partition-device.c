@@ -19,19 +19,57 @@ static int output_ranges_overlap(const void *a, size_t a_bytes,
     return aa < bb + b_bytes && bb < aa + a_bytes;
 }
 
+static void workspace_ranges(const nus_gpt_device_workspace *workspace,
+                             nus_gpt_output_range scratch[5]) {
+    scratch[0] = (nus_gpt_output_range){
+        workspace->sector_scratch, workspace->sector_scratch_capacity};
+    scratch[1] = (nus_gpt_output_range){
+        workspace->primary_header_scratch, workspace->primary_header_capacity};
+    scratch[2] = (nus_gpt_output_range){
+        workspace->backup_header_scratch, workspace->backup_header_capacity};
+    scratch[3] = (nus_gpt_output_range){
+        workspace->primary_entries_scratch, workspace->primary_entries_capacity};
+    scratch[4] = (nus_gpt_output_range){
+        workspace->backup_entries_scratch, workspace->backup_entries_capacity};
+}
+
+static int workspace_is_disjoint(
+    const nus_block_device *parent, const char *partuuid,
+    size_t partuuid_length, const nus_gpt_device_workspace *workspace) {
+    nus_gpt_output_range scratch[5];
+
+    if (output_ranges_overlap(workspace, sizeof(*workspace),
+                              parent, sizeof(*parent)) ||
+        output_ranges_overlap(workspace, sizeof(*workspace),
+                              partuuid, partuuid_length))
+        return 0;
+    workspace_ranges(workspace, scratch);
+    for (size_t i = 0u; i < 5u; ++i) {
+        if (scratch[i].pointer == NULL || scratch[i].bytes == 0u ||
+            output_ranges_overlap(scratch[i].pointer, scratch[i].bytes,
+                                  parent, sizeof(*parent)) ||
+            output_ranges_overlap(scratch[i].pointer, scratch[i].bytes,
+                                  workspace, sizeof(*workspace)) ||
+            output_ranges_overlap(scratch[i].pointer, scratch[i].bytes,
+                                  partuuid, partuuid_length))
+            return 0;
+        for (size_t j = 0u; j < i; ++j) {
+            if (output_ranges_overlap(scratch[i].pointer, scratch[i].bytes,
+                                      scratch[j].pointer, scratch[j].bytes))
+                return 0;
+        }
+    }
+    return 1;
+}
+
 static int outputs_are_disjoint(
     const nus_block_device *parent,
     const char *partuuid,
     size_t partuuid_length,
     const nus_gpt_device_workspace *workspace,
     const nus_gpt_output_range outputs[3]) {
-    const nus_gpt_output_range scratch[5] = {
-        {workspace->sector_scratch, workspace->sector_scratch_capacity},
-        {workspace->primary_header_scratch, workspace->primary_header_capacity},
-        {workspace->backup_header_scratch, workspace->backup_header_capacity},
-        {workspace->primary_entries_scratch, workspace->primary_entries_capacity},
-        {workspace->backup_entries_scratch, workspace->backup_entries_capacity}
-    };
+    nus_gpt_output_range scratch[5];
+    workspace_ranges(workspace, scratch);
 
     for (size_t i = 0u; i < 3u; ++i) {
         if (outputs[i].pointer == NULL || outputs[i].bytes == 0u ||
@@ -48,8 +86,7 @@ static int outputs_are_disjoint(
                 return 0;
         }
         for (size_t j = 0u; j < 5u; ++j) {
-            if (scratch[j].pointer == NULL || scratch[j].bytes == 0u ||
-                output_ranges_overlap(outputs[i].pointer, outputs[i].bytes,
+            if (output_ranges_overlap(outputs[i].pointer, outputs[i].bytes,
                                       scratch[j].pointer, scratch[j].bytes))
                 return 0;
         }
@@ -82,7 +119,8 @@ nus_gpt_status nus_gpt_open_partition_by_partuuid(
     outputs[0] = (nus_gpt_output_range){context_out, sizeof(*context_out)};
     outputs[1] = (nus_gpt_output_range){slice_out, sizeof(*slice_out)};
     outputs[2] = (nus_gpt_output_range){partition_out, sizeof(*partition_out)};
-    if (!outputs_are_disjoint(parent, partuuid, partuuid_length,
+    if (!workspace_is_disjoint(parent, partuuid, partuuid_length, workspace) ||
+        !outputs_are_disjoint(parent, partuuid, partuuid_length,
                               workspace, outputs))
         return NUS_GPT_INVALID_ARGUMENT;
 
