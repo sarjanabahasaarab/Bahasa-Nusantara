@@ -1,0 +1,26 @@
+name: Phase 636 End-to-End Streaming Regular File Installer
+on:
+  pull_request:
+    paths:
+      - "src/runtime/os/components/09-fs-v3-install-file-stream.*"
+      - "src/runtime/os/components/09-fs-file-stage-stream.*"
+      - "src/runtime/os/components/09-fs-v3-file-publish.*"
+      - "pengujian/os/uji_fs_v3_publish_staged_file_fase632.*"
+      - ".github/workflows/phase636-fs-v3-stream-install.yml"
+  push:
+    branches: [main]
+    paths:
+      - "src/runtime/os/components/09-fs-v3-install-file-stream.*"
+      - "src/runtime/os/components/09-fs-file-stage-stream.*"
+      - "src/runtime/os/components/09-fs-v3-file-publish.*"
+      - "pengujian/os/uji_fs_v3_publish_staged_file_fase632.*"
+      - ".github/workflows/phase636-fs-v3-stream-install.yml"
+permissions:
+  contents: read
+jobs:
+  streaming-file-install:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Uji alur install file dari sumber sampai metadata jurnal
+        run: bash pengujian/os/uji_fs_v3_publish_staged_file_fase632.sh
