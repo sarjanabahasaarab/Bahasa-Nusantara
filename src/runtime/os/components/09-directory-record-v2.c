@@ -75,7 +75,10 @@ nus_fs_directory_record_result nus_fs_directory_record_v2_encode(
     length%NUS_FS_DIRECTORY_RECORD_BYTES!=0u) return NUS_FS_DIR_RECORD_INVALID;
  if(directories->capacity>SIZE_MAX/sizeof(*directories->entries))
   return NUS_FS_DIR_RECORD_INVALID;
- if(ranges_overlap(bytes,length,directories->entries,
+ if(inodes->capacity>SIZE_MAX/sizeof(*inodes->slots)||
+    ranges_overlap(bytes,length,directories,sizeof(*directories))||
+    ranges_overlap(bytes,length,inodes,sizeof(*inodes))||
+    ranges_overlap(bytes,length,directories->entries,
        directories->capacity*sizeof(*directories->entries))||
     ranges_overlap(bytes,length,inodes->slots,
        inodes->capacity*sizeof(*inodes->slots)))
