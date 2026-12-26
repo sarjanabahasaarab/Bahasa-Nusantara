@@ -219,7 +219,16 @@ int nus_virtio_blk_pci_mmio_owner_init(
         uint8_t j;
         if ((required_mask & (uint8_t)(1u << i)) == 0u) continue;
         if (mapping_ops[i].context == NULL ||
-            overlaps(owner, sizeof(*owner), mapping_ops[i].context, 1u)) {
+            overlaps(owner, sizeof(*owner), mapping_ops[i].context, 1u) ||
+            overlaps(pci, sizeof(*pci), mapping_ops[i].context, 1u) ||
+            overlaps(capabilities, sizeof(*capabilities),
+                     mapping_ops[i].context, 1u) ||
+            overlaps(trusted_bar_sizes,
+                     sizeof(uint64_t) * NUS_PCI_BAR_COUNT,
+                     mapping_ops[i].context, 1u) ||
+            overlaps(mapping_ops,
+                     sizeof(nus_pci_mmio_mapping_ops) * NUS_PCI_BAR_COUNT,
+                     mapping_ops[i].context, 1u)) {
             zero_bytes(owner->bars, sizeof(owner->bars));
             return -20;
         }
