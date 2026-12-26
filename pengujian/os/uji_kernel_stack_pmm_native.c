@@ -151,6 +151,12 @@ int main(void)
     assert(nus_x86_64_kernel_stack_pmm_map(
         &stack, UINT64_C(0xFFFFFFFFFFFFE000), 1u) ==
         NUS_X86_64_KERNEL_STACK_INVALID_RANGE);
+    /* The upper guard must remain inside the dedicated stack arena. */
+    assert(nus_x86_64_kernel_stack_pmm_map(
+        &stack, NUS_X86_64_VA_KERNEL_STACK_BASE +
+                NUS_X86_64_VA_KERNEL_STACK_SIZE -
+                NUS_X86_64_PT_PAGE_SIZE, 1u) ==
+        NUS_X86_64_KERNEL_STACK_INVALID_RANGE);
     assert(nus_x86_64_kernel_stack_pmm_map(
         &stack, valid_base, 5u) ==
         NUS_X86_64_KERNEL_STACK_CAPACITY);
