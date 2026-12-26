@@ -29,7 +29,6 @@ static int capability_layout(
     const nus_virtio_pci_capability **device_out,
     const nus_virtio_pci_capability **notify_out) {
     uint8_t i;
-    uint8_t mask = 0u;
     const nus_virtio_pci_capability *common = NULL;
     const nus_virtio_pci_capability *device = NULL;
     const nus_virtio_pci_capability *notify = NULL;
@@ -64,7 +63,6 @@ static int capability_layout(
             entry->length == 0u)
             return -3;
         *slot = entry;
-        mask = (uint8_t)(mask | bit);
     }
 
     if (common == NULL || device == NULL || notify == NULL ||
@@ -81,7 +79,6 @@ static int capability_layout(
             *required_mask = (uint8_t)(*required_mask |
                                       (uint8_t)(1u << entry->bar));
     }
-    (void)mask;
     *common_out = common;
     *device_out = device;
     *notify_out = notify;
@@ -184,15 +181,22 @@ int nus_virtio_blk_pci_mmio_owner_init(
 
         if ((required_mask & bit) == 0u) continue;
         if (size < NUS_PCI_MMIO_OWNER_PAGE_SIZE ||
-            (size & (NUS_PCI_MMIO_OWNER_PAGE_SIZE - 1u)) != 0u)
+            (size & (NUS_PCI_MMIO_OWNER_PAGE_SIZE - 1u)) != 0u) {
+            zero_bytes(owner->bars, sizeof(owner->bars));
             return -16;
+        }
         result = nus_pci_cf8cfc_read_bar(
             pci, bus, device, function, header_type, i, &decoded);
-        if (result != 0 || decoded.assigned != 1u || decoded.is_io != 0u)
+        if (result != 0 || decoded.assigned != 1u || decoded.is_io != 0u) {
+            zero_bytes(owner->bars, sizeof(owner->bars));
             return -17;
+        }
         result = nus_pci_validate_mmio_bar_range(
             &decoded, size, physical_address_bits, &ranges[i]);
-        if (result != 0) return -18;
+        if (result != 0) {
+            zero_bytes(owner->bars, sizeof(owner->bars));
+            return -18;
+        }
         owner->bars[i].physical_base = decoded.physical_base;
         owner->bars[i].size = size;
         owner->bars[i].assigned = decoded.assigned;
@@ -210,6 +214,24 @@ int nus_virtio_blk_pci_mmio_owner_init(
                 ranges[j].base <= ranges[i].last_byte) {
                 zero_bytes(owner->bars, sizeof(owner->bars));
                 return -19;
+            }
+        }
+    }
+
+    /* Every referenced BAR needs a separate, caller-owned backend context. */
+    for (i = 0u; i < NUS_PCI_BAR_COUNT; ++i) {
+        uint8_t j;
+        if ((required_mask & (uint8_t)(1u << i)) == 0u) continue;
+        if (mapping_ops[i].context == NULL ||
+            overlaps(owner, sizeof(*owner), mapping_ops[i].context, 1u)) {
+            zero_bytes(owner->bars, sizeof(owner->bars));
+            return -20;
+        }
+        for (j = (uint8_t)(i + 1u); j < NUS_PCI_BAR_COUNT; ++j) {
+            if ((required_mask & (uint8_t)(1u << j)) != 0u &&
+                mapping_ops[i].context == mapping_ops[j].context) {
+                zero_bytes(owner->bars, sizeof(owner->bars));
+                return -20;
             }
         }
     }
