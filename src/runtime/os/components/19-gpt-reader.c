@@ -383,7 +383,8 @@ nus_gpt_status nus_gpt_device_find_partition_by_partuuid(
 
     if (device == NULL || workspace == NULL || out == NULL ||
         device->read_blocks == NULL || device->total_blocks < 3u ||
-        partuuid == NULL || partuuid_length != 36u)
+        partuuid == NULL || partuuid_length != 36u ||
+        gpt_ranges_overlap(out,sizeof(*out),device,sizeof(*device)))
         return NUS_GPT_INVALID_ARGUMENT;
     block_size = device->block_size;
     if (block_size < 512u || block_size > 4096u ||
