@@ -1,4 +1,5 @@
 #include "pci-config.h"
+#include "virtio-block-pci-discovery.h"
 #include "../../components/09-multiboot2-root-device.h"
 
 #include <stddef.h>
@@ -80,20 +81,23 @@ int nusantara_kernel_native_pci_probe(const void *multiboot_info, size_t multibo
         pci_irq_unlock
     };
     uint32_t found = 0u;
+    nus_virtio_blk_pci_candidate virtio_candidates[8];
+    uint16_t virtio_count = 0u;
+    uint16_t virtio_malformed = 0u;
     nus_mb2_root_device root_device;
     nus_mb2_root_result root_result =
         nus_mb2_parse_root_device(multiboot_info, multiboot_info_bytes, &root_device);
 
     if (root_result != NUS_MB2_ROOT_OK) {
-        serial_text("NUSANTARA_ROOT_DEVICE_PARSE_FAILED\\r\\n");
+        serial_text("NUSANTARA_ROOT_DEVICE_PARSE_FAILED\r\n");
         return -6;
     }
     if (root_device.kind == NUS_MB2_ROOT_PARTUUID) {
         serial_text("NUSANTARA_ROOT_PARTUUID_OK ");
         serial_text(root_device.partuuid);
-        serial_text("\\r\\n");
+        serial_text("\r\n");
     } else {
-        serial_text("NUSANTARA_ROOT_DEVICE_UNSET\\r\\n");
+        serial_text("NUSANTARA_ROOT_DEVICE_UNSET\r\n");
     }
 
     if (nusantara_kernel_native_bootstrap_pmm_probe() != 0) {
@@ -134,5 +138,33 @@ int nusantara_kernel_native_pci_probe(const void *multiboot_info, size_t multibo
     serial_text("NUSANTARA_PCI_ENUMERATION_OK count=0x");
     serial_hex32(found);
     serial_text("\r\n");
+
+    /*
+     * Phase 649: discover real modern VirtIO Block functions while the PCI
+     * transport remains read-only. This is enumeration evidence only:
+     * BARs are not mapped and Bus Master Enable remains clear.
+     */
+    {
+        int discovery = nus_virtio_blk_pci_discover(
+            &pci, virtio_candidates, 8u, &virtio_count, &virtio_malformed);
+        if (discovery != 0) {
+            serial_text("NUSANTARA_VIRTIO_BLK_PCI_DISCOVERY_FAILED status=0x");
+            serial_hex32((uint32_t)(int32_t)discovery);
+            serial_text(" malformed=0x");
+            serial_hex32(virtio_malformed);
+            serial_text("\r\n");
+            return -7;
+        }
+        serial_text("NUSANTARA_VIRTIO_BLK_PCI_DISCOVERY_OK count=0x");
+        serial_hex32(virtio_count);
+        serial_text("\r\n");
+        if (virtio_count != 0u) {
+            serial_text("NUSANTARA_VIRTIO_BLK_PCI_FIRST_BDF=");
+            serial_hex32(((uint32_t)virtio_candidates[0].bus << 16) |
+                         ((uint32_t)virtio_candidates[0].device << 8) |
+                         virtio_candidates[0].function);
+            serial_text("\r\n");
+        }
+    }
     return 0;
 }

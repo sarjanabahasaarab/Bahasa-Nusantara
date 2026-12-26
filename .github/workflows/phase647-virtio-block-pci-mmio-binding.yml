@@ -1,0 +1,44 @@
+name: Phase 647 VirtIO Block PCI BAR and MMIO binding
+on:
+  pull_request:
+    paths:
+      - 'src/runtime/os/arch/x86_64/virtio-block-pci-bind.*'
+      - 'src/runtime/os/arch/x86_64/virtio-block-capability-map.*'
+      - 'src/runtime/os/arch/x86_64/virtio-mmio-map.*'
+      - 'src/runtime/os/arch/x86_64/virtio-pci-mapped-common.*'
+      - 'src/runtime/os/arch/x86_64/virtio-pci-notify-region.*'
+      - 'pengujian/os/uji_virtio_block_pci_bind_fase647.c'
+      - '.github/workflows/phase647-virtio-block-pci-mmio-binding.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'src/runtime/os/arch/x86_64/virtio-block-pci-bind.*'
+      - 'src/runtime/os/arch/x86_64/virtio-block-capability-map.*'
+      - 'src/runtime/os/arch/x86_64/virtio-mmio-map.*'
+      - 'src/runtime/os/arch/x86_64/virtio-pci-mapped-common.*'
+      - 'src/runtime/os/arch/x86_64/virtio-pci-notify-region.*'
+      - 'pengujian/os/uji_virtio_block_pci_bind_fase647.c'
+      - '.github/workflows/phase647-virtio-block-pci-mmio-binding.yml'
+jobs:
+  host-test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compile with strict warnings
+        run: >-
+          cc -std=c11 -Wall -Wextra -Werror -pedantic -O2
+          src/runtime/os/arch/x86_64/virtio-block-pci-bind.c
+          src/runtime/os/arch/x86_64/virtio-block-capability-map.c
+          src/runtime/os/arch/x86_64/virtio-block-mapped-config.c
+          src/runtime/os/arch/x86_64/virtio-block-config.c
+          src/runtime/os/arch/x86_64/virtio-block-capacity.c
+          src/runtime/os/arch/x86_64/virtio-mmio-map.c
+          src/runtime/os/arch/x86_64/virtio-pci.c
+          src/runtime/os/arch/x86_64/pci-config.c
+          src/runtime/os/arch/x86_64/virtio-pci-mapped-common.c
+          src/runtime/os/arch/x86_64/virtio-pci-notify-region.c
+          src/runtime/os/arch/x86_64/virtio-pci-notify.c
+          pengujian/os/uji_virtio_block_pci_bind_fase647.c
+          -o /tmp/uji-virtio-block-pci-bind
+      - name: Run MMIO binding contract tests
+        run: /tmp/uji-virtio-block-pci-bind

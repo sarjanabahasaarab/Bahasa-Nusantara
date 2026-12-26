@@ -13,6 +13,11 @@ typedef struct nus_x86_64_bootstrap_direct_map {
 } nus_x86_64_bootstrap_direct_map;
 int nus_x86_64_bootstrap_direct_map_init(nus_x86_64_bootstrap_direct_map *map);
 int nus_x86_64_bootstrap_direct_map_resolve(void *context, uint64_t physical, uint64_t **entries);
+/* Resolve a complete byte range through the established direct map. */
+int nus_x86_64_bootstrap_direct_map_resolve_range(
+    const nus_x86_64_bootstrap_direct_map *map,
+    uint64_t physical, uint64_t length, uint64_t alignment,
+    uintptr_t *virtual_address);
 #ifdef __cplusplus
 }
 #endif

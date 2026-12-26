@@ -39,3 +39,33 @@ int nus_x86_64_bootstrap_direct_map_resolve(void *context, uint64_t physical, ui
     *entries = (uint64_t *)(uintptr_t)virtual_address;
     return 0;
 }
+
+int nus_x86_64_bootstrap_direct_map_resolve_range(
+    const nus_x86_64_bootstrap_direct_map *map,
+    uint64_t physical, uint64_t length, uint64_t alignment,
+    uintptr_t *virtual_address)
+{
+    uint64_t last_physical;
+    uint64_t virtual_start;
+    uint64_t virtual_end;
+    if (virtual_address == 0) return -1;
+    *virtual_address = (uintptr_t)0u;
+    if (map == 0 || length == 0u || alignment == 0u ||
+        (alignment & (alignment - 1u)) != 0u ||
+        physical == 0u || (physical & (alignment - 1u)) != 0u ||
+        physical >= map->physical_limit ||
+        length - 1u > UINT64_MAX - physical)
+        return -2;
+    last_physical = physical + length - 1u;
+    if (last_physical >= map->physical_limit) return -3;
+    if (map->virtual_base > UINT64_MAX - physical) return -4;
+    virtual_start = map->virtual_base + physical;
+    if (length - 1u > UINT64_MAX - virtual_start) return -4;
+    virtual_end = virtual_start + length - 1u;
+    if (!canonical_48(virtual_start) || !canonical_48(virtual_end) ||
+        (virtual_start & (alignment - 1u)) != 0u ||
+        virtual_end < virtual_start)
+        return -5;
+    *virtual_address = (uintptr_t)virtual_start;
+    return 0;
+}
