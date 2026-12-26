@@ -68,7 +68,10 @@ FAIL_OUTPUT="$(PATH="$TMP/mockbin:$PATH" MOCK_BIOS_PART="${LOOP}p1" \
 FAIL_STATUS=$?
 set -e
 [[ "$FAIL_STATUS" -ne 0 ]]
-grep -Fq "[PULIH]" <<<"$FAIL_OUTPUT"
+if ! grep -Fq "[PULIH]" <<<"$FAIL_OUTPUT"; then
+  printf '[GAGAL] Injected installer failure did not reach rollback path (status %s):\n%s\n' "$FAIL_STATUS" "$FAIL_OUTPUT" >&2
+  exit 1
+fi
 FAIL_BACKUP="$(grep -oE '/var/tmp/nusantara-boot-backup\.[^[:space:]]+' <<<"$FAIL_OUTPUT" | tail -n1)"
 [[ -n "$FAIL_BACKUP" ]]
 rm -rf "$FAIL_BACKUP"
