@@ -89,15 +89,15 @@ int nusantara_kernel_native_pci_probe(const void *multiboot_info, size_t multibo
         nus_mb2_parse_root_device(multiboot_info, multiboot_info_bytes, &root_device);
 
     if (root_result != NUS_MB2_ROOT_OK) {
-        serial_text("NUSANTARA_ROOT_DEVICE_PARSE_FAILED\\r\\n");
+        serial_text("NUSANTARA_ROOT_DEVICE_PARSE_FAILED\r\n");
         return -6;
     }
     if (root_device.kind == NUS_MB2_ROOT_PARTUUID) {
         serial_text("NUSANTARA_ROOT_PARTUUID_OK ");
         serial_text(root_device.partuuid);
-        serial_text("\\r\\n");
+        serial_text("\r\n");
     } else {
-        serial_text("NUSANTARA_ROOT_DEVICE_UNSET\\r\\n");
+        serial_text("NUSANTARA_ROOT_DEVICE_UNSET\r\n");
     }
 
     if (nusantara_kernel_native_bootstrap_pmm_probe() != 0) {
@@ -152,18 +152,18 @@ int nusantara_kernel_native_pci_probe(const void *multiboot_info, size_t multibo
             serial_hex32((uint32_t)(int32_t)discovery);
             serial_text(" malformed=0x");
             serial_hex32(virtio_malformed);
-            serial_text("\\r\\n");
+            serial_text("\r\n");
             return -7;
         }
         serial_text("NUSANTARA_VIRTIO_BLK_PCI_DISCOVERY_OK count=0x");
         serial_hex32(virtio_count);
-        serial_text("\\r\\n");
+        serial_text("\r\n");
         if (virtio_count != 0u) {
             serial_text("NUSANTARA_VIRTIO_BLK_PCI_FIRST_BDF=");
             serial_hex32(((uint32_t)virtio_candidates[0].bus << 16) |
                          ((uint32_t)virtio_candidates[0].device << 8) |
                          virtio_candidates[0].function);
-            serial_text("\\r\\n");
+            serial_text("\r\n");
         }
     }
     return 0;
