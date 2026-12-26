@@ -5,6 +5,8 @@
 #include "09-fs-v3-file-publish.h"
 #include "09-fs-mount-v3.h"
 #include "09-extent-map-io.h"
+#include "09-sha256.h"
+#include "09-fs-v3-install-file-stream.h"
 
 #define BS 512u
 #define NB 256u
@@ -15,6 +17,9 @@
 #define PAYLOAD_BYTES (14u*BS)
 #define JOURNAL_BYTES (JOURNAL_BLOCKS*BS)
 typedef struct { uint8_t bytes[NB*BS]; unsigned writes,flushes; int fail_write; uint64_t fail_lba; } mock_disk;
+typedef struct { const uint8_t *bytes; size_t size; } memory_source;
+static int read_memory_source(void*p,uint64_t offset,void*buffer,size_t requested,size_t*read_bytes){memory_source*s=p;if(!s||!read_bytes||offset>s->size||requested>s->size-(size_t)offset)return -1;memcpy(buffer,s->bytes+(size_t)offset,requested);*read_bytes=requested;return 0;}
+static void sha256_bytes(const void*data,size_t length,uint8_t digest[32]){nus_sha256_context c;nus_sha256_init(&c);assert(nus_sha256_update(&c,data,length)==0);assert(nus_sha256_final(&c,digest)==0);}
 static int rd(void*p,uint64_t l,uint64_t n,void*b){mock_disk*d=p;if(l>NB||n>NB-l)return -1;memcpy(b,d->bytes+(size_t)l*BS,(size_t)n*BS);return 0;}
 static int wr(void*p,uint64_t l,uint64_t n,const void*b){mock_disk*d=p;if(l>NB||n>NB-l)return -1;if(d->fail_write&&l==d->fail_lba)return -1;memcpy(d->bytes+(size_t)l*BS,b,(size_t)n*BS);d->writes++;return 0;}
 static int fl(void*p){((mock_disk*)p)->flushes++;return 0;}
@@ -70,30 +75,31 @@ int main(void){
  assert(boot_inode==2u&&inodes.count==2u&&dirs.count==1u&&mounted.mounted);
  assert(inodes.slots[0].inode.metadata.link_count==3u);
 
- /* Stage a tiny regular file and its extent map in blocks allocated by mount. */
- uint64_t data_lba=0u,map_lba=0u,written=0u,map_written=0u;
- assert(nus_fs_block_allocate(&mounted.allocator,&data_lba)==NUS_FS_BITMAP_OK);
- assert(nus_fs_block_allocate(&mounted.allocator,&map_lba)==NUS_FS_BITMAP_OK);
- nus_fs_data_extent file_extent={0u,data_lba,1u};
- const uint8_t file_data[]={'N','U','S','\n','A'};
- uint8_t block_scratch[BS],extent_map_buffer[BS];
- assert(nus_fs_file_write_extents(&dev,layout.data_start,&file_extent,1u,
-  file_data,sizeof file_data,block_scratch,sizeof block_scratch,&written)==NUS_FS_DATA_OK);
- assert(written==1u);
- assert(fl(&disk)==0);
- assert(nus_fs_extent_map_store(&dev,map_lba,&file_extent,1u,
-  extent_map_buffer,sizeof extent_map_buffer,&map_written)==NUS_FS_EXTENT_IO_OK);
- assert(map_written==1u&&fl(&disk)==0);
-
- uint64_t new_inode=0u;
- assert(nus_fs_v3_publish_staged_regular_file(&durable,&mounted,&inodes,&dirs,
+ /* Stream and hash the file, then atomically publish its inode and directory entry. */
+ const uint8_t file_data[]={'N','U','S','\\n','A'};
+ memory_source source={file_data,sizeof file_data};
+ uint8_t expected_digest[32],stage_map_scratch[BS],stage_block_scratch[BS];
+ nus_fs_data_extent stage_extents[4];
+ sha256_bytes(file_data,sizeof file_data,expected_digest);
+ nus_fs_v3_stream_install_workspace stream_workspace={
+  stage_extents,4u,stage_map_scratch,sizeof stage_map_scratch,
+  stage_block_scratch,sizeof stage_block_scratch,&w
+ };
+ nus_fs_stream_stage_result stage_error=NUS_FS_STREAM_STAGE_INVALID;
+ nus_fs_v3_file_publish_result publish_error=NUS_FS_V3_FILE_PUBLISH_INVALID;
+ uint64_t new_inode=0u,map_lba=0u;
+ uint8_t block_scratch[BS];
+ assert(nus_fs_v3_install_regular_file_stream(&durable,&mounted,&inodes,&dirs,
   1u,boot_inode,"kernel.bin",10u,sizeof file_data,10u,11u,1000u,1000u,0644u,
-  map_lba,1u,1u,2u,&w,&new_inode)==NUS_FS_V3_FILE_PUBLISH_OK);
+  read_memory_source,&source,expected_digest,1u,2u,&stream_workspace,&new_inode,
+  &stage_error,&publish_error)==NUS_FS_V3_STREAM_INSTALL_OK);
+ assert(stage_error==NUS_FS_STREAM_STAGE_OK&&publish_error==NUS_FS_V3_FILE_PUBLISH_OK);
  assert(new_inode==3u&&inodes.count==3u&&dirs.count==2u&&mounted.mounted);
  const nus_fs_inode_v2_slot *installed=0;
  for(size_t i=0;i<inodes.capacity;i++)
   if(inodes.slots[i].occupied&&inodes.slots[i].inode.metadata.inode_number==3u)installed=&inodes.slots[i];
  assert(installed&&installed->inode.metadata.size_bytes==sizeof file_data);
+ map_lba=installed->inode.extent_map_lba;
  assert(installed->inode.extent_map_lba==map_lba&&installed->inode.extent_map_blocks==1u);
  const nus_fs_directory_entry *entry=nus_fs_directory_find(&dirs,boot_inode,"kernel.bin",10u);
  assert(entry&&entry->child_inode==3u);
@@ -138,22 +144,18 @@ int main(void){
  }
  /* A journal commit error makes the live mount unusable; remount sees old metadata. */
  {
-  uint64_t data2=0u,map2=0u,written2=0u,map_written2=0u,new2=0xBEEFu;
   const uint8_t second_data[]={'I','N','I','T'};
-  nus_fs_data_extent second_extent={0u,0u,1u};
-  assert(nus_fs_block_allocate(&remounted.allocator,&data2)==NUS_FS_BITMAP_OK);
-  assert(nus_fs_block_allocate(&remounted.allocator,&map2)==NUS_FS_BITMAP_OK);
-  second_extent.physical_lba=data2;
-  assert(nus_fs_file_write_extents(&dev,layout.data_start,&second_extent,1u,
-   second_data,sizeof second_data,block_scratch,
-   sizeof block_scratch,&written2)==NUS_FS_DATA_OK);
-  assert(nus_fs_extent_map_store(&dev,map2,&second_extent,1u,extent_map_buffer,
-   sizeof extent_map_buffer,&map_written2)==NUS_FS_EXTENT_IO_OK);
-  assert(fl(&disk)==0&&written2==1u&&map_written2==1u);
+  memory_source second_source={second_data,sizeof second_data};
+  uint8_t second_digest[32];sha256_bytes(second_data,sizeof second_data,second_digest);
+  uint64_t new2=0xBEEFu;
+  nus_fs_stream_stage_result stage2=NUS_FS_STREAM_STAGE_INVALID;
+  nus_fs_v3_file_publish_result publish2=NUS_FS_V3_FILE_PUBLISH_INVALID;
   disk.fail_write=1;disk.fail_lba=layout.journal_start;
-  assert(nus_fs_v3_publish_staged_regular_file(&durable,&remounted,&remount_inodes,
+  assert(nus_fs_v3_install_regular_file_stream(&durable,&remounted,&remount_inodes,
    &remount_dirs,1u,2u,"initrd.bin",9u,sizeof second_data,12u,13u,1000u,1000u,0644u,
-   map2,1u,2u,3u,&w,&new2)==NUS_FS_V3_FILE_PUBLISH_RECOVERY_REQUIRED);
+   read_memory_source,&second_source,second_digest,2u,3u,&stream_workspace,&new2,
+   &stage2,&publish2)==NUS_FS_V3_STREAM_INSTALL_RECOVERY_REQUIRED);
+  assert(stage2==NUS_FS_STREAM_STAGE_OK&&publish2==NUS_FS_V3_FILE_PUBLISH_RECOVERY_REQUIRED);
   assert(!remounted.mounted&&new2==0xBEEFu);
   disk.fail_write=0;
  }
