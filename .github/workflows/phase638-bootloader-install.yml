@@ -1,0 +1,40 @@
+name: Phase 638 BIOS and UEFI Disk Bootloader Installer
+on:
+  pull_request:
+    paths:
+      - "scripts/install-bootloader"
+      - "scripts/make-iso"
+      - "pengujian/os/uji_bootloader_install_loopback_fase638.sh"
+      - ".github/workflows/phase638-bootloader-install.yml"
+      - "scripts/build-kernel*"
+      - "src/compiler/targets/kernel/**"
+      - "src/runtime/os/**"
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  install-and-boot:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install BIOS/UEFI, loopback and QEMU tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            clang lld llvm gcc nasm make \
+            grub-common grub2-common grub-pc-bin grub-efi-amd64-bin \
+            xorriso dosfstools gdisk util-linux file \
+            qemu-system-x86 ovmf
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+      - run: npm ci
+      - name: Validate bootloader installer shell
+        run: |
+          bash -n scripts/install-bootloader
+          bash -n pengujian/os/uji_bootloader_install_loopback_fase638.sh
+      - name: Install GRUB on loopback disk and boot BIOS/UEFI in QEMU
+        run: sudo bash pengujian/os/uji_bootloader_install_loopback_fase638.sh
