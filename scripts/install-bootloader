@@ -44,7 +44,7 @@ if [[ -z "$DISK" || -z "$BOOT_PART" || -z "$ROOT_PART" || -z "$KERNEL" ]]; then
 fi
 case "$MODE" in bios|uefi|both) ;; *) echo "[GAGAL] Mode harus bios, uefi, atau both." >&2; exit 2 ;; esac
 
-for tool in readlink lsblk blkid findmnt grub-file grub-install mount umount tar dd sync flock; do
+for tool in readlink lsblk blkid findmnt grub-file grub-install mount umount dd sync flock stat; do
   command -v "$tool" >/dev/null 2>&1 || { echo "[GAGAL] Tool wajib tidak ditemukan: $tool" >&2; exit 1; }
 done
 
