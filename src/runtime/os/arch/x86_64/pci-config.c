@@ -228,7 +228,10 @@ restore_command:
     if ((verified_command & NUS_PCI_COMMAND_BUS_MASTER) != 0u ||
         (verified_command & NUS_PCI_COMMAND_MEMORY_SPACE) !=
         (original_command & NUS_PCI_COMMAND_MEMORY_SPACE))
-        return -8;
+        result = -8;
+    if (result != 0) {
+        for (i = 0u; i < NUS_PCI_CONFIG_BAR_COUNT; ++i) sizes[i] = 0u;
+    }
     return result;
 }
 
