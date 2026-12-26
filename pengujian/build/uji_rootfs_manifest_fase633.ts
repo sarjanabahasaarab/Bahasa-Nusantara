@@ -40,6 +40,10 @@ try {
  await assert.rejects(()=>createRootfsManifest(root,'1.2.3'),/Symlink ditolak/u);
  await rm(path.join(root,'escape'));
 
+ await writeFile(path.join(root,'café'),'unsupported');
+ await assert.rejects(()=>createRootfsManifest(root,'1.2.3'),/Jalur rootfs tidak aman/u);
+ await rm(path.join(root,'café'));
+
  await writeFile(path.join(root,'A'),'one');
  await writeFile(path.join(root,'a'),'two');
  await assert.rejects(()=>createRootfsManifest(root,'1.2.3'),/bentrok huruf besar\/kecil/u);
