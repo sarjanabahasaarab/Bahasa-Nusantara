@@ -14,9 +14,9 @@
 #define DIRECTORY_BYTES (11u*BS)
 #define PAYLOAD_BYTES (14u*BS)
 #define JOURNAL_BYTES (JOURNAL_BLOCKS*BS)
-typedef struct { uint8_t bytes[NB*BS]; unsigned writes,flushes; } mock_disk;
+typedef struct { uint8_t bytes[NB*BS]; unsigned writes,flushes; int fail_write; uint64_t fail_lba; } mock_disk;
 static int rd(void*p,uint64_t l,uint64_t n,void*b){mock_disk*d=p;if(l>NB||n>NB-l)return -1;memcpy(b,d->bytes+(size_t)l*BS,(size_t)n*BS);return 0;}
-static int wr(void*p,uint64_t l,uint64_t n,const void*b){mock_disk*d=p;if(l>NB||n>NB-l)return -1;memcpy(d->bytes+(size_t)l*BS,b,(size_t)n*BS);d->writes++;return 0;}
+static int wr(void*p,uint64_t l,uint64_t n,const void*b){mock_disk*d=p;if(l>NB||n>NB-l)return -1;if(d->fail_write&&l==d->fail_lba)return -1;memcpy(d->bytes+(size_t)l*BS,b,(size_t)n*BS);d->writes++;return 0;}
 static int fl(void*p){((mock_disk*)p)->flushes++;return 0;}
 
 int main(void){
@@ -130,6 +130,46 @@ int main(void){
    &remount_dirs,1u,1u,"kernel.bin",10u,sizeof file_data,10u,11u,1000u,1000u,0644u,
    map_lba,1u,1u,2u,&w,&untouched)==NUS_FS_V3_FILE_PUBLISH_DUPLICATE);
   assert(untouched==0xA55Au&&disk.writes==writes_before);
+ }
+ /* A journal commit error makes the live mount unusable; remount sees old metadata. */
+ {
+  uint64_t data2=0u,map2=0u,written2=0u,map_written2=0u,new2=0xBEEFu;
+  const uint8_t second_data[]={'I','N','I','T'};
+  nus_fs_data_extent second_extent={0u,0u,1u};
+  assert(nus_fs_block_allocate(&remounted.allocator,&data2)==NUS_FS_BITMAP_OK);
+  assert(nus_fs_block_allocate(&remounted.allocator,&map2)==NUS_FS_BITMAP_OK);
+  second_extent.physical_lba=data2;
+  assert(nus_fs_file_write_extents(&dev,layout.data_start,&second_extent,1u,
+   second_data,sizeof second_data,block_scratch,
+   sizeof block_scratch,&written2)==NUS_FS_DATA_OK);
+  assert(nus_fs_extent_map_store(&dev,map2,&second_extent,1u,extent_map_buffer,
+   sizeof extent_map_buffer,&map_written2)==NUS_FS_EXTENT_IO_OK);
+  assert(fl(&disk)==0&&written2==1u&&map_written2==1u);
+  disk.fail_write=1;disk.fail_lba=layout.journal_start;
+  assert(nus_fs_v3_publish_staged_regular_file(&durable,&remounted,&remount_inodes,
+   &remount_dirs,1u,1u,"initrd.bin",9u,sizeof second_data,12u,13u,1000u,1000u,0644u,
+   map2,1u,1u,2u,&w,&new2)==NUS_FS_V3_FILE_PUBLISH_RECOVERY_REQUIRED);
+  assert(!remounted.mounted&&new2==0xBEEFu);
+  disk.fail_write=0;
+ }
+ {
+  nus_fs_v3_mount recovered={0};
+  nus_fs_inode_v2_slot recovered_slots[INODE_BYTES/80u],recovered_candidates[INODE_BYTES/80u];
+  nus_fs_inode_v2_table recovered_inodes={recovered_slots,INODE_BYTES/80u,0u};
+  nus_fs_directory_entry recovered_dirs_entries[64],recovered_dir_candidates[64];
+  nus_fs_directory_table recovered_dirs={recovered_dirs_entries,64u,0u};
+  uint8_t q_journal_payload[JOURNAL_BYTES],q_journal_header[BS],q_bitmap[BITMAP_BYTES];
+  uint8_t q_io[BS],q_inode_io[INODE_BYTES],q_dir_io[DIRECTORY_BYTES],q_map_io[BS],q_claim[BITMAP_BYTES];
+  nus_fs_data_extent q_extents[4];uint64_t q_sequence=0u;
+  assert(nus_fs_directory_table_init(&recovered_dirs,recovered_dirs_entries,64u)==NUS_FS_DIR_OK);
+  assert(nus_fs_mount_v3_durable(&durable,q_journal_payload,sizeof q_journal_payload,
+   q_journal_header,sizeof q_journal_header,q_bitmap,sizeof q_bitmap,q_io,sizeof q_io,
+   q_inode_io,sizeof q_inode_io,q_dir_io,sizeof q_dir_io,q_map_io,sizeof q_map_io,
+   q_extents,4u,q_claim,sizeof q_claim,&recovered,&recovered_inodes,recovered_candidates,
+   INODE_BYTES/80u,&recovered_dirs,recovered_dir_candidates,64u,&q_sequence)==NUS_FS_V3_MOUNT_OK);
+  assert(recovered.mounted&&recovered_inodes.count==2u&&recovered_dirs.count==1u);
+  assert(nus_fs_directory_find(&recovered_dirs,1u,"kernel.bin",10u)!=0);
+  assert(nus_fs_directory_find(&recovered_dirs,1u,"initrd.bin",9u)==0);
  }
  return 0;
 }
