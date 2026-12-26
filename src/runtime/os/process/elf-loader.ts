@@ -260,4 +260,140 @@ export class ELF64UserLoader {
       },
     };
   }
+
+  /**
+   * Fully populate an ELF image using a kernel-supplied physical-memory writer.
+   * The callback must write to the actual physical frame backing the address space.
+   * Every allocated page is zeroed before file bytes are copied, so BSS is zero-filled.
+   * Any allocation or write failure rolls back all pages and regions created here.
+   */
+  public static loadAndPopulate(
+    elfBytes: Uint8Array,
+    addressSpace: AddressSpace,
+    writePhysical: (physicalAddress: bigint, data: Uint8Array) => boolean,
+  ): { success: boolean; program?: LoadedUserProgram; error?: string } {
+    if (typeof writePhysical !== 'function') {
+      return { success: false, error: 'Backend penulisan memori fisik wajib tersedia.' };
+    }
+    // Snapshot the untrusted image before invoking a caller-provided memory backend.
+    const image = new Uint8Array(elfBytes);
+    const checked = rencanakanPemuatanELF64(image);
+    if (!checked.valid || !checked.rencana) {
+      return { success: false, error: checked.pesan ?? 'Preflight ELF64 gagal.' };
+    }
+    if (checked.rencana.totalMemori > 64n * 1024n * 1024n) {
+      return { success: false, error: 'Ukuran image ELF melebihi batas loader 64 MiB.' };
+    }
+    const view = new DataView(image.buffer, image.byteOffset, image.byteLength);
+    const phoff = Number(view.getBigUint64(32, true));
+    const phentsize = view.getUint16(54, true);
+    const phnum = view.getUint16(56, true);
+    const pages: bigint[] = [];
+    const regionIds: string[] = [];
+    const pagePermissions = new Map<bigint, PagePermissions>();
+    const pageOwner = new Map<bigint, number>();
+    const fail = (error: string) => {
+      for (const id of regionIds) addressSpace.removeRegion(id);
+      for (const page of pages.reverse()) addressSpace.unmapPage(page, true);
+      return { success: false, error };
+    };
+    try {
+      for (let i = 0; i < phnum; i++) {
+        const offset = phoff + i * phentsize;
+        if (view.getUint32(offset, true) !== this.PT_LOAD) continue;
+        const flags = view.getUint32(offset + 4, true);
+        const vaddr = view.getBigUint64(offset + 16, true);
+        const filesz = view.getBigUint64(offset + 32, true);
+        const memsz = view.getBigUint64(offset + 40, true);
+        const start = vaddr & ~BigInt(PAGE_SIZE - 1);
+        const end = (vaddr + memsz + BigInt(PAGE_SIZE - 1)) & ~BigInt(PAGE_SIZE - 1);
+        if (addressSpace.getRegion(`elf_loaded_seg_${i}`)) {
+          return fail(`ID region ELF elf_loaded_seg_${i} sudah digunakan.`);
+        }
+        for (const existing of addressSpace.getAllRegions()) {
+          const existingEnd = existing.virtualAddress + BigInt(existing.sizeBytes);
+          if (vaddr < existingEnd && existing.virtualAddress < vaddr + memsz) {
+            return fail(`Region target ELF #${i} bertumpang tindih dengan ${existing.id}.`);
+          }
+        }
+        let permissions: PagePermissions = PagePermissions.USER;
+        if ((flags & this.PF_R) !== 0) permissions |= PagePermissions.READ;
+        if ((flags & this.PF_W) !== 0) permissions |= PagePermissions.WRITE;
+        if ((flags & this.PF_X) !== 0) permissions |= PagePermissions.EXECUTE;
+        for (let page = start; page < end; page += BigInt(PAGE_SIZE)) {
+          if (pageOwner.has(page)) return fail(`Segmen ELF berbagi halaman virtual 0x${page.toString(16)}; layout halaman ambigu ditolak.`);
+          if (addressSpace.translate(page) !== null) return fail(`Halaman target 0x${page.toString(16)} sudah terpetakan.`);
+          pageOwner.set(page, i);
+          pagePermissions.set(page, permissions);
+        }
+        if (filesz > 0n && vaddr + filesz > vaddr + memsz) return fail(`Rentang file segmen #${i} tidak valid.`);
+      }
+
+      // Reserve/map every page first. No user-visible region is published yet.
+      for (const [page, permissions] of pagePermissions) {
+        const physical = addressSpace.allocateAndMapUserPage(page, permissions);
+        if (physical === null) return fail('Alokasi frame fisik gagal; seluruh pemetaan transaksi dibatalkan.');
+        pages.push(page);
+      }
+
+      // Clear full pages first; this initializes BSS and avoids exposing stale RAM.
+      const zeroPage = new Uint8Array(PAGE_SIZE);
+      for (const page of pages) {
+        const physical = addressSpace.translate(page);
+        if (physical === null || !writePhysical(physical, zeroPage)) {
+          return fail('Gagal mengosongkan halaman fisik; transaksi ELF dibatalkan.');
+        }
+      }
+
+      // Copy each PT_LOAD file range to its exact in-page offset.
+      for (let i = 0; i < phnum; i++) {
+        const offset = phoff + i * phentsize;
+        if (view.getUint32(offset, true) !== this.PT_LOAD) continue;
+        const fileOffset = view.getBigUint64(offset + 8, true);
+        const vaddr = view.getBigUint64(offset + 16, true);
+        const filesz = view.getBigUint64(offset + 32, true);
+        let copied = 0n;
+        while (copied < filesz) {
+          const current = vaddr + copied;
+          const pageOffset = Number(current - page);
+          const chunk = Number(filesz - copied > BigInt(PAGE_SIZE - pageOffset)
+            ? BigInt(PAGE_SIZE - pageOffset) : filesz - copied);
+          const physical = addressSpace.translate(current);
+          if (physical === null || !writePhysical(physical,
+            image.slice(Number(fileOffset + copied), Number(fileOffset + copied) + chunk))) {
+            return fail(`Gagal menyalin isi segmen ELF #${i}; transaksi dibatalkan.`);
+          }
+          copied += BigInt(chunk);
+        }
+      }
+
+      let segmentCount = 0;
+      const totalMappedBytes = pages.length * PAGE_SIZE;
+      let bssBase: bigint | undefined;
+      let bssSizeBytes: number | undefined;
+      for (let i = 0; i < phnum; i++) {
+        const offset = phoff + i * phentsize;
+        if (view.getUint32(offset, true) !== this.PT_LOAD) continue;
+        const flags = view.getUint32(offset + 4, true);
+        const vaddr = view.getBigUint64(offset + 16, true);
+        const filesz = view.getBigUint64(offset + 32, true);
+        const memsz = view.getBigUint64(offset + 40, true);
+        const isExec = (flags & this.PF_X) !== 0;
+        const isWrite = (flags & this.PF_W) !== 0;
+        const permissions = pagePermissions.get(vaddr & ~BigInt(PAGE_SIZE - 1))!;
+        const regionType = isExec ? UserRegionType.TEXT : isWrite ? UserRegionType.DATA : UserRegionType.RODATA;
+        const id = `elf_loaded_seg_${i}`;
+        addressSpace.addRegion({ id, type: regionType, virtualAddress: vaddr,
+          sizeBytes: Number(memsz), permissions, isShared: false, name: `PT_LOAD_${regionType}` });
+        regionIds.push(id);
+        if (memsz > filesz) { bssBase = vaddr + filesz; bssSizeBytes = Number(memsz - filesz); }
+        segmentCount++;
+      }
+      return { success: true, program: { entryPoint: checked.rencana.entryPoint,
+        segmentCount, totalMappedBytes, bssBase, bssSizeBytes } };
+    } catch (error) {
+      return fail(error instanceof Error ? error.message : 'Kesalahan backend saat memuat ELF.');
+    }
+  }
+
 }

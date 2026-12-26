@@ -293,6 +293,11 @@ export class AddressSpace {
     return this.regions.get(id);
   }
 
+  /** Remove a region registered by a failed transactional loader. */
+  public removeRegion(id: string): boolean {
+    return this.regions.delete(id);
+  }
+
   public getAllRegions(): UserMemoryRegion[] {
     return Array.from(this.regions.values());
   }
