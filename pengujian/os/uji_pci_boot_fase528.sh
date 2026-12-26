@@ -18,6 +18,7 @@ if (m.nativePayloadExecutedByBootstrap !== true) throw new Error('Native PCI pro
 if (m.nativePciProbeExecutedBeforeBootSentinel !== true) throw new Error('Native PCI probe belum dijalankan sebelum sentinel');
 if (m.nativeBootstrapPmmProbeExecutedBeforePciEnumeration !== true) throw new Error('Native bootstrap PMM probe belum dijalankan sebelum enumerasi PCI');
 if (m.nativeMultiboot2RootPartuuidParserLinked !== true || m.nativeMultiboot2RootPartuuidParserExecutedBeforeBootSentinel !== true) throw new Error('Native root PARTUUID parser belum tertaut dan dijalankan');
+if (m.nativeVirtioBlockPciDiscoveryLinked !== true || m.nativeVirtioBlockPciDiscoveryExecutedBeforeBootSentinel !== true) throw new Error('Native VirtIO Block PCI discovery belum tertaut dan dijalankan');
 if (m.nativeAlignmentPaddingBytes !== ((16 - (m.bootstrapBytes % 16)) % 16)) throw new Error('Padding alignment native tidak sesuai');
 if (Number(BigInt(m.nativeEntryPoint) % 16n) !== 0) throw new Error('Entry point native tidak sejajar 16 byte');
 if (!Number.isInteger(m.nativePayloadBytes) || m.nativePayloadBytes <= 0) throw new Error('Payload native kosong');
