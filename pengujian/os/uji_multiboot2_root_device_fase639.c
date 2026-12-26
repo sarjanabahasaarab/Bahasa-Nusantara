@@ -71,7 +71,7 @@ int main(void){
   put32(mbi+4u,0u);put32(mbi+12u,9u);
   assert(nus_mb2_parse_root_device(mbi,n,&out)==NUS_MB2_ROOT_TAG);
   put32(mbi+12u,8u);
-  assert(nus_mb2_parse_root_device(mbi,n-1u,&out)==NUS_MB2_ROOT_MBI);
+  assert(nus_mb2_parse_root_device(mbi,n-1u,&out)==NUS_MB2_ROOT_INVALID);
  }
  return 0;
 }
