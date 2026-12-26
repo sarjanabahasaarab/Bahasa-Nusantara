@@ -62,7 +62,7 @@ MOCK
 chmod +x "$TMP/mockbin/grub-install"
 set +e
 FAIL_OUTPUT="$(PATH="$TMP/mockbin:$PATH" MOCK_BIOS_PART="${LOOP}p1" \
-  "$ROOT/scripts/install-bootloader" --disk "$LOOP" --boot-partition "$BOOT_PART" \
+  bash "$ROOT/scripts/install-bootloader" --disk "$LOOP" --boot-partition "$BOOT_PART" \
   --root-partition "$ROOT_PART" --kernel "$TMP/nusantara-kernel.elf" \
   --mode both --apply --confirm-disk "$LOOP" 2>&1)"
 FAIL_STATUS=$?
@@ -78,10 +78,10 @@ rm -rf "$FAIL_BACKUP"
 AFTER_HASH="$(sha256sum "$DISK_IMAGE" | awk '{print $1}')"
 [[ "$BEFORE_HASH" == "$AFTER_HASH" ]]
 
-DRY="$("$ROOT/scripts/install-bootloader" --disk "$LOOP" --boot-partition "$BOOT_PART" \
+DRY="$(bash "$ROOT/scripts/install-bootloader" --disk "$LOOP" --boot-partition "$BOOT_PART" \
   --root-partition "$ROOT_PART" --kernel "$TMP/nusantara-kernel.elf" --mode both --dry-run)"
 grep -Fq "[DRY-RUN]" <<<"$DRY"
-APPLY="$("$ROOT/scripts/install-bootloader" --disk "$LOOP" --boot-partition "$BOOT_PART" \
+APPLY="$(bash "$ROOT/scripts/install-bootloader" --disk "$LOOP" --boot-partition "$BOOT_PART" \
   --root-partition "$ROOT_PART" --kernel "$TMP/nusantara-kernel.elf" --mode both \
   --apply --confirm-disk "$LOOP")"
 grep -Fq "[SUKSES]" <<<"$APPLY"
