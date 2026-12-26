@@ -1,0 +1,28 @@
+name: Phase 653 MMIO exact reservation token
+on:
+  pull_request:
+    paths:
+      - 'src/runtime/os/arch/x86_64/pci-mmio-map.*'
+      - 'pengujian/os/uji_pci_mmio_map_fase590.c'
+      - 'docs/os/PHASE-653-MMIO-EXACT-RESERVATION-OWNERSHIP.md'
+      - '.github/workflows/phase653-mmio-exact-reservation-token.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'src/runtime/os/arch/x86_64/pci-mmio-map.*'
+      - 'pengujian/os/uji_pci_mmio_map_fase590.c'
+      - 'docs/os/PHASE-653-MMIO-EXACT-RESERVATION-OWNERSHIP.md'
+      - '.github/workflows/phase653-mmio-exact-reservation-token.yml'
+jobs:
+  host-test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compile with strict warnings
+        run: >-
+          cc -std=c11 -Wall -Wextra -Werror -pedantic -O2
+          src/runtime/os/arch/x86_64/pci-mmio-map.c
+          pengujian/os/uji_pci_mmio_map_fase590.c
+          -o /tmp/uji-pci-mmio-map-phase653
+      - name: Run MMIO mapping ownership tests
+        run: /tmp/uji-pci-mmio-map-phase653
