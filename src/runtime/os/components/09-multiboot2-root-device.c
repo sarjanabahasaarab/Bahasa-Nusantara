@@ -1,5 +1,4 @@
 #include "09-multiboot2-root-device.h"
-#include <string.h>
 #define MB2_TAG_END 0u
 #define MB2_TAG_CMDLINE 1u
 #define MB2_HEADER_BYTES 8u
@@ -7,6 +6,7 @@
 static uint32_t read_le32(const uint8_t*p){
  return (uint32_t)p[0]|((uint32_t)p[1]<<8)|((uint32_t)p[2]<<16)|((uint32_t)p[3]<<24);
 }
+static int bytes_equal(const uint8_t*a,const char*b,size_t n){for(size_t i=0;i<n;++i)if(a[i]!=(uint8_t)b[i])return 0;return 1;}
 static int uuid_valid(const char*p,size_t n){
  if(n!=NUS_MB2_ROOT_PARTUUID_LENGTH)return 0;
  for(size_t i=0;i<n;++i){
@@ -33,17 +33,17 @@ static nus_mb2_root_result parse_command_line(const uint8_t*text,size_t bytes,
   while(cursor<end&&text[cursor]!=' ')++cursor;
   size_t token_length=cursor-token_start;
   static const char prefix[]=MB2_ROOT_PREFIX;
-  if(token_length>=5u&&memcmp(text+token_start,"root=",5u)==0){
+  if(token_length>=5u&&bytes_equal(text+token_start,"root=",5u)){
    if(found)return NUS_MB2_ROOT_DUPLICATE;
    found=1;
    if(token_length!=sizeof(prefix)-1u+NUS_MB2_ROOT_PARTUUID_LENGTH||
-      memcmp(text+token_start,prefix,sizeof(prefix)-1u)!=0||
+      !bytes_equal(text+token_start,prefix,sizeof(prefix)-1u)||
       !uuid_valid((const char*)text+token_start+sizeof(prefix)-1u,
                   NUS_MB2_ROOT_PARTUUID_LENGTH))
     return NUS_MB2_ROOT_UNSUPPORTED;
    candidate->kind=NUS_MB2_ROOT_PARTUUID;
-   memcpy(candidate->partuuid,text+token_start+sizeof(prefix)-1u,
-          NUS_MB2_ROOT_PARTUUID_LENGTH);
+   for(size_t i=0;i<NUS_MB2_ROOT_PARTUUID_LENGTH;++i)
+    candidate->partuuid[i]=(char)text[token_start+sizeof(prefix)-1u+i];
    candidate->partuuid[NUS_MB2_ROOT_PARTUUID_LENGTH]='\0';
   }
  }
@@ -58,7 +58,8 @@ nus_mb2_root_result nus_mb2_parse_root_device(
  total=read_le32(bytes);
  if(read_le32(bytes+4u)!=0u||total<16u||total>available_bytes||(total&7u)!=0u)
   return NUS_MB2_ROOT_MBI;
- memset(&candidate,0,sizeof candidate);candidate.kind=NUS_MB2_ROOT_NONE;
+ candidate.kind=NUS_MB2_ROOT_NONE;
+ for(size_t i=0;i<sizeof candidate.partuuid;++i)candidate.partuuid[i]='\0';
  while(offset<total){
   uint32_t type,size;
   if(total-offset<MB2_HEADER_BYTES)return NUS_MB2_ROOT_TAG;
