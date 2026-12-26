@@ -92,13 +92,12 @@ nus_fs_data_result nus_fs_file_write_extents(
         device->write_blocks == 0)
         return NUS_FS_DATA_INVALID;
     *blocks_written = 0u;
-    if (input_length > UINT64_MAX || (input_length != 0u && input == 0))
+    if (input_length != 0u && input == 0)
         return NUS_FS_DATA_INVALID;
     if ((uint64_t)input_length == 0u) {
         return extent_count == 0u ? NUS_FS_DATA_OK : NUS_FS_DATA_EXTENT_CORRUPT;
     }
-    if ((uint64_t)input_length > (uint64_t)SIZE_MAX ||
-        scratch_capacity < device->block_size)
+    if (scratch_capacity < device->block_size)
         return NUS_FS_DATA_BUFFER_SMALL;
     needed_blocks = (uint64_t)input_length / device->block_size;
     if ((uint64_t)input_length % device->block_size != 0u) ++needed_blocks;
