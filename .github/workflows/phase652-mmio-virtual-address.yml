@@ -1,0 +1,26 @@
+name: Phase 652 MMIO virtual address reservation
+on:
+  pull_request:
+    paths:
+      - 'src/runtime/os/arch/x86_64/mmio-virtual-address.*'
+      - 'pengujian/os/uji_mmio_virtual_address_fase652.c'
+      - '.github/workflows/phase652-mmio-virtual-address.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'src/runtime/os/arch/x86_64/mmio-virtual-address.*'
+      - 'pengujian/os/uji_mmio_virtual_address_fase652.c'
+      - '.github/workflows/phase652-mmio-virtual-address.yml'
+jobs:
+  host-test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compile with strict warnings
+        run: >-
+          cc -std=c11 -Wall -Wextra -Werror -pedantic -O2
+          src/runtime/os/arch/x86_64/mmio-virtual-address.c
+          pengujian/os/uji_mmio_virtual_address_fase652.c
+          -o /tmp/uji-mmio-virtual-address-fase652
+      - name: Run reservation contract tests
+        run: /tmp/uji-mmio-virtual-address-fase652
