@@ -18,8 +18,17 @@ typedef enum {
     NUS_GPT_BAD_PARTITION,
     NUS_GPT_PARTITION_OVERLAP,
     NUS_GPT_BAD_DISK_GUID,
-    NUS_GPT_HEADER_MISMATCH
+    NUS_GPT_HEADER_MISMATCH,
+    NUS_GPT_PARTITION_NOT_FOUND
 } nus_gpt_status;
+
+typedef struct {
+    uint8_t type_guid[16];
+    uint8_t unique_guid[16];
+    uint64_t first_lba;
+    uint64_t last_lba;
+    uint64_t block_count;
+} nus_gpt_partition_info;
 
 typedef struct {
     uint64_t current_lba;
@@ -61,5 +70,16 @@ nus_gpt_status nus_gpt_pair_validate(
     size_t sector_size, uint64_t disk_sectors,
     const uint8_t *primary_entries, const uint8_t *backup_entries,
     size_t entries_bytes, uint32_t *out_active_count);
+
+/*
+ * Validate both GPT copies and resolve a canonical PARTUUID string to one
+ * active partition. The output is published only when the unique GUID matches.
+ */
+nus_gpt_status nus_gpt_find_partition_by_partuuid(
+    const uint8_t *primary_sector, const uint8_t *backup_sector,
+    size_t sector_size, uint64_t disk_sectors,
+    const uint8_t *primary_entries, const uint8_t *backup_entries,
+    size_t entries_bytes, const char *partuuid,
+    nus_gpt_partition_info *out);
 
 #endif
