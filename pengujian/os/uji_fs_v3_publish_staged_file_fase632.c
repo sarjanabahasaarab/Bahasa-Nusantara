@@ -7,6 +7,7 @@
 #include "09-extent-map-io.h"
 #include "09-sha256.h"
 #include "09-fs-v3-install-file-stream.h"
+#include "09-fs-v3-install-tree.h"
 
 #define BS 512u
 #define NB 256u
@@ -18,7 +19,10 @@
 #define JOURNAL_BYTES (JOURNAL_BLOCKS*BS)
 typedef struct { uint8_t bytes[NB*BS]; unsigned writes,flushes; int fail_write; uint64_t fail_lba; } mock_disk;
 typedef struct { const uint8_t *bytes; size_t size; } memory_source;
+typedef struct { const char *path; memory_source *source; } source_registry;
 static int read_memory_source(void*p,uint64_t offset,void*buffer,size_t requested,size_t*read_bytes){memory_source*s=p;if(!s||!read_bytes||offset>s->size||requested>s->size-(size_t)offset)return -1;memcpy(buffer,s->bytes+(size_t)offset,requested);*read_bytes=requested;return 0;}
+static int open_memory_source(void*p,const char*path,size_t path_length,void**source,uint64_t*size){source_registry*r=p;if(!r||!path||!source||!size||strlen(r->path)!=path_length||memcmp(r->path,path,path_length)!=0)return -1;*source=r->source;*size=r->source->size;return 0;}
+static void close_memory_source(void*p,void*source){(void)p;(void)source;}
 static void sha256_bytes(const void*data,size_t length,uint8_t digest[32]){nus_sha256_context c;nus_sha256_init(&c);assert(nus_sha256_update(&c,data,length)==0);assert(nus_sha256_final(&c,digest)==0);}
 static int rd(void*p,uint64_t l,uint64_t n,void*b){mock_disk*d=p;if(l>NB||n>NB-l)return -1;memcpy(b,d->bytes+(size_t)l*BS,(size_t)n*BS);return 0;}
 static int wr(void*p,uint64_t l,uint64_t n,const void*b){mock_disk*d=p;if(l>NB||n>NB-l)return -1;if(d->fail_write&&l==d->fail_lba)return -1;memcpy(d->bytes+(size_t)l*BS,b,(size_t)n*BS);d->writes++;return 0;}
@@ -69,15 +73,11 @@ int main(void){
   publish_extents,4u,publish_candidate_inodes,INODE_BYTES/80u,
   publish_candidate_dirs,64u
  };
- uint64_t boot_inode=0u;
- assert(nus_fs_v3_publish_empty_directory(&durable,&mounted,&inodes,&dirs,
-  1u,1u,"boot",4u,5u,6u,0u,0u,0755u,0u,1u,&w,&boot_inode)==NUS_FS_V3_FILE_PUBLISH_OK);
- assert(boot_inode==2u&&inodes.count==2u&&dirs.count==1u&&mounted.mounted);
- assert(inodes.slots[0].inode.metadata.link_count==3u);
 
- /* Stream and hash the file, then atomically publish its inode and directory entry. */
+ /* Install the signed manifest's nested directory and file through the tree API. */
  const uint8_t file_data[]={'N','U','S','\n','A'};
  memory_source source={file_data,sizeof file_data};
+ source_registry registry={"boot/kernel.bin",&source};
  uint8_t expected_digest[32],stage_map_scratch[BS],stage_block_scratch[BS];
  nus_fs_data_extent stage_extents[4];
  sha256_bytes(file_data,sizeof file_data,expected_digest);
@@ -85,16 +85,30 @@ int main(void){
   stage_extents,4u,stage_map_scratch,sizeof stage_map_scratch,
   stage_block_scratch,sizeof stage_block_scratch,&w
  };
+ nus_fs_v3_manifest_entry manifest[2]={
+  {"boot",4u,NUS_FS_V3_MANIFEST_DIRECTORY,0u,0755u,{0}},
+  {"boot/kernel.bin",15u,NUS_FS_V3_MANIFEST_REGULAR_FILE,sizeof file_data,0644u,{0}}
+ };
+ memcpy(manifest[1].sha256,expected_digest,sizeof expected_digest);
+ nus_fs_v3_directory_binding directory_bindings[2];
+ nus_fs_v3_tree_install_workspace tree_workspace={directory_bindings,2u,&stream_workspace};
  nus_fs_stream_stage_result stage_error=NUS_FS_STREAM_STAGE_INVALID;
  nus_fs_v3_file_publish_result publish_error=NUS_FS_V3_FILE_PUBLISH_INVALID;
- uint64_t new_inode=0u,map_lba=0u;
+ nus_fs_v3_file_publish_result directory_error=NUS_FS_V3_FILE_PUBLISH_INVALID;
+ uint64_t installed_sequence=0u,map_lba=0u;
+ size_t files_installed=0u,directories_installed=0u,failure_index=0u;
  uint8_t block_scratch[BS];
- assert(nus_fs_v3_install_regular_file_stream(&durable,&mounted,&inodes,&dirs,
-  1u,boot_inode,"kernel.bin",10u,sizeof file_data,10u,11u,1000u,1000u,0644u,
-  read_memory_source,&source,expected_digest,1u,2u,&stream_workspace,&new_inode,
-  &stage_error,&publish_error)==NUS_FS_V3_STREAM_INSTALL_OK);
- assert(stage_error==NUS_FS_STREAM_STAGE_OK&&publish_error==NUS_FS_V3_FILE_PUBLISH_OK);
- assert(new_inode==3u&&inodes.count==3u&&dirs.count==2u&&mounted.mounted);
+ assert(nus_fs_v3_install_manifest_tree(&durable,&mounted,&inodes,&dirs,1u,
+  manifest,2u,open_memory_source,read_memory_source,close_memory_source,&registry,
+  10u,1000u,1000u,0u,&tree_workspace,&installed_sequence,&files_installed,
+  &directories_installed,&failure_index,&stage_error,&publish_error,&directory_error)
+  ==NUS_FS_V3_TREE_INSTALL_OK);
+ assert(installed_sequence==2u&&files_installed==1u&&directories_installed==1u);
+ assert(failure_index==SIZE_MAX&&stage_error==NUS_FS_STREAM_STAGE_OK);
+ assert(publish_error==NUS_FS_V3_FILE_PUBLISH_OK&&directory_error==NUS_FS_V3_FILE_PUBLISH_OK);
+ uint64_t boot_inode=directory_bindings[0].inode_number;
+ assert(boot_inode==2u&&inodes.count==3u&&dirs.count==2u&&mounted.mounted);
+ assert(inodes.slots[0].inode.metadata.link_count==3u);
  const nus_fs_inode_v2_slot *installed=0;
  for(size_t i=0;i<inodes.capacity;i++)
   if(inodes.slots[i].occupied&&inodes.slots[i].inode.metadata.inode_number==3u)installed=&inodes.slots[i];

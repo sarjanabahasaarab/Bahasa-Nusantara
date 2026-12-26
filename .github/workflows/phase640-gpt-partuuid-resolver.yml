@@ -1,0 +1,24 @@
+name: Phase 640 GPT PARTUUID Partition Resolver
+on:
+  pull_request:
+    paths:
+      - "src/runtime/os/components/19-gpt-reader.*"
+      - "pengujian/os/uji_gpt_reader_native.*"
+      - "pengujian/os/uji_gpt_reader_native.sh"
+      - ".github/workflows/phase640-gpt-partuuid-resolver.yml"
+  push:
+    branches: [main]
+    paths:
+      - "src/runtime/os/components/19-gpt-reader.*"
+      - "pengujian/os/uji_gpt_reader_native.*"
+      - "pengujian/os/uji_gpt_reader_native.sh"
+      - ".github/workflows/phase640-gpt-partuuid-resolver.yml"
+permissions:
+  contents: read
+jobs:
+  gpt-partuuid-resolver:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Strict native GPT reader and PARTUUID resolver tests
+        run: bash pengujian/os/uji_gpt_reader_native.sh
