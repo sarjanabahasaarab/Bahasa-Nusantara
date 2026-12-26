@@ -21,6 +21,25 @@ typedef struct nus_virtio_pci_notify_platform {
     void *context;
 } nus_virtio_pci_notify_platform;
 
+/* Caller-owned persistent binding; region and platform callback context must
+ * outlive every notification made through the resulting nus_virtio_notify_io. */
+typedef struct nus_virtio_pci_notify_binding {
+    const nus_virtio_mmio_region *region;
+    nus_virtio_mmio_write16_fn write16;
+    nus_virtio_mmio_write_barrier_fn write_barrier;
+    void *platform_context;
+} nus_virtio_pci_notify_binding;
+
+/* Build a persistent notify callback context suitable for long-lived block
+ * devices. binding_out and notify_out must be disjoint from each other and
+ * from all input descriptors. */
+int nus_virtio_pci_notify_bind_mapped_region(
+    const nus_virtio_pci_capability *capability,
+    const nus_virtio_mmio_region *region,
+    const nus_virtio_pci_notify_platform *platform,
+    nus_virtio_pci_notify_binding *binding_out,
+    nus_virtio_notify_io *notify_out);
+
 /*
  * Connect a parsed VirtIO PCI notify capability and its already mapped BAR
  * subrange to the bounded queue-notification contract. The platform callbacks
