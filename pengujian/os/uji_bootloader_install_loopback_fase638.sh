@@ -32,7 +32,8 @@ sgdisk -o \
   -n 2:0:+256M -t 2:EF00 -c 2:EFI_SYSTEM \
   -n 3:0:0 -t 3:8300 -c 3:NUSANTARA_ROOT "$DISK_IMAGE"
 LOOP="$(losetup --find --show --partscan "$DISK_IMAGE")" || { echo "[GAGAL] Could not attach loopback disk." >&2; exit 1; }
-if command -v udevadm >/dev/null 2>&1; then udevadm settle; fi
+if command -v partx >/dev/null 2>&1; then partx -u "$LOOP" || true; fi
+if command -v udevadm >/dev/null 2>&1; then udevadm settle || true; fi
 BOOT_PART="${LOOP}p2"
 ROOT_PART="${LOOP}p3"
 for attempt in $(seq 1 50); do
@@ -40,7 +41,7 @@ for attempt in $(seq 1 50); do
   sleep 0.1
 done
 [[ -b "$BOOT_PART" && -b "$ROOT_PART" ]] || { echo "[GAGAL] Loop partition devices did not appear: $BOOT_PART / $ROOT_PART" >&2; losetup -l; ls -l /dev/loop* 2>/dev/null || true; exit 1; }
-mkfs.vfat -F32 "$BOOT_PART" >/dev/null
+mkfs.vfat -F32 "$BOOT_PART" >/dev/null || { echo "[GAGAL] Could not format test ESP: $BOOT_PART" >&2; exit 1; }
 
 # Inject a partial BIOS install failure and require byte-for-byte disk rollback.
 BEFORE_HASH="$(sha256sum "$DISK_IMAGE" | awk '{print $1}')"
