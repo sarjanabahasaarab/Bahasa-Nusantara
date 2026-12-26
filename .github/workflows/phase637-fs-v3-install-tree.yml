@@ -1,0 +1,24 @@
+name: Phase 637 Manifest-Driven Rootfs Tree Installer
+on:
+  pull_request:
+    paths:
+      - "src/runtime/os/components/09-fs-v3-install-tree.*"
+      - "src/runtime/os/components/09-fs-v3-install-file-stream.*"
+      - "pengujian/os/uji_fs_v3_publish_staged_file_fase632.*"
+      - ".github/workflows/phase637-fs-v3-install-tree.yml"
+  push:
+    branches: [main]
+    paths:
+      - "src/runtime/os/components/09-fs-v3-install-tree.*"
+      - "src/runtime/os/components/09-fs-v3-install-file-stream.*"
+      - "pengujian/os/uji_fs_v3_publish_staged_file_fase632.*"
+      - ".github/workflows/phase637-fs-v3-install-tree.yml"
+permissions:
+  contents: read
+jobs:
+  manifest-tree-install:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Uji instalasi manifest tree end-to-end
+        run: bash pengujian/os/uji_fs_v3_publish_staged_file_fase632.sh

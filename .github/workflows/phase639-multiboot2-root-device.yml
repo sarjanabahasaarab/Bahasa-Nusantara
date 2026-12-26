@@ -1,0 +1,22 @@
+name: Phase 639 Multiboot2 Root PARTUUID Boot Contract
+on:
+  pull_request:
+    paths:
+      - "src/runtime/os/components/09-multiboot2-root-device.*"
+      - "pengujian/os/uji_multiboot2_root_device_fase639.*"
+      - ".github/workflows/phase639-multiboot2-root-device.yml"
+  push:
+    branches: [main]
+    paths:
+      - "src/runtime/os/components/09-multiboot2-root-device.*"
+      - "pengujian/os/uji_multiboot2_root_device_fase639.*"
+      - ".github/workflows/phase639-multiboot2-root-device.yml"
+permissions:
+  contents: read
+jobs:
+  root-device-parser:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compile strict C and test Multiboot2 root selector
+        run: bash pengujian/os/uji_multiboot2_root_device_fase639.sh

@@ -1,0 +1,29 @@
+name: Phase 633 Rootfs Manifest Verification
+on:
+  pull_request:
+    paths:
+      - "src/build/rootfs-manifest.ts"
+      - "pengujian/build/uji_rootfs_manifest_fase633.ts"
+      - "package.json"
+      - ".github/workflows/phase633-rootfs-manifest.yml"
+  push:
+    branches: [main]
+    paths:
+      - "src/build/rootfs-manifest.ts"
+      - "pengujian/build/uji_rootfs_manifest_fase633.ts"
+      - "package.json"
+      - ".github/workflows/phase633-rootfs-manifest.yml"
+permissions:
+  contents: read
+jobs:
+  rootfs-manifest:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Uji manifest rootfs dan tanda tangan Ed25519
+        run: npm run test:rootfs-manifest-v633
