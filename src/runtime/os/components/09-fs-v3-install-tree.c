@@ -8,7 +8,8 @@ static int overlaps(const void*a,size_t an,const void*b,size_t bn){
 }
 static int compare_path(const char*a,size_t an,const char*b,size_t bn){
  size_t n=an<bn?an:bn;int c=memcmp(a,b,n);
- if(c<0)return -1;if(c>0)return 1;
+ if(c<0)return -1;
+ if(c>0)return 1;
  return an<bn?-1:an>bn?1:0;
 }
 static int valid_component(const char*p,size_t n){
@@ -49,9 +50,6 @@ static size_t find_directory(const nus_fs_v3_directory_binding*d,size_t count,
  }
  return lo<count&&compare_path(d[lo].path,d[lo].path_length,path,length)==0?lo:SIZE_MAX;
 }
-static int digest_nonzero(const uint8_t digest[32]){
- uint8_t value=0u;for(size_t i=0;i<32u;++i)value|=digest[i];return value!=0u;
-}
 nus_fs_v3_tree_install_result nus_fs_v3_install_manifest_tree(
  const nus_fs_journal_durable_device*durable,nus_fs_v3_mount*mount,
  nus_fs_inode_v2_table*inode_table,nus_fs_directory_table*dirs,uint64_t root_inode,
@@ -66,7 +64,7 @@ nus_fs_v3_tree_install_result nus_fs_v3_install_manifest_tree(
  nus_fs_v3_file_publish_result*directory_publish_error_out){
  size_t directory_count=0u,files=0u,dirs_done=0u;
  uint64_t sequence=last_sequence;
- if(!durable||!mount||!mount->mounted||!inode_table||!dirs||!root_inode||
+ if(!durable||!mount||!mount->mounted||!inode_table||!inode_table->slots||!inode_table->capacity||!dirs||!dirs->entries||!dirs->capacity||!root_inode||
     (!entries&&entry_count)||entry_count>NUS_FS_V3_INSTALL_TREE_MAX_ENTRIES||
     !w||!w->directories||!w->file_workspace||!last_sequence_out||
     !files_installed_out||!directories_installed_out||!failure_index_out||
@@ -75,7 +73,9 @@ nus_fs_v3_tree_install_result nus_fs_v3_install_manifest_tree(
     (entry_count>UINT64_MAX-last_sequence))
   return NUS_FS_V3_TREE_INSTALL_INVALID;
  if(entry_count>SIZE_MAX/sizeof(*entries)||
-    w->directory_capacity>SIZE_MAX/sizeof(*w->directories))
+    w->directory_capacity>SIZE_MAX/sizeof(*w->directories)||
+    inode_table->capacity>SIZE_MAX/sizeof(*inode_table->slots)||
+    dirs->capacity>SIZE_MAX/sizeof(*dirs->entries))
   return NUS_FS_V3_TREE_INSTALL_CAPACITY;
  if(w->directory_capacity<entry_count||
     w->file_workspace->publish_workspace==0||
@@ -109,7 +109,7 @@ nus_fs_v3_tree_install_result nus_fs_v3_install_manifest_tree(
    if(directory_count>=w->directory_capacity)return NUS_FS_V3_TREE_INSTALL_CAPACITY;
    w->directories[directory_count++]=(nus_fs_v3_directory_binding){e->path,e->path_length,0u};
   }else if(e->kind==NUS_FS_V3_MANIFEST_REGULAR_FILE){
-   if((e->mode!=0644u&&e->mode!=0755u)||!digest_nonzero(e->sha256))
+   if(e->mode!=0644u&&e->mode!=0755u)
     return NUS_FS_V3_TREE_INSTALL_MANIFEST_INVALID;
   }else return NUS_FS_V3_TREE_INSTALL_MANIFEST_INVALID;
  }
@@ -124,7 +124,6 @@ nus_fs_v3_tree_install_result nus_fs_v3_install_manifest_tree(
  }
 
  /* Install in the signed manifest's parent-before-child lexical order. */
- size_t dir_cursor=0u;
  for(size_t i=0;i<entry_count;++i){
   const nus_fs_v3_manifest_entry*e=&entries[i];
   size_t p_len=parent_length(e->path,e->path_length),name_len=0u;
@@ -154,6 +153,7 @@ nus_fs_v3_tree_install_result nus_fs_v3_install_manifest_tree(
    if(map_index==SIZE_MAX){mount->mounted=0;*failure_index_out=i;return NUS_FS_V3_TREE_INSTALL_RECOVERY_REQUIRED;}
    w->directories[map_index].inode_number=new_inode;
    ++dirs_done;++sequence;*last_sequence_out=sequence;
+   *directories_installed_out=dirs_done;
   }else{
    void*source=0;uint64_t source_size=0u;
    if(source_open(source_context,e->path,e->path_length,&source,&source_size)!=0||
@@ -177,6 +177,7 @@ nus_fs_v3_tree_install_result nus_fs_v3_install_manifest_tree(
       NUS_FS_V3_TREE_INSTALL_RECOVERY_REQUIRED:NUS_FS_V3_TREE_INSTALL_FILE;
    }
    ++files;++sequence;*last_sequence_out=sequence;
+   *files_installed_out=files;
   }
  }
  *files_installed_out=files;*directories_installed_out=dirs_done;
