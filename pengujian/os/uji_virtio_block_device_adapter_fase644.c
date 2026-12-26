@@ -102,11 +102,17 @@ static int yield_device(void *opaque) {
             data[adapter->request.data_length - 1u] == 0x5Bu;
     }
     *(uint8_t *)adapter->status_memory.virtual_address = NUS_VIRTIO_BLK_S_OK;
-    adapter->queue->used_ring[0].id = adapter->request.descriptor_head;
-    adapter->queue->used_ring[0].length =
-        adapter->request.operation == NUS_VIRTIO_BLK_T_IN
-            ? adapter->request.data_length + 1u : 1u;
-    *adapter->queue->used_index = (uint16_t)(adapter->queue->last_used_index + 1u);
+    {
+        uint16_t ring_slot = (uint16_t)(
+            adapter->queue->last_used_index % adapter->queue->queue_size);
+        adapter->queue->used_ring[ring_slot].id =
+            adapter->request.descriptor_head;
+        adapter->queue->used_ring[ring_slot].length =
+            adapter->request.operation == NUS_VIRTIO_BLK_T_IN
+                ? adapter->request.data_length + 1u : 1u;
+        *adapter->queue->used_index =
+            (uint16_t)(adapter->queue->last_used_index + 1u);
+    }
     fake->complete_next = 0u;
     return 0;
 }
