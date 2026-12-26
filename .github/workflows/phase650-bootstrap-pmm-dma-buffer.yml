@@ -1,0 +1,20 @@
+name: Phase 650 bootstrap PMM DMA buffer adapter
+on:
+  pull_request:
+    paths: ['src/runtime/os/arch/x86_64/bootstrap-dma-buffer.*','src/runtime/os/arch/x86_64/x86-bootstrap-direct-map.*','pengujian/os/uji_bootstrap_dma_buffer_fase650.c','.github/workflows/phase650-bootstrap-pmm-dma-buffer.yml']
+  push:
+    branches: [main]
+    paths: ['src/runtime/os/arch/x86_64/bootstrap-dma-buffer.*','src/runtime/os/arch/x86_64/x86-bootstrap-direct-map.*','pengujian/os/uji_bootstrap_dma_buffer_fase650.c','.github/workflows/phase650-bootstrap-pmm-dma-buffer.yml']
+jobs:
+  host-test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: >-
+          cc -std=c11 -Wall -Wextra -Werror -pedantic -O2
+          src/runtime/os/arch/x86_64/dma-buffer.c
+          src/runtime/os/arch/x86_64/x86-bootstrap-direct-map.c
+          src/runtime/os/arch/x86_64/bootstrap-dma-buffer.c
+          pengujian/os/uji_bootstrap_dma_buffer_fase650.c
+          -o /tmp/uji-bootstrap-dma-buffer
+      - run: /tmp/uji-bootstrap-dma-buffer

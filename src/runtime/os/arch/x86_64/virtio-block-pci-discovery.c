@@ -1,7 +1,6 @@
 #include "virtio-block-pci-discovery.h"
 
 #include <stddef.h>
-#include <string.h>
 
 typedef struct nus_virtio_blk_pci_reader {
     nus_pci_cf8cfc *pci;
@@ -9,6 +8,18 @@ typedef struct nus_virtio_blk_pci_reader {
     uint8_t device;
     uint8_t function;
 } nus_virtio_blk_pci_reader;
+
+static void clear_candidate(nus_virtio_blk_pci_candidate *candidate) {
+    unsigned char *bytes = (unsigned char *)candidate;
+    size_t i;
+    for (i = 0u; i < sizeof(*candidate); ++i) bytes[i] = 0u;
+}
+
+static void clear_candidates(nus_virtio_blk_pci_candidate *candidates,
+                             uint16_t capacity) {
+    uint16_t i;
+    for (i = 0u; i < capacity; ++i) clear_candidate(&candidates[i]);
+}
 
 static int read_function_word(void *opaque, uint16_t offset, uint32_t *value) {
     nus_virtio_blk_pci_reader *reader = (nus_virtio_blk_pci_reader *)opaque;
@@ -35,8 +46,7 @@ int nus_virtio_blk_pci_discover(
     if (malformed_out != NULL) *malformed_out = 0u;
     if (pci == NULL || candidates == NULL || candidate_capacity == 0u ||
         count_out == NULL || malformed_out == NULL) return -1;
-    memset(candidates, 0,
-           (size_t)candidate_capacity * sizeof(*candidates));
+    clear_candidates(candidates, candidate_capacity);
 
     for (bus = pci->bus_first; bus <= (uint16_t)pci->bus_last; ++bus) {
         uint8_t device;
@@ -81,7 +91,7 @@ int nus_virtio_blk_pci_discover(
 
                 if (read_word(pci, (uint8_t)bus, device, function, 0x34u,
                               &pointer_word) != 0) return -1;
-                memset(&candidate, 0, sizeof(candidate));
+                clear_candidate(&candidate);
                 reader.pci = pci;
                 reader.bus = (uint8_t)bus;
                 reader.device = device;
