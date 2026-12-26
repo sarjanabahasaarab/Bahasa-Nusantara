@@ -76,7 +76,7 @@ int main(void){
  assert(inodes.slots[0].inode.metadata.link_count==3u);
 
  /* Stream and hash the file, then atomically publish its inode and directory entry. */
- const uint8_t file_data[]={'N','U','S','\\n','A'};
+ const uint8_t file_data[]={'N','U','S','\n','A'};
  memory_source source={file_data,sizeof file_data};
  uint8_t expected_digest[32],stage_map_scratch[BS],stage_block_scratch[BS];
  nus_fs_data_extent stage_extents[4];
