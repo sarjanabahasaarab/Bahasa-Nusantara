@@ -254,7 +254,7 @@ int nusantara_kernel_native_bootstrap_pmm_probe(void)
         uint64_t root_physical;
         uint64_t target_physical = 0u;
         uint64_t *target_entries = 0;
-        const uint64_t test_virtual = UINT64_C(0xFFFF900000000000);
+        const uint64_t test_virtual = NUS_X86_64_VA_PCI_MMIO_BASE;
 
         __asm__ volatile ("mov %%cr3, %0" : "=r"(cr3) : : "memory");
         root_physical = cr3 & NUS_X86_64_PTE_ADDRESS_MASK;
