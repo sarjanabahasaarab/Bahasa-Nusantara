@@ -3,7 +3,7 @@
 ## Scope
 
 This phase adds a kernel-owned, bounded reservation manager for the x86-64
-low-canonical virtual address arena used by MMIO mappings. It is an allocator
+canonical virtual address arena used by MMIO mappings. It is an allocator
 for virtual ranges only; it does not create page-table entries and does not
 touch PCI configuration space or hardware.
 
@@ -11,7 +11,7 @@ touch PCI configuration space or hardware.
 
 - The platform supplies the arena base and size. No kernel virtual-address
   base is guessed or hard-coded by this module.
-- The arena must be page aligned, entirely in the 48-bit low-canonical half,
+- The arena must be page aligned, entirely within one 48-bit canonical half (low or high),
   and selected to exclude the kernel image, stacks, direct map, firmware/runtime
   mappings, and all other virtual address owners.
 - Reservations are page-sized, first-fit, and aligned to a power of two of at
