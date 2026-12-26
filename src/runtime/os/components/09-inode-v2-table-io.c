@@ -124,3 +124,42 @@ nus_fs_inode_v2_io_result nus_fs_inode_v2_table_store(
     *blocks_written=table_blocks;
     return NUS_FS_INODE_V2_IO_OK;
 }
+
+
+nus_fs_inode_v2_io_result nus_fs_inode_v2_table_encode(
+ const nus_fs_inode_v2_table *table,uint64_t table_blocks,uint32_t block_size,
+ uint64_t root_inode,uint8_t *image,size_t image_capacity) {
+ uint64_t bytes64,records64; size_t occupied=0u; int root_seen=0;
+ if(!table||!table->slots||!table->capacity||!root_inode||!image||
+    !table_blocks||!block_size) return NUS_FS_INODE_V2_IO_INVALID;
+ if(table_blocks>UINT64_MAX/block_size) return NUS_FS_INODE_V2_IO_RANGE;
+ bytes64=table_blocks*(uint64_t)block_size;
+ records64=bytes64/NUS_FS_INODE_V2_RECORD_BYTES;
+ if(bytes64>SIZE_MAX||bytes64>image_capacity) return NUS_FS_INODE_V2_IO_BUFFER_SMALL;
+ if(records64>SIZE_MAX||records64>table->capacity) return NUS_FS_INODE_V2_IO_TABLE_FULL;
+ for(size_t i=0u;i<table->capacity;++i) {
+  const nus_fs_inode_v2_slot *slot=&table->slots[i];
+  if(slot->occupied!=0&&slot->occupied!=1) return NUS_FS_INODE_V2_IO_CORRUPT;
+  if(!slot->occupied) continue;
+  if(i>=records64) return NUS_FS_INODE_V2_IO_TABLE_FULL;
+  if(nus_fs_inode_v2_encode(&slot->inode,image,NUS_FS_INODE_V2_RECORD_BYTES)!=NUS_FS_INODE_V2_OK)
+   return NUS_FS_INODE_V2_IO_CORRUPT;
+  for(size_t j=0u;j<i;++j)
+   if(table->slots[j].occupied&&table->slots[j].inode.metadata.inode_number==
+      slot->inode.metadata.inode_number) return NUS_FS_INODE_V2_IO_DUPLICATE;
+  if(slot->inode.metadata.inode_number==root_inode&&
+     slot->inode.metadata.type==NUS_FS_NODE_DIRECTORY) root_seen=1;
+  ++occupied;
+ }
+ if(occupied!=table->count) return NUS_FS_INODE_V2_IO_CORRUPT;
+ if(!root_seen) return NUS_FS_INODE_V2_IO_ROOT_MISSING;
+ memset(image,0,(size_t)bytes64);
+ for(size_t i=0u;i<table->capacity&&i<(size_t)records64;++i) {
+  if(!table->slots[i].occupied) continue;
+  if(nus_fs_inode_v2_encode(&table->slots[i].inode,
+      image+i*NUS_FS_INODE_V2_RECORD_BYTES,
+      NUS_FS_INODE_V2_RECORD_BYTES)!=NUS_FS_INODE_V2_OK)
+   return NUS_FS_INODE_V2_IO_CORRUPT;
+ }
+ return NUS_FS_INODE_V2_IO_OK;
+}
