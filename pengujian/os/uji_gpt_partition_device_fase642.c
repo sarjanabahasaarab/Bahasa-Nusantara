@@ -210,6 +210,20 @@ int main(void) {
         disk.fail_read = 0;
     }
 
+    /* A GPT scratch buffer must not alias the PARTUUID input bytes. */
+    {
+        uint8_t *saved_scratch = workspace.sector_scratch;
+        size_t saved_capacity = workspace.sector_scratch_capacity;
+        workspace.sector_scratch = (uint8_t *)uuid;
+        workspace.sector_scratch_capacity = sizeof(uuid) - 1u;
+        assert(nus_gpt_open_partition_by_partuuid(
+            &parent, uuid, sizeof(uuid) - 1u, &workspace, &disk,
+            disk_flush, &slice_context, &slice, &partition) ==
+            NUS_GPT_INVALID_ARGUMENT);
+        workspace.sector_scratch = saved_scratch;
+        workspace.sector_scratch_capacity = saved_capacity;
+    }
+
     /* Output aliasing with a scratch buffer is rejected before any write. */
     {
         uint8_t *saved_scratch = workspace.sector_scratch;
