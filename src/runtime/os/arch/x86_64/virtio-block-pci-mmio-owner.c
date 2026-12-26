@@ -44,17 +44,13 @@ static int capability_layout(
     for (i = 0u; i < capabilities->count; ++i) {
         const nus_virtio_pci_capability *entry = &capabilities->entries[i];
         const nus_virtio_pci_capability **slot = NULL;
-        uint8_t bit = 0u;
 
         if (entry->cfg_type == NUS_VIRTIO_PCI_CAP_COMMON) {
             slot = &common;
-            bit = 1u;
         } else if (entry->cfg_type == NUS_VIRTIO_PCI_CAP_DEVICE) {
             slot = &device;
-            bit = 2u;
         } else if (entry->cfg_type == NUS_VIRTIO_PCI_CAP_NOTIFY) {
             slot = &notify;
-            bit = 4u;
         } else {
             continue;
         }
