@@ -1,0 +1,31 @@
+name: Phase 643 NUSFS v3 PARTUUID Mount
+
+on:
+  pull_request:
+    paths:
+      - "src/runtime/os/components/09-fs-mount-v3.*"
+      - "src/runtime/os/components/20-gpt-partition-device.*"
+      - "src/runtime/os/components/20-fs-mount-v3-partuuid.*"
+      - "pengujian/os/uji_fs_mount_v3_partuuid.*"
+      - "pengujian/os/uji_fs_mount_v3.c"
+      - ".github/workflows/phase643-nusfs-v3-partuuid-mount.yml"
+  push:
+    branches: [main]
+    paths:
+      - "src/runtime/os/components/09-fs-mount-v3.*"
+      - "src/runtime/os/components/20-gpt-partition-device.*"
+      - "src/runtime/os/components/20-fs-mount-v3-partuuid.*"
+      - "pengujian/os/uji_fs_mount_v3_partuuid.*"
+      - "pengujian/os/uji_fs_mount_v3.c"
+      - ".github/workflows/phase643-nusfs-v3-partuuid-mount.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  nusfs-v3-partuuid-mount:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Strict native GPT-to-NUSFS mount integration test
+        run: bash pengujian/os/uji_fs_mount_v3_partuuid.sh
