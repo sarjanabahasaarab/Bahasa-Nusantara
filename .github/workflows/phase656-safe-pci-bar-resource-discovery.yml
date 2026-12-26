@@ -1,0 +1,29 @@
+name: Phase 656 safe PCI BAR resource discovery
+on:
+  pull_request:
+    paths:
+      - 'src/runtime/os/arch/x86_64/pci-config.*'
+      - 'pengujian/os/uji_pci_bar_resource_probe_fase656.c'
+      - 'docs/os/PHASE-656-SAFE-PCI-BAR-RESOURCE-DISCOVERY.md'
+      - '.github/workflows/phase656-safe-pci-bar-resource-discovery.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'src/runtime/os/arch/x86_64/pci-config.*'
+      - 'pengujian/os/uji_pci_bar_resource_probe_fase656.c'
+      - 'docs/os/PHASE-656-SAFE-PCI-BAR-RESOURCE-DISCOVERY.md'
+      - '.github/workflows/phase656-safe-pci-bar-resource-discovery.yml'
+jobs:
+  host-test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compile strict C11 with sanitizers
+        run: >-
+          cc -std=c11 -Wall -Wextra -Werror -pedantic -g -O1
+          -fno-omit-frame-pointer -fsanitize=address,undefined
+          src/runtime/os/arch/x86_64/pci-config.c
+          pengujian/os/uji_pci_bar_resource_probe_fase656.c
+          -o /tmp/uji-pci-bar-resource-probe-fase656
+      - name: Run PCI BAR resource discovery test
+        run: /tmp/uji-pci-bar-resource-probe-fase656
