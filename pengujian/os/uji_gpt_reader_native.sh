@@ -5,6 +5,7 @@ BUILD="$(mktemp -d)"
 trap 'rm -rf "$BUILD"' EXIT
 CC="${CC:-cc}"
 "$CC" -std=c11 -Wall -Wextra -Werror -pedantic -O2 \
+  "$ROOT/src/runtime/os/components/09-block-device-io.c" \
   "$ROOT/src/runtime/os/components/19-gpt-reader.c" \
   "$ROOT/pengujian/os/uji_gpt_reader_native.c" \
   -o "$BUILD/uji-gpt-reader"
