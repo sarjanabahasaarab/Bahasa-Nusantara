@@ -107,10 +107,12 @@ int nus_virtio_pci_notify_mapped_queue(
     nus_virtio_pci_notify_binding binding;
     nus_virtio_notify_io notify;
 
+    int bound;
     if (queue == NULL)
         return -1;
-    if (nus_virtio_pci_notify_bind_mapped_region(
-            capability, region, platform, &binding, &notify) != 0)
-        return -1;
+    bound = nus_virtio_pci_notify_bind_mapped_region(
+        capability, region, platform, &binding, &notify);
+    if (bound != 0)
+        return bound;
     return nus_virtio_pci_notify_queue(&notify, queue);
 }
