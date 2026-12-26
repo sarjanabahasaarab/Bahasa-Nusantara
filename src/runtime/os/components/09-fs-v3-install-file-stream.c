@@ -67,14 +67,15 @@ nus_fs_v3_stream_install_result nus_fs_v3_install_regular_file_stream(
  size_t extent_count=0u;
  nus_fs_stream_stage_result staged;
  nus_fs_v3_file_publish_result published;
- if(!durable||!mount||!mount->mounted||!inode_table||!directories||
+ if(!durable||!mount||!mount->mounted||!inode_table||!inode_table->slots||!inode_table->capacity||!directories||!directories->entries||!directories->capacity||
     !name||!name_length||!expected_sha256||!w||!w->stage_extents||
     !w->stage_extent_capacity||!w->stage_map_scratch||!w->stage_block_scratch||
     !w->publish_workspace||!new_inode_out||!stage_error_out||!publish_error_out||
     (file_size!=0u&&!read_at)||!sequence||sequence<=last_sequence)
   return NUS_FS_V3_STREAM_INSTALL_INVALID;
  dev=durable->device;
- if(!dev||!dev->block_size||workspaces_overlap(w))return NUS_FS_V3_STREAM_INSTALL_INVALID;
+ if(!dev||!dev->block_size||inode_table->capacity>SIZE_MAX/sizeof(*inode_table->slots)||
+    directories->capacity>SIZE_MAX/sizeof(*directories->entries)||workspaces_overlap(w))return NUS_FS_V3_STREAM_INSTALL_INVALID;
  {
   memory_range controls[9]={
    {durable,sizeof(*durable)},{dev,sizeof(*dev)},{mount,sizeof(*mount)},
