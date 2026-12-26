@@ -31,6 +31,7 @@ int nus_virtio_blk_pci_bind_mapped(
     int result;
 
     if (binding == NULL) return -1;
+    if (binding->initialized == 1u) return -7;
     if (capabilities == NULL || bars == NULL || map_mmio == NULL ||
         notify_platform == NULL) {
         clear_binding(binding);
