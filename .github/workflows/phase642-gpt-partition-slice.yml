@@ -1,0 +1,31 @@
+name: Phase 642 GPT Partition Slice Integration
+
+on:
+  pull_request:
+    paths:
+      - "src/runtime/os/components/09-block-device-io.*"
+      - "src/runtime/os/components/09-partition-block-device.*"
+      - "src/runtime/os/components/19-gpt-reader.*"
+      - "src/runtime/os/components/20-gpt-partition-device.*"
+      - "pengujian/os/uji_gpt_partition_device_fase642.*"
+      - ".github/workflows/phase642-gpt-partition-slice.yml"
+  push:
+    branches: [main]
+    paths:
+      - "src/runtime/os/components/09-block-device-io.*"
+      - "src/runtime/os/components/09-partition-block-device.*"
+      - "src/runtime/os/components/19-gpt-reader.*"
+      - "src/runtime/os/components/20-gpt-partition-device.*"
+      - "pengujian/os/uji_gpt_partition_device_fase642.*"
+      - ".github/workflows/phase642-gpt-partition-slice.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  gpt-partition-slice:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Strict native Phase 642 integration test
+        run: bash pengujian/os/uji_gpt_partition_device_fase642.sh
