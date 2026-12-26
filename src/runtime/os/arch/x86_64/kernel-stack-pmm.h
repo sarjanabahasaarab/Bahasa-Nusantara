@@ -8,12 +8,13 @@
 #include <stdint.h>
 #include "../../memory/physical-frame-allocator.h"
 #include "x86-page-table.h"
+#include "x86-64-virtual-layout.h"
 
 #ifdef __cplusplus
 extern "C" {
 #endif
 
-#define NUS_X86_64_KERNEL_STACK_HIGHER_HALF UINT64_C(0xFFFF800000000000)
+#define NUS_X86_64_KERNEL_STACK_HIGHER_HALF NUS_X86_64_VA_KERNEL_STACK_BASE
 
 typedef enum nus_x86_64_kernel_stack_status {
     NUS_X86_64_KERNEL_STACK_OK = 0,
