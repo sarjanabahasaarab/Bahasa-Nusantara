@@ -1,0 +1,22 @@
+name: Phase 634 Atomic Filesystem Directory Publication
+on:
+  pull_request:
+    paths:
+      - "src/runtime/os/components/09-fs-v3-file-publish.*"
+      - "pengujian/os/uji_fs_v3_publish_staged_file_fase632.*"
+      - ".github/workflows/phase634-fs-v3-directory-publish.yml"
+  push:
+    branches: [main]
+    paths:
+      - "src/runtime/os/components/09-fs-v3-file-publish.*"
+      - "pengujian/os/uji_fs_v3_publish_staged_file_fase632.*"
+      - ".github/workflows/phase634-fs-v3-directory-publish.yml"
+permissions:
+  contents: read
+jobs:
+  directory-publication:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Uji direktori bertingkat dan metadata jurnal
+        run: bash pengujian/os/uji_fs_v3_publish_staged_file_fase632.sh

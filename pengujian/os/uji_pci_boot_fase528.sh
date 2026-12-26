@@ -17,6 +17,7 @@ if (m.nativePayloadIncludedInExecutableLoadSegment !== true) throw new Error('Pa
 if (m.nativePayloadExecutedByBootstrap !== true) throw new Error('Native PCI probe belum ditandai dipanggil bootstrap');
 if (m.nativePciProbeExecutedBeforeBootSentinel !== true) throw new Error('Native PCI probe belum dijalankan sebelum sentinel');
 if (m.nativeBootstrapPmmProbeExecutedBeforePciEnumeration !== true) throw new Error('Native bootstrap PMM probe belum dijalankan sebelum enumerasi PCI');
+if (m.nativeMultiboot2RootPartuuidParserLinked !== true || m.nativeMultiboot2RootPartuuidParserExecutedBeforeBootSentinel !== true) throw new Error('Native root PARTUUID parser belum tertaut dan dijalankan');
 if (m.nativeAlignmentPaddingBytes !== ((16 - (m.bootstrapBytes % 16)) % 16)) throw new Error('Padding alignment native tidak sesuai');
 if (Number(BigInt(m.nativeEntryPoint) % 16n) !== 0) throw new Error('Entry point native tidak sejajar 16 byte');
 if (!Number.isInteger(m.nativePayloadBytes) || m.nativePayloadBytes <= 0) throw new Error('Payload native kosong');
@@ -60,6 +61,10 @@ if [ -s "$TMP/phase528-serial.log" ]; then
   cat "$TMP/phase528-serial.log"
 else
   echo "[DIAGNOSTIK] Log serial kosong: kernel belum mengirim keluaran COM1."
+fi
+if ! grep -Fq "NUSANTARA_ROOT_DEVICE_UNSET" "$TMP/phase528-serial.log"; then
+  echo "[GAGAL] Parser boot tidak mengonfirmasi root selector yang tidak disetel pada ISO live." >&2
+  exit 1
 fi
 if ! grep -Fq "NUSANTARA_BOOTSTRAP_PMM_RUNTIME_OK" "$TMP/phase528-serial.log"; then
   echo "[GAGAL] Probe PMM native belum mengirim sentinel sukses; periksa urutan bootstrap, alamat entrypoint PMM, dan direct-map." >&2

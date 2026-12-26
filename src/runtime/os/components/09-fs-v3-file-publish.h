@@ -35,11 +35,22 @@ typedef enum {
  * on-disk extent map and allocation bits, prepares candidate bitmap/inode/
  * directory images, and commits all metadata in one redo-journal transaction.
  *
- * On pre-commit validation failure, the caller retains staged allocations and
- * may retry or release them. Once the journal commit is attempted, any error
+ * On every pre-commit error, the caller retains staged allocations and must
+ * either retry or release them. Once the journal commit is attempted, any error
  * marks the mount unavailable; remount/recovery is mandatory before reuse.
  * Caller must hold the filesystem's exclusive mutation lock for the duration.
  */
+nus_fs_v3_file_publish_result nus_fs_v3_publish_empty_directory(
+ const nus_fs_journal_durable_device *durable,nus_fs_v3_mount *mount,
+ nus_fs_inode_v2_table *inode_table,nus_fs_directory_table *directories,
+ uint64_t root_inode,uint64_t parent_inode,
+ const char *name,size_t name_length,
+ uint64_t created_ns,uint64_t modified_ns,
+ uint32_t owner_id,uint32_t group_id,uint32_t permissions,
+ uint64_t last_committed_sequence,uint64_t sequence,
+ nus_fs_v3_file_publish_workspace *workspace,
+ uint64_t *new_inode_number_out);
+
 nus_fs_v3_file_publish_result nus_fs_v3_publish_staged_regular_file(
  const nus_fs_journal_durable_device *durable,
  nus_fs_v3_mount *mount,

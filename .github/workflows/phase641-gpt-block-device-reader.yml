@@ -1,0 +1,26 @@
+name: Phase 641 GPT Block Device Reader
+on:
+  pull_request:
+    paths:
+      - "src/runtime/os/components/19-gpt-reader.*"
+      - "src/runtime/os/components/09-block-device-io.*"
+      - "pengujian/os/uji_gpt_reader_native.*"
+      - "pengujian/os/uji_gpt_reader_native.sh"
+      - ".github/workflows/phase641-gpt-block-device-reader.yml"
+  push:
+    branches: [main]
+    paths:
+      - "src/runtime/os/components/19-gpt-reader.*"
+      - "src/runtime/os/components/09-block-device-io.*"
+      - "pengujian/os/uji_gpt_reader_native.*"
+      - "pengujian/os/uji_gpt_reader_native.sh"
+      - ".github/workflows/phase641-gpt-block-device-reader.yml"
+permissions:
+  contents: read
+jobs:
+  gpt-block-device-reader:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Strict native GPT block-device tests
+        run: bash pengujian/os/uji_gpt_reader_native.sh

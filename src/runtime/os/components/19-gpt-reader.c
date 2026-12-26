@@ -243,3 +243,217 @@ nus_gpt_status nus_gpt_pair_validate(
     *out_active_count = active;
     return NUS_GPT_OK;
 }
+
+static int hex_value(char c) {
+    if (c >= '0' && c <= '9') return c - '0';
+    if (c >= 'a' && c <= 'f') return c - 'a' + 10;
+    if (c >= 'A' && c <= 'F') return c - 'A' + 10;
+    return -1;
+}
+
+static int parse_partuuid(const char *text, size_t text_length, uint8_t raw_guid[16]) {
+    uint8_t canonical[16];
+    size_t text_index = 0u, byte_index = 0u;
+    if (text == NULL || text_length != 36u) return 0;
+    while (text_index < 36u) {
+        if (text_index == 8u || text_index == 13u ||
+            text_index == 18u || text_index == 23u) {
+            if (text[text_index] != '-') return 0;
+            ++text_index;
+            continue;
+        }
+        int high = hex_value(text[text_index]);
+        int low = hex_value(text[text_index + 1u]);
+        if (high < 0 || low < 0 || byte_index >= 16u) return 0;
+        canonical[byte_index++] = (uint8_t)(((unsigned)high << 4u) | (unsigned)low);
+        text_index += 2u;
+    }
+    if (byte_index != 16u) return 0;
+    raw_guid[0] = canonical[3]; raw_guid[1] = canonical[2];
+    raw_guid[2] = canonical[1]; raw_guid[3] = canonical[0];
+    raw_guid[4] = canonical[5]; raw_guid[5] = canonical[4];
+    raw_guid[6] = canonical[7]; raw_guid[7] = canonical[6];
+    for (size_t i = 8u; i < 16u; ++i) raw_guid[i] = canonical[i];
+    return 1;
+}
+
+nus_gpt_status nus_gpt_find_partition_by_partuuid(
+    const uint8_t *primary_sector, const uint8_t *backup_sector,
+    size_t sector_size, uint64_t disk_sectors,
+    const uint8_t *primary_entries, const uint8_t *backup_entries,
+    size_t entries_bytes, const char *partuuid, size_t partuuid_length,
+    nus_gpt_partition_info *out) {
+    nus_gpt_header_info primary;
+    nus_gpt_partition_info candidate;
+    uint8_t raw_guid[16];
+    uint32_t active_count = 0u;
+    nus_gpt_status status;
+    if (out == NULL || !parse_partuuid(partuuid, partuuid_length, raw_guid))
+        return NUS_GPT_INVALID_ARGUMENT;
+    status = nus_gpt_pair_validate(primary_sector, backup_sector, sector_size,
+        disk_sectors, primary_entries, backup_entries, entries_bytes, &active_count);
+    if (status != NUS_GPT_OK) return status;
+    status = nus_gpt_header_validate(primary_sector, sector_size, 1u,
+        disk_sectors, &primary);
+    if (status != NUS_GPT_OK) return status;
+    (void)active_count;
+    for (uint32_t i = 0u; i < primary.entry_count; ++i) {
+        const uint8_t *entry = primary_entries + (size_t)i * primary.entry_size;
+        if (!bytes_nonzero(entry, 16u) ||
+            !bytes_equal(entry + 16u, raw_guid, sizeof raw_guid))
+            continue;
+        candidate.first_lba = read_le64(entry + 32u);
+        candidate.last_lba = read_le64(entry + 40u);
+        if (candidate.last_lba < candidate.first_lba ||
+            candidate.last_lba - candidate.first_lba == UINT64_MAX)
+            return NUS_GPT_BAD_PARTITION;
+        candidate.block_count = candidate.last_lba - candidate.first_lba + 1u;
+        for (size_t j = 0u; j < sizeof candidate.type_guid; ++j) {
+            candidate.type_guid[j] = entry[j];
+            candidate.unique_guid[j] = entry[16u + j];
+        }
+        *out = candidate;
+        return NUS_GPT_OK;
+    }
+    return NUS_GPT_PARTITION_NOT_FOUND;
+}
+
+typedef struct {
+    const void *pointer;
+    size_t bytes;
+} gpt_memory_range;
+
+static int gpt_ranges_overlap(const void *a, size_t a_bytes,
+                              const void *b, size_t b_bytes) {
+    uintptr_t aa = (uintptr_t)a, bb = (uintptr_t)b;
+    if (a_bytes > UINTPTR_MAX - aa || b_bytes > UINTPTR_MAX - bb) return 1;
+    return aa < bb + b_bytes && bb < aa + a_bytes;
+}
+
+static int protective_mbr_valid(const uint8_t *mbr, uint64_t disk_sectors) {
+    const uint8_t *entry;
+    uint64_t expected_size;
+    if (mbr[510u] != 0x55u || mbr[511u] != 0xAAu || disk_sectors < 3u)
+        return 0;
+    entry = mbr + 446u;
+    if (entry[0] != 0u || entry[4] != 0xEEu ||
+        read_le32(entry + 8u) != 1u)
+        return 0;
+    expected_size = disk_sectors - 1u;
+    if (expected_size > UINT32_MAX) expected_size = UINT32_MAX;
+    if (read_le32(entry + 12u) != (uint32_t)expected_size) return 0;
+    for (size_t i = 1u; i < 4u; ++i) {
+        const uint8_t *other = mbr + 446u + i * 16u;
+        if (bytes_nonzero(other, 16u)) return 0;
+    }
+    return 1;
+}
+
+static int gpt_entry_workspace_bytes(const nus_gpt_header_info *header,
+                                     uint32_t block_size,
+                                     size_t *read_bytes,
+                                     uint64_t *read_blocks) {
+    uint64_t required, blocks, padded;
+    if (header == NULL || read_bytes == NULL || read_blocks == NULL ||
+        block_size == 0u) return 0;
+    required = (uint64_t)header->entry_count * header->entry_size;
+    if (required == 0u || required > UINT64_MAX - (uint64_t)block_size + 1u)
+        return 0;
+    blocks = (required + (uint64_t)block_size - 1u) / (uint64_t)block_size;
+    if (blocks == 0u || blocks > UINT64_MAX / block_size) return 0;
+    padded = blocks * (uint64_t)block_size;
+    if (padded > (uint64_t)SIZE_MAX) return 0;
+    *read_bytes = (size_t)padded;
+    *read_blocks = blocks;
+    return 1;
+}
+
+nus_gpt_status nus_gpt_device_find_partition_by_partuuid(
+    const nus_block_device *device, const char *partuuid,
+    size_t partuuid_length, nus_gpt_device_workspace *workspace,
+    nus_gpt_partition_info *out) {
+    nus_gpt_header_info primary, backup;
+    nus_gpt_partition_info candidate;
+    uint32_t active_count = 0u;
+    size_t primary_read_bytes, backup_read_bytes;
+    uint64_t primary_read_blocks, backup_read_blocks;
+    uint32_t block_size;
+    gpt_memory_range ranges[5];
+    nus_gpt_status status;
+
+    if (device == NULL || workspace == NULL || out == NULL ||
+        device->read_blocks == NULL || device->total_blocks < 3u ||
+        partuuid == NULL || partuuid_length != 36u ||
+        gpt_ranges_overlap(out,sizeof(*out),device,sizeof(*device)))
+        return NUS_GPT_INVALID_ARGUMENT;
+    block_size = device->block_size;
+    if (block_size < 512u || block_size > 4096u ||
+        (block_size & (block_size - 1u)) != 0u)
+        return NUS_GPT_BAD_HEADER_SIZE;
+
+    ranges[0] = (gpt_memory_range){workspace->sector_scratch,workspace->sector_scratch_capacity};
+    ranges[1] = (gpt_memory_range){workspace->primary_header_scratch,workspace->primary_header_capacity};
+    ranges[2] = (gpt_memory_range){workspace->backup_header_scratch,workspace->backup_header_capacity};
+    ranges[3] = (gpt_memory_range){workspace->primary_entries_scratch,workspace->primary_entries_capacity};
+    ranges[4] = (gpt_memory_range){workspace->backup_entries_scratch,workspace->backup_entries_capacity};
+    for (size_t i = 0u; i < 5u; ++i) {
+        if (ranges[i].pointer == NULL) return NUS_GPT_INVALID_ARGUMENT;
+        if (ranges[i].bytes == 0u) return NUS_GPT_WORKSPACE_TOO_SMALL;
+        if (gpt_ranges_overlap(ranges[i].pointer,ranges[i].bytes,out,sizeof(*out)) ||
+            gpt_ranges_overlap(ranges[i].pointer,ranges[i].bytes,device,sizeof(*device)))
+            return NUS_GPT_INVALID_ARGUMENT;
+        for (size_t j = 0u; j < i; ++j)
+            if (gpt_ranges_overlap(ranges[i].pointer,ranges[i].bytes,
+                                   ranges[j].pointer,ranges[j].bytes))
+                return NUS_GPT_INVALID_ARGUMENT;
+    }
+    if (workspace->sector_scratch_capacity < block_size ||
+        workspace->primary_header_capacity < block_size ||
+        workspace->backup_header_capacity < block_size)
+        return NUS_GPT_WORKSPACE_TOO_SMALL;
+
+    if (nus_block_device_read(device,0u,1u,workspace->sector_scratch,
+                              workspace->sector_scratch_capacity) != NUS_BLOCK_IO_OK)
+        return NUS_GPT_DEVICE_IO_FAILED;
+    if (!protective_mbr_valid(workspace->sector_scratch,device->total_blocks))
+        return NUS_GPT_PROTECTIVE_MBR_INVALID;
+    if (nus_block_device_read(device,1u,1u,workspace->primary_header_scratch,
+                              workspace->primary_header_capacity) != NUS_BLOCK_IO_OK ||
+        nus_block_device_read(device,device->total_blocks-1u,1u,
+                              workspace->backup_header_scratch,
+                              workspace->backup_header_capacity) != NUS_BLOCK_IO_OK)
+        return NUS_GPT_DEVICE_IO_FAILED;
+    status = nus_gpt_header_validate(workspace->primary_header_scratch,block_size,
+        1u,device->total_blocks,&primary);
+    if (status != NUS_GPT_OK) return status;
+    status = nus_gpt_header_validate(workspace->backup_header_scratch,block_size,
+        device->total_blocks-1u,device->total_blocks,&backup);
+    if (status != NUS_GPT_OK) return status;
+    if (!gpt_entry_workspace_bytes(&primary,block_size,&primary_read_bytes,
+                                   &primary_read_blocks) ||
+        !gpt_entry_workspace_bytes(&backup,block_size,&backup_read_bytes,
+                                   &backup_read_blocks))
+        return NUS_GPT_BAD_ENTRY_LAYOUT;
+    if (workspace->primary_entries_capacity < primary_read_bytes ||
+        workspace->backup_entries_capacity < backup_read_bytes)
+        return NUS_GPT_WORKSPACE_TOO_SMALL;
+    if (nus_block_device_read(device,primary.entries_lba,primary_read_blocks,
+        workspace->primary_entries_scratch,workspace->primary_entries_capacity) != NUS_BLOCK_IO_OK ||
+        nus_block_device_read(device,backup.entries_lba,backup_read_blocks,
+        workspace->backup_entries_scratch,workspace->backup_entries_capacity) != NUS_BLOCK_IO_OK)
+        return NUS_GPT_DEVICE_IO_FAILED;
+    status = nus_gpt_pair_validate(workspace->primary_header_scratch,
+        workspace->backup_header_scratch,block_size,device->total_blocks,
+        workspace->primary_entries_scratch,workspace->backup_entries_scratch,
+        primary_read_bytes,&active_count);
+    if (status != NUS_GPT_OK) return status;
+    (void)active_count;
+    status = nus_gpt_find_partition_by_partuuid(
+        workspace->primary_header_scratch,workspace->backup_header_scratch,
+        block_size,device->total_blocks,workspace->primary_entries_scratch,
+        workspace->backup_entries_scratch,primary_read_bytes,
+        partuuid,partuuid_length,&candidate);
+    if (status != NUS_GPT_OK) return status;
+    *out = candidate;
+    return NUS_GPT_OK;
+}
