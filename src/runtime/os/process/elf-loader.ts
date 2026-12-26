@@ -9,6 +9,7 @@
 import { AddressSpace, UserRegionType } from '../memory/address-space';
 import { PagePermissions, PAGE_SIZE } from '../memory/types';
 import { KernelABI } from '../abi/kernel-abi';
+import { rencanakanPemuatanELF64 } from './elf64-load-preflight';
 
 export interface ELFProgramHeader {
   type: number;       // p_type (PT_LOAD = 1)
@@ -51,6 +52,13 @@ export class ELF64UserLoader {
     elfBytes: Uint8Array,
     addressSpace: AddressSpace
   ): { success: boolean; program?: LoadedUserProgram; error?: string } {
+    // Validasi seluruh berkas terlebih dahulu agar berkas cacat tidak meninggalkan
+    // pemetaan parsial di AddressSpace. ET_DYN ditolak sampai relokasi/ASLR tersedia.
+    const preflight = rencanakanPemuatanELF64(elfBytes);
+    if (!preflight.valid) {
+      return { success: false, error: preflight.pesan ?? 'Preflight ELF64 gagal.' };
+    }
+
     if (elfBytes.length < 64) {
       return { success: false, error: 'Ukuran berkas ELF terlalu kecil (< 64 bytes)' };
     }
