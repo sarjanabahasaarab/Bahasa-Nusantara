@@ -302,6 +302,12 @@ export class ELF64UserLoader {
         const memsz = view.getBigUint64(offset + 40, true);
         const start = vaddr & ~BigInt(PAGE_SIZE - 1);
         const end = (vaddr + memsz + BigInt(PAGE_SIZE - 1)) & ~BigInt(PAGE_SIZE - 1);
+        for (const existing of addressSpace.getAllRegions()) {
+          const existingEnd = existing.virtualAddress + BigInt(existing.sizeBytes);
+          if (vaddr < existingEnd && existing.virtualAddress < vaddr + memsz) {
+            return fail(`Region target ELF #${i} bertumpang tindih dengan ${existing.id}.`);
+          }
+        }
         let permissions: PagePermissions = PagePermissions.USER;
         if ((flags & this.PF_R) !== 0) permissions |= PagePermissions.READ;
         if ((flags & this.PF_W) !== 0) permissions |= PagePermissions.WRITE;
@@ -341,7 +347,6 @@ export class ELF64UserLoader {
         let copied = 0n;
         while (copied < filesz) {
           const current = vaddr + copied;
-          const page = current & ~BigInt(PAGE_SIZE - 1);
           const pageOffset = Number(current - page);
           const chunk = Number(filesz - copied > BigInt(PAGE_SIZE - pageOffset)
             ? BigInt(PAGE_SIZE - pageOffset) : filesz - copied);
@@ -355,7 +360,7 @@ export class ELF64UserLoader {
       }
 
       let segmentCount = 0;
-      let totalMappedBytes = pages.length * PAGE_SIZE;
+      const totalMappedBytes = pages.length * PAGE_SIZE;
       let bssBase: bigint | undefined;
       let bssSizeBytes: number | undefined;
       for (let i = 0; i < phnum; i++) {
