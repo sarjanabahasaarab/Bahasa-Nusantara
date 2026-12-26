@@ -51,6 +51,19 @@ int main(void){
   mount_extents,4u,claim,sizeof claim,&mounted,&inodes,candidate_slots,
   INODE_BYTES/80u,&dirs,candidate_dirs,64u,&replayed)==NUS_FS_V3_MOUNT_OK);
  assert(mounted.mounted&&inodes.count==1u&&dirs.count==0u);
+ /* Candidate images and arrays must be private and disjoint from live state. */
+ uint8_t publish_bitmap[BS],publish_inode[INODE_BYTES],publish_dir[DIRECTORY_BYTES];
+ uint8_t publish_payload[PAYLOAD_BYTES],publish_journal[BS],publish_map[BS];
+ nus_fs_data_extent publish_extents[4];
+ nus_fs_inode_v2_slot publish_candidate_inodes[INODE_BYTES/80u];
+ nus_fs_directory_entry publish_candidate_dirs[64];
+ nus_fs_v3_file_publish_workspace w={
+  publish_bitmap,sizeof publish_bitmap,publish_inode,sizeof publish_inode,
+  publish_dir,sizeof publish_dir,publish_payload,sizeof publish_payload,
+  publish_journal,sizeof publish_journal,publish_map,sizeof publish_map,
+  publish_extents,4u,publish_candidate_inodes,INODE_BYTES/80u,
+  publish_candidate_dirs,64u
+ };
  uint64_t boot_inode=0u;
  assert(nus_fs_v3_publish_empty_directory(&durable,&mounted,&inodes,&dirs,
   1u,1u,"boot",4u,5u,6u,0u,0u,0755u,0u,1u,&w,&boot_inode)==NUS_FS_V3_FILE_PUBLISH_OK);
@@ -72,19 +85,6 @@ int main(void){
   extent_map_buffer,sizeof extent_map_buffer,&map_written)==NUS_FS_EXTENT_IO_OK);
  assert(map_written==1u&&fl(&disk)==0);
 
- /* Candidate images and arrays must be private and disjoint from live state. */
- uint8_t publish_bitmap[BS],publish_inode[INODE_BYTES],publish_dir[DIRECTORY_BYTES];
- uint8_t publish_payload[PAYLOAD_BYTES],publish_journal[BS],publish_map[BS];
- nus_fs_data_extent publish_extents[4];
- nus_fs_inode_v2_slot publish_candidate_inodes[INODE_BYTES/80u];
- nus_fs_directory_entry publish_candidate_dirs[64];
- nus_fs_v3_file_publish_workspace w={
-  publish_bitmap,sizeof publish_bitmap,publish_inode,sizeof publish_inode,
-  publish_dir,sizeof publish_dir,publish_payload,sizeof publish_payload,
-  publish_journal,sizeof publish_journal,publish_map,sizeof publish_map,
-  publish_extents,4u,publish_candidate_inodes,INODE_BYTES/80u,
-  publish_candidate_dirs,64u
- };
  uint64_t new_inode=0u;
  assert(nus_fs_v3_publish_staged_regular_file(&durable,&mounted,&inodes,&dirs,
   1u,boot_inode,"kernel.bin",10u,sizeof file_data,10u,11u,1000u,1000u,0644u,
@@ -96,7 +96,7 @@ int main(void){
  assert(installed&&installed->inode.metadata.size_bytes==sizeof file_data);
  assert(installed->inode.extent_map_lba==map_lba&&installed->inode.extent_map_blocks==1u);
  const nus_fs_directory_entry *entry=nus_fs_directory_find(&dirs,boot_inode,"kernel.bin",10u);
- assert(entry&&entry->child_inode==2u);
+ assert(entry&&entry->child_inode==3u);
 
  /* Re-mount from disk to prove metadata and extent map survive publication. */
  nus_fs_v3_mount remounted={0};
