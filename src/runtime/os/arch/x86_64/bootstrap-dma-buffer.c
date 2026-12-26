@@ -9,13 +9,22 @@ static uint64_t frame_count(uint32_t length) {
 static int release_frames(nus_x86_64_bootstrap_dma_allocator *a,
                           uint64_t base, uint64_t count) {
     uint64_t i;
+    int result = 0;
+
+    /*
+     * Attempt every release even after one failure. A failed PMM release
+     * faults the allocator closed, but must not prevent later frames in the
+     * same owned run from being returned to the PMM.
+     */
     for (i = 0u; i < count; ++i) {
-        if (a->release_frame(base + i * NUS_BOOT_DMA_PAGE) != 1u) {
+        uint64_t offset = i * NUS_BOOT_DMA_PAGE;
+        if (base > UINT64_MAX - offset ||
+            a->release_frame(base + offset) != 1u) {
             a->faulted = 1u;
-            return -1;
+            result = -1;
         }
     }
-    return 0;
+    return result;
 }
 int nus_x86_64_bootstrap_dma_allocator_init(
     nus_x86_64_bootstrap_dma_allocator *a,
