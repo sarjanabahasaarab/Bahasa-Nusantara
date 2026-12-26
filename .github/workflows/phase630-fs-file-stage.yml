@@ -1,0 +1,22 @@
+name: Phase 630 Durable Filesystem File Staging
+on:
+  pull_request:
+    paths:
+      - "src/runtime/os/components/09-fs-file-stage.*"
+      - "pengujian/os/uji_fs_file_stage_durable_fase630.*"
+      - ".github/workflows/phase630-fs-file-stage.yml"
+  push:
+    branches: [main]
+    paths:
+      - "src/runtime/os/components/09-fs-file-stage.*"
+      - "pengujian/os/uji_fs_file_stage_durable_fase630.*"
+      - ".github/workflows/phase630-fs-file-stage.yml"
+permissions:
+  contents: read
+jobs:
+  file-stage:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Uji staging file, flush dan rollback
+        run: bash pengujian/os/uji_fs_file_stage_durable_fase630.sh
