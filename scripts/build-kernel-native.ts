@@ -176,7 +176,7 @@ SECTIONS
     nativeVirtioBlockPciDiscoveryScope: 'Read-only PCI configuration discovery; no BAR mapping, DMA, Bus Master Enable or disk I/O.',
     nativeBootstrapPmmDmaBufferProbeLinked: true,
     nativeBootstrapPmmDmaBufferProbeExecutedBeforeBootSentinel: true,
-    nativeBootstrapPmmDmaBufferScope: 'Allocates, validates direct-map alias and releases contiguous bootstrap PMM frames; does not submit device DMA.'
+    nativeBootstrapPmmDmaBufferScope: 'Allocates, validates direct-map alias and releases contiguous bootstrap PMM frames; does not submit device DMA.',
     nativeKernelStackPmmLinked: true,
     nativeKernelStackPmmInvokedAtRuntime: false,
     nativeKernelStackPmmIntegrationBoundary: 'Not initialized by boot path: bootstrap PMM ABI, memory-map reservation, active page-table context, and synchronous SMP TLB invalidation are not yet bridged.'
