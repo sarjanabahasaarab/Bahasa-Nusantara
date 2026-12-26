@@ -1,0 +1,37 @@
+name: Phase 655 x86_64 virtual address layout
+on:
+  pull_request:
+    paths:
+      - 'src/runtime/os/arch/x86_64/x86-64-virtual-layout.h'
+      - 'src/runtime/os/arch/x86_64/kernel-stack-pmm.h'
+      - 'src/runtime/os/arch/x86_64/x86-bootstrap-direct-map.h'
+      - 'pengujian/os/uji_x86_64_virtual_layout_fase655.c'
+      - 'pengujian/os/uji_kernel_stack_pmm_native.c'
+      - 'docs/os/linker-script.md'
+      - 'docs/os/boot-architecture.md'
+      - 'src/paket/cli.ts'
+      - '.github/workflows/phase655-x86-virtual-address-layout.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'src/runtime/os/arch/x86_64/x86-64-virtual-layout.h'
+      - 'src/runtime/os/arch/x86_64/kernel-stack-pmm.h'
+      - 'src/runtime/os/arch/x86_64/x86-bootstrap-direct-map.h'
+      - 'pengujian/os/uji_x86_64_virtual_layout_fase655.c'
+      - 'pengujian/os/uji_kernel_stack_pmm_native.c'
+      - 'docs/os/linker-script.md'
+      - 'docs/os/boot-architecture.md'
+      - 'src/paket/cli.ts'
+      - '.github/workflows/phase655-x86-virtual-address-layout.yml'
+jobs:
+  host-test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compile strict layout contract test
+        run: >-
+          cc -std=c11 -Wall -Wextra -Werror -pedantic -O2
+          pengujian/os/uji_x86_64_virtual_layout_fase655.c
+          -o /tmp/uji-x86-virtual-layout-fase655
+      - name: Run layout contract test
+        run: /tmp/uji-x86-virtual-layout-fase655
