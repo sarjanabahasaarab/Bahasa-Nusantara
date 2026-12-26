@@ -5,15 +5,15 @@
 
 static void adapter_lock(nus_mmio_va_pci_adapter *adapter)
 {
-    while (atomic_flag_test_and_set_explicit(&adapter->lock,
-                                              memory_order_acquire)) {
+    while (atomic_exchange_explicit(&adapter->lock, 1u,
+                                    memory_order_acquire) != 0u) {
         /* Bounded manager capacity; a short spin is expected. */
     }
 }
 
 static void adapter_unlock(nus_mmio_va_pci_adapter *adapter)
 {
-    atomic_flag_clear_explicit(&adapter->lock, memory_order_release);
+    atomic_store_explicit(&adapter->lock, 0u, memory_order_release);
 }
 
 static int valid_adapter(const nus_mmio_va_pci_adapter *adapter)
@@ -150,7 +150,7 @@ int nus_mmio_va_pci_adapter_init(
     adapter->page_table_context = page_table_context;
     adapter->map = map;
     adapter->unmap = unmap;
-    atomic_flag_clear_explicit(&adapter->lock, memory_order_release);
+    atomic_store_explicit(&adapter->lock, 0u, memory_order_release);
     for (i = 0u; i < NUS_MMIO_VA_MAX_RESERVATIONS; ++i) {
         adapter->active[i] = 0u;
         adapter->handles[i].base = 0u;
