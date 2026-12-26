@@ -4,7 +4,7 @@ The host-side rootfs staging verifier creates a deterministic manifest from an i
 
 Security policy in this phase:
 - Reject symlinks and hard links rather than following them.
-- Reject special files, setuid/setgid/sticky bits, path traversal, absolute paths, backslashes, non-NFC names, control characters and oversized files.
+- Reject special files, setuid/setgid/sticky bits, path traversal, absolute paths, backslashes, non-NFC names, control characters, non-ASCII or over-63-byte path components, and oversized files. Path components are restricted to the filesystem's supported ASCII letters, digits, dot, underscore and hyphen set.
 - Open regular files with `O_NOFOLLOW` where supported and compare file identity/size/timestamps before and after hashing.
 - Verify a detached Ed25519 signature over the canonical JSON manifest using a caller-supplied trusted public key.
 - Rebuild the manifest and compare every path, size, mode and digest before accepting the staging tree.
