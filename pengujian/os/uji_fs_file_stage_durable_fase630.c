@@ -53,9 +53,10 @@ int main(void){
  {
   uint8_t small_bitmap[2];nus_fs_block_bitmap small;
   nus_block_device small_dev={&disk,10u,BS,rd,wr};
+  nus_fs_journal_durable_device small_durable={&small_dev,&disk,fl};
   assert(nus_fs_block_bitmap_init(&small,small_bitmap,sizeof small_bitmap,10u,8u)==NUS_FS_BITMAP_OK);
   map_lba=77u;map_blocks=78u;count=79u;written=80u;
-  assert(nus_fs_file_stage_durable(&durable,&small,8u,file,sizeof file,ext,16u,
+  assert(nus_fs_file_stage_durable(&small_durable,&small,8u,file,sizeof file,ext,16u,
     map,sizeof map,block,sizeof block,&map_lba,&map_blocks,&count,&written)==NUS_FS_FILE_STAGE_NO_SPACE);
   assert(small.allocated_count==8u&&map_lba==77u&&map_blocks==78u&&count==79u&&written==80u);
  }
