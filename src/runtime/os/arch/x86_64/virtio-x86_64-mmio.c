@@ -1,5 +1,6 @@
 #include "virtio-x86_64-mmio.h"
 
+#include <stddef.h>
 #include <stdint.h>
 
 #if !defined(__x86_64__)
