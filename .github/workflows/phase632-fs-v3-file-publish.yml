@@ -1,0 +1,22 @@
+name: Phase 632 Atomic Filesystem Staged-File Publication
+on:
+  pull_request:
+    paths:
+      - "src/runtime/os/components/09-fs-v3-file-publish.*"
+      - "pengujian/os/uji_fs_v3_publish_staged_file_fase632.*"
+      - ".github/workflows/phase632-fs-v3-file-publish.yml"
+  push:
+    branches: [main]
+    paths:
+      - "src/runtime/os/components/09-fs-v3-file-publish.*"
+      - "pengujian/os/uji_fs_v3_publish_staged_file_fase632.*"
+      - ".github/workflows/phase632-fs-v3-file-publish.yml"
+permissions:
+  contents: read
+jobs:
+  publish-staged-file:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Uji publikasi file filesystem v3
+        run: bash pengujian/os/uji_fs_v3_publish_staged_file_fase632.sh

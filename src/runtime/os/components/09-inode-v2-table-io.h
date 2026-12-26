@@ -18,6 +18,10 @@ nus_fs_inode_v2_io_result nus_fs_inode_v2_table_load(
  const nus_block_device *device,uint64_t table_lba,uint64_t table_blocks,
  uint64_t root_inode,nus_fs_inode_v2_table *table,
  uint8_t *scratch,size_t scratch_capacity);
+/* Encode a complete block-rounded inode table image in caller memory. */
+nus_fs_inode_v2_io_result nus_fs_inode_v2_table_encode(
+ const nus_fs_inode_v2_table *table,uint64_t table_blocks,uint32_t block_size,
+ uint64_t root_inode,uint8_t *image,size_t image_capacity);
 /* Store writes the entire caller-reserved range; free records and block padding are zeroed.
  * Caller must ensure this LBA range is exclusively reserved for the inode table. */
 nus_fs_inode_v2_io_result nus_fs_inode_v2_table_store(

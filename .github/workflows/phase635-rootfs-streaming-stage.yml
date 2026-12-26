@@ -1,0 +1,24 @@
+name: Phase 635 Streaming Rootfs File Staging with SHA-256
+on:
+  pull_request:
+    paths:
+      - "src/runtime/os/components/09-sha256.*"
+      - "src/runtime/os/components/09-fs-file-stage-stream.*"
+      - "pengujian/os/uji_fs_file_stage_stream_sha256_fase635.*"
+      - ".github/workflows/phase635-rootfs-streaming-stage.yml"
+  push:
+    branches: [main]
+    paths:
+      - "src/runtime/os/components/09-sha256.*"
+      - "src/runtime/os/components/09-fs-file-stage-stream.*"
+      - "pengujian/os/uji_fs_file_stage_stream_sha256_fase635.*"
+      - ".github/workflows/phase635-rootfs-streaming-stage.yml"
+permissions:
+  contents: read
+jobs:
+  streaming-stage:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Uji SHA-256 dan streaming file stage
+        run: bash pengujian/os/uji_fs_file_stage_stream_sha256_fase635.sh

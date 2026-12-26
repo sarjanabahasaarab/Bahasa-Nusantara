@@ -1,4 +1,7 @@
 #include "pci-config.h"
+#include "../../components/09-multiboot2-root-device.h"
+
+#include <stddef.h>
 
 #include <stdint.h>
 
@@ -66,7 +69,7 @@ static int scan_function(nus_pci_cf8cfc *pci, uint8_t bus, uint8_t device,
 extern int nusantara_kernel_native_bootstrap_pmm_probe(void);
 
 /* Called from the 64-bit kernel bootstrap in Ring 0 before the boot sentinel. */
-int nusantara_kernel_native_pci_probe(void) {
+int nusantara_kernel_native_pci_probe(const void *multiboot_info, size_t multiboot_info_bytes) {
     nus_pci_cf8cfc pci;
     nus_pci_boot_lock lock = { 0u };
     nus_pci_io io = {
@@ -77,6 +80,21 @@ int nusantara_kernel_native_pci_probe(void) {
         pci_irq_unlock
     };
     uint32_t found = 0u;
+    nus_mb2_root_device root_device;
+    nus_mb2_root_result root_result =
+        nus_mb2_parse_root_device(multiboot_info, multiboot_info_bytes, &root_device);
+
+    if (root_result != NUS_MB2_ROOT_OK) {
+        serial_text("NUSANTARA_ROOT_DEVICE_PARSE_FAILED\\r\\n");
+        return -6;
+    }
+    if (root_device.kind == NUS_MB2_ROOT_PARTUUID) {
+        serial_text("NUSANTARA_ROOT_PARTUUID_OK ");
+        serial_text(root_device.partuuid);
+        serial_text("\\r\\n");
+    } else {
+        serial_text("NUSANTARA_ROOT_DEVICE_UNSET\\r\\n");
+    }
 
     if (nusantara_kernel_native_bootstrap_pmm_probe() != 0) {
         serial_text("NUSANTARA_BOOTSTRAP_PMM_RUNTIME_FAILED\r\n");

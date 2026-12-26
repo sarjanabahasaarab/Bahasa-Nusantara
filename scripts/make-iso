@@ -88,7 +88,7 @@ cleanup() {
 }
 trap cleanup EXIT
 
-mkdir -p "$ISODIR/boot/grub/fonts" "$ISODIR/boot/branding" "$(dirname "$ISO_OUT")"
+mkdir -p "$ISODIR/boot/grub/fonts" "$ISODIR/boot/branding" "$ISODIR/installer" "$(dirname "$ISO_OUT")"
 # Reserve a unique staging directory on the destination filesystem. Publishing
 # with mv from this directory to ISO_OUT is therefore an atomic rename.
 ISO_TMP_DIR="$(mktemp -d "$(dirname "$ISO_OUT")/.nusantara-iso.XXXXXX")"
@@ -100,6 +100,9 @@ cp "$BRANDING_DIR/nusantara-os-logo.svg" "$ISODIR/boot/branding/nusantara-os-log
 cp "$BRANDING_DIR/nusantara-os-boot.svg" "$ISODIR/boot/branding/nusantara-os-boot.svg"
 cp "$BRANDING_DIR/nusantara-os-desktop.svg" "$ISODIR/boot/branding/nusantara-os-desktop.svg"
 cp "$BRANDING_DIR/nusantara-os-login.svg" "$ISODIR/boot/branding/nusantara-os-login.svg"
+cp "$REPO_ROOT/scripts/install-bootloader" "$ISODIR/installer/install-bootloader"
+cp "$REPO_ROOT/docs/os/PHASE-638-BIOS-UEFI-BOOTLOADER-INSTALL.md" "$ISODIR/installer/README.md"
+chmod 0755 "$ISODIR/installer/install-bootloader"
 
 cat > "$ISODIR/boot/grub/grub.cfg" <<'EOF'
 set timeout=3
