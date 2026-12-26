@@ -4,13 +4,20 @@ import { ELF64UserLoader } from '../../src/runtime/os/process/elf-loader.js';
 import { UserELFBuilder } from '../../src/compiler/targets/kernel/user-elf-builder.js';
 
 const elf=UserELFBuilder.buildUserTestProgram();
+const elfWithBss=new Uint8Array(elf);
+const elfView=new DataView(elfWithBss.buffer);
+const fileSize=elfView.getBigUint64(96,true);
+elfView.setBigUint64(104,fileSize+16n,true);
 const space=new AddressSpace();
 const written:Array<{address:bigint;bytes:Uint8Array}>=[];
-const ok=ELF64UserLoader.loadAndPopulate(elf,space,(address,data)=>{written.push({address,bytes:new Uint8Array(data)});return true;});
+const physicalMemory=new Map<bigint,number>();
+const ok=ELF64UserLoader.loadAndPopulate(elfWithBss,space,(address,data)=>{written.push({address,bytes:new Uint8Array(data)});for(let i=0;i<data.length;i++)physicalMemory.set(address+BigInt(i),data[i]);return true;});
 assert.equal(ok.success,true,ok.error);
 assert.ok(written.length>=2,'Halaman harus di-zero dan segmen file harus disalin.');
 assert.ok(space.translate(ok.program!.entryPoint)!==null,'Entry point harus terpetakan.');
 assert.ok(space.getAllRegions().some(r=>r.id.startsWith('elf_loaded_seg_')),'Region baru dipublikasikan setelah copy berhasil.');
+const bssPhysical=space.translate(ok.program!.entryPoint+fileSize)!;
+for(let i=0n;i<16n;i++)assert.equal(physicalMemory.get(bssPhysical+i),0,'BSS harus di-zero sebelum proses dijalankan.');
 
 const failedSpace=new AddressSpace();
 const baseline=failedSpace.getMappedPageCount();
