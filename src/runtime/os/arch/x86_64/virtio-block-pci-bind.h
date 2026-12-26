@@ -11,8 +11,8 @@ extern "C" {
 #endif
 
 /*
- * Long-lived, caller-owned view of one discovered modern VirtIO Block
- * function. Every pointer in this object refers to storage embedded here.
+ * Long-lived, caller-owned, zero-initialized view of one discovered modern VirtIO Block
+ * function. An initialized binding must not be reinitialized or overwritten. Every pointer in this object refers to storage embedded here.
  * The platform MMIO mapper must return stable device-memory mappings that
  * remain valid for the lifetime of this object; it owns mapping reclamation.
  */
