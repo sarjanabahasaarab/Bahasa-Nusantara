@@ -93,8 +93,17 @@ int main(void){
   uint8_t bm[8];disk_t d;nus_block_device dv;nus_fs_block_bitmap a;setup(&d,&dv,&a,bm);
   nus_fs_journal_durable_device du={&dv,&d,fl};d.fail_write=1;d.fail_lba=11u;
   assert(nus_fs_file_stage_durable_stream(&du,&a,8u,read_source,&source,
-   3u*BS,digest,extents,8u,map,sizeof map,block,sizeof block,
+   sizeof source_bytes,digest,extents,8u,map,sizeof map,block,sizeof block,
    &map_lba,&map_blocks,&count,&written)==NUS_FS_STREAM_STAGE_MAP_IO);
+  assert(a.allocated_count==8u);
+ }
+ /* A data flush failure releases every newly reserved block. */
+ {
+  uint8_t bm[8];disk_t d;nus_block_device dv;nus_fs_block_bitmap a;setup(&d,&dv,&a,bm);
+  nus_fs_journal_durable_device du={&dv,&d,fl};d.fail_flush_at=1u;
+  assert(nus_fs_file_stage_durable_stream(&du,&a,8u,read_source,&source,
+   sizeof source_bytes,digest,extents,8u,map,sizeof map,block,sizeof block,
+   &map_lba,&map_blocks,&count,&written)==NUS_FS_STREAM_STAGE_FLUSH);
   assert(a.allocated_count==8u);
  }
  /* Empty files are verified against SHA-256(empty) without allocating blocks. */
