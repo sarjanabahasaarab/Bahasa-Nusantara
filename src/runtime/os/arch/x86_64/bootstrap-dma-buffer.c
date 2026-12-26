@@ -39,8 +39,9 @@ int nus_x86_64_bootstrap_dma_allocate(
     uint64_t max_physical_address, nus_dma_buffer *buffer) {
     nus_x86_64_bootstrap_dma_allocator *a =
         (nus_x86_64_bootstrap_dma_allocator *)context;
-    uint64_t count, bytes, limit, base = 0u, i, physical;
+    uint64_t count, bytes, limit, base = 0u, allocated = 0u, i, physical;
     uintptr_t virtual_address = (uintptr_t)0u;
+
     if (buffer == NULL) return -1;
     buffer->physical_address = 0u;
     buffer->virtual_address = (uintptr_t)0u;
@@ -52,42 +53,48 @@ int nus_x86_64_bootstrap_dma_allocate(
     if (length == 0u || length > NUS_DMA_MAX_ALLOCATION_BYTES ||
         alignment == 0u || (alignment & (alignment - 1u)) != 0u)
         return -3;
+
     count = frame_count(length);
     bytes = count * NUS_BOOT_DMA_PAGE;
     limit = a->direct_map->physical_limit - 1u;
     if (max_physical_address < limit) limit = max_physical_address;
+
     for (i = 0u; i < count; ++i) {
         physical = a->allocate_frame();
-        if (physical == 0u || (physical & (NUS_BOOT_DMA_PAGE - 1u)) != 0u ||
-            physical > limit ||
-            (i != 0u && physical != base + i * NUS_BOOT_DMA_PAGE) ||
-            (i == 0u && (physical & (uint64_t)(alignment - 1u)) != 0u)) {
-            if (physical != 0u) {
-                if (i == 0u) base = physical;
-                else if (physical == base + i * NUS_BOOT_DMA_PAGE) ++i;
-                else if (a->release_frame(physical) != 1u) a->faulted = 1u;
-            }
-            if (base != 0u && i != 0u) (void)release_frames(a, base, i);
+        if (physical == 0u) {
+            if (allocated != 0u) (void)release_frames(a, base, allocated);
             return -4;
         }
         if (i == 0u) base = physical;
+        if ((physical & (NUS_BOOT_DMA_PAGE - 1u)) != 0u ||
+            physical > limit ||
+            (i == 0u && (physical & (uint64_t)(alignment - 1u)) != 0u) ||
+            (i != 0u && physical != base + i * NUS_BOOT_DMA_PAGE)) {
+            if (a->release_frame(physical) != 1u) a->faulted = 1u;
+            if (allocated != 0u) (void)release_frames(a, base, allocated);
+            return -4;
+        }
+        ++allocated;
     }
+
     if (bytes - 1u > limit - base) {
-        (void)release_frames(a, base, count);
+        (void)release_frames(a, base, allocated);
         return -4;
     }
     if (nus_x86_64_bootstrap_direct_map_resolve_range(
             a->direct_map, base, bytes, alignment, &virtual_address) != 0 ||
         virtual_address == (uintptr_t)0u) {
-        (void)release_frames(a, base, count);
+        (void)release_frames(a, base, allocated);
         return -5;
     }
+
     buffer->physical_address = base;
     buffer->virtual_address = virtual_address;
     buffer->length = length;
     buffer->allocator_token = a;
     return 0;
 }
+
 void nus_x86_64_bootstrap_dma_release(void *context, nus_dma_buffer *buffer) {
     nus_x86_64_bootstrap_dma_allocator *a =
         (nus_x86_64_bootstrap_dma_allocator *)context;
