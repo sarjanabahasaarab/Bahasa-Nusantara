@@ -170,7 +170,7 @@ int nus_mmio_va_reserve(
         if (!collision) {
             nus_mmio_va_reservation *entry =
                 &manager->reservations[free_slot];
-            uint32_t generation = manager->generation + 1u;
+            uint64_t generation = manager->generation + 1u;
             if (generation == 0u)
                 generation = 1u;
             manager->generation = generation;
