@@ -1,0 +1,34 @@
+name: Phase 624 ELF64 Transactional Loader
+
+on:
+  pull_request:
+    paths:
+      - "src/runtime/os/process/elf-loader.ts"
+      - "src/runtime/os/memory/address-space.ts"
+      - "pengujian/os/uji_elf64_loader_transaction_fase624.ts"
+      - ".github/workflows/phase624-elf64-transactional-loader.yml"
+  push:
+    branches: [main]
+    paths:
+      - "src/runtime/os/process/elf-loader.ts"
+      - "src/runtime/os/memory/address-space.ts"
+      - "pengujian/os/uji_elf64_loader_transaction_fase624.ts"
+      - ".github/workflows/phase624-elf64-transactional-loader.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  elf64-transactional-loader:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Uji pemuatan ELF dan rollback transaksi
+        run: npx tsx pengujian/os/uji_elf64_loader_transaction_fase624.ts
+      - name: Pemeriksaan tipe loader dan address space
+        run: npx tsc --ignoreConfig --noEmit --target ES2022 --module ESNext --moduleResolution bundler --skipLibCheck --strict --types node src/runtime/os/process/elf-loader.ts src/runtime/os/memory/address-space.ts
