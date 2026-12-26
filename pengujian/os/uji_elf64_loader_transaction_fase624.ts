@@ -1,0 +1,28 @@
+import assert from 'node:assert/strict';
+import { AddressSpace } from '../../src/runtime/os/memory/address-space.js';
+import { ELF64UserLoader } from '../../src/runtime/os/process/elf-loader.js';
+import { UserELFBuilder } from '../../src/runtime/os/process/user-elf-builder.js';
+
+const elf=UserELFBuilder.buildUserTestProgram();
+const space=new AddressSpace();
+const written:Array<{address:bigint;bytes:Uint8Array}>=[];
+const ok=ELF64UserLoader.loadAndPopulate(elf,space,(address,data)=>{written.push({address,bytes:new Uint8Array(data)});return true;});
+assert.equal(ok.success,true,ok.error);
+assert.ok(written.length>=2,'Halaman harus di-zero dan segmen file harus disalin.');
+assert.ok(space.translate(ok.program!.entryPoint)!==null,'Entry point harus terpetakan.');
+assert.ok(space.getAllRegions().some(r=>r.id.startsWith('elf_loaded_seg_')),'Region baru dipublikasikan setelah copy berhasil.');
+
+const failedSpace=new AddressSpace();
+const baseline=failedSpace.getMappedPageCount();
+let calls=0;
+const failed=ELF64UserLoader.loadAndPopulate(elf,failedSpace,()=>{calls++;return calls<2;});
+assert.equal(failed.success,false);
+assert.equal(failedSpace.getMappedPageCount(),baseline,'Semua mapping transaksi gagal harus di-rollback.');
+assert.equal(failedSpace.getAllRegions().length,0,'Tidak boleh ada region yatim setelah rollback.');
+
+const collisionSpace=new AddressSpace();
+collisionSpace.mapPage(0x00400000n,0x02000000n,3,true);
+const collision=ELF64UserLoader.loadAndPopulate(elf,collisionSpace,()=>true);
+assert.equal(collision.success,false,'Target yang telah dipetakan harus ditolak.');
+assert.equal(collisionSpace.getMappedPageCount(),3,'Mapping yang telah ada tidak boleh berubah.');
+console.log('[LULUS] Phase 624 ELF transactional load/populate/rollback.');
