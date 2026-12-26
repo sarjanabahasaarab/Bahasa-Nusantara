@@ -1,0 +1,37 @@
+name: Phase 644 VirtIO Block Device Adapter
+
+on:
+  pull_request:
+    paths:
+      - "src/runtime/os/arch/x86_64/virtio-block*"
+      - "src/runtime/os/arch/x86_64/virtio-queue.*"
+      - "src/runtime/os/arch/x86_64/virtio-descriptor-chain.*"
+      - "src/runtime/os/arch/x86_64/dma-*"
+      - "src/runtime/os/arch/x86_64/virtio-pci-notify.*"
+      - "src/runtime/os/arch/x86_64/virtio-pci-features.*"
+      - "src/runtime/os/components/09-block-device-io.*"
+      - "pengujian/os/uji_virtio_block_device_adapter_fase644.*"
+      - ".github/workflows/phase644-virtio-block-device-adapter.yml"
+  push:
+    branches: [main]
+    paths:
+      - "src/runtime/os/arch/x86_64/virtio-block*"
+      - "src/runtime/os/arch/x86_64/virtio-queue.*"
+      - "src/runtime/os/arch/x86_64/virtio-descriptor-chain.*"
+      - "src/runtime/os/arch/x86_64/dma-*"
+      - "src/runtime/os/arch/x86_64/virtio-pci-notify.*"
+      - "src/runtime/os/arch/x86_64/virtio-pci-features.*"
+      - "src/runtime/os/components/09-block-device-io.*"
+      - "pengujian/os/uji_virtio_block_device_adapter_fase644.*"
+      - ".github/workflows/phase644-virtio-block-device-adapter.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  virtio-block-adapter:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Strict native VirtIO block-device adapter test
+        run: bash pengujian/os/uji_virtio_block_device_adapter_fase644.sh
