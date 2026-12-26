@@ -52,3 +52,5 @@ bash "$ROOT/pengujian/os/uji_fs_mount_v3_partuuid.sh"
 bash "$ROOT/pengujian/os/uji_virtio_block_pci_discovery_fase646.sh"
 
 bash "$ROOT/pengujian/os/uji_virtio_block_pci_bind_fase647.sh"
+
+bash "$ROOT/pengujian/os/uji_pmm_dma_buffer_fase648.sh"
