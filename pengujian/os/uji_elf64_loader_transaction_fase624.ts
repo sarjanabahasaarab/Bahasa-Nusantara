@@ -27,6 +27,11 @@ assert.equal(failed.success,false);
 assert.equal(failedSpace.getMappedPageCount(),baseline,'Semua mapping transaksi gagal harus di-rollback.');
 assert.equal(failedSpace.getAllRegions().length,0,'Tidak boleh ada region yatim setelah rollback.');
 
+const oversized=new Uint8Array(elf);
+new DataView(oversized.buffer).setBigUint64(104,64n*1024n*1024n+1n,true);
+const tooLarge=ELF64UserLoader.loadAndPopulate(oversized,new AddressSpace(),()=>true);
+assert.equal(tooLarge.success,false,'ELF dengan kebutuhan memori berlebihan harus ditolak sebelum alokasi.');
+
 const collisionSpace=new AddressSpace();
 collisionSpace.mapPage(0x00400000n,0x02000000n,3,true);
 const collision=ELF64UserLoader.loadAndPopulate(elf,collisionSpace,()=>true);
