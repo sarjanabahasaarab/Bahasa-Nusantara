@@ -13,6 +13,19 @@ int main(void)
     assert(map.physical_limit == NUS_X86_64_BOOTSTRAP_DIRECT_MAP_LIMIT);
     assert(nus_x86_64_bootstrap_direct_map_resolve(&map, frame, &entries) == 0);
     assert((uintptr_t)entries == (uintptr_t)(NUS_X86_64_BOOTSTRAP_DIRECT_MAP_BASE + frame));
+    {
+        uintptr_t alias = (uintptr_t)1u;
+        assert(nus_x86_64_bootstrap_direct_map_resolve_range(
+            &map, frame, 8192u, 4096u, &alias) == 0);
+        assert(alias == (uintptr_t)(map.virtual_base + frame));
+        alias = (uintptr_t)1u;
+        assert(nus_x86_64_bootstrap_direct_map_resolve_range(
+            &map, frame + 1u, 4096u, 4096u, &alias) != 0 && alias == 0u);
+        alias = (uintptr_t)1u;
+        assert(nus_x86_64_bootstrap_direct_map_resolve_range(
+            &map, NUS_X86_64_BOOTSTRAP_DIRECT_MAP_LIMIT - 4096u,
+            8192u, 4096u, &alias) != 0 && alias == 0u);
+    }
     entries = (uint64_t *)(uintptr_t)1u;
     assert(nus_x86_64_bootstrap_direct_map_resolve(&map, 0u, &entries) != 0 && entries == 0);
     entries = (uint64_t *)(uintptr_t)1u;
