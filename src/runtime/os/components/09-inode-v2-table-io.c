@@ -137,6 +137,11 @@ nus_fs_inode_v2_io_result nus_fs_inode_v2_table_encode(
  records64=bytes64/NUS_FS_INODE_V2_RECORD_BYTES;
  if(bytes64>SIZE_MAX||bytes64>image_capacity) return NUS_FS_INODE_V2_IO_BUFFER_SMALL;
  if(records64>SIZE_MAX||records64>table->capacity) return NUS_FS_INODE_V2_IO_TABLE_FULL;
+ if((uintptr_t)image>UINTPTR_MAX-(size_t)bytes64 ||
+    (uintptr_t)table->slots>UINTPTR_MAX-table->capacity*sizeof(*table->slots) ||
+    ((uintptr_t)image<(uintptr_t)table->slots+table->capacity*sizeof(*table->slots) &&
+     (uintptr_t)table->slots<(uintptr_t)image+(size_t)bytes64))
+  return NUS_FS_INODE_V2_IO_INVALID;
  for(size_t i=0u;i<table->capacity;++i) {
   const nus_fs_inode_v2_slot *slot=&table->slots[i];
   if(slot->occupied!=0&&slot->occupied!=1) return NUS_FS_INODE_V2_IO_CORRUPT;
