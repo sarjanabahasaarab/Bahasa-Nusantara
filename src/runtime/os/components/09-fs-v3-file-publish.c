@@ -128,6 +128,142 @@ static int workspace_aliases_control(
  if(ranges_overlap(name,name_length,new_inode_out,sizeof(*new_inode_out)))return 1;
  return 0;
 }
+
+nus_fs_v3_file_publish_result nus_fs_v3_publish_empty_directory(
+ const nus_fs_journal_durable_device *durable,nus_fs_v3_mount *mount,
+ nus_fs_inode_v2_table *inode_table,nus_fs_directory_table *directories,
+ uint64_t root_inode,uint64_t parent_inode,const char *name,size_t name_length,
+ uint64_t created_ns,uint64_t modified_ns,uint32_t owner_id,uint32_t group_id,
+ uint32_t permissions,uint64_t last_sequence,uint64_t sequence,
+ nus_fs_v3_file_publish_workspace *w,uint64_t *new_inode_out) {
+ const nus_block_device *dev;
+ nus_fs_inode_v2_table candidate_inodes;
+ nus_fs_directory_table candidate_dirs;
+ uint64_t new_number=0u,bitmap_bytes64,inode_bytes64,dir_bytes64;
+ size_t free_slot=SIZE_MAX,parent_index=SIZE_MAX;
+ if(!durable||!durable->device||!durable->flush||!mount||!mount->mounted||
+    !inode_table||!inode_table->slots||!inode_table->capacity||
+    !directories||!directories->entries||!directories->capacity||
+    !root_inode||!parent_inode||!valid_name(name,name_length)||
+    permissions>0777u||modified_ns<created_ns||!w||!new_inode_out||
+    !w->bitmap_image||!w->inode_image||!w->directory_image||
+    !w->payload_scratch||!w->journal_header_scratch||!w->extent_map_scratch||
+    !w->extent_scratch||!w->extent_capacity||!w->candidate_inode_slots||
+    !w->candidate_directory_entries||!sequence||sequence<=last_sequence)
+  return NUS_FS_V3_FILE_PUBLISH_INVALID;
+ dev=durable->device;
+ if(nus_fs_v3_format_layout_validate(&mount->layout)!=NUS_FS_V3_PLAN_OK||
+    !dev->read_blocks||!dev->write_blocks||dev->block_size!=mount->layout.block_size||
+    dev->total_blocks!=mount->layout.total_blocks||
+    mount->allocator.total_blocks!=mount->layout.total_blocks||
+    mount->allocator.first_allocatable_block!=mount->layout.data_start||
+    !mount->allocator.bitmap||mount->allocator.bitmap_bytes<mount->layout.bitmap_bytes||
+    inode_table->count>inode_table->capacity||directories->count>directories->capacity||
+    inode_table->capacity>SIZE_MAX/sizeof(*inode_table->slots)||
+    directories->capacity>SIZE_MAX/sizeof(*directories->entries)||
+    w->extent_capacity>SIZE_MAX/sizeof(*w->extent_scratch)||
+    w->candidate_inode_capacity<inode_table->capacity||
+    w->candidate_directory_capacity<directories->capacity)
+  return NUS_FS_V3_FILE_PUBLISH_INVALID;
+ if(workspace_aliases_control(durable,dev,mount,inode_table,directories,w,
+       name,name_length,new_inode_out))return NUS_FS_V3_FILE_PUBLISH_INVALID;
+ const nus_fs_inode_v2_slot *parent=find_slot(inode_table,parent_inode);
+ const nus_fs_inode_v2_slot *root=find_slot(inode_table,root_inode);
+ if(!parent||parent->inode.metadata.type!=NUS_FS_NODE_DIRECTORY||
+    !root||root->inode.metadata.type!=NUS_FS_NODE_DIRECTORY)
+  return NUS_FS_V3_FILE_PUBLISH_PARENT;
+ parent_index=(size_t)(parent-inode_table->slots);
+ if(parent->inode.metadata.link_count==UINT32_MAX)
+  return NUS_FS_V3_FILE_PUBLISH_INODE_FULL;
+ for(size_t i=0;i<inode_table->capacity;++i) {
+  if(inode_table->slots[i].occupied) {
+   uint64_t n=inode_table->slots[i].inode.metadata.inode_number;
+   if(n>=new_number) {
+    if(n==UINT64_MAX)return NUS_FS_V3_FILE_PUBLISH_INODE_FULL;
+    new_number=n+1u;
+   }
+  } else if(free_slot==SIZE_MAX)free_slot=i;
+ }
+ if(free_slot==SIZE_MAX||inode_table->count>=inode_table->capacity)
+  return NUS_FS_V3_FILE_PUBLISH_INODE_FULL;
+ if(nus_fs_directory_find(directories,parent_inode,name,name_length))
+  return NUS_FS_V3_FILE_PUBLISH_DUPLICATE;
+ if(mount->layout.bitmap_blocks>UINT64_MAX/mount->layout.block_size||
+    mount->layout.inode_table_blocks>UINT64_MAX/mount->layout.block_size||
+    mount->layout.directory_blocks>UINT64_MAX/mount->layout.block_size)
+  return NUS_FS_V3_FILE_PUBLISH_CAPACITY;
+ bitmap_bytes64=mount->layout.bitmap_blocks*(uint64_t)mount->layout.block_size;
+ inode_bytes64=mount->layout.inode_table_blocks*(uint64_t)mount->layout.block_size;
+ dir_bytes64=mount->layout.directory_blocks*(uint64_t)mount->layout.block_size;
+ if(bitmap_bytes64>SIZE_MAX||inode_bytes64>SIZE_MAX||dir_bytes64>SIZE_MAX||
+    bitmap_bytes64>w->bitmap_capacity||inode_bytes64>w->inode_capacity||
+    dir_bytes64>w->directory_capacity||mount->layout.bitmap_bytes>SIZE_MAX||
+    mount->layout.bitmap_bytes>mount->allocator.bitmap_bytes||
+    w->journal_header_capacity<dev->block_size)
+  return NUS_FS_V3_FILE_PUBLISH_CAPACITY;
+ {
+  uint64_t metadata_blocks;
+  if(mount->layout.inode_table_blocks>UINT64_MAX-mount->layout.bitmap_blocks)
+   return NUS_FS_V3_FILE_PUBLISH_CAPACITY;
+  metadata_blocks=mount->layout.bitmap_blocks+mount->layout.inode_table_blocks;
+  if(mount->layout.directory_blocks>UINT64_MAX-metadata_blocks)
+   return NUS_FS_V3_FILE_PUBLISH_CAPACITY;
+  metadata_blocks+=mount->layout.directory_blocks;
+  if(metadata_blocks>UINT64_MAX/dev->block_size||
+     metadata_blocks*(uint64_t)dev->block_size>SIZE_MAX||
+     metadata_blocks*(uint64_t)dev->block_size>w->payload_capacity)
+   return NUS_FS_V3_FILE_PUBLISH_CAPACITY;
+ }
+ memcpy(w->candidate_inode_slots,inode_table->slots,
+        inode_table->capacity*sizeof(*inode_table->slots));
+ candidate_inodes=(nus_fs_inode_v2_table){w->candidate_inode_slots,
+        inode_table->capacity,inode_table->count};
+ memcpy(w->candidate_directory_entries,directories->entries,
+        directories->capacity*sizeof(*directories->entries));
+ candidate_dirs=(nus_fs_directory_table){w->candidate_directory_entries,
+        directories->capacity,directories->count};
+ candidate_inodes.slots[parent_index].inode.metadata.link_count++;
+ candidate_inodes.slots[free_slot].occupied=1;
+ candidate_inodes.slots[free_slot].inode=(nus_fs_inode_v2){0};
+ candidate_inodes.slots[free_slot].inode.metadata=(nus_fs_metadata){
+  new_number,0u,created_ns,modified_ns,owner_id,group_id,permissions,2u,0u,
+  NUS_FS_NODE_DIRECTORY
+ };
+ ++candidate_inodes.count;
+ nus_fs_directory_result inserted=nus_fs_directory_insert(&candidate_dirs,
+       parent_inode,new_number,name,name_length);
+ if(inserted!=NUS_FS_DIR_OK)
+  return inserted==NUS_FS_DIR_FULL?NUS_FS_V3_FILE_PUBLISH_CAPACITY:
+         inserted==NUS_FS_DIR_DUPLICATE?NUS_FS_V3_FILE_PUBLISH_DUPLICATE:
+         NUS_FS_V3_FILE_PUBLISH_INVALID;
+ if(nus_fs_inode_v2_table_encode(&candidate_inodes,mount->layout.inode_table_blocks,
+       mount->layout.block_size,root_inode,w->inode_image,(size_t)inode_bytes64)!=NUS_FS_INODE_V2_IO_OK||
+    nus_fs_directory_record_v2_encode(&candidate_inodes,&candidate_dirs,
+       w->directory_image,(size_t)dir_bytes64)!=NUS_FS_DIR_RECORD_OK)
+  return NUS_FS_V3_FILE_PUBLISH_METADATA;
+ memset(w->bitmap_image,0,(size_t)bitmap_bytes64);
+ memcpy(w->bitmap_image,mount->allocator.bitmap,(size_t)mount->layout.bitmap_bytes);
+ if(durable->flush(durable->flush_context)!=0)
+  return NUS_FS_V3_FILE_PUBLISH_JOURNAL;
+ if(nus_fs_v3_metadata_commit_durable(durable,&mount->layout,
+       w->bitmap_image,(size_t)bitmap_bytes64,
+       w->inode_image,(size_t)inode_bytes64,
+       w->directory_image,(size_t)dir_bytes64,
+       w->payload_scratch,w->payload_capacity,
+       w->journal_header_scratch,w->journal_header_capacity,sequence)!=NUS_FS_V3_METADATA_TX_OK) {
+  mount->mounted=0;
+  return NUS_FS_V3_FILE_PUBLISH_RECOVERY_REQUIRED;
+ }
+ memcpy(inode_table->slots,w->candidate_inode_slots,
+        inode_table->capacity*sizeof(*inode_table->slots));
+ inode_table->count=candidate_inodes.count;
+ memcpy(directories->entries,w->candidate_directory_entries,
+        directories->capacity*sizeof(*directories->entries));
+ directories->count=candidate_dirs.count;
+ *new_inode_out=new_number;
+ return NUS_FS_V3_FILE_PUBLISH_OK;
+}
+
 nus_fs_v3_file_publish_result nus_fs_v3_publish_staged_regular_file(
  const nus_fs_journal_durable_device *durable,nus_fs_v3_mount *mount,
  nus_fs_inode_v2_table *inode_table,nus_fs_directory_table *directories,
