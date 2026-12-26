@@ -64,6 +64,8 @@ nus_fs_file_stage_result nus_fs_file_stage_durable(
        overlaps(extent_count_out,sizeof(*extent_count_out),data_written_out,sizeof(*data_written_out))||
        overlaps(map_scratch,map_capacity,file_bytes,file_length)||
        overlaps(block_scratch,block_capacity,file_bytes,file_length)||
+       overlaps(file_bytes,file_length,allocator,sizeof(*allocator))||
+       overlaps(file_bytes,file_length,allocator->bitmap,allocator->bitmap_bytes)||
        overlaps(map_scratch,map_capacity,allocator,sizeof(*allocator))||
        overlaps(map_scratch,map_capacity,allocator->bitmap,allocator->bitmap_bytes)||
        overlaps(block_scratch,block_capacity,allocator,sizeof(*allocator))||
@@ -83,7 +85,23 @@ nus_fs_file_stage_result nus_fs_file_stage_durable(
        overlaps(map_lba_out,sizeof(*map_lba_out),durable,sizeof(*durable))||
        overlaps(map_blocks_out,sizeof(*map_blocks_out),durable,sizeof(*durable))||
        overlaps(extent_count_out,sizeof(*extent_count_out),durable,sizeof(*durable))||
-       overlaps(data_written_out,sizeof(*data_written_out),durable,sizeof(*durable)))
+       overlaps(data_written_out,sizeof(*data_written_out),durable,sizeof(*durable))||
+       overlaps(map_lba_out,sizeof(*map_lba_out),map_scratch,map_capacity)||
+       overlaps(map_blocks_out,sizeof(*map_blocks_out),map_scratch,map_capacity)||
+       overlaps(extent_count_out,sizeof(*extent_count_out),map_scratch,map_capacity)||
+       overlaps(data_written_out,sizeof(*data_written_out),map_scratch,map_capacity)||
+       overlaps(map_lba_out,sizeof(*map_lba_out),block_scratch,block_capacity)||
+       overlaps(map_blocks_out,sizeof(*map_blocks_out),block_scratch,block_capacity)||
+       overlaps(extent_count_out,sizeof(*extent_count_out),block_scratch,block_capacity)||
+       overlaps(data_written_out,sizeof(*data_written_out),block_scratch,block_capacity)||
+       overlaps(map_lba_out,sizeof(*map_lba_out),file_bytes,file_length)||
+       overlaps(map_blocks_out,sizeof(*map_blocks_out),file_bytes,file_length)||
+       overlaps(extent_count_out,sizeof(*extent_count_out),file_bytes,file_length)||
+       overlaps(data_written_out,sizeof(*data_written_out),file_bytes,file_length)||
+       overlaps(map_lba_out,sizeof(*map_lba_out),allocator->bitmap,allocator->bitmap_bytes)||
+       overlaps(map_blocks_out,sizeof(*map_blocks_out),allocator->bitmap,allocator->bitmap_bytes)||
+       overlaps(extent_count_out,sizeof(*extent_count_out),allocator->bitmap,allocator->bitmap_bytes)||
+       overlaps(data_written_out,sizeof(*data_written_out),allocator->bitmap,allocator->bitmap_bytes))
         return NUS_FS_FILE_STAGE_INVALID;
     needed=(uint64_t)file_length/dev->block_size+
            (((uint64_t)file_length%dev->block_size)!=0u);
