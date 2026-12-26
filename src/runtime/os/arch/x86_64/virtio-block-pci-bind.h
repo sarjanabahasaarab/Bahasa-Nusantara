@@ -3,6 +3,7 @@
 
 #include <stdint.h>
 #include "virtio-block-capability-map.h"
+#include "virtio-block-pci-discovery.h"
 #include "virtio-pci-mapped-common.h"
 #include "virtio-pci-notify-region.h"
 
