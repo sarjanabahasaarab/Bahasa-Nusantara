@@ -7,6 +7,8 @@ on:
       - 'src/runtime/os/arch/x86_64/pci-config.*'
       - 'src/runtime/os/arch/x86_64/pci-mmio-range.*'
       - 'src/runtime/os/arch/x86_64/pci-mmio-map.*'
+      - 'src/runtime/os/arch/x86_64/pci-mmio-x86-page-table.*'
+      - 'pengujian/os/uji_pci_mmio_pmm_fase592.c'
       - 'pengujian/os/uji_virtio_block_pci_mmio_owner_fase651.*'
       - '.github/workflows/phase651-virtio-pci-mmio-bar-owner.yml'
   push:
