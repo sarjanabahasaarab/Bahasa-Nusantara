@@ -19,6 +19,7 @@
 #define JOURNAL_BYTES (JOURNAL_BLOCKS*BS)
 typedef struct { uint8_t bytes[NB*BS]; unsigned writes,flushes; int fail_write; uint64_t fail_lba; } mock_disk;
 typedef struct { const uint8_t *bytes; size_t size; } memory_source;
+typedef struct { const char *path; memory_source *source; } source_registry;
 static int read_memory_source(void*p,uint64_t offset,void*buffer,size_t requested,size_t*read_bytes){memory_source*s=p;if(!s||!read_bytes||offset>s->size||requested>s->size-(size_t)offset)return -1;memcpy(buffer,s->bytes+(size_t)offset,requested);*read_bytes=requested;return 0;}
 static int open_memory_source(void*p,const char*path,size_t path_length,void**source,uint64_t*size){source_registry*r=p;if(!r||!path||!source||!size||strlen(r->path)!=path_length||memcmp(r->path,path,path_length)!=0)return -1;*source=r->source;*size=r->source->size;return 0;}
 static void close_memory_source(void*p,void*source){(void)p;(void)source;}
@@ -74,7 +75,7 @@ int main(void){
  };
 
  /* Install the signed manifest's nested directory and file through the tree API. */
- const uint8_t file_data[]={'N','U','S','\\n','A'};
+ const uint8_t file_data[]={'N','U','S','\n','A'};
  memory_source source={file_data,sizeof file_data};
  source_registry registry={"boot/kernel.bin",&source};
  uint8_t expected_digest[32],stage_map_scratch[BS],stage_block_scratch[BS];
