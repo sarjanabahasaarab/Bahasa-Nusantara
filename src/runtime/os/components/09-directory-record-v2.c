@@ -58,6 +58,55 @@ static int inode_table_valid(const nus_fs_inode_v2_table *table) {
     return occupied == table->count;
 }
 
+
+static void write16(uint8_t *p,uint16_t v){p[0]=(uint8_t)v;p[1]=(uint8_t)(v>>8);}
+static void write64(uint8_t *p,uint64_t v){for(unsigned i=0u;i<8u;++i)p[i]=(uint8_t)(v>>(i*8u));}
+nus_fs_directory_record_result nus_fs_directory_record_v2_encode(
+ const nus_fs_inode_v2_table *inodes,const nus_fs_directory_table *directories,
+ uint8_t *bytes,size_t length) {
+ size_t occupied=0u;
+ if(!bytes||!directories||!directories->entries||!directories->capacity||
+    directories->count>directories->capacity||!inode_table_valid(inodes)||
+    length%NUS_FS_DIRECTORY_RECORD_BYTES!=0u) return NUS_FS_DIR_RECORD_INVALID;
+ if(directories->capacity>SIZE_MAX/sizeof(*directories->entries))
+  return NUS_FS_DIR_RECORD_INVALID;
+ if((uintptr_t)bytes<=UINTPTR_MAX-length&&
+    (uintptr_t)directories->entries<=UINTPTR_MAX-directories->capacity*sizeof(*directories->entries)&&
+    (uintptr_t)bytes<(uintptr_t)directories->entries+directories->capacity*sizeof(*directories->entries)&&
+    (uintptr_t)directories->entries<(uintptr_t)bytes+length)
+  return NUS_FS_DIR_RECORD_INVALID;
+ if(length/NUS_FS_DIRECTORY_RECORD_BYTES<directories->count)
+  return NUS_FS_DIR_RECORD_TABLE_FULL;
+ memset(bytes,0,length);
+ for(size_t i=0u;i<directories->capacity;++i) {
+  const nus_fs_directory_entry *entry=&directories->entries[i];
+  if(entry->occupied!=0&&entry->occupied!=1) return NUS_FS_DIR_RECORD_CORRUPT;
+  if(!entry->occupied) continue;
+  const nus_fs_inode_v2_slot *parent=find_inode(inodes,entry->parent_inode);
+  const nus_fs_inode_v2_slot *child=find_inode(inodes,entry->child_inode);
+  if(!parent||!child) return NUS_FS_DIR_RECORD_INODE_MISSING;
+  if(parent->inode.metadata.type!=NUS_FS_NODE_DIRECTORY)
+   return NUS_FS_DIR_RECORD_PARENT_NOT_DIRECTORY;
+  if(entry->name_length==0u||entry->name_length>NUS_FS_NAME_MAX||
+     !valid_name_bytes((const uint8_t*)entry->name,entry->name_length)||
+     entry->name[entry->name_length]!='\\0')
+   return NUS_FS_DIR_RECORD_INVALID;
+  for(size_t j=0u;j<i;++j) {
+   const nus_fs_directory_entry *prior=&directories->entries[j];
+   if(prior->occupied&&prior->parent_inode==entry->parent_inode&&
+      prior->name_length==entry->name_length&&
+      memcmp(prior->name,entry->name,entry->name_length)==0)
+    return NUS_FS_DIR_RECORD_DUPLICATE;
+  }
+  uint8_t *record=bytes+occupied*NUS_FS_DIRECTORY_RECORD_BYTES;
+  write64(record,entry->parent_inode);write64(record+8u,entry->child_inode);
+  write16(record+16u,(uint16_t)entry->name_length);
+  memcpy(record+24u,entry->name,entry->name_length);
+  ++occupied;
+ }
+ return occupied==directories->count?NUS_FS_DIR_RECORD_OK:NUS_FS_DIR_RECORD_CORRUPT;
+}
+
 nus_fs_directory_record_result nus_fs_directory_record_v2_load(
     const uint8_t *bytes, size_t length,
     const nus_fs_inode_v2_table *inodes,
