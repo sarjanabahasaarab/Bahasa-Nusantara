@@ -3,6 +3,7 @@
 
 #include <stddef.h>
 #include <stdint.h>
+#include "09-block-device-io.h"
 
 typedef enum {
     NUS_GPT_OK = 0,
@@ -105,7 +106,7 @@ nus_gpt_status nus_gpt_find_partition_by_partuuid(
  * All memory is caller-owned workspace; no allocation or disk writes occur.
  */
 nus_gpt_status nus_gpt_device_find_partition_by_partuuid(
-    const struct nus_block_device_tag *unused_device,
+    const nus_block_device *device,
     const char *partuuid, size_t partuuid_length,
     nus_gpt_device_workspace *workspace,
     nus_gpt_partition_info *out);
