@@ -33,7 +33,7 @@ typedef struct nus_mmio_va_pci_adapter {
     void *page_table_context;
     nus_mmio_va_pci_map_fn map;
     nus_mmio_va_pci_unmap_fn unmap;
-    atomic_flag lock;
+    atomic_uint lock;
     nus_mmio_va_handle handles[NUS_MMIO_VA_MAX_RESERVATIONS];
     uint8_t active[NUS_MMIO_VA_MAX_RESERVATIONS];
 } nus_mmio_va_pci_adapter;
