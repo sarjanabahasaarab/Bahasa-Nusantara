@@ -119,6 +119,11 @@ static int workspace_aliases_control(
    if(ranges_overlap(buffers[i].ptr,buffers[i].bytes,
                      buffers[j].ptr,buffers[j].bytes))return 1;
  }
+ for(size_t j=0;j<10u;++j)
+  if(ranges_overlap(name,name_length,controls[j].ptr,controls[j].bytes)||
+     ranges_overlap(new_inode_out,sizeof(*new_inode_out),controls[j].ptr,controls[j].bytes))
+   return 1;
+ if(ranges_overlap(name,name_length,new_inode_out,sizeof(*new_inode_out)))return 1;
  return 0;
 }
 nus_fs_v3_file_publish_result nus_fs_v3_publish_staged_regular_file(
@@ -144,7 +149,7 @@ nus_fs_v3_file_publish_result nus_fs_v3_publish_staged_regular_file(
     permissions>0777u||modified_ns<created_ns||!w||!new_inode_out||
     !w->bitmap_image||!w->inode_image||!w->directory_image||
     !w->payload_scratch||!w->journal_header_scratch||!w->extent_map_scratch||
-    !w->extent_scratch||!w->candidate_inode_slots||!w->candidate_directory_entries||
+    !w->extent_scratch||!w->extent_capacity||!w->candidate_inode_slots||!w->candidate_directory_entries||
     !sequence||sequence<=last_sequence)
   return NUS_FS_V3_FILE_PUBLISH_INVALID;
  dev=durable->device;
@@ -191,8 +196,20 @@ nus_fs_v3_file_publish_result nus_fs_v3_publish_staged_regular_file(
  if(bitmap_bytes64>SIZE_MAX||inode_bytes64>SIZE_MAX||dir_bytes64>SIZE_MAX||
     bitmap_bytes64>w->bitmap_capacity||inode_bytes64>w->inode_capacity||
     dir_bytes64>w->directory_capacity||mount->layout.bitmap_bytes>SIZE_MAX||
-    mount->layout.bitmap_bytes>mount->allocator.bitmap_bytes)
+    mount->layout.bitmap_bytes>mount->allocator.bitmap_bytes||
+    w->journal_header_capacity<dev->block_size)
   return NUS_FS_V3_FILE_PUBLISH_CAPACITY;
+ {
+  uint64_t metadata_blocks=mount->layout.bitmap_blocks+
+      mount->layout.inode_table_blocks;
+  if(mount->layout.directory_blocks>UINT64_MAX-metadata_blocks)
+   return NUS_FS_V3_FILE_PUBLISH_CAPACITY;
+  metadata_blocks+=mount->layout.directory_blocks;
+  if(metadata_blocks>UINT64_MAX/dev->block_size||
+     metadata_blocks*(uint64_t)dev->block_size>SIZE_MAX||
+     metadata_blocks*(uint64_t)dev->block_size>w->payload_capacity)
+   return NUS_FS_V3_FILE_PUBLISH_CAPACITY;
+ }
  result=verify_staged_extents(dev,mount,file_size,map_lba,map_blocks,
     w->extent_map_scratch,w->extent_map_scratch_capacity,
     w->extent_scratch,w->extent_capacity,&extent_count);
