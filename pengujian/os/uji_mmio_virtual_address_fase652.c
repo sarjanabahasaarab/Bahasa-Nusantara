@@ -26,7 +26,7 @@ static void unlock_fn(void *opaque)
 int main(void)
 {
     nus_mmio_va_manager manager;
-    nus_mmio_va_handle a, b, c, forged;
+    nus_mmio_va_handle a, b, c, forged, stale;
     test_lock lock;
 
     memset(&manager, 0, sizeof(manager));
@@ -52,11 +52,14 @@ int main(void)
     forged.size += 0x1000u;
     assert(nus_mmio_va_release(&manager, &forged) ==
            NUS_MMIO_VA_INVALID_HANDLE);
+    stale = a;
     assert(nus_mmio_va_release(&manager, &a) == NUS_MMIO_VA_OK);
     assert(nus_mmio_va_release(&manager, &a) == NUS_MMIO_VA_INVALID_HANDLE);
     assert(nus_mmio_va_reserve(&manager, 0x1000u, 0x1000u, &a) ==
            NUS_MMIO_VA_OK);
     assert(a.base == UINT64_C(0x4000000000));
+    assert(a.generation != stale.generation);
+    assert(nus_mmio_va_release(&manager, &stale) == NUS_MMIO_VA_INVALID_HANDLE);
 
     assert(nus_mmio_va_reserve(&manager, 0x100000u, 0x1000u, &forged) ==
            NUS_MMIO_VA_NO_SPACE);
