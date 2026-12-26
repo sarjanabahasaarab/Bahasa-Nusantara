@@ -30,6 +30,22 @@ static void make_entry(uint8_t *e, uint64_t first, uint64_t last, uint8_t id) {
     memset(e,0,128u); e[0]=0xA2u; e[16]=id; put64(e+32u,first); put64(e+40u,last);
 }
 
+typedef struct { uint8_t bytes[100u*512u]; int fail_read; uint64_t fail_lba; } mock_gpt_disk;
+static int mock_gpt_read(void *opaque,uint64_t lba,uint64_t count,void *buffer) {
+    mock_gpt_disk *disk=(mock_gpt_disk*)opaque;
+    if(!disk||!buffer||count==0u||lba>=100u||count>100u-lba)return -1;
+    if(disk->fail_read&&lba<=disk->fail_lba&&disk->fail_lba<lba+count)return -1;
+    memcpy(buffer,disk->bytes+(size_t)lba*512u,(size_t)count*512u);
+    return 0;
+}
+static void make_protective_mbr(uint8_t *mbr) {
+    memset(mbr,0,512u);
+    mbr[446u+4u]=0xEEu;
+    put32(mbr+446u+8u,1u);
+    put32(mbr+446u+12u,99u);
+    mbr[510u]=0x55u;mbr[511u]=0xAAu;
+}
+
 int main(void) {
     uint8_t primary[512], backup[512], entries[512], backup_entries[512];
     nus_gpt_header_info h;
@@ -124,6 +140,51 @@ int main(void) {
     refresh_header_crc(primary);
     assert(nus_gpt_pair_validate(primary,backup,sizeof primary,100u,
         entries,backup_entries,sizeof entries,&active)==NUS_GPT_HEADER_MISMATCH);
+
+    /* Read the protective MBR and both GPT copies through the block-device API. */
+    {
+        mock_gpt_disk disk;
+        nus_block_device device={&disk,100u,512u,mock_gpt_read,0};
+        uint8_t sector[512],primary_header[512],backup_header[512];
+        uint8_t primary_entries[512],backup_entries[512];
+        nus_gpt_device_workspace workspace={
+            sector,sizeof sector,primary_header,sizeof primary_header,
+            backup_header,sizeof backup_header,primary_entries,sizeof primary_entries,
+            backup_entries,sizeof backup_entries
+        };
+        nus_gpt_partition_info partition,before;
+        const char uuid[]="12345678-9abc-4def-8123-456789abcdef";
+        const uint8_t raw_guid[16]={
+            0x78u,0x56u,0x34u,0x12u,0xBCu,0x9Au,0xEFu,0x4Du,
+            0x81u,0x23u,0x45u,0x67u,0x89u,0xABu,0xCDu,0xEFu
+        };
+        memset(&disk,0,sizeof disk);
+        make_protective_mbr(disk.bytes);
+        make_header(disk.bytes+512u,512u,1u,99u,2u);
+        make_header(disk.bytes+99u*512u,512u,99u,1u,98u);
+        make_entry(disk.bytes+2u*512u,34u,80u,1u);
+        memcpy(disk.bytes+2u*512u+16u,raw_guid,sizeof raw_guid);
+        memcpy(disk.bytes+98u*512u,disk.bytes+2u*512u,512u);
+        put32(disk.bytes+512u+88u,nus_gpt_crc32(disk.bytes+2u*512u,512u));
+        refresh_header_crc(disk.bytes+512u);
+        put32(disk.bytes+99u*512u+88u,nus_gpt_crc32(disk.bytes+98u*512u,512u));
+        refresh_header_crc(disk.bytes+99u*512u);
+        assert(nus_gpt_device_find_partition_by_partuuid(&device,uuid,sizeof uuid-1u,
+            &workspace,&partition)==NUS_GPT_OK);
+        assert(partition.first_lba==34u&&partition.last_lba==80u&&partition.block_count==47u);
+        memset(&before,0xA5,sizeof before);partition=before;
+        disk.bytes[510u]=0u;
+        assert(nus_gpt_device_find_partition_by_partuuid(&device,uuid,sizeof uuid-1u,
+            &workspace,&partition)==NUS_GPT_PROTECTIVE_MBR_INVALID);
+        assert(memcmp(&partition,&before,sizeof before)==0);
+        disk.bytes[510u]=0x55u;disk.fail_read=1;disk.fail_lba=0u;
+        assert(nus_gpt_device_find_partition_by_partuuid(&device,uuid,sizeof uuid-1u,
+            &workspace,&partition)==NUS_GPT_DEVICE_IO_FAILED);
+        disk.fail_read=0;
+        workspace.primary_entries_capacity=511u;
+        assert(nus_gpt_device_find_partition_by_partuuid(&device,uuid,sizeof uuid-1u,
+            &workspace,&partition)==NUS_GPT_WORKSPACE_TOO_SMALL);
+    }
 
     puts("[LULUS] GPT reader native: CRC, primary/backup reciprocity, disk GUID, identical arrays, geometry, bounds, overlap.");
     return 0;
