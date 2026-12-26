@@ -80,13 +80,13 @@ static void initialize(fake_pci *f) {
     f->config[6] = UINT32_C(0x34500004); /* BAR2: 64-bit memory, 16 KiB */
     f->config[7] = UINT32_C(0x00000012); /* BAR3: upper dword */
     f->config[8] = 0u;                   /* BAR4: unimplemented */
-    f->config[9] = UINT32_C(0xFEC00000); /* BAR5: 32-bit memory, 4 KiB */
+    f->config[9] = UINT32_C(0x00080002); /* BAR5: below-1-MiB memory, 64 KiB */
     f->masks[0] = UINT32_C(0xFFFFE000);
     f->masks[1] = UINT32_C(0xFFFFFF01);
     f->masks[2] = UINT32_C(0xFFFFC004);
     f->masks[3] = UINT32_MAX;
     f->masks[4] = 0u;
-    f->masks[5] = UINT32_C(0xFFFFF000);
+    f->masks[5] = UINT32_C(0x000F0002);
     for (i = 0u; i < NUS_PCI_CONFIG_BAR_COUNT; ++i)
         f->probing[i] = 0u;
 }
@@ -109,7 +109,7 @@ int main(void) {
     assert(sizes[2] == UINT64_C(0x4000));
     assert(sizes[3] == 0u); /* upper dword of BAR2 */
     assert(sizes[4] == 0u); /* unimplemented BAR */
-    assert(sizes[5] == UINT64_C(0x1000));
+    assert(sizes[5] == UINT64_C(0x10000));
     assert(fake.config[4] == UINT32_C(0xFEBF0000));
     assert(fake.config[5] == UINT32_C(0x0000C001));
     assert(fake.config[6] == UINT32_C(0x34500004));
