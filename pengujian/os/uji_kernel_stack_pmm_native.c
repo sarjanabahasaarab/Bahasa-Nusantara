@@ -120,7 +120,7 @@ int main(void)
     fake_page_tables fake = {0};
     uint64_t frames[4] = {0};
     uint8_t mapped[4] = {0};
-    const uint64_t valid_base = UINT64_C(0xFFFF800000001000);
+    const uint64_t valid_base = NUS_X86_64_VA_KERNEL_STACK_BASE + NUS_X86_64_PT_PAGE_SIZE;
     uint64_t *first_leaf;
     uint64_t *second_leaf;
     uint64_t *guard_below_leaf;
@@ -150,6 +150,12 @@ int main(void)
         NUS_X86_64_KERNEL_STACK_INVALID_RANGE);
     assert(nus_x86_64_kernel_stack_pmm_map(
         &stack, UINT64_C(0xFFFFFFFFFFFFE000), 1u) ==
+        NUS_X86_64_KERNEL_STACK_INVALID_RANGE);
+    /* The upper guard must remain inside the dedicated stack arena. */
+    assert(nus_x86_64_kernel_stack_pmm_map(
+        &stack, NUS_X86_64_VA_KERNEL_STACK_BASE +
+                NUS_X86_64_VA_KERNEL_STACK_SIZE -
+                NUS_X86_64_PT_PAGE_SIZE, 1u) ==
         NUS_X86_64_KERNEL_STACK_INVALID_RANGE);
     assert(nus_x86_64_kernel_stack_pmm_map(
         &stack, valid_base, 5u) ==

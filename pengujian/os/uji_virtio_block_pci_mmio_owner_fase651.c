@@ -1,5 +1,6 @@
 /* SPDX-License-Identifier: Apache-2.0 */
 #include "../../src/runtime/os/arch/x86_64/virtio-block-pci-mmio-owner.h"
+#include "../../src/runtime/os/arch/x86_64/x86-64-virtual-layout.h"
 
 #include <assert.h>
 #include <stdint.h>
@@ -132,7 +133,7 @@ static void initialize_mappings(
     for (i = 0u; i < NUS_PCI_BAR_COUNT; ++i) {
         fake[i] = (fake_mapping){0};
         fake[i].virtual_base =
-            UINT64_C(0xFFFF900000000000) + (uint64_t)i * UINT64_C(0x100000);
+            NUS_X86_64_VA_PCI_MMIO_BASE + (uint64_t)i * UINT64_C(0x100000);
         ops[i].context = &fake[i];
         ops[i].reserve = map_reserve;
         ops[i].map = map_pages;

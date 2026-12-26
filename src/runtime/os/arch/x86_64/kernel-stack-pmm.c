@@ -18,20 +18,25 @@ static int valid_stack_range(uint64_t base, size_t page_count)
 {
     uint64_t bytes;
     uint64_t end;
+    const uint64_t arena_base = NUS_X86_64_KERNEL_STACK_HIGHER_HALF;
+    const uint64_t arena_size = NUS_X86_64_VA_KERNEL_STACK_SIZE;
+    const uint64_t arena_end = arena_base + arena_size;
 
     if (page_count == 0u ||
         page_count > (size_t)(UINT64_MAX / NUS_X86_64_PT_PAGE_SIZE) ||
         (base & (NUS_X86_64_PT_PAGE_SIZE - 1u)) != 0u ||
-        base < NUS_X86_64_KERNEL_STACK_HIGHER_HALF +
-                   NUS_X86_64_PT_PAGE_SIZE)
+        arena_size < 3u * NUS_X86_64_PT_PAGE_SIZE ||
+        base < arena_base + NUS_X86_64_PT_PAGE_SIZE)
         return 0;
 
     bytes = (uint64_t)page_count * NUS_X86_64_PT_PAGE_SIZE;
     if (base > UINT64_MAX - bytes) return 0;
     end = base + bytes;
-    if (end > UINT64_MAX - NUS_X86_64_PT_PAGE_SIZE) return 0;
+    if (end > UINT64_MAX - NUS_X86_64_PT_PAGE_SIZE ||
+        end > arena_end - NUS_X86_64_PT_PAGE_SIZE)
+        return 0;
 
-    /* Both guard addresses must also be canonical higher-half addresses. */
+    /* Both guard addresses and the usable stack must stay in the owned arena. */
     return canonical_higher_half(base - NUS_X86_64_PT_PAGE_SIZE) &&
            canonical_higher_half(base) &&
            canonical_higher_half(end) &&
