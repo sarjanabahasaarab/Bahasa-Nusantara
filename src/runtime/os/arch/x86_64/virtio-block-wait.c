@@ -1,5 +1,7 @@
 #include "virtio-block-wait.h"
 
+#include <stddef.h>
+
 #include <stdint.h>
 
 int nus_virtio_blk_wait_complete_next_dma(
