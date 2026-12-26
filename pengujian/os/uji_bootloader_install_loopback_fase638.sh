@@ -36,6 +36,7 @@ if command -v partx >/dev/null 2>&1; then partx -u "$LOOP" || true; fi
 if command -v udevadm >/dev/null 2>&1; then udevadm settle || true; fi
 BOOT_PART="${LOOP}p2"
 ROOT_PART="${LOOP}p3"
+ROOT_PARTUUID="$(blkid -o value -s PARTUUID "$ROOT_PART")"
 for attempt in $(seq 1 50); do
   [[ -b "$BOOT_PART" && -b "$ROOT_PART" ]] && break
   sleep 0.1
@@ -100,6 +101,7 @@ timeout --signal=TERM --kill-after=2s 20s qemu-system-x86_64 \
   -machine pc -m 512M -drive "file=$DISK_IMAGE,format=raw,if=ide" \
   -serial "file:$BIOS_LOG" -display none -no-reboot -no-shutdown || BIOS_EXIT=$?
 [[ "$BIOS_EXIT" -eq 124 || "$BIOS_EXIT" -eq 0 ]]
+grep -Fq "NUSANTARA_ROOT_PARTUUID_OK $ROOT_PARTUUID" "$BIOS_LOG"
 grep -Fq "NUSANTARA_KERNEL_BOOT_OK" "$BIOS_LOG"
 
 OVMF_CODE=""
@@ -121,6 +123,7 @@ timeout --signal=TERM --kill-after=2s 20s qemu-system-x86_64 \
   -drive "file=$DISK_IMAGE,format=raw,if=ide" \
   -serial "file:$UEFI_LOG" -display none -no-reboot -no-shutdown || UEFI_EXIT=$?
 [[ "$UEFI_EXIT" -eq 124 || "$UEFI_EXIT" -eq 0 ]]
+grep -Fq "NUSANTARA_ROOT_PARTUUID_OK $ROOT_PARTUUID" "$UEFI_LOG"
 grep -Fq "NUSANTARA_KERNEL_BOOT_OK" "$UEFI_LOG"
 
 if [[ -n "$BACKUP" ]]; then rm -rf "$BACKUP"; BACKUP=""; fi
