@@ -10,7 +10,6 @@ static uint64_t alloc_frame(void *opaque) {
     p->next += p->noncontiguous ? 8192u : 4096u;
     return value;
 }
-static uint64_t free_frame(uint64_t frame) { (void)frame; return 1u; }
 static fake_pmm *active_pmm;
 static uint64_t alloc_adapter(void) { return alloc_frame(active_pmm); }
 static uint64_t free_adapter(uint64_t frame) {
@@ -46,7 +45,6 @@ int main(void) {
     assert(nus_dma_buffer_acquire(&c,nus_x86_64_bootstrap_dma_allocate,
         nus_x86_64_bootstrap_dma_release,&allocator,&buffer)==-4);
     assert(fake.count==3u && !allocator.faulted);
-    (void)free_frame;
     puts("[LULUS] Phase 650 bootstrap PMM DMA contiguous-buffer adapter.");
     return 0;
 }
