@@ -120,7 +120,7 @@ int main(void)
     fake_page_tables fake = {0};
     uint64_t frames[4] = {0};
     uint8_t mapped[4] = {0};
-    const uint64_t valid_base = UINT64_C(0xFFFF800000001000);
+    const uint64_t valid_base = NUS_X86_64_VA_KERNEL_STACK_BASE + NUS_X86_64_PT_PAGE_SIZE;
     uint64_t *first_leaf;
     uint64_t *second_leaf;
     uint64_t *guard_below_leaf;
