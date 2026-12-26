@@ -75,6 +75,32 @@ int main(void) {
         entries,backup_entries,sizeof entries,&active)==NUS_GPT_OK);
     assert(active==2u);
 
+    /* PARTUUID text uses canonical UUID byte order; GPT stores its first
+       three fields little-endian in the unique partition GUID. */
+    {
+        static const uint8_t raw_guid[16] = {
+            0x78u,0x56u,0x34u,0x12u,0xBCu,0x9Au,0xEFu,0x4Du,
+            0x81u,0x23u,0x45u,0x67u,0x89u,0xABu,0xCDu,0xEFu
+        };
+        const char uuid[] = "12345678-9abc-4def-8123-456789abcdef";
+        nus_gpt_partition_info partition;
+        nus_gpt_partition_info before;
+        memcpy(entries + 16u, raw_guid, sizeof raw_guid);
+        memcpy(backup_entries + 16u, raw_guid, sizeof raw_guid);
+        put32(primary+88u,nus_gpt_crc32(entries,sizeof entries)); refresh_header_crc(primary);
+        put32(backup+88u,nus_gpt_crc32(backup_entries,sizeof backup_entries)); refresh_header_crc(backup);
+        assert(nus_gpt_find_partition_by_partuuid(primary,backup,sizeof primary,100u,
+            entries,backup_entries,sizeof entries,uuid,sizeof uuid-1u,&partition)==NUS_GPT_OK);
+        assert(partition.first_lba==34u&&partition.last_lba==40u&&partition.block_count==7u);
+        assert(memcmp(partition.unique_guid,raw_guid,sizeof raw_guid)==0);
+        memset(&before,0xA5,sizeof before);partition=before;
+        assert(nus_gpt_find_partition_by_partuuid(primary,backup,sizeof primary,100u,
+            entries,backup_entries,sizeof entries,uuid,35u,&partition)==NUS_GPT_INVALID_ARGUMENT);
+        assert(memcmp(&partition,&before,sizeof before)==0);
+        assert(nus_gpt_find_partition_by_partuuid(primary,backup,sizeof primary,100u,
+            entries,backup_entries,sizeof entries,"aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",36u,&partition)==NUS_GPT_PARTITION_NOT_FOUND);
+    }
+
     backup[56u]^=1u; refresh_header_crc(backup);
     assert(nus_gpt_pair_validate(primary,backup,sizeof primary,100u,
         entries,backup_entries,sizeof entries,&active)==NUS_GPT_HEADER_MISMATCH);
