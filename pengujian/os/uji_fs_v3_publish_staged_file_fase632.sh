@@ -9,6 +9,7 @@ CC="${CC:-cc}"
  "$ROOT/pengujian/os/uji_fs_v3_publish_staged_file_fase632.c" \
  "$ROOT/src/runtime/os/components/09-fs-v3-file-publish.c" \
  "$ROOT/src/runtime/os/components/09-fs-v3-install-file-stream.c" \
+ "$ROOT/src/runtime/os/components/09-fs-v3-install-tree.c" \
  "$ROOT/src/runtime/os/components/09-fs-file-stage-stream.c" \
  "$ROOT/src/runtime/os/components/09-sha256.c" \
  "$ROOT/src/runtime/os/components/09-fs-v3-formatter.c" \
