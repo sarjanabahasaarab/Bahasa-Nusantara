@@ -35,8 +35,10 @@ static uint32_t in32(void *opaque, uint16_t port) {
         if (index == 1u) return 0x00100000u;
         if (index == 3u) return 0u;
         if (index == 13u) return 0x00000040u;
-        if (device == 6u && index >= 16u)
-            return fake->config[index];
+        if (index >= 16u) {
+            if (device == 6u) return fake->config[index];
+            if (device == 4u && index == 16u) return 0x00000009u;
+        }
         return 0u;
     }
     return 0xFFFFFFFFu;
