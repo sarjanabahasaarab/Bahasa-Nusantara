@@ -48,3 +48,5 @@ bash "$ROOT/pengujian/os/uji_gpt_partition_device_fase642.sh"
 bash "$ROOT/pengujian/os/uji_virtio_block_device_adapter_fase644.sh"
 
 bash "$ROOT/pengujian/os/uji_fs_mount_v3_partuuid.sh"
+
+bash "$ROOT/pengujian/os/uji_virtio_block_pci_discovery_fase646.sh"
