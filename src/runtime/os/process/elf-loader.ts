@@ -275,11 +275,16 @@ export class ELF64UserLoader {
     if (typeof writePhysical !== 'function') {
       return { success: false, error: 'Backend penulisan memori fisik wajib tersedia.' };
     }
-    const checked = rencanakanPemuatanELF64(elfBytes);
+    // Snapshot the untrusted image before invoking a caller-provided memory backend.
+    const image = new Uint8Array(elfBytes);
+    const checked = rencanakanPemuatanELF64(image);
     if (!checked.valid || !checked.rencana) {
       return { success: false, error: checked.pesan ?? 'Preflight ELF64 gagal.' };
     }
-    const view = new DataView(elfBytes.buffer, elfBytes.byteOffset, elfBytes.byteLength);
+    if (checked.rencana.totalMemori > 64n * 1024n * 1024n) {
+      return { success: false, error: 'Ukuran image ELF melebihi batas loader 64 MiB.' };
+    }
+    const view = new DataView(image.buffer, image.byteOffset, image.byteLength);
     const phoff = Number(view.getBigUint64(32, true));
     const phentsize = view.getUint16(54, true);
     const phnum = view.getUint16(56, true);
@@ -352,7 +357,7 @@ export class ELF64UserLoader {
             ? BigInt(PAGE_SIZE - pageOffset) : filesz - copied);
           const physical = addressSpace.translate(current);
           if (physical === null || !writePhysical(physical,
-            elfBytes.slice(Number(fileOffset + copied), Number(fileOffset + copied) + chunk))) {
+            image.slice(Number(fileOffset + copied), Number(fileOffset + copied) + chunk))) {
             return fail(`Gagal menyalin isi segmen ELF #${i}; transaksi dibatalkan.`);
           }
           copied += BigInt(chunk);
