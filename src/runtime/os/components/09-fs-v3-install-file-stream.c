@@ -89,6 +89,40 @@ nus_fs_v3_stream_install_result nus_fs_v3_install_regular_file_stream(
     overlaps(name,name_length,w->stage_extents,w->stage_extent_capacity*sizeof(*w->stage_extents))||
     overlaps(name,name_length,w->stage_map_scratch,w->stage_map_scratch_capacity)||
     overlaps(name,name_length,w->stage_block_scratch,w->stage_block_scratch_capacity)||
+    overlaps(stage_error_out,sizeof(*stage_error_out),w,sizeof(*w))||
+    overlaps(publish_error_out,sizeof(*publish_error_out),w,sizeof(*w))||
+    overlaps(new_inode_out,sizeof(*new_inode_out),w,sizeof(*w))||
+    overlaps(name,name_length,w->publish_workspace,sizeof(*w->publish_workspace))||
+    overlaps(stage_error_out,sizeof(*stage_error_out),w->publish_workspace,sizeof(*w->publish_workspace))||
+    overlaps(publish_error_out,sizeof(*publish_error_out),w->publish_workspace,sizeof(*w->publish_workspace))||
+    overlaps(new_inode_out,sizeof(*new_inode_out),w->publish_workspace,sizeof(*w->publish_workspace))||
+    overlaps(name,name_length,w->publish_workspace->bitmap_image,w->publish_workspace->bitmap_capacity)||
+    overlaps(name,name_length,w->publish_workspace->inode_image,w->publish_workspace->inode_capacity)||
+    overlaps(name,name_length,w->publish_workspace->directory_image,w->publish_workspace->directory_capacity)||
+    overlaps(name,name_length,w->publish_workspace->payload_scratch,w->publish_workspace->payload_capacity)||
+    overlaps(name,name_length,w->publish_workspace->journal_header_scratch,w->publish_workspace->journal_header_capacity)||
+    overlaps(name,name_length,w->publish_workspace->extent_map_scratch,w->publish_workspace->extent_map_scratch_capacity)||
+    overlaps(name,name_length,w->publish_workspace->extent_scratch,w->publish_workspace->extent_capacity*sizeof(*w->publish_workspace->extent_scratch))||
+    overlaps(name,name_length,w->publish_workspace->candidate_inode_slots,w->publish_workspace->candidate_inode_capacity*sizeof(*w->publish_workspace->candidate_inode_slots))||
+    overlaps(name,name_length,w->publish_workspace->candidate_directory_entries,w->publish_workspace->candidate_directory_capacity*sizeof(*w->publish_workspace->candidate_directory_entries))||
+    overlaps(stage_error_out,sizeof(*stage_error_out),w->publish_workspace->bitmap_image,w->publish_workspace->bitmap_capacity)||
+    overlaps(stage_error_out,sizeof(*stage_error_out),w->publish_workspace->inode_image,w->publish_workspace->inode_capacity)||
+    overlaps(stage_error_out,sizeof(*stage_error_out),w->publish_workspace->directory_image,w->publish_workspace->directory_capacity)||
+    overlaps(stage_error_out,sizeof(*stage_error_out),w->publish_workspace->payload_scratch,w->publish_workspace->payload_capacity)||
+    overlaps(stage_error_out,sizeof(*stage_error_out),w->publish_workspace->journal_header_scratch,w->publish_workspace->journal_header_capacity)||
+    overlaps(stage_error_out,sizeof(*stage_error_out),w->publish_workspace->extent_map_scratch,w->publish_workspace->extent_map_scratch_capacity)||
+    overlaps(stage_error_out,sizeof(*stage_error_out),w->publish_workspace->extent_scratch,w->publish_workspace->extent_capacity*sizeof(*w->publish_workspace->extent_scratch))||
+    overlaps(stage_error_out,sizeof(*stage_error_out),w->publish_workspace->candidate_inode_slots,w->publish_workspace->candidate_inode_capacity*sizeof(*w->publish_workspace->candidate_inode_slots))||
+    overlaps(stage_error_out,sizeof(*stage_error_out),w->publish_workspace->candidate_directory_entries,w->publish_workspace->candidate_directory_capacity*sizeof(*w->publish_workspace->candidate_directory_entries))||
+    overlaps(publish_error_out,sizeof(*publish_error_out),w->publish_workspace->bitmap_image,w->publish_workspace->bitmap_capacity)||
+    overlaps(publish_error_out,sizeof(*publish_error_out),w->publish_workspace->inode_image,w->publish_workspace->inode_capacity)||
+    overlaps(publish_error_out,sizeof(*publish_error_out),w->publish_workspace->directory_image,w->publish_workspace->directory_capacity)||
+    overlaps(publish_error_out,sizeof(*publish_error_out),w->publish_workspace->payload_scratch,w->publish_workspace->payload_capacity)||
+    overlaps(publish_error_out,sizeof(*publish_error_out),w->publish_workspace->journal_header_scratch,w->publish_workspace->journal_header_capacity)||
+    overlaps(publish_error_out,sizeof(*publish_error_out),w->publish_workspace->extent_map_scratch,w->publish_workspace->extent_map_scratch_capacity)||
+    overlaps(publish_error_out,sizeof(*publish_error_out),w->publish_workspace->extent_scratch,w->publish_workspace->extent_capacity*sizeof(*w->publish_workspace->extent_scratch))||
+    overlaps(publish_error_out,sizeof(*publish_error_out),w->publish_workspace->candidate_inode_slots,w->publish_workspace->candidate_inode_capacity*sizeof(*w->publish_workspace->candidate_inode_slots))||
+    overlaps(publish_error_out,sizeof(*publish_error_out),w->publish_workspace->candidate_directory_entries,w->publish_workspace->candidate_directory_capacity*sizeof(*w->publish_workspace->candidate_directory_entries))||
     overlaps(new_inode_out,sizeof(*new_inode_out),stage_error_out,sizeof(*stage_error_out))||
     overlaps(new_inode_out,sizeof(*new_inode_out),publish_error_out,sizeof(*publish_error_out))||
     overlaps(stage_error_out,sizeof(*stage_error_out),publish_error_out,sizeof(*publish_error_out)))
