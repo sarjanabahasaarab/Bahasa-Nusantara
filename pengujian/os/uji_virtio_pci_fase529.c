@@ -49,6 +49,39 @@ int main(void) {
     assert(result.entries[1].cfg_type == 2u && result.entries[1].notify_multiplier == 4u);
     assert(result.entries[1].has_notify_multiplier == 1u);
 
+    /*
+     * The optional PCI_CFG capability is not an MMIO BAR region. Firmware
+     * may report a zero length or a non-BAR sentinel; it must not make the
+     * required common/device/notify transport fail discovery.
+     */
+    init(&image);
+    set_cap(&image, 0x40u, 0x50u, 16u, 1u, 2u, 0x1000u, 56u, 0u);
+    set_cap(&image, 0x50u, 0x60u, 20u, 2u, 2u, 0x2000u, 64u, 4u);
+    set_cap(&image, 0x60u, 0x70u, 16u, 4u, 2u, 0x3000u, 8u, 0u);
+    set_cap(&image, 0x70u, 0u, 16u, 5u, 0xFFu, 0u, 0u, 0u);
+    assert(nus_virtio_pci_parse_capabilities(
+        read32, &image, 0x1AF4u, 0x1042u, 0x40u, &result) == 0);
+    assert(result.count == 4u);
+    assert(result.entries[3].cfg_type == NUS_VIRTIO_PCI_CAP_PCI_CFG);
+    assert(result.entries[3].bar == 0xFFu && result.entries[3].length == 0u);
+
+    /* MMIO capabilities still reject invalid BAR, empty and overflowing ranges. */
+    init(&image);
+    set_cap(&image, 0x40u, 0u, 16u, 1u, 6u, 0x1000u, 56u, 0u);
+    assert(nus_virtio_pci_parse_capabilities(
+        read32, &image, 0x1AF4u, 0x1042u, 0x40u, &result) == -12);
+    init(&image);
+    set_cap(&image, 0x40u, 0u, 16u, 1u, 2u, 0x1000u, 0u, 0u);
+    assert(nus_virtio_pci_parse_capabilities(
+        read32, &image, 0x1AF4u, 0x1042u, 0x40u, &result) == -16);
+    init(&image);
+    set_cap(&image, 0x40u, 0u, 16u, 1u, 2u, UINT32_MAX - 7u, 16u, 0u);
+    assert(nus_virtio_pci_parse_capabilities(
+        read32, &image, 0x1AF4u, 0x1042u, 0x40u, &result) == -17);
+
+    init(&image);
+    set_cap(&image, 0x40u, 0x50u, 16u, 1u, 2u, 0x1000u, 56u, 0u);
+    set_cap(&image, 0x50u, 0u, 20u, 2u, 2u, 0x2000u, 64u, 4u);
     assert(nus_virtio_pci_parse_capabilities(read32, &image, 0x1234u, 0x1042u, 0x40u, &result) == -2);
     image.bytes[0x51u] = 0x40u;
     assert(nus_virtio_pci_parse_capabilities(read32, &image, 0x1AF4u, 0x1042u, 0x40u, &result) == -7);

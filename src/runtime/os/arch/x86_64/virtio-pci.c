@@ -70,9 +70,22 @@ int nus_virtio_pci_parse_capabilities(nus_virtio_pci_read32_fn read32,
             if (cfg_type >= NUS_VIRTIO_PCI_CAP_COMMON && cfg_type <= NUS_VIRTIO_PCI_CAP_PCI_CFG) {
                 uint8_t type_bit = (uint8_t)(1u << (cfg_type - 1u));
                 if ((seen_types & type_bit) != 0u) return -15;
-                if (bar > 5u || length == 0u || offset > UINT32_MAX - length) return -12;
                 seen_types = (uint8_t)(seen_types | type_bit);
                 if (result->count >= NUS_VIRTIO_PCI_MAX_CAPABILITIES) return -13;
+
+                /*
+                 * PCI_CFG is an optional config-space access capability, not
+                 * an MMIO region. Its BAR/offset/length tuple is not consumed
+                 * by the MMIO transport and may be zero or use a non-BAR
+                 * sentinel. Preserve the descriptor without treating it as a
+                 * mappable region. Common/notify/ISR/device capabilities
+                 * remain subject to strict BAR and range validation.
+                 */
+                if (cfg_type != NUS_VIRTIO_PCI_CAP_PCI_CFG) {
+                    if (bar > 5u) return -12;
+                    if (length == 0u) return -16;
+                    if (offset > UINT32_MAX - length) return -17;
+                }
                 if (cfg_type == NUS_VIRTIO_PCI_CAP_NOTIFY) {
                     if (cap_len < 20u || read_u32(read32, context, (uint16_t)(pointer + VIRTIO_NOTIFY_MULTIPLIER), &multiplier) != 0) return -14;
                 }
