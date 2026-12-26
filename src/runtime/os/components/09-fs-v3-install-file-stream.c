@@ -62,6 +62,7 @@ nus_fs_v3_stream_install_result nus_fs_v3_install_regular_file_stream(
  nus_fs_v3_stream_install_workspace*w,uint64_t*new_inode_out,
  nus_fs_stream_stage_result*stage_error_out,
  nus_fs_v3_file_publish_result*publish_error_out){
+ const nus_block_device *dev;
  uint64_t map_lba=0u,map_blocks=0u,data_written=0u;
  size_t extent_count=0u;
  nus_fs_stream_stage_result staged;
@@ -72,8 +73,23 @@ nus_fs_v3_stream_install_result nus_fs_v3_install_regular_file_stream(
     !w->publish_workspace||!new_inode_out||!stage_error_out||!publish_error_out||
     (file_size!=0u&&!read_at)||!sequence||sequence<=last_sequence)
   return NUS_FS_V3_STREAM_INSTALL_INVALID;
- if(workspaces_overlap(w))return NUS_FS_V3_STREAM_INSTALL_INVALID;
- if(overlaps(new_inode_out,sizeof(*new_inode_out),stage_error_out,sizeof(*stage_error_out))||
+ dev=durable->device;
+ if(!dev||!dev->block_size||workspaces_overlap(w))return NUS_FS_V3_STREAM_INSTALL_INVALID;
+ if(overlaps(name,name_length,w,sizeof(*w))||
+    overlaps(expected_sha256,32u,w,sizeof(*w))||
+    overlaps(new_inode_out,sizeof(*new_inode_out),w->stage_extents,w->stage_extent_capacity*sizeof(*w->stage_extents))||
+    overlaps(new_inode_out,sizeof(*new_inode_out),w->stage_map_scratch,w->stage_map_scratch_capacity)||
+    overlaps(new_inode_out,sizeof(*new_inode_out),w->stage_block_scratch,w->stage_block_scratch_capacity)||
+    overlaps(stage_error_out,sizeof(*stage_error_out),w->stage_extents,w->stage_extent_capacity*sizeof(*w->stage_extents))||
+    overlaps(stage_error_out,sizeof(*stage_error_out),w->stage_map_scratch,w->stage_map_scratch_capacity)||
+    overlaps(stage_error_out,sizeof(*stage_error_out),w->stage_block_scratch,w->stage_block_scratch_capacity)||
+    overlaps(publish_error_out,sizeof(*publish_error_out),w->stage_extents,w->stage_extent_capacity*sizeof(*w->stage_extents))||
+    overlaps(publish_error_out,sizeof(*publish_error_out),w->stage_map_scratch,w->stage_map_scratch_capacity)||
+    overlaps(publish_error_out,sizeof(*publish_error_out),w->stage_block_scratch,w->stage_block_scratch_capacity)||
+    overlaps(name,name_length,w->stage_extents,w->stage_extent_capacity*sizeof(*w->stage_extents))||
+    overlaps(name,name_length,w->stage_map_scratch,w->stage_map_scratch_capacity)||
+    overlaps(name,name_length,w->stage_block_scratch,w->stage_block_scratch_capacity)||
+    overlaps(new_inode_out,sizeof(*new_inode_out),stage_error_out,sizeof(*stage_error_out))||
     overlaps(new_inode_out,sizeof(*new_inode_out),publish_error_out,sizeof(*publish_error_out))||
     overlaps(stage_error_out,sizeof(*stage_error_out),publish_error_out,sizeof(*publish_error_out)))
   return NUS_FS_V3_STREAM_INSTALL_INVALID;
