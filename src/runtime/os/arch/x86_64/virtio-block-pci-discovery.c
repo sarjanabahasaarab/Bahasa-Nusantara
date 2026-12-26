@@ -43,7 +43,6 @@ int nus_virtio_blk_pci_discover(
         for (device = 0u; device < 32u; ++device) {
             uint32_t id_word;
             uint32_t header_word;
-            uint8_t header_type;
             uint8_t function_limit;
             uint8_t function;
 
@@ -53,7 +52,6 @@ int nus_virtio_blk_pci_discover(
                           &header_word) != 0) return -1;
             if ((uint16_t)id_word == 0xFFFFu) continue;
 
-            header_type = (uint8_t)((header_word >> 16) & 0x7Fu);
             function_limit = ((header_word >> 23) & 1u) != 0u ? 8u : 1u;
             for (function = 0u; function < function_limit; ++function) {
                 uint32_t function_id;

@@ -1,0 +1,23 @@
+name: Phase 648 x86_64 PMM-backed VirtIO DMA allocator
+on:
+  pull_request:
+    paths: ['src/runtime/os/arch/x86_64/pmm-dma-buffer.*','src/runtime/os/arch/x86_64/dma-sync-native.*','src/runtime/os/arch/x86_64/x86-bootstrap-direct-map.*','src/runtime/os/memory/physical-frame-allocator.*','pengujian/os/uji_pmm_dma_buffer_fase648.c','.github/workflows/phase648-x86-pmm-dma-allocator.yml']
+  push:
+    branches: [main]
+    paths: ['src/runtime/os/arch/x86_64/pmm-dma-buffer.*','src/runtime/os/arch/x86_64/dma-sync-native.*','src/runtime/os/arch/x86_64/x86-bootstrap-direct-map.*','src/runtime/os/memory/physical-frame-allocator.*','pengujian/os/uji_pmm_dma_buffer_fase648.c','.github/workflows/phase648-x86-pmm-dma-allocator.yml']
+jobs:
+  host-test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: >-
+          cc -std=c11 -Wall -Wextra -Werror -pedantic -O2
+          src/runtime/os/memory/physical-frame-allocator.c
+          src/runtime/os/arch/x86_64/dma-buffer.c
+          src/runtime/os/arch/x86_64/dma-sync.c
+          src/runtime/os/arch/x86_64/dma-sync-native.c
+          src/runtime/os/arch/x86_64/x86-bootstrap-direct-map.c
+          src/runtime/os/arch/x86_64/pmm-dma-buffer.c
+          pengujian/os/uji_pmm_dma_buffer_fase648.c
+          -o /tmp/uji-pmm-dma-buffer-phase648
+      - run: /tmp/uji-pmm-dma-buffer-phase648

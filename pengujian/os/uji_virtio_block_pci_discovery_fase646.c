@@ -29,11 +29,16 @@ static uint32_t in32(void *opaque, uint16_t port) {
     }
     if (bus == 0u && device == 2u && function == 1u)
         return fake->config[index];
-    if ((bus == 0u && device == 4u && function == 0u) ||
-        (bus == 0u && device == 6u && function == 0u)) {
+    if (bus == 0u && (device == 4u || device == 6u) &&
+        function == 0u) {
         if (index == 0u) return 0x10421AF4u;
-        if (index == 3u) return 0x00100000u;
+        if (index == 1u) return 0x00100000u;
+        if (index == 3u) return 0u;
         if (index == 13u) return 0x00000040u;
+        if (index >= 16u) {
+            if (device == 6u) return fake->config[index];
+            if (device == 4u && index == 16u) return 0x00000009u;
+        }
         return 0u;
     }
     return 0xFFFFFFFFu;
