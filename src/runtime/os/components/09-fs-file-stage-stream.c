@@ -68,6 +68,34 @@ nus_fs_stream_stage_result nus_fs_file_stage_durable_stream(
     overlaps(map_blocks_out,sizeof(*map_blocks_out),extent_count_out,sizeof(*extent_count_out))||
     overlaps(map_blocks_out,sizeof(*map_blocks_out),data_written_out,sizeof(*data_written_out))||
     overlaps(extent_count_out,sizeof(*extent_count_out),data_written_out,sizeof(*data_written_out))||
+    overlaps(map_lba_out,sizeof(*map_lba_out),allocator,sizeof(*allocator))||
+    overlaps(map_blocks_out,sizeof(*map_blocks_out),allocator,sizeof(*allocator))||
+    overlaps(extent_count_out,sizeof(*extent_count_out),allocator,sizeof(*allocator))||
+    overlaps(data_written_out,sizeof(*data_written_out),allocator,sizeof(*allocator))||
+    overlaps(map_lba_out,sizeof(*map_lba_out),allocator->bitmap,allocator->bitmap_bytes)||
+    overlaps(map_blocks_out,sizeof(*map_blocks_out),allocator->bitmap,allocator->bitmap_bytes)||
+    overlaps(extent_count_out,sizeof(*extent_count_out),allocator->bitmap,allocator->bitmap_bytes)||
+    overlaps(data_written_out,sizeof(*data_written_out),allocator->bitmap,allocator->bitmap_bytes)||
+    overlaps(map_lba_out,sizeof(*map_lba_out),durable,sizeof(*durable))||
+    overlaps(map_blocks_out,sizeof(*map_blocks_out),durable,sizeof(*durable))||
+    overlaps(extent_count_out,sizeof(*extent_count_out),durable,sizeof(*durable))||
+    overlaps(data_written_out,sizeof(*data_written_out),durable,sizeof(*durable))||
+    overlaps(map_lba_out,sizeof(*map_lba_out),dev,sizeof(*dev))||
+    overlaps(map_blocks_out,sizeof(*map_blocks_out),dev,sizeof(*dev))||
+    overlaps(extent_count_out,sizeof(*extent_count_out),dev,sizeof(*dev))||
+    overlaps(data_written_out,sizeof(*data_written_out),dev,sizeof(*dev))||
+    overlaps(map_lba_out,sizeof(*map_lba_out),expected_sha256,32u)||
+    overlaps(map_blocks_out,sizeof(*map_blocks_out),expected_sha256,32u)||
+    overlaps(extent_count_out,sizeof(*extent_count_out),expected_sha256,32u)||
+    overlaps(data_written_out,sizeof(*data_written_out),expected_sha256,32u)||
+    overlaps(map_lba_out,sizeof(*map_lba_out),map_scratch,map_capacity)||
+    overlaps(map_blocks_out,sizeof(*map_blocks_out),map_scratch,map_capacity)||
+    overlaps(extent_count_out,sizeof(*extent_count_out),map_scratch,map_capacity)||
+    overlaps(data_written_out,sizeof(*data_written_out),map_scratch,map_capacity)||
+    overlaps(map_lba_out,sizeof(*map_lba_out),block_scratch,block_capacity)||
+    overlaps(map_blocks_out,sizeof(*map_blocks_out),block_scratch,block_capacity)||
+    overlaps(extent_count_out,sizeof(*extent_count_out),block_scratch,block_capacity)||
+    overlaps(data_written_out,sizeof(*data_written_out),block_scratch,block_capacity)||
     overlaps(map_lba_out,sizeof(*map_lba_out),extents,extent_capacity*sizeof(*extents))||
     overlaps(map_blocks_out,sizeof(*map_blocks_out),extents,extent_capacity*sizeof(*extents))||
     overlaps(extent_count_out,sizeof(*extent_count_out),extents,extent_capacity*sizeof(*extents))||
