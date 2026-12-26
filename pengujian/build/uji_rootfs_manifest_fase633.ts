@@ -50,6 +50,9 @@ try {
  await rm(path.join(root,'bin','hardlink'));
 
  assert.throws(()=>serializeRootfsManifest({...manifest,rootfsVersion:'not-semver'}),/Manifest rootfs tidak valid/u);
+ assert.throws(()=>serializeRootfsManifest({...manifest,entries:[
+  ...manifest.entries,{path:'C:/outside',kind:'file',size:0,mode:0o644,sha256:'0'.repeat(64)}
+ ]}),/Jalur rootfs tidak aman/u);
  console.log('[LULUS] Phase 633: rootfs manifest, SHA-256, symlink/hardlink policy, tamper detection and Ed25519 signature.');
 } finally {
  await rm(root,{recursive:true,force:true});
