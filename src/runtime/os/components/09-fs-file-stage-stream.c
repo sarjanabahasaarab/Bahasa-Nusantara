@@ -51,6 +51,10 @@ nus_fs_stream_stage_result nus_fs_file_stage_durable_stream(
     overlaps(extents,extent_capacity*sizeof(*extents),map_scratch,map_capacity)||
     overlaps(extents,extent_capacity*sizeof(*extents),block_scratch,block_capacity)||
     overlaps(extents,extent_capacity*sizeof(*extents),expected_sha256,32u)||
+    overlaps(expected_sha256,32u,allocator,sizeof(*allocator))||
+    overlaps(expected_sha256,32u,allocator->bitmap,allocator->bitmap_bytes)||
+    overlaps(expected_sha256,32u,durable,sizeof(*durable))||
+    overlaps(expected_sha256,32u,dev,sizeof(*dev))||
     overlaps(map_scratch,map_capacity,block_scratch,block_capacity)||
     overlaps(map_scratch,map_capacity,allocator,sizeof(*allocator))||
     overlaps(block_scratch,block_capacity,allocator,sizeof(*allocator))||
