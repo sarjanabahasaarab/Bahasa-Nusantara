@@ -59,7 +59,7 @@ int nus_x86_64_bootstrap_dma_allocate(
     for (i = 0u; i < count; ++i) {
         physical = a->allocate_frame();
         if (physical == 0u || (physical & (NUS_BOOT_DMA_PAGE - 1u)) != 0u ||
-            physical > limit || bytes - 1u > limit - physical ||
+            physical > limit ||
             (i != 0u && physical != base + i * NUS_BOOT_DMA_PAGE) ||
             (i == 0u && (physical & (uint64_t)(alignment - 1u)) != 0u)) {
             if (physical != 0u) {
@@ -71,6 +71,10 @@ int nus_x86_64_bootstrap_dma_allocate(
             return -4;
         }
         if (i == 0u) base = physical;
+    }
+    if (bytes - 1u > limit - base) {
+        (void)release_frames(a, base, count);
+        return -4;
     }
     if (nus_x86_64_bootstrap_direct_map_resolve_range(
             a->direct_map, base, bytes, alignment, &virtual_address) != 0 ||
