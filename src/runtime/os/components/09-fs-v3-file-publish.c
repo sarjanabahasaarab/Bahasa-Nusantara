@@ -24,19 +24,6 @@ static const nus_fs_inode_v2_slot *find_slot(
      table->slots[i].inode.metadata.inode_number==number)return &table->slots[i];
  return 0;
 }
-static int release_staged(nus_fs_v3_mount *mount,
- const nus_fs_data_extent *extents,size_t count,
- uint64_t map_lba,uint64_t map_blocks) {
- int ok=1;
- for(size_t i=0;i<count;++i)
-  for(uint64_t j=0;j<extents[i].block_count;++j)
-   if(nus_fs_block_release(&mount->allocator,
-       extents[i].physical_lba+j)!=NUS_FS_BITMAP_OK)ok=0;
- for(uint64_t j=0;j<map_blocks;++j)
-  if(nus_fs_block_release(&mount->allocator,map_lba+j)!=NUS_FS_BITMAP_OK)ok=0;
- if(!ok)mount->mounted=0;
- return ok;
-}
 static nus_fs_v3_file_publish_result verify_staged_extents(
  const nus_block_device *device,const nus_fs_v3_mount *mount,
  uint64_t size,uint64_t map_lba,uint64_t map_blocks,
@@ -372,26 +359,19 @@ nus_fs_v3_file_publish_result nus_fs_v3_publish_staged_regular_file(
  ++candidate_inodes.count;
  nus_fs_directory_result inserted=nus_fs_directory_insert(&candidate_dirs,
        parent_inode,new_number,name,name_length);
- if(inserted!=NUS_FS_DIR_OK) {
-  if(!release_staged(mount,w->extent_scratch,extent_count,map_lba,map_blocks))
-   return NUS_FS_V3_FILE_PUBLISH_RECOVERY_REQUIRED;
+ if(inserted!=NUS_FS_DIR_OK)
   return inserted==NUS_FS_DIR_FULL?NUS_FS_V3_FILE_PUBLISH_CAPACITY:
          inserted==NUS_FS_DIR_DUPLICATE?NUS_FS_V3_FILE_PUBLISH_DUPLICATE:
          NUS_FS_V3_FILE_PUBLISH_INVALID;
- }
  if(nus_fs_inode_v2_table_encode(&candidate_inodes,mount->layout.inode_table_blocks,
        mount->layout.block_size,root_inode,w->inode_image,(size_t)inode_bytes64)!=NUS_FS_INODE_V2_IO_OK||
     nus_fs_directory_record_v2_encode(&candidate_inodes,&candidate_dirs,
        w->directory_image,(size_t)dir_bytes64)!=NUS_FS_DIR_RECORD_OK) {
-  if(!release_staged(mount,w->extent_scratch,extent_count,map_lba,map_blocks))
-   return NUS_FS_V3_FILE_PUBLISH_RECOVERY_REQUIRED;
   return NUS_FS_V3_FILE_PUBLISH_METADATA;
  }
  memset(w->bitmap_image,0,(size_t)bitmap_bytes64);
  memcpy(w->bitmap_image,mount->allocator.bitmap,(size_t)mount->layout.bitmap_bytes);
  if(durable->flush(durable->flush_context)!=0) {
-  if(!release_staged(mount,w->extent_scratch,extent_count,map_lba,map_blocks))
-   return NUS_FS_V3_FILE_PUBLISH_RECOVERY_REQUIRED;
   return NUS_FS_V3_FILE_PUBLISH_JOURNAL;
  }
  if(nus_fs_v3_metadata_commit_durable(durable,&mount->layout,
