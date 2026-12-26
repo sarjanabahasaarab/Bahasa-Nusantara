@@ -6,13 +6,21 @@ static int is_power_of_two(uint64_t value)
     return value != 0u && (value & (value - 1u)) == 0u;
 }
 
-static int valid_low_canonical_range(uint64_t base, uint64_t size)
+static int canonical_48(uint64_t address)
 {
-    if (size == 0u || base > NUS_MMIO_VA_CANONICAL_LOW_MAX)
+    uint64_t upper = address >> 48;
+    uint64_t sign = (address >> 47) & 1u;
+    return sign != 0u ? upper == UINT64_C(0xFFFF) : upper == 0u;
+}
+
+static int valid_canonical_range(uint64_t base, uint64_t size)
+{
+    uint64_t last;
+    if (size == 0u || size > UINT64_MAX - base)
         return 0;
-    if (size - 1u > UINT64_MAX - base)
-        return 0;
-    return base + size - 1u <= NUS_MMIO_VA_CANONICAL_LOW_MAX;
+    last = base + size - 1u;
+    return canonical_48(base) && canonical_48(last) &&
+           ((base >> 47) & 1u) == ((last >> 47) & 1u);
 }
 
 static int align_up(uint64_t value, uint64_t alignment, uint64_t *result)
@@ -41,7 +49,7 @@ static int validate_manager(const nus_mmio_va_manager *manager)
 {
     if (manager == 0 || manager->magic != NUS_MMIO_VA_STATE_MAGIC ||
         manager->lock == 0 || manager->unlock == 0 ||
-        !valid_low_canonical_range(manager->arena_base,
+        !valid_canonical_range(manager->arena_base,
                                   manager->arena_size) ||
         (manager->arena_base & (NUS_MMIO_VA_PAGE_SIZE - 1u)) != 0u ||
         (manager->arena_size & (NUS_MMIO_VA_PAGE_SIZE - 1u)) != 0u)
@@ -59,7 +67,7 @@ int nus_mmio_va_manager_init(
 {
     unsigned int i;
     if (manager == 0 || lock == 0 || unlock == 0 ||
-        !valid_low_canonical_range(arena_base, arena_size) ||
+        !valid_canonical_range(arena_base, arena_size) ||
         (arena_base & (NUS_MMIO_VA_PAGE_SIZE - 1u)) != 0u ||
         (arena_size & (NUS_MMIO_VA_PAGE_SIZE - 1u)) != 0u)
         return NUS_MMIO_VA_INVALID_ARGUMENT;
@@ -106,7 +114,7 @@ int nus_mmio_va_reserve(
     if (manager->lock(manager->lock_context) != 0)
         return NUS_MMIO_VA_LOCK_FAILURE;
 
-    if (!valid_low_canonical_range(manager->arena_base,
+    if (!valid_canonical_range(manager->arena_base,
                                    manager->arena_size)) {
         manager->unlock(manager->lock_context);
         return NUS_MMIO_VA_CORRUPT_STATE;
@@ -114,17 +122,26 @@ int nus_mmio_va_reserve(
     arena_end = manager->arena_base + manager->arena_size;
     for (i = 0u; i < NUS_MMIO_VA_MAX_RESERVATIONS; ++i) {
         nus_mmio_va_reservation *entry = &manager->reservations[i];
+        unsigned int j;
         if (entry->active == 0u) {
             if (free_slot == NUS_MMIO_VA_MAX_RESERVATIONS)
                 free_slot = i;
             continue;
         }
         if (entry->active != 1u || entry->size == 0u ||
-            !valid_low_canonical_range(entry->base, entry->size) ||
+            !valid_canonical_range(entry->base, entry->size) ||
             entry->base < manager->arena_base ||
             entry->base + entry->size > arena_end) {
             manager->unlock(manager->lock_context);
             return NUS_MMIO_VA_CORRUPT_STATE;
+        }
+        for (j = 0u; j < i; ++j) {
+            const nus_mmio_va_reservation *prior = &manager->reservations[j];
+            if (prior->active == 1u &&
+                overlaps(entry->base, entry->size, prior->base, prior->size)) {
+                manager->unlock(manager->lock_context);
+                return NUS_MMIO_VA_CORRUPT_STATE;
+            }
         }
     }
     if (free_slot == NUS_MMIO_VA_MAX_RESERVATIONS) {
