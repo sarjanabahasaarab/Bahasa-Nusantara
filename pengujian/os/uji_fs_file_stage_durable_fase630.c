@@ -33,7 +33,7 @@ int main(void){
  disk_t disk; nus_block_device dev; nus_fs_block_bitmap alloc;
  uint8_t bitmap[4],map[BS],block[BS],file[700];
  nus_fs_data_extent ext[16],decoded[16];size_t count=99u,decoded_count=0u;
- uint64_t map_lba=99u,map_blocks=99u,written=99u,read_blocks=0u;
+ uint64_t map_lba=99u,map_blocks=99u,written=99u;
  nus_fs_journal_durable_device durable;
  for(size_t i=0;i<sizeof file;i++)file[i]=(uint8_t)(i*13u);
  setup(&disk,&dev,&alloc,bitmap);durable=(nus_fs_journal_durable_device){&dev,&disk,fl};
