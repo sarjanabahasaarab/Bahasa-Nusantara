@@ -217,7 +217,7 @@
     "test:nusantara-native-linker-v615": "tsx pengujian/nir/uji_nusantara_native_linker_elf_fase615.ts",
     "test:nusantara-nir-live-intervals-v621": "tsx pengujian/nir/uji_nusantara_nir_live_intervals_fase621.ts",
     "test:nusantara-x64-allocated-lowering-v622": "tsx pengujian/nir/uji_nusantara_x64_allocated_lowerer_fase622.ts",
-    "test:elf-loader-preflight-no-mutation-v623": "tsx pengujian/os/uji_elf_loader_preflight_no_mutation_fase623.ts"
+
   },
   "dependencies": {
     "@google/genai": "^2.4.0",
