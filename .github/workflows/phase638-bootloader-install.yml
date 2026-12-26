@@ -25,7 +25,7 @@ jobs:
             clang lld llvm gcc nasm make \
             grub-common grub2-common grub-pc-bin grub-efi-amd64-bin \
             xorriso dosfstools gdisk util-linux file \
-            qemu-system-x86 ovmf systemd-udev kmod
+            qemu-system-x86 ovmf kmod
       - name: Setup Node
         uses: actions/setup-node@v4
         with:
