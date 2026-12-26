@@ -20,7 +20,7 @@ int main(void){
  for(size_t i=88u;i<BS;i++)assert(disk.bytes[20u*BS+i]==0u);
  {
   unsigned before=disk.writes;written=77u;
-  nus_fs_data_extent metadata={{0}}; metadata.logical_block=0u;metadata.physical_lba=2u;metadata.block_count=2u;
+  nus_fs_data_extent metadata={0u,0u,0u}; metadata.logical_block=0u;metadata.physical_lba=2u;metadata.block_count=2u;
   assert(nus_fs_file_write_extents(&dev,8u,&metadata,1u,data,sizeof data,scratch,sizeof scratch,&written)==NUS_FS_DATA_RANGE);
   assert(written==0u&&disk.writes==before);
  }
