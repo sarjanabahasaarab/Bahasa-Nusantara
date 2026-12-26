@@ -88,8 +88,19 @@ int main(void)
     assert(nus_mmio_va_release(&manager, &a) == NUS_MMIO_VA_OK);
 
     memset(&manager, 0, sizeof(manager));
+    assert(nus_mmio_va_manager_init(&manager, UINT64_C(0xFFFF800000000000),
+        0x1000u, &lock, lock_fn, unlock_fn) == NUS_MMIO_VA_OK);
+    assert(nus_mmio_va_reserve(&manager, 0x1000u, 0x1000u, &a) ==
+           NUS_MMIO_VA_OK);
+    assert(a.base == UINT64_C(0xFFFF800000000000));
+    assert(nus_mmio_va_release(&manager, &a) == NUS_MMIO_VA_OK);
+
+    memset(&manager, 0, sizeof(manager));
     assert(nus_mmio_va_manager_init(&manager, UINT64_C(0x0000800000000000),
         0x1000u, &lock, lock_fn, unlock_fn) == NUS_MMIO_VA_INVALID_ARGUMENT);
+    assert(nus_mmio_va_manager_init(&manager, UINT64_C(0xFFFF700000000000),
+        UINT64_C(0x200000000000), &lock, lock_fn, unlock_fn) ==
+        NUS_MMIO_VA_INVALID_ARGUMENT);
     assert(nus_mmio_va_manager_init(&manager, UINT64_C(0x4000000001),
         0x1000u, &lock, lock_fn, unlock_fn) == NUS_MMIO_VA_INVALID_ARGUMENT);
     assert(nus_mmio_va_manager_init(&manager, UINT64_C(0x4000000000),
