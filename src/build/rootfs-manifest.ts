@@ -44,11 +44,6 @@ function withinRoot(root: string, candidate: string): boolean {
   return relative === '' || (!relative.startsWith('..' + path.sep) &&
     relative !== '..' && !path.isAbsolute(relative));
 }
-function sameIdentity(a: Awaited<ReturnType<typeof lstat>>,
-                      b: Awaited<ReturnType<typeof lstat>>): boolean {
-  return a.dev === b.dev && a.ino === b.ino && a.size === b.size &&
-    a.mtimeMs === b.mtimeMs && a.mode === b.mode;
-}
 async function assertContained(root: string, candidate: string): Promise<void> {
   const resolved = await realpath(candidate);
   if (!withinRoot(root, resolved)) throw new Error(`Jalur keluar dari rootfs: ${candidate}`);
