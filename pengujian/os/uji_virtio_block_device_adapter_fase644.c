@@ -204,6 +204,13 @@ int main(void) {
         read_buffer, 512u) == NUS_BLOCK_IO_RANGE);
     assert(adapter.state == NUS_VIRTIO_BLK_DEVICE_READY);
 
+    /* Caller buffers may not alias DMA-owned storage or adapter state. */
+    assert(nus_block_device_read(&device, 0u, 1u,
+        data_bytes, 512u) == NUS_BLOCK_IO_FAILED);
+    assert(nus_block_device_write(&device, 0u, 1u,
+        data_bytes, 512u) == NUS_BLOCK_IO_FAILED);
+    assert(adapter.state == NUS_VIRTIO_BLK_DEVICE_READY);
+
     /* Timeout fails closed: descriptors and DMA remain owned, never reused. */
     adapter.timeout_ticks = 2u;
     fake.complete_next = 0u;
