@@ -48,6 +48,25 @@ typedef struct nus_pci_bar_info {
 } nus_pci_bar_info;
 
 
+/* Read-only result of scanning the conventional PCI capability list. */
+typedef struct nus_pci_pcie_flr_info {
+    uint8_t pcie_capability_found;
+    uint8_t pcie_capability_offset;
+    uint8_t flr_supported;
+} nus_pci_pcie_flr_info;
+
+typedef struct nus_pci_cf8cfc {
+    nus_pci_io io;
+    uint8_t bus_first;
+    uint8_t bus_last;
+} nus_pci_cf8cfc;
+
+int nus_pci_cf8cfc_init(nus_pci_cf8cfc *pci, const nus_pci_io *io,
+                        uint8_t bus_first, uint8_t bus_last);
+int nus_pci_cf8cfc_read32(nus_pci_cf8cfc *pci, uint8_t bus,
+                          uint8_t device, uint8_t function,
+                          uint16_t offset, uint32_t *value);
+
 /*
  * Safely discover implemented BAR sizes for an unclaimed/quiesced function.
  * The routine temporarily clears PCI Memory Space Enable and Bus Master,
@@ -68,24 +87,6 @@ int nus_pci_cf8cfc_probe_bar_sizes(
     uint8_t bus, uint8_t device, uint8_t function, uint8_t header_type,
     uint64_t sizes[NUS_PCI_CONFIG_BAR_COUNT]);
 
-/* Read-only result of scanning the conventional PCI capability list. */
-typedef struct nus_pci_pcie_flr_info {
-    uint8_t pcie_capability_found;
-    uint8_t pcie_capability_offset;
-    uint8_t flr_supported;
-} nus_pci_pcie_flr_info;
-
-typedef struct nus_pci_cf8cfc {
-    nus_pci_io io;
-    uint8_t bus_first;
-    uint8_t bus_last;
-} nus_pci_cf8cfc;
-
-int nus_pci_cf8cfc_init(nus_pci_cf8cfc *pci, const nus_pci_io *io,
-                        uint8_t bus_first, uint8_t bus_last);
-int nus_pci_cf8cfc_read32(nus_pci_cf8cfc *pci, uint8_t bus,
-                          uint8_t device, uint8_t function,
-                          uint16_t offset, uint32_t *value);
 
 /* Read and decode one firmware-programmed BAR without probing or writing it.
  * header_type must be 0 (endpoint) or 1 (PCI-to-PCI bridge). BAR size is
