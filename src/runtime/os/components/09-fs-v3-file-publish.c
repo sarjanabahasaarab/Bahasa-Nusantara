@@ -120,7 +120,8 @@ static int workspace_aliases_control(
                      buffers[j].ptr,buffers[j].bytes))return 1;
  }
  for(size_t j=0;j<10u;++j)
-  if(ranges_overlap(name,name_length,controls[j].ptr,controls[j].bytes)||
+  if(ranges_overlap(w,sizeof(*w),controls[j].ptr,controls[j].bytes)||
+     ranges_overlap(name,name_length,controls[j].ptr,controls[j].bytes)||
      ranges_overlap(new_inode_out,sizeof(*new_inode_out),controls[j].ptr,controls[j].bytes))
    return 1;
  if(ranges_overlap(name,name_length,new_inode_out,sizeof(*new_inode_out)))return 1;
@@ -200,8 +201,10 @@ nus_fs_v3_file_publish_result nus_fs_v3_publish_staged_regular_file(
     w->journal_header_capacity<dev->block_size)
   return NUS_FS_V3_FILE_PUBLISH_CAPACITY;
  {
-  uint64_t metadata_blocks=mount->layout.bitmap_blocks+
-      mount->layout.inode_table_blocks;
+  uint64_t metadata_blocks;
+  if(mount->layout.inode_table_blocks>UINT64_MAX-mount->layout.bitmap_blocks)
+   return NUS_FS_V3_FILE_PUBLISH_CAPACITY;
+  metadata_blocks=mount->layout.bitmap_blocks+mount->layout.inode_table_blocks;
   if(mount->layout.directory_blocks>UINT64_MAX-metadata_blocks)
    return NUS_FS_V3_FILE_PUBLISH_CAPACITY;
   metadata_blocks+=mount->layout.directory_blocks;
