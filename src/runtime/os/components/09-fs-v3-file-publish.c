@@ -119,9 +119,10 @@ static int workspace_aliases_control(
    if(ranges_overlap(buffers[i].ptr,buffers[i].bytes,
                      buffers[j].ptr,buffers[j].bytes))return 1;
  }
+ for(size_t j=0;j<9u;++j)
+  if(ranges_overlap(w,sizeof(*w),controls[j].ptr,controls[j].bytes))return 1;
  for(size_t j=0;j<10u;++j)
-  if(ranges_overlap(w,sizeof(*w),controls[j].ptr,controls[j].bytes)||
-     ranges_overlap(name,name_length,controls[j].ptr,controls[j].bytes)||
+  if(ranges_overlap(name,name_length,controls[j].ptr,controls[j].bytes)||
      ranges_overlap(new_inode_out,sizeof(*new_inode_out),controls[j].ptr,controls[j].bytes))
    return 1;
  if(ranges_overlap(name,name_length,new_inode_out,sizeof(*new_inode_out)))return 1;
