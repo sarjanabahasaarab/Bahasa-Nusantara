@@ -307,6 +307,9 @@ export class ELF64UserLoader {
         const memsz = view.getBigUint64(offset + 40, true);
         const start = vaddr & ~BigInt(PAGE_SIZE - 1);
         const end = (vaddr + memsz + BigInt(PAGE_SIZE - 1)) & ~BigInt(PAGE_SIZE - 1);
+        if (addressSpace.getRegion(`elf_loaded_seg_${i}`)) {
+          return fail(`ID region ELF elf_loaded_seg_${i} sudah digunakan.`);
+        }
         for (const existing of addressSpace.getAllRegions()) {
           const existingEnd = existing.virtualAddress + BigInt(existing.sizeBytes);
           if (vaddr < existingEnd && existing.virtualAddress < vaddr + memsz) {
