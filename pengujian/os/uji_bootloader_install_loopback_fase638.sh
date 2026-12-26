@@ -5,7 +5,7 @@ if [[ "$(id -u)" -ne 0 ]]; then
   echo "[GAGAL] Loopback bootloader integration test must run as root." >&2
   exit 1
 fi
-for tool in sgdisk losetup mkfs.vfat qemu-system-x86_64 grub-install grub-file; do
+for tool in sgdisk losetup mkfs.vfat qemu-system-x86_64 grub-install grub-file sha256sum; do
   command -v "$tool" >/dev/null 2>&1 || { echo "[GAGAL] Tool missing: $tool" >&2; exit 1; }
 done
 TMP="$(mktemp -d)"
@@ -24,16 +24,22 @@ trap cleanup EXIT
 
 bash "$ROOT/scripts/build-kernel" "$TMP/nusantara-kernel.elf"
 truncate -s 512M "$DISK_IMAGE"
+modprobe loop || { echo "[GAGAL] Kernel loop module cannot be loaded." >&2; exit 1; }
+[[ -e /dev/loop-control ]] || { echo "[GAGAL] /dev/loop-control is unavailable in this runner." >&2; exit 1; }
 sgdisk --zap-all "$DISK_IMAGE"
 sgdisk -o \
   -n 1:2048:+1M -t 1:EF02 -c 1:BIOS_BOOT \
   -n 2:0:+256M -t 2:EF00 -c 2:EFI_SYSTEM \
   -n 3:0:0 -t 3:8300 -c 3:NUSANTARA_ROOT "$DISK_IMAGE"
-LOOP="$(losetup --find --show --partscan "$DISK_IMAGE")"
-udevadm settle
+LOOP="$(losetup --find --show --partscan "$DISK_IMAGE")" || { echo "[GAGAL] Could not attach loopback disk." >&2; exit 1; }
+if command -v udevadm >/dev/null 2>&1; then udevadm settle; fi
 BOOT_PART="${LOOP}p2"
 ROOT_PART="${LOOP}p3"
-test -b "$BOOT_PART" && test -b "$ROOT_PART"
+for attempt in $(seq 1 50); do
+  [[ -b "$BOOT_PART" && -b "$ROOT_PART" ]] && break
+  sleep 0.1
+done
+[[ -b "$BOOT_PART" && -b "$ROOT_PART" ]] || { echo "[GAGAL] Loop partition devices did not appear: $BOOT_PART / $ROOT_PART" >&2; losetup -l; ls -l /dev/loop* 2>/dev/null || true; exit 1; }
 mkfs.vfat -F32 "$BOOT_PART" >/dev/null
 
 # Inject a partial BIOS install failure and require byte-for-byte disk rollback.
