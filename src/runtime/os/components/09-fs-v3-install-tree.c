@@ -12,6 +12,78 @@ static int compare_path(const char*a,size_t an,const char*b,size_t bn){
  if(c>0)return 1;
  return an<bn?-1:an>bn?1:0;
 }
+static int tree_workspace_aliases(
+ const nus_fs_journal_durable_device*durable,const nus_fs_v3_mount*mount,
+ const nus_fs_inode_v2_table*inodes,const nus_fs_directory_table*dirs,
+ const nus_fs_v3_manifest_entry*entries,size_t entry_count,
+ const nus_fs_v3_tree_install_workspace*w,
+ const uint64_t*last_out,size_t*files_out,size_t*dirs_out,size_t*failure_out,
+ nus_fs_stream_stage_result*stage_out,
+ nus_fs_v3_file_publish_result*file_out,
+ nus_fs_v3_file_publish_result*directory_out){
+ const nus_block_device*dev=durable->device;
+ const nus_fs_v3_stream_install_workspace*fw=w->file_workspace;
+ const nus_fs_v3_file_publish_workspace*pw=fw->publish_workspace;
+ size_t entry_bytes=entry_count*sizeof(*entries);
+ size_t dir_bytes=w->directory_capacity*sizeof(*w->directories);
+ size_t inode_bytes=inodes->capacity*sizeof(*inodes->slots);
+ size_t live_dir_bytes=dirs->capacity*sizeof(*dirs->entries);
+ size_t stage_extent_bytes=fw->stage_extent_capacity*sizeof(*fw->stage_extents);
+ size_t publish_extent_bytes=pw->extent_capacity*sizeof(*pw->extent_scratch);
+ size_t candidate_inode_bytes=pw->candidate_inode_capacity*sizeof(*pw->candidate_inode_slots);
+ size_t candidate_dir_bytes=pw->candidate_directory_capacity*sizeof(*pw->candidate_directory_entries);
+ tree_range work[16]={
+  {w,sizeof(*w)},{w->directories,dir_bytes},
+  {fw,sizeof(*fw)},{fw->stage_extents,stage_extent_bytes},
+  {fw->stage_map_scratch,fw->stage_map_scratch_capacity},
+  {fw->stage_block_scratch,fw->stage_block_scratch_capacity},
+  {pw,sizeof(*pw)},{pw->bitmap_image,pw->bitmap_capacity},
+  {pw->inode_image,pw->inode_capacity},{pw->directory_image,pw->directory_capacity},
+  {pw->payload_scratch,pw->payload_capacity},
+  {pw->journal_header_scratch,pw->journal_header_capacity},
+  {pw->extent_map_scratch,pw->extent_map_scratch_capacity},
+  {pw->extent_scratch,publish_extent_bytes},
+  {pw->candidate_inode_slots,candidate_inode_bytes},
+  {pw->candidate_directory_entries,candidate_dir_bytes}
+ };
+ tree_range controls[10]={
+  {durable,sizeof(*durable)},{dev,sizeof(*dev)},{mount,sizeof(*mount)},
+  {&mount->allocator,sizeof(mount->allocator)},
+  {mount->allocator.bitmap,mount->allocator.bitmap_bytes},
+  {inodes,sizeof(*inodes)},{inodes->slots,inode_bytes},
+  {dirs,sizeof(*dirs)},{dirs->entries,live_dir_bytes},
+  {entries,entry_bytes}
+ };
+ tree_range outputs[7]={
+  {last_out,sizeof(*last_out)},{files_out,sizeof(*files_out)},
+  {dirs_out,sizeof(*dirs_out)},{failure_out,sizeof(*failure_out)},
+  {stage_out,sizeof(*stage_out)},{file_out,sizeof(*file_out)},
+  {directory_out,sizeof(*directory_out)}
+ };
+ for(size_t i=0;i<16u;++i){
+  if(!work[i].ptr&&work[i].bytes)return 1;
+  for(size_t j=0;j<10u;++j)
+   if(overlaps(work[i].ptr,work[i].bytes,controls[j].ptr,controls[j].bytes))return 1;
+  for(size_t j=0;j<i;++j)
+   if(overlaps(work[i].ptr,work[i].bytes,work[j].ptr,work[j].bytes))return 1;
+ }
+ for(size_t i=0;i<7u;++i){
+  for(size_t j=0;j<10u;++j)
+   if(overlaps(outputs[i].ptr,outputs[i].bytes,controls[j].ptr,controls[j].bytes))return 1;
+  for(size_t j=0;j<16u;++j)
+   if(overlaps(outputs[i].ptr,outputs[i].bytes,work[j].ptr,work[j].bytes))return 1;
+  for(size_t j=0;j<i;++j)
+   if(overlaps(outputs[i].ptr,outputs[i].bytes,outputs[j].ptr,outputs[j].bytes))return 1;
+ }
+ for(size_t i=0;i<entry_count;++i){
+  if(!entries[i].path)return 1;
+  for(size_t j=0;j<16u;++j)
+   if(overlaps(entries[i].path,entries[i].path_length,work[j].ptr,work[j].bytes))return 1;
+  for(size_t j=0;j<7u;++j)
+   if(overlaps(entries[i].path,entries[i].path_length,outputs[j].ptr,outputs[j].bytes))return 1;
+ }
+ return 0;
+}
 static int valid_component(const char*p,size_t n){
  if(!p||n==0u||n>NUS_FS_NAME_MAX||
     (n==1u&&p[0]=='.')||(n==2u&&p[0]=='.'&&p[1]=='.'))return 0;
@@ -64,7 +136,7 @@ nus_fs_v3_tree_install_result nus_fs_v3_install_manifest_tree(
  nus_fs_v3_file_publish_result*directory_publish_error_out){
  size_t directory_count=0u,files=0u,dirs_done=0u;
  uint64_t sequence=last_sequence;
- if(!durable||!mount||!mount->mounted||!inode_table||!inode_table->slots||!inode_table->capacity||!dirs||!dirs->entries||!dirs->capacity||!root_inode||
+ if(!durable||!durable->device||!mount||!mount->mounted||!inode_table||!inode_table->slots||!inode_table->capacity||!dirs||!dirs->entries||!dirs->capacity||!root_inode||
     (!entries&&entry_count)||entry_count>NUS_FS_V3_INSTALL_TREE_MAX_ENTRIES||
     !w||!w->directories||!w->file_workspace||!last_sequence_out||
     !files_installed_out||!directories_installed_out||!failure_index_out||
@@ -78,16 +150,14 @@ nus_fs_v3_tree_install_result nus_fs_v3_install_manifest_tree(
     dirs->capacity>SIZE_MAX/sizeof(*dirs->entries))
   return NUS_FS_V3_TREE_INSTALL_CAPACITY;
  if(w->directory_capacity<entry_count||
-    w->file_workspace->publish_workspace==0||
-    overlaps(entries,entry_count*sizeof(*entries),w->directories,
-      w->directory_capacity*sizeof(*w->directories))||
-    overlaps(entries,entry_count*sizeof(*entries),w,sizeof(*w))||
-    overlaps(w->directories,w->directory_capacity*sizeof(*w->directories),
-      mount,sizeof(*mount))||
-    overlaps(w->directories,w->directory_capacity*sizeof(*w->directories),
-      inode_table->slots,inode_table->capacity*sizeof(*inode_table->slots))||
-    overlaps(w->directories,w->directory_capacity*sizeof(*w->directories),
-      dirs->entries,dirs->capacity*sizeof(*dirs->entries)))
+    !w->file_workspace->publish_workspace||
+    w->file_workspace->stage_extent_capacity>SIZE_MAX/sizeof(*w->file_workspace->stage_extents)||
+    w->file_workspace->publish_workspace->extent_capacity>SIZE_MAX/sizeof(*w->file_workspace->publish_workspace->extent_scratch)||
+    w->file_workspace->publish_workspace->candidate_inode_capacity>SIZE_MAX/sizeof(*w->file_workspace->publish_workspace->candidate_inode_slots)||
+    w->file_workspace->publish_workspace->candidate_directory_capacity>SIZE_MAX/sizeof(*w->file_workspace->publish_workspace->candidate_directory_entries)||
+    tree_workspace_aliases(durable,mount,inode_table,dirs,entries,entry_count,w,
+      last_sequence_out,files_installed_out,directories_installed_out,failure_index_out,
+      stage_error_out,file_publish_error_out,directory_publish_error_out))
   return NUS_FS_V3_TREE_INSTALL_INVALID;
  *last_sequence_out=last_sequence;*files_installed_out=0u;
  *directories_installed_out=0u;*failure_index_out=SIZE_MAX;
