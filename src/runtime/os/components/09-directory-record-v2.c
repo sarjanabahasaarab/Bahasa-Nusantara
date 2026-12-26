@@ -59,6 +59,11 @@ static int inode_table_valid(const nus_fs_inode_v2_table *table) {
 }
 
 
+static int ranges_overlap(const void *a,size_t an,const void *b,size_t bn) {
+ uintptr_t aa=(uintptr_t)a,bb=(uintptr_t)b;
+ if(an>UINTPTR_MAX-aa||bn>UINTPTR_MAX-bb)return 1;
+ return aa<bb+bn&&bb<aa+an;
+}
 static void write16(uint8_t *p,uint16_t v){p[0]=(uint8_t)v;p[1]=(uint8_t)(v>>8);}
 static void write64(uint8_t *p,uint64_t v){for(unsigned i=0u;i<8u;++i)p[i]=(uint8_t)(v>>(i*8u));}
 nus_fs_directory_record_result nus_fs_directory_record_v2_encode(
@@ -70,10 +75,10 @@ nus_fs_directory_record_result nus_fs_directory_record_v2_encode(
     length%NUS_FS_DIRECTORY_RECORD_BYTES!=0u) return NUS_FS_DIR_RECORD_INVALID;
  if(directories->capacity>SIZE_MAX/sizeof(*directories->entries))
   return NUS_FS_DIR_RECORD_INVALID;
- if((uintptr_t)bytes<=UINTPTR_MAX-length&&
-    (uintptr_t)directories->entries<=UINTPTR_MAX-directories->capacity*sizeof(*directories->entries)&&
-    (uintptr_t)bytes<(uintptr_t)directories->entries+directories->capacity*sizeof(*directories->entries)&&
-    (uintptr_t)directories->entries<(uintptr_t)bytes+length)
+ if(ranges_overlap(bytes,length,directories->entries,
+       directories->capacity*sizeof(*directories->entries))||
+    ranges_overlap(bytes,length,inodes->slots,
+       inodes->capacity*sizeof(*inodes->slots)))
   return NUS_FS_DIR_RECORD_INVALID;
  if(length/NUS_FS_DIRECTORY_RECORD_BYTES<directories->count)
   return NUS_FS_DIR_RECORD_TABLE_FULL;
@@ -89,7 +94,7 @@ nus_fs_directory_record_result nus_fs_directory_record_v2_encode(
    return NUS_FS_DIR_RECORD_PARENT_NOT_DIRECTORY;
   if(entry->name_length==0u||entry->name_length>NUS_FS_NAME_MAX||
      !valid_name_bytes((const uint8_t*)entry->name,entry->name_length)||
-     entry->name[entry->name_length]!='\\0')
+     entry->name[entry->name_length]!='\0')
    return NUS_FS_DIR_RECORD_INVALID;
   for(size_t j=0u;j<i;++j) {
    const nus_fs_directory_entry *prior=&directories->entries[j];
