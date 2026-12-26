@@ -150,7 +150,7 @@ int nus_mmio_va_pci_adapter_init(
     adapter->page_table_context = page_table_context;
     adapter->map = map;
     adapter->unmap = unmap;
-    atomic_store_explicit(&adapter->lock, 0u, memory_order_release);
+    atomic_init(&adapter->lock, 0u);
     for (i = 0u; i < NUS_MMIO_VA_MAX_RESERVATIONS; ++i) {
         adapter->active[i] = 0u;
         adapter->handles[i].base = 0u;
