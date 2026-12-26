@@ -107,5 +107,7 @@ int nus_pci_mmio_x86_page_table_ops_init(
     mapping_ops->map = map_range;
     mapping_ops->unmap = unmap_range;
     mapping_ops->release = release_va;
+    mapping_ops->reserve_owned = 0;
+    mapping_ops->release_owned = 0;
     return 0;
 }
