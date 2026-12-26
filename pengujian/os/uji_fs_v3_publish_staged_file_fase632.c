@@ -1,0 +1,135 @@
+#include <assert.h>
+#include <stdint.h>
+#include <string.h>
+#include "09-fs-v3-formatter.h"
+#include "09-fs-v3-file-publish.h"
+#include "09-fs-mount-v3.h"
+#include "09-extent-map-io.h"
+
+#define BS 512u
+#define NB 256u
+#define JOURNAL_BLOCKS 20u
+#define BITMAP_BYTES ((NB+7u)/8u)
+#define INODE_BYTES (2u*BS)
+#define DIRECTORY_BYTES (11u*BS)
+#define PAYLOAD_BYTES (14u*BS)
+#define JOURNAL_BYTES (JOURNAL_BLOCKS*BS)
+typedef struct { uint8_t bytes[NB*BS]; unsigned writes,flushes; } mock_disk;
+static int rd(void*p,uint64_t l,uint64_t n,void*b){mock_disk*d=p;if(l>NB||n>NB-l)return -1;memcpy(b,d->bytes+(size_t)l*BS,(size_t)n*BS);return 0;}
+static int wr(void*p,uint64_t l,uint64_t n,const void*b){mock_disk*d=p;if(l>NB||n>NB-l)return -1;memcpy(d->bytes+(size_t)l*BS,b,(size_t)n*BS);d->writes++;return 0;}
+static int fl(void*p){((mock_disk*)p)->flushes++;return 0;}
+
+int main(void){
+ mock_disk disk;memset(&disk,0,sizeof disk);
+ nus_block_device dev={&disk,NB,BS,rd,wr};
+ nus_fs_journal_durable_device durable={&dev,&disk,fl};
+ nus_fs_v3_format_layout layout;
+ nus_fs_v3_format_target target={2048u,NB,BS,{0}};
+ nus_fs_v3_format_authorization auth={2048u,NB,BS,{0},NUS_FS_V3_FORMAT_CONFIRMATION};
+ uint8_t fmt_bitmap[BS],fmt_inode[INODE_BYTES],fmt_dir[DIRECTORY_BYTES];
+ uint8_t fmt_payload[PAYLOAD_BYTES],fmt_journal[BS],fmt_super[BS];
+ nus_fs_v3_format_workspace fmt={fmt_bitmap,sizeof fmt_bitmap,fmt_inode,sizeof fmt_inode,
+  fmt_dir,sizeof fmt_dir,fmt_payload,sizeof fmt_payload,fmt_journal,sizeof fmt_journal,
+  fmt_super,sizeof fmt_super};
+ assert(nus_fs_v3_format_plan_create(NB,BS,2u,JOURNAL_BLOCKS,1u,&layout)==NUS_FS_V3_PLAN_OK);
+ for(size_t i=0;i<sizeof target.device_identity;i++)target.device_identity[i]=(uint8_t)(i+1u);
+ memcpy(auth.confirmed_device_identity,target.device_identity,sizeof target.device_identity);
+ assert(nus_fs_format_v3_durable(&durable,&target,&auth,&layout,&fmt)==NUS_FS_V3_FORMAT_OK);
+
+ nus_fs_v3_mount mounted={0};
+ nus_fs_inode_v2_slot live_slots[INODE_BYTES/80u],candidate_slots[INODE_BYTES/80u];
+ nus_fs_inode_v2_table inodes={live_slots,INODE_BYTES/80u,0u};
+ nus_fs_directory_entry live_dirs[64],candidate_dirs[64];
+ nus_fs_directory_table dirs={live_dirs,64u,0u};
+ uint8_t journal_payload[JOURNAL_BYTES],journal_header[BS],bitmap[BITMAP_BYTES];
+ uint8_t io[BS],inode_io[INODE_BYTES],dir_io[DIRECTORY_BYTES],map_io[BS],claim[BITMAP_BYTES];
+ nus_fs_data_extent mount_extents[4];uint64_t replayed=99u;
+ assert(nus_fs_directory_table_init(&dirs,live_dirs,64u)==NUS_FS_DIR_OK);
+ assert(nus_fs_mount_v3_durable(&durable,journal_payload,sizeof journal_payload,
+  journal_header,sizeof journal_header,bitmap,sizeof bitmap,io,sizeof io,
+  inode_io,sizeof inode_io,dir_io,sizeof dir_io,map_io,sizeof map_io,
+  mount_extents,4u,claim,sizeof claim,&mounted,&inodes,candidate_slots,
+  INODE_BYTES/80u,&dirs,candidate_dirs,64u,&replayed)==NUS_FS_V3_MOUNT_OK);
+ assert(mounted.mounted&&inodes.count==1u&&dirs.count==0u);
+
+ /* Stage a tiny regular file and its extent map in blocks allocated by mount. */
+ uint64_t data_lba=0u,map_lba=0u,written=0u,map_written=0u;
+ assert(nus_fs_block_allocate(&mounted.allocator,&data_lba)==NUS_FS_BITMAP_OK);
+ assert(nus_fs_block_allocate(&mounted.allocator,&map_lba)==NUS_FS_BITMAP_OK);
+ nus_fs_data_extent file_extent={0u,data_lba,1u};
+ const uint8_t file_data[]={'N','U','S','\n','A'};
+ uint8_t block_scratch[BS],extent_map_buffer[BS];
+ assert(nus_fs_file_write_extents(&dev,layout.data_start,&file_extent,1u,
+  file_data,sizeof file_data,block_scratch,sizeof block_scratch,&written)==NUS_FS_DATA_OK);
+ assert(written==1u);
+ assert(fl(&disk)==0);
+ assert(nus_fs_extent_map_store(&dev,map_lba,&file_extent,1u,
+  extent_map_buffer,sizeof extent_map_buffer,&map_written)==NUS_FS_EXTENT_IO_OK);
+ assert(map_written==1u&&fl(&disk)==0);
+
+ /* Candidate images and arrays must be private and disjoint from live state. */
+ uint8_t publish_bitmap[BS],publish_inode[INODE_BYTES],publish_dir[DIRECTORY_BYTES];
+ uint8_t publish_payload[PAYLOAD_BYTES],publish_journal[BS],publish_map[BS];
+ nus_fs_data_extent publish_extents[4];
+ nus_fs_inode_v2_slot publish_candidate_inodes[INODE_BYTES/80u];
+ nus_fs_directory_entry publish_candidate_dirs[64];
+ nus_fs_v3_file_publish_workspace w={
+  publish_bitmap,sizeof publish_bitmap,publish_inode,sizeof publish_inode,
+  publish_dir,sizeof publish_dir,publish_payload,sizeof publish_payload,
+  publish_journal,sizeof publish_journal,publish_map,sizeof publish_map,
+  publish_extents,4u,publish_candidate_inodes,INODE_BYTES/80u,
+  publish_candidate_dirs,64u
+ };
+ uint64_t new_inode=0u;
+ assert(nus_fs_v3_publish_staged_regular_file(&durable,&mounted,&inodes,&dirs,
+  1u,1u,"kernel.bin",10u,sizeof file_data,10u,11u,1000u,1000u,0644u,
+  map_lba,1u,0u,1u,&w,&new_inode)==NUS_FS_V3_FILE_PUBLISH_OK);
+ assert(new_inode==2u&&inodes.count==2u&&dirs.count==1u&&mounted.mounted);
+ const nus_fs_inode_v2_slot *installed=0;
+ for(size_t i=0;i<inodes.capacity;i++)
+  if(inodes.slots[i].occupied&&inodes.slots[i].inode.metadata.inode_number==2u)installed=&inodes.slots[i];
+ assert(installed&&installed->inode.metadata.size_bytes==sizeof file_data);
+ assert(installed->inode.extent_map_lba==map_lba&&installed->inode.extent_map_blocks==1u);
+ const nus_fs_directory_entry *entry=nus_fs_directory_find(&dirs,1u,"kernel.bin",10u);
+ assert(entry&&entry->child_inode==2u);
+
+ /* Re-mount from disk to prove metadata and extent map survive publication. */
+ nus_fs_v3_mount remounted={0};
+ nus_fs_inode_v2_slot remount_slots[INODE_BYTES/80u],remount_candidates[INODE_BYTES/80u];
+ nus_fs_inode_v2_table remount_inodes={remount_slots,INODE_BYTES/80u,0u};
+ nus_fs_directory_entry remount_dirs_entries[64],remount_dir_candidates[64];
+ nus_fs_directory_table remount_dirs={remount_dirs_entries,64u,0u};
+ uint8_t r_journal_payload[JOURNAL_BYTES],r_journal_header[BS],r_bitmap[BITMAP_BYTES];
+ uint8_t r_io[BS],r_inode_io[INODE_BYTES],r_dir_io[DIRECTORY_BYTES],r_map_io[BS],r_claim[BITMAP_BYTES];
+ nus_fs_data_extent r_extents[4];uint64_t r_sequence=77u;
+ assert(nus_fs_directory_table_init(&remount_dirs,remount_dirs_entries,64u)==NUS_FS_DIR_OK);
+ assert(nus_fs_mount_v3_durable(&durable,r_journal_payload,sizeof r_journal_payload,
+  r_journal_header,sizeof r_journal_header,r_bitmap,sizeof r_bitmap,r_io,sizeof r_io,
+  r_inode_io,sizeof r_inode_io,r_dir_io,sizeof r_dir_io,r_map_io,sizeof r_map_io,
+  r_extents,4u,r_claim,sizeof r_claim,&remounted,&remount_inodes,remount_candidates,
+  INODE_BYTES/80u,&remount_dirs,remount_dir_candidates,64u,&r_sequence)==NUS_FS_V3_MOUNT_OK);
+ assert(remounted.mounted&&remount_inodes.count==2u&&remount_dirs.count==1u);
+ const nus_fs_directory_entry *persisted=nus_fs_directory_find(&remount_dirs,1u,"kernel.bin",10u);
+ assert(persisted&&persisted->child_inode==2u);
+ nus_fs_inode_v2 installed_inode={0};installed_inode.metadata=installed->inode.metadata;
+ installed_inode.extent_map_lba=installed->inode.extent_map_lba;
+ installed_inode.extent_map_blocks=installed->inode.extent_map_blocks;
+ size_t read_count=0u;uint64_t map_blocks_read=0u;
+ assert(nus_fs_inode_extent_map_load(&dev,&installed_inode,r_map_io,sizeof r_map_io,
+  r_extents,4u,&read_count,&map_blocks_read)==NUS_FS_INODE_EXTENT_IO_OK);
+ uint8_t recovered_file[sizeof file_data];
+ assert(nus_fs_file_read_extents(&dev,r_extents,read_count,sizeof file_data,
+  recovered_file,sizeof recovered_file,block_scratch,sizeof block_scratch)==NUS_FS_DATA_OK);
+ assert(memcmp(recovered_file,file_data,sizeof file_data)==0);
+
+ /* Duplicate names are rejected before journal commit and leave outputs alone. */
+ {
+  uint64_t untouched=0xA55Au;
+  unsigned writes_before=disk.writes;
+  assert(nus_fs_v3_publish_staged_regular_file(&durable,&remounted,&remount_inodes,
+   &remount_dirs,1u,1u,"kernel.bin",10u,sizeof file_data,10u,11u,1000u,1000u,0644u,
+   map_lba,1u,1u,2u,&w,&untouched)==NUS_FS_V3_FILE_PUBLISH_DUPLICATE);
+  assert(untouched==0xA55Au&&disk.writes==writes_before);
+ }
+ return 0;
+}
