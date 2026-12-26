@@ -32,6 +32,15 @@ typedef struct nus_virtio_blk_pci_candidate {
  * or -3 if the scan encountered malformed VirtIO capability lists
  * (valid candidates remain available and malformed_out reports the count).
  */
+int nus_virtio_blk_pci_discover_ex(
+    nus_pci_cf8cfc *pci,
+    nus_virtio_blk_pci_candidate *candidates,
+    uint16_t candidate_capacity,
+    uint16_t *count_out,
+    uint16_t *malformed_out,
+    int *parse_error_out);
+
+/* Compatibility wrapper without parser diagnostics. */
 int nus_virtio_blk_pci_discover(
     nus_pci_cf8cfc *pci,
     nus_virtio_blk_pci_candidate *candidates,
