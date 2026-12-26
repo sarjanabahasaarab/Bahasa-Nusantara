@@ -44,6 +44,38 @@ static int retry_doorbell_if_published(
     return 0;
 }
 
+static int virtual_ranges_overlap(
+    uintptr_t first, size_t first_bytes,
+    uintptr_t second, size_t second_bytes) {
+    if (first_bytes > UINTPTR_MAX - first ||
+        second_bytes > UINTPTR_MAX - second)
+        return 1;
+    return first < second + second_bytes &&
+           second < first + first_bytes;
+}
+
+static int caller_buffer_disjoint(
+    const nus_virtio_blk_block_device *context,
+    const void *buffer, size_t bytes) {
+    const uintptr_t address = (uintptr_t)buffer;
+    const nus_dma_buffer *dma[4] = {
+        &context->queue_memory, &context->header_memory,
+        &context->data_memory, &context->status_memory
+    };
+
+    if (buffer == NULL || bytes == 0u ||
+        bytes > UINTPTR_MAX - address ||
+        virtual_ranges_overlap(address, bytes,
+                               (uintptr_t)context, sizeof(*context)))
+        return 0;
+    for (size_t i = 0u; i < 4u; ++i) {
+        if (virtual_ranges_overlap(
+                address, bytes, dma[i]->virtual_address, dma[i]->length))
+            return 0;
+    }
+    return 1;
+}
+
 static int virtio_block_transfer(
     void *opaque, uint64_t lba, uint64_t block_count,
     void *buffer, int operation) {
@@ -59,7 +91,8 @@ static int virtio_block_transfer(
     if (block_count > UINT32_MAX / NUS_VIRTIO_BLK_SECTOR_SIZE)
         return -1;
     bytes = block_count * NUS_VIRTIO_BLK_SECTOR_SIZE;
-    if (bytes > context->data_memory.length || bytes > UINT32_MAX)
+    if (bytes > context->data_memory.length || bytes > UINT32_MAX ||
+        !caller_buffer_disjoint(context, buffer, (size_t)bytes))
         return -1;
     if (lba >= context->capacity_sectors ||
         block_count > context->capacity_sectors - lba)
