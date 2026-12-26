@@ -200,7 +200,7 @@ rollback:
   int ok=release_extents(allocator,extents,count);
   if(map_blocks!=0u)ok=release_map(allocator,map_start,map_blocks)&&ok;
   memset(extents,0,extent_capacity*sizeof(*extents));
-  memset(digest,0,sizeof digest);
+  memset(digest,0,sizeof digest);memset(&hash,0,sizeof hash);
   if(!ok)return NUS_FS_STREAM_STAGE_ROLLBACK;
  }
  return result;
