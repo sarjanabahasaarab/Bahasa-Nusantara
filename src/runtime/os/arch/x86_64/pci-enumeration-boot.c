@@ -68,6 +68,7 @@ static int scan_function(nus_pci_cf8cfc *pci, uint8_t bus, uint8_t device,
 
 /* Phase 597: bind and exercise the real bootstrap PMM through its direct map. */
 extern int nusantara_kernel_native_bootstrap_pmm_probe(void);
+extern int nusantara_kernel_native_bootstrap_dma_probe(void);
 
 /* Called from the 64-bit kernel bootstrap in Ring 0 before the boot sentinel. */
 int nusantara_kernel_native_pci_probe(const void *multiboot_info, size_t multiboot_info_bytes) {
