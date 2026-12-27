@@ -22,7 +22,8 @@ static int partuuid_ranges_overlap(const void *a, size_t a_bytes,
 static int partuuid_outputs_disjoint(
     const nus_block_device *parent, const char *partuuid,
     size_t partuuid_length, const nus_gpt_device_workspace *workspace,
-    const nus_partuuid_range outputs[3]) {
+    const nus_partuuid_range outputs[3],
+    const nus_partuuid_range protected_ranges[19]) {
     const nus_partuuid_range scratch[5] = {
         {workspace->sector_scratch, workspace->sector_scratch_capacity},
         {workspace->primary_header_scratch, workspace->primary_header_capacity},
@@ -51,6 +52,12 @@ static int partuuid_outputs_disjoint(
                                         scratch[j].pointer, scratch[j].bytes))
                 return 0;
         }
+        for (size_t j = 0u; j < 19u; ++j) {
+            if (partuuid_ranges_overlap(scratch[i].pointer, scratch[i].bytes,
+                                        protected_ranges[j].pointer,
+                                        protected_ranges[j].bytes))
+                return 0;
+        }
     }
 
     for (size_t i = 0u; i < 3u; ++i) {
@@ -70,6 +77,12 @@ static int partuuid_outputs_disjoint(
         for (size_t j = 0u; j < 5u; ++j) {
             if (partuuid_ranges_overlap(outputs[i].pointer, outputs[i].bytes,
                                         scratch[j].pointer, scratch[j].bytes))
+                return 0;
+        }
+        for (size_t j = 0u; j < 19u; ++j) {
+            if (partuuid_ranges_overlap(outputs[i].pointer, outputs[i].bytes,
+                                        protected_ranges[j].pointer,
+                                        protected_ranges[j].bytes))
                 return 0;
         }
     }
@@ -112,6 +125,7 @@ nus_fs_v3_partuuid_mount_result nus_fs_mount_v3_from_partuuid(
     nus_gpt_status discovered;
     nus_fs_v3_mount_result mounted;
     nus_partuuid_range outputs[3];
+    nus_partuuid_range protected_ranges[19];
 
     if (parent == NULL || partuuid == NULL || partuuid_length != 36u ||
         gpt_workspace == NULL || parent_flush == NULL ||
@@ -126,8 +140,45 @@ nus_fs_v3_partuuid_mount_result nus_fs_mount_v3_from_partuuid(
         partition_device_out, sizeof(*partition_device_out)};
     outputs[2] = (nus_partuuid_range){
         partition_out, sizeof(*partition_out)};
+
+    if (extent_capacity > SIZE_MAX / sizeof(*extent_scratch) ||
+        candidate_inode_capacity > SIZE_MAX / sizeof(*candidate_inode_slots) ||
+        candidate_directory_capacity > SIZE_MAX / sizeof(*candidate_directory_entries))
+        return NUS_FS_V3_PARTUUID_MOUNT_INVALID;
+
+    protected_ranges[0] = (nus_partuuid_range){journal_payload_scratch, journal_payload_capacity};
+    protected_ranges[1] = (nus_partuuid_range){journal_header_scratch, journal_header_capacity};
+    protected_ranges[2] = (nus_partuuid_range){bitmap_buffer, bitmap_capacity};
+    protected_ranges[3] = (nus_partuuid_range){io_scratch, io_scratch_capacity};
+    protected_ranges[4] = (nus_partuuid_range){inode_scratch, inode_scratch_capacity};
+    protected_ranges[5] = (nus_partuuid_range){directory_scratch, directory_scratch_capacity};
+    protected_ranges[6] = (nus_partuuid_range){extent_map_scratch, extent_map_scratch_capacity};
+    protected_ranges[7] = (nus_partuuid_range){extent_scratch, extent_capacity * sizeof(*extent_scratch)};
+    protected_ranges[8] = (nus_partuuid_range){extent_claim_bitmap, extent_claim_bitmap_capacity};
+    protected_ranges[9] = (nus_partuuid_range){mount_output, sizeof(*mount_output)};
+    protected_ranges[10] = (nus_partuuid_range){inode_table, sizeof(*inode_table)};
+    protected_ranges[11] = (nus_partuuid_range){
+        inode_table != NULL ? inode_table->slots : NULL,
+        inode_table != NULL && inode_table->slots != NULL &&
+        inode_table->capacity <= SIZE_MAX / sizeof(*inode_table->slots) ?
+            inode_table->capacity * sizeof(*inode_table->slots) : 0u};
+    protected_ranges[12] = (nus_partuuid_range){
+        candidate_inode_slots, candidate_inode_capacity * sizeof(*candidate_inode_slots)};
+    protected_ranges[13] = (nus_partuuid_range){directories, sizeof(*directories)};
+    protected_ranges[14] = (nus_partuuid_range){
+        directories != NULL ? directories->entries : NULL,
+        directories != NULL && directories->entries != NULL &&
+        directories->capacity <= SIZE_MAX / sizeof(*directories->entries) ?
+            directories->capacity * sizeof(*directories->entries) : 0u};
+    protected_ranges[15] = (nus_partuuid_range){
+        candidate_directory_entries,
+        candidate_directory_capacity * sizeof(*candidate_directory_entries)};
+    protected_ranges[16] = (nus_partuuid_range){replayed_sequence, sizeof(*replayed_sequence)};
+    protected_ranges[17] = (nus_partuuid_range){partition_status, sizeof(*partition_status)};
+    protected_ranges[18] = (nus_partuuid_range){filesystem_status, sizeof(*filesystem_status)};
+
     if (!partuuid_outputs_disjoint(parent, partuuid, partuuid_length,
-                                   gpt_workspace, outputs))
+                                   gpt_workspace, outputs, protected_ranges))
         return NUS_FS_V3_PARTUUID_MOUNT_INVALID;
 
     discovered = nus_gpt_open_partition_by_partuuid(
