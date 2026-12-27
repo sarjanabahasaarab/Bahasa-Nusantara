@@ -107,7 +107,7 @@ if grep -Fq "[PULIH]" <<<"$UNMOUNT_OUTPUT"; then
   echo "[GAGAL] Installer mengklaim pemulihan berhasil walau unmount gagal." >&2
   exit 1
 fi
-UNMOUNT_BACKUP="$(grep -oE '/var/tmp/nusantara-boot-backup\\.[^[:space:]]+' <<<"$UNMOUNT_OUTPUT" | tail -n1)"
+UNMOUNT_BACKUP="$(grep -oE '/var/tmp/nusantara-boot-backup\.[^[:space:]]+' <<<"$UNMOUNT_OUTPUT" | tail -n1)"
 [[ -n "$UNMOUNT_BACKUP" && -d "$UNMOUNT_BACKUP" ]]
 rm -rf "$UNMOUNT_BACKUP"
 dd if="$TMP/disk-before-unmount-failure.img" of="$DISK_IMAGE" bs=4M conv=fsync status=none
