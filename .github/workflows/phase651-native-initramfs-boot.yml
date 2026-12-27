@@ -18,13 +18,23 @@ on:
       - "scripts/build-kernel-native.ts"
       - "pengujian/os/uji_initramfs_native_boot_fase651.*"
       - ".github/workflows/phase651-native-initramfs-boot.yml"
+
 permissions:
   contents: read
+
 jobs:
   native-initramfs-contract:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+      - name: Install Node dependencies
+        run: npm ci
+      - name: Install freestanding toolchain
+        run: sudo apt-get update && sudo apt-get install -y clang lld llvm
       - name: Test reservation preflight
         run: bash pengujian/os/uji_initramfs_native_boot_fase651.sh
       - name: Build and verify runtime wiring

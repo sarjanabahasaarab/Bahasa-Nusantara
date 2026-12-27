@@ -120,4 +120,10 @@ if ! grep -Fq "NUSANTARA_KERNEL_BOOT_OK" "$TMP/phase528-serial.log"; then
   echo "[GAGAL] Sentinel boot kernel tidak ditemukan." >&2
   exit 1
 fi
-echo "[LULUS] Probe PMM, enumerasi PCI, dan sentinel boot kernel terdeteksi pada serial QEMU."
+INITRAMFS_LINE="$(grep -n -m1 -F "NUSANTARA_INITRAMFS_MODULE_RESERVED_AND_VALIDATED" "$TMP/phase528-serial.log" | cut -d: -f1)"
+BOOT_LINE="$(grep -n -m1 -F "NUSANTARA_KERNEL_BOOT_OK" "$TMP/phase528-serial.log" | cut -d: -f1)"
+if [ -z "$INITRAMFS_LINE" ] || [ -z "$BOOT_LINE" ] || [ "$INITRAMFS_LINE" -ge "$BOOT_LINE" ]; then
+  echo "[GAGAL] Validasi initramfs harus terjadi sebelum sentinel boot kernel." >&2
+  exit 1
+fi
+echo "[LULUS] Reservasi initramfs mendahului sentinel boot; probe PMM dan enumerasi PCI terdeteksi pada serial QEMU."
