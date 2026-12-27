@@ -102,7 +102,7 @@ int main(void) {
     assert(resources.queue_config.descriptor_address ==
            resources.queue_memory.physical_address);
     assert(resources.queue_config.available_address ==
-           resources.queue_memory.physical_address + 8u * 16u + 4u);
+           resources.queue_memory.physical_address + 8u * 16u);
     assert(resources.queue_config.used_address >
            resources.queue_config.available_address);
     assert(load_le(common.registers + 28u, 2u) == 1u);
