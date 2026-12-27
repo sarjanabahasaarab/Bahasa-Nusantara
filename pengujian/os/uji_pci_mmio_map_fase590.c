@@ -24,6 +24,7 @@ int main(void){
  init_fake(&f);f.next_virtual=UINT64_C(0xFFFF800000100001);ops=operations(&f);assert(create_fresh(&ops,&r,&m)==-2);assert(m.state==NUS_PCI_MMIO_MAPPING_EMPTY&&f.releases==1u);
  init_fake(&f);f.next_virtual=0u;ops=operations(&f);assert(create_fresh(&ops,&r,&m)==-2);assert(m.state==NUS_PCI_MMIO_MAPPING_EMPTY&&f.releases==1u);
  r.last_byte++;assert(create_fresh(&ops,&r,&m)==-1);assert(m.state==NUS_PCI_MMIO_MAPPING_EMPTY);
+  r.last_byte=physical_range().last_byte;
 
  /* Ownership-aware release rejects stale tokens even when VA and size match. */
  init_fake(&f);ops=operations(&f);ops.reserve_owned=reserve_owned;ops.release_owned=release_owned;
