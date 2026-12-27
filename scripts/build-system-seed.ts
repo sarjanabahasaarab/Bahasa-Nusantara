@@ -14,7 +14,7 @@ async function walk(dir:string,relative=''):Promise<void>{
   const name=relative?relative+'/'+child.name:child.name;
   if(!/^[A-Za-z0-9._-]{1,63}$/u.test(child.name)||child.name==='.'||child.name==='..')throw new Error('Nama seed tidak aman: '+name);
   const full=path.join(dir,child.name),st=await lstat(full);
-  if(st.isSymbolicLink()||st.nlink!==1)throw new Error('Symlink/hardlink seed ditolak: '+name);
+  if(st.isSymbolicLink()||(st.isFile()&&st.nlink!==1))throw new Error('Symlink/hardlink seed ditolak: '+name);
   if(st.isDirectory()){
    entries.push({name,kind:'directory',mode:0o040755,data:Buffer.alloc(0)});
    await walk(full,name);
