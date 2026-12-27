@@ -44,7 +44,8 @@ int main(void)
         NUSANTARA_ARM64_PAGE_TABLE_POOL_PMM_NO_WRITABLE_ALIAS);
     assert(base == 0u);
     assert(nusantara_os_pmm_free_frames(&pmm) == 54u);
+    /* The successful page-table pool still owns this allocated frame. */
     assert(nusantara_os_pmm_free(&pmm, UINT64_C(0x42002000)) ==
-        NUSANTARA_OS_PMM_RESERVED_FRAME);
+        NUSANTARA_OS_PMM_ALREADY_ALLOCATED);
     return 0;
 }
