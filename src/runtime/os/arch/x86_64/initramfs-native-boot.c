@@ -18,7 +18,7 @@ int nusantara_kernel_native_initramfs_probe(const void *mbi, size_t mbi_bytes) {
     nus_mb2_module module;
     nus_x86_64_bootstrap_direct_map map = { 0u, 0u };
     nus_pmm_range_reservation_state reservation = {
-        FREE_BITMAP, ALLOC_BITMAP, FREE_COUNT, FRAME_COUNT
+        FREE_BITMAP, ALLOC_BITMAP, FREE_COUNT, FRAME_COUNT, 0x0800u
     };
     nus_initramfs_newc_stats stats;
     uintptr_t mapped = (uintptr_t)0u;
