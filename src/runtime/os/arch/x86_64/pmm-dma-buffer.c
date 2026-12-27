@@ -4,7 +4,11 @@
 #define PAGE UINT64_C(4096)
 static uint64_t pages(uint32_t n){return ((uint64_t)n+PAGE-1u)/PAGE;}
 static int free_run(nus_x86_64_pmm_dma_allocator *a,uint64_t pa,uint64_t n){
- uint64_t i; for(i=0;i<n;++i) if(nusantara_os_pmm_free(a->pmm,pa+i*PAGE)!=NUSANTARA_OS_PMM_OK){a->faulted=1u;return -1;} return 0;
+    if(nusantara_os_pmm_free_contiguous(a->pmm,pa,n)!=NUSANTARA_OS_PMM_OK){
+        a->faulted=1u;
+        return -1;
+    }
+    return 0;
 }
 int nus_x86_64_pmm_dma_allocator_init(nus_x86_64_pmm_dma_allocator *a,nusantara_os_physical_frame_allocator_t *p,const nus_x86_64_bootstrap_direct_map *m){
  if (!a || !p || !m) return -1;

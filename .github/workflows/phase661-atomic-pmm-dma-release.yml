@@ -1,0 +1,26 @@
+name: Phase 661 atomic PMM contiguous release
+on:
+  pull_request:
+    paths:
+      - 'src/runtime/os/memory/physical-frame-allocator.*'
+      - 'src/runtime/os/arch/x86_64/pmm-dma-buffer.*'
+      - 'pengujian/os/uji_pmm_atomic_dma_release_fase661.c'
+      - 'docs/os/PHASE-661-ATOMIC-PMM-DMA-RELEASE.md'
+      - '.github/workflows/phase661-atomic-pmm-dma-release.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'src/runtime/os/memory/physical-frame-allocator.*'
+      - 'src/runtime/os/arch/x86_64/pmm-dma-buffer.*'
+      - 'pengujian/os/uji_pmm_atomic_dma_release_fase661.c'
+      - 'docs/os/PHASE-661-ATOMIC-PMM-DMA-RELEASE.md'
+      - '.github/workflows/phase661-atomic-pmm-dma-release.yml'
+jobs:
+  host-test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compile strict host regression
+        run: cc -std=c11 -Wall -Wextra -Werror -pedantic -O2 src/runtime/os/memory/physical-frame-allocator.c src/runtime/os/arch/x86_64/dma-buffer.c src/runtime/os/arch/x86_64/x86-bootstrap-direct-map.c src/runtime/os/arch/x86_64/pmm-dma-buffer.c pengujian/os/uji_pmm_atomic_dma_release_fase661.c -o /tmp/uji-pmm-atomic-release
+      - name: Run atomic release regression
+        run: /tmp/uji-pmm-atomic-release
