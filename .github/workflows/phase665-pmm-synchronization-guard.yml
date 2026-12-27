@@ -1,0 +1,30 @@
+name: Phase 665 physical memory manager synchronization guard
+on:
+  pull_request:
+    paths:
+      - 'src/runtime/os/memory/physical-frame-allocator.*'
+      - 'pengujian/os/uji_pmm_guard_fase665.c'
+      - 'docs/os/PHASE-665-PMM-SYNCHRONIZATION-GUARD.md'
+      - '.github/workflows/phase665-pmm-synchronization-guard.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'src/runtime/os/memory/physical-frame-allocator.*'
+      - 'pengujian/os/uji_pmm_guard_fase665.c'
+      - 'docs/os/PHASE-665-PMM-SYNCHRONIZATION-GUARD.md'
+      - '.github/workflows/phase665-pmm-synchronization-guard.yml'
+jobs:
+  pmm-guard-contract:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compile strict C11 concurrency test
+        run: >-
+          cc -std=c11 -Wall -Wextra -Werror -pedantic -pthread
+          src/runtime/os/memory/physical-frame-allocator.c
+          pengujian/os/uji_pmm_guard_fase665.c
+          -o /tmp/uji-pmm-guard-phase665
+      - name: Run concurrent PMM mutation test
+        run: /tmp/uji-pmm-guard-phase665
+      - name: Cross-compile portable PMM for AArch64
+        run: clang --target=aarch64-none-elf -std=c11 -ffreestanding -Wall -Wextra -Werror -c src/runtime/os/memory/physical-frame-allocator.c -o /tmp/pmm-phase665-arm64.o
