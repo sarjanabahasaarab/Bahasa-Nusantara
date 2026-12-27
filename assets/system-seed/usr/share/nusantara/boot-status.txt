@@ -1,0 +1,4 @@
+NUSANTARA OS
+Media boot x86_64.
+Berkas ini adalah metadata seed sistem untuk pengujian integrasi boot.
+Belum merupakan userspace lengkap dan tidak menyediakan proses /init.
