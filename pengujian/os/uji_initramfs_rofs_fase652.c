@@ -39,10 +39,15 @@ int main(void) {
     assert(node.kind==NUS_INITRAMFS_NEWC_REGULAR && node.size==9u);
     assert(nus_initramfs_rofs_read("/meta/build.txt",0u,output,sizeof output,&got)==NUS_INITRAMFS_ROFS_OK);
     assert(got==9u && memcmp(output,"NUSANTARA",9u)==0);
+    memset(output,0,sizeof output);
+    assert(nus_initramfs_rofs_read("/meta/build.txt",4u,output,3u,&got)==NUS_INITRAMFS_ROFS_OK);
+    assert(got==3u && memcmp(output,"NTA",3u)==0);
     assert(nus_initramfs_rofs_read("/meta/build.txt",10u,output,sizeof output,&got)==NUS_INITRAMFS_ROFS_RANGE);
     assert(got==0u);
     assert(nus_initramfs_rofs_read("/meta",0u,output,sizeof output,&got)==NUS_INITRAMFS_ROFS_NOT_REGULAR);
     assert(nus_initramfs_rofs_lookup("/meta/../meta/build.txt",&node)==NUS_INITRAMFS_ROFS_INVALID);
+    assert(nus_initramfs_rofs_lookup("/meta//build.txt",&node)==NUS_INITRAMFS_ROFS_INVALID);
+    assert(nus_initramfs_rofs_lookup("/meta/./build.txt",&node)==NUS_INITRAMFS_ROFS_INVALID);
     assert(nus_initramfs_rofs_lookup("/missing",&node)==NUS_INITRAMFS_ROFS_NOT_FOUND);
     archive[0]='X';
     assert(nus_initramfs_rofs_mount(archive,used)==NUS_INITRAMFS_ROFS_ARCHIVE);
