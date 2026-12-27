@@ -2,7 +2,7 @@
 
 Builds a deterministic SVR4 newc archive from the repository-owned `assets/system-seed` tree. The archive contains Indonesian release/locale metadata and a boot-status note. It is added to the GRUB Multiboot2 module list as `nusantara-system-seed`.
 
-The generated archive is validated by the freestanding Phase 644 newc parser before it is accepted by the dedicated test. The ISO build can include this module for future kernel-side ingestion.
+The generated archive is validated by the freestanding Phase 644 newc parser before it is accepted by the dedicated test. The ISO build includes this module, and Phase 651/652 now consume it in the x86_64 boot path: the kernel reserves its physical pages, validates the newc archive, and mounts a bounded read-only metadata view. The view is not a complete root filesystem and does not provide /init or launch userspace.
 
 ## Important runtime boundary
 

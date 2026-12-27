@@ -94,6 +94,9 @@ jobs:
           bash pengujian/os/uji_make_iso_branding_fase214.sh
           bash pengujian/os/uji_iso_release_hardening_fase520.sh
 
+      - name: Run Phase 652 read-only initramfs root contract test
+        run: bash pengujian/os/uji_initramfs_rofs_fase652.sh
+
       - name: Run Phase 528 native PCI boot enumeration test
         run: bash pengujian/os/uji_pci_boot_fase528.sh
 

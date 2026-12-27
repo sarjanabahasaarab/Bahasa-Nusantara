@@ -80,6 +80,10 @@ if ! grep -Fq "NUSANTARA_INITRAMFS_MODULE_RESERVED_AND_VALIDATED" "$TMP/phase528
   echo "[GAGAL] Modul initramfs belum berhasil dicadangkan dan divalidasi pada jalur boot native." >&2
   exit 1
 fi
+if ! grep -Fq "NUSANTARA_INITRAMFS_READONLY_ROOT_MOUNTED entries=0x" "$TMP/phase528-serial.log"; then
+  echo "[GAGAL] Read-only initramfs root view belum dipasang pada jalur boot native." >&2
+  exit 1
+fi
 if ! grep -Fq "NUSANTARA_BOOTSTRAP_DMA_BUFFER_OK" "$TMP/phase528-serial.log"; then
   echo "[GAGAL] Bootstrap PMM belum menghasilkan DMA buffer kontigu yang valid." >&2
   exit 1
@@ -118,6 +122,12 @@ if ! grep -Fq "NUSANTARA_VIRTIO_BLK_PCI_DISCOVERY_OK count=0x00000001" "$TMP/pha
 fi
 if ! grep -Fq "NUSANTARA_KERNEL_BOOT_OK" "$TMP/phase528-serial.log"; then
   echo "[GAGAL] Sentinel boot kernel tidak ditemukan." >&2
+  exit 1
+fi
+ROOTFS_LINE="$(grep -n -m1 -F "NUSANTARA_INITRAMFS_READONLY_ROOT_MOUNTED" "$TMP/phase528-serial.log" | cut -d: -f1)"
+BOOT_LINE="$(grep -n -m1 -F "NUSANTARA_KERNEL_BOOT_OK" "$TMP/phase528-serial.log" | cut -d: -f1)"
+if [ -z "$ROOTFS_LINE" ] || [ -z "$BOOT_LINE" ] || [ "$ROOTFS_LINE" -ge "$BOOT_LINE" ]; then
+  echo "[GAGAL] Read-only initramfs root view harus terpasang sebelum sentinel boot kernel." >&2
   exit 1
 fi
 INITRAMFS_LINE="$(grep -n -m1 -F "NUSANTARA_INITRAMFS_MODULE_RESERVED_AND_VALIDATED" "$TMP/phase528-serial.log" | cut -d: -f1)"

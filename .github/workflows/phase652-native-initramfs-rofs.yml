@@ -1,0 +1,47 @@
+name: Phase 652 Native Initramfs Read-Only Root View
+on:
+  pull_request:
+    paths:
+      - "src/runtime/os/components/09-initramfs-rofs.*"
+      - "src/runtime/os/components/09-initramfs-newc.*"
+      - "src/runtime/os/arch/x86_64/initramfs-native-boot.c"
+      - "src/runtime/os/arch/x86_64/pci-enumeration-boot.c"
+      - "scripts/build-kernel-native.ts"
+      - "pengujian/os/uji_initramfs_rofs_fase652.*"
+      - "pengujian/os/uji_pci_boot_fase528.sh"
+      - ".github/workflows/phase652-native-initramfs-rofs.yml"
+  push:
+    branches: [main]
+    paths:
+      - "src/runtime/os/components/09-initramfs-rofs.*"
+      - "src/runtime/os/components/09-initramfs-newc.*"
+      - "src/runtime/os/arch/x86_64/initramfs-native-boot.c"
+      - "src/runtime/os/arch/x86_64/pci-enumeration-boot.c"
+      - "scripts/build-kernel-native.ts"
+      - "pengujian/os/uji_initramfs_rofs_fase652.*"
+      - ".github/workflows/phase652-native-initramfs-rofs.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  readonly-root-contract:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+      - name: Install project dependencies
+        run: npm ci
+      - name: Install native toolchain
+        run: sudo apt-get update && sudo apt-get install -y clang lld llvm
+      - name: Test read-only initramfs root view
+        run: bash pengujian/os/uji_initramfs_rofs_fase652.sh
+      - name: Build native kernel and assert runtime mount wiring
+        run: |
+          bash scripts/build-kernel bin/nusantara-kernel.elf
+          grep -F '"nativeInitramfsReadOnlyRootMountedAtRuntime": true' bin/nusantara-kernel.elf.native.json
+          grep -F '"nativeInitramfsMountedAsRoot": false' bin/nusantara-kernel.elf.native.json
