@@ -48,6 +48,10 @@ int main(void) {
     assert(nus_pci_cf8cfc_read_bar(&pci, 0u, 2u, 0u, 0u, 1u, &info) == 0);
     assert(info.physical_base == 0xC000ull);
     assert(info.assigned == 1u && info.is_io == 1u);
+    fake.bars[1] = 0x0000C003u;
+    assert(nus_pci_cf8cfc_read_bar(&pci, 0u, 2u, 0u, 0u, 1u, &info) == -9);
+    assert(info.physical_base == 0u && info.assigned == 0u &&
+           info.is_io == 0u);
 
     /* 64-bit BAR consumes the next slot and combines both halves. */
     fake.bars[2] = 0x00004004u;

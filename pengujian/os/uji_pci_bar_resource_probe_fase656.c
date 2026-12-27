@@ -125,6 +125,30 @@ int main(void) {
     assert((fake.config[1] & NUS_PCI_COMMAND_BUS_MASTER) == 0u);
     assert(fake.lock_depth == 0u);
 
+    /* I/O BAR sizing mask must keep reserved bit 1 clear. */
+    initialize(&fake);
+    fake.masks[1] = UINT32_C(0xFFFFFF03);
+    assert(nus_pci_cf8cfc_probe_bar_sizes(
+        &pci, &io16, 0u, 2u, 0u, 0u, sizes) == -5);
+    assert(fake.config[5] == UINT32_C(0x0000C001));
+    assert(sizes[0] == 0u && sizes[1] == 0u);
+    assert((fake.config[1] & NUS_PCI_COMMAND_IO_SPACE) != 0u);
+    assert((fake.config[1] & NUS_PCI_COMMAND_MEMORY_SPACE) != 0u);
+    assert((fake.config[1] & NUS_PCI_COMMAND_BUS_MASTER) == 0u);
+    assert(fake.lock_depth == 0u);
+
+    /* A programmed I/O BAR with reserved bit 1 set is rejected pre-probe. */
+    initialize(&fake);
+    fake.config[5] = UINT32_C(0x0000C003);
+    assert(nus_pci_cf8cfc_probe_bar_sizes(
+        &pci, &io16, 0u, 2u, 0u, 0u, sizes) == -5);
+    assert(fake.config[5] == UINT32_C(0x0000C003));
+    assert(sizes[0] == 0u && sizes[1] == 0u);
+    assert((fake.config[1] & NUS_PCI_COMMAND_IO_SPACE) != 0u);
+    assert((fake.config[1] & NUS_PCI_COMMAND_MEMORY_SPACE) != 0u);
+    assert((fake.config[1] & NUS_PCI_COMMAND_BUS_MASTER) == 0u);
+    assert(fake.lock_depth == 0u);
+
     /* Invalid non-power-of-two masks are rejected after BAR restoration. */
     fake.masks[0] = UINT32_C(0xFFFFE100);
     assert(nus_pci_cf8cfc_probe_bar_sizes(
