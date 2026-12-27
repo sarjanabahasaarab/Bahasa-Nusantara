@@ -6,3 +6,5 @@ void *memchr(const void *s,int v,size_t n){const unsigned char *p=s;size_t i;for
 int strcmp(const char *a,const char *b){while(*a&&*a==*b){++a;++b;}return (int)(unsigned char)*a-(int)(unsigned char)*b;}
 
 int memcmp(const void *a,const void *b,size_t n){const unsigned char *x=a,*y=b;size_t i;for(i=0;i<n;i++)if(x[i]!=y[i])return (int)x[i]-(int)y[i];return 0;}
+
+size_t strlen(const char *text){size_t n=0u;while(text[n]!=0)++n;return n;}
