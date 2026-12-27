@@ -15,7 +15,10 @@ nus_pmm_range_result nus_pmm_reserve_physical_range(
     uint64_t page_start, page_end, first, limit, index, count;
     if (state == 0 || state->free_bitmap == 0 ||
         state->allocated_bitmap == 0 || state->free_frame_count == 0 ||
-        state->frame_count == 0u || physical_start == 0u ||
+        state->frame_count == 0u ||
+        state->bitmap_bytes < (size_t)(state->frame_count / 8u +
+            ((state->frame_count % 8u) != 0u ? 1u : 0u)) ||
+        physical_start == 0u ||
         physical_end <= physical_start || page_size == 0u ||
         (page_size & (page_size - 1u)) != 0u ||
         (uint64_t)state->frame_count > UINT64_MAX / page_size)
