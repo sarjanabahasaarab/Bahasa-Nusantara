@@ -49,7 +49,7 @@ int main(void) {
     nus_dma_constraints constraints = {
         512u, 64u, 4096u, UINT64_C(0xFFFFFFFF)
     };
-    nus_dma_buffer buffer;
+    nus_dma_buffer buffer = {0};
 
     reset(&allocator);
     assert(nus_dma_buffer_acquire(&constraints, fake_allocate, fake_release,
@@ -58,6 +58,15 @@ int main(void) {
     assert(buffer.physical_address == UINT64_C(0x200000));
     assert(buffer.virtual_address == (uintptr_t)allocator.memory);
     assert(allocator.allocations == 1u && allocator.releases == 0u);
+
+    /* Re-acquiring into a live buffer must preserve its ownership metadata. */
+    {
+        nus_dma_buffer original = buffer;
+        assert(nus_dma_buffer_acquire(&constraints, fake_allocate, fake_release,
+                                      &allocator, &buffer) == -7);
+        assert(memcmp(&buffer, &original, sizeof(buffer)) == 0);
+        assert(allocator.allocations == 1u && allocator.releases == 0u);
+    }
     assert(nus_dma_buffer_release(fake_release, &allocator, &buffer) == 0);
     assert(allocator.releases == 1u && buffer.virtual_address == (uintptr_t)0u);
 

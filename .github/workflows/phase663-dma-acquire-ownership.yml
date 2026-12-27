@@ -1,0 +1,26 @@
+name: Phase 663 DMA acquire ownership guard
+on:
+  pull_request:
+    paths:
+      - 'src/runtime/os/arch/x86_64/dma-buffer.c'
+      - 'src/runtime/os/arch/x86_64/dma-buffer.h'
+      - 'pengujian/os/uji_dma_buffer_fase531.c'
+      - 'docs/os/PHASE-663-DMA-ACQUIRE-OWNERSHIP.md'
+      - '.github/workflows/phase663-dma-acquire-ownership.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'src/runtime/os/arch/x86_64/dma-buffer.c'
+      - 'src/runtime/os/arch/x86_64/dma-buffer.h'
+      - 'pengujian/os/uji_dma_buffer_fase531.c'
+      - 'docs/os/PHASE-663-DMA-ACQUIRE-OWNERSHIP.md'
+      - '.github/workflows/phase663-dma-acquire-ownership.yml'
+jobs:
+  host-test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compile strict host regression
+        run: cc -std=c11 -Wall -Wextra -Werror -pedantic -O2 src/runtime/os/arch/x86_64/dma-buffer.c pengujian/os/uji_dma_buffer_fase531.c -o /tmp/uji-dma-acquire-ownership
+      - name: Run ownership regression
+        run: /tmp/uji-dma-acquire-ownership

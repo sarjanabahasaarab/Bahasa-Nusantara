@@ -62,10 +62,8 @@ int nus_dma_buffer_acquire(const nus_dma_constraints *constraints,
     int allocation_result;
 
     if (buffer == NULL) return -1;
-    buffer->physical_address = 0u;
-    buffer->virtual_address = (uintptr_t)0u;
-    buffer->length = 0u;
-    buffer->allocator_token = NULL;
+    /* Never overwrite a live allocation: the caller must pass an empty buffer. */
+    if (!nus_dma_buffer_is_empty(buffer)) return -7;
 
     if (!nus_dma_constraints_valid(constraints)) return -2;
     if (allocate == NULL || release == NULL) return -3;

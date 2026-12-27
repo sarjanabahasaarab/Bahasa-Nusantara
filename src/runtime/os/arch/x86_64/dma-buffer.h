@@ -35,6 +35,7 @@ typedef struct nus_dma_constraints {
     uint64_t max_physical_address;
 } nus_dma_constraints;
 
+/* buffer must be zero-initialized/empty; a live buffer is rejected unchanged. */
 int nus_dma_buffer_acquire(const nus_dma_constraints *constraints,
                            nus_dma_allocate_fn allocate,
                            nus_dma_release_fn release,
