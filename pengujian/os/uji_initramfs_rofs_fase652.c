@@ -83,7 +83,8 @@ int main(void) {
     assert(nus_initramfs_rofs_lookup("/meta//build.txt",&node)==NUS_INITRAMFS_ROFS_INVALID);
     assert(nus_initramfs_rofs_lookup("/meta/./build.txt",&node)==NUS_INITRAMFS_ROFS_INVALID);
     assert(nus_initramfs_rofs_lookup("/missing",&node)==NUS_INITRAMFS_ROFS_NOT_FOUND);
-    assert(nus_initramfs_rofs_lookup("/",&node)==NUS_INITRAMFS_ROFS_NOT_MOUNTED);
+    assert(nus_initramfs_rofs_lookup("/",&node)==NUS_INITRAMFS_ROFS_OK);
+    assert(node.kind==NUS_INITRAMFS_NEWC_DIRECTORY);
     fixture_orphan();
     assert(nus_initramfs_rofs_mount(archive,used)==NUS_INITRAMFS_ROFS_ARCHIVE);
     assert(!nus_initramfs_rofs_is_mounted());
