@@ -1,0 +1,27 @@
+name: Phase 643 VirtIO PCI Config Capability Read-Only Discovery
+on:
+  pull_request:
+    paths:
+      - "src/runtime/os/arch/x86_64/virtio-pci.c"
+      - "pengujian/os/uji_virtio_pci_fase529.c"
+      - ".github/workflows/phase643-virtio-pci-config-readonly.yml"
+  push:
+    branches: [main]
+    paths:
+      - "src/runtime/os/arch/x86_64/virtio-pci.c"
+      - "pengujian/os/uji_virtio_pci_fase529.c"
+      - ".github/workflows/phase643-virtio-pci-config-readonly.yml"
+permissions:
+  contents: read
+jobs:
+  virtio-pci-config-capability:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Strict VirtIO PCI parser tests
+        run: |
+          cc -std=c11 -Wall -Wextra -Werror -pedantic -O2 \
+            src/runtime/os/arch/x86_64/virtio-pci.c \
+            pengujian/os/uji_virtio_pci_fase529.c \
+            -o /tmp/uji-virtio-pci
+          /tmp/uji-virtio-pci
