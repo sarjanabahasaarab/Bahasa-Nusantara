@@ -1,0 +1,24 @@
+name: Phase 679 VirtIO PCI Memory Decode Gate
+on:
+  pull_request:
+    paths:
+      - 'src/runtime/os/arch/x86_64/virtio-block-pci-decode.*'
+      - 'src/runtime/os/arch/x86_64/virtio-block-pci-bind.*'
+      - 'src/runtime/os/arch/x86_64/virtio-block-pci-mmio-owner.*'
+      - 'pengujian/os/uji_virtio_block_pci_decode_fase679.*'
+      - '.github/workflows/phase679-virtio-pci-memory-decode.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'src/runtime/os/arch/x86_64/virtio-block-pci-decode.*'
+      - 'src/runtime/os/arch/x86_64/virtio-block-pci-bind.*'
+      - 'src/runtime/os/arch/x86_64/virtio-block-pci-mmio-owner.*'
+      - 'pengujian/os/uji_virtio_block_pci_decode_fase679.*'
+      - '.github/workflows/phase679-virtio-pci-memory-decode.yml'
+jobs:
+  host-test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Strict compile and run
+        run: bash pengujian/os/uji_virtio_block_pci_decode_fase679.sh
