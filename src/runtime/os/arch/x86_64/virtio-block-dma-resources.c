@@ -36,6 +36,9 @@ static int release_preconfigured(nus_virtio_blk_dma_resources *r,
 int nus_virtio_blk_dma_resources_validate(
     const nus_virtio_blk_dma_resources *r) {
     uint32_t required = 0u;
+    uint32_t descriptor_bytes;
+    uint32_t available_bytes;
+    uint32_t used_offset;
     if (!r || r->state != NUS_VIRTIO_BLK_DMA_RESOURCES_READY ||
         !r->queue_memory.physical_address || !r->header_memory.physical_address ||
         !r->data_memory.physical_address || !r->status_memory.physical_address)
@@ -52,10 +55,17 @@ int nus_virtio_blk_dma_resources_validate(
         r->queue_memory.length < required ||
         nus_virtio_split_queue_matches_memory(&r->queue, &r->queue_memory) != 1)
         return 0;
+    descriptor_bytes = (uint32_t)r->queue.queue_size * 16u;
+    available_bytes = 4u + (uint32_t)r->queue.queue_size * 2u;
+    used_offset = (descriptor_bytes + available_bytes + 3u) & ~3u;
     if (r->descriptor_pool.queue != &r->queue ||
         r->descriptor_pool.owner_count != r->queue.queue_size ||
         r->queue_config.queue_size != r->queue.queue_size ||
-        r->queue_config.descriptor_address != r->queue_memory.physical_address)
+        r->queue_config.descriptor_address != r->queue_memory.physical_address ||
+        r->queue_config.available_address !=
+            r->queue_memory.physical_address + descriptor_bytes ||
+        r->queue_config.used_address !=
+            r->queue_memory.physical_address + used_offset)
         return 0;
     return 1;
 }
