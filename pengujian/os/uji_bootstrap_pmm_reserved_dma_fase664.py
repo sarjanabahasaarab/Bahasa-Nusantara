@@ -16,5 +16,8 @@ assert ts_ranges == c_ranges, f"native DMA exclusions differ from boot catalog: 
 assert "bootstrap_frame_is_reserved(base + i * UINT64_C(4096))" in probe
 assert probe.index("bootstrap_frame_is_reserved(base + i * UINT64_C(4096))") < probe.index("owned_map[word] &= ~mask")
 assert "bootstrap_reserved_release_guard_probe()" in probe
+assert "bootstrap_frame_intersects_catalog(base + i * UINT64_C(4096)) != 0" in probe
+assert "bootstrap_dynamic_reserved_release_guard_probe()" in probe
+assert "catalog_count > 160u" in probe
 assert "*free_count > *managed_count - count" in probe
-print("[LULUS] Phase 664: batch DMA release preserves all fixed boot reservations.")
+print("[LULUS] Phase 664: batch DMA release preserves fixed and dynamic boot reservations.")
