@@ -16,10 +16,14 @@ static int hex32(const uint8_t *p,uint32_t *out){
  *out=value;return 1;
 }
 static int add_size(size_t a,size_t b,size_t *out){
- if(b>SIZE_MAX-a)return 0;*out=a+b;return 1;
+ if(b>SIZE_MAX-a)return 0;
+ *out=a+b;
+ return 1;
 }
 static int align4(size_t value,size_t *out){
- if(value>SIZE_MAX-3u)return 0;*out=(value+3u)&~(size_t)3u;return 1;
+ if(value>SIZE_MAX-3u)return 0;
+ *out=(value+3u)&~(size_t)3u;
+ return 1;
 }
 static uint8_t fold(uint8_t c){return c>='A'&&c<='Z'?(uint8_t)(c+('a'-'A')):c;}
 static int compare_folded(const char *a,size_t an,const char *b,size_t bn){
