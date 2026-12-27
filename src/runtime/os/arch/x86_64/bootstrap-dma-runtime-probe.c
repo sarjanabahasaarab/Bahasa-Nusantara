@@ -1,6 +1,7 @@
 /* SPDX-License-Identifier: Apache-2.0 */
 #include "bootstrap-dma-buffer.h"
 #include "dma-sync-native.h"
+#include <stddef.h>
 #include <stdint.h>
 
 #ifndef NUS_X86_BOOTSTRAP_PMM_ALLOCATE_ADDRESS
