@@ -1,4 +1,5 @@
 #include "../../src/runtime/os/components/19-gpt-reader.h"
+#include "../../src/runtime/os/components/20-gpt-partition-device.h"
 
 #include <assert.h>
 #include <stdint.h>
