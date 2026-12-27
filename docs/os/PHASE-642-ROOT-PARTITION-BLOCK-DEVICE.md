@@ -1,6 +1,6 @@
 # Phase 642 — Open root partition as a bounded block device
 
-Adds `nus_gpt_open_partition_by_partuuid`. It performs read-only protective-MBR/GPT discovery, validates both GPT copies, resolves the requested PARTUUID, and then publishes a partition-relative `nus_block_device` view using the existing partition block-device adapter.
+Integrates the existing `nus_gpt_open_partition_by_partuuid` API from `20-gpt-partition-device.c` into the native GPT reader test contract. The opener performs read-only protective-MBR/GPT discovery, validates both GPT copies, resolves the requested PARTUUID, and then publishes a partition-relative `nus_block_device` view using the existing partition block-device adapter. No duplicate resolver API is added to the GPT reader.
 
 The returned device has LBA zero at the selected partition's first LBA and a total block count equal to the exact inclusive GPT partition extent. Reads and writes are range-checked by the adapter; requests at or beyond the partition end are rejected and cannot reach adjacent partitions. The parent disk is never formatted or written during discovery/open.
 
