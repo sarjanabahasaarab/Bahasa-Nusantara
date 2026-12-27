@@ -31,6 +31,11 @@ typedef enum nusantara_os_pmm_status {
 typedef int (*nusantara_os_pmm_guard_acquire_fn)(void *context, uintptr_t *token);
 typedef void (*nusantara_os_pmm_guard_release_fn)(void *context, uintptr_t token);
 
+typedef struct nusantara_os_pmm_frame_counts {
+    uint64_t total_frames;
+    uint64_t free_frames;
+} nusantara_os_pmm_frame_counts_t;
+
 typedef struct nusantara_os_physical_frame_allocator {
     const nusantara_os_memory_extent_t *extents;
     size_t extent_count;
@@ -77,6 +82,12 @@ nusantara_os_pmm_status_t nusantara_os_pmm_free_contiguous(
     nusantara_os_physical_frame_allocator_t *allocator,
     uint64_t physical_address, uint64_t frame_count);
 
+/* Status-bearing, single-lock snapshot. On failure, output is unchanged. */
+nusantara_os_pmm_status_t nusantara_os_pmm_get_frame_counts(
+    nusantara_os_physical_frame_allocator_t *allocator,
+    nusantara_os_pmm_frame_counts_t *counts);
+
+/* Legacy scalar getters return zero on guard failure; prefer the snapshot API. */
 uint64_t nusantara_os_pmm_total_frames(
     const nusantara_os_physical_frame_allocator_t *allocator);
 uint64_t nusantara_os_pmm_free_frames(

@@ -376,26 +376,40 @@ nusantara_os_pmm_status_t nusantara_os_pmm_free_contiguous(
     return result;
 }
 
+nusantara_os_pmm_status_t nusantara_os_pmm_get_frame_counts(
+    nusantara_os_physical_frame_allocator_t *a,
+    nusantara_os_pmm_frame_counts_t *counts) {
+    nusantara_os_pmm_frame_counts_t snapshot;
+    uintptr_t guard_token = (uintptr_t)0;
+    if (counts == 0 || !valid_allocator(a))
+        return NUSANTARA_OS_PMM_INVALID_ARGUMENT;
+    if (pmm_guard_enter(a, &guard_token) != 0)
+        return NUSANTARA_OS_PMM_GUARD_FAILURE;
+    snapshot.total_frames = pmm_total_frames_unlocked(a);
+    snapshot.free_frames = pmm_free_frames_unlocked(a);
+    pmm_guard_leave(a, guard_token);
+    *counts = snapshot;
+    return NUSANTARA_OS_PMM_OK;
+}
+
 uint64_t nusantara_os_pmm_total_frames(
     const nusantara_os_physical_frame_allocator_t *a) {
+    nusantara_os_pmm_frame_counts_t counts;
     nusantara_os_physical_frame_allocator_t *mutable_a =
         (nusantara_os_physical_frame_allocator_t *)(uintptr_t)a;
-    uint64_t result;
-    uintptr_t guard_token = (uintptr_t)0;
-    if (pmm_guard_enter(mutable_a, &guard_token) != 0) return 0u;
-    result = pmm_total_frames_unlocked(a);
-    pmm_guard_leave(mutable_a, guard_token);
-    return result;
+    if (nusantara_os_pmm_get_frame_counts(mutable_a, &counts) !=
+        NUSANTARA_OS_PMM_OK)
+        return 0u;
+    return counts.total_frames;
 }
 
 uint64_t nusantara_os_pmm_free_frames(
     const nusantara_os_physical_frame_allocator_t *a) {
+    nusantara_os_pmm_frame_counts_t counts;
     nusantara_os_physical_frame_allocator_t *mutable_a =
         (nusantara_os_physical_frame_allocator_t *)(uintptr_t)a;
-    uint64_t result;
-    uintptr_t guard_token = (uintptr_t)0;
-    if (pmm_guard_enter(mutable_a, &guard_token) != 0) return 0u;
-    result = pmm_free_frames_unlocked(a);
-    pmm_guard_leave(mutable_a, guard_token);
-    return result;
+    if (nusantara_os_pmm_get_frame_counts(mutable_a, &counts) !=
+        NUSANTARA_OS_PMM_OK)
+        return 0u;
+    return counts.free_frames;
 }
