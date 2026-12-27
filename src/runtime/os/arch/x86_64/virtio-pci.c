@@ -70,6 +70,23 @@ int nus_virtio_pci_parse_capabilities(nus_virtio_pci_read32_fn read32,
             if (cfg_type >= NUS_VIRTIO_PCI_CAP_COMMON && cfg_type <= NUS_VIRTIO_PCI_CAP_PCI_CFG) {
                 uint8_t type_bit = (uint8_t)(1u << (cfg_type - 1u));
                 if ((seen_types & type_bit) != 0u) return -15;
+                seen_types = (uint8_t)(seen_types | type_bit);
+
+                /*
+                 * PCI_CFG is a writable configuration selector, not an
+                 * addressable MMIO region. Reset values such as BAR=0xff,
+                 * offset=UINT32_MAX and length=0 are therefore not malformed
+                 * BAR mappings. Normalize it to a non-addressable record.
+                 */
+                if (cfg_type == NUS_VIRTIO_PCI_CAP_PCI_CFG) {
+                    bar = 0u;
+                    offset = 0u;
+                    length = 0u;
+                } else {
+                    if (bar > 5u) return -12;
+                    if (length == 0u) return -16;
+                    if (offset > UINT32_MAX - length) return -17;
+                }
 
                 if (cfg_type == NUS_VIRTIO_PCI_CAP_NOTIFY) {
                     if (cap_len < 20u || read_u32(read32, context, (uint16_t)(pointer + VIRTIO_NOTIFY_MULTIPLIER), &multiplier) != 0) return -14;
