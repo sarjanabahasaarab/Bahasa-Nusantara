@@ -138,6 +138,11 @@ int nus_pci_cf8cfc_probe_bar_sizes(
             break;
         }
         is_io = (uint8_t)(original_low & 1u);
+        if (is_io != 0u && (original_low & UINT32_C(0x00000002)) != 0u) {
+            /* Bit 1 is reserved in an I/O BAR and must never be truncated. */
+            result = -5;
+            break;
+        }
         if (is_io == 0u) {
             memory_type = (uint8_t)((original_low >> 1) & 3u);
             if (memory_type == 3u) {
@@ -185,6 +190,11 @@ int nus_pci_cf8cfc_probe_bar_sizes(
         }
 
         if (is_io != 0u) {
+            /* Bit 1 is reserved in the I/O BAR sizing mask as well. */
+            if ((mask_low & UINT32_C(0x00000002)) != 0u) {
+                result = -5;
+                break;
+            }
             mask32 = mask_low & UINT32_C(0xFFFFFFFC);
             size = (uint64_t)(uint32_t)(~mask32 + 1u);
             base = (uint64_t)(original_low & UINT32_C(0xFFFFFFFC));
