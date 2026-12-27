@@ -1,0 +1,25 @@
+name: Phase 654 Initramfs Parent Directory Validation
+on:
+  pull_request:
+    paths:
+      - "src/runtime/os/components/09-initramfs-rofs.*"
+      - "src/runtime/os/components/09-initramfs-newc.*"
+      - "pengujian/os/uji_initramfs_rofs_fase652.*"
+      - ".github/workflows/phase654-initramfs-parent-validation.yml"
+  push:
+    branches: [main]
+    paths:
+      - "src/runtime/os/components/09-initramfs-rofs.*"
+      - "src/runtime/os/components/09-initramfs-newc.*"
+      - "pengujian/os/uji_initramfs_rofs_fase652.*"
+      - ".github/workflows/phase654-initramfs-parent-validation.yml"
+permissions:
+  contents: read
+jobs:
+  parent-directory-contract:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compile and run read-only initramfs contract tests
+        run: bash pengujian/os/uji_initramfs_rofs_fase652.sh
