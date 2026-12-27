@@ -182,7 +182,7 @@ SECTIONS
     nativeMultiboot2RootPartuuidParserExecutedBeforeBootSentinel: true,
     nativeInitramfsNewcParserLinked: true,
     nativeInitramfsNewcParserInvokedAtRuntime: true,
-    nativeInitramfsModuleReservedAtRuntime: true,
+    nativeInitramfsModuleReservationWiredAtRuntime: true,
     nativeInitramfsMountedAsRoot: false,
     nativeInitramfsNewcParserIntegrationBoundary: 'The x86_64 boot callback discovers and reserves the named Multiboot2 seed module, resolves it through the bounded direct map, and validates the newc archive. It does not mount a root namespace or launch /init.',
     nativeVirtioBlockPciDiscoveryLinked: true,
