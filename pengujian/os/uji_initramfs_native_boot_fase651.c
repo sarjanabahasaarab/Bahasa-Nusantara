@@ -32,6 +32,9 @@ int main(void) {
     assert((free_map[0x300u>>3]&(1u<<(0x300u&7u)))!=0u && free_count==1u);
 
     reset();
+    state.bitmap_bytes=1u;
+    assert(nus_pmm_reserve_physical_range(&state,0x00300000u,0x00301000u,0x1000u)==NUS_PMM_RANGE_INVALID);
+    state.bitmap_bytes=sizeof free_map;
     assert(nus_pmm_reserve_physical_range(&state,0x03fff000u,0x04001000u,0x1000u)==NUS_PMM_RANGE_OUT_OF_RANGE);
     assert(nus_pmm_reserve_physical_range(&state,0x00300000u,0x00300000u,0x1000u)==NUS_PMM_RANGE_INVALID);
     puts("[LULUS] Phase 651: shared PMM physical-range reservation preflight and atomic failure semantics.");
