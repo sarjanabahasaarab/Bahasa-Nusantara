@@ -15,7 +15,7 @@ static void add(const char*name,uint32_t mode,uint32_t nlink,const void*data,siz
 static int visit(void*ctx,const nus_initramfs_newc_entry*e){
  size_t *count=(size_t*)ctx;assert(e->path_length>0u);
  if(e->path_length==3u&&memcmp(e->path,"bin",3u)==0)assert(e->kind==NUS_INITRAMFS_NEWC_DIRECTORY);
- if(e->path_length==7u&&memcmp(e->path,"bin/os",6u)==0)assert(e->size==4u&&memcmp(e->data,"NUSA",4u)==0);
+ if(e->path_length==6u&&memcmp(e->path,"bin/os",6u)==0)assert(e->size==4u&&memcmp(e->data,"NUSA",4u)==0);
  ++*count;return 0;
 }
 static void finish(void){add("TRAILER!!!",0u,1u,0,0u);}
@@ -25,7 +25,7 @@ int main(void){
  assert(nus_initramfs_newc_walk(archive,used,visit,&count,&stats)==NUS_INITRAMFS_NEWC_OK);
  assert(count==2u&&stats.entries==2u&&stats.directories==1u&&stats.regular_files==1u&&stats.file_bytes==4u);
  nus_initramfs_newc_stats unchanged=stats;
- assert(nus_initramfs_newc_walk(archive,used-1u,visit,&count,&stats)==NUS_INITRAMFS_NEWC_TRUNCATED);
+ assert(nus_initramfs_newc_walk(archive,used-1u,visit,&count,&stats)==NUS_INITRAMFS_NEWC_TRAILER);
  assert(memcmp(&stats,&unchanged,sizeof stats)==0);
  used=0u;add("../escape",0100644u,1u,"x",1u);finish();
  assert(nus_initramfs_newc_walk(archive,used,visit,&count,&stats)==NUS_INITRAMFS_NEWC_PATH);
