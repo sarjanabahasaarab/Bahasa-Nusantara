@@ -23,6 +23,17 @@ static void fixture(void) {
     append("meta/build.txt",0100644u,"NUSANTARA",9u,2u,1u);
     append("TRAILER!!!",0u,"",0u,3u,1u);
 }
+static void fixture_orphan(void) {
+    used=0u; memset(archive,0,sizeof archive);
+    append("orphan/file.txt",0100644u,"x",1u,1u,1u);
+    append("TRAILER!!!",0u,"",0u,2u,1u);
+}
+static void fixture_regular_parent(void) {
+    used=0u; memset(archive,0,sizeof archive);
+    append("meta",0100644u,"x",1u,1u,1u);
+    append("meta/child.txt",0100644u,"y",1u,2u,1u);
+    append("TRAILER!!!",0u,"",0u,3u,1u);
+}
 int main(void) {
     nus_initramfs_rofs_node node;
     nus_initramfs_rofs_dirent entries[2];
@@ -59,10 +70,19 @@ int main(void) {
     assert(nus_initramfs_rofs_lookup("/meta//build.txt",&node)==NUS_INITRAMFS_ROFS_INVALID);
     assert(nus_initramfs_rofs_lookup("/meta/./build.txt",&node)==NUS_INITRAMFS_ROFS_INVALID);
     assert(nus_initramfs_rofs_lookup("/missing",&node)==NUS_INITRAMFS_ROFS_NOT_FOUND);
+    assert(nus_initramfs_rofs_lookup("/",&node)==NUS_INITRAMFS_ROFS_NOT_MOUNTED);
+    fixture_orphan();
+    assert(nus_initramfs_rofs_mount(archive,used)==NUS_INITRAMFS_ROFS_ARCHIVE);
+    assert(!nus_initramfs_rofs_is_mounted());
+    fixture_regular_parent();
+    assert(nus_initramfs_rofs_mount(archive,used)==NUS_INITRAMFS_ROFS_ARCHIVE);
+    assert(!nus_initramfs_rofs_is_mounted());
+    fixture();
+    assert(nus_initramfs_rofs_mount(archive,used)==NUS_INITRAMFS_ROFS_OK);
     archive[0]='X';
     assert(nus_initramfs_rofs_mount(archive,used)==NUS_INITRAMFS_ROFS_ARCHIVE);
     assert(!nus_initramfs_rofs_is_mounted() && nus_initramfs_rofs_entry_count()==0u);
     assert(nus_initramfs_rofs_lookup("/",&node)==NUS_INITRAMFS_ROFS_NOT_MOUNTED);
-    puts("[LULUS] Phase 652: read-only initramfs root view, lookup, directory enumeration, bounded reads and fail-closed mount.");
+    puts("[LULUS] Phase 652: read-only initramfs root view, directory enumeration, parent validation, bounded reads and fail-closed mount.");
     return 0;
 }
