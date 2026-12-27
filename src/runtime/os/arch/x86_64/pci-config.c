@@ -193,7 +193,16 @@ int nus_pci_cf8cfc_probe_bar_sizes(
             base = ((uint64_t)original_high << 32) |
                    (uint64_t)(original_low & UINT32_C(0xFFFFFFF0));
         } else if (memory_type == 1u) {
-            /* Below-1-MiB BARs have only a 20-bit address mask. */
+            /*
+             * Below-1-MiB BARs have only a 20-bit address field. Bits 31:20
+             * are reserved in both the programmed BAR and the sizing mask;
+             * accepting them would silently truncate an invalid resource.
+             */
+            if ((original_low & UINT32_C(0xFFF00000)) != 0u ||
+                (mask_low & UINT32_C(0xFFF00000)) != 0u) {
+                result = -5;
+                break;
+            }
             mask32 = mask_low & UINT32_C(0x000FFFF0);
             size = (uint64_t)((~mask32 & UINT32_C(0x000FFFFF)) + 1u);
             base = (uint64_t)(original_low & UINT32_C(0x000FFFF0));
