@@ -92,6 +92,43 @@ int main(void){
  memcpy(manifest[1].sha256,expected_digest,sizeof expected_digest);
  nus_fs_v3_directory_binding directory_bindings[2];
  nus_fs_v3_tree_install_workspace tree_workspace={directory_bindings,2u,&stream_workspace};
+
+ /* Invalid manifest topology/order must be rejected before the first disk write. */
+ {
+  const nus_fs_v3_manifest_entry missing_parent[]={
+   {"missing/kernel.bin",17u,NUS_FS_V3_MANIFEST_REGULAR_FILE,sizeof file_data,0644u,{0}}
+  };
+  unsigned writes_before=disk.writes;
+  uint64_t out_sequence=0u;
+  size_t out_files=0u,out_directories=0u,out_failure=SIZE_MAX;
+  nus_fs_stream_stage_result out_stage=NUS_FS_STREAM_STAGE_INVALID;
+  nus_fs_v3_file_publish_result out_file=NUS_FS_V3_FILE_PUBLISH_INVALID;
+  nus_fs_v3_file_publish_result out_directory=NUS_FS_V3_FILE_PUBLISH_INVALID;
+  assert(nus_fs_v3_install_manifest_tree(&durable,&mounted,&inodes,&dirs,1u,
+   missing_parent,1u,open_memory_source,read_memory_source,close_memory_source,&registry,
+   10u,1000u,1000u,0u,&tree_workspace,&out_sequence,&out_files,&out_directories,
+   &out_failure,&out_stage,&out_file,&out_directory)==NUS_FS_V3_TREE_INSTALL_PARENT_MISSING);
+  assert(disk.writes==writes_before&&mounted.mounted);
+  assert(out_sequence==0u&&out_files==0u&&out_directories==0u&&out_failure==SIZE_MAX);
+ }
+ {
+  const nus_fs_v3_manifest_entry unsorted[]={
+   {"z",1u,NUS_FS_V3_MANIFEST_DIRECTORY,0u,0755u,{0}},
+   {"a",1u,NUS_FS_V3_MANIFEST_DIRECTORY,0u,0755u,{0}}
+  };
+  unsigned writes_before=disk.writes;
+  uint64_t out_sequence=0u;
+  size_t out_files=0u,out_directories=0u,out_failure=SIZE_MAX;
+  nus_fs_stream_stage_result out_stage=NUS_FS_STREAM_STAGE_INVALID;
+  nus_fs_v3_file_publish_result out_file=NUS_FS_V3_FILE_PUBLISH_INVALID;
+  nus_fs_v3_file_publish_result out_directory=NUS_FS_V3_FILE_PUBLISH_INVALID;
+  assert(nus_fs_v3_install_manifest_tree(&durable,&mounted,&inodes,&dirs,1u,
+   unsorted,2u,open_memory_source,read_memory_source,close_memory_source,&registry,
+   10u,1000u,1000u,0u,&tree_workspace,&out_sequence,&out_files,&out_directories,
+   &out_failure,&out_stage,&out_file,&out_directory)==NUS_FS_V3_TREE_INSTALL_MANIFEST_INVALID);
+  assert(disk.writes==writes_before&&mounted.mounted);
+  assert(out_sequence==0u&&out_files==0u&&out_directories==0u&&out_failure==SIZE_MAX);
+ }
  nus_fs_stream_stage_result stage_error=NUS_FS_STREAM_STAGE_INVALID;
  nus_fs_v3_file_publish_result publish_error=NUS_FS_V3_FILE_PUBLISH_INVALID;
  nus_fs_v3_file_publish_result directory_error=NUS_FS_V3_FILE_PUBLISH_INVALID;
