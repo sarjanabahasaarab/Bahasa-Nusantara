@@ -27,12 +27,13 @@ static int reserve_range(uint64_t start, uint64_t end) {
     for (i = first; i < limit; ++i) {
         uint32_t frame = (uint32_t)i;
         if (bit_set(ALLOC_BITMAP, frame)) return -2;
-        if (bit_set(FREE_BITMAP, frame)) ++remove;
+        if (!bit_set(FREE_BITMAP, frame)) return -4;
+        ++remove;
     }
     if (*FREE_COUNT < remove) return -3;
     for (i = first; i < limit; ++i) {
         uint32_t frame = (uint32_t)i;
-        if (bit_set(FREE_BITMAP, frame)) bit_clear(FREE_BITMAP, frame);
+        bit_clear(FREE_BITMAP, frame);
     }
     *FREE_COUNT -= remove;
     return 0;
