@@ -10,17 +10,52 @@ typedef struct {
 /* Nonzero initial fields keep this small state in the loadable .data segment.
  * The native payload builder currently serializes .text/.rodata/.data only. */
 static rofs_state state = { 0, 0u, 1u, 0 };
-typedef struct { size_t entries; } count_context;
+typedef struct {
+    size_t entries;
+    size_t directory_count;
+    const char *directory_paths[NUS_INITRAMFS_ROFS_MAX_ENTRIES];
+    size_t directory_lengths[NUS_INITRAMFS_ROFS_MAX_ENTRIES];
+    int overflow;
+} mount_context;
 typedef struct {
     const char *path;
     size_t path_length;
     nus_initramfs_rofs_node *out;
     int found;
 } lookup_context;
-static int count_entry(void *context, const nus_initramfs_newc_entry *entry) {
-    count_context *count = (count_context *)context;
-    if (count == 0 || entry == 0 || count->entries >= NUS_INITRAMFS_ROFS_MAX_ENTRIES) return -1;
-    ++count->entries;
+/* The archive parser guarantees folded lexical ordering. Therefore every
+ * explicit parent directory must already have appeared when its child is
+ * visited. Root is implicit and needs no archive record. */
+static int validate_hierarchy(void *opaque, const nus_initramfs_newc_entry *entry) {
+    mount_context *context = (mount_context *)opaque;
+    if (context == 0 || entry == 0) return -1;
+    if (context->entries >= NUS_INITRAMFS_ROFS_MAX_ENTRIES) {
+        context->overflow = 1;
+        return -1;
+    }
+    for (size_t i = 0u; i < entry->path_length; ++i) {
+        if (entry->path[i] == '/') {
+            int parent_found = 0;
+            for (size_t j = 0u; j < context->directory_count; ++j) {
+                if (context->directory_lengths[j] == i &&
+                    memcmp(context->directory_paths[j], entry->path, i) == 0) {
+                    parent_found = 1;
+                    break;
+                }
+            }
+            if (!parent_found) return -1;
+        }
+    }
+    if (entry->kind == NUS_INITRAMFS_NEWC_DIRECTORY) {
+        if (context->directory_count >= NUS_INITRAMFS_ROFS_MAX_ENTRIES) {
+            context->overflow = 1;
+            return -1;
+        }
+        context->directory_paths[context->directory_count] = entry->path;
+        context->directory_lengths[context->directory_count] = entry->path_length;
+        ++context->directory_count;
+    }
+    ++context->entries;
     return 0;
 }
 static int canonical_path(const char *path, const char **relative, size_t *length) {
@@ -46,18 +81,18 @@ static int canonical_path(const char *path, const char **relative, size_t *lengt
 }
 nus_initramfs_rofs_result nus_initramfs_rofs_mount(const void *archive, size_t archive_bytes) {
     nus_initramfs_newc_stats stats;
-    count_context count = { 0u };
+    mount_context context = { 0u, 0u, { 0 }, { 0u }, 0 };
     nus_initramfs_newc_result result;
     state.mounted = 0;
     state.archive = 0;
     state.archive_bytes = 0u;
     state.entries = 0u;
     if (archive == 0 || archive_bytes == 0u) return NUS_INITRAMFS_ROFS_INVALID;
-    result = nus_initramfs_newc_walk(archive, archive_bytes, count_entry, &count, &stats);
+    result = nus_initramfs_newc_walk(archive, archive_bytes, validate_hierarchy, &context, &stats);
     if (result != NUS_INITRAMFS_NEWC_OK)
-        return result == NUS_INITRAMFS_NEWC_CALLBACK
+        return result == NUS_INITRAMFS_NEWC_CALLBACK && context.overflow
             ? NUS_INITRAMFS_ROFS_CAPACITY : NUS_INITRAMFS_ROFS_ARCHIVE;
-    if (stats.entries == 0u || stats.entries != count.entries)
+    if (stats.entries == 0u || stats.entries != context.entries)
         return NUS_INITRAMFS_ROFS_ARCHIVE;
     state.archive = (const uint8_t *)archive;
     state.archive_bytes = archive_bytes;
