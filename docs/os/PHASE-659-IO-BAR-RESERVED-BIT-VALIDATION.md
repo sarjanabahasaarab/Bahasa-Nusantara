@@ -32,3 +32,6 @@ The host regression models 32-bit memory, I/O, 64-bit memory, upper-dword, and u
 The I/O BAR sizing path now rejects bit 1 when set in either the programmed BAR or the returned sizing mask. Bit 1 is reserved and is no longer silently discarded by the address/size mask.
 
 The regression test covers both malformed cases and verifies that the programmed BAR remains unchanged, I/O and Memory Space Enable are restored, Bus Master remains disabled, and the PCI configuration lock is released.
+
+
+The same reserved-bit invariant is enforced by the read-only BAR decoder (Phase 542): it returns a distinct error for an I/O BAR with bit 1 set and clears the output structure. The Phase 542 host test covers both valid and malformed I/O BAR encodings.
