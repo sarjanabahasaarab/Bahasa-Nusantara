@@ -37,18 +37,55 @@ static void serial_hex64(uint64_t value) {
     }
 }
 
+typedef struct bootstrap_reserved_range {
+    uint32_t start;
+    uint32_t end;
+} bootstrap_reserved_range;
+
+/* Keep synchronized with X86_BOOTSTRAP_FIXED_RESERVATIONS in the encoder. */
+static const bootstrap_reserved_range bootstrap_fixed_reservations[] = {
+    {0x00000000u, 0x00200000u}, {0x00200000u, 0x00218000u},
+    {0x00218000u, 0x0021C000u}, {0x00220000u, 0x00230000u},
+    {0x0024C000u, 0x00250000u}, {0x00251000u, 0x00252000u},
+    {0x00260000u, 0x00270000u}, {0x00270000u, 0x00271000u},
+    {0x00271000u, 0x00272000u}, {0x00272000u, 0x00273000u},
+    {0x00273000u, 0x00276000u}, {0x00276000u, 0x00277000u},
+    {0x00277000u, 0x00278000u}, {0x00278000u, 0x00279000u},
+    {0x00279000u, 0x0027A000u}, {0x0027A000u, 0x0027B000u},
+    {0x002F0000u, 0x002F4000u}, {0x00600000u, 0x00601000u},
+    {0x00610000u, 0x00611000u}, {0x00620000u, 0x00621000u},
+    {0x00630000u, 0x00631000u}
+};
+
+static int bootstrap_frame_is_reserved(uint64_t physical_address) {
+    size_t i;
+    for (i = 0u; i < sizeof(bootstrap_fixed_reservations) /
+                         sizeof(bootstrap_fixed_reservations[0]); ++i) {
+        if (physical_address >= bootstrap_fixed_reservations[i].start &&
+            physical_address < bootstrap_fixed_reservations[i].end)
+            return 1;
+    }
+    return 0;
+}
+
 /* Phase 662: BSP-only batch release before AP startup; validate all bits first. */
 static uint64_t bootstrap_release_run(uint64_t base, uint64_t count) {
     volatile uint32_t *free_count = (volatile uint32_t *)(uintptr_t)0x00279000u;
     volatile uint32_t *free_map = (volatile uint32_t *)(uintptr_t)0x00279100u;
     volatile uint32_t *owned_map = (volatile uint32_t *)(uintptr_t)0x0027A100u;
+    volatile uint32_t *managed_count = (volatile uint32_t *)(uintptr_t)0x00279004u;
     uint64_t first, i;
     if (count == 0u || (base & UINT64_C(0xFFF)) != 0u ||
         base >= UINT64_C(0x04000000) ||
         count > (UINT64_C(0x04000000) - base) / UINT64_C(4096))
         return 0u;
+    if (*managed_count != UINT32_C(0x4000) ||
+        *free_count > *managed_count || count > *managed_count)
+        return 0u;
     first = base / UINT64_C(4096);
     for (i = 0u; i < count; ++i) {
+        if (bootstrap_frame_is_reserved(base + i * UINT64_C(4096)))
+            return 0u;
         uint64_t frame = first + i;
         uint32_t mask = UINT32_C(1) << (uint32_t)(frame & 31u);
         uint32_t word = (uint32_t)(frame >> 5);
@@ -64,6 +101,35 @@ static uint64_t bootstrap_release_run(uint64_t base, uint64_t count) {
     }
     *free_count += (uint32_t)count;
     return 1u;
+}
+
+
+/* Phase 664: corrupted ownership metadata must never free a fixed reservation. */
+static int bootstrap_reserved_release_guard_probe(void) {
+    volatile uint32_t *free_count = (volatile uint32_t *)(uintptr_t)0x00279000u;
+    volatile uint32_t *free_map = (volatile uint32_t *)(uintptr_t)0x00279100u;
+    volatile uint32_t *owned_map = (volatile uint32_t *)(uintptr_t)0x0027A100u;
+    const uint32_t frame = UINT32_C(0x00200000) / UINT32_C(4096);
+    const uint32_t word = frame >> 5;
+    const uint32_t mask = UINT32_C(1) << (frame & 31u);
+    uint32_t original_free = free_map[word];
+    uint32_t original_owned = owned_map[word];
+    uint32_t original_count = *free_count;
+    int result;
+    /* A fixed page must start reserved (free bit set, ownership clear). */
+    if ((original_free & mask) == 0u || (original_owned & mask) != 0u)
+        return -1;
+    /* Emulate stale/corrupt metadata that falsely marks the reserved page allocated. */
+    free_map[word] &= ~mask;
+    owned_map[word] |= mask;
+    result = bootstrap_release_run(UINT64_C(0x00200000), 1u) == 0u &&
+        (free_map[word] & mask) == 0u &&
+        (owned_map[word] & mask) != 0u &&
+        *free_count == original_count;
+    free_map[word] = original_free;
+    owned_map[word] = original_owned;
+    *free_count = original_count;
+    return result ? 0 : -2;
 }
 
 int nusantara_kernel_native_bootstrap_dma_probe(void) {
@@ -82,6 +148,8 @@ int nusantara_kernel_native_bootstrap_dma_probe(void) {
     nus_dma_sync_ops sync_ops = {0, 0};
 
     serial_text("NUSANTARA_BOOTSTRAP_DMA_PROBE_BEGIN\r\n");
+    if (bootstrap_reserved_release_guard_probe() != 0) return -7;
+    serial_text("NUSANTARA_BOOTSTRAP_DMA_RESERVED_RELEASE_GUARD_OK\r\n");
     if (nus_x86_64_bootstrap_direct_map_init(&direct_map) != 0)
         return -1;
     if (nus_x86_64_bootstrap_dma_allocator_init(
