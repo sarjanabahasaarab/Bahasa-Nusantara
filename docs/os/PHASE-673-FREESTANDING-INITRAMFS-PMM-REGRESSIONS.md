@@ -10,6 +10,7 @@ Tiga kegagalan fungsional yang berbeda ditelusuri ke penyebab konkret:
 4. Fixture hardening ISO Phase 520 menyalin seed builder TypeScript yang memakai top-level `await`, tetapi tidak membawa metadata `package.json` bertipe ESM. Saat dijalankan di direktori sementara, `tsx` memilih format CommonJS dan menolak top-level `await`.
 5. Preflight reservasi Phase 651 memeriksa agregat free-frame counter sebelum memeriksa bitmap tiap frame. Jika satu frame dalam rentang memang tidak bebas dan counter konsisten dengan bitmap, hasil yang tepat adalah `NOT_FREE`, bukan `COUNTER_INVALID`.
 6. Probe runtime PMM Phase 621 mengasumsikan setiap pemanggilan allocator selalu mengurangi free counter tepat satu. Allocator bootstrap juga dapat memperbaiki bit untuk fixed reservation yang masih keliru ditandai bebas saat scan pertama; perubahan counter harus dicocokkan dengan bitmap dan ownership, bukan dibandingkan mentah terhadap nilai sebelum scan.
+7. Installer BIOS/UEFI Phase 638 hanya menyalin kernel. Setelah boot native mewajibkan modul initramfs bernama `nusantara-system-seed`, instalasi disk berhenti di validasi modul karena GRUB tidak mendaftarkan seed archive.
 
 ## Perbaikan
 
@@ -20,6 +21,7 @@ Tiga kegagalan fungsional yang berbeda ditelusuri ke penyebab konkret:
 - Fixture Phase 520 membuat `package.json` minimal dengan `type: module` agar seed builder tetap dikompilasi sebagai ESM di direktori sementara.
 - Preflight Phase 651 memeriksa status setiap frame sebelum mengklasifikasikan ketidakcocokan agregat counter, dan menambah kasus uji khusus `COUNTER_INVALID`.
 - Probe Phase 621 membandingkan free counter dengan jumlah bit bebas sebelum/sesudah alokasi, serta memastikan jumlah ownership bertambah tepat satu dan kembali pulih setelah release.
+- Installer Phase 638 menerima arsip seed `newc-070701`, menyalinnya ke ESP, dan menambahkan perintah GRUB `module2` dengan nama modul yang sama dengan yang dicari kernel.
 
 ## Validasi yang ditargetkan
 
@@ -32,6 +34,7 @@ Tiga kegagalan fungsional yang berbeda ditelusuri ke penyebab konkret:
 - Phase 520 ISO release-hardening fixture (dipanggil sebagai bagian preflight Phase 581).
 - Phase 621 native PMM live-bitmap runtime dan Phase 623 counter conservation.
 - Phase 651 native initramfs reservation preflight.
+- Phase 638 BIOS/UEFI loopback installation and QEMU boot with the initramfs module.
 - Phase 170 ARM64 PMM-backed page-table pool regression.
 
 ## Batasan
