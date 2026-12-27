@@ -1,7 +1,9 @@
 /* SPDX-License-Identifier: Apache-2.0 */
 #include "secondary-boot.h"
+#include "arm64-pmm-guard.h"
 #include <stddef.h>
 #include <stdint.h>
+#include <stdbool.h>
 #include <stdatomic.h>
 
 #define UART0 ((uintptr_t)0x09000000u)
@@ -10,6 +12,8 @@
 #define SECONDARY_STACK_BYTES 16384u
 #define ONLINE_POLL_LIMIT 100000000u
 #define MPIDR_AFFINITY_MASK UINT64_C(0x000000ff00ffffff)
+#define PMM_TEST_FRAMES 128u
+#define PMM_TEST_EXTENT_FRAMES 1024u
 
 static _Alignas(64) nusantara_arm64_secondary_boot_t secondary_boot;
 static _Alignas(16) nusantara_arm64_percpu_t secondary_percpu;
@@ -18,6 +22,48 @@ static int exception_router_storage;
 static int irq_scheduler_storage;
 static int syscall_service_storage;
 static atomic_flag uart_writer = ATOMIC_FLAG_INIT;
+static nusantara_os_physical_frame_allocator_t test_pmm;
+static nusantara_arm64_pmm_guard_t test_pmm_guard;
+static nusantara_os_memory_extent_t test_extent = {
+    UINT64_C(0x40000000),
+    (uint64_t)PMM_TEST_EXTENT_FRAMES * NUSANTARA_OS_PAGE_SIZE
+};
+static uint8_t test_state_map[PMM_TEST_EXTENT_FRAMES / 4u];
+static uint64_t primary_frames[PMM_TEST_FRAMES];
+static uint64_t secondary_frames[PMM_TEST_FRAMES];
+static atomic_int secondary_pmm_status = ATOMIC_VAR_INIT(-1);
+static atomic_bool secondary_pmm_done = ATOMIC_VAR_INIT(false);
+
+static void uart_puts(const char *message);
+
+static int allocate_test_batch(uint64_t *frames)
+{
+    for (size_t i = 0u; i < PMM_TEST_FRAMES; ++i) {
+        if (nusantara_os_pmm_allocate(&test_pmm, &frames[i]) != NUSANTARA_OS_PMM_OK)
+            return -1;
+    }
+    return 0;
+}
+
+static int verify_disjoint_batches(void)
+{
+    for (size_t i = 0u; i < PMM_TEST_FRAMES; ++i)
+        for (size_t j = 0u; j < PMM_TEST_FRAMES; ++j)
+            if (primary_frames[i] == secondary_frames[j]) return -1;
+    return 0;
+}
+
+#if defined(NUSANTARA_ARM64_SMP_PMM_DIAGNOSTIC)
+void nusantara_phase669_secondary_pmm_test(void)
+{
+    const int status = allocate_test_batch(secondary_frames);
+    atomic_store_explicit(&secondary_pmm_status, status, memory_order_release);
+    atomic_store_explicit(&secondary_pmm_done, true, memory_order_release);
+    uart_puts(status == 0
+        ? "NUSANTARA_ARM64_SMP_SECONDARY_PMM_BATCH_OK\r\n"
+        : "NUSANTARA_ARM64_SMP_SECONDARY_PMM_BATCH_FAIL\r\n");
+}
+#endif
 
 static void uart_lock(void)
 {
@@ -97,6 +143,14 @@ int nusantara_phase524_main(void)
         return 5;
     }
 
+    if (nusantara_os_pmm_init(&test_pmm, &test_extent, 1u,
+            test_state_map, sizeof(test_state_map)) != NUSANTARA_OS_PMM_OK ||
+        nusantara_arm64_pmm_guard_init(&test_pmm_guard, &test_pmm) != 0) {
+        uart_puts("NUSANTARA_ARM64_SMP_FAIL: PMM_GUARD_SETUP\r\n");
+        return 6;
+    }
+    uart_puts("NUSANTARA_ARM64_SMP_PMM_GUARD_INSTALLED\r\n");
+
     if (nusantara_arm64_percpu_prepare(&secondary_percpu, 1u) !=
             NUSANTARA_ARM64_PERCPU_OK ||
         nusantara_arm64_percpu_bind(
@@ -149,5 +203,29 @@ int nusantara_phase524_main(void)
 
     uart_puts("NUSANTARA_ARM64_SMP_SECONDARY_ONLINE\r\n");
     uart_puts("NUSANTARA_ARM64_SMP_TWO_CPUS_ONLINE\r\n");
+    uart_puts("NUSANTARA_ARM64_SMP_PMM_CONTENTION_BEGIN\r\n");
+    if (allocate_test_batch(primary_frames) != 0) {
+        uart_puts("NUSANTARA_ARM64_SMP_FAIL: PRIMARY_PMM_BATCH\r\n");
+        return 7;
+    }
+    while (!atomic_load_explicit(&secondary_pmm_done, memory_order_acquire))
+        __asm__ volatile("yield" ::: "memory");
+    if (atomic_load_explicit(&secondary_pmm_status, memory_order_acquire) != 0 ||
+        verify_disjoint_batches() != 0) {
+        uart_puts("NUSANTARA_ARM64_SMP_FAIL: PMM_BATCH_OVERLAP\r\n");
+        return 8;
+    }
+    for (size_t i = 0u; i < PMM_TEST_FRAMES; ++i) {
+        if (nusantara_os_pmm_free(&test_pmm, primary_frames[i]) != NUSANTARA_OS_PMM_OK ||
+            nusantara_os_pmm_free(&test_pmm, secondary_frames[i]) != NUSANTARA_OS_PMM_OK) {
+            uart_puts("NUSANTARA_ARM64_SMP_FAIL: PMM_BATCH_FREE\r\n");
+            return 9;
+        }
+    }
+    if (nusantara_os_pmm_free_frames(&test_pmm) != nusantara_os_pmm_total_frames(&test_pmm)) {
+        uart_puts("NUSANTARA_ARM64_SMP_FAIL: PMM_ACCOUNTING\r\n");
+        return 10;
+    }
+    uart_puts("NUSANTARA_ARM64_SMP_PMM_CONTENTION_PASSED\r\n");
     return 0;
 }

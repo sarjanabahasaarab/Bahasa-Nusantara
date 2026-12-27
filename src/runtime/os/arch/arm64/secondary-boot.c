@@ -4,6 +4,7 @@
 
 #if defined(NUSANTARA_ARM64_SMP_ENTRY_DIAGNOSTIC)
 extern void nusantara_phase524_secondary_entry_reached(void);
+extern void nusantara_phase669_secondary_pmm_test(void);
 #endif
 
 _Static_assert(offsetof(nusantara_arm64_secondary_boot_t, stack_top) == 24u,
@@ -111,6 +112,9 @@ void nusantara_arm64_secondary_bootstrap(uint64_t context_id)
 
     __atomic_store_n(&boot->state, NUSANTARA_ARM64_SECONDARY_ONLINE,
                      __ATOMIC_RELEASE);
+#if defined(NUSANTARA_ARM64_SMP_PMM_DIAGNOSTIC)
+    nusantara_phase669_secondary_pmm_test();
+#endif
 }
 
 
