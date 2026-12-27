@@ -1,0 +1,58 @@
+name: Phase 668 ARM64 PMM guard boot integration
+on:
+  pull_request:
+    paths:
+      - 'src/runtime/os/arch/arm64/arm64-pmm-guard.*'
+      - 'src/runtime/os/arch/arm64/boot-main.c'
+      - 'scripts/build-arm64-image.mjs'
+      - 'pengujian/os/uji_arm64_pmm_guard_boot_wiring_fase668.py'
+      - 'docs/os/PHASE-668-ARM64-PMM-BOOT-WIRING.md'
+      - '.github/workflows/phase668-arm64-pmm-boot-wiring.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'src/runtime/os/arch/arm64/arm64-pmm-guard.*'
+      - 'src/runtime/os/arch/arm64/boot-main.c'
+      - 'scripts/build-arm64-image.mjs'
+      - '.github/workflows/phase668-arm64-pmm-boot-wiring.yml'
+jobs:
+  arm64-pmm-guard-boot:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - name: Install AArch64 toolchain and QEMU
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends clang lld llvm qemu-system-arm
+      - name: Install dependencies
+        run: npm ci
+      - name: Verify PMM guard boot ordering
+        run: python3 pengujian/os/uji_arm64_pmm_guard_boot_wiring_fase668.py
+      - name: Build complete AArch64 kernel image
+        run: node scripts/build-arm64-image.mjs /tmp/nusantara-arm64/Image
+      - name: Boot ARM64 kernel and verify PMM guard installation
+        shell: bash
+        run: |
+          set +e
+          timeout 12s qemu-system-aarch64 \
+            -machine virt,gic-version=3 -cpu cortex-a57 -m 256M \
+            -nographic -serial stdio -monitor none -nic none \
+            -kernel /tmp/nusantara-arm64/Image -no-reboot -no-shutdown \
+            > /tmp/nusantara-arm64-phase668.log 2>&1
+          status=$?
+          set -e
+          cat /tmp/nusantara-arm64-phase668.log
+          grep -Fq 'NUSANTARA_ARM64_PMM_BOOTSTRAP_OK' /tmp/nusantara-arm64-phase668.log
+          grep -Fq 'NUSANTARA_ARM64_PMM_GUARD_INSTALLED' /tmp/nusantara-arm64-phase668.log
+          grep -Fq 'NUSANTARA_ARM64_PMM_COUNTS_VALID' /tmp/nusantara-arm64-phase668.log
+          grep -Fq 'NUSANTARA_ARM64_PMM_READY' /tmp/nusantara-arm64-phase668.log
+          if [ "$status" -ne 124 ] && [ "$status" -ne 0 ]; then
+            echo "Unexpected QEMU exit code: $status" >&2
+            exit "$status"
+          fi
+          echo '[LULUS] ARM64 QEMU boot installed the IRQ-safe PMM guard before PMM use.'

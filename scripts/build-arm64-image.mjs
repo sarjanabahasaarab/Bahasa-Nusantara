@@ -65,6 +65,7 @@ const sources=[
  'src/runtime/os/arch/arm64/desktop-event-pump-v1.c',
  'src/runtime/os/arch/arm64/memory-map.c',
  'src/runtime/os/arch/arm64/fdt-pmm-bootstrap.c',
+ 'src/runtime/os/arch/arm64/arm64-pmm-guard.c',
  'src/runtime/os/arch/arm64/boot-memory.c',
  'src/runtime/os/arch/arm64/freestanding/memory.c',
  'src/runtime/os/memory/physical-frame-allocator.c'
@@ -98,7 +99,8 @@ for(const symbol of ['_start','nusantara_arm64_secondary_entry','nusantara_arm64
  'nusantara_arm64_mmu_enable_el1','nusantara_arm64_mmu_is_enabled',
  'nusantara_arm64_boot_identity_plan_append_framebuffer','nusantara_arm64_boot_transition_handoff_prepare',
  'nusantara_arm64_kernel_va_layout_init','nusantara_arm64_framebuffer_boot_plan_prepare',
- 'nusantara_arm64_framebuffer_boot_splash_activate']) {
+ 'nusantara_arm64_framebuffer_boot_splash_activate',
+ 'nusantara_arm64_pmm_guard_init']) {
  if(!symbols.stdout.split(/\r?\n/).some(line=>line.trim().endsWith(' '+symbol)))
   throw new Error('Simbol wajib tidak tertaut ke Image: '+symbol);
 }
