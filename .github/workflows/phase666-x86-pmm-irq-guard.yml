@@ -1,0 +1,39 @@
+name: Phase 666 x86_64 PMM IRQ guard
+on:
+  pull_request:
+    paths:
+      - 'src/runtime/os/arch/x86_64/x86-pmm-guard.*'
+      - 'src/runtime/os/arch/x86_64/x86-page-table-spinlock.*'
+      - 'src/runtime/os/memory/physical-frame-allocator.*'
+      - 'pengujian/os/uji_x86_pmm_guard_fase666.c'
+      - 'docs/os/PHASE-666-X86-64-PMM-IRQ-GUARD.md'
+      - '.github/workflows/phase666-x86-pmm-irq-guard.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'src/runtime/os/arch/x86_64/x86-pmm-guard.*'
+      - 'src/runtime/os/arch/x86_64/x86-page-table-spinlock.*'
+      - 'src/runtime/os/memory/physical-frame-allocator.*'
+      - 'pengujian/os/uji_x86_pmm_guard_fase666.c'
+      - 'docs/os/PHASE-666-X86-64-PMM-IRQ-GUARD.md'
+      - '.github/workflows/phase666-x86-pmm-irq-guard.yml'
+jobs:
+  x86-pmm-irq-guard:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compile strict C11 adapter regression
+        run: >-
+          cc -std=c11 -Wall -Wextra -Werror -pedantic -pthread
+          src/runtime/os/memory/physical-frame-allocator.c
+          src/runtime/os/arch/x86_64/x86-page-table-spinlock.c
+          src/runtime/os/arch/x86_64/x86-pmm-guard.c
+          pengujian/os/uji_x86_pmm_guard_fase666.c
+          -o /tmp/uji-x86-pmm-guard-phase666
+      - name: Run x86_64 PMM guard contention regression
+        run: /tmp/uji-x86-pmm-guard-phase666
+      - name: Compile freestanding x86_64 adapter objects
+        run: >-
+          cc -std=c11 -ffreestanding -Wall -Wextra -Werror -pedantic
+          -c src/runtime/os/arch/x86_64/x86-pmm-guard.c
+          -o /tmp/x86-pmm-guard-phase666.o
