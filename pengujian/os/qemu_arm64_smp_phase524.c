@@ -3,6 +3,7 @@
 #include "arm64-pmm-guard.h"
 #include <stddef.h>
 #include <stdint.h>
+#include <stdbool.h>
 #include <stdatomic.h>
 
 #define UART0 ((uintptr_t)0x09000000u)
