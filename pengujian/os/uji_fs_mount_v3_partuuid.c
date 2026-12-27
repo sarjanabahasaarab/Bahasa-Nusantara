@@ -159,6 +159,36 @@ int main(void) {
 
     memset(&mounted, 0xA5, sizeof(mounted));
     memset(live_slots, 0x5A, sizeof(live_slots));
+
+    /*
+     * A GPT output must never alias filesystem scratch. Otherwise partition
+     * discovery could overwrite live input buffers before the mount routine
+     * gets a chance to validate its own workspace aliases.
+     */
+    {
+        union {
+            nus_partition_block_device_context context;
+            uint8_t bytes[(JOURNAL_BLOCKS - 1u) * BS];
+        } alias_journal;
+        memset(alias_journal.bytes, 0xC7, sizeof(alias_journal.bytes));
+        assert(nus_fs_mount_v3_from_partuuid(
+            &parent, uuid, sizeof(uuid) - 1u, &gpt_workspace,
+            &parent_disk, parent_flush,
+            &alias_journal.context, &partition_device, &partition,
+            alias_journal.bytes, sizeof(alias_journal.bytes),
+            journal_header, sizeof(journal_header),
+            bitmap, sizeof(bitmap), io, sizeof(io),
+            inode_scratch, sizeof(inode_scratch),
+            directory_scratch, sizeof(directory_scratch),
+            extent_map_scratch, sizeof(extent_map_scratch),
+            extent_scratch, 8u, extent_claim_bitmap, sizeof(extent_claim_bitmap),
+            &mounted, &inodes, candidate_slots, 16u,
+            &directories, candidate_entries, 64u, &sequence,
+            &partition_status, &filesystem_status) ==
+            NUS_FS_V3_PARTUUID_MOUNT_INVALID);
+        for (size_t i = 0u; i < sizeof(alias_journal.bytes); ++i)
+            assert(alias_journal.bytes[i] == 0xC7u);
+    }
     assert(nus_fs_directory_table_init(&directories, live_entries, 64u) ==
            NUS_FS_DIR_OK);
     assert(nus_fs_directory_insert(&directories, 77u, 88u, "sentinel", 8u) ==
