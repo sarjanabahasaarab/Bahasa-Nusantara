@@ -1,0 +1,29 @@
+name: Phase 650 Initramfs Module Bridge
+
+on:
+  pull_request:
+    paths:
+      - "src/runtime/os/components/09-initramfs-module.*"
+      - "src/runtime/os/components/09-multiboot2-module.*"
+      - "src/runtime/os/components/09-initramfs-newc.*"
+      - "pengujian/os/uji_initramfs_module_fase650.*"
+      - ".github/workflows/phase650-initramfs-module-bridge.yml"
+  push:
+    branches: [main]
+    paths:
+      - "src/runtime/os/components/09-initramfs-module.*"
+      - "src/runtime/os/components/09-multiboot2-module.*"
+      - "src/runtime/os/components/09-initramfs-newc.*"
+      - "pengujian/os/uji_initramfs_module_fase650.*"
+      - ".github/workflows/phase650-initramfs-module-bridge.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  strict-native-module-bridge:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compile and run strict native module bridge tests
+        run: bash pengujian/os/uji_initramfs_module_fase650.sh
