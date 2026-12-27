@@ -4,6 +4,7 @@
 #include <stddef.h>
 #include <stdint.h>
 #include "09-block-device-io.h"
+#include "09-partition-block-device.h"
 
 typedef enum {
     NUS_GPT_OK = 0,
@@ -110,5 +111,6 @@ nus_gpt_status nus_gpt_device_find_partition_by_partuuid(
     const char *partuuid, size_t partuuid_length,
     nus_gpt_device_workspace *workspace,
     nus_gpt_partition_info *out);
+
 
 #endif

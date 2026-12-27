@@ -19,11 +19,21 @@ typedef struct nus_pci_mmio_mapping_ops {
     /* Must be idempotent: absent pages count as already unmapped. */
     int (*unmap)(void *, uint64_t, uint64_t);
     int (*release)(void *, uint64_t, uint64_t);
+    /*
+     * Preferred ownership-aware API. The token must identify this exact
+     * reservation generation; it prevents a stale mapping from releasing a
+     * newer reservation that happens to reuse the same VA and size.
+     * Provide both callbacks or neither. Legacy reserve/release remain
+     * supported for backends that cannot issue ownership tokens.
+     */
+    int (*reserve_owned)(void *, uint64_t, uint64_t, uint64_t *, uint64_t *);
+    int (*release_owned)(void *, uint64_t, uint64_t, uint64_t);
 } nus_pci_mmio_mapping_ops;
 typedef struct nus_pci_mmio_mapping {
     nus_pci_mmio_mapping_ops ops;
     nus_pci_mmio_range physical;
     uint64_t virtual_base;
+    uint64_t reservation_token;
     nus_pci_mmio_mapping_state state;
 } nus_pci_mmio_mapping;
 /* Initialize only fresh storage or an EMPTY mapping; never reset an active mapping. */
