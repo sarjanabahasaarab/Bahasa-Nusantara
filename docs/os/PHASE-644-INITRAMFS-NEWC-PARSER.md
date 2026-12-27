@@ -2,7 +2,7 @@
 
 Adds a freestanding C parser/walker for the SVR4 newc `070701` archive format. It validates archive bounds, hexadecimal fields, 4-byte alignment, NUL-terminated names, path components, entry ordering, entry count, file types, normalized permissions, link counts, trailer and zero padding. It rejects symlinks, hard-linked regular files, device nodes, unsafe paths and case-fold collisions.
 
-The parser does not allocate memory or copy file contents. Its callback receives borrowed path/data slices valid only during the callback. Statistics are published only after a valid trailer and archive padding; any malformed archive leaves the caller's statistics unchanged.
+The parser does not allocate memory or copy file contents. It first validates the complete archive (including zero-filled name/data alignment padding and trailer) without invoking the visitor; only a fully validated archive is walked a second time to dispatch callbacks. This prevents malformed trailing data from causing partial visitor side effects. Callbacks receive borrowed path/data slices valid only during the callback and must not mutate the archive. Statistics are published only after successful validation and dispatch; malformed archives leave the caller's statistics unchanged.
 
 ## Scope boundary
 
