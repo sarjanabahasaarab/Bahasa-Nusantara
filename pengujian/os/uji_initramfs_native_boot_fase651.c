@@ -30,8 +30,10 @@ int main(void){
  set(free_map,0x300);set(free_map,0x301);set(allocated_map,0x301);free_count=2u;
  assert(reserve(0x00300000u,0x00302000u)==-2);
  assert((free_map[0x300>>3]&(1u<<(0x300&7u)))!=0u&&free_count==2u);
+ memset(free_map,0,sizeof free_map);memset(allocated_map,0,sizeof allocated_map);
+ set(free_map,0x300);free_count=1u;
  assert(reserve(0x00300000u,0x00302000u)==-4);
- assert(free_count==2u);
+ assert((free_map[0x300>>3]&(1u<<(0x300&7u)))!=0u&&free_count==1u);
  assert(reserve(0x03fff000u,0x04001000u)==-1);
  puts("[LULUS] Phase 651: initramfs physical-range reservation preflight.");
  return 0;
