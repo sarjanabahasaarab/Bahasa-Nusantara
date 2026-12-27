@@ -1,0 +1,34 @@
+name: Phase 654 MMIO VA to PCI mapping adapter
+on:
+  pull_request:
+    paths:
+      - 'src/runtime/os/arch/x86_64/mmio-virtual-address-pci-adapter.*'
+      - 'src/runtime/os/arch/x86_64/mmio-virtual-address.*'
+      - 'src/runtime/os/arch/x86_64/pci-mmio-map.*'
+      - 'pengujian/os/uji_mmio_virtual_address_pci_adapter_fase654.c'
+      - 'docs/os/PHASE-654-MMIO-VA-PCI-ADAPTER.md'
+      - '.github/workflows/phase654-mmio-va-pci-adapter.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'src/runtime/os/arch/x86_64/mmio-virtual-address-pci-adapter.*'
+      - 'src/runtime/os/arch/x86_64/mmio-virtual-address.*'
+      - 'src/runtime/os/arch/x86_64/pci-mmio-map.*'
+      - 'pengujian/os/uji_mmio_virtual_address_pci_adapter_fase654.c'
+      - 'docs/os/PHASE-654-MMIO-VA-PCI-ADAPTER.md'
+      - '.github/workflows/phase654-mmio-va-pci-adapter.yml'
+jobs:
+  host-test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compile with strict warnings
+        run: >-
+          cc -std=c11 -Wall -Wextra -Werror -pedantic -O2
+          src/runtime/os/arch/x86_64/mmio-virtual-address.c
+          src/runtime/os/arch/x86_64/pci-mmio-map.c
+          src/runtime/os/arch/x86_64/mmio-virtual-address-pci-adapter.c
+          pengujian/os/uji_mmio_virtual_address_pci_adapter_fase654.c
+          -o /tmp/uji-mmio-va-pci-adapter-fase654
+      - name: Run adapter ownership tests
+        run: /tmp/uji-mmio-va-pci-adapter-fase654

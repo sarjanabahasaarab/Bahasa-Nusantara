@@ -7,7 +7,7 @@ Linker script menempatkan biner pada alamat fisik 1 MiB (`0x00100000`) untuk men
 ENTRY(_start)
 
 KERNEL_PHYS_BASE = 0x00100000;
-KERNEL_VIRT_BASE = 0xFFFF800000000000;
+KERNEL_VIRT_BASE = 0xFFFFFFFF80000000;
 
 SECTIONS
 {
@@ -55,3 +55,18 @@ SECTIONS
 ## 2. Parameter Kunci
 - `AT(...)`: Menentukan alamat pemuatan fisik (Physical Load Address) yang berbeda dengan alamat tautan virtual (Virtual Link Address).
 - `ALIGN(4K)`: Memastikan setiap bagian sejajar dengan batas halaman 4 KiB x86_64 untuk memudahkan penetapan hak akses halaman paging (Read-Only, Writable, NX bit).
+
+
+## 3. Tata letak ruang virtual kernel
+
+Linker image berada pada `0xFFFFFFFF80000000` (higher-half, -2 GiB). Ini berbeda dari direct map yang dimulai pada `0xFFFF800000000000`; kedua rentang tidak boleh diperlakukan sebagai satu arena.
+
+| Base | Pemilik | Batas awal |
+|---|---|---|
+| `0xFFFF800000000000` | Direct physical map | 64 MiB physical saat bootstrap |
+| `0xFFFF900000000000` | Kernel heap | 16 MiB target awal |
+| `0xFFFFA00000000000` | PCI MMIO BAR mappings | 256 MiB reservation arena |
+| `0xFFFFB00000000000` | Kernel stacks | 256 MiB stack arena |
+| `0xFFFFFFFF80000000` | Kernel image | Linker-controlled image and sections |
+
+Setiap slot PML4 berukuran 512 GiB. Penetapan slot adalah kebijakan kepemilikan ruang alamat, bukan klaim bahwa seluruh slot sudah dipetakan. Page table dibuat sesuai kebutuhan. MMIO manager harus diinisialisasi dengan base dan size eksplisit dari layout ini; jangan memakai direct map atau heap sebagai arena BAR.
