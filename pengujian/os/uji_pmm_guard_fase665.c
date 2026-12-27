@@ -12,10 +12,13 @@
 static pthread_mutex_t pmm_mutex = PTHREAD_MUTEX_INITIALIZER;
 static nusantara_os_physical_frame_allocator_t pmm;
 
-static int guard_acquire(void *context) {
+static int guard_acquire(void *context, uintptr_t *token) {
+    if (token == 0) return -1;
+    *token = (uintptr_t)0xA55Au;
     return pthread_mutex_lock((pthread_mutex_t *)context);
 }
-static void guard_release(void *context) {
+static void guard_release(void *context, uintptr_t token) {
+    assert(token == (uintptr_t)0xA55Au);
     assert(pthread_mutex_unlock((pthread_mutex_t *)context) == 0);
 }
 
