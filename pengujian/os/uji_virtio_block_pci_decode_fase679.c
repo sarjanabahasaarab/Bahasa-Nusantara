@@ -79,11 +79,20 @@ int main(void) {
     binding.config_regions.device.length = sizeof(device_cfg);
     binding.notify_region.virtual_address = notify;
     binding.notify_region.length = sizeof(notify);
+    binding.common_io.length = sizeof(common);
     binding.common_io.read = cfg_read;
     binding.common_io.write = cfg_write;
+    binding.common_io.context = &binding;
+    binding.config_io.common_length = sizeof(common);
+    binding.config_io.device_length = sizeof(device_cfg);
+    binding.config_io.read_common = cfg_read;
     binding.config_io.read_device = cfg_read;
+    binding.config_io.context = &binding;
+    binding.notify_io.length = sizeof(notify);
+    binding.notify_io.offset_multiplier = 4u;
     binding.notify_io.write = notify_write;
     binding.notify_io.write_barrier = barrier;
+    binding.notify_io.context = &binding;
 
     assert(nus_virtio_blk_enable_memory_decode(
         &pci, &io16, 0u, 3u, 0u, &owner, &binding) ==
