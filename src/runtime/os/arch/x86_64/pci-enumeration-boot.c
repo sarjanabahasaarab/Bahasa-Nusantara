@@ -108,6 +108,11 @@ int nusantara_kernel_native_pci_probe(const void *multiboot_info, size_t multibo
         return -5;
     }
     serial_text("NUSANTARA_BOOTSTRAP_PMM_RUNTIME_OK\r\n");
+    if (nusantara_kernel_native_initramfs_probe(multiboot_info, multiboot_info_bytes) != 0) {
+        serial_text("NUSANTARA_INITRAMFS_NATIVE_VALIDATION_FAILED\\r\\n");
+        return -9;
+    }
+    serial_text("NUSANTARA_INITRAMFS_MODULE_RESERVED_AND_VALIDATED\\r\\n");
     if (nusantara_kernel_native_bootstrap_dma_probe() != 0) {
         serial_text("NUSANTARA_BOOTSTRAP_DMA_RUNTIME_FAILED\r\n");
         return -8;
