@@ -63,7 +63,7 @@ int main(void) {
         read32, &image, 0x1AF4u, 0x1042u, 0x40u, &result) == 0);
     assert(result.count == 4u);
     assert(result.entries[3].cfg_type == NUS_VIRTIO_PCI_CAP_PCI_CFG);
-    assert(result.entries[3].bar == 0xFFu && result.entries[3].length == 0u);
+    assert(result.entries[3].bar == 0u && result.entries[3].offset == 0u && result.entries[3].length == 0u);
 
     /* MMIO capabilities still reject invalid BAR, empty and overflowing ranges. */
     init(&image);
