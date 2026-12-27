@@ -124,6 +124,28 @@ int main(void) {
         &pci, &io16, 0u, 2u, 0u, 0u, sizes) == -7);
     assert(fake.config[4] == UINT32_C(0xFEBF0000));
     assert((fake.config[1] & NUS_PCI_COMMAND_BUS_MASTER) == 0u);
-    puts("[LULUS] Phase 656 safe PCI BAR size discovery and restoration");
+    assert(fake.lock_depth == 0u);
+
+    /* Below-1-MiB BAR sizing must reject reserved bits in the mask. */
+    initialize(&fake);
+    fake.masks[5] = UINT32_C(0xF00F0002);
+    assert(nus_pci_cf8cfc_probe_bar_sizes(
+        &pci, &io16, 0u, 2u, 0u, 0u, sizes) == -5);
+    assert(fake.config[9] == UINT32_C(0x00080002));
+    assert((fake.config[1] & NUS_PCI_COMMAND_MEMORY_SPACE) != 0u);
+    assert((fake.config[1] & NUS_PCI_COMMAND_BUS_MASTER) == 0u);
+    assert(fake.lock_depth == 0u);
+
+    /* A programmed below-1-MiB BAR cannot carry address bits above bit 19. */
+    initialize(&fake);
+    fake.config[9] = UINT32_C(0xF0080002);
+    assert(nus_pci_cf8cfc_probe_bar_sizes(
+        &pci, &io16, 0u, 2u, 0u, 0u, sizes) == -5);
+    assert(fake.config[9] == UINT32_C(0xF0080002));
+    assert((fake.config[1] & NUS_PCI_COMMAND_MEMORY_SPACE) != 0u);
+    assert((fake.config[1] & NUS_PCI_COMMAND_BUS_MASTER) == 0u);
+    assert(fake.lock_depth == 0u);
+
+    puts("[LULUS] Phase 656/657 PCI BAR sizing, reserved-bit validation and restoration");
     return 0;
 }
