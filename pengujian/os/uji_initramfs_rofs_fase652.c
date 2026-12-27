@@ -25,12 +25,22 @@ static void fixture(void) {
 }
 int main(void) {
     nus_initramfs_rofs_node node;
+    nus_initramfs_rofs_dirent entries[2];
+    size_t listed=0u;
     char output[16]={0}; size_t got=99u;
     fixture();
     assert(!nus_initramfs_rofs_is_mounted());
     assert(nus_initramfs_rofs_mount(archive,used)==NUS_INITRAMFS_ROFS_OK);
     assert(nus_initramfs_rofs_is_mounted());
     assert(nus_initramfs_rofs_entry_count()==2u);
+    assert(nus_initramfs_rofs_readdir("/",entries,2u,&listed)==NUS_INITRAMFS_ROFS_OK);
+    assert(listed==1u && entries[0].node.path_length==4u);
+    assert(nus_initramfs_rofs_readdir("/meta",entries,2u,&listed)==NUS_INITRAMFS_ROFS_OK);
+    assert(listed==1u && entries[0].node.kind==NUS_INITRAMFS_NEWC_REGULAR);
+    assert(nus_initramfs_rofs_readdir("/meta/build.txt",entries,2u,&listed)==NUS_INITRAMFS_ROFS_NOT_REGULAR);
+    assert(nus_initramfs_rofs_readdir("/missing",entries,2u,&listed)==NUS_INITRAMFS_ROFS_NOT_FOUND);
+    assert(nus_initramfs_rofs_readdir("/meta",0,0u,&listed)==NUS_INITRAMFS_ROFS_CAPACITY);
+    assert(listed==1u);
     assert(nus_initramfs_rofs_lookup("/",&node)==NUS_INITRAMFS_ROFS_OK);
     assert(node.kind==NUS_INITRAMFS_NEWC_DIRECTORY);
     assert(nus_initramfs_rofs_lookup("/meta",&node)==NUS_INITRAMFS_ROFS_OK);
@@ -53,6 +63,6 @@ int main(void) {
     assert(nus_initramfs_rofs_mount(archive,used)==NUS_INITRAMFS_ROFS_ARCHIVE);
     assert(!nus_initramfs_rofs_is_mounted() && nus_initramfs_rofs_entry_count()==0u);
     assert(nus_initramfs_rofs_lookup("/",&node)==NUS_INITRAMFS_ROFS_NOT_MOUNTED);
-    puts("[LULUS] Phase 652: read-only initramfs root view, lookup, bounded reads and fail-closed mount.");
+    puts("[LULUS] Phase 652: read-only initramfs root view, lookup, directory enumeration, bounded reads and fail-closed mount.");
     return 0;
 }
