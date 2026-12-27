@@ -119,7 +119,7 @@ try {
   run('clang', [...commonFlags, physicalFrameAllocatorSource, '-o', physicalFrameAllocatorObject]);
   run('clang', [...commonFlags, kernelStackPmmSource, '-o', kernelStackPmmObject]);
   run('clang', [...commonFlags, rootDeviceSource, '-o', rootDeviceObject]);
-  run('clang', [...commonFlags, initramfsParserSource, '-o', initramfsParserObject]);
+  run('clang', [...commonFlags, '-I' + join(root, 'src/runtime/os/arch/x86_64/freestanding'), initramfsParserSource, '-o', initramfsParserObject]);
   run('clang', [...commonFlags, moduleCatalogSource, '-o', moduleCatalogObject]);
   run('clang', [...commonFlags, pmmRangeReservationSource, '-o', pmmRangeReservationObject]);
   run('clang', [...commonFlags, initramfsBootSource, '-o', initramfsBootObject]);

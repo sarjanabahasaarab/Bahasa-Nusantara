@@ -1,0 +1,10 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+#ifndef NUSANTARA_X86_64_FREESTANDING_STRING_H
+#define NUSANTARA_X86_64_FREESTANDING_STRING_H
+
+#include <stddef.h>
+
+void *memchr(const void *memory, int value, size_t count);
+int memcmp(const void *left, const void *right, size_t count);
+
+#endif
