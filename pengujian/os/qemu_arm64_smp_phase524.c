@@ -1,7 +1,6 @@
 /* SPDX-License-Identifier: Apache-2.0 */
 #include "secondary-boot.h"
 #include "arm64-pmm-guard.h"
-#include "../../memory/physical-frame-allocator.h"
 #include <stddef.h>
 #include <stdint.h>
 #include <stdatomic.h>
@@ -33,6 +32,8 @@ static uint64_t primary_frames[PMM_TEST_FRAMES];
 static uint64_t secondary_frames[PMM_TEST_FRAMES];
 static atomic_int secondary_pmm_status = ATOMIC_VAR_INIT(-1);
 static atomic_bool secondary_pmm_done = ATOMIC_VAR_INIT(false);
+
+static void uart_puts(const char *message);
 
 static int allocate_test_batch(uint64_t *frames)
 {
