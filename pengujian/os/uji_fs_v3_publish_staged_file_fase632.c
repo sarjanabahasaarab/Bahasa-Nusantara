@@ -96,7 +96,7 @@ int main(void){
  /* Invalid manifest topology/order must be rejected before the first disk write. */
  {
   const nus_fs_v3_manifest_entry missing_parent[]={
-   {"missing/kernel.bin",17u,NUS_FS_V3_MANIFEST_REGULAR_FILE,sizeof file_data,0644u,{0}}
+   {"missing/kernel.bin",18u,NUS_FS_V3_MANIFEST_REGULAR_FILE,sizeof file_data,0644u,{0}}
   };
   unsigned writes_before=disk.writes;
   uint64_t out_sequence=0u;
