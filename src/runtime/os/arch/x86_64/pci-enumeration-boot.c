@@ -1,6 +1,7 @@
 #include "pci-config.h"
 #include "virtio-block-pci-discovery.h"
 #include "../../components/09-multiboot2-root-device.h"
+#include "initramfs-native-boot.h"
 
 #include <stddef.h>
 
