@@ -105,6 +105,73 @@ nus_initramfs_rofs_result nus_initramfs_rofs_lookup(
         return NUS_INITRAMFS_ROFS_ARCHIVE;
     return context.found ? NUS_INITRAMFS_ROFS_OK : NUS_INITRAMFS_ROFS_NOT_FOUND;
 }
+
+typedef struct {
+    const char *prefix;
+    size_t prefix_length;
+    nus_initramfs_rofs_dirent *entries;
+    size_t capacity;
+    size_t count;
+} readdir_context;
+static int collect_child(void *opaque, const nus_initramfs_newc_entry *entry) {
+    readdir_context *context = (readdir_context *)opaque;
+    if (context == 0 || entry == 0) return -1;
+    if (entry->path_length <= context->prefix_length ||
+        memcmp(entry->path, context->prefix, context->prefix_length) != 0)
+        return 0;
+    const char *child = entry->path + context->prefix_length;
+    size_t child_length = entry->path_length - context->prefix_length;
+    if (memchr(child, '/', child_length) != 0) return 0;
+    if (context->count < context->capacity) {
+        nus_initramfs_rofs_node *node = &context->entries[context->count].node;
+        node->kind = entry->kind;
+        node->archive_path = entry->path;
+        node->path_length = entry->path_length;
+        node->data = entry->data;
+        node->size = entry->size;
+        node->mode = entry->mode;
+    }
+    ++context->count;
+    return 0;
+}
+nus_initramfs_rofs_result nus_initramfs_rofs_readdir(
+    const char *absolute_path, nus_initramfs_rofs_dirent *entries,
+    size_t capacity, size_t *count_out) {
+    const char *relative;
+    size_t length;
+    nus_initramfs_rofs_node directory;
+    nus_initramfs_rofs_result result;
+    nus_initramfs_newc_stats stats;
+    if (count_out == 0 || (capacity != 0u && entries == 0))
+        return NUS_INITRAMFS_ROFS_INVALID;
+    *count_out = 0u;
+    if (!state.mounted) return NUS_INITRAMFS_ROFS_NOT_MOUNTED;
+    if (!canonical_path(absolute_path, &relative, &length))
+        return NUS_INITRAMFS_ROFS_INVALID;
+    result = nus_initramfs_rofs_lookup(absolute_path, &directory);
+    if (result != NUS_INITRAMFS_ROFS_OK) return result;
+    if (directory.kind != NUS_INITRAMFS_NEWC_DIRECTORY)
+        return NUS_INITRAMFS_ROFS_NOT_REGULAR;
+    readdir_context context = { relative, length, entries, capacity, 0u };
+    if (length != 0u) {
+        /* Prefix the relative directory path with its separator. */
+        static char prefix[NUS_INITRAMFS_NEWC_MAX_PATH + 1u];
+        if (length + 1u > sizeof prefix) return NUS_INITRAMFS_ROFS_INVALID;
+        memcpy(prefix, relative, length);
+        prefix[length] = '/';
+        context.prefix = prefix;
+        context.prefix_length = length + 1u;
+        if (nus_initramfs_newc_walk(state.archive, state.archive_bytes,
+                collect_child, &context, &stats) != NUS_INITRAMFS_NEWC_OK)
+            return NUS_INITRAMFS_ROFS_ARCHIVE;
+    } else if (nus_initramfs_newc_walk(state.archive, state.archive_bytes,
+            collect_child, &context, &stats) != NUS_INITRAMFS_NEWC_OK) {
+        return NUS_INITRAMFS_ROFS_ARCHIVE;
+    }
+    *count_out = context.count;
+    return context.count > capacity ? NUS_INITRAMFS_ROFS_CAPACITY : NUS_INITRAMFS_ROFS_OK;
+}
+
 nus_initramfs_rofs_result nus_initramfs_rofs_read(
     const char *absolute_path, size_t offset, void *buffer,
     size_t capacity, size_t *bytes_read) {
