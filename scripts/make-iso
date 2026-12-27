@@ -14,6 +14,7 @@ resolve_repo_path() {
 
 KERNEL_ELF="$(resolve_repo_path "${1:-bin/nusantara-kernel.elf}")"
 ISO_OUT="$(resolve_repo_path "${2:-bin/nusantara-kernel.iso}")"
+SEED_ARCHIVE="$(resolve_repo_path "${3:-bin/nusantara-system-seed.cpio}")"
 KERNEL_REAL="$(realpath -m -- "$KERNEL_ELF")"
 ISO_REAL="$(realpath -m -- "$ISO_OUT")"
 if [ "$KERNEL_REAL" = "$ISO_REAL" ]; then
@@ -34,6 +35,14 @@ for tool in grub-mkrescue grub-file xorriso; do
     fi
 done
 
+if [ ! -s "$SEED_ARCHIVE" ]; then
+    echo "Membuat arsip seed sistem NUSANTARA OS..."
+    (cd "$REPO_ROOT" && npx tsx scripts/build-system-seed.ts "$SEED_ARCHIVE")
+fi
+if [ ! -s "$SEED_ARCHIVE" ]; then
+    echo "[GAGAL] Arsip seed sistem tidak tersedia: $SEED_ARCHIVE" >&2
+    exit 1
+fi
 if ! grub-file --is-x86-multiboot2 "$KERNEL_ELF"; then
     echo "[GAGAL] Kernel bukan ELF Multiboot2 x86 yang valid: $KERNEL_ELF" >&2
     exit 1
@@ -94,6 +103,7 @@ mkdir -p "$ISODIR/boot/grub/fonts" "$ISODIR/boot/branding" "$ISODIR/installer" "
 ISO_TMP_DIR="$(mktemp -d "$(dirname "$ISO_OUT")/.nusantara-iso.XXXXXX")"
 ISO_TMP="$ISO_TMP_DIR/$(basename "$ISO_OUT")"
 cp "$KERNEL_ELF" "$ISODIR/boot/kernel.elf"
+cp "$SEED_ARCHIVE" "$ISODIR/boot/nusantara-system-seed.cpio"
 cp "$GRUB_FONT" "$ISODIR/boot/grub/fonts/unicode.pf2"
 cp "$BRANDING_DIR/nusantara-os-icon.jpg" "$ISODIR/boot/branding/nusantara-os-icon.jpg"
 cp "$BRANDING_DIR/nusantara-os-logo.svg" "$ISODIR/boot/branding/nusantara-os-logo.svg"
@@ -125,6 +135,7 @@ fi
 
 menuentry "NUSANTARA OS (x86_64 Multiboot2 Kernel)" {
     multiboot2 /boot/kernel.elf
+    module2 /boot/nusantara-system-seed.cpio nusantara-system-seed
     boot
 }
 EOF
@@ -153,7 +164,8 @@ mv -f -- "$ISO_TMP" "$ISO_OUT"
 ISO_TMP=""
 
 echo "[SUKSES] ISO NUSANTARA OS dibuat dan katalog boot El Torito telah divalidasi: $ISO_OUT"
-echo "[SUKSES] Kernel Multiboot2 dan aset branding telah divalidasi."
+echo "[SUKSES] Kernel Multiboot2, seed system archive, dan aset branding telah dikemas."
+echo "[CATATAN] Kernel belum mengonsumsi modul seed; integrasi runtime initramfs masih tahap berikutnya."
 if [ -n "$UEFI_MODULE_DIR" ]; then
     echo "[OK] Entri boot BIOS dan UEFI terdeteksi."
 fi
