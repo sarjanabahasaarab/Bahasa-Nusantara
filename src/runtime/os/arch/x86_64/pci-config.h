@@ -10,6 +10,7 @@ extern "C" {
 #define NUS_PCI_CONFIG_ADDRESS_PORT 0x0CF8u
 #define NUS_PCI_CONFIG_DATA_PORT    0x0CFCu
 #define NUS_PCI_COMMAND_OFFSET      0x0004u
+#define NUS_PCI_COMMAND_IO_SPACE    0x0001u
 #define NUS_PCI_COMMAND_MEMORY_SPACE 0x0002u
 #define NUS_PCI_COMMAND_BUS_MASTER 0x0004u
 #define NUS_PCI_CONFIG_BAR_COUNT 6u
@@ -69,9 +70,10 @@ int nus_pci_cf8cfc_read32(nus_pci_cf8cfc *pci, uint8_t bus,
 
 /*
  * Safely discover implemented BAR sizes for an unclaimed/quiesced function.
- * The routine temporarily clears PCI Memory Space Enable and Bus Master,
- * probes BAR masks, restores every BAR, restores the original Memory Space
- * Enable state, and deliberately leaves Bus Master disabled. It does not
+ * The routine temporarily clears PCI I/O Space Enable, Memory Space Enable,
+ * and Bus Master, probes BAR masks, restores every BAR, restores the original
+ * I/O and Memory Space Enable states, and deliberately leaves Bus Master
+ * disabled. It does not
  * assign BAR addresses, map MMIO, or prove that outstanding device requests
  * have drained; the caller must quiesce the function before invoking it.
  *
