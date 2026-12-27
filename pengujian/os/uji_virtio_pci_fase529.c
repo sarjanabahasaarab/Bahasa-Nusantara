@@ -104,7 +104,10 @@ int main(void) {
     init(&image);
     set_cap(&image, 0x40u, 0u, 16u, 5u, 0u, 0u, 0u, 0u);
     assert(nus_virtio_pci_parse_capabilities(
-        read32, &image, 0x1AF4u, 0x1042u, 0x40u, &result) == -16);
+        read32, &image, 0x1AF4u, 0x1042u, 0x40u, &result) == 0);
+    assert(result.count == 1u && result.entries[0].cfg_type == 5u);
+    assert(result.entries[0].bar == 0u && result.entries[0].offset == 0u &&
+           result.entries[0].length == 0u);
 
     /* A device must not advertise two regions of the same capability type. */
     init(&image);

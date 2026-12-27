@@ -11,19 +11,21 @@ VirtIO Block function during read-only PCI discovery.
 
 ## Change
 
-The parser now recognizes the unprogrammed PCI_CFG sentinel and normalizes its
-non-addressable region fields to zero. It does not map or access this selector.
-A PCI_CFG tuple that claims a normal BAR region remains subject to BAR,
-non-zero-length and overflow validation. The same strict checks apply to the
-required Common, Notify, ISR and Device MMIO capabilities.
+The parser now treats PCI_CFG as an optional configuration-space selector,
+not as an MMIO region. It normalizes its BAR, offset and length fields to zero
+regardless of firmware/QEMU selector values (including BAR=0 with length=0 or
+BAR=0xff with offset=UINT32_MAX). This read-only discovery path never maps or
+accesses the selector. The strict BAR, non-zero-length and overflow checks
+remain in force for the required Common, Notify, ISR and Device MMIO regions.
 
 The parser also records capability types as they are accepted, so duplicate
 region types fail closed instead of being silently appended.
 
 ## Verification
 
-The Phase 529 strict C11 parser test covers ordinary capabilities, the
-unprogrammed PCI_CFG sentinel, invalid BAR values, zero-sized MMIO regions,
+The Phase 529 strict C11 parser test covers ordinary capabilities, PCI_CFG
+selectors with both BAR=0 and BAR=0xff reset values, invalid MMIO BAR values,
+zero-sized MMIO regions,
 overflowing ranges, malformed lists and duplicate types. The full native QEMU
 boot and PC ISO validation are required before this fix is considered
 integrated; passing the host parser test alone is not evidence that a disk

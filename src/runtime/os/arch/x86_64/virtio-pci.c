@@ -78,8 +78,15 @@ int nus_virtio_pci_parse_capabilities(nus_virtio_pci_read32_fn read32,
                  * offset=UINT32_MAX and length=0 are therefore not malformed
                  * BAR mappings. Normalize it to a non-addressable record.
                  */
-                if (cfg_type == NUS_VIRTIO_PCI_CAP_PCI_CFG &&
-                    bar == 0xFFu && length == 0u) {
+                if (cfg_type == NUS_VIRTIO_PCI_CAP_PCI_CFG) {
+                    /*
+                     * PCI_CFG is an optional configuration-space selector,
+                     * not an MMIO region consumed by this read-only parser.
+                     * Firmware/QEMU may expose BAR=0 or 0xff, arbitrary
+                     * selector offset, and zero length. Never map or validate
+                     * it as a BAR range here; publish a non-addressable
+                     * normalized record. Real MMIO capabilities remain strict.
+                     */
                     bar = 0u;
                     offset = 0u;
                     length = 0u;
