@@ -165,7 +165,7 @@ ISO_TMP=""
 
 echo "[SUKSES] ISO NUSANTARA OS dibuat dan katalog boot El Torito telah divalidasi: $ISO_OUT"
 echo "[SUKSES] Kernel Multiboot2, seed system archive, dan aset branding telah dikemas."
-echo "[CATATAN] Kernel belum mengonsumsi modul seed; integrasi runtime initramfs masih tahap berikutnya."
+echo "[CATATAN] Kernel memasang tampilan initramfs metadata read-only; ini belum merupakan root filesystem OS lengkap dan belum menjalankan /init."
 if [ -n "$UEFI_MODULE_DIR" ]; then
     echo "[OK] Entri boot BIOS dan UEFI terdeteksi."
 fi
