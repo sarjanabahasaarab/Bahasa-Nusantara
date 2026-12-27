@@ -34,6 +34,19 @@ static void fixture_regular_parent(void) {
     append("meta/child.txt",0100644u,"y",1u,2u,1u);
     append("TRAILER!!!",0u,"",0u,3u,1u);
 }
+static void fixture_nested(void) {
+    used=0u; memset(archive,0,sizeof archive);
+    append("meta",0040755u,"",0u,1u,2u);
+    append("meta/sub",0040755u,"",0u,2u,2u);
+    append("meta/sub/build.txt",0100644u,"ok",2u,3u,1u);
+    append("TRAILER!!!",0u,"",0u,4u,1u);
+}
+static void fixture_missing_nested_parent(void) {
+    used=0u; memset(archive,0,sizeof archive);
+    append("meta",0040755u,"",0u,1u,2u);
+    append("meta/sub/build.txt",0100644u,"ok",2u,2u,1u);
+    append("TRAILER!!!",0u,"",0u,3u,1u);
+}
 int main(void) {
     nus_initramfs_rofs_node node;
     nus_initramfs_rofs_dirent entries[2];
@@ -77,6 +90,13 @@ int main(void) {
     fixture_regular_parent();
     assert(nus_initramfs_rofs_mount(archive,used)==NUS_INITRAMFS_ROFS_ARCHIVE);
     assert(!nus_initramfs_rofs_is_mounted());
+    fixture_missing_nested_parent();
+    assert(nus_initramfs_rofs_mount(archive,used)==NUS_INITRAMFS_ROFS_ARCHIVE);
+    assert(!nus_initramfs_rofs_is_mounted());
+    fixture_nested();
+    assert(nus_initramfs_rofs_mount(archive,used)==NUS_INITRAMFS_ROFS_OK);
+    assert(nus_initramfs_rofs_readdir("/meta/sub",entries,2u,&listed)==NUS_INITRAMFS_ROFS_OK);
+    assert(listed==1u && entries[0].node.path_length==19u);
     fixture();
     assert(nus_initramfs_rofs_mount(archive,used)==NUS_INITRAMFS_ROFS_OK);
     archive[0]='X';
