@@ -70,7 +70,6 @@ int nus_virtio_blk_dma_resources_provision(
     uint16_t *descriptor_owners, uint16_t descriptor_owner_capacity) {
     nus_dma_constraints c;
     uint32_t queue_bytes = 0u;
-    int configured_started = 0;
     if (!resource_empty(r) || !common ||
         common->length < NUS_VIRTIO_PCI_COMMON_MIN_LENGTH ||
         !common->read || !common->write || !allocate || !release ||
@@ -108,12 +107,11 @@ int nus_virtio_blk_dma_resources_provision(
                                          queue_size, &r->descriptor_pool) != 0)
         goto fail_before_config;
 
-    configured_started = 1;
     if (nus_virtio_pci_configure_queue(
             common, queue_index, queue_size,
             r->queue_memory.physical_address,
             r->queue_memory.physical_address +
-                (uint64_t)((uint32_t)queue_size * 16u),
+                (uint64_t)((uint32_t)queue_size * 16u + 4u),
             r->queue_memory.physical_address +
                 (uint64_t)(((uint32_t)queue_size * 16u +
                             4u + (uint32_t)queue_size * 2u + 3u) & ~3u),
@@ -129,7 +127,6 @@ int nus_virtio_blk_dma_resources_provision(
     return 0;
 
 fail_before_config:
-    (void)configured_started;
     (void)release_preconfigured(r, release, allocator_context);
     return -5;
 }
