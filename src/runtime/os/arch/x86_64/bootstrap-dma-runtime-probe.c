@@ -114,7 +114,10 @@ static uint64_t bootstrap_release_run(uint64_t base, uint64_t count) {
         uint64_t frame = first + i;
         uint32_t mask = UINT32_C(1) << (uint32_t)(frame & 31u);
         uint32_t word = (uint32_t)(frame >> 5);
-        if ((owned_map[word] & mask) == 0u || (free_map[word] & mask) != 0u)
+        /* Both bitmaps use set bits for an unavailable/owned frame:
+         * free_map=1 means allocated (0 means free), owned_map=1 means owned.
+         * Validate the entire run before clearing either bitmap. */
+        if ((owned_map[word] & mask) == 0u || (free_map[word] & mask) == 0u)
             return 0u;
     }
     for (i = 0u; i < count; ++i) {
@@ -122,7 +125,7 @@ static uint64_t bootstrap_release_run(uint64_t base, uint64_t count) {
         uint32_t mask = UINT32_C(1) << (uint32_t)(frame & 31u);
         uint32_t word = (uint32_t)(frame >> 5);
         owned_map[word] &= ~mask;
-        free_map[word] |= mask;
+        free_map[word] &= ~mask;
     }
     *free_count += (uint32_t)count;
     return 1u;
