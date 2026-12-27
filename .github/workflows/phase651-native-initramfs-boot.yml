@@ -1,0 +1,32 @@
+name: Phase 651 Native Initramfs Boot Integration
+on:
+  pull_request:
+    paths:
+      - "src/runtime/os/arch/x86_64/initramfs-native-boot.*"
+      - "src/runtime/os/arch/x86_64/pci-enumeration-boot.c"
+      - "scripts/build-kernel-native.ts"
+      - "pengujian/os/uji_initramfs_native_boot_fase651.*"
+      - ".github/workflows/phase651-native-initramfs-boot.yml"
+  push:
+    branches: [main]
+    paths:
+      - "src/runtime/os/arch/x86_64/initramfs-native-boot.*"
+      - "src/runtime/os/arch/x86_64/pci-enumeration-boot.c"
+      - "scripts/build-kernel-native.ts"
+      - "pengujian/os/uji_initramfs_native_boot_fase651.*"
+      - ".github/workflows/phase651-native-initramfs-boot.yml"
+permissions:
+  contents: read
+jobs:
+  native-initramfs-contract:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Test reservation preflight
+        run: bash pengujian/os/uji_initramfs_native_boot_fase651.sh
+      - name: Build and verify runtime wiring
+        run: |
+          bash scripts/build-kernel bin/nusantara-kernel.elf
+          grep -F '"nativeInitramfsModuleReservedAtRuntime": true' bin/nusantara-kernel.elf.native.json
+          grep -F '"nativeInitramfsNewcParserInvokedAtRuntime": true' bin/nusantara-kernel.elf.native.json
+          grep -F '"nativeInitramfsMountedAsRoot": false' bin/nusantara-kernel.elf.native.json
