@@ -6,4 +6,4 @@ The parser now requires the complete 20-byte PCI_CFG capability structure but do
 
 Tests cover a reset PCI_CFG selector with an unprogrammed BAR value, maximal offset and zero length, and reject a truncated PCI_CFG capability. Existing common/notify validation and malformed-list tests remain in place.
 
-This addresses the observed QEMU read-only discovery error path without weakening validation of the actual mapped VirtIO regions. See the VirtIO PCI specification's PCI configuration access capability section.
+This corrects the parser's treatment of the mutable PCI_CFG selector. The QEMU boot workflow must still confirm that this was the source of the observed discovery failure; the change does not weaken validation of the actual mapped VirtIO regions. See the VirtIO PCI specification's PCI configuration access capability section.
