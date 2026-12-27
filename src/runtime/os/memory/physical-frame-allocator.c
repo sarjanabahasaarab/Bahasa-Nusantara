@@ -280,16 +280,17 @@ static uint64_t pmm_free_frames_unlocked(
 
 /* The guard is configured during single-CPU bootstrap, before AP startup.
  * Platform callbacks must provide one shared lock and local IRQ save/restore. */
-static int pmm_guard_enter(nusantara_os_physical_frame_allocator_t *a) {
-    if (!valid_allocator(a)) return -2;
+static int pmm_guard_enter(nusantara_os_physical_frame_allocator_t *a, uintptr_t *token) {
+    if (!valid_allocator(a) || token == 0) return -2;
+    *token = (uintptr_t)0;
     if (a->guard_acquire == 0 && a->guard_release == 0) return 0;
     if (a->guard_acquire == 0 || a->guard_release == 0) return -1;
-    return a->guard_acquire(a->guard_context) == 0 ? 0 : -1;
+    return a->guard_acquire(a->guard_context, token) == 0 ? 0 : -1;
 }
 
-static void pmm_guard_leave(nusantara_os_physical_frame_allocator_t *a) {
+static void pmm_guard_leave(nusantara_os_physical_frame_allocator_t *a, uintptr_t token) {
     if (a != 0 && a->guard_release != 0)
-        a->guard_release(a->guard_context);
+        a->guard_release(a->guard_context, token);
 }
 
 nusantara_os_pmm_status_t nusantara_os_pmm_set_guard(
@@ -312,9 +313,10 @@ nusantara_os_pmm_status_t nusantara_os_pmm_reserve(
     nusantara_os_physical_frame_allocator_t *a, uint64_t base, uint64_t length) {
     nusantara_os_pmm_status_t result;
     if (!valid_allocator(a)) return NUSANTARA_OS_PMM_INVALID_ARGUMENT;
-    if (pmm_guard_enter(a) != 0) return NUSANTARA_OS_PMM_GUARD_FAILURE;
+    uintptr_t guard_token = (uintptr_t)0;
+    if (pmm_guard_enter(a, &guard_token) != 0) return NUSANTARA_OS_PMM_GUARD_FAILURE;
     result = pmm_reserve_unlocked(a, base, length);
-    pmm_guard_leave(a);
+    pmm_guard_leave(a, guard_token);
     return result;
 }
 
@@ -374,9 +376,10 @@ uint64_t nusantara_os_pmm_total_frames(
     nusantara_os_physical_frame_allocator_t *mutable_a =
         (nusantara_os_physical_frame_allocator_t *)(uintptr_t)a;
     uint64_t result;
-    if (pmm_guard_enter(mutable_a) != 0) return 0u;
+    uintptr_t guard_token = (uintptr_t)0;
+    if (pmm_guard_enter(mutable_a, &guard_token) != 0) return 0u;
     result = pmm_total_frames_unlocked(a);
-    pmm_guard_leave(mutable_a);
+    pmm_guard_leave(mutable_a, guard_token);
     return result;
 }
 
