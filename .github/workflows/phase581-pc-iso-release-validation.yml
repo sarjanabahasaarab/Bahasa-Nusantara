@@ -14,6 +14,12 @@ on:
       - "pengujian/os/uji_make_iso_branding_fase214.sh"
       - "pengujian/os/uji_iso_release_hardening_fase520.sh"
       - "pengujian/os/uji_pci_boot_fase528.sh"
+      - "src/runtime/os/components/09-fs-v3-formatter.*"
+      - "src/runtime/os/components/09-fs-v3-install-tree.*"
+      - "src/runtime/os/components/09-fs-v3-install-file-stream.*"
+      - "scripts/install-bootloader"
+      - "pengujian/os/uji_fs_v3_publish_staged_file_fase632.*"
+      - "pengujian/os/uji_bootloader_install_loopback_fase638.sh"
       - ".github/workflows/phase581-pc-iso-release-validation.yml"
   workflow_dispatch:
 
@@ -41,7 +47,7 @@ jobs:
           sudo apt-get install -y --no-install-recommends \
             clang lld llvm gcc nasm make \
             grub-common grub-pc-bin grub-efi-amd64-bin \
-            xorriso mtools qemu-system-x86
+            xorriso mtools qemu-system-x86 dosfstools gdisk util-linux file ovmf kmod
 
       - name: Install project dependencies
         run: npm ci
@@ -54,6 +60,9 @@ jobs:
           bash pengujian/os/uji_make_iso_branding_fase214.sh
           bash pengujian/os/uji_iso_release_hardening_fase520.sh
           bash pengujian/os/uji_pci_boot_fase528.sh
+          bash pengujian/os/uji_fs_v3_publish_staged_file_fase632.sh
+          bash -n scripts/install-bootloader
+          bash -n pengujian/os/uji_bootloader_install_loopback_fase638.sh
 
       - name: Build native kernel and BIOS/UEFI ISO
         run: |
@@ -90,11 +99,17 @@ jobs:
           grep -Fq "NUSANTARA_KERNEL_BOOT_OK" "$log"
           cat "$log"
 
+      - name: Verify BIOS/UEFI bootloader installation on disposable loopback disk
+        run: |
+          set -euo pipefail
+          sudo modprobe loop
+          sudo bash pengujian/os/uji_bootloader_install_loopback_fase638.sh | tee artifacts/phase581/bootloader-loopback.log
+
       - name: Finalize artifact manifest
         run: |
           set -euo pipefail
           cd artifacts/phase581
-          sha256sum nusantara-kernel.elf nusantara-os.iso el-torito-report.txt qemu-serial.log > SHA256SUMS
+          sha256sum nusantara-kernel.elf nusantara-os.iso el-torito-report.txt qemu-serial.log bootloader-loopback.log > SHA256SUMS
           sha256sum -c SHA256SUMS
           printf 'commit=%s\n' "$GITHUB_SHA" > RELEASE-METADATA.txt
 
