@@ -74,6 +74,9 @@ nusantara_os_pmm_status_t nusantara_os_pmm_init(
     size_t i;
     if (!a) return NUSANTARA_OS_PMM_INVALID_ARGUMENT;
     a->initialized = 0u;
+    a->guard_context = 0;
+    a->guard_acquire = 0;
+    a->guard_release = 0;
     if (!extents || extent_count == 0u || !state_map)
         return NUSANTARA_OS_PMM_INVALID_ARGUMENT;
     for (i = 0; i < extent_count; ++i) {
@@ -104,7 +107,7 @@ nusantara_os_pmm_status_t nusantara_os_pmm_init(
     return NUSANTARA_OS_PMM_OK;
 }
 
-nusantara_os_pmm_status_t nusantara_os_pmm_reserve(
+static nusantara_os_pmm_status_t pmm_reserve_unlocked(
     nusantara_os_physical_frame_allocator_t *a, uint64_t base, uint64_t length) {
     uint64_t first_index, last_index, cursor;
     if (!valid_allocator(a) || length == 0u ||
@@ -128,7 +131,7 @@ nusantara_os_pmm_status_t nusantara_os_pmm_reserve(
     return NUSANTARA_OS_PMM_OK;
 }
 
-nusantara_os_pmm_status_t nusantara_os_pmm_allocate(
+static nusantara_os_pmm_status_t pmm_allocate_unlocked(
     nusantara_os_physical_frame_allocator_t *a, uint64_t *physical_address) {
     uint64_t i;
     if (!valid_allocator(a) || !physical_address) return NUSANTARA_OS_PMM_INVALID_ARGUMENT;
@@ -145,7 +148,7 @@ nusantara_os_pmm_status_t nusantara_os_pmm_allocate(
     return NUSANTARA_OS_PMM_OUT_OF_MEMORY;
 }
 
-nusantara_os_pmm_status_t nusantara_os_pmm_allocate_contiguous(
+static nusantara_os_pmm_status_t pmm_allocate_contiguous_unlocked(
     nusantara_os_physical_frame_allocator_t *a, uint64_t count,
     uint64_t *physical_address) {
     uint64_t i, run = 0u, start = 0u, previous = 0u;
@@ -174,7 +177,7 @@ nusantara_os_pmm_status_t nusantara_os_pmm_allocate_contiguous(
     return NUSANTARA_OS_PMM_OUT_OF_MEMORY;
 }
 
-nusantara_os_pmm_status_t nusantara_os_pmm_allocate_dma(
+static nusantara_os_pmm_status_t pmm_allocate_dma_unlocked(
     nusantara_os_physical_frame_allocator_t *a,
     uint64_t count, uint64_t alignment_bytes, uint64_t boundary_bytes,
     uint64_t max_physical_address, uint64_t *physical_address) {
@@ -221,7 +224,7 @@ nusantara_os_pmm_status_t nusantara_os_pmm_allocate_dma(
     return NUSANTARA_OS_PMM_OUT_OF_MEMORY;
 }
 
-nusantara_os_pmm_status_t nusantara_os_pmm_free(
+static nusantara_os_pmm_status_t pmm_free_unlocked(
     nusantara_os_physical_frame_allocator_t *a, uint64_t address) {
     uint64_t index;
     if (!valid_allocator(a)) return NUSANTARA_OS_PMM_INVALID_ARGUMENT;
@@ -233,7 +236,7 @@ nusantara_os_pmm_status_t nusantara_os_pmm_free(
     return NUSANTARA_OS_PMM_OK;
 }
 
-nusantara_os_pmm_status_t nusantara_os_pmm_free_contiguous(
+static nusantara_os_pmm_status_t pmm_free_contiguous_unlocked(
     nusantara_os_physical_frame_allocator_t *a,
     uint64_t physical_address, uint64_t count) {
     uint64_t first_index, last_index, i;
@@ -264,12 +267,135 @@ nusantara_os_pmm_status_t nusantara_os_pmm_free_contiguous(
     return NUSANTARA_OS_PMM_OK;
 }
 
-uint64_t nusantara_os_pmm_total_frames(
+static uint64_t pmm_total_frames_unlocked(
     const nusantara_os_physical_frame_allocator_t *a) {
     return valid_allocator(a) ? a->total_frames : 0u;
 }
 
-uint64_t nusantara_os_pmm_free_frames(
+static uint64_t pmm_free_frames_unlocked(
     const nusantara_os_physical_frame_allocator_t *a) {
     return valid_allocator(a) ? a->free_frames : 0u;
+}
+
+
+/* The guard is configured during single-CPU bootstrap, before AP startup.
+ * Platform callbacks must provide one shared lock and local IRQ save/restore. */
+static int pmm_guard_enter(nusantara_os_physical_frame_allocator_t *a, uintptr_t *token) {
+    if (!valid_allocator(a) || token == 0) return -2;
+    *token = (uintptr_t)0;
+    if (a->guard_acquire == 0 && a->guard_release == 0) return 0;
+    if (a->guard_acquire == 0 || a->guard_release == 0) return -1;
+    return a->guard_acquire(a->guard_context, token) == 0 ? 0 : -1;
+}
+
+static void pmm_guard_leave(nusantara_os_physical_frame_allocator_t *a, uintptr_t token) {
+    if (a != 0 && a->guard_release != 0)
+        a->guard_release(a->guard_context, token);
+}
+
+nusantara_os_pmm_status_t nusantara_os_pmm_set_guard(
+    nusantara_os_physical_frame_allocator_t *a, void *context,
+    nusantara_os_pmm_guard_acquire_fn acquire,
+    nusantara_os_pmm_guard_release_fn release) {
+    if (!valid_allocator(a) || ((acquire == 0) != (release == 0)))
+        return NUSANTARA_OS_PMM_INVALID_ARGUMENT;
+    /* This setter is intentionally a bootstrap-only operation. Replacing a
+     * live guard while other CPUs use the allocator is not supported. */
+    if (a->guard_acquire != 0 || a->guard_release != 0)
+        return NUSANTARA_OS_PMM_ALREADY_ALLOCATED;
+    a->guard_context = context;
+    a->guard_acquire = acquire;
+    a->guard_release = release;
+    return NUSANTARA_OS_PMM_OK;
+}
+
+nusantara_os_pmm_status_t nusantara_os_pmm_reserve(
+    nusantara_os_physical_frame_allocator_t *a, uint64_t base, uint64_t length) {
+    nusantara_os_pmm_status_t result;
+    if (!valid_allocator(a)) return NUSANTARA_OS_PMM_INVALID_ARGUMENT;
+    uintptr_t guard_token = (uintptr_t)0;
+    if (pmm_guard_enter(a, &guard_token) != 0) return NUSANTARA_OS_PMM_GUARD_FAILURE;
+    result = pmm_reserve_unlocked(a, base, length);
+    pmm_guard_leave(a, guard_token);
+    return result;
+}
+
+nusantara_os_pmm_status_t nusantara_os_pmm_allocate(
+    nusantara_os_physical_frame_allocator_t *a, uint64_t *address) {
+    nusantara_os_pmm_status_t result;
+    if (!valid_allocator(a)) return NUSANTARA_OS_PMM_INVALID_ARGUMENT;
+    uintptr_t guard_token = (uintptr_t)0;
+    if (pmm_guard_enter(a, &guard_token) != 0) return NUSANTARA_OS_PMM_GUARD_FAILURE;
+    result = pmm_allocate_unlocked(a, address);
+    pmm_guard_leave(a, guard_token);
+    return result;
+}
+
+nusantara_os_pmm_status_t nusantara_os_pmm_allocate_contiguous(
+    nusantara_os_physical_frame_allocator_t *a, uint64_t count, uint64_t *address) {
+    nusantara_os_pmm_status_t result;
+    if (!valid_allocator(a)) return NUSANTARA_OS_PMM_INVALID_ARGUMENT;
+    uintptr_t guard_token = (uintptr_t)0;
+    if (pmm_guard_enter(a, &guard_token) != 0) return NUSANTARA_OS_PMM_GUARD_FAILURE;
+    result = pmm_allocate_contiguous_unlocked(a, count, address);
+    pmm_guard_leave(a, guard_token);
+    return result;
+}
+
+nusantara_os_pmm_status_t nusantara_os_pmm_allocate_dma(
+    nusantara_os_physical_frame_allocator_t *a, uint64_t count,
+    uint64_t alignment, uint64_t boundary, uint64_t maximum, uint64_t *address) {
+    nusantara_os_pmm_status_t result;
+    if (!valid_allocator(a)) return NUSANTARA_OS_PMM_INVALID_ARGUMENT;
+    uintptr_t guard_token = (uintptr_t)0;
+    if (pmm_guard_enter(a, &guard_token) != 0) return NUSANTARA_OS_PMM_GUARD_FAILURE;
+    result = pmm_allocate_dma_unlocked(a, count, alignment, boundary, maximum, address);
+    pmm_guard_leave(a, guard_token);
+    return result;
+}
+
+nusantara_os_pmm_status_t nusantara_os_pmm_free(
+    nusantara_os_physical_frame_allocator_t *a, uint64_t address) {
+    nusantara_os_pmm_status_t result;
+    if (!valid_allocator(a)) return NUSANTARA_OS_PMM_INVALID_ARGUMENT;
+    uintptr_t guard_token = (uintptr_t)0;
+    if (pmm_guard_enter(a, &guard_token) != 0) return NUSANTARA_OS_PMM_GUARD_FAILURE;
+    result = pmm_free_unlocked(a, address);
+    pmm_guard_leave(a, guard_token);
+    return result;
+}
+
+nusantara_os_pmm_status_t nusantara_os_pmm_free_contiguous(
+    nusantara_os_physical_frame_allocator_t *a, uint64_t address, uint64_t count) {
+    nusantara_os_pmm_status_t result;
+    if (!valid_allocator(a)) return NUSANTARA_OS_PMM_INVALID_ARGUMENT;
+    uintptr_t guard_token = (uintptr_t)0;
+    if (pmm_guard_enter(a, &guard_token) != 0) return NUSANTARA_OS_PMM_GUARD_FAILURE;
+    result = pmm_free_contiguous_unlocked(a, address, count);
+    pmm_guard_leave(a, guard_token);
+    return result;
+}
+
+uint64_t nusantara_os_pmm_total_frames(
+    const nusantara_os_physical_frame_allocator_t *a) {
+    nusantara_os_physical_frame_allocator_t *mutable_a =
+        (nusantara_os_physical_frame_allocator_t *)(uintptr_t)a;
+    uint64_t result;
+    uintptr_t guard_token = (uintptr_t)0;
+    if (pmm_guard_enter(mutable_a, &guard_token) != 0) return 0u;
+    result = pmm_total_frames_unlocked(a);
+    pmm_guard_leave(mutable_a, guard_token);
+    return result;
+}
+
+uint64_t nusantara_os_pmm_free_frames(
+    const nusantara_os_physical_frame_allocator_t *a) {
+    nusantara_os_physical_frame_allocator_t *mutable_a =
+        (nusantara_os_physical_frame_allocator_t *)(uintptr_t)a;
+    uint64_t result;
+    uintptr_t guard_token = (uintptr_t)0;
+    if (pmm_guard_enter(mutable_a, &guard_token) != 0) return 0u;
+    result = pmm_free_frames_unlocked(a);
+    pmm_guard_leave(mutable_a, guard_token);
+    return result;
 }
