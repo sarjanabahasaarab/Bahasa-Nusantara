@@ -4,6 +4,7 @@
 #include <stddef.h>
 #include <stdint.h>
 #include "09-block-device-io.h"
+#include "09-partition-block-device.h"
 
 typedef enum {
     NUS_GPT_OK = 0,
@@ -110,5 +111,19 @@ nus_gpt_status nus_gpt_device_find_partition_by_partuuid(
     const char *partuuid, size_t partuuid_length,
     nus_gpt_device_workspace *workspace,
     nus_gpt_partition_info *out);
+
+/*
+ * Resolve and publish a bounded partition-relative block-device view.
+ * Context and slice are updated only after protective MBR, both GPT copies,
+ * and the requested PARTUUID have passed validation.
+ */
+nus_gpt_status nus_gpt_open_partition_by_partuuid(
+    const nus_block_device *device,
+    const char *partuuid, size_t partuuid_length,
+    nus_gpt_device_workspace *workspace,
+    nus_partition_block_device_context *partition_context,
+    void *flush_context, nus_partition_flush_fn flush,
+    nus_block_device *partition_device,
+    nus_gpt_partition_info *partition_info);
 
 #endif
