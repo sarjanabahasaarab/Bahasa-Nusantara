@@ -6,7 +6,7 @@
 static uint8_t free_map[0x800], allocated_map[0x800];
 static uint32_t free_count;
 static nus_pmm_range_reservation_state state = {
-    free_map, allocated_map, &free_count, 0x4000u
+    free_map, allocated_map, &free_count, 0x4000u, sizeof free_map
 };
 static void set(uint8_t *map,uint32_t index) {
     map[index >> 3] |= (uint8_t)(1u << (index & 7u));
