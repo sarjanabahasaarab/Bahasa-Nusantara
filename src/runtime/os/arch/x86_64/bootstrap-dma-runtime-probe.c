@@ -37,6 +37,35 @@ static void serial_hex64(uint64_t value) {
     }
 }
 
+/* Phase 662: BSP-only batch release before AP startup; validate all bits first. */
+static uint64_t bootstrap_release_run(uint64_t base, uint64_t count) {
+    volatile uint32_t *free_count = (volatile uint32_t *)(uintptr_t)0x00279000u;
+    volatile uint32_t *free_map = (volatile uint32_t *)(uintptr_t)0x00279100u;
+    volatile uint32_t *owned_map = (volatile uint32_t *)(uintptr_t)0x0027A100u;
+    uint64_t first, i;
+    if (count == 0u || (base & UINT64_C(0xFFF)) != 0u ||
+        base >= UINT64_C(0x04000000) ||
+        count > (UINT64_C(0x04000000) - base) / UINT64_C(4096))
+        return 0u;
+    first = base / UINT64_C(4096);
+    for (i = 0u; i < count; ++i) {
+        uint64_t frame = first + i;
+        uint32_t mask = UINT32_C(1) << (uint32_t)(frame & 31u);
+        uint32_t word = (uint32_t)(frame >> 5);
+        if ((owned_map[word] & mask) == 0u || (free_map[word] & mask) != 0u)
+            return 0u;
+    }
+    for (i = 0u; i < count; ++i) {
+        uint64_t frame = first + i;
+        uint32_t mask = UINT32_C(1) << (uint32_t)(frame & 31u);
+        uint32_t word = (uint32_t)(frame >> 5);
+        owned_map[word] &= ~mask;
+        free_map[word] |= mask;
+    }
+    *free_count += (uint32_t)count;
+    return 1u;
+}
+
 int nusantara_kernel_native_bootstrap_dma_probe(void) {
     nus_x86_64_bootstrap_direct_map direct_map = {0u, 0u};
     nus_x86_64_bootstrap_dma_allocator allocator = {0};
@@ -47,7 +76,7 @@ int nusantara_kernel_native_bootstrap_dma_probe(void) {
         (nus_x86_64_bootstrap_pmm_release_fn)(uintptr_t)
             NUS_X86_BOOTSTRAP_PMM_RELEASE_ADDRESS;
     nus_dma_constraints constraints = {
-        8192u, 4096u, 0u, UINT64_C(0xFFFFFFFF)
+        4096u, 4096u, 0u, UINT64_C(0xFFFFFFFF)
     };
     nus_dma_buffer buffer = {0u, (uintptr_t)0u, 0u, 0};
     nus_dma_sync_ops sync_ops = {0, 0};
@@ -56,7 +85,7 @@ int nusantara_kernel_native_bootstrap_dma_probe(void) {
     if (nus_x86_64_bootstrap_direct_map_init(&direct_map) != 0)
         return -1;
     if (nus_x86_64_bootstrap_dma_allocator_init(
-            &allocator, allocate, release, &direct_map) != 0)
+            &allocator, allocate, release, bootstrap_release_run, &direct_map) != 0)
         return -2;
     if (nus_dma_buffer_acquire(&constraints,
             nus_x86_64_bootstrap_dma_allocate,
