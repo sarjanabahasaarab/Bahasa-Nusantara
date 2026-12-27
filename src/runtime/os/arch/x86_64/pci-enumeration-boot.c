@@ -1,6 +1,7 @@
 #include "pci-config.h"
 #include "virtio-block-pci-discovery.h"
 #include "../../components/09-multiboot2-root-device.h"
+#include "../../components/09-initramfs-rofs.h"
 #include "initramfs-native-boot.h"
 
 #include <stddef.h>
@@ -108,6 +109,9 @@ int nusantara_kernel_native_pci_probe(const void *multiboot_info, size_t multibo
         return -9;
     }
     serial_text("NUSANTARA_INITRAMFS_MODULE_RESERVED_AND_VALIDATED\r\n");
+    serial_text("NUSANTARA_INITRAMFS_READONLY_ROOT_MOUNTED entries=0x");
+    serial_hex32((uint32_t)nus_initramfs_rofs_entry_count());
+    serial_text("\r\n");
 
     if (nusantara_kernel_native_bootstrap_pmm_probe() != 0) {
         serial_text("NUSANTARA_BOOTSTRAP_PMM_RUNTIME_FAILED\r\n");
