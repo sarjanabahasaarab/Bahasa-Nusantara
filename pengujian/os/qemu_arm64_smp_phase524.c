@@ -33,6 +33,8 @@ static uint64_t primary_frames[PMM_TEST_FRAMES];
 static uint64_t secondary_frames[PMM_TEST_FRAMES];
 static atomic_int secondary_pmm_status = ATOMIC_VAR_INIT(-1);
 static atomic_bool secondary_pmm_done = ATOMIC_VAR_INIT(false);
+static atomic_bool secondary_pmm_ready = ATOMIC_VAR_INIT(false);
+static atomic_bool pmm_contention_start = ATOMIC_VAR_INIT(false);
 
 static void uart_puts(const char *message);
 
@@ -56,7 +58,11 @@ static int verify_disjoint_batches(void)
 #if defined(NUSANTARA_ARM64_SMP_PMM_DIAGNOSTIC)
 void nusantara_phase669_secondary_pmm_test(void)
 {
-    const int status = allocate_test_batch(secondary_frames);
+    int status;
+    atomic_store_explicit(&secondary_pmm_ready, true, memory_order_release);
+    while (!atomic_load_explicit(&pmm_contention_start, memory_order_acquire))
+        __asm__ volatile("yield" ::: "memory");
+    status = allocate_test_batch(secondary_frames);
     atomic_store_explicit(&secondary_pmm_status, status, memory_order_release);
     atomic_store_explicit(&secondary_pmm_done, true, memory_order_release);
     uart_puts(status == 0
@@ -204,6 +210,11 @@ int nusantara_phase524_main(void)
     uart_puts("NUSANTARA_ARM64_SMP_SECONDARY_ONLINE\r\n");
     uart_puts("NUSANTARA_ARM64_SMP_TWO_CPUS_ONLINE\r\n");
     uart_puts("NUSANTARA_ARM64_SMP_PMM_CONTENTION_BEGIN\r\n");
+    while (!atomic_load_explicit(&secondary_pmm_ready, memory_order_acquire))
+        __asm__ volatile("yield" ::: "memory");
+    uart_puts("NUSANTARA_ARM64_SMP_PMM_CONTENTION_BARRIER_READY\r\n");
+    atomic_store_explicit(&pmm_contention_start, true, memory_order_release);
+    uart_puts("NUSANTARA_ARM64_SMP_PMM_CONTENTION_BARRIER_RELEASED\r\n");
     if (allocate_test_batch(primary_frames) != 0) {
         uart_puts("NUSANTARA_ARM64_SMP_FAIL: PRIMARY_PMM_BATCH\r\n");
         return 7;
