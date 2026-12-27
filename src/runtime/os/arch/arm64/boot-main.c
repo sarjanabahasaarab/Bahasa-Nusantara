@@ -2,6 +2,7 @@
 #include <stddef.h>
 #include <stdint.h>
 #include "fdt-pmm-bootstrap.h"
+#include "arm64-pmm-guard.h"
 #include "fdt-memory.h"
 #include "fdt-simple-framebuffer.h"
 #include "framebuffer-pmm.h"
@@ -40,6 +41,7 @@ extern uint8_t _bss_start[], _bss_end[];
 extern uint8_t arm64_stack_bottom[], arm64_stack_top[];
 extern uint8_t arm64_exception_vectors[];
 static nusantara_os_physical_frame_allocator_t allocator;
+static nusantara_arm64_pmm_guard_t pmm_guard;
 static nusantara_arm64_page_table_pool_t boot_page_table_pool;
 static nusantara_arm64_mmu_t boot_mmu;
 static nusantara_arm64_boot_transition_handoff_t boot_transition_handoff;
@@ -389,6 +391,10 @@ int nusantara_arm64_boot_main(uint64_t dtb_phys) {
   puts_uart("NUSANTARA_ARM64_PMM_FAIL: FDT/PMM bootstrap\r\n");return 6;
  }
  puts_uart("NUSANTARA_ARM64_PMM_BOOTSTRAP_OK\r\n");
+ if(nusantara_arm64_pmm_guard_init(&pmm_guard,&allocator)!=0){
+  puts_uart("NUSANTARA_ARM64_PMM_GUARD_INSTALL_FAILED\\r\\n");return 20;
+ }
+ puts_uart("NUSANTARA_ARM64_PMM_GUARD_INSTALLED\\r\\n");
  if(ram_count==0u||reserved_count<2u||nusantara_os_pmm_total_frames(&allocator)==0u||nusantara_os_pmm_free_frames(&allocator)==0u){
   puts_uart("NUSANTARA_ARM64_PMM_FAIL: empty PMM map\r\n");return 7;
  }
