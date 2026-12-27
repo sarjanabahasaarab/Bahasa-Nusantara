@@ -19,7 +19,7 @@ Safety controls:
 - Installs UEFI removable fallback `EFI/BOOT/BOOTX64.EFI` without changing NVRAM boot entries.
 - Verifies the Multiboot2 kernel, GRUB BIOS core image and EFI PE/COFF image.
 
-The helper copies the kernel to the ESP and writes a GRUB configuration that passes the root partition PARTUUID. It does not format or populate the NUSFS root partition and does not make Secure Boot claims. The EFI binary is unsigned; Secure Boot must be disabled unless a separately trusted signing chain is provided.
+The helper copies both the Multiboot2 kernel and the required `newc-070701` system-seed initramfs archive to the ESP. The GRUB entry passes the root partition PARTUUID and registers the seed archive as a Multiboot2 module named `nusantara-system-seed`. It does not format or populate the NUSFS root partition and does not make Secure Boot claims. The EFI binary is unsigned; Secure Boot must be disabled unless a separately trusted signing chain is provided.
 
 CI creates a GPT loopback disk, installs both BIOS and UEFI GRUB, then boots the installed disk under QEMU BIOS and OVMF UEFI and requires the kernel boot sentinel.
 
