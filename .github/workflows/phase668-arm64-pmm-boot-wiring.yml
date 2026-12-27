@@ -29,6 +29,8 @@ jobs:
           sudo apt-get install -y --no-install-recommends clang lld llvm qemu-system-arm
       - name: Install dependencies
         run: npm ci
+      - name: Verify PMM guard boot ordering
+        run: python3 pengujian/os/uji_arm64_pmm_guard_boot_wiring_fase668.py
       - name: Build complete AArch64 kernel image
         run: node scripts/build-arm64-image.mjs /tmp/nusantara-arm64/Image
       - name: Boot ARM64 kernel and verify PMM guard installation
