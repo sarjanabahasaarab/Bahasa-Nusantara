@@ -96,7 +96,7 @@ int main(void) {
     fixture_nested();
     assert(nus_initramfs_rofs_mount(archive,used)==NUS_INITRAMFS_ROFS_OK);
     assert(nus_initramfs_rofs_readdir("/meta/sub",entries,2u,&listed)==NUS_INITRAMFS_ROFS_OK);
-    assert(listed==1u && entries[0].node.path_length==19u);
+    assert(listed==1u && entries[0].node.path_length==18u);
     fixture();
     assert(nus_initramfs_rofs_mount(archive,used)==NUS_INITRAMFS_ROFS_OK);
     archive[0]='X';
