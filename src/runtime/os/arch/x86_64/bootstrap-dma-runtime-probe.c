@@ -258,6 +258,30 @@ int nusantara_kernel_native_bootstrap_dma_probe(void) {
     serial_text("NUSANTARA_BOOTSTRAP_DMA_VIRTUAL=");
     serial_hex64((uint64_t)buffer.virtual_address);
     serial_text("\r\n");
+    {
+        volatile uint32_t *catalog_count =
+            (volatile uint32_t *)(uintptr_t)0x00271000u;
+        volatile uint64_t *catalog =
+            (volatile uint64_t *)(uintptr_t)0x00271100u;
+        uint32_t count = *catalog_count, i;
+        uint64_t frame_end = buffer.physical_address + UINT64_C(4096);
+        serial_text("NUSANTARA_DMA_RELEASE_FIXED_RESERVED=");
+        serial_hex64((uint64_t)bootstrap_frame_is_reserved(buffer.physical_address));
+        serial_text("\r\nNUSANTARA_DMA_RELEASE_CATALOG_COUNT=");
+        serial_hex64(count);
+        serial_text("\r\n");
+        for (i = 0u; i < count && i < 160u; ++i) {
+            uint64_t start = catalog[(uint64_t)i * 2u];
+            uint64_t end = catalog[(uint64_t)i * 2u + 1u];
+            if (buffer.physical_address < end && start < frame_end) {
+                serial_text("NUSANTARA_DMA_RELEASE_CATALOG_OVERLAP_START=");
+                serial_hex64(start);
+                serial_text("\r\nNUSANTARA_DMA_RELEASE_CATALOG_OVERLAP_END=");
+                serial_hex64(end);
+                serial_text("\r\n");
+            }
+        }
+    }
 
     {
         int init_status = nus_x86_64_dma_sync_ops_init(&sync_ops);
