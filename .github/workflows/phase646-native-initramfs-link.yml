@@ -34,4 +34,6 @@ jobs:
         run: |
           bash scripts/build-kernel bin/nusantara-kernel.elf
           grep -F '"nativeInitramfsNewcParserLinked": true' bin/nusantara-kernel.elf.native.json
-          grep -F '"nativeInitramfsNewcParserInvokedAtRuntime": false' bin/nusantara-kernel.elf.native.json
+          grep -F '"nativeInitramfsNewcParserInvokedAtRuntime": true' bin/nusantara-kernel.elf.native.json
+          grep -F '"nativeInitramfsModuleReservationWiredAtRuntime": true' bin/nusantara-kernel.elf.native.json
+          grep -F '"nativeInitramfsMountedAsRoot": false' bin/nusantara-kernel.elf.native.json

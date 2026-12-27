@@ -1,9 +1,9 @@
 # Phase 646 — link the newc parser into the native x86_64 payload
 
-The Phase 644 freestanding C parser is now compiled with the same strict freestanding flags as the native x86_64 components and linked into the kernel's native payload. The build requires the `nus_initramfs_newc_walk` symbol to be present and records the parser's link status in the native build manifest.
+The Phase 644 freestanding C parser was compiled with the strict freestanding flags and linked into the native x86_64 payload. This phase established symbol presence only.
 
-## Runtime boundary
+## Updated runtime boundary
 
-This is link-time integration only. The Multiboot2 bootstrap still does not catalog a module named `nusantara-system-seed`, pass its bounded memory slice to the parser, reserve that module as an explicit native boot reservation, or construct a mounted root namespace. The build manifest explicitly records that the parser is not yet invoked at runtime.
+Phase 651 now consumes the named Multiboot2 seed module in the native boot callback, reserves its complete physical page range before other PMM allocation probes, resolves it through the bounded direct map, and invokes the parser. The Phase 646 workflow therefore verifies that the parser remains linked and that the later runtime call path remains wired.
 
-Next steps are bounded Multiboot2 module capture, physical-memory reservation, native parser invocation, and a kernel-owned initial namespace. Do not treat symbol presence as proof of runtime initramfs support.
+The archive is still metadata-only: no root VFS is mounted and no `/init` process is launched. See [Phase 651 — Native Initramfs Boot Integration](PHASE-651-NATIVE-INITRAMFS-BOOT-INTEGRATION.md). Symbol presence and parser invocation are not proof of a complete initramfs operating environment.
