@@ -1,0 +1,37 @@
+name: Phase 646 Native Initramfs Parser Link
+
+on:
+  pull_request:
+    paths:
+      - "scripts/build-kernel-native.ts"
+      - "src/runtime/os/components/09-initramfs-newc.*"
+      - "docs/os/PHASE-646-NATIVE-INITRAMFS-PARSER-LINK.md"
+      - ".github/workflows/phase646-native-initramfs-link.yml"
+  push:
+    branches: [main]
+    paths:
+      - "scripts/build-kernel-native.ts"
+      - "src/runtime/os/components/09-initramfs-newc.*"
+      - "docs/os/PHASE-646-NATIVE-INITRAMFS-PARSER-LINK.md"
+      - ".github/workflows/phase646-native-initramfs-link.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  native-kernel-link:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+      - run: npm ci
+      - name: Install freestanding toolchain
+        run: sudo apt-get update && sudo apt-get install -y clang lld llvm
+      - name: Build native kernel and require parser symbol
+        run: |
+          bash scripts/build-kernel bin/nusantara-kernel.elf
+          grep -F '"nativeInitramfsNewcParserLinked": true' bin/nusantara-kernel.elf.native.json
+          grep -F '"nativeInitramfsNewcParserInvokedAtRuntime": false' bin/nusantara-kernel.elf.native.json

@@ -1,0 +1,42 @@
+name: Phase 645 ISO System Seed Module
+
+on:
+  pull_request:
+    paths:
+      - "assets/system-seed/**"
+      - "scripts/build-system-seed.ts"
+      - "scripts/make-iso"
+      - "src/runtime/os/components/09-initramfs-newc.*"
+      - "pengujian/os/uji_system_seed_archive_fase645.*"
+      - ".github/workflows/phase645-iso-system-seed.yml"
+      - "package.json"
+  push:
+    branches: [main]
+    paths:
+      - "assets/system-seed/**"
+      - "scripts/build-system-seed.ts"
+      - "scripts/make-iso"
+      - "src/runtime/os/components/09-initramfs-newc.*"
+      - "pengujian/os/uji_system_seed_archive_fase645.*"
+      - ".github/workflows/phase645-iso-system-seed.yml"
+      - "package.json"
+
+permissions:
+  contents: read
+
+jobs:
+  deterministic-seed-and-native-parse:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+      - run: npm ci
+      - name: Build and validate system seed archive
+        run: bash pengujian/os/uji_system_seed_archive_fase645.sh
+      - name: Check ISO boot config includes seed module
+        run: |
+          grep -F 'module2 /boot/nusantara-system-seed.cpio nusantara-system-seed' scripts/make-iso
+          grep -F 'cp "$SEED_ARCHIVE" "$ISODIR/boot/nusantara-system-seed.cpio"' scripts/make-iso
