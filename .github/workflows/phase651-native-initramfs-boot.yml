@@ -3,15 +3,18 @@ on:
   pull_request:
     paths:
       - "src/runtime/os/arch/x86_64/initramfs-native-boot.*"
+      - "src/runtime/os/components/09-pmm-range-reservation.*"
       - "src/runtime/os/arch/x86_64/pci-enumeration-boot.c"
       - "scripts/build-kernel-native.ts"
       - "pengujian/os/uji_initramfs_native_boot_fase651.*"
+      - "src/runtime/os/components/09-pmm-range-reservation.*"
       - "pengujian/os/uji_pci_boot_fase528.sh"
       - ".github/workflows/phase651-native-initramfs-boot.yml"
   push:
     branches: [main]
     paths:
       - "src/runtime/os/arch/x86_64/initramfs-native-boot.*"
+      - "src/runtime/os/components/09-pmm-range-reservation.*"
       - "src/runtime/os/arch/x86_64/pci-enumeration-boot.c"
       - "scripts/build-kernel-native.ts"
       - "pengujian/os/uji_initramfs_native_boot_fase651.*"
