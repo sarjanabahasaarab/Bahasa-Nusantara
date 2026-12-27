@@ -186,7 +186,7 @@ int main(void) {
             uint8_t probe[512],replacement[512];
             memset(probe,0,sizeof probe);memset(replacement,0x5Au,sizeof replacement);
             assert(nus_gpt_open_partition_by_partuuid(&device,uuid,sizeof uuid-1u,
-                &workspace,&slice_context,&disk,mock_gpt_flush,&slice,&opened)==NUS_GPT_OK);
+                &workspace,&disk,mock_gpt_flush,&slice_context,&slice,&opened)==NUS_GPT_OK);
             assert(slice.total_blocks==47u&&slice.block_size==512u);
             assert(opened.first_lba==34u&&opened.block_count==47u);
             assert(nus_block_device_read(&slice,0u,1u,probe,sizeof probe)==NUS_BLOCK_IO_OK);
@@ -197,7 +197,7 @@ int main(void) {
             assert(nus_block_device_read(&slice,47u,1u,probe,sizeof probe)==NUS_BLOCK_IO_RANGE);
             assert(nus_partition_block_device_flush(&slice_context)==0);
             assert(nus_gpt_open_partition_by_partuuid(&device,uuid,sizeof uuid-1u,
-                &workspace,&slice_context,&disk,NULL,&slice,&opened)==NUS_GPT_INVALID_ARGUMENT);
+                &workspace,&disk,NULL,&slice_context,&slice,&opened)==NUS_GPT_INVALID_ARGUMENT);
         }
         memset(&before,0xA5,sizeof before);partition=before;
         disk.bytes[510u]=0u;
