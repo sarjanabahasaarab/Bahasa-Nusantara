@@ -321,6 +321,7 @@ nusantara_os_pmm_status_t nusantara_os_pmm_reserve(
 nusantara_os_pmm_status_t nusantara_os_pmm_allocate(
     nusantara_os_physical_frame_allocator_t *a, uint64_t *address) {
     nusantara_os_pmm_status_t result;
+    if (!valid_allocator(a)) return NUSANTARA_OS_PMM_INVALID_ARGUMENT;
     if (pmm_guard_enter(a) != 0) return NUSANTARA_OS_PMM_GUARD_FAILURE;
     result = pmm_allocate_unlocked(a, address);
     pmm_guard_leave(a);
@@ -330,6 +331,7 @@ nusantara_os_pmm_status_t nusantara_os_pmm_allocate(
 nusantara_os_pmm_status_t nusantara_os_pmm_allocate_contiguous(
     nusantara_os_physical_frame_allocator_t *a, uint64_t count, uint64_t *address) {
     nusantara_os_pmm_status_t result;
+    if (!valid_allocator(a)) return NUSANTARA_OS_PMM_INVALID_ARGUMENT;
     if (pmm_guard_enter(a) != 0) return NUSANTARA_OS_PMM_GUARD_FAILURE;
     result = pmm_allocate_contiguous_unlocked(a, count, address);
     pmm_guard_leave(a);
@@ -340,6 +342,7 @@ nusantara_os_pmm_status_t nusantara_os_pmm_allocate_dma(
     nusantara_os_physical_frame_allocator_t *a, uint64_t count,
     uint64_t alignment, uint64_t boundary, uint64_t maximum, uint64_t *address) {
     nusantara_os_pmm_status_t result;
+    if (!valid_allocator(a)) return NUSANTARA_OS_PMM_INVALID_ARGUMENT;
     if (pmm_guard_enter(a) != 0) return NUSANTARA_OS_PMM_GUARD_FAILURE;
     result = pmm_allocate_dma_unlocked(a, count, alignment, boundary, maximum, address);
     pmm_guard_leave(a);
@@ -349,6 +352,7 @@ nusantara_os_pmm_status_t nusantara_os_pmm_allocate_dma(
 nusantara_os_pmm_status_t nusantara_os_pmm_free(
     nusantara_os_physical_frame_allocator_t *a, uint64_t address) {
     nusantara_os_pmm_status_t result;
+    if (!valid_allocator(a)) return NUSANTARA_OS_PMM_INVALID_ARGUMENT;
     if (pmm_guard_enter(a) != 0) return NUSANTARA_OS_PMM_GUARD_FAILURE;
     result = pmm_free_unlocked(a, address);
     pmm_guard_leave(a);
@@ -358,6 +362,7 @@ nusantara_os_pmm_status_t nusantara_os_pmm_free(
 nusantara_os_pmm_status_t nusantara_os_pmm_free_contiguous(
     nusantara_os_physical_frame_allocator_t *a, uint64_t address, uint64_t count) {
     nusantara_os_pmm_status_t result;
+    if (!valid_allocator(a)) return NUSANTARA_OS_PMM_INVALID_ARGUMENT;
     if (pmm_guard_enter(a) != 0) return NUSANTARA_OS_PMM_GUARD_FAILURE;
     result = pmm_free_contiguous_unlocked(a, address, count);
     pmm_guard_leave(a);
