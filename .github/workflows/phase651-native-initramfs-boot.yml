@@ -6,6 +6,7 @@ on:
       - "src/runtime/os/arch/x86_64/pci-enumeration-boot.c"
       - "scripts/build-kernel-native.ts"
       - "pengujian/os/uji_initramfs_native_boot_fase651.*"
+      - "pengujian/os/uji_pci_boot_fase528.sh"
       - ".github/workflows/phase651-native-initramfs-boot.yml"
   push:
     branches: [main]
