@@ -242,6 +242,31 @@ int main(void) {
         put32le(mbi + 12u + command_aligned, 8u);
         assert(nus_mb2_mount_root_filesystem(mbi, total, &root_workspace) ==
                NUS_MB2_ROOT_MOUNT_OK);
+
+        /* Missing root= must not disturb the already-published live mount. */
+        {
+            static const char no_root_command[] = "console=ttyS0";
+            uint8_t no_root_mbi[64];
+            size_t no_root_tag_size = 8u + sizeof(no_root_command);
+            size_t no_root_aligned = (no_root_tag_size + 7u) & ~(size_t)7u;
+            size_t no_root_total = 8u + no_root_aligned + 8u;
+            nus_fs_v3_mount published_mount = mounted;
+            nus_block_device published_partition = partition_device;
+            memset(no_root_mbi, 0, sizeof(no_root_mbi));
+            put32le(no_root_mbi, (uint32_t)no_root_total);
+            put32le(no_root_mbi + 4u, 0u);
+            put32le(no_root_mbi + 8u, 1u);
+            put32le(no_root_mbi + 12u, (uint32_t)no_root_tag_size);
+            memcpy(no_root_mbi + 16u, no_root_command, sizeof(no_root_command));
+            put32le(no_root_mbi + 8u + no_root_aligned, 0u);
+            put32le(no_root_mbi + 12u + no_root_aligned, 8u);
+            assert(nus_mb2_mount_root_filesystem(
+                no_root_mbi, no_root_total, &root_workspace) ==
+                NUS_MB2_ROOT_MOUNT_NO_ROOT);
+            assert(memcmp(&mounted, &published_mount, sizeof(mounted)) == 0);
+            assert(memcmp(&partition_device, &published_partition,
+                          sizeof(partition_device)) == 0);
+        }
     }
 
     assert(partition_status == NUS_GPT_OK);
