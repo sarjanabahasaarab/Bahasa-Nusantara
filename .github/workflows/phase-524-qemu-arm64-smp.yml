@@ -62,6 +62,8 @@ jobs:
           grep -Fq 'NUSANTARA_ARM64_SMP_SECONDARY_ONLINE' /tmp/nusantara-phase524/qemu.log
           grep -Fq 'NUSANTARA_ARM64_SMP_TWO_CPUS_ONLINE' /tmp/nusantara-phase524/qemu.log
           grep -Fq 'NUSANTARA_ARM64_SMP_PMM_GUARD_INSTALLED' /tmp/nusantara-phase524/qemu.log
+          grep -Fq 'NUSANTARA_ARM64_SMP_PMM_CONTENTION_BARRIER_READY' /tmp/nusantara-phase524/qemu.log
+          grep -Fq 'NUSANTARA_ARM64_SMP_PMM_CONTENTION_BARRIER_RELEASED' /tmp/nusantara-phase524/qemu.log
           grep -Fq 'NUSANTARA_ARM64_SMP_SECONDARY_PMM_BATCH_OK' /tmp/nusantara-phase524/qemu.log
           grep -Fq 'NUSANTARA_ARM64_SMP_PMM_CONTENTION_PASSED' /tmp/nusantara-phase524/qemu.log
           if grep -Fq 'NUSANTARA_ARM64_SMP_FAIL:' /tmp/nusantara-phase524/qemu.log; then exit 1; fi
