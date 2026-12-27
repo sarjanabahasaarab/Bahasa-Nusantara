@@ -89,6 +89,23 @@ int main(void) {
     image.bytes[0x42u] = 8u;
     assert(nus_virtio_pci_parse_capabilities(read32, &image, 0x1AF4u, 0x1042u, 0x40u, &result) == -10);
 
+    /*
+     * PCI_CFG is a mutable selector: reset values are not a mapped BAR region.
+     * A zero length and unprogrammed BAR selector must not break read-only scan.
+     */
+    init(&image);
+    set_cap(&image, 0x40u, 0u, 20u, 5u, 0xFFu, UINT32_MAX, 0u, 0u);
+    assert(nus_virtio_pci_parse_capabilities(
+        read32, &image, 0x1AF4u, 0x1042u, 0x40u, &result) == 0);
+    assert(result.count == 1u);
+    assert(result.entries[0].cfg_type == 5u);
+    assert(result.entries[0].bar == 0u);
+    assert(result.entries[0].offset == 0u && result.entries[0].length == 0u);
+    init(&image);
+    set_cap(&image, 0x40u, 0u, 16u, 5u, 0u, 0u, 0u, 0u);
+    assert(nus_virtio_pci_parse_capabilities(
+        read32, &image, 0x1AF4u, 0x1042u, 0x40u, &result) == -16);
+
     /* A device must not advertise two regions of the same capability type. */
     init(&image);
     set_cap(&image, 0x40u, 0x50u, 16u, 1u, 2u, 0x1000u, 56u, 0u);
