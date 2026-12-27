@@ -49,3 +49,10 @@ Booting kernel NUSANTARA OS mengikuti urutan fase standar bare-metal x86_64:
 ## 2. Pemisahan Lingkungan
 1. **Mode 32-bit Protected Mode**: Diberikan oleh bootloader Multiboot2, paging nonaktif.
 2. **Mode 64-bit Long Mode (Sub-mode 64-bit)**: Diaktifkan melalui bootstrap assembly `boot.S` sebelum kode kernel Nusantara dijalankan.
+
+
+## 3. Ruang virtual higher-half
+
+Alamat direct map dan kernel image adalah dua rentang berbeda. Linker default menempatkan image di `0xFFFFFFFF80000000`; bootstrap direct map berada di `0xFFFF800000000000` dan saat ini hanya mencakup 64 MiB physical.
+
+Runtime native menetapkan slot terpisah: heap di `0xFFFF900000000000`, PCI MMIO di `0xFFFFA00000000000` (arena 256 MiB), dan kernel stacks di `0xFFFFB00000000000` (arena 256 MiB). Setiap slot PML4 mencakup 512 GiB, tetapi hanya halaman yang benar-benar dibuat oleh page-table manager yang dipetakan. Perubahan layout harus memperbarui header `x86-64-virtual-layout.h`, dokumentasi, dan tes rentang.
