@@ -407,6 +407,10 @@ int nus_pci_cf8cfc_read_bar(nus_pci_cf8cfc *pci, uint8_t bus,
 
     read32_locked(pci, bus, device, function, offset, &low);
     if ((low & 1u) != 0u) {
+        if ((low & UINT32_C(0x00000002)) != 0u) {
+            result = -9; /* Reserved I/O BAR bit 1 must be zero. */
+            goto done;
+        }
         base = (uint64_t)(low & 0xFFFFFFFCu);
         info->is_io = 1u;
     } else {
