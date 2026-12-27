@@ -259,22 +259,43 @@ int nusantara_kernel_native_bootstrap_dma_probe(void) {
     serial_hex64((uint64_t)buffer.virtual_address);
     serial_text("\r\n");
 
-    if (nus_x86_64_dma_sync_ops_init(&sync_ops) != 0 ||
-        nus_dma_buffer_sync_for_device(&buffer, 0u, buffer.length,
-            NUS_DMA_TO_DEVICE, &sync_ops, 0) != 0 ||
-        nus_dma_buffer_sync_for_cpu(&buffer, 0u, buffer.length,
-            NUS_DMA_FROM_DEVICE, &sync_ops, 0) != 0) {
-        nus_dma_buffer_release(nus_x86_64_bootstrap_dma_release,
-                               &allocator, &buffer);
-        return -5;
+    {
+        int init_status = nus_x86_64_dma_sync_ops_init(&sync_ops);
+        int device_status = init_status == 0
+            ? nus_dma_buffer_sync_for_device(&buffer, 0u, buffer.length,
+                NUS_DMA_TO_DEVICE, &sync_ops, 0) : -99;
+        int cpu_status = device_status == 0
+            ? nus_dma_buffer_sync_for_cpu(&buffer, 0u, buffer.length,
+                NUS_DMA_FROM_DEVICE, &sync_ops, 0) : -99;
+        serial_text("NUSANTARA_DMA_SYNC_INIT_STATUS=");
+        serial_hex64((uint64_t)(int64_t)init_status);
+        serial_text("\r\nNUSANTARA_DMA_SYNC_DEVICE_STATUS=");
+        serial_hex64((uint64_t)(int64_t)device_status);
+        serial_text("\r\nNUSANTARA_DMA_SYNC_CPU_STATUS=");
+        serial_hex64((uint64_t)(int64_t)cpu_status);
+        serial_text("\r\n");
+        if (init_status != 0 || device_status != 0 || cpu_status != 0) {
+            (void)nus_dma_buffer_release(nus_x86_64_bootstrap_dma_release,
+                                         &allocator, &buffer);
+            serial_text("NUSANTARA_DMA_SYNC_FAILED\r\n");
+            return -5;
+        }
     }
 
-    nus_dma_buffer_release(nus_x86_64_bootstrap_dma_release,
-                           &allocator, &buffer);
-    if (buffer.physical_address != 0u ||
-        buffer.virtual_address != (uintptr_t)0u ||
-        buffer.length != 0u || allocator.faulted != 0u)
-        return -6;
+    {
+        int release_status = nus_dma_buffer_release(
+            nus_x86_64_bootstrap_dma_release, &allocator, &buffer);
+        serial_text("NUSANTARA_DMA_BUFFER_RELEASE_STATUS=");
+        serial_hex64((uint64_t)(int64_t)release_status);
+        serial_text("\r\n");
+        if (release_status != 0 ||
+            buffer.physical_address != 0u ||
+            buffer.virtual_address != (uintptr_t)0u ||
+            buffer.length != 0u || allocator.faulted != 0u) {
+            serial_text("NUSANTARA_DMA_BUFFER_RELEASE_FAILED\r\n");
+            return -6;
+        }
+    }
     serial_text("NUSANTARA_BOOTSTRAP_DMA_BUFFER_OK\r\n");
     serial_text("NUSANTARA_BOOTSTRAP_DMA_BUFFER_RELEASE_OK\r\n");
     return 0;
