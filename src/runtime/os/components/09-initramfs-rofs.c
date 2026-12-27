@@ -9,7 +9,7 @@ typedef struct {
 } rofs_state;
 /* Nonzero initial fields keep this small state in the loadable .data segment.
  * The native payload builder currently serializes .text/.rodata/.data only. */
-static rofs_state state = { (const uint8_t *)(uintptr_t)1u, 1u, 1u, 0 };
+static rofs_state state = { 0, 0u, 1u, 0 };
 typedef struct { size_t entries; } count_context;
 typedef struct {
     const char *path;
