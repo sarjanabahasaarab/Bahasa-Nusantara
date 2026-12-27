@@ -104,13 +104,15 @@ int nus_pci_cf8cfc_probe_bar_sizes(
     original_command = read16_locked(
         pci, io16, bus, device, function, NUS_PCI_COMMAND_OFFSET);
     disabled_command = (uint16_t)(original_command &
-        (uint16_t)~(NUS_PCI_COMMAND_MEMORY_SPACE |
+        (uint16_t)~(NUS_PCI_COMMAND_IO_SPACE |
+                    NUS_PCI_COMMAND_MEMORY_SPACE |
                     NUS_PCI_COMMAND_BUS_MASTER));
     write16_locked(pci, io16, bus, device, function,
                    NUS_PCI_COMMAND_OFFSET, disabled_command);
     verified_command = read16_locked(
         pci, io16, bus, device, function, NUS_PCI_COMMAND_OFFSET);
-    if ((verified_command & (NUS_PCI_COMMAND_MEMORY_SPACE |
+    if ((verified_command & (NUS_PCI_COMMAND_IO_SPACE |
+                             NUS_PCI_COMMAND_MEMORY_SPACE |
                              NUS_PCI_COMMAND_BUS_MASTER)) != 0u) {
         result = -4;
         goto restore_command;
@@ -228,8 +230,9 @@ int nus_pci_cf8cfc_probe_bar_sizes(
 
 restore_command:
     /*
-     * Restore Memory Space Enable to its original state, but leave Bus Master
-     * disabled. A sizing probe is not authorization to resume device DMA.
+     * Restore I/O and Memory Space decoding to their original states, but
+     * leave Bus Master disabled. A sizing probe is not authorization to resume
+     * device DMA.
      */
     write16_locked(pci, io16, bus, device, function, NUS_PCI_COMMAND_OFFSET,
         (uint16_t)(original_command &
@@ -238,8 +241,10 @@ restore_command:
         pci, io16, bus, device, function, NUS_PCI_COMMAND_OFFSET);
     pci->io.unlock(pci->io.context);
     if ((verified_command & NUS_PCI_COMMAND_BUS_MASTER) != 0u ||
-        (verified_command & NUS_PCI_COMMAND_MEMORY_SPACE) !=
-        (original_command & NUS_PCI_COMMAND_MEMORY_SPACE))
+        (verified_command & (NUS_PCI_COMMAND_IO_SPACE |
+                             NUS_PCI_COMMAND_MEMORY_SPACE)) !=
+        (original_command & (NUS_PCI_COMMAND_IO_SPACE |
+                             NUS_PCI_COMMAND_MEMORY_SPACE)))
         result = -8;
     if (result != 0) {
         for (i = 0u; i < NUS_PCI_CONFIG_BAR_COUNT; ++i) sizes[i] = 0u;
