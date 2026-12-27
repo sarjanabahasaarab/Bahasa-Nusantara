@@ -30,7 +30,7 @@ static void make_entry(uint8_t *e, uint64_t first, uint64_t last, uint8_t id) {
     memset(e,0,128u); e[0]=0xA2u; e[16]=id; put64(e+32u,first); put64(e+40u,last);
 }
 
-typedef struct { uint8_t bytes[100u*512u]; int fail_read; uint64_t fail_lba; } mock_gpt_disk;
+typedef struct { uint8_t bytes[100u*512u]; int fail_read; uint64_t fail_lba; uint64_t writes; } mock_gpt_disk;
 static int mock_gpt_read(void *opaque,uint64_t lba,uint64_t count,void *buffer) {
     mock_gpt_disk *disk=(mock_gpt_disk*)opaque;
     if(!disk||!buffer||count==0u||lba>=100u||count>100u-lba)return -1;
@@ -38,6 +38,13 @@ static int mock_gpt_read(void *opaque,uint64_t lba,uint64_t count,void *buffer) 
     memcpy(buffer,disk->bytes+(size_t)lba*512u,(size_t)count*512u);
     return 0;
 }
+static int mock_gpt_write(void *opaque,uint64_t lba,uint64_t count,const void *buffer) {
+    mock_gpt_disk *disk=(mock_gpt_disk*)opaque;
+    if(!disk||!buffer||count==0u||lba>=100u||count>100u-lba)return -1;
+    memcpy(disk->bytes+(size_t)lba*512u,buffer,(size_t)count*512u);
+    ++disk->writes;return 0;
+}
+static int mock_gpt_flush(void *opaque) { return opaque ? 0 : -1; }
 static void make_protective_mbr(uint8_t *mbr) {
     memset(mbr,0,512u);
     mbr[446u+4u]=0xEEu;
@@ -144,7 +151,7 @@ int main(void) {
     /* Read the protective MBR and both GPT copies through the block-device API. */
     {
         mock_gpt_disk disk;
-        nus_block_device device={&disk,100u,512u,mock_gpt_read,0};
+        nus_block_device device={&disk,100u,512u,mock_gpt_read,mock_gpt_write};
         uint8_t sector[512],primary_header[512],backup_header[512];
         uint8_t primary_entries[512],backup_entries[512];
         nus_gpt_device_workspace workspace={
@@ -172,6 +179,26 @@ int main(void) {
         assert(nus_gpt_device_find_partition_by_partuuid(&device,uuid,sizeof uuid-1u,
             &workspace,&partition)==NUS_GPT_OK);
         assert(partition.first_lba==34u&&partition.last_lba==80u&&partition.block_count==47u);
+        {
+            nus_partition_block_device_context slice_context;
+            nus_block_device slice;
+            nus_gpt_partition_info opened;
+            uint8_t probe[512],replacement[512];
+            memset(probe,0,sizeof probe);memset(replacement,0x5Au,sizeof replacement);
+            assert(nus_gpt_open_partition_by_partuuid(&device,uuid,sizeof uuid-1u,
+                &workspace,&slice_context,&disk,mock_gpt_flush,&slice,&opened)==NUS_GPT_OK);
+            assert(slice.total_blocks==47u&&slice.block_size==512u);
+            assert(opened.first_lba==34u&&opened.block_count==47u);
+            assert(nus_block_device_read(&slice,0u,1u,probe,sizeof probe)==NUS_BLOCK_IO_OK);
+            assert(memcmp(probe,disk.bytes+34u*512u,sizeof probe)==0);
+            assert(nus_block_device_write(&slice,46u,1u,replacement,sizeof replacement)==NUS_BLOCK_IO_OK);
+            assert(memcmp(disk.bytes+80u*512u,replacement,sizeof replacement)==0);
+            assert(nus_block_device_write(&slice,47u,1u,replacement,sizeof replacement)==NUS_BLOCK_IO_RANGE);
+            assert(nus_block_device_read(&slice,47u,1u,probe,sizeof probe)==NUS_BLOCK_IO_RANGE);
+            assert(nus_partition_block_device_flush(&slice_context)==0);
+            assert(nus_gpt_open_partition_by_partuuid(&device,uuid,sizeof uuid-1u,
+                &workspace,&slice_context,&disk,NULL,&slice,&opened)==NUS_GPT_INVALID_ARGUMENT);
+        }
         memset(&before,0xA5,sizeof before);partition=before;
         disk.bytes[510u]=0u;
         assert(nus_gpt_device_find_partition_by_partuuid(&device,uuid,sizeof uuid-1u,
