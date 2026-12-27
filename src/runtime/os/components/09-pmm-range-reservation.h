@@ -1,12 +1,14 @@
 /* SPDX-License-Identifier: Apache-2.0 */
 #ifndef NUSANTARA_COMPONENT_09_PMM_RANGE_RESERVATION_H
 #define NUSANTARA_COMPONENT_09_PMM_RANGE_RESERVATION_H
+#include <stddef.h>
 #include <stdint.h>
 typedef struct {
     volatile uint8_t *free_bitmap;
     volatile const uint8_t *allocated_bitmap;
     volatile uint32_t *free_frame_count;
     uint32_t frame_count;
+    size_t bitmap_bytes;
 } nus_pmm_range_reservation_state;
 typedef enum {
     NUS_PMM_RANGE_OK=0,
