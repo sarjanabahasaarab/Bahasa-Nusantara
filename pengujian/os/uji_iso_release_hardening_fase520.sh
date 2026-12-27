@@ -8,6 +8,8 @@ REPO="$TMP/repo"
 mkdir -p "$REPO/scripts" "$REPO/assets/branding" "$REPO/fixture" "$TMP/bin"
 cp "$ROOT/scripts/make-iso" "$REPO/scripts/make-iso"
 cp "$ROOT/scripts/build-system-seed.ts" "$REPO/scripts/build-system-seed.ts"
+# The copied seed builder uses top-level await; preserve the repository ESM mode.
+printf '{"type":"module"}\n' > "$REPO/package.json"
 mkdir -p "$REPO/assets/system-seed"
 cp -R "$ROOT/assets/system-seed/." "$REPO/assets/system-seed/"
 mkdir -p "$REPO/docs/os"
