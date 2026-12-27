@@ -16,16 +16,16 @@ typedef struct nus_dma_buffer {
     void *allocator_token;
 } nus_dma_buffer;
 
-/*
- * The platform allocator must return device-visible, coherent DMA memory (or
- * provide equivalent cache maintenance in its implementation). This generic
- * contract does not itself establish page tables, an IOMMU mapping, cache
- * coherency, or PCI bus mastering.
- */
+/* Platform allocators must provide device-visible coherent DMA memory. */
 typedef int (*nus_dma_allocate_fn)(void *context, uint32_t length,
                                    uint32_t alignment,
                                    uint64_t max_physical_address,
                                    nus_dma_buffer *buffer);
+
+/*
+ * Clear all ownership fields only after complete release. Preserve the
+ * original ownership metadata on failure for diagnosis or controlled recovery.
+ */
 typedef void (*nus_dma_release_fn)(void *context, nus_dma_buffer *buffer);
 
 typedef struct nus_dma_constraints {
@@ -35,20 +35,19 @@ typedef struct nus_dma_constraints {
     uint64_t max_physical_address;
 } nus_dma_constraints;
 
-/* boundary==0 disables boundary crossing checks; otherwise it must be power of two. */
 int nus_dma_buffer_acquire(const nus_dma_constraints *constraints,
                            nus_dma_allocate_fn allocate,
                            nus_dma_release_fn release,
                            void *context,
                            nus_dma_buffer *buffer);
 
-/* Returns 1 when both DMA ranges are disjoint, 0 on overlap, -1 if invalid. */
 int nus_dma_buffers_disjoint(const nus_dma_buffer *first,
                              const nus_dma_buffer *second);
 
-void nus_dma_buffer_release(nus_dma_release_fn release,
-                            void *context,
-                            nus_dma_buffer *buffer);
+/* Returns 0 only when backend clears ownership; negative preserves metadata. */
+int nus_dma_buffer_release(nus_dma_release_fn release,
+                           void *context,
+                           nus_dma_buffer *buffer);
 
 #ifdef __cplusplus
 }

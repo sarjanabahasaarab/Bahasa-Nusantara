@@ -12,6 +12,7 @@ typedef struct fake_allocator {
     unsigned allocations;
     unsigned releases;
     int fail;
+    int fail_release;
 } fake_allocator;
 
 static int fake_allocate(void *context, uint32_t length, uint32_t alignment,
@@ -30,8 +31,12 @@ static int fake_allocate(void *context, uint32_t length, uint32_t alignment,
 
 static void fake_release(void *context, nus_dma_buffer *buffer) {
     fake_allocator *allocator = (fake_allocator *)context;
-    (void)buffer;
     ++allocator->releases;
+    if (allocator->fail_release != 0) return;
+    buffer->physical_address = 0u;
+    buffer->virtual_address = (uintptr_t)0u;
+    buffer->length = 0u;
+    buffer->allocator_token = NULL;
 }
 
 static void reset(fake_allocator *allocator) {
@@ -53,14 +58,30 @@ int main(void) {
     assert(buffer.physical_address == UINT64_C(0x200000));
     assert(buffer.virtual_address == (uintptr_t)allocator.memory);
     assert(allocator.allocations == 1u && allocator.releases == 0u);
-    nus_dma_buffer_release(fake_release, &allocator, &buffer);
+    assert(nus_dma_buffer_release(fake_release, &allocator, &buffer) == 0);
     assert(allocator.releases == 1u && buffer.virtual_address == (uintptr_t)0u);
+
+    /* Failed backend release must retain the exact ownership token. */
+    reset(&allocator);
+    assert(nus_dma_buffer_acquire(&constraints, fake_allocate, fake_release,
+                                  &allocator, &buffer) == 0);
+    {
+        nus_dma_buffer original = buffer;
+        allocator.fail_release = 1;
+        assert(nus_dma_buffer_release(fake_release, &allocator, &buffer) == -3);
+        assert(memcmp(&buffer, &original, sizeof(buffer)) == 0);
+        allocator.fail_release = 0;
+        assert(nus_dma_buffer_release(fake_release, &allocator, &buffer) == 0);
+        assert(buffer.physical_address == 0u);
+        assert(buffer.virtual_address == (uintptr_t)0u);
+        assert(buffer.length == 0u && buffer.allocator_token == NULL);
+    }
 
     reset(&allocator);
     allocator.physical = UINT64_C(0x2000F00);
     assert(nus_dma_buffer_acquire(&constraints, fake_allocate, fake_release,
                                   &allocator, &buffer) == -5);
-    assert(allocator.releases == 1u);
+    assert(allocator.releases == 1u && buffer.virtual_address == (uintptr_t)0u);
 
     reset(&allocator);
     allocator.physical = UINT64_C(0x100000000);
@@ -80,6 +101,18 @@ int main(void) {
     assert(nus_dma_buffer_acquire(&constraints, fake_allocate, fake_release,
                                   &allocator, &buffer) == -5);
     assert(allocator.releases == 1u);
+
+    /* Failed cleanup of an invalid allocation remains visible to the caller. */
+    reset(&allocator);
+    allocator.physical = UINT64_C(0x100000000);
+    allocator.fail_release = 1;
+    assert(nus_dma_buffer_acquire(&constraints, fake_allocate, fake_release,
+                                  &allocator, &buffer) == -6);
+    assert(buffer.physical_address == allocator.physical);
+    assert(buffer.virtual_address == (uintptr_t)allocator.memory);
+    assert(buffer.allocator_token == &allocator);
+    allocator.fail_release = 0;
+    assert(nus_dma_buffer_release(fake_release, &allocator, &buffer) == 0);
 
     reset(&allocator);
     constraints.alignment = 48u;
@@ -125,6 +158,6 @@ int main(void) {
         assert(nus_dma_buffers_disjoint(&first, NULL) == -1);
     }
 
-    puts("[LULUS] Phase 531 kontrak alokasi DMA terbatas");
+    puts("[LULUS] Phase 531 DMA ownership release and retry contract");
     return 0;
 }
