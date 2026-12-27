@@ -23,7 +23,7 @@ cleanup() {
 trap cleanup EXIT
 
 bash "$ROOT/scripts/build-kernel" "$TMP/nusantara-kernel.elf"
-npx tsx "$ROOT/scripts/build-system-seed.ts" "$TMP/nusantara-system-seed.cpio"
+(cd "$ROOT" && npx tsx scripts/build-system-seed.ts "$TMP/nusantara-system-seed.cpio")
 test -s "$TMP/nusantara-system-seed.cpio"
 truncate -s 512M "$DISK_IMAGE"
 modprobe loop || { echo "[GAGAL] Kernel loop module cannot be loaded." >&2; exit 1; }
