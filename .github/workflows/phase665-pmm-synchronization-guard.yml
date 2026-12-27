@@ -26,5 +26,7 @@ jobs:
           -o /tmp/uji-pmm-guard-phase665
       - name: Run concurrent PMM mutation test
         run: /tmp/uji-pmm-guard-phase665
+      - name: Install AArch64-capable compiler
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends clang
       - name: Cross-compile portable PMM for AArch64
         run: clang --target=aarch64-none-elf -std=c11 -ffreestanding -Wall -Wextra -Werror -c src/runtime/os/memory/physical-frame-allocator.c -o /tmp/pmm-phase665-arm64.o
