@@ -1,4 +1,5 @@
 #include "20-fs-mount-v3-partuuid.h"
+#include "09-multiboot2-root-mount.h"
 
 /* Reuse the proven NUSFS v3 fixture and helpers without duplicating its
  * on-disk format construction. Rename its standalone main for this test TU. */
@@ -194,21 +195,54 @@ int main(void) {
     assert(nus_fs_directory_insert(&directories, 77u, 88u, "sentinel", 8u) ==
            NUS_FS_DIR_OK);
 
-    assert(nus_fs_mount_v3_from_partuuid(
-        &parent, uuid, sizeof(uuid) - 1u, &gpt_workspace,
-        &parent_disk, parent_flush,
-        &partition_context, &partition_device, &partition,
-        journal_payload, sizeof(journal_payload),
-        journal_header, sizeof(journal_header),
-        bitmap, sizeof(bitmap), io, sizeof(io),
-        inode_scratch, sizeof(inode_scratch),
-        directory_scratch, sizeof(directory_scratch),
-        extent_map_scratch, sizeof(extent_map_scratch),
-        extent_scratch, 8u, extent_claim_bitmap, sizeof(extent_claim_bitmap),
-        &mounted, &inodes, candidate_slots, 16u,
-        &directories, candidate_entries, 64u, &sequence,
-        &partition_status, &filesystem_status) ==
-        NUS_FS_V3_PARTUUID_MOUNT_OK);
+    {
+        static const char command_line[] =
+            "console=ttyS0 root=PARTUUID=12345678-9abc-4def-8123-456789abcdef";
+        uint8_t mbi[128];
+        size_t command_size = 8u + sizeof(command_line);
+        size_t command_aligned = (command_size + 7u) & ~(size_t)7u;
+        size_t total = 8u + command_aligned + 8u;
+        nus_mb2_root_mount_workspace root_workspace = {
+            .parent_device = &parent, .gpt_workspace = &gpt_workspace,
+            .parent_flush_context = &parent_disk, .parent_flush = parent_flush,
+            .partition_context = &partition_context,
+            .partition_device = &partition_device, .partition = &partition,
+            .journal_payload_scratch = journal_payload,
+            .journal_payload_capacity = sizeof(journal_payload),
+            .journal_header_scratch = journal_header,
+            .journal_header_capacity = sizeof(journal_header),
+            .bitmap_buffer = bitmap, .bitmap_capacity = sizeof(bitmap),
+            .io_scratch = io, .io_scratch_capacity = sizeof(io),
+            .inode_scratch = inode_scratch,
+            .inode_scratch_capacity = sizeof(inode_scratch),
+            .directory_scratch = directory_scratch,
+            .directory_scratch_capacity = sizeof(directory_scratch),
+            .extent_map_scratch = extent_map_scratch,
+            .extent_map_scratch_capacity = sizeof(extent_map_scratch),
+            .extent_scratch = extent_scratch, .extent_capacity = 8u,
+            .extent_claim_bitmap = extent_claim_bitmap,
+            .extent_claim_bitmap_capacity = sizeof(extent_claim_bitmap),
+            .mount = &mounted, .inode_table = &inodes,
+            .candidate_inode_slots = candidate_slots,
+            .candidate_inode_capacity = 16u,
+            .directories = &directories,
+            .candidate_directory_entries = candidate_entries,
+            .candidate_directory_capacity = 64u,
+            .replayed_sequence = &sequence,
+            .partition_status = &partition_status,
+            .filesystem_status = &filesystem_status
+        };
+        memset(mbi, 0, sizeof(mbi));
+        put32le(mbi, (uint32_t)total);
+        put32le(mbi + 4u, 0u);
+        put32le(mbi + 8u, 1u);
+        put32le(mbi + 12u, (uint32_t)command_size);
+        memcpy(mbi + 16u, command_line, sizeof(command_line));
+        put32le(mbi + 8u + command_aligned, 0u);
+        put32le(mbi + 12u + command_aligned, 8u);
+        assert(nus_mb2_mount_root_filesystem(mbi, total, &root_workspace) ==
+               NUS_MB2_ROOT_MOUNT_OK);
+    }
 
     assert(partition_status == NUS_GPT_OK);
     assert(filesystem_status == NUS_FS_V3_MOUNT_OK);
