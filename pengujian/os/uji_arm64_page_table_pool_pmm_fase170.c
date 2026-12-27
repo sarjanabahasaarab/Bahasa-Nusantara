@@ -4,7 +4,8 @@
 #include "page-table-pool-pmm.h"
 
 _Alignas(4096) static uint8_t storage[8u * 4096u];
-static uint8_t bitmap[8u];
+/* The PMM stores two state bits per frame: 64 frames require 16 bytes. */
+static uint8_t bitmap[(64u * 2u + 7u) / 8u];
 static nusantara_os_memory_extent_t extents[] = {
     { UINT64_C(0x42000000), (UINT64_C(64) * UINT64_C(4096)) }
 };
