@@ -281,7 +281,7 @@ static uint64_t pmm_free_frames_unlocked(
 /* The guard is configured during single-CPU bootstrap, before AP startup.
  * Platform callbacks must provide one shared lock and local IRQ save/restore. */
 static int pmm_guard_enter(nusantara_os_physical_frame_allocator_t *a) {
-    if (!valid_allocator(a)) return -1;
+    if (!valid_allocator(a)) return -2;
     if (a->guard_acquire == 0 && a->guard_release == 0) return 0;
     if (a->guard_acquire == 0 || a->guard_release == 0) return -1;
     return a->guard_acquire(a->guard_context) == 0 ? 0 : -1;
@@ -311,6 +311,7 @@ nusantara_os_pmm_status_t nusantara_os_pmm_set_guard(
 nusantara_os_pmm_status_t nusantara_os_pmm_reserve(
     nusantara_os_physical_frame_allocator_t *a, uint64_t base, uint64_t length) {
     nusantara_os_pmm_status_t result;
+    if (!valid_allocator(a)) return NUSANTARA_OS_PMM_INVALID_ARGUMENT;
     if (pmm_guard_enter(a) != 0) return NUSANTARA_OS_PMM_GUARD_FAILURE;
     result = pmm_reserve_unlocked(a, base, length);
     pmm_guard_leave(a);
