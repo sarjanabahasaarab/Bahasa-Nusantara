@@ -28,8 +28,8 @@ typedef enum nusantara_os_pmm_status {
     NUSANTARA_OS_PMM_GUARD_FAILURE
 } nusantara_os_pmm_status_t;
 
-typedef int (*nusantara_os_pmm_guard_acquire_fn)(void *context);
-typedef void (*nusantara_os_pmm_guard_release_fn)(void *context);
+typedef int (*nusantara_os_pmm_guard_acquire_fn)(void *context, uintptr_t *token);
+typedef void (*nusantara_os_pmm_guard_release_fn)(void *context, uintptr_t token);
 
 typedef struct nusantara_os_physical_frame_allocator {
     const nusantara_os_memory_extent_t *extents;
@@ -49,8 +49,8 @@ nusantara_os_pmm_status_t nusantara_os_pmm_init(
     const nusantara_os_memory_extent_t *extents,
     size_t extent_count, uint8_t *state_map, size_t state_map_bytes);
 /* Install a platform guard before enabling concurrent CPU access. The acquire
- * callback must serialize all PMM users and disable local interrupts until the
- * matching release callback. NULL callbacks select BSP-only/external locking. */
+ * callback must serialize all PMM users, save/disable local interrupts, and
+ * return per-call IRQ state in token; release restores that exact token. NULL callbacks select BSP-only/external locking. */
 nusantara_os_pmm_status_t nusantara_os_pmm_set_guard(
     nusantara_os_physical_frame_allocator_t *allocator, void *context,
     nusantara_os_pmm_guard_acquire_fn acquire,
