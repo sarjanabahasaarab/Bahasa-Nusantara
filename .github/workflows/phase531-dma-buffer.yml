@@ -4,12 +4,14 @@ on:
     paths:
       - 'src/runtime/os/arch/x86_64/dma-buffer.*'
       - 'pengujian/os/uji_dma_buffer_fase531.c'
+      - 'docs/os/PHASE-660-DMA-RELEASE-OWNERSHIP.md'
       - '.github/workflows/phase531-dma-buffer.yml'
   push:
     branches: [main]
     paths:
       - 'src/runtime/os/arch/x86_64/dma-buffer.*'
       - 'pengujian/os/uji_dma_buffer_fase531.c'
+      - 'docs/os/PHASE-660-DMA-RELEASE-OWNERSHIP.md'
       - '.github/workflows/phase531-dma-buffer.yml'
 jobs:
   host-test:
