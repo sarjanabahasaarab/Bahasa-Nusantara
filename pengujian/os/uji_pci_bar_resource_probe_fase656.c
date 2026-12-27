@@ -121,7 +121,6 @@ int main(void) {
     assert(fake.config[6] == UINT32_C(0x34500004));
     assert(fake.config[7] == UINT32_C(0x00000012));
     assert((fake.config[1] & NUS_PCI_COMMAND_IO_SPACE) != 0u);
-    assert((fake.config[1] & NUS_PCI_COMMAND_IO_SPACE) != 0u);
     assert((fake.config[1] & NUS_PCI_COMMAND_MEMORY_SPACE) != 0u);
     assert((fake.config[1] & NUS_PCI_COMMAND_BUS_MASTER) == 0u);
     assert(fake.lock_depth == 0u);
@@ -140,6 +139,7 @@ int main(void) {
     assert(nus_pci_cf8cfc_probe_bar_sizes(
         &pci, &io16, 0u, 2u, 0u, 0u, sizes) == -5);
     assert(fake.config[9] == UINT32_C(0x00080002));
+    assert((fake.config[1] & NUS_PCI_COMMAND_IO_SPACE) != 0u);
     assert((fake.config[1] & NUS_PCI_COMMAND_MEMORY_SPACE) != 0u);
     assert((fake.config[1] & NUS_PCI_COMMAND_BUS_MASTER) == 0u);
     assert(fake.lock_depth == 0u);
@@ -150,6 +150,7 @@ int main(void) {
     assert(nus_pci_cf8cfc_probe_bar_sizes(
         &pci, &io16, 0u, 2u, 0u, 0u, sizes) == -5);
     assert(fake.config[9] == UINT32_C(0xF0080002));
+    assert((fake.config[1] & NUS_PCI_COMMAND_IO_SPACE) != 0u);
     assert((fake.config[1] & NUS_PCI_COMMAND_MEMORY_SPACE) != 0u);
     assert((fake.config[1] & NUS_PCI_COMMAND_BUS_MASTER) == 0u);
     assert(fake.lock_depth == 0u);
