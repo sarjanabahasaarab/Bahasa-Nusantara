@@ -19,9 +19,19 @@ int nus_virtio_blk_enable_memory_decode(
         binding->config_regions.common.virtual_address == 0 ||
         binding->config_regions.device.virtual_address == 0 ||
         binding->notify_region.virtual_address == 0 ||
+        binding->common_io.length < 56u ||
         binding->common_io.read == 0 || binding->common_io.write == 0 ||
+        binding->common_io.context == 0 ||
+        binding->config_io.common_length < 56u ||
+        binding->config_io.device_length < 8u ||
+        binding->config_io.read_common == 0 ||
         binding->config_io.read_device == 0 ||
-        binding->notify_io.write == 0)
+        binding->config_io.context == 0 ||
+        binding->notify_io.length == 0u ||
+        binding->notify_io.offset_multiplier == 0u ||
+        binding->notify_io.write == 0 ||
+        binding->notify_io.write_barrier == 0 ||
+        binding->notify_io.context == 0)
         return NUS_VIRTIO_PCI_DECODE_MAPPING;
     if (nus_pci_cf8cfc_enable_memory_space(pci, io16, bus, device,
                                           function) != 0)
