@@ -1,6 +1,6 @@
 #include "virtio-block-pci-decode.h"
 
-int nus_virtio_blk_enable_memory_decode(
+nus_virtio_pci_decode_result nus_virtio_blk_enable_memory_decode(
     nus_pci_cf8cfc *pci, const nus_pci_io16 *io16,
     uint8_t bus, uint8_t device, uint8_t function,
     const nus_virtio_blk_pci_mmio_owner *owner,
