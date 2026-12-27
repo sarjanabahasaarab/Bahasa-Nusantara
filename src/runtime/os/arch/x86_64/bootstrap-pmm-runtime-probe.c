@@ -158,6 +158,9 @@ int nusantara_kernel_native_bootstrap_pmm_probe(void)
 
     serial_text("NUSANTARA_PMM_PROBE_BEGIN\r\n");
     free_frames_before = *free_frame_counter;
+    serial_text("NUSANTARA_PMM_FREE_COUNT_BEFORE=");
+    serial_hex64((uint64_t)free_frames_before);
+    serial_text("\\r\\n");
     if (nus_x86_64_bootstrap_direct_map_init(&direct_map) != 0)
         return -1;
     serial_text("NUSANTARA_PMM_DIRECT_MAP_INIT_OK\r\n");
@@ -169,8 +172,11 @@ int nusantara_kernel_native_bootstrap_pmm_probe(void)
     serial_text("NUSANTARA_PMM_ADAPTER_INIT_OK\r\n");
     if (ops.allocate_table(ops.context, &physical, &entries) != 0)
         return -3;
+    serial_text("NUSANTARA_PMM_FREE_COUNT_AFTER_ALLOC=");
+    serial_hex64((uint64_t)*free_frame_counter);
+    serial_text("\\r\\n");
     if (free_frames_before == 0u || *free_frame_counter != free_frames_before - 1u) {
-        serial_text("NUSANTARA_PMM_FREE_COUNT_ALLOC_FAILED\r\n");
+        serial_text("NUSANTARA_PMM_FREE_COUNT_ALLOC_FAILED\\r\\n");
         return -17;
     }
     serial_text("NUSANTARA_PMM_FREE_COUNT_ALLOC_OK\r\n");
