@@ -131,7 +131,7 @@ int nus_dma_buffer_release(nus_dma_release_fn release,
     if (nus_dma_buffer_is_empty(buffer)) return 0;
     if (buffer->physical_address == 0u ||
         buffer->virtual_address == (uintptr_t)0u ||
-        buffer->length == 0u || buffer->allocator_token == NULL) return -2;
+        buffer->length == 0u) return -2;
 
     release(context, buffer);
     return nus_dma_buffer_is_empty(buffer) ? 0 : -3;
