@@ -5,6 +5,8 @@ on:
       - 'src/runtime/os/arch/arm64/arm64-pmm-guard.*'
       - 'src/runtime/os/arch/arm64/boot-main.c'
       - 'scripts/build-arm64-image.mjs'
+      - 'pengujian/os/uji_arm64_pmm_guard_boot_wiring_fase668.py'
+      - 'docs/os/PHASE-668-ARM64-PMM-BOOT-WIRING.md'
       - '.github/workflows/phase668-arm64-pmm-boot-wiring.yml'
   push:
     branches: [main]
