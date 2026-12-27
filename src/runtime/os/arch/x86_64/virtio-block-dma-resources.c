@@ -111,7 +111,7 @@ int nus_virtio_blk_dma_resources_provision(
             common, queue_index, queue_size,
             r->queue_memory.physical_address,
             r->queue_memory.physical_address +
-                (uint64_t)((uint32_t)queue_size * 16u + 4u),
+                (uint64_t)((uint32_t)queue_size * 16u),
             r->queue_memory.physical_address +
                 (uint64_t)(((uint32_t)queue_size * 16u +
                             4u + (uint32_t)queue_size * 2u + 3u) & ~3u),
