@@ -155,17 +155,23 @@ rollback() {
   if [[ "$MODIFIED" -eq 1 ]]; then
     echo "[PERINGATAN] Instalasi gagal; mencoba memulihkan MBR/area awal disk dan isi ESP."
     if [[ "$MOUNTED" -eq 1 ]]; then
-      umount "$MOUNT_DIR" || ROLLBACK_FAILED=1
-      MOUNTED=0
+      if umount "$MOUNT_DIR"; then
+        MOUNTED=0
+      else
+        ROLLBACK_FAILED=1
+        echo "[KRITIS] ESP masih ter-mount; pemulihan raw ditunda untuk mencegah penulisan bersamaan dengan filesystem aktif." >&2
+      fi
     fi
-    if [[ -s "$BACKUP_DIR/esp-before.img" ]]; then
-      dd if="$BACKUP_DIR/esp-before.img" of="$BOOT_PART" bs=4M conv=notrunc,fsync status=none || ROLLBACK_FAILED=1
+    if [[ "$MOUNTED" -eq 0 ]]; then
+      if [[ -s "$BACKUP_DIR/esp-before.img" ]]; then
+        dd if="$BACKUP_DIR/esp-before.img" of="$BOOT_PART" bs=4M conv=notrunc,fsync status=none || ROLLBACK_FAILED=1
+      fi
+      if [[ -s "$BACKUP_DIR/bios-boot-partition.bin" && -n "$BIOS_PART" ]]; then
+        dd if="$BACKUP_DIR/bios-boot-partition.bin" of="$BIOS_PART" bs=4M conv=notrunc,fsync status=none || ROLLBACK_FAILED=1
+      fi
+      dd if="$BACKUP_DIR/disk-prefix.bin" of="$DISK" bs=1M conv=notrunc,fsync status=none || ROLLBACK_FAILED=1
+      sync || ROLLBACK_FAILED=1
     fi
-    if [[ -s "$BACKUP_DIR/bios-boot-partition.bin" && -n "$BIOS_PART" ]]; then
-      dd if="$BACKUP_DIR/bios-boot-partition.bin" of="$BIOS_PART" bs=4M conv=notrunc,fsync status=none || ROLLBACK_FAILED=1
-    fi
-    dd if="$BACKUP_DIR/disk-prefix.bin" of="$DISK" bs=1M conv=notrunc,fsync status=none || ROLLBACK_FAILED=1
-    sync || ROLLBACK_FAILED=1
     if [[ "$ROLLBACK_FAILED" -eq 0 ]]; then
       echo "[PULIH] Boot area dan ESP dipulihkan. Backup tersimpan: $BACKUP_DIR"
     else
