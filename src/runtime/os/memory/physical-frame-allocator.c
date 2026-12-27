@@ -73,36 +73,26 @@ nusantara_os_pmm_status_t nusantara_os_pmm_init(
     size_t required;
     size_t i;
     if (!a) return NUSANTARA_OS_PMM_INVALID_ARGUMENT;
-
-    /*
-     * Invalidate any previous instance before validating replacement inputs.
-     * A failed reinitialization must never leave stale allocator state usable.
-     */
     a->initialized = 0u;
-    if (!extents || extent_count == 0u || !state_map) {
+    if (!extents || extent_count == 0u || !state_map)
         return NUSANTARA_OS_PMM_INVALID_ARGUMENT;
-    }
     for (i = 0; i < extent_count; ++i) {
         const uint64_t base = extents[i].base;
         const uint64_t length = extents[i].length;
         uint64_t frames;
         if (length == 0u || base % NUSANTARA_OS_PAGE_SIZE != 0u ||
             length % NUSANTARA_OS_PAGE_SIZE != 0u ||
-            base > PMM_U64_LIMIT - length) {
+            base > PMM_U64_LIMIT - length)
             return NUSANTARA_OS_PMM_INVALID_EXTENT;
-        }
         if (i != 0u && base < previous_end) return NUSANTARA_OS_PMM_OVERLAP;
         frames = length / NUSANTARA_OS_PAGE_SIZE;
         if (total > UINT64_MAX - frames) return NUSANTARA_OS_PMM_OVERFLOW;
         total += frames;
         previous_end = base + length;
     }
-
-    /* Four two-bit frame states fit in each byte. */
     if (total / 4u > (uint64_t)SIZE_MAX) return NUSANTARA_OS_PMM_OVERFLOW;
     required = (size_t)(total / 4u + ((total % 4u) != 0u ? 1u : 0u));
     if (state_map_bytes < required) return NUSANTARA_OS_PMM_BITMAP_TOO_SMALL;
-
     a->extents = extents;
     a->extent_count = extent_count;
     a->state_map = state_map;
@@ -124,14 +114,11 @@ nusantara_os_pmm_status_t nusantara_os_pmm_reserve(
     if (!locate_frame(a, base, &first_index)) return NUSANTARA_OS_PMM_NOT_MANAGED;
     if (!locate_frame(a, base + length - NUSANTARA_OS_PAGE_SIZE, &last_index) ||
         last_index < first_index ||
-        last_index - first_index + 1u != length / NUSANTARA_OS_PAGE_SIZE) {
+        last_index - first_index + 1u != length / NUSANTARA_OS_PAGE_SIZE)
         return NUSANTARA_OS_PMM_NOT_MANAGED;
-    }
-
-    /* Validate all frames before changing any state. */
-    for (cursor = first_index; cursor <= last_index; ++cursor) {
-        if (frame_state(a, cursor) == 1u) return NUSANTARA_OS_PMM_ALREADY_ALLOCATED;
-    }
+    for (cursor = first_index; cursor <= last_index; ++cursor)
+        if (frame_state(a, cursor) == 1u)
+            return NUSANTARA_OS_PMM_ALREADY_ALLOCATED;
     for (cursor = first_index; cursor <= last_index; ++cursor) {
         if (frame_state(a, cursor) == 0u) {
             set_frame_state(a, cursor, 2u);
@@ -162,17 +149,14 @@ nusantara_os_pmm_status_t nusantara_os_pmm_allocate_contiguous(
     nusantara_os_physical_frame_allocator_t *a, uint64_t count,
     uint64_t *physical_address) {
     uint64_t i, run = 0u, start = 0u, previous = 0u;
-    if (!valid_allocator(a) || !physical_address || count == 0u) {
+    if (!valid_allocator(a) || !physical_address || count == 0u)
         return NUSANTARA_OS_PMM_INVALID_ARGUMENT;
-    }
     if (count > a->free_frames) return NUSANTARA_OS_PMM_OUT_OF_MEMORY;
-
     for (i = 0u; i < a->total_frames; ++i) {
         uint64_t address;
         if (frame_state(a, i) != 0u || !address_for_index(a, i, &address) ||
-            (run != 0u && address != previous + NUSANTARA_OS_PAGE_SIZE)) {
+            (run != 0u && address != previous + NUSANTARA_OS_PAGE_SIZE))
             run = 0u;
-        }
         if (frame_state(a, i) == 0u && address_for_index(a, i, &address)) {
             if (run == 0u) start = i;
             ++run;
@@ -190,48 +174,35 @@ nusantara_os_pmm_status_t nusantara_os_pmm_allocate_contiguous(
     return NUSANTARA_OS_PMM_OUT_OF_MEMORY;
 }
 
-
 nusantara_os_pmm_status_t nusantara_os_pmm_allocate_dma(
     nusantara_os_physical_frame_allocator_t *a,
     uint64_t count, uint64_t alignment_bytes, uint64_t boundary_bytes,
     uint64_t max_physical_address, uint64_t *physical_address) {
-    uint64_t i;
-    uint64_t allocation_bytes;
-
+    uint64_t i, allocation_bytes;
     if (!valid_allocator(a) || !physical_address || count == 0u ||
         alignment_bytes == 0u ||
         (alignment_bytes & (alignment_bytes - 1u)) != 0u ||
         (boundary_bytes != 0u &&
          (boundary_bytes & (boundary_bytes - 1u)) != 0u) ||
-        count > UINT64_MAX / NUSANTARA_OS_PAGE_SIZE) {
+        count > UINT64_MAX / NUSANTARA_OS_PAGE_SIZE)
         return NUSANTARA_OS_PMM_INVALID_ARGUMENT;
-    }
     allocation_bytes = count * NUSANTARA_OS_PAGE_SIZE;
-    if (boundary_bytes != 0u && allocation_bytes > boundary_bytes) {
+    if (boundary_bytes != 0u && allocation_bytes > boundary_bytes)
         return NUSANTARA_OS_PMM_INVALID_ARGUMENT;
-    }
     if (count > a->free_frames) return NUSANTARA_OS_PMM_OUT_OF_MEMORY;
-
-    /* Search without mutating the bitmap; commit only after a complete run fits. */
     for (i = 0u; i < a->total_frames && count <= a->total_frames - i; ++i) {
-        uint64_t start_address;
-        uint64_t end_address;
-        uint64_t j;
+        uint64_t start_address, end_address, j;
         int suitable = 1;
-
         if (frame_state(a, i) != 0u ||
             !address_for_index(a, i, &start_address) ||
             (start_address & (alignment_bytes - 1u)) != 0u ||
-            allocation_bytes - 1u > UINT64_MAX - start_address) {
+            allocation_bytes - 1u > UINT64_MAX - start_address)
             continue;
-        }
         end_address = start_address + allocation_bytes - 1u;
         if (end_address > max_physical_address) continue;
         if (boundary_bytes != 0u &&
-            start_address / boundary_bytes != end_address / boundary_bytes) {
+            start_address / boundary_bytes != end_address / boundary_bytes)
             continue;
-        }
-
         for (j = 1u; j < count; ++j) {
             uint64_t next_address;
             if (frame_state(a, i + j) != 0u ||
@@ -242,7 +213,6 @@ nusantara_os_pmm_status_t nusantara_os_pmm_allocate_dma(
             }
         }
         if (!suitable) continue;
-
         for (j = 0u; j < count; ++j) set_frame_state(a, i + j, 1u);
         a->free_frames -= count;
         *physical_address = start_address;
@@ -260,6 +230,37 @@ nusantara_os_pmm_status_t nusantara_os_pmm_free(
     if (frame_state(a, index) != 1u) return NUSANTARA_OS_PMM_ALREADY_ALLOCATED;
     set_frame_state(a, index, 0u);
     ++a->free_frames;
+    return NUSANTARA_OS_PMM_OK;
+}
+
+nusantara_os_pmm_status_t nusantara_os_pmm_free_contiguous(
+    nusantara_os_physical_frame_allocator_t *a,
+    uint64_t physical_address, uint64_t count) {
+    uint64_t first_index, last_index, i;
+    uint64_t byte_length;
+
+    if (!valid_allocator(a) || count == 0u ||
+        count > UINT64_MAX / NUSANTARA_OS_PAGE_SIZE)
+        return NUSANTARA_OS_PMM_INVALID_ARGUMENT;
+    byte_length = count * NUSANTARA_OS_PAGE_SIZE;
+    if (physical_address > UINT64_MAX - byte_length)
+        return NUSANTARA_OS_PMM_OVERFLOW;
+    if (!locate_frame(a, physical_address, &first_index))
+        return NUSANTARA_OS_PMM_NOT_MANAGED;
+    if (!locate_frame(a, physical_address + byte_length -
+                      NUSANTARA_OS_PAGE_SIZE, &last_index) ||
+        last_index < first_index || last_index - first_index + 1u != count)
+        return NUSANTARA_OS_PMM_NOT_MANAGED;
+
+    /* Validate the entire run before committing any free operation. */
+    for (i = first_index; i <= last_index; ++i) {
+        const uint8_t state = frame_state(a, i);
+        if (state == 2u) return NUSANTARA_OS_PMM_RESERVED_FRAME;
+        if (state != 1u) return NUSANTARA_OS_PMM_ALREADY_ALLOCATED;
+    }
+    for (i = first_index; i <= last_index; ++i)
+        set_frame_state(a, i, 0u);
+    a->free_frames += count;
     return NUSANTARA_OS_PMM_OK;
 }
 
