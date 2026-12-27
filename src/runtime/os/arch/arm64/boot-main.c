@@ -392,9 +392,9 @@ int nusantara_arm64_boot_main(uint64_t dtb_phys) {
  }
  puts_uart("NUSANTARA_ARM64_PMM_BOOTSTRAP_OK\r\n");
  if(nusantara_arm64_pmm_guard_init(&pmm_guard,&allocator)!=0){
-  puts_uart("NUSANTARA_ARM64_PMM_GUARD_INSTALL_FAILED\\r\\n");return 20;
+  puts_uart("NUSANTARA_ARM64_PMM_GUARD_INSTALL_FAILED\r\n");return 20;
  }
- puts_uart("NUSANTARA_ARM64_PMM_GUARD_INSTALLED\\r\\n");
+ puts_uart("NUSANTARA_ARM64_PMM_GUARD_INSTALLED\r\n");
  if(ram_count==0u||reserved_count<2u||nusantara_os_pmm_total_frames(&allocator)==0u||nusantara_os_pmm_free_frames(&allocator)==0u){
   puts_uart("NUSANTARA_ARM64_PMM_FAIL: empty PMM map\r\n");return 7;
  }
