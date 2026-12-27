@@ -38,6 +38,21 @@ static int partuuid_outputs_disjoint(
                                 partuuid, partuuid_length))
         return 0;
 
+    for (size_t i = 0u; i < 19u; ++i) {
+        if (protected_ranges[i].pointer == NULL ||
+            protected_ranges[i].bytes == 0u ||
+            partuuid_ranges_overlap(protected_ranges[i].pointer,
+                                    protected_ranges[i].bytes,
+                                    parent, sizeof(*parent)) ||
+            partuuid_ranges_overlap(protected_ranges[i].pointer,
+                                    protected_ranges[i].bytes,
+                                    workspace, sizeof(*workspace)) ||
+            partuuid_ranges_overlap(protected_ranges[i].pointer,
+                                    protected_ranges[i].bytes,
+                                    partuuid, partuuid_length))
+            return 0;
+    }
+
     for (size_t i = 0u; i < 5u; ++i) {
         if (scratch[i].pointer == NULL || scratch[i].bytes == 0u ||
             partuuid_ranges_overlap(scratch[i].pointer, scratch[i].bytes,
