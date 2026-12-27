@@ -25,8 +25,21 @@ int main(void){
  assert(nus_initramfs_newc_walk(archive,used,visit,&count,&stats)==NUS_INITRAMFS_NEWC_OK);
  assert(count==2u&&stats.entries==2u&&stats.directories==1u&&stats.regular_files==1u&&stats.file_bytes==4u);
  nus_initramfs_newc_stats unchanged=stats;
+ size_t callbacks_before=count;
  assert(nus_initramfs_newc_walk(archive,used-1u,visit,&count,&stats)==NUS_INITRAMFS_NEWC_TRAILER);
+ assert(count==callbacks_before);
  assert(memcmp(&stats,&unchanged,sizeof stats)==0);
+ used=0u;add("abc",0100644u,1u,"x",1u);finish();
+ archive[114]=0x7fu;
+ callbacks_before=count;
+ assert(nus_initramfs_newc_walk(archive,used,visit,&count,&stats)==NUS_INITRAMFS_NEWC_TRUNCATED);
+ assert(count==callbacks_before);
+ used=0u;add("a",0100644u,1u,"x",1u);finish();
+ /* Header(110)+name("a\\0")+padding(0): data starts at byte 112. */
+ archive[113]=0x7fu;
+ callbacks_before=count;
+ assert(nus_initramfs_newc_walk(archive,used,visit,&count,&stats)==NUS_INITRAMFS_NEWC_TRUNCATED);
+ assert(count==callbacks_before);
  used=0u;add("../escape",0100644u,1u,"x",1u);finish();
  assert(nus_initramfs_newc_walk(archive,used,visit,&count,&stats)==NUS_INITRAMFS_NEWC_PATH);
  used=0u;add("a",0100644u,1u,"x",1u);add("A",0100644u,1u,"y",1u);finish();
