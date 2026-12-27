@@ -8,36 +8,30 @@ static uint64_t frame_count(uint32_t length) {
 }
 static int release_frames(nus_x86_64_bootstrap_dma_allocator *a,
                           uint64_t base, uint64_t count) {
-    uint64_t i;
-    int result = 0;
-
-    /*
-     * Attempt every release even after one failure. A failed PMM release
-     * faults the allocator closed, but must not prevent later frames in the
-     * same owned run from being returned to the PMM.
-     */
-    for (i = 0u; i < count; ++i) {
-        uint64_t offset = i * NUS_BOOT_DMA_PAGE;
-        if (base > UINT64_MAX - offset ||
-            a->release_frame(base + offset) != 1u) {
-            a->faulted = 1u;
-            result = -1;
-        }
+    if (a == NULL || count == 0u || a->release_run == NULL ||
+        (base & (NUS_BOOT_DMA_PAGE - 1u)) != 0u ||
+        count > UINT64_MAX / NUS_BOOT_DMA_PAGE ||
+        base > UINT64_MAX - count * NUS_BOOT_DMA_PAGE ||
+        a->release_run(base, count) != 1u) {
+        if (a != NULL) a->faulted = 1u;
+        return -1;
     }
-    return result;
+    return 0;
 }
 int nus_x86_64_bootstrap_dma_allocator_init(
     nus_x86_64_bootstrap_dma_allocator *a,
     nus_x86_64_bootstrap_pmm_allocate_fn allocate_frame,
     nus_x86_64_bootstrap_pmm_release_fn release_frame,
+    nus_x86_64_bootstrap_pmm_release_run_fn release_run,
     const nus_x86_64_bootstrap_direct_map *direct_map) {
     if (a == NULL || allocate_frame == NULL || release_frame == NULL ||
-        direct_map == NULL) return -1;
+        release_run == NULL || direct_map == NULL) return -1;
     if (a->initialized == 1u || a->faulted != 0u) return -2;
     if (direct_map->physical_limit < NUS_BOOT_DMA_PAGE ||
         direct_map->virtual_base == 0u) return -3;
     a->allocate_frame = allocate_frame;
     a->release_frame = release_frame;
+    a->release_run = release_run;
     a->direct_map = direct_map;
     a->initialized = 1u;
     a->faulted = 0u;
@@ -58,7 +52,7 @@ int nus_x86_64_bootstrap_dma_allocate(
     buffer->allocator_token = NULL;
     if (a == NULL || a->initialized != 1u || a->faulted != 0u ||
         a->allocate_frame == NULL || a->release_frame == NULL ||
-        a->direct_map == NULL) return -2;
+        a->release_run == NULL || a->direct_map == NULL) return -2;
     if (length == 0u || length > NUS_DMA_MAX_ALLOCATION_BYTES ||
         alignment == 0u || (alignment & (alignment - 1u)) != 0u)
         return -3;
