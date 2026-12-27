@@ -7,6 +7,7 @@ on:
       - 'docs/os/PHASE-656-SAFE-PCI-BAR-RESOURCE-DISCOVERY.md'
       - 'docs/os/PHASE-657-BELOW-1MIB-PCI-BAR-RESERVED-BITS.md'
       - 'docs/os/PHASE-658-PCI-BAR-PROBE-DISABLE-IO-DECODE.md'
+      - 'docs/os/PHASE-659-IO-BAR-RESERVED-BIT-VALIDATION.md'
       - '.github/workflows/phase656-safe-pci-bar-resource-discovery.yml'
   push:
     branches: [main]
