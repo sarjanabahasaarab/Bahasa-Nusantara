@@ -87,7 +87,7 @@ int main(void)
 
     /* The synchronous contract is implemented for the single active BSP. */
     assert(ops.invalidate_page_sync(
-        ops.context, UINT64_C(0xFFFF900000000000)) == 0);
+        ops.context, NUS_X86_64_VA_PCI_MMIO_BASE) == 0);
     assert(invalidations == 1u);
     puts("Phase 595: bootstrap PMM rollback and BSP sync invalidation: PASS");
     return 0;
