@@ -5,7 +5,7 @@ The generic physical-frame allocator previously relied entirely on external seri
 
 ## Contract
 - Install the paired acquire/release callbacks with `nusantara_os_pmm_set_guard` during single-CPU bootstrap, before APs or concurrent callers are enabled.
-- The acquire callback must serialize every caller sharing this allocator and disable local interrupts until the matching release callback. An x86 platform may adapt the existing IRQ-save page-table spinlock; an AArch64 platform must provide its own equivalent.
+- The acquire callback must serialize every caller sharing this allocator, save/disable local interrupts, and return the saved per-call state through its token; release receives that same token and restores the exact prior interrupt state. An x86 platform may adapt the existing IRQ-save page-table spinlock; an AArch64 platform must provide its own equivalent.
 - Allocation, contiguous allocation, DMA allocation, reservation, single-frame free, contiguous free, and frame-count queries all use the same guard.
 - Supplying only one callback is rejected. A second guard installation is rejected. Reinitialization clears the configured guard and must only happen while the allocator is quiescent.
 - If no guard is installed, the allocator remains BSP-only or requires external serialization. This phase does not silently claim SMP safety.
