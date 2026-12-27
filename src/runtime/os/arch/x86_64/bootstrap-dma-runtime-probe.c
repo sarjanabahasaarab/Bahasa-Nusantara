@@ -69,24 +69,47 @@ static int bootstrap_frame_is_reserved(uint64_t physical_address) {
     return 0;
 }
 
+/* Phase 665: the normalized boot catalog also contains dynamic exclusions. */
+static int bootstrap_frame_intersects_catalog(uint64_t physical_address) {
+    volatile uint32_t *catalog_count =
+        (volatile uint32_t *)(uintptr_t)0x00271000u;
+    volatile uint64_t *catalog =
+        (volatile uint64_t *)(uintptr_t)0x00271100u;
+    uint32_t count = *catalog_count;
+    uint32_t i;
+    uint64_t frame_end = physical_address + UINT64_C(4096);
+    if (count == 0u || count > 160u ||
+        frame_end < physical_address) return -1;
+    for (i = 0u; i < count; ++i) {
+        uint64_t start = catalog[(uint64_t)i * 2u];
+        uint64_t end = catalog[(uint64_t)i * 2u + 1u];
+        if (start >= end) return -1;
+        if (physical_address < end && start < frame_end) return 1;
+    }
+    return 0;
+}
+
 /* Phase 662: BSP-only batch release before AP startup; validate all bits first. */
 static uint64_t bootstrap_release_run(uint64_t base, uint64_t count) {
     volatile uint32_t *free_count = (volatile uint32_t *)(uintptr_t)0x00279000u;
     volatile uint32_t *free_map = (volatile uint32_t *)(uintptr_t)0x00279100u;
     volatile uint32_t *owned_map = (volatile uint32_t *)(uintptr_t)0x0027A100u;
     volatile uint32_t *managed_count = (volatile uint32_t *)(uintptr_t)0x00279004u;
+    volatile uint32_t *catalog_count = (volatile uint32_t *)(uintptr_t)0x00271000u;
     uint64_t first, i;
     if (count == 0u || (base & UINT64_C(0xFFF)) != 0u ||
         base >= UINT64_C(0x04000000) ||
         count > (UINT64_C(0x04000000) - base) / UINT64_C(4096))
         return 0u;
     if (*managed_count != UINT32_C(0x4000) ||
+        *catalog_count == 0u || *catalog_count > 160u ||
         *free_count > *managed_count || count > *managed_count ||
         *free_count > *managed_count - count)
         return 0u;
     first = base / UINT64_C(4096);
     for (i = 0u; i < count; ++i) {
-        if (bootstrap_frame_is_reserved(base + i * UINT64_C(4096)))
+        if (bootstrap_frame_is_reserved(base + i * UINT64_C(4096)) ||
+            bootstrap_frame_intersects_catalog(base + i * UINT64_C(4096)) != 0)
             return 0u;
         uint64_t frame = first + i;
         uint32_t mask = UINT32_C(1) << (uint32_t)(frame & 31u);
@@ -134,6 +157,63 @@ static int bootstrap_reserved_release_guard_probe(void) {
     return result ? 0 : -2;
 }
 
+
+/* Phase 665: a dynamic firmware/module exclusion is never batch-released. */
+static int bootstrap_dynamic_reserved_release_guard_probe(void) {
+    volatile uint32_t *free_count = (volatile uint32_t *)(uintptr_t)0x00279000u;
+    volatile uint32_t *free_map = (volatile uint32_t *)(uintptr_t)0x00279100u;
+    volatile uint32_t *owned_map = (volatile uint32_t *)(uintptr_t)0x0027A100u;
+    volatile uint32_t *catalog_count = (volatile uint32_t *)(uintptr_t)0x00271000u;
+    volatile uint64_t *catalog = (volatile uint64_t *)(uintptr_t)0x00271100u;
+    uint32_t count = *catalog_count, frame;
+    uint32_t selected = UINT32_MAX, word, mask;
+    uint64_t old_start, old_end, address;
+    uint32_t old_free, old_owned, old_count;
+    int result;
+    if (count == 0u || count >= 160u || *free_count == 0u)
+        return -1;
+    /* Find a genuinely free, non-reserved page to temporarily reserve. */
+    for (frame = 0u; frame < UINT32_C(0x4000); ++frame) {
+        address = (uint64_t)frame * UINT64_C(4096);
+        if (bootstrap_frame_is_reserved(address) ||
+            bootstrap_frame_intersects_catalog(address) != 0)
+            continue;
+        word = frame >> 5;
+        mask = UINT32_C(1) << (frame & 31u);
+        if ((free_map[word] & mask) == 0u &&
+            (owned_map[word] & mask) == 0u) {
+            selected = frame;
+            break;
+        }
+    }
+    if (selected == UINT32_MAX) return -2;
+    address = (uint64_t)selected * UINT64_C(4096);
+    word = selected >> 5;
+    mask = UINT32_C(1) << (selected & 31u);
+    old_start = catalog[(uint64_t)count * 2u];
+    old_end = catalog[(uint64_t)count * 2u + 1u];
+    old_free = free_map[word];
+    old_owned = owned_map[word];
+    old_count = *free_count;
+    catalog[(uint64_t)count * 2u] = address;
+    catalog[(uint64_t)count * 2u + 1u] = address + UINT64_C(4096);
+    *catalog_count = count + 1u;
+    /* Simulate the allocator's allocated state for the newly reserved page. */
+    owned_map[word] |= mask;
+    --(*free_count);
+    result = bootstrap_release_run(address, 1u) == 0u &&
+        (free_map[word] & mask) == (old_free & mask) &&
+        (owned_map[word] & mask) != 0u &&
+        *free_count == old_count - 1u;
+    free_map[word] = old_free;
+    owned_map[word] = old_owned;
+    *free_count = old_count;
+    *catalog_count = count;
+    catalog[(uint64_t)count * 2u] = old_start;
+    catalog[(uint64_t)count * 2u + 1u] = old_end;
+    return result ? 0 : -3;
+}
+
 int nusantara_kernel_native_bootstrap_dma_probe(void) {
     nus_x86_64_bootstrap_direct_map direct_map = {0u, 0u};
     nus_x86_64_bootstrap_dma_allocator allocator = {0};
@@ -152,6 +232,8 @@ int nusantara_kernel_native_bootstrap_dma_probe(void) {
     serial_text("NUSANTARA_BOOTSTRAP_DMA_PROBE_BEGIN\r\n");
     if (bootstrap_reserved_release_guard_probe() != 0) return -7;
     serial_text("NUSANTARA_BOOTSTRAP_DMA_RESERVED_RELEASE_GUARD_OK\r\n");
+    if (bootstrap_dynamic_reserved_release_guard_probe() != 0) return -8;
+    serial_text("NUSANTARA_BOOTSTRAP_DMA_DYNAMIC_RESERVED_RELEASE_GUARD_OK\r\n");
     if (nus_x86_64_bootstrap_direct_map_init(&direct_map) != 0)
         return -1;
     if (nus_x86_64_bootstrap_dma_allocator_init(
