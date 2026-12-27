@@ -7,6 +7,8 @@ CC="${CC:-cc}"
 "$CC" -std=c11 -Wall -Wextra -Werror -pedantic -O2 \
   -I "$ROOT/src/runtime/os/components" \
   "$ROOT/pengujian/os/uji_fs_mount_v3_partuuid.c" \
+  "$ROOT/src/runtime/os/components/09-multiboot2-root-device.c" \
+  "$ROOT/src/runtime/os/components/09-multiboot2-root-mount.c" \
   "$ROOT/src/runtime/os/components/20-fs-mount-v3-partuuid.c" \
   "$ROOT/src/runtime/os/components/20-gpt-partition-device.c" \
   "$ROOT/src/runtime/os/components/09-fs-mount-v3.c" \
