@@ -43,8 +43,9 @@ const kernelStackPmmSource = join(root, 'src/runtime/os/arch/x86_64/kernel-stack
 const rootDeviceSource = join(root, 'src/runtime/os/components/09-multiboot2-root-device.c');
 const initramfsParserSource = join(root, 'src/runtime/os/components/09-initramfs-newc.c');
 const moduleCatalogSource = join(root, 'src/runtime/os/components/09-multiboot2-module.c');
+const pmmRangeReservationSource = join(root, 'src/runtime/os/components/09-pmm-range-reservation.c');
 const initramfsBootSource = join(root, 'src/runtime/os/arch/x86_64/initramfs-native-boot.c');
-for (const file of [pciSource, pciHeader, contractSource, pciProbeSource, virtioPciSource, virtioBlkDiscoverySource, freestandingMemorySource, bootstrapDmaSource, bootstrapDmaProbeSource, dmaBufferSource, dmaSyncSource, dmaSyncNativeSource, bootstrapPmmSource, bootstrapDirectMapSource, bootstrapPmmProbeSource, pageTableSource, physicalFrameAllocatorSource, kernelStackPmmSource, rootDeviceSource, initramfsParserSource, moduleCatalogSource, initramfsBootSource]) {
+for (const file of [pciSource, pciHeader, contractSource, pciProbeSource, virtioPciSource, virtioBlkDiscoverySource, freestandingMemorySource, bootstrapDmaSource, bootstrapDmaProbeSource, dmaBufferSource, dmaSyncSource, dmaSyncNativeSource, bootstrapPmmSource, bootstrapDirectMapSource, bootstrapPmmProbeSource, pageTableSource, physicalFrameAllocatorSource, kernelStackPmmSource, rootDeviceSource, initramfsParserSource, moduleCatalogSource, pmmRangeReservationSource, initramfsBootSource]) {
   if (!existsSync(file)) throw new Error(`Phase 528 source missing: ${file}`);
 }
 
@@ -70,6 +71,7 @@ try {
   const rootDeviceObject = join(temp, 'multiboot2-root-device.o');
   const initramfsParserObject = join(temp, 'initramfs-newc-parser.o');
   const moduleCatalogObject = join(temp, 'multiboot2-module-catalog.o');
+  const pmmRangeReservationObject = join(temp, 'pmm-range-reservation.o');
   const initramfsBootObject = join(temp, 'initramfs-native-boot.o');
   const nativeElf = join(temp, 'native-modules.elf');
   const nativeBinary = join(temp, 'native-modules.bin');
@@ -117,6 +119,7 @@ try {
   run('clang', [...commonFlags, rootDeviceSource, '-o', rootDeviceObject]);
   run('clang', [...commonFlags, initramfsParserSource, '-o', initramfsParserObject]);
   run('clang', [...commonFlags, moduleCatalogSource, '-o', moduleCatalogObject]);
+  run('clang', [...commonFlags, pmmRangeReservationSource, '-o', pmmRangeReservationObject]);
   run('clang', [...commonFlags, initramfsBootSource, '-o', initramfsBootObject]);
   const nativeAlignmentPadding = (16 - (bootstrap.byteLength % 16)) % 16;
   const nativePhysicalAddress = textPhysicalAddress + bootstrap.byteLength + nativeAlignmentPadding;
@@ -134,7 +137,7 @@ SECTIONS
 }
 `;
   writeFileSync(linkerScript, linker);
-  run('ld.lld', ['-m', 'elf_x86_64', '-T', linkerScript, pciProbeObject, virtioPciObject, virtioBlkDiscoveryObject, freestandingMemoryObject, bootstrapDmaObject, bootstrapDmaProbeObject, dmaBufferObject, dmaSyncObject, dmaSyncNativeObject, bootstrapPmmProbeObject, pageTableObject, bootstrapPmmObject, bootstrapDirectMapObject, kernelStackPmmObject, physicalFrameAllocatorObject, rootDeviceObject, initramfsParserObject, moduleCatalogObject, initramfsBootObject, pciObject, contractObject, '-o', nativeElf]);
+  run('ld.lld', ['-m', 'elf_x86_64', '-T', linkerScript, pciProbeObject, virtioPciObject, virtioBlkDiscoveryObject, freestandingMemoryObject, bootstrapDmaObject, bootstrapDmaProbeObject, dmaBufferObject, dmaSyncObject, dmaSyncNativeObject, bootstrapPmmProbeObject, pageTableObject, bootstrapPmmObject, bootstrapDirectMapObject, kernelStackPmmObject, physicalFrameAllocatorObject, rootDeviceObject, initramfsParserObject, moduleCatalogObject, pmmRangeReservationObject, initramfsBootObject, pciObject, contractObject, '-o', nativeElf]);
   const symbols = execFileSync('llvm-readelf', ['-s', nativeElf], { encoding: 'utf8' });
   for (const symbol of ['nusantara_kernel_native_pci_probe', 'nus_pci_cf8cfc_init', 'nus_pci_cf8cfc_read32', 'nus_x86_64_in32', 'nus_x86_64_out32', 'nusantara_kernel_native_contract', 'nusantara_kernel_native_bootstrap_pmm_probe', 'nus_x86_64_bootstrap_pmm_page_table_init', 'nus_x86_64_bootstrap_direct_map_resolve', 'nus_x86_64_pt_map_mmio_page', 'nus_x86_64_pt_unmap_mmio_page', 'nus_x86_64_kernel_stack_pmm_init', 'nus_x86_64_kernel_stack_pmm_map', 'nus_x86_64_kernel_stack_pmm_unmap', 'nusantara_os_pmm_init', 'nusantara_os_pmm_allocate', 'nusantara_os_pmm_free', 'nus_mb2_parse_root_device', 'nus_mb2_find_module', 'nus_initramfs_newc_walk', 'nusantara_kernel_native_initramfs_probe', 'nus_virtio_blk_pci_discover', 'nus_virtio_pci_parse_capabilities', 'nusantara_kernel_native_bootstrap_dma_probe', 'nus_x86_64_bootstrap_dma_allocate', 'nus_x86_64_dma_sync_ops_init']) {
     if (!symbols.includes(symbol)) throw new Error('Phase 528 native symbol missing: ' + symbol);
@@ -177,7 +180,7 @@ SECTIONS
     nativePayloadSha256: sha256(nativePayload),
     kernelBytes: kernelBytes.byteLength,
     kernelSha256: sha256(kernelBytes),
-    modules: ['pci-config.c', 'kernel-native-contract.c', 'pci-enumeration-boot.c', 'virtio-pci.c', 'virtio-block-pci-discovery.c', 'freestanding-memory.c', 'bootstrap-dma-buffer.c', 'bootstrap-dma-runtime-probe.c', 'dma-buffer.c', 'dma-sync.c', 'dma-sync-native.c', 'bootstrap-pmm-runtime-probe.c', 'x86-bootstrap-pmm-page-table.c', 'x86-bootstrap-direct-map.c', 'x86-page-table.c', 'physical-frame-allocator.c', 'kernel-stack-pmm.c', '09-multiboot2-root-device.c', '09-multiboot2-module.c', '09-initramfs-newc.c', 'initramfs-native-boot.c'],
+    modules: ['pci-config.c', 'kernel-native-contract.c', 'pci-enumeration-boot.c', 'virtio-pci.c', 'virtio-block-pci-discovery.c', 'freestanding-memory.c', 'bootstrap-dma-buffer.c', 'bootstrap-dma-runtime-probe.c', 'dma-buffer.c', 'dma-sync.c', 'dma-sync-native.c', 'bootstrap-pmm-runtime-probe.c', 'x86-bootstrap-pmm-page-table.c', 'x86-bootstrap-direct-map.c', 'x86-page-table.c', 'physical-frame-allocator.c', 'kernel-stack-pmm.c', '09-multiboot2-root-device.c', '09-multiboot2-module.c', '09-initramfs-newc.c', '09-pmm-range-reservation.c', 'initramfs-native-boot.c'],
     nativeMultiboot2RootPartuuidParserLinked: true,
     nativeMultiboot2RootPartuuidParserExecutedBeforeBootSentinel: true,
     nativeInitramfsNewcParserLinked: true,
