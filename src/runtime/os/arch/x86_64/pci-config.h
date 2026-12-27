@@ -93,7 +93,8 @@ int nus_pci_cf8cfc_probe_bar_sizes(
 /* Read and decode one firmware-programmed BAR without probing or writing it.
  * header_type must be 0 (endpoint) or 1 (PCI-to-PCI bridge). BAR size is
  * deliberately not guessed; this API never performs destructive sizing writes.
- * A 64-bit BAR consumes the following BAR slot. */
+ * A 64-bit BAR consumes the following BAR slot. Returns -9 for an I/O BAR
+ * with reserved bit 1 set; output fields are cleared on every decode error. */
 int nus_pci_cf8cfc_read_bar(nus_pci_cf8cfc *pci, uint8_t bus,
                             uint8_t device, uint8_t function,
                             uint8_t header_type, uint8_t bar_index,
