@@ -10,6 +10,8 @@ on:
       - "src/runtime/os/arch/arm64/secondary-entry.S"
       - "src/runtime/os/arch/arm64/percpu.*"
       - "src/runtime/os/arch/arm64/psci.*"
+      - "src/runtime/os/arch/arm64/arm64-pmm-guard.*"
+      - "src/runtime/os/memory/physical-frame-allocator.*"
   push:
     branches: [main]
     paths:
@@ -36,13 +38,14 @@ jobs:
         run: |
           mkdir -p /tmp/nusantara-phase524
           clang --target=aarch64-none-elf -mcpu=cortex-a57 -std=c11 -ffreestanding -fno-builtin -fno-stack-protector -mgeneral-regs-only -Wall -Wextra -Werror -Isrc/runtime/os/arch/arm64 -c pengujian/os/qemu_arm64_smp_phase524.S -o /tmp/nusantara-phase524/entry.o
-          clang --target=aarch64-none-elf -mcpu=cortex-a57 -std=c11 -ffreestanding -fno-builtin -fno-stack-protector -mgeneral-regs-only -Wall -Wextra -Werror -DNUSANTARA_ARM64_SMP_ENTRY_DIAGNOSTIC=1 -Isrc/runtime/os/arch/arm64 -c pengujian/os/qemu_arm64_smp_phase524.c -o /tmp/nusantara-phase524/test.o
+          clang --target=aarch64-none-elf -mcpu=cortex-a57 -std=c11 -ffreestanding -fno-builtin -fno-stack-protector -mgeneral-regs-only -Wall -Wextra -Werror -DNUSANTARA_ARM64_SMP_ENTRY_DIAGNOSTIC=1 -DNUSANTARA_ARM64_SMP_PMM_DIAGNOSTIC=1 -Isrc/runtime/os/arch/arm64 -Isrc/runtime/os/memory -c pengujian/os/qemu_arm64_smp_phase524.c -o /tmp/nusantara-phase524/test.o
           clang --target=aarch64-none-elf -mcpu=cortex-a57 -std=c11 -ffreestanding -fno-builtin -fno-stack-protector -mgeneral-regs-only -Wall -Wextra -Werror -Isrc/runtime/os/arch/arm64 -c src/runtime/os/arch/arm64/secondary-entry.S -o /tmp/nusantara-phase524/secondary-entry.S.o
-          clang --target=aarch64-none-elf -mcpu=cortex-a57 -std=c11 -ffreestanding -fno-builtin -fno-stack-protector -mgeneral-regs-only -Wall -Wextra -Werror -DNUSANTARA_ARM64_SMP_ENTRY_DIAGNOSTIC=1 -Isrc/runtime/os/arch/arm64 -c src/runtime/os/arch/arm64/secondary-boot.c -o /tmp/nusantara-phase524/secondary-boot.c.o
-          for source in percpu.c psci.c; do
+          clang --target=aarch64-none-elf -mcpu=cortex-a57 -std=c11 -ffreestanding -fno-builtin -fno-stack-protector -mgeneral-regs-only -Wall -Wextra -Werror -DNUSANTARA_ARM64_SMP_ENTRY_DIAGNOSTIC=1 -DNUSANTARA_ARM64_SMP_PMM_DIAGNOSTIC=1 -Isrc/runtime/os/arch/arm64 -Isrc/runtime/os/memory -c src/runtime/os/arch/arm64/secondary-boot.c -o /tmp/nusantara-phase524/secondary-boot.c.o
+          for source in percpu.c psci.c arm64-pmm-guard.c; do
             clang --target=aarch64-none-elf -mcpu=cortex-a57 -std=c11 -ffreestanding -fno-builtin -fno-stack-protector -mgeneral-regs-only -Wall -Wextra -Werror -Isrc/runtime/os/arch/arm64 -c "src/runtime/os/arch/arm64/$source" -o "/tmp/nusantara-phase524/$source.o"
           done
-          ld.lld -m aarch64elf -nostdlib --no-undefined -T pengujian/os/qemu_arm64_smp_phase524.ld -o /tmp/nusantara-phase524/smp.elf /tmp/nusantara-phase524/entry.o /tmp/nusantara-phase524/test.o /tmp/nusantara-phase524/secondary-entry.S.o /tmp/nusantara-phase524/secondary-boot.c.o /tmp/nusantara-phase524/percpu.c.o /tmp/nusantara-phase524/psci.c.o
+          clang --target=aarch64-none-elf -mcpu=cortex-a57 -std=c11 -ffreestanding -fno-builtin -fno-stack-protector -mgeneral-regs-only -Wall -Wextra -Werror -Isrc/runtime/os/arch/arm64 -Isrc/runtime/os/memory -c src/runtime/os/memory/physical-frame-allocator.c -o /tmp/nusantara-phase524/physical-frame-allocator.c.o
+          ld.lld -m aarch64elf -nostdlib --no-undefined -T pengujian/os/qemu_arm64_smp_phase524.ld -o /tmp/nusantara-phase524/smp.elf /tmp/nusantara-phase524/entry.o /tmp/nusantara-phase524/test.o /tmp/nusantara-phase524/secondary-entry.S.o /tmp/nusantara-phase524/secondary-boot.c.o /tmp/nusantara-phase524/percpu.c.o /tmp/nusantara-phase524/psci.c.o /tmp/nusantara-phase524/arm64-pmm-guard.c.o /tmp/nusantara-phase524/physical-frame-allocator.c.o
           llvm-objcopy -O binary /tmp/nusantara-phase524/smp.elf /tmp/nusantara-phase524/smp.img
       - name: Boot two Cortex-A57 CPUs and verify PSCI ONLINE marker
         shell: bash
@@ -56,5 +59,8 @@ jobs:
           grep -Fq 'NUSANTARA_SMP_ENTRY_REACHED' /tmp/nusantara-phase524/qemu.log
           grep -Fq 'NUSANTARA_ARM64_SMP_SECONDARY_ONLINE' /tmp/nusantara-phase524/qemu.log
           grep -Fq 'NUSANTARA_ARM64_SMP_TWO_CPUS_ONLINE' /tmp/nusantara-phase524/qemu.log
+          grep -Fq 'NUSANTARA_ARM64_SMP_PMM_GUARD_INSTALLED' /tmp/nusantara-phase524/qemu.log
+          grep -Fq 'NUSANTARA_ARM64_SMP_SECONDARY_PMM_BATCH_OK' /tmp/nusantara-phase524/qemu.log
+          grep -Fq 'NUSANTARA_ARM64_SMP_PMM_CONTENTION_PASSED' /tmp/nusantara-phase524/qemu.log
           if grep -Fq 'NUSANTARA_ARM64_SMP_FAIL:' /tmp/nusantara-phase524/qemu.log; then exit 1; fi
           if [ "$qemu_status" -ne 124 ] && [ "$qemu_status" -ne 0 ]; then exit "$qemu_status"; fi
