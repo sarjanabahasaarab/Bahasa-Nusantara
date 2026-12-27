@@ -1,0 +1,38 @@
+name: Phase 667 AArch64 PMM IRQ guard
+on:
+  pull_request:
+    paths:
+      - 'src/runtime/os/arch/arm64/arm64-pmm-guard.*'
+      - 'src/runtime/os/memory/physical-frame-allocator.*'
+      - 'pengujian/os/uji_arm64_pmm_guard_kontrak_fase667.py'
+      - 'docs/os/PHASE-667-ARM64-PMM-IRQ-GUARD.md'
+      - '.github/workflows/phase667-arm64-pmm-irq-guard.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'src/runtime/os/arch/arm64/arm64-pmm-guard.*'
+      - 'src/runtime/os/memory/physical-frame-allocator.*'
+      - 'pengujian/os/uji_arm64_pmm_guard_kontrak_fase667.py'
+      - 'docs/os/PHASE-667-ARM64-PMM-IRQ-GUARD.md'
+      - '.github/workflows/phase667-arm64-pmm-irq-guard.yml'
+jobs:
+  arm64-pmm-irq-guard:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Verify DAIF and atomic synchronization contract
+        run: python3 pengujian/os/uji_arm64_pmm_guard_kontrak_fase667.py
+      - name: Install AArch64 compiler
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends clang
+      - name: Compile freestanding AArch64 PMM guard
+        run: >-
+          clang --target=aarch64-none-elf -std=c11 -ffreestanding
+          -Wall -Wextra -Werror -pedantic
+          -c src/runtime/os/arch/arm64/arm64-pmm-guard.c
+          -o /tmp/arm64-pmm-guard-phase667.o
+      - name: Compile freestanding AArch64 PMM core
+        run: >-
+          clang --target=aarch64-none-elf -std=c11 -ffreestanding
+          -Wall -Wextra -Werror -pedantic
+          -c src/runtime/os/memory/physical-frame-allocator.c
+          -o /tmp/arm64-pmm-phase667.o
