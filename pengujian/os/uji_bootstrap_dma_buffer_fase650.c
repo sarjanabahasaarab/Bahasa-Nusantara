@@ -42,6 +42,21 @@ static uint64_t release_frame(uint64_t physical_address) {
     return physical_address == pmm->fail_release_address ? 0u : 1u;
 }
 
+
+static uint64_t release_run(uint64_t base, uint64_t count) {
+    fake_pmm *pmm = active_pmm;
+    uint64_t i;
+    if (count == 0u || count > TEST_FRAME_CAPACITY ||
+        base > UINT64_MAX - count * PAGE_SIZE) return 0u;
+    for (i = 0u; i < count; ++i)
+        if (base + i * PAGE_SIZE == pmm->fail_release_address) return 0u;
+    for (i = 0u; i < count; ++i) {
+        assert(pmm->release_calls < TEST_FRAME_CAPACITY);
+        pmm->released[pmm->release_calls++] = base + i * PAGE_SIZE;
+    }
+    return 1u;
+}
+
 static void initialize_allocator(
     fake_pmm *pmm,
     nus_x86_64_bootstrap_direct_map *map,
@@ -49,7 +64,7 @@ static void initialize_allocator(
     active_pmm = pmm;
     assert(nus_x86_64_bootstrap_direct_map_init(map) == 0);
     assert(nus_x86_64_bootstrap_dma_allocator_init(
-        allocator, allocate_frame, release_frame, map) == 0);
+        allocator, allocate_frame, release_frame, release_run, map) == 0);
 }
 
 static void test_contiguous_allocation_and_release(void) {
@@ -136,7 +151,7 @@ static void test_physical_ceiling_rejection(void) {
     assert(allocator.faulted == 0u);
 }
 
-static void test_cleanup_attempts_every_frame_after_release_failure(void) {
+static void test_cleanup_is_atomic_after_release_failure(void) {
     fake_pmm pmm = {0};
     nus_x86_64_bootstrap_direct_map map = {0};
     nus_x86_64_bootstrap_dma_allocator allocator = {0};
@@ -155,9 +170,7 @@ static void test_cleanup_attempts_every_frame_after_release_failure(void) {
         nus_x86_64_bootstrap_dma_release,
         &allocator, &buffer) == -4);
     assert(pmm.allocation_calls == 3u);
-    assert(pmm.release_calls == 2u);
-    assert(pmm.released[0] == UINT64_C(0x500000));
-    assert(pmm.released[1] == UINT64_C(0x501000));
+    assert(pmm.release_calls == 0u);
     assert(allocator.faulted == 1u);
     assert(buffer.physical_address == 0u);
     assert(buffer.virtual_address == (uintptr_t)0u);
@@ -186,9 +199,7 @@ static void test_explicit_release_failure_faults_allocator_closed(void) {
     pmm.fail_release_address = original_physical;
 
     nus_x86_64_bootstrap_dma_release(&allocator, &buffer);
-    assert(pmm.release_calls == 2u);
-    assert(pmm.released[0] == original_physical);
-    assert(pmm.released[1] == original_physical + PAGE_SIZE);
+    assert(pmm.release_calls == 0u);
     assert(allocator.faulted == 1u);
     assert(buffer.physical_address == original_physical);
     assert(buffer.virtual_address == original_virtual);
@@ -200,7 +211,7 @@ int main(void) {
     test_contiguous_allocation_and_release();
     test_noncontiguous_run_is_fully_released();
     test_physical_ceiling_rejection();
-    test_cleanup_attempts_every_frame_after_release_failure();
+    test_cleanup_is_atomic_after_release_failure();
     test_explicit_release_failure_faults_allocator_closed();
 
     puts("[LULUS] Phase 650 bootstrap PMM DMA allocator: allocation, "
