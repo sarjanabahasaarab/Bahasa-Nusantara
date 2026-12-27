@@ -457,3 +457,4 @@ nus_gpt_status nus_gpt_device_find_partition_by_partuuid(
     *out = candidate;
     return NUS_GPT_OK;
 }
+
