@@ -31,6 +31,13 @@ int main(void) {
     assert(nus_pmm_reserve_physical_range(&state,0x00300000u,0x00302000u,0x1000u)==NUS_PMM_RANGE_NOT_FREE);
     assert((free_map[0x300u>>3]&(1u<<(0x300u&7u)))!=0u && free_count==1u);
 
+    /* A consistent all-free bitmap with an undersized aggregate counter is
+     * a counter error, not a missing-frame error. */
+    reset(); set(free_map,0x300u); set(free_map,0x301u); free_count=1u;
+    assert(nus_pmm_reserve_physical_range(&state,0x00300000u,0x00302000u,0x1000u)==NUS_PMM_RANGE_COUNTER_INVALID);
+    assert((free_map[0x300u>>3]&(1u<<(0x300u&7u)))!=0u);
+    assert((free_map[0x301u>>3]&(1u<<(0x301u&7u)))!=0u && free_count==1u);
+
     reset();
     state.bitmap_bytes=1u;
     assert(nus_pmm_reserve_physical_range(&state,0x00300000u,0x00301000u,0x1000u)==NUS_PMM_RANGE_INVALID);
