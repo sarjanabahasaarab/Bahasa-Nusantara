@@ -78,7 +78,8 @@ int nus_virtio_pci_parse_capabilities(nus_virtio_pci_read32_fn read32,
                  * offset=UINT32_MAX and length=0 are therefore not malformed
                  * BAR mappings. Normalize it to a non-addressable record.
                  */
-                if (cfg_type == NUS_VIRTIO_PCI_CAP_PCI_CFG) {
+                if (cfg_type == NUS_VIRTIO_PCI_CAP_PCI_CFG &&
+                    bar == 0xFFu && length == 0u) {
                     bar = 0u;
                     offset = 0u;
                     length = 0u;
