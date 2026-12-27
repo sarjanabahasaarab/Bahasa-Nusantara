@@ -1,0 +1,24 @@
+name: Phase 664 bootstrap PMM reservation guard
+on:
+  pull_request:
+    paths:
+      - 'src/runtime/os/arch/x86_64/bootstrap-dma-runtime-probe.c'
+      - 'src/compiler/targets/kernel/x86-bootstrap-encoder.ts'
+      - 'pengujian/os/uji_bootstrap_pmm_reserved_dma_fase664.py'
+      - 'docs/os/PHASE-664-BOOTSTRAP-PMM-RESERVATION-GUARD.md'
+      - '.github/workflows/phase664-bootstrap-pmm-reservation-guard.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'src/runtime/os/arch/x86_64/bootstrap-dma-runtime-probe.c'
+      - 'src/compiler/targets/kernel/x86-bootstrap-encoder.ts'
+      - 'pengujian/os/uji_bootstrap_pmm_reserved_dma_fase664.py'
+      - 'docs/os/PHASE-664-BOOTSTRAP-PMM-RESERVATION-GUARD.md'
+      - '.github/workflows/phase664-bootstrap-pmm-reservation-guard.yml'
+jobs:
+  reservation-contract:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Verify native exclusions match the boot reservation catalog
+        run: python3 pengujian/os/uji_bootstrap_pmm_reserved_dma_fase664.py
