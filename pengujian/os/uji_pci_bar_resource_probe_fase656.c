@@ -121,6 +121,7 @@ int main(void) {
     assert(fake.config[6] == UINT32_C(0x34500004));
     assert(fake.config[7] == UINT32_C(0x00000012));
     assert((fake.config[1] & NUS_PCI_COMMAND_IO_SPACE) != 0u);
+    assert((fake.config[1] & NUS_PCI_COMMAND_IO_SPACE) != 0u);
     assert((fake.config[1] & NUS_PCI_COMMAND_MEMORY_SPACE) != 0u);
     assert((fake.config[1] & NUS_PCI_COMMAND_BUS_MASTER) == 0u);
     assert(fake.lock_depth == 0u);
