@@ -80,7 +80,8 @@ static uint64_t bootstrap_release_run(uint64_t base, uint64_t count) {
         count > (UINT64_C(0x04000000) - base) / UINT64_C(4096))
         return 0u;
     if (*managed_count != UINT32_C(0x4000) ||
-        *free_count > *managed_count || count > *managed_count)
+        *free_count > *managed_count || count > *managed_count ||
+        *free_count > *managed_count - count)
         return 0u;
     first = base / UINT64_C(4096);
     for (i = 0u; i < count; ++i) {
