@@ -8,6 +8,7 @@ NUSANTARA OS BIOS/UEFI bootloader installer (Linux host/live environment)
 Usage:
   scripts/install-bootloader --disk /dev/sdX --boot-partition /dev/sdX2 \
     --root-partition /dev/sdX3 --kernel ./nusantara-kernel.elf \
+    --seed ./nusantara-system-seed.cpio \
     [--mode bios|uefi|both] [--dry-run | --apply --confirm-disk /dev/sdX]
 
 This helper does not partition or format disks. The FAT32 boot/ESP partition and
@@ -20,6 +21,7 @@ DISK=""
 BOOT_PART=""
 ROOT_PART=""
 KERNEL=""
+SEED_ARCHIVE=""
 MODE="both"
 APPLY=0
 CONFIRM_DISK=""
@@ -30,6 +32,7 @@ while (($#)); do
     --boot-partition) BOOT_PART="${2:-}"; shift 2 ;;
     --root-partition) ROOT_PART="${2:-}"; shift 2 ;;
     --kernel) KERNEL="${2:-}"; shift 2 ;;
+    --seed) SEED_ARCHIVE="${2:-}"; shift 2 ;;
     --mode) MODE="${2:-}"; shift 2 ;;
     --apply) APPLY=1; shift ;;
     --dry-run) APPLY=0; shift ;;
@@ -39,7 +42,7 @@ while (($#)); do
   esac
 done
 
-if [[ -z "$DISK" || -z "$BOOT_PART" || -z "$ROOT_PART" || -z "$KERNEL" ]]; then
+if [[ -z "$DISK" || -z "$BOOT_PART" || -z "$ROOT_PART" || -z "$KERNEL" || -z "$SEED_ARCHIVE" ]]; then
   usage >&2; exit 2
 fi
 case "$MODE" in bios|uefi|both) ;; *) echo "[GAGAL] Mode harus bios, uefi, atau both." >&2; exit 2 ;; esac
@@ -52,10 +55,13 @@ DISK="$(readlink -f -- "$DISK")"
 BOOT_PART="$(readlink -f -- "$BOOT_PART")"
 ROOT_PART="$(readlink -f -- "$ROOT_PART")"
 KERNEL="$(readlink -f -- "$KERNEL")"
+SEED_ARCHIVE="$(readlink -f -- "$SEED_ARCHIVE")"
 
 [[ -b "$DISK" && -b "$BOOT_PART" && -b "$ROOT_PART" ]] || { echo "[GAGAL] Disk dan kedua partisi harus berupa block device." >&2; exit 1; }
 [[ "$BOOT_PART" != "$ROOT_PART" && "$DISK" != "$BOOT_PART" && "$DISK" != "$ROOT_PART" ]] || { echo "[GAGAL] Disk, boot partition, dan root partition harus berbeda." >&2; exit 1; }
 [[ -s "$KERNEL" ]] || { echo "[GAGAL] Kernel ELF tidak ada atau kosong: $KERNEL" >&2; exit 1; }
+[[ -s "$SEED_ARCHIVE" ]] || { echo "[GAGAL] Arsip seed initramfs tidak ada atau kosong: $SEED_ARCHIVE" >&2; exit 1; }
+[[ "$(head -c 6 -- "$SEED_ARCHIVE")" == "070701" ]] || { echo "[GAGAL] Arsip seed harus menggunakan format newc 070701." >&2; exit 1; }
 grub-file --is-x86-multiboot2 "$KERNEL" || { echo "[GAGAL] Kernel bukan ELF Multiboot2 x86 yang valid." >&2; exit 1; }
 
 DISK_TYPE="$(lsblk -dn -o TYPE "$DISK" | tr -d '[:space:]')"
@@ -126,7 +132,8 @@ Boot/ESP      : $BOOT_PART (UUID $BOOT_UUID)
 Root          : $ROOT_PART (PARTUUID $ROOT_PARTUUID)
 Mode          : $MODE
 Kernel        : $KERNEL
-Operasi apply : salin kernel, tulis grub.cfg, pasang GRUB BIOS/UEFI.
+Initramfs seed : $SEED_ARCHIVE
+Operasi apply : salin kernel dan seed, tulis grub.cfg, pasang GRUB BIOS/UEFI.
 EOF
   exit 0
 fi
@@ -198,6 +205,7 @@ MODIFIED=1
 
 mkdir -p "$MOUNT_DIR/boot/grub"
 cp -- "$KERNEL" "$MOUNT_DIR/boot/nusantara-kernel.elf"
+cp -- "$SEED_ARCHIVE" "$MOUNT_DIR/boot/nusantara-system-seed.cpio"
 grub-file --is-x86-multiboot2 "$MOUNT_DIR/boot/nusantara-kernel.elf"
 CFG_TMP="$MOUNT_DIR/boot/grub/grub.cfg.tmp"
 cat > "$CFG_TMP" <<EOF
@@ -213,6 +221,7 @@ terminal_output console serial
 
 menuentry "NUSANTARA OS (installed)" {
     multiboot2 /boot/nusantara-kernel.elf root=PARTUUID=$ROOT_PARTUUID
+    module2 /boot/nusantara-system-seed.cpio nusantara-system-seed
     boot
 }
 EOF

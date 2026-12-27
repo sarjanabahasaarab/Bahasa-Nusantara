@@ -55,6 +55,24 @@ static int pmm_bitmap_bit_is_set(uint32_t bitmap_base, uint32_t frame_index)
     return (words[frame_index >> 5] & mask) != 0u;
 }
 
+static uint32_t pmm_bitmap_count_clear(uint32_t bitmap_base)
+{
+    uint32_t frame;
+    uint32_t count = 0u;
+    for (frame = 0u; frame < UINT32_C(0x4000); ++frame)
+        if (!pmm_bitmap_bit_is_set(bitmap_base, frame)) ++count;
+    return count;
+}
+
+static uint32_t pmm_bitmap_count_set(uint32_t bitmap_base)
+{
+    uint32_t frame;
+    uint32_t count = 0u;
+    for (frame = 0u; frame < UINT32_C(0x4000); ++frame)
+        if (pmm_bitmap_bit_is_set(bitmap_base, frame)) ++count;
+    return count;
+}
+
 static int trace_direct_map_resolve(void *context, uint64_t physical, uint64_t **entries)
 {
     serial_text("NUSANTARA_MMIO_RESOLVE_BEGIN\r\n");
@@ -117,20 +135,20 @@ static int trace_release_table(void *opaque, uint64_t physical)
 static void trace_invalidate_page(void *opaque, uint64_t address)
 {
     mmio_probe_trace *t = (mmio_probe_trace *)opaque;
-    serial_text("NUSANTARA_MMIO_INVALIDATE_BEGIN\\r\\n");
+    serial_text("NUSANTARA_MMIO_INVALIDATE_BEGIN\r\n");
     t->invalidate_page(t->backend_context, address);
-    serial_text("NUSANTARA_MMIO_INVALIDATE_DONE\\r\\n");
+    serial_text("NUSANTARA_MMIO_INVALIDATE_DONE\r\n");
 }
 
 static int trace_invalidate_page_sync(void *opaque, uint64_t address)
 {
     mmio_probe_trace *t = (mmio_probe_trace *)opaque;
-    serial_text("NUSANTARA_MMIO_INVALIDATE_SYNC_BEGIN\\r\\n");
+    serial_text("NUSANTARA_MMIO_INVALIDATE_SYNC_BEGIN\r\n");
     if (t->invalidate_page_sync == 0) return -1;
     {
         int status = t->invalidate_page_sync(t->backend_context, address);
-        serial_text(status == 0 ? "NUSANTARA_MMIO_INVALIDATE_SYNC_DONE\\r\\n" :
-                                  "NUSANTARA_MMIO_INVALIDATE_SYNC_FAIL\\r\\n");
+        serial_text(status == 0 ? "NUSANTARA_MMIO_INVALIDATE_SYNC_DONE\r\n" :
+                                  "NUSANTARA_MMIO_INVALIDATE_SYNC_FAIL\r\n");
         return status;
     }
 }
@@ -155,9 +173,24 @@ int nusantara_kernel_native_bootstrap_pmm_probe(void)
     volatile const uint32_t *free_frame_counter =
         (volatile const uint32_t *)(uintptr_t)UINT32_C(0x00279000);
     uint32_t free_frames_before = 0u;
+    uint32_t bitmap_free_before = 0u;
+    uint32_t bitmap_free_after = 0u;
+    uint32_t allocated_before = 0u;
+    uint32_t allocated_after = 0u;
+    uint32_t free_frames_after_alloc = 0u;
 
     serial_text("NUSANTARA_PMM_PROBE_BEGIN\r\n");
     free_frames_before = *free_frame_counter;
+    bitmap_free_before = pmm_bitmap_count_clear(NUS_PHASE621_PMM_BITMAP_BASE);
+    allocated_before = pmm_bitmap_count_set(NUS_PHASE621_PMM_ALLOCATED_BITMAP_BASE);
+    serial_text("NUSANTARA_PMM_FREE_COUNT_BEFORE=");
+    serial_hex64((uint64_t)free_frames_before);
+    serial_text("\r\n");
+    if (free_frames_before != bitmap_free_before) {
+        serial_text("NUSANTARA_PMM_FREE_COUNT_BITMAP_MISMATCH_BEFORE");
+        serial_text("\r\n");
+        return -21;
+    }
     if (nus_x86_64_bootstrap_direct_map_init(&direct_map) != 0)
         return -1;
     serial_text("NUSANTARA_PMM_DIRECT_MAP_INIT_OK\r\n");
@@ -169,7 +202,19 @@ int nusantara_kernel_native_bootstrap_pmm_probe(void)
     serial_text("NUSANTARA_PMM_ADAPTER_INIT_OK\r\n");
     if (ops.allocate_table(ops.context, &physical, &entries) != 0)
         return -3;
-    if (free_frames_before == 0u || *free_frame_counter != free_frames_before - 1u) {
+    free_frames_after_alloc = *free_frame_counter;
+    bitmap_free_after = pmm_bitmap_count_clear(NUS_PHASE621_PMM_BITMAP_BASE);
+    allocated_after = pmm_bitmap_count_set(NUS_PHASE621_PMM_ALLOCATED_BITMAP_BASE);
+    serial_text("NUSANTARA_PMM_FREE_COUNT_AFTER_ALLOC=");
+    serial_hex64((uint64_t)free_frames_after_alloc);
+    serial_text("\r\n");
+    /* The allocator may lazily repair stale fixed-reservation bits while it
+     * scans. Count changes can therefore exceed one, but exactly one new
+     * ownership bit must be published and the free counter must match bitmap. */
+    if (free_frames_before == 0u ||
+        free_frames_after_alloc != bitmap_free_after ||
+        bitmap_free_after >= bitmap_free_before ||
+        allocated_after != allocated_before + 1u) {
         serial_text("NUSANTARA_PMM_FREE_COUNT_ALLOC_FAILED\r\n");
         return -17;
     }
@@ -233,7 +278,10 @@ int nusantara_kernel_native_bootstrap_pmm_probe(void)
     if (ops.release_table(ops.context, physical) != 0)
         return -6;
     serial_text("NUSANTARA_PMM_RELEASE_OK\r\n");
-    if (*free_frame_counter != free_frames_before) {
+    if (*free_frame_counter != free_frames_after_alloc + 1u ||
+        *free_frame_counter != pmm_bitmap_count_clear(NUS_PHASE621_PMM_BITMAP_BASE) ||
+        pmm_bitmap_count_set(NUS_PHASE621_PMM_ALLOCATED_BITMAP_BASE) + 1u !=
+            allocated_after) {
         serial_text("NUSANTARA_PMM_FREE_COUNT_RELEASE_FAILED\r\n");
         return -18;
     }

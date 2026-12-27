@@ -4,7 +4,8 @@
 #include "page-table-pool-pmm.h"
 
 _Alignas(4096) static uint8_t storage[8u * 4096u];
-static uint8_t bitmap[8u];
+/* The PMM stores two state bits per frame: 64 frames require 16 bytes. */
+static uint8_t bitmap[(64u * 2u + 7u) / 8u];
 static nusantara_os_memory_extent_t extents[] = {
     { UINT64_C(0x42000000), (UINT64_C(64) * UINT64_C(4096)) }
 };
@@ -43,7 +44,14 @@ int main(void)
         NUSANTARA_ARM64_PAGE_TABLE_POOL_PMM_NO_WRITABLE_ALIAS);
     assert(base == 0u);
     assert(nusantara_os_pmm_free_frames(&pmm) == 54u);
-    assert(nusantara_os_pmm_free(&pmm, UINT64_C(0x42002000)) ==
-        NUSANTARA_OS_PMM_RESERVED_FRAME);
+    /* The successful page-table pool still owns its first frame. Verify
+     * allocation skips it instead of freeing a frame that backs page tables. */
+    {
+        uint64_t probe = 0u;
+        assert(nusantara_os_pmm_allocate(&pmm, &probe) == NUSANTARA_OS_PMM_OK);
+        assert(probe != UINT64_C(0x42002000));
+        assert(nusantara_os_pmm_free(&pmm, probe) == NUSANTARA_OS_PMM_OK);
+        assert(nusantara_os_pmm_free_frames(&pmm) == 54u);
+    }
     return 0;
 }

@@ -123,7 +123,7 @@ try {
   run('clang', [...commonFlags, moduleCatalogSource, '-o', moduleCatalogObject]);
   run('clang', [...commonFlags, pmmRangeReservationSource, '-o', pmmRangeReservationObject]);
   run('clang', [...commonFlags, initramfsBootSource, '-o', initramfsBootObject]);
-  run('clang', [...commonFlags, initramfsRofsSource, '-o', initramfsRofsObject]);
+  run('clang', [...commonFlags, '-I' + join(root, 'src/runtime/os/arch/x86_64/freestanding'), initramfsRofsSource, '-o', initramfsRofsObject]);
   const nativeAlignmentPadding = (16 - (bootstrap.byteLength % 16)) % 16;
   const nativePhysicalAddress = textPhysicalAddress + bootstrap.byteLength + nativeAlignmentPadding;
 

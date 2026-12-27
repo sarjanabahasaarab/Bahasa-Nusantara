@@ -33,10 +33,10 @@ nus_pmm_range_result nus_pmm_reserve_physical_range(
     if (limit <= first || limit > state->frame_count)
         return NUS_PMM_RANGE_OUT_OF_RANGE;
     count = limit - first;
-    if (count > UINT32_MAX || *state->free_frame_count < (uint32_t)count)
-        return NUS_PMM_RANGE_COUNTER_INVALID;
 
-    /* Full preflight: a failed range leaves both bitmaps and the count intact. */
+    /* Diagnose per-frame ownership before checking the aggregate counter.
+     * A bitmap hole is NOT_FREE; COUNTER_INVALID is reserved for a range whose
+     * every frame is free but whose published count cannot cover the range. */
     for (index = first; index < limit; ++index) {
         uint32_t frame = (uint32_t)index;
         if (bit_test(state->allocated_bitmap, frame))
@@ -44,6 +44,8 @@ nus_pmm_range_result nus_pmm_reserve_physical_range(
         if (!bit_test(state->free_bitmap, frame))
             return NUS_PMM_RANGE_NOT_FREE;
     }
+    if (count > UINT32_MAX || *state->free_frame_count < (uint32_t)count)
+        return NUS_PMM_RANGE_COUNTER_INVALID;
     for (index = first; index < limit; ++index)
         bit_clear(state->free_bitmap, (uint32_t)index);
     *state->free_frame_count -= (uint32_t)count;
