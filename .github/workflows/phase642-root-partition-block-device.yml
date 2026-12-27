@@ -1,0 +1,26 @@
+name: Phase 642 Root Partition Block Device
+on:
+  pull_request:
+    paths:
+      - "src/runtime/os/components/19-gpt-reader.*"
+      - "src/runtime/os/components/09-partition-block-device.*"
+      - "pengujian/os/uji_gpt_reader_native.*"
+      - "pengujian/os/uji_gpt_reader_native.sh"
+      - ".github/workflows/phase642-root-partition-block-device.yml"
+  push:
+    branches: [main]
+    paths:
+      - "src/runtime/os/components/19-gpt-reader.*"
+      - "src/runtime/os/components/09-partition-block-device.*"
+      - "pengujian/os/uji_gpt_reader_native.*"
+      - "pengujian/os/uji_gpt_reader_native.sh"
+      - ".github/workflows/phase642-root-partition-block-device.yml"
+permissions:
+  contents: read
+jobs:
+  root-partition-slice:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Strict GPT discovery and bounded partition slice tests
+        run: bash pengujian/os/uji_gpt_reader_native.sh

@@ -2548,9 +2548,11 @@ Contoh:
         this.log('------------------------------------------------------');
         this.log('0x0000000000000000 - 0x00007FFFFFFFFFFF       Ruang Pengguna (Userspace 128 TB)');
         this.log('0x0000800000000000 - 0xFFFF7FFFFFFFFFFF       Non-canonical Address Hole');
-        this.log('0xFFFF800000000000 - 0xFFFF8FFFFFFFFFFF       Pemetaan Fisik Langsung (Direct Phys)');
-        this.log('0xFFFF900000000000 - 0xFFFF9FFFFFFFFFFF       Kernel Heap Dinamis (16 MiB init)');
-        this.log('0xFFFFFFFF80000000 - 0xFFFFFFFFFFFFFFFF       Kernel Base Higher-Half (-2 GiB)');
+        this.log('0xFFFF800000000000 - 0xFFFF8FFFFFFFFFFF       Direct map (64 MiB physical saat bootstrap)');
+        this.log('0xFFFF900000000000 - 0xFFFF9FFFFFFFFFFF       Kernel heap (16 MiB target awal)');
+        this.log('0xFFFFA00000000000 - 0xFFFFA0000FFFFFFF       PCI MMIO BAR arena (256 MiB)');
+        this.log('0xFFFFB00000000000 - 0xFFFFB0000FFFFFFF       Kernel stack arena (256 MiB)');
+        this.log('0xFFFFFFFF80000000 - 0xFFFFFFFFFFFFFFFF       Kernel image higher-half (-2 GiB)');
         this.log('  └─ 0xFFFFFFFF80100000                       Kode Teks Executable (.text)');
         this.log('======================================================');
         return 0;

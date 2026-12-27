@@ -2,11 +2,12 @@
 #ifndef NUSANTARA_X86_64_BOOTSTRAP_DIRECT_MAP_H
 #define NUSANTARA_X86_64_BOOTSTRAP_DIRECT_MAP_H
 #include "x86-bootstrap-pmm-page-table.h"
+#include "x86-64-virtual-layout.h"
 #ifdef __cplusplus
 extern "C" {
 #endif
-#define NUS_X86_64_BOOTSTRAP_DIRECT_MAP_BASE UINT64_C(0xFFFF800000000000)
-#define NUS_X86_64_BOOTSTRAP_DIRECT_MAP_LIMIT UINT64_C(0x04000000)
+#define NUS_X86_64_BOOTSTRAP_DIRECT_MAP_BASE NUS_X86_64_VA_DIRECT_MAP_BASE
+#define NUS_X86_64_BOOTSTRAP_DIRECT_MAP_LIMIT NUS_X86_64_VA_DIRECT_MAP_PHYSICAL_LIMIT
 typedef struct nus_x86_64_bootstrap_direct_map {
     uint64_t virtual_base;
     uint64_t physical_limit;
