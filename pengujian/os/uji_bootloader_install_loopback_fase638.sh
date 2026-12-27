@@ -79,6 +79,39 @@ rm -rf "$FAIL_BACKUP"
 AFTER_HASH="$(sha256sum "$DISK_IMAGE" | awk '{print $1}')"
 [[ "$BEFORE_HASH" == "$AFTER_HASH" ]]
 
+# If the first unmount fails, rollback must not write raw images over a
+# still-mounted ESP. The cleanup retry succeeds, and this test restores its
+# disposable image from a byte-for-byte copy before continuing.
+cp "$DISK_IMAGE" "$TMP/disk-before-unmount-failure.img"
+cat > "$TMP/mockbin/umount" <<'MOCK'
+#!/usr/bin/env bash
+set -euo pipefail
+if [[ ! -e "$MOCK_UMOUNT_COUNT_FILE" ]]; then
+  : > "$MOCK_UMOUNT_COUNT_FILE"
+  exit 32
+fi
+exec /usr/bin/umount "$@"
+MOCK
+chmod +x "$TMP/mockbin/umount"
+set +e
+UNMOUNT_OUTPUT="$(PATH="$TMP/mockbin:$PATH" MOCK_BIOS_PART="${LOOP}p1" \
+  MOCK_UMOUNT_COUNT_FILE="$TMP/umount-count" \
+  bash "$ROOT/scripts/install-bootloader" --disk "$LOOP" --boot-partition "$BOOT_PART" \
+  --root-partition "$ROOT_PART" --kernel "$TMP/nusantara-kernel.elf" \
+  --mode both --apply --confirm-disk "$LOOP" 2>&1)"
+UNMOUNT_STATUS=$?
+set -e
+[[ "$UNMOUNT_STATUS" -ne 0 ]]
+grep -Fq "[KRITIS] ESP masih ter-mount" <<<"$UNMOUNT_OUTPUT"
+if grep -Fq "[PULIH]" <<<"$UNMOUNT_OUTPUT"; then
+  echo "[GAGAL] Installer mengklaim pemulihan berhasil walau unmount gagal." >&2
+  exit 1
+fi
+UNMOUNT_BACKUP="$(grep -oE '/var/tmp/nusantara-boot-backup\\.[^[:space:]]+' <<<"$UNMOUNT_OUTPUT" | tail -n1)"
+[[ -n "$UNMOUNT_BACKUP" && -d "$UNMOUNT_BACKUP" ]]
+rm -rf "$UNMOUNT_BACKUP"
+dd if="$TMP/disk-before-unmount-failure.img" of="$DISK_IMAGE" bs=4M conv=fsync status=none
+
 DRY="$(bash "$ROOT/scripts/install-bootloader" --disk "$LOOP" --boot-partition "$BOOT_PART" \
   --root-partition "$ROOT_PART" --kernel "$TMP/nusantara-kernel.elf" --mode both --dry-run)"
 grep -Fq "[DRY-RUN]" <<<"$DRY"
