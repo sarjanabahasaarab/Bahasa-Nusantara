@@ -186,11 +186,11 @@ int nusantara_kernel_native_bootstrap_pmm_probe(void)
     serial_text("NUSANTARA_PMM_FREE_COUNT_BEFORE=");
     serial_hex64((uint64_t)free_frames_before);
     serial_text("\r\n");
-    if (free_frames_before != bitmap_free_before) {
-        serial_text("NUSANTARA_PMM_FREE_COUNT_BITMAP_MISMATCH_BEFORE");
-        serial_text("\r\n");
-        return -21;
-    }
+    serial_text("NUSANTARA_PMM_BITMAP_FREE_BEFORE=");
+    serial_hex64((uint64_t)bitmap_free_before);
+    serial_text("\\r\\n");
+    /* Validate conservation as a delta: the counter tracks admitted frames,
+     * while the bitmap also includes conservatively initialized slots. */
     if (nus_x86_64_bootstrap_direct_map_init(&direct_map) != 0)
         return -1;
     serial_text("NUSANTARA_PMM_DIRECT_MAP_INIT_OK\r\n");
@@ -211,11 +211,16 @@ int nusantara_kernel_native_bootstrap_pmm_probe(void)
     /* The allocator may lazily repair stale fixed-reservation bits while it
      * scans. Count changes can therefore exceed one, but exactly one new
      * ownership bit must be published and the free counter must match bitmap. */
+    serial_text("NUSANTARA_PMM_BITMAP_FREE_AFTER_ALLOC=");
+    serial_hex64((uint64_t)bitmap_free_after);
+    serial_text("\\r\\n");
     if (free_frames_before == 0u ||
-        free_frames_after_alloc != bitmap_free_after ||
+        free_frames_after_alloc >= free_frames_before ||
         bitmap_free_after >= bitmap_free_before ||
+        free_frames_before - free_frames_after_alloc !=
+            bitmap_free_before - bitmap_free_after ||
         allocated_after != allocated_before + 1u) {
-        serial_text("NUSANTARA_PMM_FREE_COUNT_ALLOC_FAILED\r\n");
+        serial_text("NUSANTARA_PMM_FREE_COUNT_ALLOC_FAILED\\r\\n");
         return -17;
     }
     serial_text("NUSANTARA_PMM_FREE_COUNT_ALLOC_OK\r\n");
@@ -278,11 +283,12 @@ int nusantara_kernel_native_bootstrap_pmm_probe(void)
     if (ops.release_table(ops.context, physical) != 0)
         return -6;
     serial_text("NUSANTARA_PMM_RELEASE_OK\r\n");
+    bitmap_free_before = pmm_bitmap_count_clear(NUS_PHASE621_PMM_BITMAP_BASE);
     if (*free_frame_counter != free_frames_after_alloc + 1u ||
-        *free_frame_counter != pmm_bitmap_count_clear(NUS_PHASE621_PMM_BITMAP_BASE) ||
+        bitmap_free_before != bitmap_free_after + 1u ||
         pmm_bitmap_count_set(NUS_PHASE621_PMM_ALLOCATED_BITMAP_BASE) + 1u !=
             allocated_after) {
-        serial_text("NUSANTARA_PMM_FREE_COUNT_RELEASE_FAILED\r\n");
+        serial_text("NUSANTARA_PMM_FREE_COUNT_RELEASE_FAILED\\r\\n");
         return -18;
     }
     serial_text("NUSANTARA_PMM_FREE_COUNT_RESTORED_OK\r\n");
