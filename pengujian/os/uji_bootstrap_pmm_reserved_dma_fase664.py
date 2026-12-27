@@ -20,4 +20,10 @@ assert "bootstrap_frame_intersects_catalog(base + i * UINT64_C(4096)) != 0" in p
 assert "bootstrap_dynamic_reserved_release_guard_probe()" in probe
 assert "catalog_count > 160u" in probe
 assert "*free_count > *managed_count - count" in probe
+# Phase 677: free bitmap polarity matches native PMM (set=unavailable,
+# clear=free); batch release validates set bits then clears them atomically.
+assert "if ((owned_map[word] & mask) == 0u || (free_map[word] & mask) == 0u)" in probe
+assert "owned_map[word] &= ~mask;" in probe
+assert "free_map[word] &= ~mask;" in probe
+assert "free_map[word] |= mask;" not in probe.split("static uint64_t bootstrap_release_run", 1)[1].split("/* Phase 664", 1)[0]
 print("[LULUS] Phase 664: batch DMA release preserves fixed and dynamic boot reservations.")
