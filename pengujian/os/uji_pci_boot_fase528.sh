@@ -76,6 +76,10 @@ if ! grep -Fq "NUSANTARA_BOOTSTRAP_PMM_RUNTIME_OK" "$TMP/phase528-serial.log"; t
   echo "[GAGAL] Probe PMM native belum mengirim sentinel sukses; periksa urutan bootstrap, alamat entrypoint PMM, dan direct-map." >&2
   exit 1
 fi
+if ! grep -Fq "NUSANTARA_INITRAMFS_MODULE_RESERVED_AND_VALIDATED" "$TMP/phase528-serial.log"; then
+  echo "[GAGAL] Modul initramfs belum berhasil dicadangkan dan divalidasi pada jalur boot native." >&2
+  exit 1
+fi
 if ! grep -Fq "NUSANTARA_BOOTSTRAP_DMA_BUFFER_OK" "$TMP/phase528-serial.log"; then
   echo "[GAGAL] Bootstrap PMM belum menghasilkan DMA buffer kontigu yang valid." >&2
   exit 1
