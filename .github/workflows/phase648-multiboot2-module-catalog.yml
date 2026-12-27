@@ -1,0 +1,27 @@
+name: Phase 648 Multiboot2 Module Catalog
+
+on:
+  pull_request:
+    paths:
+      - "src/runtime/os/components/09-multiboot2-module.*"
+      - "pengujian/os/uji_multiboot2_module_fase648.*"
+      - "docs/os/PHASE-648-MULTIBOOT2-MODULE-CATALOG.md"
+      - ".github/workflows/phase648-multiboot2-module-catalog.yml"
+  push:
+    branches: [main]
+    paths:
+      - "src/runtime/os/components/09-multiboot2-module.*"
+      - "pengujian/os/uji_multiboot2_module_fase648.*"
+      - "docs/os/PHASE-648-MULTIBOOT2-MODULE-CATALOG.md"
+      - ".github/workflows/phase648-multiboot2-module-catalog.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  strict-native-module-parser:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compile with strict C11 diagnostics and run module parser tests
+        run: bash pengujian/os/uji_multiboot2_module_fase648.sh
