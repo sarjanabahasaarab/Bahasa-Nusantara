@@ -1,0 +1,25 @@
+name: Phase 644 Initramfs newc Parser
+
+on:
+  pull_request:
+    paths:
+      - "src/runtime/os/components/09-initramfs-newc.*"
+      - "pengujian/os/uji_initramfs_newc_fase644.*"
+      - ".github/workflows/phase644-initramfs-newc.yml"
+  push:
+    branches: [main]
+    paths:
+      - "src/runtime/os/components/09-initramfs-newc.*"
+      - "pengujian/os/uji_initramfs_newc_fase644.*"
+      - ".github/workflows/phase644-initramfs-newc.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  strict-native-test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compile with strict C11 diagnostics and run archive tests
+        run: bash pengujian/os/uji_initramfs_newc_fase644.sh
