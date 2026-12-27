@@ -6,6 +6,8 @@ on:
       - "src/runtime/os/components/09-fs-mount-v3.*"
       - "src/runtime/os/components/20-gpt-partition-device.*"
       - "src/runtime/os/components/20-fs-mount-v3-partuuid.*"
+      - "src/runtime/os/components/09-multiboot2-root-device.*"
+      - "src/runtime/os/components/09-multiboot2-root-mount.*"
       - "pengujian/os/uji_fs_mount_v3_partuuid.*"
       - "pengujian/os/uji_fs_mount_v3.c"
       - ".github/workflows/phase643-nusfs-v3-partuuid-mount.yml"
