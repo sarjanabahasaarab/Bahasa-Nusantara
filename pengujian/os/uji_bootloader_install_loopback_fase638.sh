@@ -134,8 +134,16 @@ timeout --signal=TERM --kill-after=2s 20s qemu-system-x86_64 \
   -machine pc -m 512M -drive "file=$DISK_IMAGE,format=raw,if=ide" \
   -serial "file:$BIOS_LOG" -display none -no-reboot -no-shutdown || BIOS_EXIT=$?
 [[ "$BIOS_EXIT" -eq 124 || "$BIOS_EXIT" -eq 0 ]]
-grep -Fq "NUSANTARA_ROOT_PARTUUID_OK $ROOT_PARTUUID" "$BIOS_LOG"
-grep -Fq "NUSANTARA_KERNEL_BOOT_OK" "$BIOS_LOG"
+if ! grep -Fq "NUSANTARA_ROOT_PARTUUID_OK $ROOT_PARTUUID" "$BIOS_LOG"; then
+  echo "[GAGAL] BIOS QEMU tidak melaporkan root PARTUUID yang diharapkan. Serial log:"
+  cat "$BIOS_LOG" || true
+  exit 1
+fi
+if ! grep -Fq "NUSANTARA_KERNEL_BOOT_OK" "$BIOS_LOG"; then
+  echo "[GAGAL] BIOS QEMU tidak mencapai kernel boot sentinel. Serial log:"
+  cat "$BIOS_LOG" || true
+  exit 1
+fi
 
 OVMF_CODE=""
 OVMF_VARS=""
@@ -156,8 +164,16 @@ timeout --signal=TERM --kill-after=2s 20s qemu-system-x86_64 \
   -drive "file=$DISK_IMAGE,format=raw,if=ide" \
   -serial "file:$UEFI_LOG" -display none -no-reboot -no-shutdown || UEFI_EXIT=$?
 [[ "$UEFI_EXIT" -eq 124 || "$UEFI_EXIT" -eq 0 ]]
-grep -Fq "NUSANTARA_ROOT_PARTUUID_OK $ROOT_PARTUUID" "$UEFI_LOG"
-grep -Fq "NUSANTARA_KERNEL_BOOT_OK" "$UEFI_LOG"
+if ! grep -Fq "NUSANTARA_ROOT_PARTUUID_OK $ROOT_PARTUUID" "$UEFI_LOG"; then
+  echo "[GAGAL] UEFI QEMU tidak melaporkan root PARTUUID yang diharapkan. Serial log:"
+  cat "$UEFI_LOG" || true
+  exit 1
+fi
+if ! grep -Fq "NUSANTARA_KERNEL_BOOT_OK" "$UEFI_LOG"; then
+  echo "[GAGAL] UEFI QEMU tidak mencapai kernel boot sentinel. Serial log:"
+  cat "$UEFI_LOG" || true
+  exit 1
+fi
 
 if [[ -n "$BACKUP" ]]; then rm -rf "$BACKUP"; BACKUP=""; fi
 echo "[LULUS] Phase 638 BIOS and UEFI GRUB installation booted the Multiboot2 kernel in QEMU."
