@@ -116,11 +116,15 @@ typedef struct {
 static int collect_child(void *opaque, const nus_initramfs_newc_entry *entry) {
     readdir_context *context = (readdir_context *)opaque;
     if (context == 0 || entry == 0) return -1;
-    if (entry->path_length <= context->prefix_length ||
-        memcmp(entry->path, context->prefix, context->prefix_length) != 0)
-        return 0;
-    const char *child = entry->path + context->prefix_length;
-    size_t child_length = entry->path_length - context->prefix_length;
+    const char *child = entry->path;
+    size_t child_length = entry->path_length;
+    if (context->prefix_length != 0u) {
+        if (entry->path_length <= context->prefix_length ||
+            memcmp(entry->path, context->prefix, context->prefix_length) != 0 ||
+            entry->path[context->prefix_length] != '/') return 0;
+        child = entry->path + context->prefix_length + 1u;
+        child_length = entry->path_length - context->prefix_length - 1u;
+    }
     if (memchr(child, '/', child_length) != 0) return 0;
     if (context->count < context->capacity) {
         nus_initramfs_rofs_node *node = &context->entries[context->count].node;
@@ -153,21 +157,9 @@ nus_initramfs_rofs_result nus_initramfs_rofs_readdir(
     if (directory.kind != NUS_INITRAMFS_NEWC_DIRECTORY)
         return NUS_INITRAMFS_ROFS_NOT_REGULAR;
     readdir_context context = { relative, length, entries, capacity, 0u };
-    if (length != 0u) {
-        /* Prefix the relative directory path with its separator. */
-        static char prefix[NUS_INITRAMFS_NEWC_MAX_PATH + 1u];
-        if (length + 1u > sizeof prefix) return NUS_INITRAMFS_ROFS_INVALID;
-        memcpy(prefix, relative, length);
-        prefix[length] = '/';
-        context.prefix = prefix;
-        context.prefix_length = length + 1u;
-        if (nus_initramfs_newc_walk(state.archive, state.archive_bytes,
-                collect_child, &context, &stats) != NUS_INITRAMFS_NEWC_OK)
-            return NUS_INITRAMFS_ROFS_ARCHIVE;
-    } else if (nus_initramfs_newc_walk(state.archive, state.archive_bytes,
-            collect_child, &context, &stats) != NUS_INITRAMFS_NEWC_OK) {
+    if (nus_initramfs_newc_walk(state.archive, state.archive_bytes,
+            collect_child, &context, &stats) != NUS_INITRAMFS_NEWC_OK)
         return NUS_INITRAMFS_ROFS_ARCHIVE;
-    }
     *count_out = context.count;
     return context.count > capacity ? NUS_INITRAMFS_ROFS_CAPACITY : NUS_INITRAMFS_ROFS_OK;
 }
