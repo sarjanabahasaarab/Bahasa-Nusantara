@@ -1,10 +1,138 @@
 #include "dma-buffer.h"
+
 #include <stddef.h>
 #include <stdint.h>
-static int nus_is_power_of_two_u32(uint32_t v){return v!=0u&&(v&(v-1u))==0u;}
-static int nus_dma_constraints_valid(const nus_dma_constraints *c){if(c==NULL||c->length==0u||c->length>NUS_DMA_MAX_ALLOCATION_BYTES||!nus_is_power_of_two_u32(c->alignment))return 0;if(c->boundary!=0u&&(!nus_is_power_of_two_u32(c->boundary)||c->length>c->boundary))return 0;return 1;}
-static int nus_dma_buffer_is_empty(const nus_dma_buffer *b){return b->physical_address==0u&&b->virtual_address==(uintptr_t)0u&&b->length==0u&&b->allocator_token==NULL;}
-static int nus_dma_buffer_valid(const nus_dma_constraints *c,const nus_dma_buffer *b){uint64_t last,first_boundary,last_boundary;if(b->physical_address==0u||b->virtual_address==(uintptr_t)0u||b->length!=c->length)return 0;if((b->virtual_address&(uintptr_t)(c->alignment-1u))!=0u||(b->physical_address&(uint64_t)(c->alignment-1u))!=0u)return 0;if((uint64_t)(b->length-1u)>UINT64_MAX-b->physical_address)return 0;last=b->physical_address+(uint64_t)b->length-1u;if(last>c->max_physical_address)return 0;if(c->boundary!=0u){first_boundary=b->physical_address/c->boundary;last_boundary=last/c->boundary;if(first_boundary!=last_boundary)return 0;}return 1;}
-int nus_dma_buffer_acquire(const nus_dma_constraints *c,nus_dma_allocate_fn allocate,nus_dma_release_fn release,void *context,nus_dma_buffer *b){int r;if(b==NULL)return -1;b->physical_address=0u;b->virtual_address=(uintptr_t)0u;b->length=0u;b->allocator_token=NULL;if(!nus_dma_constraints_valid(c))return -2;if(allocate==NULL||release==NULL)return -3;r=allocate(context,c->length,c->alignment,c->max_physical_address,b);if(r!=0){if(!nus_dma_buffer_is_empty(b)){release(context,b);if(!nus_dma_buffer_is_empty(b))return -6;}return -4;}if(!nus_dma_buffer_valid(c,b)){release(context,b);if(!nus_dma_buffer_is_empty(b))return -6;return -5;}return 0;}
-int nus_dma_buffers_disjoint(const nus_dma_buffer *a,const nus_dma_buffer *b){uint64_t apl,bpl;uintptr_t avl,bvl;if(a==NULL||b==NULL||a->physical_address==0u||b->physical_address==0u||a->virtual_address==(uintptr_t)0u||b->virtual_address==(uintptr_t)0u||a->length==0u||b->length==0u)return -1;if((uint64_t)(a->length-1u)>UINT64_MAX-a->physical_address||(uint64_t)(b->length-1u)>UINT64_MAX-b->physical_address||(uintptr_t)(a->length-1u)>UINTPTR_MAX-a->virtual_address||(uintptr_t)(b->length-1u)>UINTPTR_MAX-b->virtual_address)return -1;apl=a->physical_address+a->length-1u;bpl=b->physical_address+b->length-1u;avl=a->virtual_address+a->length-1u;bvl=b->virtual_address+b->length-1u;if(a->physical_address<=bpl&&b->physical_address<=apl)return 0;if(a->virtual_address<=bvl&&b->virtual_address<=avl)return 0;return 1;}
-int nus_dma_buffer_release(nus_dma_release_fn release,void *context,nus_dma_buffer *b){if(release==NULL||b==NULL)return -1;if(nus_dma_buffer_is_empty(b))return 0;if(b->physical_address==0u||b->virtual_address==(uintptr_t)0u||b->length==0u||b->allocator_token==NULL)return -2;release(context,b);return nus_dma_buffer_is_empty(b)?0:-3;}
+
+static int nus_is_power_of_two_u32(uint32_t value) {
+    return value != 0u && (value & (value - 1u)) == 0u;
+}
+
+static int nus_dma_constraints_valid(const nus_dma_constraints *constraints) {
+    if (constraints == NULL) return 0;
+    if (constraints->length == 0u ||
+        constraints->length > NUS_DMA_MAX_ALLOCATION_BYTES) return 0;
+    if (!nus_is_power_of_two_u32(constraints->alignment)) return 0;
+    if (constraints->boundary != 0u &&
+        !nus_is_power_of_two_u32(constraints->boundary)) return 0;
+    if (constraints->boundary != 0u &&
+        constraints->length > constraints->boundary) return 0;
+    return 1;
+}
+
+static int nus_dma_buffer_is_empty(const nus_dma_buffer *buffer) {
+    return buffer->physical_address == 0u &&
+           buffer->virtual_address == (uintptr_t)0u &&
+           buffer->length == 0u &&
+           buffer->allocator_token == NULL;
+}
+
+static int nus_dma_buffer_valid(const nus_dma_constraints *constraints,
+                                const nus_dma_buffer *buffer) {
+    uint64_t last_address;
+    uint64_t first_boundary;
+    uint64_t last_boundary;
+
+    if (buffer->physical_address == 0u ||
+        buffer->virtual_address == (uintptr_t)0u) return 0;
+    if (buffer->length != constraints->length) return 0;
+    if ((buffer->virtual_address &
+         (uintptr_t)(constraints->alignment - 1u)) != 0u) return 0;
+    if ((buffer->physical_address &
+         (uint64_t)(constraints->alignment - 1u)) != 0u) return 0;
+    if ((uint64_t)(buffer->length - 1u) >
+        UINT64_MAX - buffer->physical_address) return 0;
+
+    last_address = buffer->physical_address +
+                   (uint64_t)(buffer->length - 1u);
+    if (last_address > constraints->max_physical_address) return 0;
+
+    if (constraints->boundary != 0u) {
+        first_boundary = buffer->physical_address / constraints->boundary;
+        last_boundary = last_address / constraints->boundary;
+        if (first_boundary != last_boundary) return 0;
+    }
+    return 1;
+}
+
+int nus_dma_buffer_acquire(const nus_dma_constraints *constraints,
+                           nus_dma_allocate_fn allocate,
+                           nus_dma_release_fn release,
+                           void *context,
+                           nus_dma_buffer *buffer) {
+    int allocation_result;
+
+    if (buffer == NULL) return -1;
+    buffer->physical_address = 0u;
+    buffer->virtual_address = (uintptr_t)0u;
+    buffer->length = 0u;
+    buffer->allocator_token = NULL;
+
+    if (!nus_dma_constraints_valid(constraints)) return -2;
+    if (allocate == NULL || release == NULL) return -3;
+
+    allocation_result = allocate(context, constraints->length,
+                                 constraints->alignment,
+                                 constraints->max_physical_address, buffer);
+    if (allocation_result != 0) {
+        /* A failing allocator owns cleanup of any partial allocation. */
+        if (!nus_dma_buffer_is_empty(buffer)) {
+            release(context, buffer);
+            if (!nus_dma_buffer_is_empty(buffer)) return -6;
+        }
+        return -4;
+    }
+
+    if (!nus_dma_buffer_valid(constraints, buffer)) {
+        release(context, buffer);
+        /* Preserve failed-cleanup metadata for diagnosis or recovery. */
+        if (!nus_dma_buffer_is_empty(buffer)) return -6;
+        return -5;
+    }
+    return 0;
+}
+
+int nus_dma_buffers_disjoint(const nus_dma_buffer *first,
+                             const nus_dma_buffer *second) {
+    uint64_t first_physical_last;
+    uint64_t second_physical_last;
+    uintptr_t first_virtual_last;
+    uintptr_t second_virtual_last;
+
+    if (first == NULL || second == NULL ||
+        first->physical_address == 0u || second->physical_address == 0u ||
+        first->virtual_address == (uintptr_t)0u ||
+        second->virtual_address == (uintptr_t)0u ||
+        first->length == 0u || second->length == 0u) return -1;
+    if ((uint64_t)(first->length - 1u) >
+            UINT64_MAX - first->physical_address ||
+        (uint64_t)(second->length - 1u) >
+            UINT64_MAX - second->physical_address ||
+        (uintptr_t)(first->length - 1u) >
+            UINTPTR_MAX - first->virtual_address ||
+        (uintptr_t)(second->length - 1u) >
+            UINTPTR_MAX - second->virtual_address) return -1;
+
+    first_physical_last = first->physical_address + first->length - 1u;
+    second_physical_last = second->physical_address + second->length - 1u;
+    first_virtual_last = first->virtual_address + first->length - 1u;
+    second_virtual_last = second->virtual_address + second->length - 1u;
+
+    if (first->physical_address <= second_physical_last &&
+        second->physical_address <= first_physical_last) return 0;
+    if (first->virtual_address <= second_virtual_last &&
+        second->virtual_address <= first_virtual_last) return 0;
+    return 1;
+}
+
+int nus_dma_buffer_release(nus_dma_release_fn release,
+                           void *context,
+                           nus_dma_buffer *buffer) {
+    if (release == NULL || buffer == NULL) return -1;
+    if (nus_dma_buffer_is_empty(buffer)) return 0;
+    if (buffer->physical_address == 0u ||
+        buffer->virtual_address == (uintptr_t)0u ||
+        buffer->length == 0u || buffer->allocator_token == NULL) return -2;
+
+    release(context, buffer);
+    return nus_dma_buffer_is_empty(buffer) ? 0 : -3;
+}
