@@ -1,4 +1,5 @@
 #include "virtio-block-device.h"
+#include "virtio-block-root-mount.h"
 #include "virtio-pci-features.h"
 #include "09-multiboot2-root-mount.h"
 #include "20-fs-mount-v3-partuuid.h"
@@ -107,6 +108,7 @@ int main(void) {
     uint8_t mbi[128];
     size_t tag_size=8u+sizeof(cmd),aligned=(tag_size+7u)&~(size_t)7u,total=8u+aligned+8u;
     nus_mb2_root_mount_workspace w;
+    nus_block_device mismatched_parent;
 
     initialize_disk(&image,&layout);
     memset(&parent_disk,0,sizeof(parent_disk)); parent_disk.fail_lba=-1;
@@ -146,7 +148,23 @@ int main(void) {
         .candidate_directory_capacity=64u,.replayed_sequence=&sequence,
         .partition_status=&ps,.filesystem_status=&fs
     };
-    assert(nus_mb2_mount_root_filesystem(mbi,total,&w)==NUS_MB2_ROOT_MOUNT_OK);
+    /* Refuse a device view that does not point at this adapter. */
+    mismatched_parent=parent;
+    mismatched_parent.context=&f;
+    assert(nus_virtio_blk_mount_multiboot2_root(&adapter,&mismatched_parent,mbi,total,&w)==
+           NUS_VIRTIO_ROOT_MOUNT_DEVICE_MISMATCH);
+    /* Refuse a device without the negotiated durable-flush contract. */
+    f.driver_features[0]=0u;
+    assert(nus_virtio_blk_mount_multiboot2_root(&adapter,&parent,mbi,total,&w)==
+           NUS_VIRTIO_ROOT_MOUNT_FLUSH_UNAVAILABLE);
+    f.driver_features[0]=(uint32_t)(UINT32_C(1)<<NUS_VIRTIO_BLK_F_FLUSH);
+    /* The native bridge refuses a busy adapter before touching the root. */
+    adapter.state=NUS_VIRTIO_BLK_DEVICE_BUSY;
+    assert(nus_virtio_blk_mount_multiboot2_root(&adapter,&parent,mbi,total,&w)==
+           NUS_VIRTIO_ROOT_MOUNT_DEVICE_NOT_READY);
+    adapter.state=NUS_VIRTIO_BLK_DEVICE_READY;
+    assert(nus_virtio_blk_mount_multiboot2_root(&adapter,&parent,mbi,total,&w)==
+           NUS_VIRTIO_ROOT_MOUNT_OK);
     assert(ps==NUS_GPT_OK && fs==NUS_FS_V3_MOUNT_OK);
     assert(part.first_lba==PARTITION_START && part.block_count==NB);
     assert(mount.mounted==1u && inode_table.count==2u && directories.count==1u);

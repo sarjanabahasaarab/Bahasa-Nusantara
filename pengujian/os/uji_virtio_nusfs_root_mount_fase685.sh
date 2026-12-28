@@ -9,6 +9,7 @@ CC="${CC:-cc}"
   -I "$ROOT/src/runtime/os/components" \
   "$ROOT/pengujian/os/uji_virtio_nusfs_root_mount_fase685.c" \
   "$ROOT/src/runtime/os/arch/x86_64/virtio-block-device.c" \
+  "$ROOT/src/runtime/os/arch/x86_64/virtio-block-root-mount.c" \
   "$ROOT/src/runtime/os/arch/x86_64/virtio-block.c" \
   "$ROOT/src/runtime/os/arch/x86_64/virtio-block-wait.c" \
   "$ROOT/src/runtime/os/arch/x86_64/virtio-queue.c" \
