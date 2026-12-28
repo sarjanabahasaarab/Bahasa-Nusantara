@@ -44,6 +44,9 @@ static int notify_write(void *ctx, uint32_t off, uint8_t width, uint64_t v) {
     (void)ctx; (void)off; (void)width; (void)v; return 0;
 }
 static int barrier(void *ctx) { (void)ctx; return 0; }
+static uint64_t fake_clock(void *ctx) { (void)ctx; return 1u; }
+static int fake_yield(void *ctx) { (void)ctx; return 0; }
+static int fake_sync(void *ctx, uint64_t p, uintptr_t v, uint32_t n, nus_dma_direction d) { (void)ctx; (void)p; (void)v; (void)n; (void)d; return 0; }
 static void store(fake_mmio *m, uint32_t off, uint8_t width, uint64_t v) {
     for (uint8_t i=0;i<width;i++) m->regs[off+i]=(uint8_t)(v>>(8u*i));
 }
@@ -83,6 +86,12 @@ static void prepare(nus_virtio_blk_dma_resources *r,
     a->data_memory=r->data_memory; a->status_memory=r->status_memory;
     a->common=binding->common_io; a->notify=binding->notify_io;
     a->queue_config=r->queue_config;
+    a->read_clock=fake_clock; a->yield=fake_yield; a->timeout_ticks=100u;
+    a->capacity_sectors=128u;
+    a->sync_ops=(nus_dma_sync_ops){fake_sync,fake_sync};
+    a->completion_slot.request=&a->request;
+    a->completion_slot.status_memory=&a->status_memory;
+    a->completion_slot.data_memory=&a->data_memory;
     store(mmio,20u,1u,0x0Bu); /* ACKNOWLEDGE | DRIVER | FEATURES_OK */
     store(mmio,22u,2u,0u); store(mmio,24u,2u,8u); store(mmio,28u,2u,1u);
     store(mmio,32u,8u,0x100000u); store(mmio,40u,8u,0x100080u);
