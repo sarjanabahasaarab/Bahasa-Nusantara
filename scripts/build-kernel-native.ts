@@ -28,6 +28,7 @@ const contractSource = join(root, 'src/runtime/os/arch/x86_64/kernel-native-cont
 const pciProbeSource = join(root, 'src/runtime/os/arch/x86_64/pci-enumeration-boot.c');
 const virtioPciSource = join(root, 'src/runtime/os/arch/x86_64/virtio-pci.c');
 const virtioBlkDiscoverySource = join(root, 'src/runtime/os/arch/x86_64/virtio-block-pci-discovery.c');
+const virtioBlkResourcesSource = join(root, 'src/runtime/os/arch/x86_64/virtio-block-pci-resources.c');
 const freestandingMemorySource = join(root, 'src/runtime/os/arch/x86_64/freestanding-memory.c');
 const bootstrapDmaSource = join(root, 'src/runtime/os/arch/x86_64/bootstrap-dma-buffer.c');
 const bootstrapDmaProbeSource = join(root, 'src/runtime/os/arch/x86_64/bootstrap-dma-runtime-probe.c');
@@ -46,7 +47,7 @@ const moduleCatalogSource = join(root, 'src/runtime/os/components/09-multiboot2-
 const pmmRangeReservationSource = join(root, 'src/runtime/os/components/09-pmm-range-reservation.c');
 const initramfsBootSource = join(root, 'src/runtime/os/arch/x86_64/initramfs-native-boot.c');
 const initramfsRofsSource = join(root, 'src/runtime/os/components/09-initramfs-rofs.c');
-for (const file of [pciSource, pciHeader, contractSource, pciProbeSource, virtioPciSource, virtioBlkDiscoverySource, freestandingMemorySource, bootstrapDmaSource, bootstrapDmaProbeSource, dmaBufferSource, dmaSyncSource, dmaSyncNativeSource, bootstrapPmmSource, bootstrapDirectMapSource, bootstrapPmmProbeSource, pageTableSource, physicalFrameAllocatorSource, kernelStackPmmSource, rootDeviceSource, initramfsParserSource, moduleCatalogSource, pmmRangeReservationSource, initramfsBootSource, initramfsRofsSource]) {
+for (const file of [pciSource, pciHeader, contractSource, pciProbeSource, virtioPciSource, virtioBlkDiscoverySource, virtioBlkResourcesSource, freestandingMemorySource, bootstrapDmaSource, bootstrapDmaProbeSource, dmaBufferSource, dmaSyncSource, dmaSyncNativeSource, bootstrapPmmSource, bootstrapDirectMapSource, bootstrapPmmProbeSource, pageTableSource, physicalFrameAllocatorSource, kernelStackPmmSource, rootDeviceSource, initramfsParserSource, moduleCatalogSource, pmmRangeReservationSource, initramfsBootSource, initramfsRofsSource]) {
   if (!existsSync(file)) throw new Error(`Phase 528 source missing: ${file}`);
 }
 
@@ -57,6 +58,7 @@ try {
   const pciProbeObject = join(temp, 'pci-enumeration-boot.o');
   const virtioPciObject = join(temp, 'virtio-pci.o');
   const virtioBlkDiscoveryObject = join(temp, 'virtio-block-pci-discovery.o');
+  const virtioBlkResourcesObject = join(temp, 'virtio-block-pci-resources.o');
   const freestandingMemoryObject = join(temp, 'freestanding-memory.o');
   const bootstrapDmaObject = join(temp, 'bootstrap-dma-buffer.o');
   const bootstrapDmaProbeObject = join(temp, 'bootstrap-dma-runtime-probe.o');
@@ -92,6 +94,7 @@ try {
   run('clang', [...commonFlags, pciProbeSource, '-o', pciProbeObject]);
   run('clang', [...commonFlags, virtioPciSource, '-o', virtioPciObject]);
   run('clang', [...commonFlags, virtioBlkDiscoverySource, '-o', virtioBlkDiscoveryObject]);
+  run('clang', [...commonFlags, virtioBlkResourcesSource, '-o', virtioBlkResourcesObject]);
   run('clang', [...commonFlags, freestandingMemorySource, '-o', freestandingMemoryObject]);
   run('clang', [...commonFlags, bootstrapDmaSource, '-o', bootstrapDmaObject]);
   run('clang', [...commonFlags, dmaBufferSource, '-o', dmaBufferObject]);
@@ -140,9 +143,9 @@ SECTIONS
 }
 `;
   writeFileSync(linkerScript, linker);
-  run('ld.lld', ['-m', 'elf_x86_64', '-T', linkerScript, pciProbeObject, virtioPciObject, virtioBlkDiscoveryObject, freestandingMemoryObject, bootstrapDmaObject, bootstrapDmaProbeObject, dmaBufferObject, dmaSyncObject, dmaSyncNativeObject, bootstrapPmmProbeObject, pageTableObject, bootstrapPmmObject, bootstrapDirectMapObject, kernelStackPmmObject, physicalFrameAllocatorObject, rootDeviceObject, initramfsParserObject, moduleCatalogObject, pmmRangeReservationObject, initramfsBootObject, initramfsRofsObject, pciObject, contractObject, '-o', nativeElf]);
+  run('ld.lld', ['-m', 'elf_x86_64', '-T', linkerScript, pciProbeObject, virtioPciObject, virtioBlkDiscoveryObject, virtioBlkResourcesObject, freestandingMemoryObject, bootstrapDmaObject, bootstrapDmaProbeObject, dmaBufferObject, dmaSyncObject, dmaSyncNativeObject, bootstrapPmmProbeObject, pageTableObject, bootstrapPmmObject, bootstrapDirectMapObject, kernelStackPmmObject, physicalFrameAllocatorObject, rootDeviceObject, initramfsParserObject, moduleCatalogObject, pmmRangeReservationObject, initramfsBootObject, initramfsRofsObject, pciObject, contractObject, '-o', nativeElf]);
   const symbols = execFileSync('llvm-readelf', ['-s', nativeElf], { encoding: 'utf8' });
-  for (const symbol of ['nusantara_kernel_native_pci_probe', 'nus_pci_cf8cfc_init', 'nus_pci_cf8cfc_read32', 'nus_x86_64_in32', 'nus_x86_64_out32', 'nusantara_kernel_native_contract', 'nusantara_kernel_native_bootstrap_pmm_probe', 'nus_x86_64_bootstrap_pmm_page_table_init', 'nus_x86_64_bootstrap_direct_map_resolve', 'nus_x86_64_pt_map_mmio_page', 'nus_x86_64_pt_unmap_mmio_page', 'nus_x86_64_kernel_stack_pmm_init', 'nus_x86_64_kernel_stack_pmm_map', 'nus_x86_64_kernel_stack_pmm_unmap', 'nusantara_os_pmm_init', 'nusantara_os_pmm_allocate', 'nusantara_os_pmm_free', 'nus_mb2_parse_root_device', 'nus_mb2_find_module', 'nus_initramfs_newc_walk', 'nusantara_kernel_native_initramfs_probe', 'nus_initramfs_rofs_mount', 'nus_initramfs_rofs_lookup', 'nus_initramfs_rofs_read', 'nus_virtio_blk_pci_discover', 'nus_virtio_pci_parse_capabilities', 'nusantara_kernel_native_bootstrap_dma_probe', 'nus_x86_64_bootstrap_dma_allocate', 'nus_x86_64_dma_sync_ops_init']) {
+  for (const symbol of ['nusantara_kernel_native_pci_probe', 'nus_pci_cf8cfc_init', 'nus_pci_cf8cfc_read32', 'nus_x86_64_in32', 'nus_x86_64_out32', 'nusantara_kernel_native_contract', 'nusantara_kernel_native_bootstrap_pmm_probe', 'nus_x86_64_bootstrap_pmm_page_table_init', 'nus_x86_64_bootstrap_direct_map_resolve', 'nus_x86_64_pt_map_mmio_page', 'nus_x86_64_pt_unmap_mmio_page', 'nus_x86_64_kernel_stack_pmm_init', 'nus_x86_64_kernel_stack_pmm_map', 'nus_x86_64_kernel_stack_pmm_unmap', 'nusantara_os_pmm_init', 'nusantara_os_pmm_allocate', 'nusantara_os_pmm_free', 'nus_mb2_parse_root_device', 'nus_mb2_find_module', 'nus_initramfs_newc_walk', 'nusantara_kernel_native_initramfs_probe', 'nus_initramfs_rofs_mount', 'nus_initramfs_rofs_lookup', 'nus_initramfs_rofs_read', 'nus_virtio_blk_pci_discover', 'nus_virtio_blk_pci_probe_resources', 'nus_virtio_pci_parse_capabilities', 'nusantara_kernel_native_bootstrap_dma_probe', 'nus_x86_64_bootstrap_dma_allocate', 'nus_x86_64_dma_sync_ops_init']) {
     if (!symbols.includes(symbol)) throw new Error('Phase 528 native symbol missing: ' + symbol);
   }
   run('llvm-objcopy', ['-O', 'binary', '--only-section=.text', '--only-section=.rodata', '--only-section=.data', nativeElf, nativeBinary]);
@@ -183,7 +186,7 @@ SECTIONS
     nativePayloadSha256: sha256(nativePayload),
     kernelBytes: kernelBytes.byteLength,
     kernelSha256: sha256(kernelBytes),
-    modules: ['pci-config.c', 'kernel-native-contract.c', 'pci-enumeration-boot.c', 'virtio-pci.c', 'virtio-block-pci-discovery.c', 'freestanding-memory.c', 'bootstrap-dma-buffer.c', 'bootstrap-dma-runtime-probe.c', 'dma-buffer.c', 'dma-sync.c', 'dma-sync-native.c', 'bootstrap-pmm-runtime-probe.c', 'x86-bootstrap-pmm-page-table.c', 'x86-bootstrap-direct-map.c', 'x86-page-table.c', 'physical-frame-allocator.c', 'kernel-stack-pmm.c', '09-multiboot2-root-device.c', '09-multiboot2-module.c', '09-initramfs-newc.c', '09-pmm-range-reservation.c', '09-initramfs-rofs.c', 'initramfs-native-boot.c'],
+    modules: ['pci-config.c', 'kernel-native-contract.c', 'pci-enumeration-boot.c', 'virtio-pci.c', 'virtio-block-pci-discovery.c', 'virtio-block-pci-resources.c', 'freestanding-memory.c', 'bootstrap-dma-buffer.c', 'bootstrap-dma-runtime-probe.c', 'dma-buffer.c', 'dma-sync.c', 'dma-sync-native.c', 'bootstrap-pmm-runtime-probe.c', 'x86-bootstrap-pmm-page-table.c', 'x86-bootstrap-direct-map.c', 'x86-page-table.c', 'physical-frame-allocator.c', 'kernel-stack-pmm.c', '09-multiboot2-root-device.c', '09-multiboot2-module.c', '09-initramfs-newc.c', '09-pmm-range-reservation.c', '09-initramfs-rofs.c', 'initramfs-native-boot.c'],
     nativeMultiboot2RootPartuuidParserLinked: true,
     nativeMultiboot2RootPartuuidParserExecutedBeforeBootSentinel: true,
     nativeInitramfsNewcParserLinked: true,
@@ -197,6 +200,9 @@ SECTIONS
     nativeVirtioBlockPciDiscoveryLinked: true,
     nativeVirtioBlockPciDiscoveryExecutedBeforeBootSentinel: true,
     nativeVirtioBlockPciDiscoveryScope: 'Read-only PCI configuration discovery; no BAR mapping, DMA, Bus Master Enable or disk I/O.',
+    nativeVirtioBlockPciResourceProbeLinked: true,
+    nativeVirtioBlockPciResourceProbeExecutedAtRuntime: false,
+    nativeVirtioBlockPciResourceProbeScope: 'Quiescence-gated BAR sizing and capability-range validation are linked for future driver bring-up; the native boot path does not yet claim device quiescence or invoke BAR sizing.',
     nativeBootstrapPmmDmaBufferProbeLinked: true,
     nativeBootstrapPmmDmaBufferProbeExecutedBeforeBootSentinel: true,
     nativeBootstrapPmmDmaBufferScope: 'Allocates, validates direct-map alias and releases contiguous bootstrap PMM frames; does not submit device DMA.',
