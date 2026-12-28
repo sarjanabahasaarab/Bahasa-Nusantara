@@ -129,7 +129,7 @@ int main(void) {
     put32le(mbi+8u,1u); put32le(mbi+12u,(uint32_t)tag_size); memcpy(mbi+16u,cmd,sizeof(cmd));
     put32le(mbi+8u+aligned,0u); put32le(mbi+12u+aligned,8u);
     w=(nus_mb2_root_mount_workspace){
-        .parent_device=&parent,.gpt_workspace=&gpt,.parent_flush_context=&f,
+        .parent_device=&parent,.gpt_workspace=&gpt,.parent_flush_context=&adapter,
         .parent_flush=(nus_partition_flush_fn)nus_virtio_blk_block_device_flush,
         .partition_context=&part_ctx,.partition_device=&part_dev,.partition=&part,
         .journal_payload_scratch=journal_payload,.journal_payload_capacity=sizeof(journal_payload),
