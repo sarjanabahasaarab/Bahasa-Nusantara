@@ -18,7 +18,8 @@ typedef struct {
     unsigned reads;
     unsigned writes;
     unsigned flushes;
-    uint32_t feature_select;
+    uint32_t device_feature_select;
+    uint32_t driver_feature_select;
     uint32_t driver_features[2];
     uint8_t device_status;
 } fake_controller;
@@ -39,15 +40,16 @@ static int common_read(void *ctx,uint32_t off,uint8_t width,uint64_t *value) {
     if (!value) return -1;
     if (off==20u && width==1u) { *value=f->device_status; return 0; }
     if (off==4u && width==4u) {
-        *value=f->feature_select==0u ? (UINT32_C(1)<<NUS_VIRTIO_BLK_F_FLUSH) : 0u;
+        *value=f->device_feature_select==0u ? (UINT32_C(1)<<NUS_VIRTIO_BLK_F_FLUSH) : 0u;
         return 0;
     }
-    if (off==12u && width==4u) { *value=f->driver_features[f->feature_select&1u]; return 0; }
+    if (off==12u && width==4u) { *value=f->driver_features[f->driver_feature_select&1u]; return 0; }
     return -1;
 }
 static int common_write(void *ctx,uint32_t off,uint8_t width,uint64_t value) {
     fake_controller *f=ctx;
-    if (off==8u && width==4u && value<=1u) { f->feature_select=(uint32_t)value; return 0; }
+    if (off==0u && width==4u && value<=1u) { f->device_feature_select=(uint32_t)value; return 0; }
+    if (off==8u && width==4u && value<=1u) { f->driver_feature_select=(uint32_t)value; return 0; }
     if (off==12u && width==4u && value<=UINT32_MAX) {
         f->driver_features[f->feature_select&1u]=(uint32_t)value; return 0;
     }
