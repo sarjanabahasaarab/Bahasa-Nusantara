@@ -1,7 +1,12 @@
 #include "virtio-block-pci-resources.h"
 #include "pci-config.h"
 #include <stddef.h>
-#include <string.h>
+
+static void clear_report(nus_virtio_blk_pci_resources_report *report) {
+    unsigned char *bytes = (unsigned char *)report;
+    size_t i;
+    for (i = 0u; i < sizeof(*report); ++i) bytes[i] = 0u;
+}
 
 static int find_capabilities(
     const nus_virtio_pci_capability_set *set,
@@ -40,7 +45,7 @@ nus_virtio_blk_pci_resources_result nus_virtio_blk_pci_probe_resources(
     uint32_t identity = 0u, command = 0u;
     uint8_t upper_mask = 0u, i;
     if (report == 0) return NUS_VIRTIO_BLK_PCI_RESOURCES_INVALID;
-    memset(report, 0, sizeof(*report));
+    clear_report(report);
     report->bar_probe_status = -1;
     if (pci == 0 || io16 == 0 || candidate == 0 ||
         candidate->device > 31u || candidate->function > 7u ||
