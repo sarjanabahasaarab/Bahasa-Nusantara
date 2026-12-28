@@ -1,4 +1,5 @@
 #include "virtio-block-pci-bringup.h"
+#include "virtio-pci-features.h"
 #include <assert.h>
 #include <stdint.h>
 #include <stdio.h>
@@ -33,7 +34,7 @@ static uint16_t pci_in16(void *ctx, uint16_t port) {
     (void)port; return ((fake_pci *)ctx)->command;
 }
 static void pci_out16(void *ctx, uint16_t port, uint16_t value) {
-    fake_pci *p = ctx; p->command = value; ++p->command_writes;
+    fake_pci *p = ctx; (void)port; p->command = value; ++p->command_writes;
 }
 static void pci_lock(void *ctx) { (void)ctx; }
 static void pci_unlock(void *ctx) { (void)ctx; }
@@ -63,9 +64,7 @@ static int virtio_write(void *ctx, uint32_t offset, uint8_t width, uint64_t valu
 static int cfg_read(void *ctx, uint32_t off, uint8_t width, uint64_t *v) {
     return virtio_read(ctx, off, width, v);
 }
-static int cfg_write(void *ctx, uint32_t off, uint8_t width, uint64_t v) {
-    return virtio_write(ctx, off, width, v);
-}
+
 static int notify_write(void *ctx, uint32_t off, uint8_t width, uint64_t v) {
     (void)ctx; (void)off; (void)width; (void)v; return 0;
 }
