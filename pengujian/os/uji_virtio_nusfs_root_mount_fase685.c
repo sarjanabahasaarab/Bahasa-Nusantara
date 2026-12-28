@@ -116,6 +116,7 @@ int main(void) {
     f.status=NUS_VIRTIO_STATUS_ACKNOWLEDGE|NUS_VIRTIO_STATUS_DRIVER;
     common.context=&f;
     assert(nus_virtio_pci_negotiate_features(&common,UINT64_C(1)<<NUS_VIRTIO_BLK_F_FLUSH,UINT64_C(1)<<NUS_VIRTIO_BLK_F_FLUSH,&accepted)==0);
+    assert(cfg_write(&f,20u,1u,(uint8_t)(f.status|NUS_VIRTIO_STATUS_DRIVER_OK))==0);
     notify_io=(nus_virtio_notify_io){64u,4u,notify,barrier,&f};
     assert(nus_virtio_split_queue_init(&qdma,8u,&qops,&f,&queue)==0);
     assert(nus_virtio_descriptor_pool_init(&queue,owners,8u,&pool)==0);
