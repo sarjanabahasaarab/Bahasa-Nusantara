@@ -135,6 +135,7 @@ int main(void) {
         UINT64_C(1)<<NUS_VIRTIO_BLK_F_FLUSH,
         UINT64_C(1)<<NUS_VIRTIO_BLK_F_FLUSH,&accepted_features)==0);
     assert(accepted_features==(UINT64_C(1)<<NUS_VIRTIO_BLK_F_FLUSH));
+    assert(common_write(&fake,20u,1u,(uint8_t)(fake.device_status|NUS_VIRTIO_STATUS_DRIVER_OK))==0);
     notify=(nus_virtio_notify_io){64u,4u,notify_write,barrier,&fake};
     assert(nus_virtio_split_queue_init(&qdma,8u,&qops,&fake,&queue)==0);
     assert(nus_virtio_descriptor_pool_init(&queue,owners,8u,&pool)==0);
@@ -144,7 +145,7 @@ int main(void) {
         read_clock,yield_device,&fake,DISK_SECTORS,1000u)==0);
     fake.adapter=&adapter;
     assert(nus_gpt_open_partition_by_partuuid(&physical,uuid,sizeof(uuid)-1u,
-        &ws,&fake,(nus_partition_flush_fn)nus_virtio_blk_block_device_flush,
+        &ws,&adapter,(nus_partition_flush_fn)nus_virtio_blk_block_device_flush,
         &slice_ctx,&slice,&partition)==NUS_GPT_OK);
     assert(partition.first_lba==34u && partition.last_lba==300u && slice.total_blocks==267u);
     memset(write_data,0x6Du,sizeof(write_data));memset(read_data,0,sizeof(read_data));

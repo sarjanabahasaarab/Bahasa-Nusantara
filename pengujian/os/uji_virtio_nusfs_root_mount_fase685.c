@@ -116,6 +116,7 @@ int main(void) {
     f.status=NUS_VIRTIO_STATUS_ACKNOWLEDGE|NUS_VIRTIO_STATUS_DRIVER;
     common.context=&f;
     assert(nus_virtio_pci_negotiate_features(&common,UINT64_C(1)<<NUS_VIRTIO_BLK_F_FLUSH,UINT64_C(1)<<NUS_VIRTIO_BLK_F_FLUSH,&accepted)==0);
+    assert(cfg_write(&f,20u,1u,(uint8_t)(f.status|NUS_VIRTIO_STATUS_DRIVER_OK))==0);
     notify_io=(nus_virtio_notify_io){64u,4u,notify,barrier,&f};
     assert(nus_virtio_split_queue_init(&qdma,8u,&qops,&f,&queue)==0);
     assert(nus_virtio_descriptor_pool_init(&queue,owners,8u,&pool)==0);
@@ -129,7 +130,7 @@ int main(void) {
     put32le(mbi+8u,1u); put32le(mbi+12u,(uint32_t)tag_size); memcpy(mbi+16u,cmd,sizeof(cmd));
     put32le(mbi+8u+aligned,0u); put32le(mbi+12u+aligned,8u);
     w=(nus_mb2_root_mount_workspace){
-        .parent_device=&parent,.gpt_workspace=&gpt,.parent_flush_context=&f,
+        .parent_device=&parent,.gpt_workspace=&gpt,.parent_flush_context=&adapter,
         .parent_flush=(nus_partition_flush_fn)nus_virtio_blk_block_device_flush,
         .partition_context=&part_ctx,.partition_device=&part_dev,.partition=&part,
         .journal_payload_scratch=journal_payload,.journal_payload_capacity=sizeof(journal_payload),
