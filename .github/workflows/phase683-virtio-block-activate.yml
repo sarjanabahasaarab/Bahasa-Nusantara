@@ -1,0 +1,24 @@
+name: Phase 683 VirtIO Block Guarded Device Activation
+on:
+  pull_request:
+    paths:
+      - 'src/runtime/os/arch/x86_64/virtio-block-activate.*'
+      - 'src/runtime/os/arch/x86_64/virtio-block-dma-resources.*'
+      - 'src/runtime/os/arch/x86_64/pci-config.*'
+      - 'pengujian/os/uji_virtio_block_activate_fase683.*'
+      - '.github/workflows/phase683-virtio-block-activate.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'src/runtime/os/arch/x86_64/virtio-block-activate.*'
+      - 'src/runtime/os/arch/x86_64/virtio-block-dma-resources.*'
+      - 'src/runtime/os/arch/x86_64/pci-config.*'
+      - 'pengujian/os/uji_virtio_block_activate_fase683.*'
+      - '.github/workflows/phase683-virtio-block-activate.yml'
+jobs:
+  host-contract:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compile and run strict C11 activation contract
+        run: bash pengujian/os/uji_virtio_block_activate_fase683.sh
