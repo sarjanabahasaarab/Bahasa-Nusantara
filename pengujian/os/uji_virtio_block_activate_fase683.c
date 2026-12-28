@@ -5,7 +5,7 @@
 #include <string.h>
 
 typedef struct { uint32_t address, identity; uint16_t command; } fake_pci;
-typedef struct { uint8_t regs[64]; } fake_mmio;
+typedef struct { uint8_t regs[64]; uint8_t refuse_driver_ok; } fake_mmio;
 static uint32_t pci_in32(void *ctx, uint16_t port) {
     fake_pci *p = ctx;
     if (port == NUS_PCI_CONFIG_DATA_PORT) {
@@ -36,6 +36,7 @@ static int mmio_read(void *ctx, uint32_t off, uint8_t width, uint64_t *v) {
 static int mmio_write(void *ctx, uint32_t off, uint8_t width, uint64_t v) {
     fake_mmio *m = ctx;
     if (off > sizeof(m->regs) || width > sizeof(m->regs) - off) return -1;
+    if (off == 20u && width == 1u && m->refuse_driver_ok && (v & NUS_VIRTIO_STATUS_DRIVER_OK)) return 0;
     for (uint8_t i=0;i<width;i++) m->regs[off+i]=(uint8_t)(v>>(8u*i));
     return 0;
 }
@@ -66,7 +67,7 @@ static void prepare(nus_virtio_blk_dma_resources *r,
     assert(nus_virtio_split_queue_init(&r->queue_memory,8u,&qops,NULL,&r->queue)==0);
     assert(nus_virtio_descriptor_pool_init(&r->queue,descriptor_owners,8u,&r->descriptor_pool)==0);
     r->queue_config=(nus_virtio_pci_queue_config){
-        0u,8u,0x100000u,0x100080u,0x1000A4u,0u
+        0u,8u,0x100000u,0x100080u,0x100094u,0u
     };
     r->state=NUS_VIRTIO_BLK_DMA_RESOURCES_READY;
     owner->initialized=1u; owner->mapped_mask=1u;
@@ -129,13 +130,18 @@ int main(void) {
         &owner,&binding,&resources,&adapter,&report)==NUS_VIRTIO_BLK_ACTIVATE_QUEUE);
     assert((fp.command & NUS_PCI_COMMAND_BUS_MASTER)==0u);
 
-    /* A status readback failure after BME is fail-closed; DMA is retained. */
+    /* A DRIVER_OK refusal after BME must retain DMA and fail closed. */
     prepare(&resources,&adapter,&owner,&binding,&mmio,descriptor_owners,
             qmem,hmem,dmem,smem);
     fp.command=NUS_PCI_COMMAND_MEMORY_SPACE;
-    /* Fake status write ignores DRIVER_OK to simulate device refusal. */
-    mmio.regs[20u]=0x0Bu;
-    /* Use a valid path above for normal; the separate refusal case is covered by CI fault injection. */
-    puts("[LULUS] Phase 683 validates PCI, MMIO, DMA, queue and FEATURES_OK before BME/DRIVER_OK.");
+    mmio.refuse_driver_ok=1u;
+    assert(nus_virtio_blk_device_activate(&pci,&io16,0u,3u,0u,
+        &owner,&binding,&resources,&adapter,&report)==NUS_VIRTIO_BLK_ACTIVATE_DRIVER_OK);
+    assert(report.bus_master_enabled && report.recovery_required);
+    assert(resources.state==NUS_VIRTIO_BLK_DMA_RESOURCES_FAULTED);
+    assert(adapter.state==NUS_VIRTIO_BLK_DEVICE_FAULTED);
+    assert((fp.command & NUS_PCI_COMMAND_BUS_MASTER)==0u);
+    assert(resources.queue_memory.physical_address==0x100000u);
+    puts("[LULUS] Phase 683 validates guarded activation and fail-closed DMA retention.");
     return 0;
 }
