@@ -124,9 +124,16 @@ int main(void) {
     nus_partition_block_device_context slice_ctx; nus_block_device slice;
     nus_gpt_partition_info partition;
     fake_controller fake; uint8_t write_data[SECTOR],read_data[SECTOR];
+    uint64_t accepted_features=0u;
     const char uuid[]="12345678-9abc-4def-8123-456789abcdef";
     memset(&fake,0,sizeof(fake));make_disk(&fake);
-    common.context=&fake;notify=(nus_virtio_notify_io){64u,4u,notify_write,barrier,&fake};
+    fake.device_status=NUS_VIRTIO_STATUS_ACKNOWLEDGE|NUS_VIRTIO_STATUS_DRIVER;
+    common.context=&fake;
+    assert(nus_virtio_pci_negotiate_features(&common,
+        UINT64_C(1)<<NUS_VIRTIO_BLK_F_FLUSH,
+        UINT64_C(1)<<NUS_VIRTIO_BLK_F_FLUSH,&accepted_features)==0);
+    assert(accepted_features==(UINT64_C(1)<<NUS_VIRTIO_BLK_F_FLUSH));
+    notify=(nus_virtio_notify_io){64u,4u,notify_write,barrier,&fake};
     assert(nus_virtio_split_queue_init(&qdma,8u,&qops,&fake,&queue)==0);
     assert(nus_virtio_descriptor_pool_init(&queue,owners,8u,&pool)==0);
     qc=(nus_virtio_pci_queue_config){0u,8u,0x400000u,0x400080u,0x400094u,2u};
