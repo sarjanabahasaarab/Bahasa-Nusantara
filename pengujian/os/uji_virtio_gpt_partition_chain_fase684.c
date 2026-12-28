@@ -135,6 +135,7 @@ int main(void) {
         UINT64_C(1)<<NUS_VIRTIO_BLK_F_FLUSH,
         UINT64_C(1)<<NUS_VIRTIO_BLK_F_FLUSH,&accepted_features)==0);
     assert(accepted_features==(UINT64_C(1)<<NUS_VIRTIO_BLK_F_FLUSH));
+    assert(common_write(&fake,20u,1u,(uint8_t)(fake.device_status|NUS_VIRTIO_STATUS_DRIVER_OK))==0);
     notify=(nus_virtio_notify_io){64u,4u,notify_write,barrier,&fake};
     assert(nus_virtio_split_queue_init(&qdma,8u,&qops,&fake,&queue)==0);
     assert(nus_virtio_descriptor_pool_init(&queue,owners,8u,&pool)==0);
