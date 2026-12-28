@@ -53,10 +53,10 @@ static void prepare(nus_virtio_blk_dma_resources *r,
                     nus_virtio_blk_pci_binding *binding,
                     fake_mmio *mmio,
                     uint16_t *descriptor_owners,
-                    _Alignas(4096) uint8_t queue_mem[4096],
-                    _Alignas(16) uint8_t header_mem[16],
-                    _Alignas(16) uint8_t data_mem[4096],
-                    _Alignas(16) uint8_t status_mem[16]) {
+                    uint8_t queue_mem[4096],
+                    uint8_t header_mem[16],
+                    uint8_t data_mem[4096],
+                    uint8_t status_mem[16]) {
     static nus_virtio_queue_ops qops = {barrier, barrier};
     memset(r,0,sizeof(*r)); memset(a,0,sizeof(*a));
     memset(owner,0,sizeof(*owner)); memset(binding,0,sizeof(*binding));
