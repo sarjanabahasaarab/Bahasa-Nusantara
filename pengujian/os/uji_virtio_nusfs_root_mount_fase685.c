@@ -7,9 +7,7 @@
 #include <stdint.h>
 #include <stdio.h>
 #include <string.h>
-#define main phase643_fixture_main
 #include "uji_fs_mount_v3_partuuid.c"
-#undef main
 
 typedef struct {
     uint8_t *disk;
