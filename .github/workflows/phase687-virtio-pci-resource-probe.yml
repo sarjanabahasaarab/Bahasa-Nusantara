@@ -1,0 +1,24 @@
+name: Phase 687 VirtIO PCI Resource Probe
+on:
+  pull_request:
+    paths:
+      - 'src/runtime/os/arch/x86_64/pci-config.*'
+      - 'src/runtime/os/arch/x86_64/virtio-block-pci-resources.*'
+      - 'src/runtime/os/arch/x86_64/virtio-block-pci-discovery.*'
+      - 'pengujian/os/uji_virtio_block_pci_resources_fase687.*'
+      - '.github/workflows/phase687-virtio-pci-resource-probe.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'src/runtime/os/arch/x86_64/pci-config.*'
+      - 'src/runtime/os/arch/x86_64/virtio-block-pci-resources.*'
+      - 'src/runtime/os/arch/x86_64/virtio-block-pci-discovery.*'
+      - 'pengujian/os/uji_virtio_block_pci_resources_fase687.*'
+      - '.github/workflows/phase687-virtio-pci-resource-probe.yml'
+jobs:
+  integration:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Strict PCI BAR resource probe
+        run: bash pengujian/os/uji_virtio_block_pci_resources_fase687.sh
