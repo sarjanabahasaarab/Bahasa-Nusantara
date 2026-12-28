@@ -51,7 +51,7 @@ static int common_write(void *ctx,uint32_t off,uint8_t width,uint64_t value) {
     if (off==0u && width==4u && value<=1u) { f->device_feature_select=(uint32_t)value; return 0; }
     if (off==8u && width==4u && value<=1u) { f->driver_feature_select=(uint32_t)value; return 0; }
     if (off==12u && width==4u && value<=UINT32_MAX) {
-        f->driver_features[f->feature_select&1u]=(uint32_t)value; return 0;
+        f->driver_features[f->driver_feature_select&1u]=(uint32_t)value; return 0;
     }
     if (off==20u && width==1u && value<=UINT8_MAX) { f->device_status=(uint8_t)value; return 0; }
     return -1;
