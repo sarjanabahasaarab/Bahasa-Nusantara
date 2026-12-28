@@ -3,6 +3,7 @@ on:
   pull_request:
     paths:
       - 'src/runtime/os/arch/x86_64/virtio-block*'
+      - 'src/runtime/os/arch/x86_64/virtio-block-root-mount.*'
       - 'src/runtime/os/arch/x86_64/virtio-queue.*'
       - 'src/runtime/os/arch/x86_64/virtio-descriptor-chain.*'
       - 'src/runtime/os/arch/x86_64/dma-*'
