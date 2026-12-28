@@ -1,4 +1,5 @@
 #include "virtio-block-device.h"
+#include "virtio-block-root-mount.h"
 #include "virtio-pci-features.h"
 #include "09-multiboot2-root-mount.h"
 #include "20-fs-mount-v3-partuuid.h"
@@ -146,7 +147,13 @@ int main(void) {
         .candidate_directory_capacity=64u,.replayed_sequence=&sequence,
         .partition_status=&ps,.filesystem_status=&fs
     };
-    assert(nus_mb2_mount_root_filesystem(mbi,total,&w)==NUS_MB2_ROOT_MOUNT_OK);
+    /* The native bridge refuses a busy adapter before touching the root. */
+    adapter.state=NUS_VIRTIO_BLK_DEVICE_BUSY;
+    assert(nus_virtio_blk_mount_multiboot2_root(&adapter,&parent,mbi,total,&w)==
+           NUS_VIRTIO_ROOT_MOUNT_DEVICE_NOT_READY);
+    adapter.state=NUS_VIRTIO_BLK_DEVICE_READY;
+    assert(nus_virtio_blk_mount_multiboot2_root(&adapter,&parent,mbi,total,&w)==
+           NUS_VIRTIO_ROOT_MOUNT_OK);
     assert(ps==NUS_GPT_OK && fs==NUS_FS_V3_MOUNT_OK);
     assert(part.first_lba==PARTITION_START && part.block_count==NB);
     assert(mount.mounted==1u && inode_table.count==2u && directories.count==1u);
