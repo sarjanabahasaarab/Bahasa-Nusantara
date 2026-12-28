@@ -6,6 +6,7 @@
 #define COMMON_QUEUE_SELECT 22u
 #define COMMON_QUEUE_SIZE 24u
 #define COMMON_QUEUE_ENABLE 28u
+#define COMMON_QUEUE_NOTIFY_OFF 30u
 #define COMMON_QUEUE_DESC 32u
 #define COMMON_QUEUE_AVAIL 40u
 #define COMMON_QUEUE_USED 48u
@@ -37,6 +38,8 @@ static int queue_matches_device(const nus_virtio_pci_common_io *io,
     if (read_reg(io, COMMON_QUEUE_SIZE, 2u, &v) != 0 ||
         v != r->queue_config.queue_size) return 0;
     if (read_reg(io, COMMON_QUEUE_ENABLE, 2u, &v) != 0 || v != 1u) return 0;
+    if (read_reg(io, COMMON_QUEUE_NOTIFY_OFF, 2u, &v) != 0 ||
+        v != r->queue_config.notify_offset) return 0;
     if (read_reg(io, COMMON_QUEUE_DESC, 8u, &v) != 0 ||
         v != r->queue_config.descriptor_address) return 0;
     if (read_reg(io, COMMON_QUEUE_AVAIL, 8u, &v) != 0 ||
@@ -90,15 +93,24 @@ nus_virtio_blk_activate_result nus_virtio_blk_device_activate(
         a->common.read != binding->common_io.read ||
         a->common.write != binding->common_io.write ||
         a->common.context != binding->common_io.context ||
+        a->common.length != binding->common_io.length ||
         a->notify.write != binding->notify_io.write ||
-        a->notify.context != binding->notify_io.context)
+        a->notify.context != binding->notify_io.context ||
+        a->notify.length != binding->notify_io.length ||
+        a->notify.offset_multiplier != binding->notify_io.offset_multiplier)
         return NUS_VIRTIO_BLK_ACTIVATE_BINDING;
     report->mmio_binding_verified = 1u;
 
     if (nus_virtio_blk_dma_resources_validate(r) != 1 ||
         a->state != NUS_VIRTIO_BLK_DEVICE_READY ||
         a->queue != &r->queue || a->pool != &r->descriptor_pool ||
-        r->queue.outstanding != 0u ||
+        r->queue_config.queue_index != 0u || r->queue.outstanding != 0u ||
+        a->request.submitted != 0u ||
+        a->completion_slot.request != &a->request ||
+        a->completion_slot.status_memory != &a->status_memory ||
+        a->read_clock == 0 || a->yield == 0 || a->timeout_ticks == 0u ||
+        a->capacity_sectors == 0u ||
+        a->sync_ops.sync_for_device == 0 || a->sync_ops.sync_for_cpu == 0 ||
         !same_buffer(&a->queue_memory, &r->queue_memory) ||
         !same_buffer(&a->header_memory, &r->header_memory) ||
         !same_buffer(&a->data_memory, &r->data_memory) ||
