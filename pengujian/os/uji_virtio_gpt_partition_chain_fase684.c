@@ -144,7 +144,7 @@ int main(void) {
         read_clock,yield_device,&fake,DISK_SECTORS,1000u)==0);
     fake.adapter=&adapter;
     assert(nus_gpt_open_partition_by_partuuid(&physical,uuid,sizeof(uuid)-1u,
-        &ws,&fake,(nus_partition_flush_fn)nus_virtio_blk_block_device_flush,
+        &ws,&adapter,(nus_partition_flush_fn)nus_virtio_blk_block_device_flush,
         &slice_ctx,&slice,&partition)==NUS_GPT_OK);
     assert(partition.first_lba==34u && partition.last_lba==300u && slice.total_blocks==267u);
     memset(write_data,0x6Du,sizeof(write_data));memset(read_data,0,sizeof(read_data));
