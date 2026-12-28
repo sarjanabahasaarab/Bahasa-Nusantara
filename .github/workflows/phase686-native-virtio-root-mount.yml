@@ -1,0 +1,26 @@
+name: Phase 686 Native VirtIO Root Mount Bridge
+on:
+  pull_request:
+    paths:
+      - 'src/runtime/os/arch/x86_64/virtio-block-root-mount.*'
+      - 'src/runtime/os/arch/x86_64/virtio-block-device.*'
+      - 'src/runtime/os/arch/x86_64/virtio-pci-features.*'
+      - 'src/runtime/os/components/09-multiboot2-root-mount.*'
+      - 'pengujian/os/uji_virtio_nusfs_root_mount_fase685.*'
+      - '.github/workflows/phase686-native-virtio-root-mount.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'src/runtime/os/arch/x86_64/virtio-block-root-mount.*'
+      - 'src/runtime/os/arch/x86_64/virtio-block-device.*'
+      - 'src/runtime/os/arch/x86_64/virtio-pci-features.*'
+      - 'src/runtime/os/components/09-multiboot2-root-mount.*'
+      - 'pengujian/os/uji_virtio_nusfs_root_mount_fase685.*'
+      - '.github/workflows/phase686-native-virtio-root-mount.yml'
+jobs:
+  integration:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Strict VirtIO-backed NUSFS root mount through native bridge
+        run: bash pengujian/os/uji_virtio_nusfs_root_mount_fase685.sh
