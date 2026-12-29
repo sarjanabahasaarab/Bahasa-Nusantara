@@ -15,7 +15,7 @@ int main(void){
  f=make(6,0x08);assert(nus_x86_64_exception_dispatch_frame(&d,&f)==NUS_X86_64_EXCEPTION_KERNEL_FATAL);assert(x.k==1&&x.c==1);
  f=make(14,0x08);assert(nus_x86_64_exception_dispatch_frame(&d,&f)==NUS_X86_64_EXCEPTION_KERNEL_FATAL);assert(x.k==2&&x.c==2);
  f=make(32,0x08);assert(nus_x86_64_exception_dispatch_frame(&d,&f)==NUS_X86_64_EXCEPTION_INVALID_FRAME);
- f=make(6,0x18);assert(nus_x86_64_exception_dispatch_frame(&d,&f)==NUS_X86_64_EXCEPTION_INVALID_FRAME);
+ f=make(6,0x18);assert(nus_x86_64_exception_dispatch_frame(&d,&f)==NUS_X86_64_EXCEPTION_INVALID_FRAME);\n f=make(6,0x10);assert(nus_x86_64_exception_dispatch_frame(&d,&f)==NUS_X86_64_EXCEPTION_INVALID_FRAME);
  f=make(6,0x08);f.rflags=0;assert(nus_x86_64_exception_dispatch_frame(&d,&f)==NUS_X86_64_EXCEPTION_INVALID_FRAME);
  assert(d.dispatch_count==3&&d.user_fault_count==1&&d.kernel_fault_count==2&&d.rejected_count==3);return 0;
 }
