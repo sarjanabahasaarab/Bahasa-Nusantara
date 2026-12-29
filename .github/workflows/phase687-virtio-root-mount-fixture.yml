@@ -1,0 +1,26 @@
+name: Phase 687 VirtIO Root Mount Fixture Regression
+on:
+  pull_request:
+    paths:
+      - 'pengujian/os/uji_virtio_nusfs_root_mount_fase685.c'
+      - 'pengujian/os/uji_virtio_nusfs_root_mount_fase685.sh'
+      - 'pengujian/os/uji_fs_mount_v3_partuuid.c'
+      - 'pengujian/os/uji_fs_mount_v3.c'
+      - 'src/runtime/os/arch/x86_64/virtio-block-root-mount.*'
+      - '.github/workflows/phase687-virtio-root-mount-fixture.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'pengujian/os/uji_virtio_nusfs_root_mount_fase685.c'
+      - 'pengujian/os/uji_virtio_nusfs_root_mount_fase685.sh'
+      - 'pengujian/os/uji_fs_mount_v3_partuuid.c'
+      - 'pengujian/os/uji_fs_mount_v3.c'
+      - 'src/runtime/os/arch/x86_64/virtio-block-root-mount.*'
+      - '.github/workflows/phase687-virtio-root-mount-fixture.yml'
+jobs:
+  regression:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compile and run VirtIO to NUSFS root mount integration
+        run: bash pengujian/os/uji_virtio_nusfs_root_mount_fase685.sh
