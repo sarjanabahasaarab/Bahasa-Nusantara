@@ -409,3 +409,45 @@ int nus_x86_64_pt_unmap_kernel_stack_page(
     release_guard(ops);
     return status;
 }
+
+/* User mappings set USER at every intermediate level and at the leaf. Existing
+ * supervisor-only branches are rejected rather than silently widened. */
+int nus_x86_64_pt_map_user_page(
+    const nus_x86_64_page_table_ops *ops,
+    uint64_t pml4_physical, uint64_t virtual_address,
+    uint64_t physical_address, uint8_t physical_address_bits,
+    uint8_t writable, uint8_t executable)
+{
+    uint64_t flags = NUS_X86_64_PTE_USER;
+    int status;
+    if (writable > 1u || executable > 1u || (writable && executable))
+        return NUS_X86_64_PT_INVALID_ARGUMENT;
+    if (writable) flags |= NUS_X86_64_PTE_WRITABLE;
+    if (!executable) flags |= NUS_X86_64_PTE_NO_EXECUTE;
+    status = acquire_guard(ops);
+    if (status != NUS_X86_64_PT_OK) return status;
+    status = map_page_locked(ops, pml4_physical, virtual_address,
+        physical_address, physical_address_bits, flags, NUS_X86_64_PTE_USER);
+    release_guard(ops);
+    return status;
+}
+
+int nus_x86_64_pt_unmap_user_page(
+    const nus_x86_64_page_table_ops *ops,
+    uint64_t pml4_physical, uint64_t virtual_address,
+    uint64_t expected_physical_address, uint8_t physical_address_bits,
+    uint8_t writable, uint8_t executable)
+{
+    uint64_t flags = NUS_X86_64_PTE_USER;
+    int status;
+    if (writable > 1u || executable > 1u || (writable && executable))
+        return NUS_X86_64_PT_INVALID_ARGUMENT;
+    if (writable) flags |= NUS_X86_64_PTE_WRITABLE;
+    if (!executable) flags |= NUS_X86_64_PTE_NO_EXECUTE;
+    status = acquire_guard(ops);
+    if (status != NUS_X86_64_PT_OK) return status;
+    status = unmap_page_locked(ops, pml4_physical, virtual_address,
+        expected_physical_address, physical_address_bits, flags);
+    release_guard(ops);
+    return status;
+}
