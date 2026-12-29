@@ -7,7 +7,9 @@
 #include <stdint.h>
 #include <stdio.h>
 #include <string.h>
+#define NUS_FS_MOUNT_V3_PARTUUID_NO_MAIN
 #include "uji_fs_mount_v3_partuuid.c"
+#undef NUS_FS_MOUNT_V3_PARTUUID_NO_MAIN
 
 typedef struct {
     uint8_t *disk;

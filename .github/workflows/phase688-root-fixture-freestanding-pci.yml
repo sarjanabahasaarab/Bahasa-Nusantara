@@ -1,0 +1,35 @@
+name: Phase 688 Root Fixture and Freestanding PCI Build Regression
+on:
+  pull_request:
+    paths:
+      - 'pengujian/os/uji_fs_mount_v3_partuuid.c'
+      - 'pengujian/os/uji_virtio_nusfs_root_mount_fase685.c'
+      - 'pengujian/os/uji_virtio_nusfs_root_mount_fase685.sh'
+      - 'src/runtime/os/arch/x86_64/virtio-block-pci-resources.c'
+      - 'src/runtime/os/arch/x86_64/freestanding/string.h'
+      - 'scripts/build-kernel-native.ts'
+      - '.github/workflows/phase688-root-fixture-freestanding-pci.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'pengujian/os/uji_fs_mount_v3_partuuid.c'
+      - 'pengujian/os/uji_virtio_nusfs_root_mount_fase685.c'
+      - 'pengujian/os/uji_virtio_nusfs_root_mount_fase685.sh'
+      - 'src/runtime/os/arch/x86_64/virtio-block-pci-resources.c'
+      - 'src/runtime/os/arch/x86_64/freestanding/string.h'
+      - 'scripts/build-kernel-native.ts'
+      - '.github/workflows/phase688-root-fixture-freestanding-pci.yml'
+jobs:
+  regression:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Root mount integration fixture
+        run: bash pengujian/os/uji_virtio_nusfs_root_mount_fase685.sh
+      - name: Install build dependencies
+        run: npm ci
+      - name: Compile freestanding native kernel
+        run: npx tsx scripts/build-kernel-native.ts /tmp/nusantara-phase688-kernel.elf

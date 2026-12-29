@@ -115,6 +115,7 @@ static void make_parent_gpt(void) {
     put32le(backup + 16u, nus_gpt_crc32(backup, 92u));
 }
 
+#ifndef NUS_FS_MOUNT_V3_PARTUUID_NO_MAIN
 int main(void) {
     const char uuid[] = "12345678-9abc-4def-8123-456789abcdef";
     const char missing_uuid[] = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
@@ -353,3 +354,5 @@ int main(void) {
 
     return 0;
 }
+
+#endif /* NUS_FS_MOUNT_V3_PARTUUID_NO_MAIN */
