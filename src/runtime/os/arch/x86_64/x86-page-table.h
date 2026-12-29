@@ -56,6 +56,12 @@ int nus_x86_64_pt_map_kernel_stack_page(const nus_x86_64_page_table_ops *,
     uint64_t, uint64_t, uint64_t, uint8_t);
 int nus_x86_64_pt_unmap_kernel_stack_page(const nus_x86_64_page_table_ops *,
     uint64_t, uint64_t, uint64_t, uint8_t);
+/* Map one user page. writable+executable is rejected. Executable pages are
+ * read-only; non-executable pages are NX. The caller owns the data frame. */
+int nus_x86_64_pt_map_user_page(const nus_x86_64_page_table_ops *,
+    uint64_t, uint64_t, uint64_t, uint8_t, uint8_t, uint8_t);
+int nus_x86_64_pt_unmap_user_page(const nus_x86_64_page_table_ops *,
+    uint64_t, uint64_t, uint64_t, uint8_t, uint8_t, uint8_t);
 #ifdef __cplusplus
 }
 #endif
