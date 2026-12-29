@@ -14,7 +14,7 @@ The address-space destroy callback must unmap and release every frame successful
 
 ## Validation
 
-The strict C11 fixture checks successful executable/data segment loading, page permissions, full-page zeroing and BSS, allocation failure, map failure, address-space creation failure, rollback failure, and unsupported unaligned segment layout. The workflow also reruns the Phase 595 bootstrap page-table fixture.
+The strict C11 fixture checks successful executable/data segment loading, page permissions, full-page zeroing and BSS, allocation failure, map failure, address-space creation failure, rollback failure, and unsupported unaligned segment layout, and preflight rejection of images exceeding the 16 MiB page quota before address-space creation. The workflow also reruns the Phase 595 bootstrap page-table fixture.
 
 ## Not implemented
 
