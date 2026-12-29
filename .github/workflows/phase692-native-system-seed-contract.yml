@@ -1,0 +1,35 @@
+name: Phase 692 Native System Seed Contract
+on:
+  pull_request:
+    paths:
+      - 'src/runtime/os/components/09-system-seed-contract.*'
+      - 'src/runtime/os/arch/x86_64/initramfs-native-boot.c'
+      - 'scripts/build-kernel-native.ts'
+      - 'pengujian/os/uji_system_seed_contract_fase692.*'
+      - '.github/workflows/phase692-native-system-seed-contract.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'src/runtime/os/components/09-system-seed-contract.*'
+      - 'src/runtime/os/arch/x86_64/initramfs-native-boot.c'
+      - 'scripts/build-kernel-native.ts'
+      - 'pengujian/os/uji_system_seed_contract_fase692.*'
+      - '.github/workflows/phase692-native-system-seed-contract.yml'
+jobs:
+  seed-contract:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install native linker toolchain
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends clang lld llvm
+      - name: Install project dependencies
+        run: npm ci
+      - name: Validate system seed metadata contract
+        run: bash pengujian/os/uji_system_seed_contract_fase692.sh
+      - name: Build freestanding native kernel
+        run: npx tsx scripts/build-kernel-native.ts /tmp/nusantara-phase692-kernel.elf
