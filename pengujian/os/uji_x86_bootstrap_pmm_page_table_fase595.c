@@ -1,3 +1,4 @@
+#include "x86-64-virtual-layout.h"
 /* SPDX-License-Identifier: Apache-2.0 */
 #include "x86-bootstrap-pmm-page-table.h"
 #include <assert.h>
