@@ -1,0 +1,35 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+#include "native-idt.h"
+#include <string.h>
+static int canonical_kernel(uint64_t p) {
+ return p>=UINT64_C(0xffff800000000000);
+}
+int nus_x86_64_native_idt_init(nus_x86_64_native_idt *idt,
+ const nus_x86_64_idt_ops *ops,uint64_t address) {
+ if(idt==0||ops==0||ops->load_idt==0||!canonical_kernel(address)||(address&15u)!=0u)return -1;
+ memset(idt->gates,0,sizeof(idt->gates));
+ idt->ops=ops;idt->table_address=address;idt->installed_limit=(uint16_t)(NUS_X86_64_IDT_BYTES-1u);
+ idt->initialized=1u;idt->installed=0u;return 0;
+}
+int nus_x86_64_native_idt_set_gate(nus_x86_64_native_idt *idt,uint16_t vector,
+ uint64_t handler,uint16_t selector,uint8_t ist,uint8_t type,uint8_t dpl) {
+ nus_x86_64_idt_gate *g;
+ if(idt==0||idt->initialized==0u||vector>=NUS_X86_64_IDT_VECTOR_COUNT||
+  !canonical_kernel(handler)||selector!=NUS_X86_64_IDT_KERNEL_CODE_SELECTOR||
+  ist>7u||dpl>3u||(type!=NUS_X86_64_IDT_INTERRUPT_GATE&&type!=NUS_X86_64_IDT_TRAP_GATE))return -1;
+ g=&idt->gates[vector];
+ g->offset_low=(uint16_t)handler;g->selector=selector;g->ist=ist;
+ g->type_attributes=(uint8_t)(0x80u|(uint8_t)(dpl<<5)|type);
+ g->offset_middle=(uint16_t)(handler>>16);
+ g->offset_high=(uint32_t)(handler>>32);g->reserved=0u;return 0;
+}
+int nus_x86_64_native_idt_get_gate(const nus_x86_64_native_idt *idt,
+ uint16_t vector,nus_x86_64_idt_gate *out) {
+ if(idt==0||out==0||idt->initialized==0u||vector>=NUS_X86_64_IDT_VECTOR_COUNT)return -1;
+ *out=idt->gates[vector];return 0;
+}
+int nus_x86_64_native_idt_install(nus_x86_64_native_idt *idt) {
+ if(idt==0||idt->initialized==0u||idt->ops==0)return -1;
+ if(idt->ops->load_idt(idt->ops->context,idt->table_address,idt->installed_limit)!=0)return -1;
+ idt->installed=1u;return 0;
+}
