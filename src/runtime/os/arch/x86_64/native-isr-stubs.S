@@ -117,9 +117,6 @@ nus_x86_64_isr_common:
 .globl nus_x86_64_exception_stub_table
 .type nus_x86_64_exception_stub_table,@object
 nus_x86_64_exception_stub_table:
-.globl nus_x86_64_exception_stub_table
-.type nus_x86_64_exception_stub_table,@object
-nus_x86_64_exception_stub_table:
     .quad nus_x86_64_isr_0
     .quad nus_x86_64_isr_1
     .quad nus_x86_64_isr_2
