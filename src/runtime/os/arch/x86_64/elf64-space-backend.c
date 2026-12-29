@@ -77,12 +77,17 @@ static int release_page(void *context, uint64_t physical)
     nus_x86_64_elf64_space_backend *backend =
         (nus_x86_64_elf64_space_backend *)context;
     if (backend == 0 || backend->initialized == 0u ||
-        !valid_frame(physical))
+        !valid_frame(physical, backend->physical_address_bits))
         return -1;
     if (backend->pending_release_frame == physical)
         return retry_pending_release(backend);
-    return nusantara_os_pmm_free(backend->pmm, physical) ==
-        NUSANTARA_OS_PMM_OK ? 0 : -1;
+    if (nusantara_os_pmm_free(backend->pmm, physical) ==
+        NUSANTARA_OS_PMM_OK)
+        return 0;
+    /* Preserve ownership when the loader's rollback release fails. */
+    if (backend->pending_release_frame == 0u)
+        backend->pending_release_frame = physical;
+    return -1;
 }
 
 static int map_user_page(
