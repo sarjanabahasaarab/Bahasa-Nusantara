@@ -1,11 +1,12 @@
 /* SPDX-License-Identifier: Apache-2.0 */
 #include "elf64-space-backend.h"
 
-static int valid_frame(uint64_t physical)
+static int valid_frame(uint64_t physical, uint8_t bits)
 {
-    return physical != 0u &&
+    return physical != 0u && bits >= 12u && bits <= 52u &&
            (physical & (NUS_X86_64_PT_PAGE_SIZE - 1u)) == 0u &&
-           (physical & ~NUS_X86_64_PTE_ADDRESS_MASK) == 0u;
+           (physical & ~NUS_X86_64_PTE_ADDRESS_MASK) == 0u &&
+           (bits == 52u || (physical >> bits) == 0u);
 }
 
 static int retry_pending_release(nus_x86_64_elf64_space_backend *backend)
@@ -30,7 +31,7 @@ static int create_space(void *context, uint64_t id)
         return -1;
     if (backend->create_root(backend->lifecycle_context, id, &root) != 0)
         return -1;
-    if (!valid_frame(root)) {
+    if (!valid_frame(root, backend->physical_address_bits)) {
         (void)backend->destroy_root(backend->lifecycle_context, id, root);
         return -1;
     }
@@ -57,7 +58,7 @@ static int allocate_page(void *context, uint64_t *physical, uint8_t **alias)
     if (nusantara_os_pmm_allocate(backend->pmm, &frame) !=
         NUSANTARA_OS_PMM_OK)
         return -1;
-    if (!valid_frame(frame) ||
+    if (!valid_frame(frame, backend->physical_address_bits) ||
         nus_x86_64_bootstrap_direct_map_resolve_range(
             backend->direct_map, frame, NUS_X86_64_PT_PAGE_SIZE,
             NUS_X86_64_PT_PAGE_SIZE, &address) != 0) {
@@ -94,7 +95,7 @@ static int map_user_page(
 
     if (backend == 0 || backend->initialized == 0u ||
         backend->space_created == 0u || backend->address_space_id != id ||
-        !valid_frame(physical_address) || writable > 1u || executable > 1u ||
+        !valid_frame(physical_address, backend->physical_address_bits) || writable > 1u || executable > 1u ||
         (writable != 0u && executable != 0u) ||
         backend->page_count >= backend->page_capacity)
         return -1;
@@ -128,11 +129,15 @@ static int destroy_space(void *context, uint64_t id)
             &backend->pages[backend->page_count - 1u];
 
         if (page->mapped != 0u) {
-            if (nus_x86_64_pt_unmap_user_page(
-                    backend->page_table, backend->pml4_physical,
-                    page->virtual_address, page->physical_address,
-                    backend->physical_address_bits,
-                    page->writable, page->executable) != NUS_X86_64_PT_OK)
+            int unmap_status = nus_x86_64_pt_unmap_user_page(
+                backend->page_table, backend->pml4_physical,
+                page->virtual_address, page->physical_address,
+                backend->physical_address_bits,
+                page->writable, page->executable);
+            /* NOT_MAPPED is safe to retry after an earlier unmap removed the
+             * leaf but failed while pruning an empty intermediate table. */
+            if (unmap_status != NUS_X86_64_PT_OK &&
+                unmap_status != NUS_X86_64_PT_NOT_MAPPED)
                 return -1;
             page->mapped = 0u;
         }
