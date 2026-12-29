@@ -5,6 +5,7 @@
 #include <stdint.h>
 #include "elf64-loader.h"
 #define NUS_X86_64_ELF64_LOAD_PAGE_SIZE UINT64_C(4096)
+#define NUS_X86_64_ELF64_LOAD_MAX_PAGES UINT64_C(4096)
 typedef enum {
  NUS_X86_64_ELF64_LOAD_OK=0,
  NUS_X86_64_ELF64_LOAD_INVALID_ARGUMENT,
@@ -13,7 +14,8 @@ typedef enum {
  NUS_X86_64_ELF64_LOAD_ADDRESS_SPACE_FAILURE,
  NUS_X86_64_ELF64_LOAD_FRAME_FAILURE,
  NUS_X86_64_ELF64_LOAD_MAPPING_FAILURE,
- NUS_X86_64_ELF64_LOAD_ROLLBACK_FAILURE
+ NUS_X86_64_ELF64_LOAD_ROLLBACK_FAILURE,
+ NUS_X86_64_ELF64_LOAD_IMAGE_TOO_LARGE
 } nus_x86_64_elf64_load_status;
 /* create_space creates a fresh inactive address space identified by id.
  * allocate_page returns one owned, writable, 4 KiB-aligned physical frame
