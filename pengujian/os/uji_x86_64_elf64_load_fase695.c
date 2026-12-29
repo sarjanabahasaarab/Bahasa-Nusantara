@@ -61,6 +61,10 @@ int main(void){
  memset(&f,0,sizeof f);o=ops(&f);
  assert(nus_x86_64_elf64_load(&o,6,image,sizeof image,&entry)==NUS_X86_64_ELF64_LOAD_UNSUPPORTED_LAYOUT);
  assert(f.creates==0);
+ valid_image();p64(ph(0)+40,UINT64_C(0x10000000));
+ memset(&f,0,sizeof f);o=ops(&f);
+ assert(nus_x86_64_elf64_load(&o,7,image,sizeof image,&entry)==NUS_X86_64_ELF64_LOAD_IMAGE_TOO_LARGE);
+ assert(f.creates==0&&f.allocs==0);
  puts("[LULUS] Phase 695 x86_64 ELF64 transactional loader, segment permissions, BSS zeroing and rollback.");
  return 0;
 }
