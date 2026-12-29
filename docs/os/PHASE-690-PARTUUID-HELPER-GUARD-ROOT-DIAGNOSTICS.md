@@ -11,3 +11,7 @@ The VirtIO root integration test now reports the bridge result, GPT status, file
 ## Validation
 
 Run both the standalone PARTUUID fixture and the VirtIO -> GPT -> NUSFS root integration fixture with strict compiler warnings.
+
+## Directory metadata transfer sizing
+
+The failing VirtIO root integration exposed a transfer-size mismatch: NUSFS directory loading issued one request for all directory metadata blocks, while the adapter's DMA data buffer was smaller than that request. Directory metadata loading now validates the full destination buffer up front and reads one filesystem block per block-device request. This preserves bounded I/O and works with devices that have a smaller maximum transfer size.
