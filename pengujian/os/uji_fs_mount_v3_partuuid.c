@@ -25,6 +25,40 @@ static void put32le(uint8_t *p, uint32_t v) {
     p[3] = (uint8_t)(v >> 24);
 }
 
+#ifndef NUS_FS_MOUNT_V3_PARTUUID_NO_MAIN
+static int parent_read(void *context, uint64_t lba, uint64_t count,
+                       void *out) {
+    parent_disk_t *disk = (parent_disk_t *)context;
+    if (disk == 0 || out == 0 || count == 0u ||
+        lba >= PARENT_BLOCKS || count > PARENT_BLOCKS - lba)
+        return -1;
+    if (disk->fail_lba >= 0 &&
+        lba <= (uint64_t)disk->fail_lba &&
+        (uint64_t)disk->fail_lba < lba + count)
+        return -1;
+    memcpy(out, disk->bytes + (size_t)lba * BS, (size_t)count * BS);
+    return 0;
+}
+
+static int parent_write(void *context, uint64_t lba, uint64_t count,
+                        const void *in) {
+    parent_disk_t *disk = (parent_disk_t *)context;
+    if (disk == 0 || in == 0 || count == 0u ||
+        lba >= PARENT_BLOCKS || count > PARENT_BLOCKS - lba)
+        return -1;
+    memcpy(disk->bytes + (size_t)lba * BS, in, (size_t)count * BS);
+    return 0;
+}
+
+static int parent_flush(void *context) {
+    parent_disk_t *disk = (parent_disk_t *)context;
+    if (disk == 0) return -1;
+    ++disk->flushes;
+    return 0;
+}
+
+#endif /* NUS_FS_MOUNT_V3_PARTUUID_NO_MAIN */
+
 static void make_parent_gpt(void) {
     static const uint8_t unique_guid[16] = {
         0x78u, 0x56u, 0x34u, 0x12u, 0xBCu, 0x9Au, 0xEFu, 0x4Du,
@@ -84,6 +118,7 @@ static void make_parent_gpt(void) {
     put32le(backup + 16u, nus_gpt_crc32(backup, 92u));
 }
 
+#ifndef NUS_FS_MOUNT_V3_PARTUUID_NO_MAIN
 #ifndef NUS_FS_MOUNT_V3_PARTUUID_NO_MAIN
 int main(void) {
     const char uuid[] = "12345678-9abc-4def-8123-456789abcdef";
@@ -323,5 +358,7 @@ int main(void) {
 
     return 0;
 }
+
+#endif /* NUS_FS_MOUNT_V3_PARTUUID_NO_MAIN */
 
 #endif /* NUS_FS_MOUNT_V3_PARTUUID_NO_MAIN */

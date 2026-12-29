@@ -163,8 +163,14 @@ int main(void) {
     assert(nus_virtio_blk_mount_multiboot2_root(&adapter,&parent,mbi,total,&w)==
            NUS_VIRTIO_ROOT_MOUNT_DEVICE_NOT_READY);
     adapter.state=NUS_VIRTIO_BLK_DEVICE_READY;
-    assert(nus_virtio_blk_mount_multiboot2_root(&adapter,&parent,mbi,total,&w)==
-           NUS_VIRTIO_ROOT_MOUNT_OK);
+    {
+        nus_virtio_root_mount_result root_result =
+            nus_virtio_blk_mount_multiboot2_root(&adapter,&parent,mbi,total,&w);
+        if (root_result != NUS_VIRTIO_ROOT_MOUNT_OK)
+            fprintf(stderr,"root mount failed: result=%d gpt=%d fs=%d reads=%u writes=%u flushes=%u adapter=%u\\n",
+                    (int)root_result,(int)ps,(int)fs,f.reads,f.writes,f.flushes,(unsigned)adapter.state);
+        assert(root_result == NUS_VIRTIO_ROOT_MOUNT_OK);
+    }
     assert(ps==NUS_GPT_OK && fs==NUS_FS_V3_MOUNT_OK);
     assert(part.first_lba==PARTITION_START && part.block_count==NB);
     assert(mount.mounted==1u && inode_table.count==2u && directories.count==1u);

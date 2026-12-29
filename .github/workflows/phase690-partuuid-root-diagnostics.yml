@@ -1,0 +1,25 @@
+name: Phase 690 PARTUUID Helper Guard and Root Mount Diagnostics
+on:
+  pull_request:
+    paths:
+      - 'pengujian/os/uji_fs_mount_v3_partuuid.c'
+      - 'pengujian/os/uji_virtio_nusfs_root_mount_fase685.c'
+      - 'pengujian/os/uji_virtio_nusfs_root_mount_fase685.sh'
+      - 'src/runtime/os/components/09-directory-record-v2-io.c'
+      - '.github/workflows/phase690-partuuid-root-diagnostics.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'pengujian/os/uji_fs_mount_v3_partuuid.c'
+      - 'pengujian/os/uji_virtio_nusfs_root_mount_fase685.c'
+      - 'pengujian/os/uji_virtio_nusfs_root_mount_fase685.sh'
+      - '.github/workflows/phase690-partuuid-root-diagnostics.yml'
+jobs:
+  regression:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Standalone PARTUUID mount fixture
+        run: bash pengujian/os/uji_fs_mount_v3_partuuid.sh
+      - name: VirtIO-backed NUSFS root mount integration
+        run: bash pengujian/os/uji_virtio_nusfs_root_mount_fase685.sh
