@@ -89,6 +89,7 @@ nus_x86_64_isr_common:
     /* r12 is callee-saved by the SysV AMD64 ABI; retain the exact frame base. */
     movq %rsp, %r12
     movq %r12, %rdi
+    cld                         /* SysV C ABI requires DF=0 on entry. */
     andq $-16, %rsp
     call nus_x86_64_exception_dispatch
     movq %r12, %rsp
