@@ -117,14 +117,41 @@ nus_x86_64_isr_common:
 .globl nus_x86_64_exception_stub_table
 .type nus_x86_64_exception_stub_table,@object
 nus_x86_64_exception_stub_table:
-.macro NUS_ISR_PTR number
-    .quad nus_x86_64_isr_\number
-.endm
-.set nus_vec, 0
-.rept 32
-    NUS_ISR_PTR %nus_vec
-    .set nus_vec, nus_vec + 1
-.endr
+.globl nus_x86_64_exception_stub_table
+.type nus_x86_64_exception_stub_table,@object
+nus_x86_64_exception_stub_table:
+    .quad nus_x86_64_isr_0
+    .quad nus_x86_64_isr_1
+    .quad nus_x86_64_isr_2
+    .quad nus_x86_64_isr_3
+    .quad nus_x86_64_isr_4
+    .quad nus_x86_64_isr_5
+    .quad nus_x86_64_isr_6
+    .quad nus_x86_64_isr_7
+    .quad nus_x86_64_isr_8
+    .quad nus_x86_64_isr_9
+    .quad nus_x86_64_isr_10
+    .quad nus_x86_64_isr_11
+    .quad nus_x86_64_isr_12
+    .quad nus_x86_64_isr_13
+    .quad nus_x86_64_isr_14
+    .quad nus_x86_64_isr_15
+    .quad nus_x86_64_isr_16
+    .quad nus_x86_64_isr_17
+    .quad nus_x86_64_isr_18
+    .quad nus_x86_64_isr_19
+    .quad nus_x86_64_isr_20
+    .quad nus_x86_64_isr_21
+    .quad nus_x86_64_isr_22
+    .quad nus_x86_64_isr_23
+    .quad nus_x86_64_isr_24
+    .quad nus_x86_64_isr_25
+    .quad nus_x86_64_isr_26
+    .quad nus_x86_64_isr_27
+    .quad nus_x86_64_isr_28
+    .quad nus_x86_64_isr_29
+    .quad nus_x86_64_isr_30
+    .quad nus_x86_64_isr_31
 .size nus_x86_64_exception_stub_table, .-nus_x86_64_exception_stub_table
 
 .section .note.GNU-stack,"",@progbits
