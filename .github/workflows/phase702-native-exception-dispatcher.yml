@@ -1,0 +1,18 @@
+name: Phase 702 Native Exception Dispatcher
+on:
+  pull_request:
+    paths:
+      - 'src/runtime/os/arch/x86_64/native-exception-dispatcher.*'
+      - 'pengujian/os/uji_x86_64_native_exception_dispatcher_fase702.*'
+      - '.github/workflows/phase702-native-exception-dispatcher.yml'
+  push:
+    paths:
+      - 'src/runtime/os/arch/x86_64/native-exception-dispatcher.*'
+      - 'pengujian/os/uji_x86_64_native_exception_dispatcher_fase702.*'
+      - '.github/workflows/phase702-native-exception-dispatcher.yml'
+jobs:
+  native-exception-dispatcher:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: sh pengujian/os/uji_x86_64_native_exception_dispatcher_fase702.sh
