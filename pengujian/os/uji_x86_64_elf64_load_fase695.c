@@ -12,7 +12,7 @@ typedef struct {
  uint64_t phys[MAX_PAGES],va[MAX_PAGES];
  uint8_t writable[MAX_PAGES],executable[MAX_PAGES];
  _Alignas(4096) uint8_t pages[MAX_PAGES][4096];
- unsigned owned;
+ unsigned owned,mapped;
 } fixture;
 static uint8_t image[IMAGE_SIZE];
 static void p16(size_t o,uint16_t v){image[o]=(uint8_t)v;image[o+1]=(uint8_t)(v>>8);}
@@ -32,10 +32,10 @@ static void valid_image(void){
  for(unsigned i=0;i<0x100;i++){image[0x1000+i]=(uint8_t)(0x40u+i);image[0x2000+i]=(uint8_t)(0x80u+i);}
 }
 static int create(void *p,uint64_t id){fixture*f=p;(void)id;++f->creates;return f->fail_create?-1:0;}
-static int destroy(void*p,uint64_t id){fixture*f=p;(void)id;++f->destroys;if(f->fail_destroy)return -1;f->owned=0;return 0;}
+static int destroy(void*p,uint64_t id){fixture*f=p;(void)id;++f->destroys;if(f->fail_destroy)return -1;f->releases+=f->mapped;f->mapped=0;f->owned=0;return 0;}
 static int alloc(void*p,uint64_t*pa,uint8_t**alias){fixture*f=p;++f->allocs;if((int)f->allocs==f->fail_alloc_at||f->owned>=MAX_PAGES)return -1;unsigned n=f->owned++;*pa=0x300000u+(uint64_t)n*4096u;*alias=f->pages[n];memset(*alias,0xA5,4096);return 0;}
 static int release(void*p,uint64_t pa){fixture*f=p;(void)pa;++f->releases;return 0;}
-static int map(void*p,uint64_t id,uint64_t va,uint64_t pa,uint8_t w,uint8_t x){fixture*f=p;(void)id;++f->maps;if((int)f->maps==f->fail_map_at)return -1;unsigned n=f->maps-1;f->va[n]=va;f->phys[n]=pa;f->writable[n]=w;f->executable[n]=x;return 0;}
+static int map(void*p,uint64_t id,uint64_t va,uint64_t pa,uint8_t w,uint8_t x){fixture*f=p;(void)id;++f->maps;if((int)f->maps==f->fail_map_at)return -1;unsigned n=f->maps-1;f->va[n]=va;f->phys[n]=pa;f->writable[n]=w;f->executable[n]=x;++f->mapped;return 0;}
 static nus_x86_64_elf64_load_ops ops(fixture*f){nus_x86_64_elf64_load_ops o={f,create,destroy,alloc,release,map};return o;}
 int main(void){
  fixture f={0};nus_x86_64_elf64_load_ops o=ops(&f);uint64_t entry=99;
@@ -48,7 +48,7 @@ int main(void){
  assert(f.pages[1][0x100]==0&&f.pages[2][0]==0); /* BSS */
  memset(&f,0,sizeof f);o=ops(&f);valid_image();f.fail_map_at=2;
  assert(nus_x86_64_elf64_load(&o,2,image,sizeof image,&entry)==NUS_X86_64_ELF64_LOAD_MAPPING_FAILURE);
- assert(f.destroys==1&&f.releases==1&&f.maps==2);
+ assert(f.destroys==1&&f.releases==2&&f.maps==2);
  memset(&f,0,sizeof f);o=ops(&f);valid_image();f.fail_alloc_at=2;
  assert(nus_x86_64_elf64_load(&o,3,image,sizeof image,&entry)==NUS_X86_64_ELF64_LOAD_FRAME_FAILURE);
  assert(f.destroys==1&&f.maps==1);
