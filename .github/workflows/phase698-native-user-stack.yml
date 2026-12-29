@@ -1,0 +1,19 @@
+name: Phase 698 Native User Stack
+on:
+  pull_request:
+    paths:
+      - 'src/runtime/os/arch/x86_64/native-user-stack.*'
+      - 'pengujian/os/uji_x86_64_native_user_stack_fase698.*'
+      - '.github/workflows/phase698-native-user-stack.yml'
+  push:
+    paths:
+      - 'src/runtime/os/arch/x86_64/native-user-stack.*'
+      - 'pengujian/os/uji_x86_64_native_user_stack_fase698.*'
+      - '.github/workflows/phase698-native-user-stack.yml'
+jobs:
+  user-stack:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compile and run native user-stack contract
+        run: sh pengujian/os/uji_x86_64_native_user_stack_fase698.sh
