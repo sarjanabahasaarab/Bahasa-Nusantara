@@ -1,0 +1,19 @@
+name: Phase 700 Native IDT
+on:
+  pull_request:
+    paths:
+      - 'src/runtime/os/arch/x86_64/native-idt.*'
+      - 'pengujian/os/uji_x86_64_native_idt_fase700.*'
+      - '.github/workflows/phase700-native-idt.yml'
+  push:
+    paths:
+      - 'src/runtime/os/arch/x86_64/native-idt.*'
+      - 'pengujian/os/uji_x86_64_native_idt_fase700.*'
+      - '.github/workflows/phase700-native-idt.yml'
+jobs:
+  native-idt:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compile and run native IDT gate contract
+        run: sh pengujian/os/uji_x86_64_native_idt_fase700.sh
