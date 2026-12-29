@@ -24,6 +24,7 @@ nus_x86_64_elf64_load_status nus_x86_64_elf64_load(
  const uint8_t *bytes,size_t length,uint64_t *entry) {
  nus_x86_64_elf64_image image;
  nus_x86_64_elf64_status validation;
+ uint64_t total_pages=0u;
  if(!valid_ops(o)||id==0u||!bytes||!entry)
   return NUS_X86_64_ELF64_LOAD_INVALID_ARGUMENT;
  *entry=0u;
@@ -39,6 +40,10 @@ nus_x86_64_elf64_load_status nus_x86_64_elf64_load(
      s->memory_size>UINT64_MAX-PAGE_MASK)
    return NUS_X86_64_ELF64_LOAD_UNSUPPORTED_LAYOUT;
   rounded=(s->memory_size+PAGE_MASK)&~PAGE_MASK;
+  if(rounded/NUS_X86_64_ELF64_LOAD_PAGE_SIZE >
+     NUS_X86_64_ELF64_LOAD_MAX_PAGES-total_pages)
+   return NUS_X86_64_ELF64_LOAD_IMAGE_TOO_LARGE;
+  total_pages+=rounded/NUS_X86_64_ELF64_LOAD_PAGE_SIZE;
   if(rounded>NUS_X86_64_ELF64_USER_MAX-s->virtual_address)
    return NUS_X86_64_ELF64_LOAD_UNSUPPORTED_LAYOUT;
   for(size_t j=0;j<i;j++) {
