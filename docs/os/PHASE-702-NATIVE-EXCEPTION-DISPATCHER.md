@@ -15,3 +15,12 @@ CPU-local dispatcher instance. This phase does not install that bridge, switch
 address spaces, alter IDT gates, or claim hardware recovery.
 
 Validation: sh pengujian/os/uji_x86_64_native_exception_dispatcher_fase702.sh
+
+## Phase 703 correction
+
+The dispatcher now validates the complete code-segment selector for each
+privilege level: CPL0 must use the kernel code selector (0x08), and CPL3
+must use the user code selector (0x23). A selector with RPL0 but pointing to
+the kernel data descriptor is rejected. The ISR common entry also executes
+CLD before calling C, satisfying the System V AMD64 ABI direction-flag
+requirement; the original saved RFLAGS remains on the CPU frame for IRETQ.
