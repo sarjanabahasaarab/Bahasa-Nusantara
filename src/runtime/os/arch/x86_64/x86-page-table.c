@@ -65,7 +65,7 @@ static int rollback_tables(const nus_x86_64_page_table_ops *ops,
 
 static int descend(const nus_x86_64_page_table_ops *ops,
                    uint64_t *parent, unsigned int index,
-                   uint8_t physical_bits, created_table *created,
+                   uint8_t physical_bits, uint64_t parent_flags, created_table *created,
                    unsigned int *created_count, uint64_t **child) {
     uint64_t entry = parent[index];
     uint64_t physical = 0u;
@@ -81,7 +81,7 @@ static int descend(const nus_x86_64_page_table_ops *ops,
             return NUS_X86_64_PT_BACKEND_FAILURE;
         }
         parent[index] = physical | NUS_X86_64_PTE_PRESENT |
-                        NUS_X86_64_PTE_WRITABLE;
+                        NUS_X86_64_PTE_WRITABLE | parent_flags;
         created[*created_count].parent_entry = &parent[index];
         created[*created_count].physical = physical;
         ++*created_count;
@@ -90,7 +90,8 @@ static int descend(const nus_x86_64_page_table_ops *ops,
     }
 
     if ((entry & NUS_X86_64_PTE_LARGE) != 0u ||
-        (entry & NUS_X86_64_PTE_WRITABLE) == 0u)
+        (entry & NUS_X86_64_PTE_WRITABLE) == 0u ||
+        (entry & parent_flags) != parent_flags)
         return NUS_X86_64_PT_CONFLICT;
     physical = entry & NUS_X86_64_PTE_ADDRESS_MASK;
     if (!valid_frame(physical, physical_bits) ||
@@ -105,7 +106,7 @@ static int map_page_locked(
     const nus_x86_64_page_table_ops *ops,
     uint64_t pml4_physical, uint64_t virtual_address,
     uint64_t physical_address, uint8_t physical_address_bits,
-    uint64_t leaf_flags) {
+    uint64_t leaf_flags, uint64_t parent_flags) {
     uint64_t *pml4 = 0, *pdpt = 0, *pd = 0, *pt = 0;
     uint64_t *tables[4];
     created_table created[3];
@@ -129,15 +130,15 @@ static int map_page_locked(
 
     tables[0] = pml4;
     status = descend(ops, tables[0], indexes[0], physical_address_bits,
-                     created, &created_count, &pdpt);
+                     parent_flags, created, &created_count, &pdpt);
     if (status != NUS_X86_64_PT_OK) goto fail;
     tables[1] = pdpt;
     status = descend(ops, tables[1], indexes[1], physical_address_bits,
-                     created, &created_count, &pd);
+                     parent_flags, created, &created_count, &pd);
     if (status != NUS_X86_64_PT_OK) goto fail;
     tables[2] = pd;
     status = descend(ops, tables[2], indexes[2], physical_address_bits,
-                     created, &created_count, &pt);
+                     parent_flags, created, &created_count, &pt);
     if (status != NUS_X86_64_PT_OK) goto fail;
 
     if ((pt[indexes[3]] & NUS_X86_64_PTE_PRESENT) != 0u) {
@@ -303,7 +304,7 @@ int nus_x86_64_pt_map_mmio_page(
     status = map_page_locked(ops, pml4_physical, virtual_address,
         physical_address, physical_address_bits,
         NUS_X86_64_PTE_WRITABLE | NUS_X86_64_PTE_PWT |
-        NUS_X86_64_PTE_PCD | NUS_X86_64_PTE_NO_EXECUTE);
+        NUS_X86_64_PTE_PCD | NUS_X86_64_PTE_NO_EXECUTE, 0u);
     release_guard(ops);
     return status;
 }
@@ -390,7 +391,7 @@ int nus_x86_64_pt_map_kernel_stack_page(
     if (status != NUS_X86_64_PT_OK) return status;
     status = map_page_locked(ops, pml4_physical, virtual_address,
         physical_address, physical_address_bits,
-        NUS_X86_64_PTE_WRITABLE | NUS_X86_64_PTE_NO_EXECUTE);
+        NUS_X86_64_PTE_WRITABLE | NUS_X86_64_PTE_NO_EXECUTE, 0u);
     release_guard(ops);
     return status;
 }
