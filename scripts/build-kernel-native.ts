@@ -94,7 +94,7 @@ try {
   run('clang', [...commonFlags, pciProbeSource, '-o', pciProbeObject]);
   run('clang', [...commonFlags, virtioPciSource, '-o', virtioPciObject]);
   run('clang', [...commonFlags, virtioBlkDiscoverySource, '-o', virtioBlkDiscoveryObject]);
-  run('clang', [...commonFlags, virtioBlkResourcesSource, '-o', virtioBlkResourcesObject]);
+  run('clang', [...commonFlags, '-I' + join(root, 'src/runtime/os/arch/x86_64/freestanding'), virtioBlkResourcesSource, '-o', virtioBlkResourcesObject]);
   run('clang', [...commonFlags, freestandingMemorySource, '-o', freestandingMemoryObject]);
   run('clang', [...commonFlags, bootstrapDmaSource, '-o', bootstrapDmaObject]);
   run('clang', [...commonFlags, dmaBufferSource, '-o', dmaBufferObject]);
