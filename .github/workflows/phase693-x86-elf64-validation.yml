@@ -1,0 +1,20 @@
+name: Phase 693 x86_64 ELF64 Validation Contract
+on:
+  pull_request:
+    paths:
+      - 'src/runtime/os/arch/x86_64/elf64-loader.*'
+      - 'pengujian/os/uji_x86_64_elf64_loader_fase693.*'
+      - '.github/workflows/phase693-x86-elf64-validation.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'src/runtime/os/arch/x86_64/elf64-loader.*'
+      - 'pengujian/os/uji_x86_64_elf64_loader_fase693.*'
+      - '.github/workflows/phase693-x86-elf64-validation.yml'
+jobs:
+  elf64-validation:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compile with strict warnings and run fixtures
+        run: bash pengujian/os/uji_x86_64_elf64_loader_fase693.sh
