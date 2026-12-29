@@ -1,0 +1,19 @@
+name: Phase 701 Native ISR Stubs
+on:
+  pull_request:
+    paths:
+      - 'src/runtime/os/arch/x86_64/native-isr-stubs.*'
+      - 'pengujian/os/uji_x86_64_native_isr_fase701.sh'
+      - '.github/workflows/phase701-native-isr-stubs.yml'
+  push:
+    paths:
+      - 'src/runtime/os/arch/x86_64/native-isr-stubs.*'
+      - 'pengujian/os/uji_x86_64_native_isr_fase701.sh'
+      - '.github/workflows/phase701-native-isr-stubs.yml'
+jobs:
+  native-isr-stubs:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Assemble and inspect all exception entry points
+        run: sh pengujian/os/uji_x86_64_native_isr_fase701.sh
