@@ -1,0 +1,28 @@
+name: Phase 695 x86_64 ELF64 Transactional Loader
+on:
+  pull_request:
+    paths:
+      - 'src/runtime/os/arch/x86_64/elf64-load.*'
+      - 'src/runtime/os/arch/x86_64/elf64-loader.*'
+      - 'pengujian/os/uji_x86_64_elf64_load_fase695.*'
+      - 'pengujian/os/uji_x86_bootstrap_pmm_page_table_fase595.c'
+      - '.github/workflows/phase695-x86-elf64-transactional-loader.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'src/runtime/os/arch/x86_64/elf64-load.*'
+      - 'src/runtime/os/arch/x86_64/elf64-loader.*'
+      - 'pengujian/os/uji_x86_64_elf64_load_fase695.*'
+      - 'pengujian/os/uji_x86_bootstrap_pmm_page_table_fase595.c'
+      - '.github/workflows/phase695-x86-elf64-transactional-loader.yml'
+jobs:
+  native-loader:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compile and run ELF64 loader contracts
+        run: bash pengujian/os/uji_x86_64_elf64_load_fase695.sh
+      - name: Recheck Phase 595 bootstrap page-table fixture
+        run: |
+          cc -std=c11 -Wall -Wextra -Werror -pedantic -Isrc/runtime/os/arch/x86_64 src/runtime/os/arch/x86_64/x86-bootstrap-pmm-page-table.c pengujian/os/uji_x86_bootstrap_pmm_page_table_fase595.c -o /tmp/uji-x86-bootstrap-pmm-page-table-phase595
+          /tmp/uji-x86-bootstrap-pmm-page-table-phase595
