@@ -5,6 +5,7 @@ on:
       - 'pengujian/os/uji_fs_mount_v3_partuuid.c'
       - 'pengujian/os/uji_virtio_nusfs_root_mount_fase685.c'
       - 'pengujian/os/uji_virtio_nusfs_root_mount_fase685.sh'
+      - 'src/runtime/os/components/09-directory-record-v2-io.c'
       - '.github/workflows/phase690-partuuid-root-diagnostics.yml'
   push:
     branches: [main]
