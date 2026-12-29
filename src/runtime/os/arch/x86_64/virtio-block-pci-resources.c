@@ -1,5 +1,6 @@
 #include "virtio-block-pci-resources.h"
 #include "pci-config.h"
+#include "freestanding/string.h"
 #include <stddef.h>
 
 static void clear_report(nus_virtio_blk_pci_resources_report *report) {
