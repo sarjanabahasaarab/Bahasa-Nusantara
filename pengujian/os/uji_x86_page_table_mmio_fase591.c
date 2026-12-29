@@ -385,6 +385,55 @@ int main(void) {
     assert(nus_x86_64_pt_unmap_kernel_stack_page(&ops, UINT64_C(0x100000),
         va, UINT64_C(0x200000), 36u) == NUS_X86_64_PT_OK);
 
+    /* User mappings require USER at every walk level, enforce W^X, and
+     * preserve supervisor-only branches rather than widening them. */
+    init_memory(&m); ops = make_ops(&m);
+    assert(find_table(&m, UINT64_C(0x100000), &root) == 0);
+    assert(nus_x86_64_pt_map_user_page(&ops, UINT64_C(0x100000),
+        UINT64_C(0x0000000040000000), UINT64_C(0x300000), 36u, 0u, 1u)
+        == NUS_X86_64_PT_OK);
+    {
+        uint64_t *pdpt, *pd, *pt;
+        uint64_t e = root[(UINT64_C(0x0000000040000000) >> 39) & 0x1FFu];
+        assert((e & NUS_X86_64_PTE_USER) != 0u);
+        assert(find_table(&m, e & NUS_X86_64_PTE_ADDRESS_MASK, &pdpt) == 0);
+        e = pdpt[(UINT64_C(0x0000000040000000) >> 30) & 0x1FFu];
+        assert((e & NUS_X86_64_PTE_USER) != 0u);
+        assert(find_table(&m, e & NUS_X86_64_PTE_ADDRESS_MASK, &pd) == 0);
+        e = pd[(UINT64_C(0x0000000040000000) >> 21) & 0x1FFu];
+        assert((e & NUS_X86_64_PTE_USER) != 0u);
+        assert(find_table(&m, e & NUS_X86_64_PTE_ADDRESS_MASK, &pt) == 0);
+        leaf = pt[(UINT64_C(0x0000000040000000) >> 12) & 0x1FFu];
+        assert((leaf & NUS_X86_64_PTE_USER) != 0u);
+        assert((leaf & NUS_X86_64_PTE_WRITABLE) == 0u);
+        assert((leaf & NUS_X86_64_PTE_NO_EXECUTE) == 0u);
+        assert((leaf & NUS_X86_64_PTE_ADDRESS_MASK) == UINT64_C(0x300000));
+    }
+    assert(nus_x86_64_pt_unmap_user_page(&ops, UINT64_C(0x100000),
+        UINT64_C(0x0000000040000000), UINT64_C(0x300000), 36u, 0u, 1u)
+        == NUS_X86_64_PT_OK);
+    assert(nus_x86_64_pt_map_user_page(&ops, UINT64_C(0x100000),
+        UINT64_C(0x0000000040000000), UINT64_C(0x301000), 36u, 1u, 0u)
+        == NUS_X86_64_PT_OK);
+    assert(nus_x86_64_pt_map_user_page(&ops, UINT64_C(0x100000),
+        UINT64_C(0x0000000040001000), UINT64_C(0x302000), 36u, 1u, 1u)
+        == NUS_X86_64_PT_INVALID_ARGUMENT);
+    assert(nus_x86_64_pt_unmap_user_page(&ops, UINT64_C(0x100000),
+        UINT64_C(0x0000000040000000), UINT64_C(0x301000), 36u, 1u, 0u)
+        == NUS_X86_64_PT_OK);
+
+    /* A user mapping cannot promote an existing supervisor-only hierarchy. */
+    init_memory(&m); ops = make_ops(&m);
+    assert(nus_x86_64_pt_map_kernel_stack_page(&ops, UINT64_C(0x100000),
+        UINT64_C(0x0000000040000000), UINT64_C(0x200000), 36u)
+        == NUS_X86_64_PT_OK);
+    assert(nus_x86_64_pt_map_user_page(&ops, UINT64_C(0x100000),
+        UINT64_C(0x0000000040001000), UINT64_C(0x301000), 36u, 1u, 0u)
+        == NUS_X86_64_PT_CONFLICT);
+    assert(nus_x86_64_pt_unmap_kernel_stack_page(&ops, UINT64_C(0x100000),
+        UINT64_C(0x0000000040000000), UINT64_C(0x200000), 36u)
+        == NUS_X86_64_PT_OK);
+
     puts("[LULUS] Phase 591/603/606 + native kernel-stack PTE page-table mapping, guard, and synchronous TLB reclaim");
     return 0;
 }
