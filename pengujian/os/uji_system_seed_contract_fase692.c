@@ -6,6 +6,10 @@
 #include <string.h>
 static uint8_t archive[4096];
 static size_t used;
+static const char release_data[] =
+ "NAMA=NUSANTARA OS\nVERSI=0.1.0-dev\nBAHASA=Indonesia\nFORMAT_ROOTFS=NUSFS-v3\nSTATUS=SEED-METADATA-ONLY\n";
+static const char boot_data[] =
+ "NUSANTARA OS\nMedia boot x86_64.\nBerkas ini adalah metadata seed sistem untuk pengujian integrasi boot.\n";
 static void append(const char *name,uint32_t mode,const char *data,uint32_t size,uint32_t ino,uint32_t nlink){
  char header[111];
  uint32_t fields[13]={ino,mode,0u,0u,nlink,0u,size,0u,0u,0u,0u,(uint32_t)strlen(name)+1u,0u};
@@ -18,18 +22,17 @@ static void append(const char *name,uint32_t mode,const char *data,uint32_t size
  while((used&3u)!=0u)archive[used++]=0u;
 }
 static void build(int valid_locale){
+ static const char good_locale[]="LANG=id_ID.UTF-8\n";
+ static const char bad_locale[]="LANG=en_US.UTF-8\n";
+ const char *locale=valid_locale?good_locale:bad_locale;
  used=0u;memset(archive,0,sizeof archive);
  append("etc",0040755u,"",0u,1u,2u);
- append("etc/locale.conf",0100644u,valid_locale?"LANG=id_ID.UTF-8\n":"LANG=en_US.UTF-8\n",valid_locale?18u:18u,2u,1u);
- append("etc/nusantara-release",0100644u,
- "NAMA=NUSANTARA OS\nVERSI=0.1.0-dev\nBAHASA=Indonesia\nFORMAT_ROOTFS=NUSFS-v3\nSTATUS=SEED-METADATA-ONLY\n",
- 102u,3u,1u);
+ append("etc/locale.conf",0100644u,locale,(uint32_t)strlen(locale),2u,1u);
+ append("etc/nusantara-release",0100644u,release_data,(uint32_t)(sizeof release_data-1u),3u,1u);
  append("usr",0040755u,"",0u,4u,2u);
  append("usr/share",0040755u,"",0u,5u,2u);
  append("usr/share/nusantara",0040755u,"",0u,6u,2u);
- append("usr/share/nusantara/boot-status.txt",0100644u,
- "NUSANTARA OS\nMedia boot x86_64.\nBerkas ini adalah metadata seed sistem untuk pengujian integrasi boot.\n",
- 103u,7u,1u);
+ append("usr/share/nusantara/boot-status.txt",0100644u,boot_data,(uint32_t)(sizeof boot_data-1u),7u,1u);
  append("TRAILER!!!",0u,"",0u,8u,1u);
 }
 int main(void){
