@@ -3,6 +3,7 @@
 #include "x86-bootstrap-direct-map.h"
 #include "../../components/09-multiboot2-module.h"
 #include "../../components/09-initramfs-rofs.h"
+#include "../../components/09-system-seed-contract.h"
 #include "../../components/09-pmm-range-reservation.h"
 #include <stdint.h>
 #define FREE_COUNT ((volatile uint32_t *)(uintptr_t)0x00279000u)
@@ -37,5 +38,6 @@ int nusantara_kernel_native_initramfs_probe(const void *mbi, size_t mbi_bytes) {
             NUS_INITRAMFS_ROFS_OK) return -7;
     if (!nus_initramfs_rofs_is_mounted() ||
             nus_initramfs_rofs_entry_count() == 0u) return -8;
+    if (nus_system_seed_validate() != NUS_SYSTEM_SEED_OK) return -9;
     return 0;
 }
