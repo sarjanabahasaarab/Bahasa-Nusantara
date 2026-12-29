@@ -1,0 +1,19 @@
+name: Phase 699 Native GDT and TSS
+on:
+  pull_request:
+    paths:
+      - 'src/runtime/os/arch/x86_64/native-gdt-tss.*'
+      - 'pengujian/os/uji_x86_64_native_gdt_tss_fase699.*'
+      - '.github/workflows/phase699-native-gdt-tss.yml'
+  push:
+    paths:
+      - 'src/runtime/os/arch/x86_64/native-gdt-tss.*'
+      - 'pengujian/os/uji_x86_64_native_gdt_tss_fase699.*'
+      - '.github/workflows/phase699-native-gdt-tss.yml'
+jobs:
+  native-gdt-tss:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compile and run native GDT/TSS contract
+        run: sh pengujian/os/uji_x86_64_native_gdt_tss_fase699.sh
