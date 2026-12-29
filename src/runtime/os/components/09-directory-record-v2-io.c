@@ -29,9 +29,18 @@ nus_fs_directory_io_result nus_fs_directory_records_v2_load(
     if (bytes64 > buffer_capacity || bytes64 > SIZE_MAX ||
         bytes64 % NUS_FS_DIRECTORY_RECORD_BYTES != 0u)
         return NUS_FS_DIR_IO_BUFFER_SMALL;
-    if (nus_block_device_read(device, metadata_lba, metadata_blocks,
-            buffer, (size_t)bytes64) != NUS_BLOCK_IO_OK)
-        return NUS_FS_DIR_IO_DEVICE;
+    /*
+     * Read one filesystem block per request. Block devices may impose a
+     * smaller maximum transfer than the full directory table (for example,
+     * a VirtIO DMA bounce buffer). The caller-provided buffer is still
+     * validated for the complete table before any I/O is issued.
+     */
+    for (uint64_t block = 0u; block < metadata_blocks; ++block) {
+        size_t offset = (size_t)(block * (uint64_t)device->block_size);
+        if (nus_block_device_read(device, metadata_lba + block, 1u,
+                buffer + offset, device->block_size) != NUS_BLOCK_IO_OK)
+            return NUS_FS_DIR_IO_DEVICE;
+    }
     decoded = nus_fs_directory_record_v2_load(buffer, (size_t)bytes64,
         inodes, directories, candidate_entries, candidate_capacity);
     {
