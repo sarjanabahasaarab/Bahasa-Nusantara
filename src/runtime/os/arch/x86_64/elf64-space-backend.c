@@ -101,7 +101,7 @@ static int map_user_page(
 
     status = nus_x86_64_pt_map_user_page(
         backend->page_table, backend->pml4_physical, virtual_address,
-        physical_address, 52u, writable, executable);
+        physical_address, backend->physical_address_bits, writable, executable);
     if (status != NUS_X86_64_PT_OK) return -1;
 
     backend->pages[backend->page_count].virtual_address = virtual_address;
@@ -130,7 +130,8 @@ static int destroy_space(void *context, uint64_t id)
         if (page->mapped != 0u) {
             if (nus_x86_64_pt_unmap_user_page(
                     backend->page_table, backend->pml4_physical,
-                    page->virtual_address, page->physical_address, 52u,
+                    page->virtual_address, page->physical_address,
+                    backend->physical_address_bits,
                     page->writable, page->executable) != NUS_X86_64_PT_OK)
                 return -1;
             page->mapped = 0u;
@@ -161,6 +162,7 @@ int nus_x86_64_elf64_space_backend_init(
     nusantara_os_physical_frame_allocator_t *pmm,
     const nus_x86_64_page_table_ops *page_table,
     const nus_x86_64_bootstrap_direct_map *direct_map,
+    uint8_t physical_address_bits,
     void *lifecycle_context,
     nus_x86_64_elf64_create_root_fn create_root,
     nus_x86_64_elf64_destroy_root_fn destroy_root,
@@ -172,6 +174,7 @@ int nus_x86_64_elf64_space_backend_init(
         page_table->allocate_table == 0 || page_table->release_table == 0 ||
         page_table->invalidate_page_sync == 0 || direct_map == 0 ||
         direct_map->physical_limit < NUS_X86_64_PT_PAGE_SIZE ||
+        physical_address_bits < 12u || physical_address_bits > 52u ||
         create_root == 0 || destroy_root == 0 || pages == 0 ||
         page_capacity == 0u ||
         page_capacity > SIZE_MAX / sizeof(*pages) ||
@@ -193,6 +196,7 @@ int nus_x86_64_elf64_space_backend_init(
     backend->address_space_id = 0u;
     backend->pml4_physical = 0u;
     backend->pending_release_frame = 0u;
+    backend->physical_address_bits = physical_address_bits;
     backend->space_created = 0u;
     backend->initialized = 1u;
     for (size_t i = 0u; i < page_capacity; ++i) {
