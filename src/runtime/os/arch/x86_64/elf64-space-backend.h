@@ -43,6 +43,7 @@ typedef struct nus_x86_64_elf64_space_backend {
     uint64_t address_space_id;
     uint64_t pml4_physical;
     uint64_t pending_release_frame;
+    uint8_t physical_address_bits;
     uint8_t initialized;
     uint8_t space_created;
 } nus_x86_64_elf64_space_backend;
@@ -55,6 +56,7 @@ int nus_x86_64_elf64_space_backend_init(
     nusantara_os_physical_frame_allocator_t *pmm,
     const nus_x86_64_page_table_ops *page_table,
     const nus_x86_64_bootstrap_direct_map *direct_map,
+    uint8_t physical_address_bits,
     void *lifecycle_context,
     nus_x86_64_elf64_create_root_fn create_root,
     nus_x86_64_elf64_destroy_root_fn destroy_root,
