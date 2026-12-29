@@ -12,10 +12,12 @@ static int release_table(void *c, uint64_t p)
 { (void)c; (void)p; return 0; }
 static int invalidate_sync(void *c, uint64_t v)
 { (void)c; (void)v; return 0; }
+static unsigned roots_created;
+static unsigned roots_destroyed;
 static int create_root(void *c, uint64_t id, uint64_t *root)
-{ (void)c; (void)id; *root = UINT64_C(0x1000); return 0; }
+{ (void)c; (void)id; ++roots_created; *root = UINT64_C(0x1000); return 0; }
 static int destroy_root(void *c, uint64_t id, uint64_t root)
-{ (void)c; (void)id; (void)root; return 0; }
+{ (void)c; (void)id; (void)root; ++roots_destroyed; return 0; }
 
 int main(void)
 {
@@ -57,6 +59,12 @@ int main(void)
     assert(loader.create_space != 0 && loader.destroy_space != 0);
     assert(loader.allocate_page != 0 && loader.release_page != 0);
     assert(loader.map_user_page != 0);
+    assert(loader.create_space(loader.context, 77u) == 0);
+    assert(backend.space_created == 1u && backend.pml4_physical == 0x1000u);
+    assert(loader.create_space(loader.context, 78u) != 0);
+    assert(loader.destroy_space(loader.context, 77u) == 0);
+    assert(backend.space_created == 0u && backend.pml4_physical == 0u);
+    assert(roots_created == 1u && roots_destroyed == 1u);
 
     assert(nus_x86_64_elf64_space_backend_init(
         &backend, &pmm, &pt, &direct, 11u, 0,
