@@ -3,6 +3,7 @@
 #define NUSANTARA_X86_64_NATIVE_EXCEPTION_DISPATCHER_H
 #include <stdint.h>
 #include "native-isr-stubs.h"
+#include "native-gdt-tss.h"
 #ifdef __cplusplus
 extern "C" {
 #endif

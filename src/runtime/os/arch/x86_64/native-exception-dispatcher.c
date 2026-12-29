@@ -10,7 +10,7 @@ static int frame_valid(const nus_x86_64_exception_frame *f) {
     if (cpl == 0u) {
         if (selector != NUS_X86_64_KERNEL_CODE_SELECTOR) return 0;
     } else if (cpl == 3u) {
-        if (selector != NUS_X86_64_USER_CODE_SELECTOR) return 0;
+        if (selector != (NUS_X86_64_USER_CODE_SELECTOR & UINT16_C(0xfff8))) return 0;
     } else {
         return 0;
     }
