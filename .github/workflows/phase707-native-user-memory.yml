@@ -1,0 +1,19 @@
+name: Phase 707 Native x86_64 User Memory Copy
+on:
+  pull_request:
+    paths:
+      - 'src/runtime/os/arch/x86_64/native-user-memory.*'
+      - 'pengujian/os/uji_x86_64_native_user_memory_fase707.*'
+      - '.github/workflows/phase707-native-user-memory.yml'
+  push:
+    paths:
+      - 'src/runtime/os/arch/x86_64/native-user-memory.*'
+      - 'pengujian/os/uji_x86_64_native_user_memory_fase707.*'
+      - '.github/workflows/phase707-native-user-memory.yml'
+jobs:
+  native-user-memory:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compile and test native user memory copy
+        run: sh pengujian/os/uji_x86_64_native_user_memory_fase707.sh
