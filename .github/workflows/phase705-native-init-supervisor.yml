@@ -1,0 +1,19 @@
+name: Phase 705 Native Init Service Supervisor
+on:
+  pull_request:
+    paths:
+      - 'src/runtime/os/userland/init/**'
+      - 'pengujian/os/uji_native_init_service_supervisor_fase705.*'
+      - '.github/workflows/phase705-native-init-supervisor.yml'
+  push:
+    paths:
+      - 'src/runtime/os/userland/init/**'
+      - 'pengujian/os/uji_native_init_service_supervisor_fase705.*'
+      - '.github/workflows/phase705-native-init-supervisor.yml'
+jobs:
+  native-init-supervisor:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compile and test native init supervisor
+        run: sh pengujian/os/uji_native_init_service_supervisor_fase705.sh
