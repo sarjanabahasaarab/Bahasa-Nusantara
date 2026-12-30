@@ -1,0 +1,19 @@
+name: Phase 706 Native x86_64 Exception Bridge
+on:
+  pull_request:
+    paths:
+      - 'src/runtime/os/arch/x86_64/native-exception-bridge.*'
+      - 'pengujian/os/uji_x86_64_native_exception_bridge_fase706.*'
+      - '.github/workflows/phase706-native-exception-bridge.yml'
+  push:
+    paths:
+      - 'src/runtime/os/arch/x86_64/native-exception-bridge.*'
+      - 'pengujian/os/uji_x86_64_native_exception_bridge_fase706.*'
+      - '.github/workflows/phase706-native-exception-bridge.yml'
+jobs:
+  native-exception-bridge:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compile and test native exception bridge
+        run: sh pengujian/os/uji_x86_64_native_exception_bridge_fase706.sh
