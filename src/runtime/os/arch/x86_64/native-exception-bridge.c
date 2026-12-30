@@ -1,0 +1,35 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+#include "native-exception-bridge.h"
+
+/*
+ * Boot-time publication only. Installation is deliberately one-shot and must
+ * happen before IDT activation/AP startup; no runtime replacement is allowed.
+ */
+static const nus_x86_64_exception_bridge_ops *bridge_ops;
+
+int nus_x86_64_exception_bridge_install(
+    const nus_x86_64_exception_bridge_ops *ops) {
+    if (ops == 0 || ops->resolve_current == 0 || ops->fatal == 0 ||
+        bridge_ops != 0) return -1;
+    bridge_ops = ops;
+    return 0;
+}
+
+void nus_x86_64_exception_dispatch(nus_x86_64_exception_frame *frame) {
+    nus_x86_64_exception_dispatcher *dispatcher;
+    nus_x86_64_exception_disposition disposition;
+    if (bridge_ops == 0) {
+        for (;;) { /* Fail closed: exception entry is unusable before install. */ }
+    }
+    dispatcher = bridge_ops->resolve_current(bridge_ops->context);
+    if (dispatcher == 0) {
+        bridge_ops->fatal(bridge_ops->context, frame,
+                          NUS_X86_64_EXCEPTION_INVALID_FRAME);
+        for (;;) { }
+    }
+    disposition = nus_x86_64_exception_dispatch_frame(dispatcher, frame);
+    if (disposition != NUS_X86_64_EXCEPTION_HANDLED) {
+        bridge_ops->fatal(bridge_ops->context, frame, disposition);
+        for (;;) { }
+    }
+}
