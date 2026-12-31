@@ -6,7 +6,7 @@
 #ifdef __cplusplus
 extern "C" {
 #endif
-#define NUS_ELF64_PMM_MAX_PAGES 4096u
+#define NUS_ELF64_PMM_MAX_PAGES 4111u
 typedef int (*nus_elf64_frame_allocate_fn)(void *, uint64_t *);
 typedef int (*nus_elf64_frame_release_fn)(void *, uint64_t);
 typedef int (*nus_elf64_frame_resolve_fn)(void *, uint64_t, uint8_t **);
@@ -27,7 +27,9 @@ typedef struct {
  uint8_t committed;
 } nus_elf64_pmm_backend;
 int nus_elf64_pmm_backend_init(nus_elf64_pmm_backend *, nus_x86_64_page_table_ops *, uint64_t, uint8_t, nus_elf64_frame_allocate_fn, nus_elf64_frame_release_fn, nus_elf64_frame_resolve_fn, void *, nus_elf64_pmm_page *, size_t);
-void nus_elf64_pmm_backend_make_ops(nus_elf64_pmm_backend *, nus_elf64_loader_ops *);\n/* Retry-safe release after commit; metadata is retained on unmap/free failure. */\nint nus_elf64_pmm_backend_destroy(nus_elf64_pmm_backend *);
+void nus_elf64_pmm_backend_make_ops(nus_elf64_pmm_backend *, nus_elf64_loader_ops *);
+/* Retry-safe release after commit; metadata is retained on unmap/free failure. */
+int nus_elf64_pmm_backend_destroy(nus_elf64_pmm_backend *);
 #ifdef __cplusplus
 }
 #endif

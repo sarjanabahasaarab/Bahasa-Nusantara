@@ -26,3 +26,4 @@ jobs:
           clang --target=x86_64-unknown-none-elf -std=c11 -O2 -ffreestanding -fno-builtin -Wall -Wextra -Werror -c src/runtime/os/arch/x86_64/x86-page-table.c -o /tmp/x86-page-table.o
           clang --target=x86_64-unknown-none-elf -std=c11 -O2 -ffreestanding -fno-builtin -Wall -Wextra -Werror -c src/runtime/os/arch/x86_64/native-elf64-pmm-backend.c -o /tmp/native-elf64-pmm-backend.o
           bash pengujian/os/uji_native_elf64_loader_fase726.sh
+          bash pengujian/os/uji_native_elf64_pmm_backend_fase730.sh
