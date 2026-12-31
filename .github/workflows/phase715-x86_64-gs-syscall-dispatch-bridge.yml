@@ -6,8 +6,11 @@ on:
       - 'src/runtime/os/arch/x86_64/native-syscall-gs-cpu-local-abi.*'
       - 'src/runtime/os/arch/x86_64/native-syscall-cpu-local.*'
       - 'src/runtime/os/arch/x86_64/native-syscall-dispatcher.*'
+      - 'src/runtime/os/arch/x86_64/native-syscall-c-adapter.*'
       - 'pengujian/os/uji_x86_64_gs_dispatch_bridge_fase715.*'
+      - 'pengujian/os/uji_x86_64_syscall_c_adapter_fase718.*'
       - 'docs/os/PHASE-715-X86_64-GS-SYSCALL-DISPATCH-BRIDGE.md'
+      - 'docs/os/PHASE-718-X86_64-SYSCALL-C-ADAPTER-ABI.md'
       - '.github/workflows/phase715-x86_64-gs-syscall-dispatch-bridge.yml'
   push:
     paths:
@@ -15,8 +18,11 @@ on:
       - 'src/runtime/os/arch/x86_64/native-syscall-gs-cpu-local-abi.*'
       - 'src/runtime/os/arch/x86_64/native-syscall-cpu-local.*'
       - 'src/runtime/os/arch/x86_64/native-syscall-dispatcher.*'
+      - 'src/runtime/os/arch/x86_64/native-syscall-c-adapter.*'
       - 'pengujian/os/uji_x86_64_gs_dispatch_bridge_fase715.*'
+      - 'pengujian/os/uji_x86_64_syscall_c_adapter_fase718.*'
       - 'docs/os/PHASE-715-X86_64-GS-SYSCALL-DISPATCH-BRIDGE.md'
+      - 'docs/os/PHASE-718-X86_64-SYSCALL-C-ADAPTER-ABI.md'
       - '.github/workflows/phase715-x86_64-gs-syscall-dispatch-bridge.yml'
 jobs:
   gs-dispatch-bridge:
@@ -25,3 +31,5 @@ jobs:
       - uses: actions/checkout@v4
       - name: Compile and test GS dispatch bridge
         run: sh pengujian/os/uji_x86_64_gs_dispatch_bridge_fase715.sh
+      - name: Compile and test syscall C adapter
+        run: sh pengujian/os/uji_x86_64_syscall_c_adapter_fase718.sh
