@@ -1,0 +1,67 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+#include <assert.h>
+#include <stdint.h>
+#include <string.h>
+#include "native-syscall-dispatcher.h"
+typedef struct fixture {
+ uint64_t pages[4][512],physical[4];
+ char user[4096],output[4096];
+ uint32_t output_length;
+ uint64_t exited_pid;
+ int32_t exit_code;
+ unsigned locks,unlocks,exit_calls;
+} fixture;
+static int table_pointer(void *p,uint64_t physical,uint64_t **out) {
+ fixture *f=p;unsigned i;for(i=0;i<4u;i++)if(f->physical[i]==physical){*out=f->pages[i];return 0;}return -1;
+}
+static int acquire(void *p){++((fixture*)p)->locks;return 0;}
+static void release(void *p){++((fixture*)p)->unlocks;}
+static int copy_from(void *p,void *d,uint64_t a,size_t n) {
+ fixture*f=p;if(a<0x400000u||n>sizeof(f->user)||a-0x400000u>sizeof(f->user)-n)return -1;
+ memcpy(d,f->user+(size_t)(a-0x400000u),n);return 0;
+}
+static int copy_to(void *p,uint64_t a,const void*s,size_t n) {
+ fixture*f=p;if(a<0x400000u||n>sizeof(f->user)||a-0x400000u>sizeof(f->user)-n)return -1;
+ memcpy(f->user+(size_t)(a-0x400000u),s,n);return 0;
+}
+static int console_write(void*p,const char*b,uint32_t n) {
+ fixture*f=p;if(n>sizeof(f->output)-f->output_length)return -1;
+ memcpy(f->output+f->output_length,b,n);f->output_length+=n;return 0;
+}
+static int request_exit(void*p,uint64_t pid,int32_t code) {
+ fixture*f=p;f->exited_pid=pid;f->exit_code=code;++f->exit_calls;return 0;
+}
+int main(void) {
+ fixture f={0};nusantara_os_process_manager_t manager;nusantara_os_scheduler_t scheduler;
+ nusantara_os_task_t *task=NULL;nus_x86_64_paged_user_copy_ops copy={0};
+ nus_x86_64_page_table_ops page_table={0};nus_x86_64_syscall_platform_ops platform={0};
+ nus_x86_64_syscall_result r;uint64_t pid=0u,task_id=0u;
+ nusantara_os_process_manager_init(&manager);nusantara_os_scheduler_init(&scheduler);
+ assert(nusantara_os_scheduler_add(&scheduler,0x8000u,NULL,5u,&task_id)==NUSANTARA_OS_SCHEDULER_OK);
+ assert(nusantara_os_process_create(&manager,0u,task_id,0x1000u,NUSANTARA_OS_PROCESS_USER,&pid)==NUSANTARA_OS_PROCESS_OK);
+ assert(nusantara_os_process_mark_ready(&manager,pid)==NUSANTARA_OS_PROCESS_OK);
+ assert(nusantara_os_process_mark_running(&manager,pid)==NUSANTARA_OS_PROCESS_OK);
+ assert(nusantara_os_scheduler_schedule(&scheduler,&task)==NUSANTARA_OS_SCHEDULER_OK);
+ f.physical[0]=0x1000u;f.physical[1]=0x2000u;f.physical[2]=0x3000u;f.physical[3]=0x4000u;
+ f.pages[0][0]=0x2007u;f.pages[1][0]=0x3007u;f.pages[2][2]=0x4007u;f.pages[3][0]=0x5007u;
+ memcpy(f.user,"NUSANTARA",9u);
+ page_table.context=&f;page_table.table_pointer=table_pointer;
+ copy.context=&f;copy.page_table=&page_table;copy.pml4_physical=0x1000u;copy.physical_address_bits=36u;
+ copy.acquire_address_space=acquire;copy.release_address_space=release;
+ copy.copy_from_user_fault_safe=copy_from;copy.copy_to_user_fault_safe=copy_to;
+ platform.context=&f;platform.console_write=console_write;platform.request_process_exit=request_exit;
+ r=nus_x86_64_dispatch_syscall(&manager,&scheduler,task,&copy,&platform,2u,0u,0u);
+ assert(r.status==NUS_X86_64_SYSCALL_DISPATCH_OK&&r.value==(int64_t)pid);
+ r=nus_x86_64_dispatch_syscall(&manager,&scheduler,task,&copy,&platform,6u,0x400000u,9u);
+ assert(r.status==NUS_X86_64_SYSCALL_DISPATCH_OK&&r.value==9);
+ assert(f.output_length==9u&&memcmp(f.output,"NUSANTARA",9u)==0);
+ r=nus_x86_64_dispatch_syscall(&manager,&scheduler,task,&copy,&platform,6u,0x700000u,9u);
+ assert(r.status==NUS_X86_64_SYSCALL_DISPATCH_COPY_FAILURE&&r.value==-14);
+ r=nus_x86_64_dispatch_syscall(&manager,&scheduler,task,&copy,&platform,1u,7u,0u);
+ assert(r.status==NUS_X86_64_SYSCALL_DISPATCH_PLATFORM_FAILURE);
+ assert(f.exit_calls==1u&&f.exited_pid==pid&&f.exit_code==7);
+ r=nus_x86_64_dispatch_syscall(&manager,&scheduler,task,&copy,&platform,0xffffu,0u,0u);
+ assert(r.status==NUS_X86_64_SYSCALL_DISPATCH_OK&&r.value==-38);
+ assert(f.locks==f.unlocks);
+ return 0;
+}
