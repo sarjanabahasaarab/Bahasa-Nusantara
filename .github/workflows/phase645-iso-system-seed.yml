@@ -20,6 +20,7 @@ on:
       - "assets/system-seed/**"
       - "scripts/build-system-seed.ts"
       - "src/runtime/os/userland/init.c"
+      - "src/runtime/os/userland/init.ld"
       - "src/runtime/os/components/09-system-seed-contract.*"
       - "pengujian/os/uji_system_seed_contract_fase692.*"
       - "scripts/make-iso"
