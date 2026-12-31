@@ -20,6 +20,7 @@ on:
       - '.github/workflows/phase715-x86_64-gs-syscall-dispatch-bridge.yml'
       - 'docs/os/PHASE-720-VERSIONED-SYSCALL-CALL-PACKET-ABI.md'
       - 'docs/os/PHASE-721-X86_64-SYSCALL-PACKET-SLOT-LIFECYCLE.md'
+      - 'docs/os/PHASE-722-SYSCALL-PACKET-SLOT-DISPATCH.md'
       - 'pengujian/os/uji_x86_64_syscall_c_adapter_fase718.c'
       - 'pengujian/os/uji_x86_64_syscall_c_adapter_fase718.sh'
       - 'package.json'

@@ -43,6 +43,11 @@ nus_x86_64_syscall_packet_slot_status nus_x86_64_syscall_packet_slot_complete(
     nus_x86_64_syscall_c_adapter_status adapter_status);
 nus_x86_64_syscall_packet_slot_status nus_x86_64_syscall_packet_slot_retire(
     nus_x86_64_syscall_packet_slot_t *slot, uint64_t generation);
+/* Synchronous C dispatch through the slot; caller supplies serialization. */
+nus_x86_64_syscall_packet_slot_status nus_x86_64_syscall_packet_slot_dispatch(
+    nus_x86_64_syscall_packet_slot_t *slot,
+    const nus_x86_64_syscall_c_call_packet_t *packet,
+    nus_x86_64_syscall_c_adapter_status *adapter_status_out);
 #ifdef __cplusplus
 }
 #endif
