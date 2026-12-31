@@ -16,6 +16,7 @@ cc -std=c11 -Wall -Wextra -Werror -pedantic -O2 \
   "$ROOT/src/runtime/os/arch/x86_64/native-syscall-dispatcher.c" \
   "$ROOT/src/runtime/os/arch/x86_64/native-syscall-gs-dispatch-bridge.c" \
   "$ROOT/src/runtime/os/arch/x86_64/native-syscall-c-adapter.c" \
+  "$ROOT/src/runtime/os/arch/x86_64/native-syscall-packet-slot.c" \
   "$ROOT/pengujian/os/uji_x86_64_syscall_c_adapter_fase718.c" -o "$OUT"
 "$OUT"
-printf '%s\n' 'PHASE718_X86_64_SYSCALL_C_ADAPTER_OK'
+printf '%s\n' 'PHASE722_X86_64_SYSCALL_PACKET_SLOT_DISPATCH_OK'
