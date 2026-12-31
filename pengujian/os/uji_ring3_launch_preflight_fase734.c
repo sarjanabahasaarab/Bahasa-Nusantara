@@ -1,0 +1,43 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+#include "../../src/runtime/os/arch/x86_64/ring3-launch-preflight.h"
+#include <assert.h>
+#include <stdint.h>
+int main(void) {
+ nus_x86_64_native_process_image image={0};
+ nus_x86_64_native_user_stack user_stack={0};
+ nus_elf64_pmm_backend elf={0};
+ nus_x86_64_user_entry_context entry={0};
+ nus_x86_64_kernel_stack_pmm_t kernel={0};
+ nus_x86_64_native_gdt_tss gdt={0};
+ nus_x86_64_ring3_launch_packet packet={0};
+ uint64_t frames[2]={0x3000u,0x4000u};
+ uint8_t mapped[2]={1u,1u};
+ uint64_t base=NUS_X86_64_KERNEL_STACK_HIGHER_HALF+UINT64_C(0x20000);
+ uint64_t top=base+2u*NUS_X86_64_PT_PAGE_SIZE;
+ elf.pml4_physical=0x1000u;
+ user_stack.pml4_physical=0x1000u;
+ image.initialized=1u;image.loaded=1u;image.elf_backend=&elf;
+ image.user_stack=&user_stack;image.entry_point=0x400000u;
+ entry.ready_for_iret=1u;entry.iret.rip=0x400000u;
+ entry.iret.cs=NUS_X86_64_USER_CODE_SELECTOR;
+ entry.iret.ss=NUS_X86_64_USER_DATA_SELECTOR;
+ entry.iret.rflags=NUS_X86_64_USER_INITIAL_RFLAGS;
+ entry.iret.rsp=0x70001ff8u;entry.initial_return_slot=entry.iret.rsp;
+ kernel.initialized=1u;kernel.active=1u;kernel.pml4_physical=0x1000u;
+ kernel.stack_base=base;kernel.page_count=2u;kernel.capacity=2u;
+ kernel.frame_storage=frames;kernel.mapped_storage=mapped;
+ gdt.initialized=1u;gdt.installed=1u;gdt.tss_address=0xffff800000001000u;
+ gdt.tss.rsp0=top;
+ assert(nus_x86_64_ring3_launch_preflight(&image,&entry,&kernel,&gdt,&packet)==NUS_X86_64_LAUNCH_OK);
+ assert(packet.validated==1u&&packet.pml4_physical==0x1000u);
+ assert(packet.kernel_stack_top==top&&packet.user_frame.rip==0x400000u);
+ entry.ready_for_iret=0u;
+ assert(nus_x86_64_ring3_launch_preflight(&image,&entry,&kernel,&gdt,&packet)==NUS_X86_64_LAUNCH_USER_FRAME_NOT_READY);
+ entry.ready_for_iret=1u;gdt.tss.rsp0=top-16u;
+ assert(nus_x86_64_ring3_launch_preflight(&image,&entry,&kernel,&gdt,&packet)==NUS_X86_64_LAUNCH_TSS_INVALID);
+ gdt.tss.rsp0=top;mapped[1]=0u;
+ assert(nus_x86_64_ring3_launch_preflight(&image,&entry,&kernel,&gdt,&packet)==NUS_X86_64_LAUNCH_KERNEL_STACK_INVALID);
+ mapped[1]=1u;kernel.pml4_physical=0x2000u;
+ assert(nus_x86_64_ring3_launch_preflight(&image,&entry,&kernel,&gdt,&packet)==NUS_X86_64_LAUNCH_IMAGE_MISMATCH);
+ return 0;
+}
