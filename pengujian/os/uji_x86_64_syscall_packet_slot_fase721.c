@@ -1,0 +1,34 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+#include <assert.h>
+#include <stdint.h>
+#include "native-syscall-packet-slot.h"
+int main(void) {
+    nus_x86_64_syscall_packet_slot_t slot;
+    nus_x86_64_syscall_c_call_packet_t packet = {0};
+    uint64_t generation = 0u;
+    assert(nus_x86_64_syscall_packet_slot_init(&slot) == NUS_X86_64_SYSCALL_PACKET_SLOT_OK);
+    packet.magic = NUS_X86_64_SYSCALL_C_PACKET_MAGIC;
+    packet.abi_version = NUS_X86_64_SYSCALL_C_PACKET_ABI_VERSION;
+    packet.packet_size = sizeof(packet);
+    packet.abi = (const nus_x86_64_gs_cpu_local_abi_t *)(uintptr_t)0x1000u;
+    packet.manager = (const nusantara_os_process_manager_t *)(uintptr_t)0x2000u;
+    packet.scheduler = (const nusantara_os_scheduler_t *)(uintptr_t)0x3000u;
+    packet.current_task = (const nusantara_os_task_t *)(uintptr_t)0x4000u;
+    packet.out_result = (nus_x86_64_syscall_result *)(uintptr_t)0x5000u;
+    assert(nus_x86_64_syscall_packet_slot_prepare(&slot, &packet, &generation) == NUS_X86_64_SYSCALL_PACKET_SLOT_OK);
+    assert(generation == 1u && slot.phase == NUS_X86_64_SYSCALL_PACKET_SLOT_IN_FLIGHT);
+    assert(slot.packet.magic == packet.magic && slot.packet.current_task == packet.current_task);
+    assert(nus_x86_64_syscall_packet_slot_prepare(&slot, &packet, &generation) == NUS_X86_64_SYSCALL_PACKET_SLOT_INVALID_STATE);
+    assert(nus_x86_64_syscall_packet_slot_complete(&slot, generation + 1u, NUS_X86_64_SYSCALL_C_ADAPTER_OK) == NUS_X86_64_SYSCALL_PACKET_SLOT_STALE_GENERATION);
+    assert(nus_x86_64_syscall_packet_slot_retire(&slot, generation) == NUS_X86_64_SYSCALL_PACKET_SLOT_INVALID_STATE);
+    assert(nus_x86_64_syscall_packet_slot_complete(&slot, generation, NUS_X86_64_SYSCALL_C_ADAPTER_OK) == NUS_X86_64_SYSCALL_PACKET_SLOT_OK);
+    assert(slot.phase == NUS_X86_64_SYSCALL_PACKET_SLOT_COMPLETED && slot.adapter_status == NUS_X86_64_SYSCALL_C_ADAPTER_OK);
+    assert(nus_x86_64_syscall_packet_slot_complete(&slot, generation, NUS_X86_64_SYSCALL_C_ADAPTER_OK) == NUS_X86_64_SYSCALL_PACKET_SLOT_INVALID_STATE);
+    assert(nus_x86_64_syscall_packet_slot_retire(&slot, generation) == NUS_X86_64_SYSCALL_PACKET_SLOT_OK);
+    assert(slot.phase == NUS_X86_64_SYSCALL_PACKET_SLOT_IDLE && slot.packet.magic == 0u);
+    assert(nus_x86_64_syscall_packet_slot_retire(&slot, generation) == NUS_X86_64_SYSCALL_PACKET_SLOT_INVALID_STATE);
+    packet.reserved = 1u;
+    assert(nus_x86_64_syscall_packet_slot_prepare(&slot, &packet, &generation) == NUS_X86_64_SYSCALL_PACKET_SLOT_INVALID_ARGUMENT);
+    assert(nus_x86_64_syscall_packet_slot_prepare(NULL, &packet, &generation) == NUS_X86_64_SYSCALL_PACKET_SLOT_INVALID_ARGUMENT);
+    return 0;
+}
