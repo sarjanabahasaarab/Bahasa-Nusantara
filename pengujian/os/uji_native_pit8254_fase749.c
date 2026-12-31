@@ -3,11 +3,11 @@
 #include <stdint.h>
 #include <string.h>
 #include "native-pit8254.h"
-typedef struct fixture {uint16_t ports[8];uint8_t values[8];unsigned count;int fail_at;} fixture;
+typedef struct fixture {uint16_t ports[16];uint8_t values[16];unsigned count;int fail_at;} fixture;
 static int write8(void *ctx,uint16_t port,uint8_t value) {
  fixture *f=(fixture *)ctx;
  if((int)f->count==f->fail_at)return -1;
- assert(f->count<8u);
+ assert(f->count<16u);
  f->ports[f->count]=port;f->values[f->count]=value;++f->count;return 0;
 }
 int main(void) {
