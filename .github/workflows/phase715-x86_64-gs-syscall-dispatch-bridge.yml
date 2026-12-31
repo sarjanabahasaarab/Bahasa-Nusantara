@@ -16,6 +16,9 @@ on:
       - 'docs/os/PHASE-718-X86_64-SYSCALL-C-ADAPTER-ABI.md'
       - 'docs/os/PHASE-719-BOOTSTRAP-GS-MEMORY-CONTRACT.md'
       - '.github/workflows/phase715-x86_64-gs-syscall-dispatch-bridge.yml'
+      - 'docs/os/PHASE-720-VERSIONED-SYSCALL-CALL-PACKET-ABI.md'
+      - 'pengujian/os/uji_x86_64_syscall_c_adapter_fase718.c'
+      - 'pengujian/os/uji_x86_64_syscall_c_adapter_fase718.sh'
       - 'package.json'
   push:
     paths:
@@ -33,6 +36,9 @@ on:
       - 'docs/os/PHASE-718-X86_64-SYSCALL-C-ADAPTER-ABI.md'
       - 'docs/os/PHASE-719-BOOTSTRAP-GS-MEMORY-CONTRACT.md'
       - '.github/workflows/phase715-x86_64-gs-syscall-dispatch-bridge.yml'
+      - 'docs/os/PHASE-720-VERSIONED-SYSCALL-CALL-PACKET-ABI.md'
+      - 'pengujian/os/uji_x86_64_syscall_c_adapter_fase718.c'
+      - 'pengujian/os/uji_x86_64_syscall_c_adapter_fase718.sh'
       - 'package.json'
 jobs:
   gs-dispatch-bridge:
@@ -50,3 +56,5 @@ jobs:
         run: sh pengujian/os/uji_x86_64_syscall_c_adapter_fase718.sh
       - name: Verify bootstrap GS memory contract
         run: npm run test:bootstrap-gs-memory-v719
+      - name: Verify versioned syscall packet ABI
+        run: npm run test:versioned-syscall-packet-v720
