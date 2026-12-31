@@ -35,7 +35,7 @@ jobs:
           sudo apt-get install -y --no-install-recommends clang lld llvm
       - name: Install project dependencies
         run: npm ci
-      - name: Validate system seed metadata contract
+      - name: Validate native init ELF seed contract
         run: bash pengujian/os/uji_system_seed_contract_fase692.sh
       - name: Build freestanding native kernel
         run: npx tsx scripts/build-kernel-native.ts /tmp/nusantara-phase692-kernel.elf
