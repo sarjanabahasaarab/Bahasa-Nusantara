@@ -8,7 +8,7 @@ Adapter transaksi antara loader ELF64 bounded, allocator frame fisik platform, d
 - Mapping USER dengan proteksi writable/executable dari ELF; W+X tetap ditolak loader.
 - Frame dibersihkan sebelum dipakai; file bytes dan zero-fill ditulis melalui resolver frame.
 - Metadata kepemilikan dipertahankan untuk rollback.
-- Commit mempertahankan mapping dan ownership dalam metadata backend.
+- Commit mempertahankan mapping dan ownership dalam metadata backend; fungsi destroy menyediakan unmap/free retry-safe setelah process lifetime berakhir.\n- Penyalinan file ELF dilakukan melalui physical alias sehingga segmen RX yang sudah dipetakan read-only tetap dapat diisi sebelum Ring3 dijalankan.
 
 ## Batas keselamatan
 - Caller wajib menyediakan page-table mutation guard/TLB semantics yang sesuai dan serialisasi PMM.
