@@ -11,6 +11,7 @@ extern "C" {
 typedef struct nus_x86_64_user_iret_frame {
  uint64_t rip,cs,rflags,rsp,ss;
 } nus_x86_64_user_iret_frame;
+typedef int (*nus_x86_64_user_slot_write_fn)(void *,uint64_t,uint64_t);
 typedef struct nus_x86_64_user_entry_context {
  nus_x86_64_user_iret_frame iret;
  uint64_t initial_return_slot;
