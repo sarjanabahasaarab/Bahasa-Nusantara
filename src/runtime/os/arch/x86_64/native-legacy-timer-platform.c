@@ -18,12 +18,11 @@ int nus_x86_64_legacy_timer_platform_start(
  nus_x86_64_native_idt *idt,
  nus_x86_64_reschedule_gate *gate,
  uint32_t frequency_hz,
- const nus_x86_64_idt_ops *idt_ops,
- uint64_t idt_address,
  nus_x86_64_interrupts_disabled_fn interrupts_disabled,
  void *context) {
- if(!p||!idt||!gate||!idt_ops||!idt_ops->load_idt||!interrupts_disabled||
-    frequency_hz==0u||p->initialized!=0u||p->reserved!=0u)return -1;
+ if(!p||!idt||!gate||!interrupts_disabled||frequency_hz==0u||
+    p->initialized!=0u||p->reserved!=0u||idt->initialized!=1u||
+    idt->installed!=0u||!idt->ops||!idt->ops->load_idt)return -1;
  if(interrupts_disabled(context)!=1)return -2;
  p->idt=idt;p->reschedule_gate=gate;p->context=context;
  p->interrupts_disabled=interrupts_disabled;
@@ -33,8 +32,7 @@ int nus_x86_64_legacy_timer_platform_start(
  if(nus_x86_64_pic8259_init(&p->pic,&p->pic_ops)!=0)return -3;
  if(nus_x86_64_pit8254_init(&p->pit,&p->pit_ops)!=0||
     nus_x86_64_pit8254_set_frequency(&p->pit,frequency_hz)!=0)return -4;
- if(nus_x86_64_native_idt_init(idt,idt_ops,idt_address)!=0||
-    nus_x86_64_native_timer_idt_configure(idt,(uint64_t)(uintptr_t)&nus_x86_64_timer_irq0_stub)!=0||
+ if(nus_x86_64_native_timer_idt_configure(idt,(uint64_t)(uintptr_t)&nus_x86_64_timer_irq0_stub)!=0||
     nus_x86_64_native_idt_install(idt)!=0)return -5;
  if(nus_x86_64_timer_irq_init(&p->timer_irq,&p->timer_ops,gate)!=0)return -6;
  /* IRQ0 is unmasked last: IDT, PIT, PIC, EOI bridge, and gate now exist. */
