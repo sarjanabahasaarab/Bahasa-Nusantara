@@ -22,18 +22,15 @@ static int backend_map(void *opaque,uint64_t address,uint64_t length,uint8_t wri
   uint64_t frame=0;uint8_t *alias=0;size_t i;
   if(b->page_count>=b->page_capacity)return -1;
   for(i=0;i<b->page_count;i++)if(b->pages[i].virtual_page==va)return -1;
-  if(b->allocate_frame(b->frame_context,&frame)!=0||!frame||(frame&(PAGE_SIZE-1u)))return -1;
-  if(b->resolve_frame(b->frame_context,frame,&alias)!=0||!alias){
-   if(b->release_frame(b->frame_context,frame)!=0)return -1;
-   return -1;
-  }
-  for(i=0;i<(size_t)PAGE_SIZE;i++)alias[i]=0;
-  if(nus_x86_64_pt_map_user_page(b->page_tables,b->pml4_physical,va,frame,b->physical_address_bits,writable,executable)!=NUS_X86_64_PT_OK){
-   if(b->release_frame(b->frame_context,frame)!=0)return -1;
-   return -1;
-  }
+  if(b->allocate_frame(b->frame_context,&frame)!=0||!frame)return -1;
   b->pages[b->page_count].virtual_page=va;b->pages[b->page_count].physical_frame=frame;
-  b->pages[b->page_count].writable=writable;b->pages[b->page_count].executable=executable;b->pages[b->page_count].mapped=1;b->page_count++;
+  b->pages[b->page_count].writable=writable;b->pages[b->page_count].executable=executable;
+  b->pages[b->page_count].mapped=0;b->page_count++;
+  if(frame&(PAGE_SIZE-1u))return -1;
+  if(b->resolve_frame(b->frame_context,frame,&alias)!=0||!alias)return -1;
+  for(i=0;i<(size_t)PAGE_SIZE;i++)alias[i]=0;
+  if(nus_x86_64_pt_map_user_page(b->page_tables,b->pml4_physical,va,frame,b->physical_address_bits,writable,executable)!=NUS_X86_64_PT_OK)return -1;
+  b->pages[b->page_count-1u].mapped=1;
   if(va==last)break;
   if(va>UINT64_MAX-PAGE_SIZE)return -1;
  }
