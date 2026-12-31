@@ -1,0 +1,22 @@
+name: Phase 726 Native ELF64 User Loader
+on:
+  pull_request:
+    paths:
+      - 'src/runtime/os/arch/x86_64/native-elf64-loader.*'
+      - 'pengujian/os/uji_native_elf64_loader_fase726.*'
+      - '.github/workflows/phase726-native-elf64-loader.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'src/runtime/os/arch/x86_64/native-elf64-loader.*'
+      - 'pengujian/os/uji_native_elf64_loader_fase726.*'
+      - '.github/workflows/phase726-native-elf64-loader.yml'
+jobs:
+  loader-contract:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install clang
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends clang
+      - name: Run native ELF64 loader contract
+        run: bash pengujian/os/uji_native_elf64_loader_fase726.sh

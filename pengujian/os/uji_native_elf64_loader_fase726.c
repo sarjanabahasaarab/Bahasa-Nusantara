@@ -1,0 +1,10 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+#include "../../src/runtime/os/arch/x86_64/native-elf64-loader.h"
+#include <assert.h>
+#include <stdio.h>
+#include <string.h>
+typedef struct{int begin,mapped,copied,zeroed,commit,abort;} state;
+static void w16(uint8_t*p,uint16_t v){p[0]=v;p[1]=v>>8;}static void w32(uint8_t*p,uint32_t v){for(int i=0;i<4;i++)p[i]=(uint8_t)(v>>(8*i));}static void w64(uint8_t*p,uint64_t v){for(int i=0;i<8;i++)p[i]=(uint8_t)(v>>(8*i));}
+static void fixture(uint8_t*b){memset(b,0,256);b[0]=0x7f;b[1]='E';b[2]='L';b[3]='F';b[4]=2;b[5]=1;b[6]=1;w16(b+16,2);w16(b+18,62);w32(b+20,1);w64(b+24,0x400000);w64(b+32,64);w16(b+52,64);w16(b+54,56);w16(b+56,1);w32(b+64,1);w32(b+68,5);w64(b+72,120);w64(b+80,0x400000);w64(b+96,4);w64(b+104,16);w64(b+112,0x1000);memcpy(b+120,"CODE",4);}
+static int begin(void*c){((state*)c)->begin++;return 0;}static int map(void*c,uint64_t a,uint64_t n,uint8_t w,uint8_t x){assert(a==0x400000&&n==16&&!w&&x);((state*)c)->mapped++;return 0;}static int copy(void*c,uint64_t a,const uint8_t*p,size_t n){assert(a==0x400000&&n==4&&!memcmp(p,"CODE",4));((state*)c)->copied++;return 0;}static int zero(void*c,uint64_t a,size_t n){assert(a==0x400004&&n==12);((state*)c)->zeroed++;return 0;}static int commit(void*c){((state*)c)->commit++;return 0;}static void abort_tx(void*c){((state*)c)->abort++;}
+int main(void){uint8_t b[256];state s={0};uint64_t e=0;nus_elf64_loader_ops o={&s,begin,map,copy,zero,commit,abort_tx};fixture(b);assert(nus_elf64_load_user_image(b,sizeof b,&o,&e)==NUS_ELF64_LOAD_OK);assert(e==0x400000&&s.begin==1&&s.mapped==1&&s.copied==1&&s.zeroed==1&&s.commit==1&&!s.abort);fixture(b);w32(b+68,7);assert(nus_elf64_load_user_image(b,sizeof b,&o,&e)==NUS_ELF64_LOAD_RANGE);fixture(b);w32(b+64,3);assert(nus_elf64_load_user_image(b,sizeof b,&o,&e)==NUS_ELF64_LOAD_UNSUPPORTED);fixture(b);w64(b+104,UINT64_MAX);assert(nus_elf64_load_user_image(b,sizeof b,&o,&e)==NUS_ELF64_LOAD_RANGE);puts("[LULUS] Phase 726: bounded ELF64 validation and transactional map/copy/zero; W+X, dynamic and overflow rejected.");return 0;}
