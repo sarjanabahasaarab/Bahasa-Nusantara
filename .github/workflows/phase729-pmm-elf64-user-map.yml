@@ -40,6 +40,10 @@ on:
       - 'src/runtime/os/arch/x86_64/native-pit8254.*'
       - 'pengujian/os/uji_native_pit8254_fase749.*'
       - 'docs/os/PHASE-749-NATIVE-PIT8254.md'
+      - 'src/runtime/os/arch/x86_64/native-port-io.h'
+      - 'src/runtime/os/arch/x86_64/native-legacy-timer-platform.*'
+      - 'pengujian/os/uji_native_legacy_timer_platform_fase750.*'
+      - 'docs/os/PHASE-750-NATIVE-LEGACY-TIMER-PLATFORM.md'
       - 'pengujian/os/uji_iso_release_hardening_fase520.sh'
       - 'scripts/verify-system-initramfs.py'
       - 'scripts/build-system-seed.ts'
@@ -104,6 +108,10 @@ on:
       - 'src/runtime/os/arch/x86_64/native-pit8254.*'
       - 'pengujian/os/uji_native_pit8254_fase749.*'
       - 'docs/os/PHASE-749-NATIVE-PIT8254.md'
+      - 'src/runtime/os/arch/x86_64/native-port-io.h'
+      - 'src/runtime/os/arch/x86_64/native-legacy-timer-platform.*'
+      - 'pengujian/os/uji_native_legacy_timer_platform_fase750.*'
+      - 'docs/os/PHASE-750-NATIVE-LEGACY-TIMER-PLATFORM.md'
       - 'pengujian/os/uji_iso_release_hardening_fase520.sh'
       - 'scripts/verify-system-initramfs.py'
       - 'scripts/build-system-seed.ts'
@@ -148,6 +156,7 @@ jobs:
           clang --target=x86_64-unknown-none-elf -std=c11 -O2 -ffreestanding -nostdinc -isystem "$(clang -print-resource-dir)/include" -isystem /usr/include/x86_64-linux-gnu -fno-builtin -Wall -Wextra -Werror -c src/runtime/os/arch/x86_64/native-timer-idt.c -o /tmp/native-timer-idt.o
           clang --target=x86_64-unknown-none-elf -std=c11 -O2 -ffreestanding -nostdinc -isystem "$(clang -print-resource-dir)/include" -isystem /usr/include/x86_64-linux-gnu -fno-builtin -Wall -Wextra -Werror -c src/runtime/os/arch/x86_64/native-pic8259.c -o /tmp/native-pic8259.o
           clang --target=x86_64-unknown-none-elf -std=c11 -O2 -ffreestanding -nostdinc -isystem "$(clang -print-resource-dir)/include" -isystem /usr/include/x86_64-linux-gnu -fno-builtin -Wall -Wextra -Werror -c src/runtime/os/arch/x86_64/native-pit8254.c -o /tmp/native-pit8254.o
+          clang --target=x86_64-unknown-none-elf -std=c11 -O2 -ffreestanding -nostdinc -isystem "$(clang -print-resource-dir)/include" -isystem /usr/include/x86_64-linux-gnu -fno-builtin -Wall -Wextra -Werror -c src/runtime/os/arch/x86_64/native-legacy-timer-platform.c -o /tmp/native-legacy-timer-platform.o
           clang --target=x86_64-unknown-none-elf -ffreestanding -fno-pic -c src/runtime/os/arch/x86_64/native-timer-irq0.S -o /tmp/native-timer-irq0.o
           clang --target=x86_64-unknown-none-elf -ffreestanding -fno-pic -c src/runtime/os/arch/x86_64/native-context-switch.S -o /tmp/native-context-switch.o
           clang --target=x86_64-unknown-none-elf -std=c11 -O2 -ffreestanding -nostdinc -isystem "$(clang -print-resource-dir)/include" -isystem /usr/include/x86_64-linux-gnu -fno-builtin -Wall -Wextra -Werror -c src/runtime/os/arch/x86_64/x86-page-table.c -o /tmp/x86-page-table.o
@@ -170,4 +179,5 @@ jobs:
           bash pengujian/os/uji_native_timer_idt_fase747.sh
           bash pengujian/os/uji_native_pic8259_fase748.sh
           bash pengujian/os/uji_native_pit8254_fase749.sh
+          bash pengujian/os/uji_native_legacy_timer_platform_fase750.sh
           bash pengujian/os/uji_iso_release_hardening_fase520.sh
