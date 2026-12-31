@@ -18,6 +18,9 @@ on:
       - 'pengujian/os/uji_native_process_stack_abi_fase736.*'
       - 'src/runtime/os/arch/x86_64/native-kernel-thread.*'
       - 'src/runtime/os/arch/x86_64/native-scheduler-dispatch.*'
+      - 'src/runtime/os/arch/x86_64/native-kernel-thread-lifecycle.*'
+      - 'pengujian/os/uji_native_kernel_thread_lifecycle_fase742.*'
+      - 'docs/os/PHASE-742-SAFE-KERNEL-THREAD-REAPING.md'
       - 'pengujian/os/uji_native_scheduler_dispatch_fase741.*'
       - 'docs/os/PHASE-741-NATIVE-SCHEDULER-CONTEXT-DISPATCH.md'
       - 'pengujian/os/uji_native_kernel_thread_fase740.*'
@@ -51,6 +54,9 @@ on:
       - 'pengujian/os/uji_native_process_stack_abi_fase736.*'
       - 'src/runtime/os/arch/x86_64/native-kernel-thread.*'
       - 'src/runtime/os/arch/x86_64/native-scheduler-dispatch.*'
+      - 'src/runtime/os/arch/x86_64/native-kernel-thread-lifecycle.*'
+      - 'pengujian/os/uji_native_kernel_thread_lifecycle_fase742.*'
+      - 'docs/os/PHASE-742-SAFE-KERNEL-THREAD-REAPING.md'
       - 'pengujian/os/uji_native_scheduler_dispatch_fase741.*'
       - 'docs/os/PHASE-741-NATIVE-SCHEDULER-CONTEXT-DISPATCH.md'
       - 'pengujian/os/uji_native_kernel_thread_fase740.*'
@@ -78,6 +84,7 @@ jobs:
           clang --target=x86_64-unknown-none-elf -std=c11 -O2 -ffreestanding -isystem /usr/include/x86_64-linux-gnu -fno-builtin -Wall -Wextra -Werror -c src/runtime/os/arch/x86_64/native-process-stack-abi.c -o /tmp/native-process-stack-abi.o
           clang --target=x86_64-unknown-none-elf -std=c11 -O2 -ffreestanding -isystem /usr/include/x86_64-linux-gnu -fno-builtin -Wall -Wextra -Werror -c src/runtime/os/arch/x86_64/native-kernel-thread.c -o /tmp/native-kernel-thread.o
           clang --target=x86_64-unknown-none-elf -std=c11 -O2 -ffreestanding -isystem /usr/include/x86_64-linux-gnu -fno-builtin -Wall -Wextra -Werror -c src/runtime/os/arch/x86_64/native-scheduler-dispatch.c -o /tmp/native-scheduler-dispatch.o
+          clang --target=x86_64-unknown-none-elf -std=c11 -O2 -ffreestanding -isystem /usr/include/x86_64-linux-gnu -fno-builtin -Wall -Wextra -Werror -c src/runtime/os/arch/x86_64/native-kernel-thread-lifecycle.c -o /tmp/native-kernel-thread-lifecycle.o
           clang --target=x86_64-unknown-none-elf -ffreestanding -fno-pic -c src/runtime/os/arch/x86_64/native-context-switch.S -o /tmp/native-context-switch.o
           clang --target=x86_64-unknown-none-elf -std=c11 -O2 -ffreestanding -isystem /usr/include/x86_64-linux-gnu -fno-builtin -Wall -Wextra -Werror -c src/runtime/os/arch/x86_64/x86-page-table.c -o /tmp/x86-page-table.o
           clang --target=x86_64-unknown-none-elf -std=c11 -O2 -ffreestanding -isystem /usr/include/x86_64-linux-gnu -fno-builtin -Wall -Wextra -Werror -c src/runtime/os/arch/x86_64/native-elf64-pmm-backend.c -o /tmp/native-elf64-pmm-backend.o
@@ -91,3 +98,4 @@ jobs:
           bash pengujian/os/uji_native_context_switch_fase739.sh
           bash pengujian/os/uji_native_kernel_thread_fase740.sh
           bash pengujian/os/uji_native_scheduler_dispatch_fase741.sh
+          bash pengujian/os/uji_native_kernel_thread_lifecycle_fase742.sh
