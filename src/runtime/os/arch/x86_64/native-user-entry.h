@@ -3,6 +3,7 @@
 #define NUSANTARA_X86_64_NATIVE_USER_ENTRY_H
 #include <stdint.h>
 #include "native-process-image.h"
+#include "native-gdt-tss.h"
 #ifdef __cplusplus
 extern "C" {
 #endif
