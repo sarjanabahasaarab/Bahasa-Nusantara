@@ -1,0 +1,36 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+#include <assert.h>
+#include <stddef.h>
+#include <stdint.h>
+#include "native-syscall-entry-frame.h"
+
+int main(void) {
+    nus_x86_64_syscall_entry_frame_t source = {
+        UINT64_C(0x2222), UINT64_C(0x3333),
+        UINT64_C(0x202), UINT64_C(0x401000)
+    };
+    nus_x86_64_syscall_entry_frame_t snapshot = {0};
+    assert(sizeof(source) == 32u);
+    assert(offsetof(nus_x86_64_syscall_entry_frame_t, saved_rdx) == 0u);
+    assert(offsetof(nus_x86_64_syscall_entry_frame_t, saved_rbx) == 8u);
+    assert(offsetof(nus_x86_64_syscall_entry_frame_t, user_rflags) == 16u);
+    assert(offsetof(nus_x86_64_syscall_entry_frame_t, user_rip) == 24u);
+
+    assert(nus_x86_64_syscall_entry_frame_capture(&source, 0x700000u,
+        &snapshot) == NUS_X86_64_ENTRY_FRAME_OK);
+    assert(snapshot.saved_rdx == source.saved_rdx);
+    assert(snapshot.saved_rbx == source.saved_rbx);
+    assert(snapshot.user_rflags == source.user_rflags);
+    assert(snapshot.user_rip == source.user_rip);
+
+    assert(nus_x86_64_syscall_entry_frame_capture(&source, 0u,
+        &snapshot) == NUS_X86_64_ENTRY_FRAME_INVALID_USER_STATE);
+    source.user_rip = NUS_X86_64_SYSCALL_USER_LIMIT;
+    assert(nus_x86_64_syscall_entry_frame_capture(&source, 0x700000u,
+        &snapshot) == NUS_X86_64_ENTRY_FRAME_INVALID_USER_STATE);
+    assert(nus_x86_64_syscall_entry_frame_capture(NULL, 0x700000u,
+        &snapshot) == NUS_X86_64_ENTRY_FRAME_INVALID_ARGUMENT);
+    assert(nus_x86_64_syscall_entry_frame_capture(&source, 0x700000u,
+        NULL) == NUS_X86_64_ENTRY_FRAME_INVALID_ARGUMENT);
+    return 0;
+}
