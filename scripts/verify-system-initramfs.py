@@ -18,7 +18,7 @@ def inspect(path: str) -> dict[str, object]:
         offset += 110
         if offset+namesize > len(data): raise ValueError("Nama entri CPIO terpotong.")
         raw=data[offset:offset+namesize]
-        if raw[-1:] != b"\\0" or b"\\0" in raw[:-1]: raise ValueError("Nama entri CPIO tidak valid.")
+        if raw[-1:] != b"\0" or b"\0" in raw[:-1]: raise ValueError("Nama entri CPIO tidak valid.")
         try: name=raw[:-1].decode("utf-8","strict")
         except UnicodeDecodeError: raise ValueError("Nama entri CPIO bukan UTF-8.")
         offset=(offset+namesize+3)&~3
