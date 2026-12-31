@@ -16,6 +16,10 @@ on:
     paths:
       - 'src/runtime/os/arch/x86_64/native-elf64-pmm-backend.*'
       - 'src/runtime/os/arch/x86_64/native-elf64-loader.*'
+      - 'src/runtime/os/arch/x86_64/native-process-image.*'
+      - 'src/runtime/os/arch/x86_64/native-user-stack.*'
+      - 'src/runtime/os/memory/physical-frame-allocator.*'
+      - 'pengujian/os/uji_native_process_image_fase732.*'
       - 'src/runtime/os/arch/x86_64/x86-page-table.*'
       - 'pengujian/os/uji_native_elf64_pmm_backend_fase730.*'
       - '.github/workflows/phase729-pmm-elf64-user-map.yml'
