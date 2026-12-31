@@ -2,7 +2,7 @@ name: Phase 692 Native System Seed Contract
 on:
   pull_request:
     paths:
-      - 'src/runtime/os/components/09-system-seed-contract.*'
+      - 'src/runtime/os/components/09-system-seed-contract.*'\n      - 'src/runtime/os/userland/init.c'\n      - 'scripts/build-system-seed.ts'\n      - '.github/workflows/phase645-iso-system-seed.yml'
       - 'src/runtime/os/arch/x86_64/initramfs-native-boot.c'
       - 'scripts/build-kernel-native.ts'
       - 'pengujian/os/uji_system_seed_contract_fase692.*'
