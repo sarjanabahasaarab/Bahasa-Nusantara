@@ -70,7 +70,7 @@ static void backend_abort(void *opaque){
  while(b->page_count){
   nus_elf64_pmm_page *p=&b->pages[b->page_count-1u];
   if(p->mapped){
-   if(nus_x86_64_pt_unmap_user_page(b->page_tables,b->pml4_physical,p->virtual_page,p->physical_frame,b->physical_address_bits,p->writable,p->executable)!=NUS_X86_64_PT_OK)return;
+   { int r=nus_x86_64_pt_unmap_user_page(b->page_tables,b->pml4_physical,p->virtual_page,p->physical_frame,b->physical_address_bits,p->writable,p->executable); if(r!=NUS_X86_64_PT_OK&&r!=NUS_X86_64_PT_NOT_MAPPED)return; }
    p->mapped=0;
   }
   if(b->release_frame(b->frame_context,p->physical_frame)!=0)return;
@@ -87,7 +87,7 @@ int nus_elf64_pmm_backend_destroy(nus_elf64_pmm_backend *b){
  while(b->page_count){
   nus_elf64_pmm_page *p=&b->pages[b->page_count-1u];
   if(p->mapped){
-   if(nus_x86_64_pt_unmap_user_page(b->page_tables,b->pml4_physical,p->virtual_page,p->physical_frame,b->physical_address_bits,p->writable,p->executable)!=NUS_X86_64_PT_OK)return -1;
+   { int r=nus_x86_64_pt_unmap_user_page(b->page_tables,b->pml4_physical,p->virtual_page,p->physical_frame,b->physical_address_bits,p->writable,p->executable); if(r!=NUS_X86_64_PT_OK&&r!=NUS_X86_64_PT_NOT_MAPPED)return -1; }
    p->mapped=0;
   }
   if(b->release_frame(b->frame_context,p->physical_frame)!=0)return -1;
