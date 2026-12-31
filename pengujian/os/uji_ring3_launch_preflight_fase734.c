@@ -34,6 +34,13 @@ int main(void) {
  assert(nus_x86_64_ring3_launch_preflight(&image,&entry,&kernel,&gdt,&packet)==NUS_X86_64_LAUNCH_OK);
  assert(packet.validated==1u&&packet.pml4_physical==0x1000u);
  assert(packet.kernel_stack_top==top&&packet.user_frame.rip==0x400000u);
+ entry.sysv_process_stack=1u;entry.iret.rsp=0x70001fd0u;
+ entry.initial_return_slot=0u;entry.initial_return_value=0u;
+ assert(nus_x86_64_ring3_launch_preflight(&image,&entry,&kernel,&gdt,&packet)==NUS_X86_64_LAUNCH_OK);
+ entry.iret.rsp=0x70001fd8u;
+ assert(nus_x86_64_ring3_launch_preflight(&image,&entry,&kernel,&gdt,&packet)==NUS_X86_64_LAUNCH_USER_FRAME_NOT_READY);
+ entry.sysv_process_stack=0u;entry.iret.rsp=0x70001ff8u;
+ entry.initial_return_slot=entry.iret.rsp;
  entry.ready_for_iret=0u;
  assert(nus_x86_64_ring3_launch_preflight(&image,&entry,&kernel,&gdt,&packet)==NUS_X86_64_LAUNCH_USER_FRAME_NOT_READY);
  assert(packet.validated==0u&&packet.pml4_physical==0u);

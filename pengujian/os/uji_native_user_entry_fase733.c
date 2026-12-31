@@ -7,6 +7,7 @@ static int write_fail(void *ctx,uint64_t address,uint64_t value) {(void)ctx;(voi
 int main(void) {
  nus_x86_64_native_process_image image={0};
  nus_x86_64_user_entry_context context={0};
+ nus_x86_64_process_stack_abi abi={0};
  uint64_t written[2]={0u,UINT64_MAX};
  nus_elf64_pmm_backend backend={0};
  nus_elf64_pmm_page executable={0};
@@ -17,7 +18,7 @@ int main(void) {
  executable.executable=1u;executable.mapped=1u;
  backend.committed=1u;backend.pages=&executable;backend.page_count=1u;
  stack.initialized=1u;stack.active=1u;stack.stack_base=UINT64_C(0x70000000);
- stack.stack_top=UINT64_C(0x70002000);stack.page_count=2u;stack.mapped=mapped;
+ stack.stack_top=UINT64_C(0x70002000);stack.page_count=2u;stack.capacity=2u;stack.mapped=mapped;
  image.initialized=1u;image.loaded=1u;image.elf_backend=&backend;image.user_stack=&stack;
  image.entry_point=UINT64_C(0x400000);image.user_stack_top=stack.stack_top;
  assert(nus_x86_64_user_entry_prepare(&image,&context)==0);
@@ -34,6 +35,19 @@ int main(void) {
  assert(nus_x86_64_user_entry_seed_return(&context,write_ok,written)==0);
  assert(context.ready_for_iret&&written[0]==context.iret.rsp&&written[1]==0u);
  assert(nus_x86_64_user_entry_seed_return(&context,write_ok,written)==-1);
+ abi.stack_pointer=UINT64_C(0x70001fd0);abi.stack_top=stack.stack_top;
+ abi.argc=0u;abi.argv=abi.stack_pointer+8u;abi.envp=abi.stack_pointer+16u;
+ abi.auxv=abi.stack_pointer+24u;abi.ready=1u;
+ assert(nus_x86_64_user_entry_prepare_sysv(&image,&abi,&context)==0);
+ assert(context.ready_for_iret&&context.sysv_process_stack);
+ assert(context.iret.rsp==abi.stack_pointer&&(context.iret.rsp&15u)==0u);
+ assert(context.iret.rip==image.entry_point&&context.initial_return_slot==0u);
+ assert(nus_x86_64_user_entry_seed_return(&context,write_ok,written)==-1);
+ abi.stack_pointer+=8u;
+ assert(nus_x86_64_user_entry_prepare_sysv(&image,&abi,&context)==-1);
+ abi.stack_pointer-=8u;abi.argv+=8u;
+ assert(nus_x86_64_user_entry_prepare_sysv(&image,&abi,&context)==-1);
+ abi.argv-=8u;
  image.entry_point=UINT64_C(0xffff800000001000);
  assert(nus_x86_64_user_entry_prepare(&image,&context)==-1);
  image.entry_point=UINT64_C(0x400000);image.user_stack_top+=8u;
