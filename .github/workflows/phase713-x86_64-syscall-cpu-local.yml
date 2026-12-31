@@ -1,0 +1,21 @@
+name: Phase 713 x86_64 Syscall CPU-local State
+on:
+  pull_request:
+    paths:
+      - 'src/runtime/os/arch/x86_64/native-syscall-cpu-local.*'
+      - 'pengujian/os/uji_x86_64_syscall_cpu_local_fase713.*'
+      - 'docs/os/PHASE-713-X86_64-SYSCALL-CPU-LOCAL.md'
+      - '.github/workflows/phase713-x86_64-syscall-cpu-local.yml'
+  push:
+    paths:
+      - 'src/runtime/os/arch/x86_64/native-syscall-cpu-local.*'
+      - 'pengujian/os/uji_x86_64_syscall_cpu_local_fase713.*'
+      - 'docs/os/PHASE-713-X86_64-SYSCALL-CPU-LOCAL.md'
+      - '.github/workflows/phase713-x86_64-syscall-cpu-local.yml'
+jobs:
+  syscall-cpu-local:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compile and test CPU-local syscall state
+        run: sh pengujian/os/uji_x86_64_syscall_cpu_local_fase713.sh
