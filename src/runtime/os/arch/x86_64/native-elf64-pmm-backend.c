@@ -44,7 +44,6 @@ static int transfer(nus_elf64_pmm_backend *b,uint64_t address,const uint8_t *sou
   size_t chunk=(size_t)PAGE_SIZE-offset,i;
   if(!p||b->resolve_frame(b->frame_context,p->physical_frame,&alias)!=0||!alias)return -1;
   if(chunk>length-done)chunk=length-done;
-  if(!zero&&!p->writable)return -1;
   for(i=0;i<chunk;i++)alias[offset+i]=zero?0:source[done+i];
   done+=chunk;
  }
@@ -83,7 +82,20 @@ int nus_elf64_pmm_backend_init(nus_elf64_pmm_backend *b,nus_x86_64_page_table_op
  if(!b||!pt||!alloc||!release||!resolve||!pages||!capacity||!pml4||(pml4&(PAGE_SIZE-1u))||bits<12u||bits>52u)return -1;
  b->context=b;b->page_tables=pt;b->pml4_physical=pml4;b->physical_address_bits=bits;b->allocate_frame=alloc;b->release_frame=release;b->resolve_frame=resolve;b->frame_context=ctx;b->pages=pages;b->page_capacity=capacity;b->page_count=0;b->active=0;b->committed=0;return 0;
 }
-int nus_elf64_pmm_backend_destroy(nus_elf64_pmm_backend *b){\n if(!b||b->active)return -1;\n while(b->page_count){\n  nus_elf64_pmm_page *p=&b->pages[b->page_count-1u];\n  if(p->mapped){\n   if(nus_x86_64_pt_unmap_user_page(b->page_tables,b->pml4_physical,p->virtual_page,p->physical_frame,b->physical_address_bits,p->writable,p->executable)!=NUS_X86_64_PT_OK)return -1;\n   p->mapped=0;\n  }\n  if(b->release_frame(b->frame_context,p->physical_frame)!=0)return -1;\n  clear_page(p);b->page_count--;\n }\n b->committed=0;return 0;\n}\nvoid nus_elf64_pmm_backend_make_ops(nus_elf64_pmm_backend *b,nus_elf64_loader_ops *ops){
+int nus_elf64_pmm_backend_destroy(nus_elf64_pmm_backend *b){
+ if(!b||b->active)return -1;
+ while(b->page_count){
+  nus_elf64_pmm_page *p=&b->pages[b->page_count-1u];
+  if(p->mapped){
+   if(nus_x86_64_pt_unmap_user_page(b->page_tables,b->pml4_physical,p->virtual_page,p->physical_frame,b->physical_address_bits,p->writable,p->executable)!=NUS_X86_64_PT_OK)return -1;
+   p->mapped=0;
+  }
+  if(b->release_frame(b->frame_context,p->physical_frame)!=0)return -1;
+  clear_page(p);b->page_count--;
+ }
+ b->committed=0;return 0;
+}
+void nus_elf64_pmm_backend_make_ops(nus_elf64_pmm_backend *b,nus_elf64_loader_ops *ops){
  if(!ops)return;
  ops->context=b;ops->begin=backend_begin;ops->map=backend_map;ops->copy=backend_copy;ops->zero=backend_zero;ops->commit=backend_commit;ops->abort=backend_abort;
 }
