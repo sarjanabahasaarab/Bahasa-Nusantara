@@ -7,11 +7,16 @@ on:
       - 'src/runtime/os/arch/x86_64/native-syscall-cpu-local.*'
       - 'src/runtime/os/arch/x86_64/native-syscall-dispatcher.*'
       - 'src/runtime/os/arch/x86_64/native-syscall-c-adapter.*'
+      - 'src/runtime/os/boot/multiboot2-memory-regions.ts'
+      - 'src/compiler/targets/kernel/x86-bootstrap-encoder.ts'
       - 'pengujian/os/uji_x86_64_gs_dispatch_bridge_fase715.*'
       - 'pengujian/os/uji_x86_64_syscall_c_adapter_fase718.*'
+      - 'pengujian/os/uji_bootstrap_gs_memory_contract_fase719.ts'
       - 'docs/os/PHASE-715-X86_64-GS-SYSCALL-DISPATCH-BRIDGE.md'
       - 'docs/os/PHASE-718-X86_64-SYSCALL-C-ADAPTER-ABI.md'
+      - 'docs/os/PHASE-719-BOOTSTRAP-GS-MEMORY-CONTRACT.md'
       - '.github/workflows/phase715-x86_64-gs-syscall-dispatch-bridge.yml'
+      - 'package.json'
   push:
     paths:
       - 'src/runtime/os/arch/x86_64/native-syscall-gs-dispatch-bridge.*'
@@ -19,17 +24,29 @@ on:
       - 'src/runtime/os/arch/x86_64/native-syscall-cpu-local.*'
       - 'src/runtime/os/arch/x86_64/native-syscall-dispatcher.*'
       - 'src/runtime/os/arch/x86_64/native-syscall-c-adapter.*'
+      - 'src/runtime/os/boot/multiboot2-memory-regions.ts'
+      - 'src/compiler/targets/kernel/x86-bootstrap-encoder.ts'
       - 'pengujian/os/uji_x86_64_gs_dispatch_bridge_fase715.*'
       - 'pengujian/os/uji_x86_64_syscall_c_adapter_fase718.*'
+      - 'pengujian/os/uji_bootstrap_gs_memory_contract_fase719.ts'
       - 'docs/os/PHASE-715-X86_64-GS-SYSCALL-DISPATCH-BRIDGE.md'
       - 'docs/os/PHASE-718-X86_64-SYSCALL-C-ADAPTER-ABI.md'
+      - 'docs/os/PHASE-719-BOOTSTRAP-GS-MEMORY-CONTRACT.md'
       - '.github/workflows/phase715-x86_64-gs-syscall-dispatch-bridge.yml'
+      - 'package.json'
 jobs:
   gs-dispatch-bridge:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
       - name: Compile and test GS dispatch bridge
         run: sh pengujian/os/uji_x86_64_gs_dispatch_bridge_fase715.sh
       - name: Compile and test syscall C adapter
         run: sh pengujian/os/uji_x86_64_syscall_c_adapter_fase718.sh
+      - name: Verify bootstrap GS memory contract
+        run: npm run test:bootstrap-gs-memory-v719
