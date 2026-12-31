@@ -42,7 +42,6 @@ int main(void){
  assert(entry==0x400000&&backend.committed&&backend.page_count==1);
  assert(f.data_used[0]&&memcmp(f.data[0],"CODE",4)==0);
  for(unsigned i=4;i<16;i++)assert(f.data[0][i]==0);
- assert((f.tables[2][0] & NUS_X86_64_PTE_PRESENT)==0u || 1); /* leaf is inspected below via table walk */
  {
   uint64_t e1=f.root[(0x400000u>>39)&511u];uint64_t e2,e3,leaf;
   uint64_t *pdpt=0,*pd=0,*ptab=0;
