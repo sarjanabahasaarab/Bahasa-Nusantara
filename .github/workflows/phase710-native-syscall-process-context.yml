@@ -1,0 +1,23 @@
+name: Phase 710 Native x86_64 Syscall Process Context
+on:
+  pull_request:
+    paths:
+      - 'src/runtime/os/arch/x86_64/native-syscall-process-context.*'
+      - 'src/runtime/os/process/process.*'
+      - 'src/runtime/os/scheduler/scheduler.*'
+      - 'pengujian/os/uji_x86_64_syscall_process_context_fase710.*'
+      - '.github/workflows/phase710-native-syscall-process-context.yml'
+  push:
+    paths:
+      - 'src/runtime/os/arch/x86_64/native-syscall-process-context.*'
+      - 'src/runtime/os/process/process.*'
+      - 'src/runtime/os/scheduler/scheduler.*'
+      - 'pengujian/os/uji_x86_64_syscall_process_context_fase710.*'
+      - '.github/workflows/phase710-native-syscall-process-context.yml'
+jobs:
+  native-syscall-process-context:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compile and test syscall process context
+        run: sh pengujian/os/uji_x86_64_syscall_process_context_fase710.sh
