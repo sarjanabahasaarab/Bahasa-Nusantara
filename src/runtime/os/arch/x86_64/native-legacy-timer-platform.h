@@ -47,6 +47,7 @@ int nus_x86_64_legacy_timer_platform_start_with_io(
  uint32_t frequency_hz,
  nus_x86_64_interrupts_disabled_fn interrupts_disabled,
  const nus_x86_64_legacy_timer_io_ops *io_ops,
+ uint64_t timer_irq0_handler,
  void *context);
 int nus_x86_64_legacy_timer_platform_start(
  nus_x86_64_legacy_timer_platform *platform,
