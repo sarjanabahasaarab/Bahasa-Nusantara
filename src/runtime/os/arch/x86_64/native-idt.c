@@ -11,6 +11,17 @@ int nus_x86_64_native_idt_init(nus_x86_64_native_idt *idt,
  idt->ops=ops;idt->table_address=address;idt->installed_limit=(uint16_t)(NUS_X86_64_IDT_BYTES-1u);
  idt->initialized=1u;idt->installed=0u;return 0;
 }
+int nus_x86_64_native_idt_attach(nus_x86_64_native_idt *idt,
+ const nus_x86_64_idt_ops *ops,uint64_t address,
+ const nus_x86_64_idt_gate *existing_gates) {
+ if(idt==0||ops==0||ops->load_idt==0||existing_gates==0||
+    !canonical_kernel(address)||(address&15u)!=0u)return -1;
+ memcpy(idt->gates,existing_gates,sizeof(idt->gates));
+ idt->ops=ops;idt->table_address=address;
+ idt->installed_limit=(uint16_t)(NUS_X86_64_IDT_BYTES-1u);
+ idt->initialized=1u;idt->installed=0u;
+ return 0;
+}
 int nus_x86_64_native_idt_set_gate(nus_x86_64_native_idt *idt,uint16_t vector,
  uint64_t handler,uint16_t selector,uint8_t ist,uint8_t type,uint8_t dpl) {
  nus_x86_64_idt_gate *g;

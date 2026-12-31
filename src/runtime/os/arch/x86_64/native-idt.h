@@ -29,6 +29,8 @@ typedef struct nus_x86_64_native_idt {
  uint8_t initialized,installed;
 } nus_x86_64_native_idt;
 int nus_x86_64_native_idt_init(nus_x86_64_native_idt *,const nus_x86_64_idt_ops *,uint64_t);
+/* Attach metadata to a caller-owned existing 256-entry gate table without clearing it. */
+int nus_x86_64_native_idt_attach(nus_x86_64_native_idt *,const nus_x86_64_idt_ops *,uint64_t,const nus_x86_64_idt_gate *);
 int nus_x86_64_native_idt_set_gate(nus_x86_64_native_idt *,uint16_t,uint64_t,uint16_t,uint8_t,uint8_t,uint8_t);
 int nus_x86_64_native_idt_get_gate(const nus_x86_64_native_idt *,uint16_t,nus_x86_64_idt_gate *);
 int nus_x86_64_native_idt_install(nus_x86_64_native_idt *);
