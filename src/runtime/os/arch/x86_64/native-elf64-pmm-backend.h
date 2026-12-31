@@ -6,7 +6,7 @@
 #ifdef __cplusplus
 extern "C" {
 #endif
-#define NUS_ELF64_PMM_MAX_PAGES 4096u
+#define NUS_ELF64_PMM_MAX_PAGES 4111u
 typedef int (*nus_elf64_frame_allocate_fn)(void *, uint64_t *);
 typedef int (*nus_elf64_frame_release_fn)(void *, uint64_t);
 typedef int (*nus_elf64_frame_resolve_fn)(void *, uint64_t, uint8_t **);
