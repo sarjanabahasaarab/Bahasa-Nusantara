@@ -46,6 +46,8 @@ on:
       - 'docs/os/PHASE-750-NATIVE-LEGACY-TIMER-PLATFORM.md'
       - 'pengujian/os/uji_native_idt_attach_fase751.*'
       - 'docs/os/PHASE-751-NATIVE-IDT-ATTACH-EXISTING-TABLE.md'
+      - 'pengujian/os/uji_native_timer_platform_integration_fase752.*'
+      - 'docs/os/PHASE-752-NATIVE-TIMER-PLATFORM-INTEGRATION-TEST.md'
       - 'pengujian/os/uji_iso_release_hardening_fase520.sh'
       - 'scripts/verify-system-initramfs.py'
       - 'scripts/build-system-seed.ts'
@@ -116,6 +118,8 @@ on:
       - 'docs/os/PHASE-750-NATIVE-LEGACY-TIMER-PLATFORM.md'
       - 'pengujian/os/uji_native_idt_attach_fase751.*'
       - 'docs/os/PHASE-751-NATIVE-IDT-ATTACH-EXISTING-TABLE.md'
+      - 'pengujian/os/uji_native_timer_platform_integration_fase752.*'
+      - 'docs/os/PHASE-752-NATIVE-TIMER-PLATFORM-INTEGRATION-TEST.md'
       - 'pengujian/os/uji_iso_release_hardening_fase520.sh'
       - 'scripts/verify-system-initramfs.py'
       - 'scripts/build-system-seed.ts'
@@ -186,4 +190,5 @@ jobs:
           bash pengujian/os/uji_native_pit8254_fase749.sh
           bash pengujian/os/uji_native_legacy_timer_platform_fase750.sh
           bash pengujian/os/uji_native_idt_attach_fase751.sh
+          bash pengujian/os/uji_native_timer_platform_integration_fase752.sh
           bash pengujian/os/uji_iso_release_hardening_fase520.sh
