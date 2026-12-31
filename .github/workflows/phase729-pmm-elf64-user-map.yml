@@ -16,6 +16,9 @@ on:
       - 'pengujian/os/uji_ring3_cpu_binding_fase735.*'
       - 'src/runtime/os/arch/x86_64/native-process-stack-abi.*'
       - 'pengujian/os/uji_native_process_stack_abi_fase736.*'
+      - 'src/runtime/os/arch/x86_64/native-context-switch.*'
+      - 'pengujian/os/uji_native_context_switch_fase739.*'
+      - 'docs/os/PHASE-739-NATIVE-X86-64-CONTEXT-SWITCH.md'
       - 'docs/os/PHASE-736-SYSV-INITIAL-PROCESS-STACK.md'
       - 'src/runtime/os/arch/x86_64/native-user-stack.*'
       - 'src/runtime/os/memory/physical-frame-allocator.*'
@@ -55,14 +58,15 @@ jobs:
         run: sudo apt-get update && sudo apt-get install -y --no-install-recommends clang libc6-dev
       - name: Compile loader and PMM backend
         run: |
-          clang --target=x86_64-unknown-none-elf -std=c11 -O2 -ffreestanding -fno-builtin -Wall -Wextra -Werror -c src/runtime/os/arch/x86_64/native-elf64-loader.c -o /tmp/native-elf64-loader.o
-          clang --target=x86_64-unknown-none-elf -std=c11 -O2 -ffreestanding -fno-builtin -Wall -Wextra -Werror -c src/runtime/os/arch/x86_64/native-process-image.c -o /tmp/native-process-image.o
-          clang --target=x86_64-unknown-none-elf -std=c11 -O2 -ffreestanding -fno-builtin -Wall -Wextra -Werror -c src/runtime/os/arch/x86_64/native-user-entry.c -o /tmp/native-user-entry.o
-          clang --target=x86_64-unknown-none-elf -std=c11 -O2 -ffreestanding -fno-builtin -Wall -Wextra -Werror -c src/runtime/os/arch/x86_64/ring3-launch-preflight.c -o /tmp/ring3-launch-preflight.o
-          clang --target=x86_64-unknown-none-elf -std=c11 -O2 -ffreestanding -fno-builtin -Wall -Wextra -Werror -c src/runtime/os/arch/x86_64/ring3-cpu-binding.c -o /tmp/ring3-cpu-binding.o
-          clang --target=x86_64-unknown-none-elf -std=c11 -O2 -ffreestanding -fno-builtin -Wall -Wextra -Werror -c src/runtime/os/arch/x86_64/native-process-stack-abi.c -o /tmp/native-process-stack-abi.o
-          clang --target=x86_64-unknown-none-elf -std=c11 -O2 -ffreestanding -fno-builtin -Wall -Wextra -Werror -c src/runtime/os/arch/x86_64/x86-page-table.c -o /tmp/x86-page-table.o
-          clang --target=x86_64-unknown-none-elf -std=c11 -O2 -ffreestanding -fno-builtin -Wall -Wextra -Werror -c src/runtime/os/arch/x86_64/native-elf64-pmm-backend.c -o /tmp/native-elf64-pmm-backend.o
+          clang --target=x86_64-unknown-none-elf -std=c11 -O2 -ffreestanding -isystem /usr/include/x86_64-linux-gnu -fno-builtin -Wall -Wextra -Werror -c src/runtime/os/arch/x86_64/native-elf64-loader.c -o /tmp/native-elf64-loader.o
+          clang --target=x86_64-unknown-none-elf -std=c11 -O2 -ffreestanding -isystem /usr/include/x86_64-linux-gnu -fno-builtin -Wall -Wextra -Werror -c src/runtime/os/arch/x86_64/native-process-image.c -o /tmp/native-process-image.o
+          clang --target=x86_64-unknown-none-elf -std=c11 -O2 -ffreestanding -isystem /usr/include/x86_64-linux-gnu -fno-builtin -Wall -Wextra -Werror -c src/runtime/os/arch/x86_64/native-user-entry.c -o /tmp/native-user-entry.o
+          clang --target=x86_64-unknown-none-elf -std=c11 -O2 -ffreestanding -isystem /usr/include/x86_64-linux-gnu -fno-builtin -Wall -Wextra -Werror -c src/runtime/os/arch/x86_64/ring3-launch-preflight.c -o /tmp/ring3-launch-preflight.o
+          clang --target=x86_64-unknown-none-elf -std=c11 -O2 -ffreestanding -isystem /usr/include/x86_64-linux-gnu -fno-builtin -Wall -Wextra -Werror -c src/runtime/os/arch/x86_64/ring3-cpu-binding.c -o /tmp/ring3-cpu-binding.o
+          clang --target=x86_64-unknown-none-elf -std=c11 -O2 -ffreestanding -isystem /usr/include/x86_64-linux-gnu -fno-builtin -Wall -Wextra -Werror -c src/runtime/os/arch/x86_64/native-process-stack-abi.c -o /tmp/native-process-stack-abi.o
+          clang --target=x86_64-unknown-none-elf -ffreestanding -fno-pic -c src/runtime/os/arch/x86_64/native-context-switch.S -o /tmp/native-context-switch.o
+          clang --target=x86_64-unknown-none-elf -std=c11 -O2 -ffreestanding -isystem /usr/include/x86_64-linux-gnu -fno-builtin -Wall -Wextra -Werror -c src/runtime/os/arch/x86_64/x86-page-table.c -o /tmp/x86-page-table.o
+          clang --target=x86_64-unknown-none-elf -std=c11 -O2 -ffreestanding -isystem /usr/include/x86_64-linux-gnu -fno-builtin -Wall -Wextra -Werror -c src/runtime/os/arch/x86_64/native-elf64-pmm-backend.c -o /tmp/native-elf64-pmm-backend.o
           bash pengujian/os/uji_native_elf64_loader_fase726.sh
           bash pengujian/os/uji_native_elf64_pmm_backend_fase730.sh
           bash pengujian/os/uji_native_process_image_fase732.sh
@@ -70,3 +74,4 @@ jobs:
           bash pengujian/os/uji_ring3_launch_preflight_fase734.sh
           bash pengujian/os/uji_ring3_cpu_binding_fase735.sh
           bash pengujian/os/uji_native_process_stack_abi_fase736.sh
+          bash pengujian/os/uji_native_context_switch_fase739.sh
