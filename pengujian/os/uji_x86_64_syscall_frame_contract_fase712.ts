@@ -66,19 +66,21 @@ test('712.6 SYSRET return target and stack bounds are checked before return', ()
   assert.ok(ripGuard >= 0 && rspGuard > ripGuard && flagsMask > rspGuard && sysret > flagsMask);
 });
 
-test('712.7 bootstrap syscall stack is explicitly a single-CPU resource', () => {
-  const source = X86BootstrapEncoder.generateBootstrapBinary().codeBytes;
-  assert.ok(source.length > 0);
-  // The source-level declaration is documented in the companion phase report:
-  // this test deliberately does not infer AP/SMP provisioning from one GS slot.
+test('712.7 bootstrap provisions one fixed CPU-local syscall stack slot', () => {
+  const init = findBytes([
+    0x48, 0xb8, 0x00, 0x00, 0x25, 0x00, 0x00, 0x00, 0x00, 0x00,
+    0x65, 0x48, 0x89, 0x04, 0x25, 0x00, 0x00, 0x00, 0x00
+  ]);
+  assert.ok(init >= 0, 'bootstrap must install stack top 0x250000 at GS:[0]');
 });
 
-test('712.8 process-exit handoff bypasses the ordinary SYSRET return frame', () => {
-  const exit = findBytes([0xff, 0x25]); // not used as an assumption: locate the actual indirect jump below
-  const indirectJump = findBytes([0xff, 0xe0]);
-  const returnLabel = findBytes([0x5a, 0x5b, 0x41, 0x5b, 0x59]);
-  assert.ok(exit === -1 || exit < indirectJump);
-  assert.ok(indirectJump >= 0 && returnLabel > indirectJump);
+test('712.8 process-exit handoff restores kernel continuation and jumps without SYSRETQ', () => {
+  const exitHandoff = findBytes([
+    0x48, 0x8b, 0x24, 0x25, 0x08, 0x80, 0x21, 0x00,
+    0x48, 0x8b, 0x04, 0x25, 0x10, 0x80, 0x21, 0x00,
+    0xff, 0xe0
+  ]);
+  assert.ok(exitHandoff >= 0, 'exit must restore saved kernel RSP/RIP and jump to continuation');
 });
 
 console.log('HASIL PHASE 712: 8 LULUS, 0 GAGAL');
