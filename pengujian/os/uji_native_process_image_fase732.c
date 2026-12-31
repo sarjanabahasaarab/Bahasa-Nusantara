@@ -15,7 +15,7 @@ static int zero_frame(void*c,uint64_t p){fixture*f=c;unsigned i;if(p<0x200000u)r
 static void w16(uint8_t*p,uint16_t v){p[0]=(uint8_t)v;p[1]=(uint8_t)(v>>8);}
 static void w32(uint8_t*p,uint32_t v){unsigned i;for(i=0;i<4;i++)p[i]=(uint8_t)(v>>(8*i));}
 static void w64(uint8_t*p,uint64_t v){unsigned i;for(i=0;i<8;i++)p[i]=(uint8_t)(v>>(8*i));}
-static void make_elf(uint8_t*b){memset(b,0,256);b[0]=0x7f;b[1]='E';b[2]='L';b[3]='F';b[4]=2;b[5]=1;b[6]=1;w16(b+16,2);w16(b+18,62);w32(b+20,1);w64(b+24,0x400000);w64(b+32,64);w16(b+52,64);w16(b+54,56);w16(b+56,1);w32(b+64,1);w32(b+68,5);w64(b+72,120);w64(b+80,0x400000);w64(b+96,4);w64(b+104,16);w64(b+112,4096);memcpy(b+120,"CODE",4);}
+static void make_elf(uint8_t*b){memset(b,0,256);b[0]=0x7f;b[1]='E';b[2]='L';b[3]='F';b[4]=2;b[5]=1;b[6]=1;w16(b+16,2);w16(b+18,62);w32(b+20,1);w64(b+24,0x400000);w64(b+32,64);w16(b+52,64);w16(b+54,56);w16(b+56,1);w32(b+64,1);w32(b+68,5);w64(b+72,120);w64(b+80,0x400000);w64(b+96,4);w64(b+104,16);w64(b+112,1);memcpy(b+120,"CODE",4);}
 int main(void){
  fixture f={0};nus_x86_64_page_table_ops pt={0};nusantara_os_physical_frame_allocator_t pmm={0};
  nusantara_os_memory_extent_t extent={0x200000u,0x4000u};uint8_t bitmap[1]={0};
