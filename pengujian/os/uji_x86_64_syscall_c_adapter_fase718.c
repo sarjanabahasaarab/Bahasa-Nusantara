@@ -7,7 +7,8 @@ int main(void) {
     nusantara_os_process_manager_t manager; nusantara_os_scheduler_t scheduler;
     nusantara_os_task_t *current = NULL; nus_x86_64_syscall_cpu_local_t state;
     nus_x86_64_gs_cpu_local_abi_t abi; nus_x86_64_syscall_result result;
-    nus_x86_64_syscall_c_call_packet_t packet; nus_x86_64_syscall_packet_slot_t slot;\n    nus_x86_64_syscall_c_adapter_status slot_adapter_status; uint64_t task_id=0u, pid=0u;
+    nus_x86_64_syscall_c_call_packet_t packet; nus_x86_64_syscall_packet_slot_t slot;
+    nus_x86_64_syscall_c_adapter_status slot_adapter_status; uint64_t task_id=0u, pid=0u;
     assert(sizeof(packet)==136u); assert(offsetof(nus_x86_64_syscall_c_call_packet_t,abi)==32u);
     nusantara_os_process_manager_init(&manager); nusantara_os_scheduler_init(&scheduler);
     assert(nusantara_os_scheduler_add(&scheduler,(uintptr_t)0x8000u,NULL,5u,&task_id)==NUSANTARA_OS_SCHEDULER_OK);
@@ -16,7 +17,8 @@ int main(void) {
     assert(nusantara_os_process_mark_running(&manager,pid)==NUSANTARA_OS_PROCESS_OK);
     assert(nusantara_os_scheduler_schedule(&scheduler,&current)==NUSANTARA_OS_SCHEDULER_OK);
     assert(current!=NULL && current->id==task_id);
-    assert(nus_x86_64_syscall_cpu_local_init(&state,0u,UINT64_C(0xffff800000100000))==NUS_X86_64_SYSCALL_CPU_OK);\n    assert(nus_x86_64_syscall_packet_slot_init(&slot)==NUS_X86_64_SYSCALL_PACKET_SLOT_OK);
+    assert(nus_x86_64_syscall_cpu_local_init(&state,0u,UINT64_C(0xffff800000100000))==NUS_X86_64_SYSCALL_CPU_OK);
+    assert(nus_x86_64_syscall_packet_slot_init(&slot)==NUS_X86_64_SYSCALL_PACKET_SLOT_OK);
     assert(nus_x86_64_gs_cpu_local_init(&abi,UINT64_C(0xffff800000100000),0u,&state)==NUS_X86_64_GS_CPU_LOCAL_OK);
     packet.magic=NUS_X86_64_SYSCALL_C_PACKET_MAGIC; packet.abi_version=NUS_X86_64_SYSCALL_C_PACKET_ABI_VERSION;
     packet.packet_size=sizeof(packet); packet.reserved=0u; packet.abi=&abi; packet.manager=&manager;
