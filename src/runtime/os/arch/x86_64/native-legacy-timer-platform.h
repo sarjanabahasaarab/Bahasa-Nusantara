@@ -11,6 +11,12 @@
 extern "C" {
 #endif
 typedef int (*nus_x86_64_interrupts_disabled_fn)(void *context);
+typedef struct nus_x86_64_legacy_timer_io_ops {
+ void *context;
+ int (*read8)(void *,uint16_t,uint8_t *);
+ int (*write8)(void *,uint16_t,uint8_t);
+ void (*io_wait)(void *);
+} nus_x86_64_legacy_timer_io_ops;
 typedef struct nus_x86_64_legacy_timer_platform {
  nus_x86_64_native_idt *idt;
  nus_x86_64_pic8259 pic;
@@ -20,6 +26,7 @@ typedef struct nus_x86_64_legacy_timer_platform {
  nus_x86_64_pic8259_ops pic_ops;
  nus_x86_64_pit8254_ops pit_ops;
  nus_x86_64_timer_irq_ops timer_ops;
+ const nus_x86_64_legacy_timer_io_ops *io_ops;
  void *context;
  nus_x86_64_interrupts_disabled_fn interrupts_disabled;
  uint32_t initialized;
@@ -32,6 +39,15 @@ typedef struct nus_x86_64_legacy_timer_platform {
  * Installs vector 32,
  * programs PIT channel 0, then unmasks IRQ0 as the final operation.
  */
+/* Injectable I/O variant for deterministic platform integration tests. */
+int nus_x86_64_legacy_timer_platform_start_with_io(
+ nus_x86_64_legacy_timer_platform *platform,
+ nus_x86_64_native_idt *idt,
+ nus_x86_64_reschedule_gate *gate,
+ uint32_t frequency_hz,
+ nus_x86_64_interrupts_disabled_fn interrupts_disabled,
+ const nus_x86_64_legacy_timer_io_ops *io_ops,
+ void *context);
 int nus_x86_64_legacy_timer_platform_start(
  nus_x86_64_legacy_timer_platform *platform,
  nus_x86_64_native_idt *idt,
