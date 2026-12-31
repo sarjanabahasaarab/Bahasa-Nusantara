@@ -6,7 +6,7 @@ The generated archive is validated by the freestanding Phase 644 newc parser bef
 
 ## Important runtime boundary
 
-The current x86_64 native boot entry does not yet consume Multiboot2 module tags or mount this archive. This seed intentionally has no `/init`; it is not a usable userspace or a complete root filesystem. Passing the module in GRUB is a transport integration milestone only, not proof of initramfs execution.
+The x86_64 native boot path reserves the Multiboot2 module, validates the newc archive, and mounts a bounded read-only metadata view. Phase 725 adds a freestanding static ELF64 x86_64 `/init` payload to the generated archive and validates its structure. The current kernel still does not load or launch `/init`; this is not yet a complete userspace or persistent root filesystem.
 
 Build manually with `npx tsx scripts/build-system-seed.ts bin/nusantara-system-seed.cpio`.
 Test with `bash pengujian/os/uji_system_seed_archive_fase645.sh`.

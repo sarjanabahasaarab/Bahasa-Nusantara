@@ -5,6 +5,10 @@ on:
     paths:
       - "assets/system-seed/**"
       - "scripts/build-system-seed.ts"
+      - "src/runtime/os/userland/init.c"
+      - "src/runtime/os/userland/init.ld"
+      - "src/runtime/os/components/09-system-seed-contract.*"
+      - "pengujian/os/uji_system_seed_contract_fase692.*"
       - "scripts/make-iso"
       - "src/runtime/os/components/09-initramfs-newc.*"
       - "pengujian/os/uji_system_seed_archive_fase645.*"
@@ -15,6 +19,10 @@ on:
     paths:
       - "assets/system-seed/**"
       - "scripts/build-system-seed.ts"
+      - "src/runtime/os/userland/init.c"
+      - "src/runtime/os/userland/init.ld"
+      - "src/runtime/os/components/09-system-seed-contract.*"
+      - "pengujian/os/uji_system_seed_contract_fase692.*"
       - "scripts/make-iso"
       - "src/runtime/os/components/09-initramfs-newc.*"
       - "pengujian/os/uji_system_seed_archive_fase645.*"
@@ -33,6 +41,8 @@ jobs:
         with:
           node-version: "22"
           cache: npm
+      - name: Install native init build toolchain
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends clang lld
       - run: npm ci
       - name: Build and validate system seed archive
         run: bash pengujian/os/uji_system_seed_archive_fase645.sh
