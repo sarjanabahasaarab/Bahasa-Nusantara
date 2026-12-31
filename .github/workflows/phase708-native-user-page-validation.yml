@@ -1,0 +1,19 @@
+name: Phase 708 Native x86_64 User Page Validation
+on:
+  pull_request:
+    paths:
+      - 'src/runtime/os/arch/x86_64/native-user-page-validation.*'
+      - 'pengujian/os/uji_x86_64_native_user_page_validation_fase708.*'
+      - '.github/workflows/phase708-native-user-page-validation.yml'
+  push:
+    paths:
+      - 'src/runtime/os/arch/x86_64/native-user-page-validation.*'
+      - 'pengujian/os/uji_x86_64_native_user_page_validation_fase708.*'
+      - '.github/workflows/phase708-native-user-page-validation.yml'
+jobs:
+  native-user-page-validation:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compile and test native user page validation
+        run: sh pengujian/os/uji_x86_64_native_user_page_validation_fase708.sh
