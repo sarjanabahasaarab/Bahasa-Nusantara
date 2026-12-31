@@ -19,7 +19,7 @@ static long nus_syscall2(nus_word number, nus_word first, nus_word second) {
 }
 __attribute__((noreturn, used, section(".text.start")))
 void _start(void) {
-    static const char message[] = "NUSANTARA_INIT_PAYLOAD_READY\\r\\n";
+    static const char message[] = "NUSANTARA_INIT_PAYLOAD_READY\r\n";
     (void)nus_syscall2(6u, (nus_word)message, sizeof(message) - 1u);
     (void)nus_syscall2(1u, 0u, 0u);
     for (;;) __asm__ volatile ("pause");
