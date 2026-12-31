@@ -40,3 +40,15 @@ int nus_x86_64_user_entry_prepare(const nus_x86_64_native_process_image *p,
  out->ready_for_iret=0u;
  return 0;
 }
+
+int nus_x86_64_user_entry_seed_return(nus_x86_64_user_entry_context *e,
+ nus_x86_64_user_slot_write_fn write_slot,void *context) {
+ if(e==0||write_slot==0||e->ready_for_iret!=0u||
+    !user_address(e->initial_return_slot)||
+    (e->initial_return_slot&15u)!=8u||e->iret.rsp!=e->initial_return_slot||
+    e->initial_return_value!=0u)return -1;
+ if(write_slot(context,e->initial_return_slot,e->initial_return_value)!=0)
+  return -1;
+ e->ready_for_iret=1u;
+ return 0;
+}
