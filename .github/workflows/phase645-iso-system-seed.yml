@@ -4,7 +4,10 @@ on:
   pull_request:
     paths:
       - "assets/system-seed/**"
-      - "scripts/build-system-seed.ts"\n      - "src/runtime/os/userland/init.c"\n      - "src/runtime/os/components/09-system-seed-contract.*"\n      - "pengujian/os/uji_system_seed_contract_fase692.*"
+      - "scripts/build-system-seed.ts"
+      - "src/runtime/os/userland/init.c"
+      - "src/runtime/os/components/09-system-seed-contract.*"
+      - "pengujian/os/uji_system_seed_contract_fase692.*"
       - "scripts/make-iso"
       - "src/runtime/os/components/09-initramfs-newc.*"
       - "pengujian/os/uji_system_seed_archive_fase645.*"
@@ -15,6 +18,9 @@ on:
     paths:
       - "assets/system-seed/**"
       - "scripts/build-system-seed.ts"
+      - "src/runtime/os/userland/init.c"
+      - "src/runtime/os/components/09-system-seed-contract.*"
+      - "pengujian/os/uji_system_seed_contract_fase692.*"
       - "scripts/make-iso"
       - "src/runtime/os/components/09-initramfs-newc.*"
       - "pengujian/os/uji_system_seed_archive_fase645.*"
@@ -33,7 +39,9 @@ jobs:
         with:
           node-version: "22"
           cache: npm
-      - name: Install native init build toolchain\n        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends clang lld\n      - run: npm ci
+      - name: Install native init build toolchain
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends clang lld
+      - run: npm ci
       - name: Build and validate system seed archive
         run: bash pengujian/os/uji_system_seed_archive_fase645.sh
       - name: Check ISO boot config includes seed module
