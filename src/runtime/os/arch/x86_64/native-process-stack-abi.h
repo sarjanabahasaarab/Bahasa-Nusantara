@@ -7,7 +7,7 @@ extern "C" {
 #endif
 #define NUS_X86_64_SYSV_AT_NULL UINT64_C(0)
 #define NUS_X86_64_PROCESS_STACK_ABI_WORDS 5u
-#define NUS_X86_64_PROCESS_STACK_ABI_BYTES 40u
+#define NUS_X86_64_PROCESS_STACK_ABI_BYTES 48u
 typedef int (*nus_x86_64_process_stack_write_fn)(void *,uint64_t,const void *,uint64_t);
 typedef enum nus_x86_64_process_stack_abi_status {
  NUS_X86_64_PROCESS_STACK_ABI_OK=0,
