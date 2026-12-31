@@ -10,6 +10,10 @@ on:
       - 'src/runtime/os/arch/x86_64/kernel-stack-pmm.*'
       - 'pengujian/os/uji_native_user_entry_fase733.*'
       - 'pengujian/os/uji_ring3_launch_preflight_fase734.*'
+      - 'src/runtime/os/arch/x86_64/ring3-cpu-binding.*'
+      - 'src/runtime/os/arch/x86_64/native-syscall-cpu-local.*'
+      - 'src/runtime/os/arch/x86_64/native-syscall-gs-cpu-local-abi.*'
+      - 'pengujian/os/uji_ring3_cpu_binding_fase735.*'
       - 'src/runtime/os/arch/x86_64/native-user-stack.*'
       - 'src/runtime/os/memory/physical-frame-allocator.*'
       - 'pengujian/os/uji_native_process_image_fase732.*'
@@ -46,6 +50,7 @@ jobs:
           clang --target=x86_64-unknown-none-elf -std=c11 -O2 -ffreestanding -fno-builtin -Wall -Wextra -Werror -c src/runtime/os/arch/x86_64/native-process-image.c -o /tmp/native-process-image.o
           clang --target=x86_64-unknown-none-elf -std=c11 -O2 -ffreestanding -fno-builtin -Wall -Wextra -Werror -c src/runtime/os/arch/x86_64/native-user-entry.c -o /tmp/native-user-entry.o
           clang --target=x86_64-unknown-none-elf -std=c11 -O2 -ffreestanding -fno-builtin -Wall -Wextra -Werror -c src/runtime/os/arch/x86_64/ring3-launch-preflight.c -o /tmp/ring3-launch-preflight.o
+          clang --target=x86_64-unknown-none-elf -std=c11 -O2 -ffreestanding -fno-builtin -Wall -Wextra -Werror -c src/runtime/os/arch/x86_64/ring3-cpu-binding.c -o /tmp/ring3-cpu-binding.o
           clang --target=x86_64-unknown-none-elf -std=c11 -O2 -ffreestanding -fno-builtin -Wall -Wextra -Werror -c src/runtime/os/arch/x86_64/x86-page-table.c -o /tmp/x86-page-table.o
           clang --target=x86_64-unknown-none-elf -std=c11 -O2 -ffreestanding -fno-builtin -Wall -Wextra -Werror -c src/runtime/os/arch/x86_64/native-elf64-pmm-backend.c -o /tmp/native-elf64-pmm-backend.o
           bash pengujian/os/uji_native_elf64_loader_fase726.sh
@@ -53,3 +58,4 @@ jobs:
           bash pengujian/os/uji_native_process_image_fase732.sh
           bash pengujian/os/uji_native_user_entry_fase733.sh
           bash pengujian/os/uji_ring3_launch_preflight_fase734.sh
+          bash pengujian/os/uji_ring3_cpu_binding_fase735.sh
