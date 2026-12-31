@@ -18,7 +18,8 @@ nus_x86_64_process_stack_abi_status nus_x86_64_process_stack_abi_build(
  rsp=top-UINT64_C(48);
  if(rsp<base||!user_address(rsp)||(rsp&UINT64_C(0xf))!=0u)
   return NUS_X86_64_PROCESS_STACK_ABI_INVALID_RANGE;
- /* argc=0, argv[0]=NULL, envp[0]=NULL, auxv={AT_NULL,0};\n  * The final zero word initializes alignment padding as well. */
+ /* argc=0, argv[0]=NULL, envp[0]=NULL, auxv={AT_NULL,0};
+  * The final zero word initializes alignment padding as well. */
  if(write_user(context,rsp,words,sizeof(words))!=0)
   return NUS_X86_64_PROCESS_STACK_ABI_WRITE_FAILURE;
  out->stack_pointer=rsp;out->stack_top=top;
