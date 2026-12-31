@@ -18,7 +18,7 @@ int main(void) {
  executable.executable=1u;executable.mapped=1u;
  backend.committed=1u;backend.pages=&executable;backend.page_count=1u;
  stack.initialized=1u;stack.active=1u;stack.stack_base=UINT64_C(0x70000000);
- stack.stack_top=UINT64_C(0x70002000);stack.page_count=2u;stack.mapped=mapped;
+ stack.stack_top=UINT64_C(0x70002000);stack.page_count=2u;stack.capacity=2u;stack.mapped=mapped;
  image.initialized=1u;image.loaded=1u;image.elf_backend=&backend;image.user_stack=&stack;
  image.entry_point=UINT64_C(0x400000);image.user_stack_top=stack.stack_top;
  assert(nus_x86_64_user_entry_prepare(&image,&context)==0);
