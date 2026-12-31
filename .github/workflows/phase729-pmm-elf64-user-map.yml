@@ -16,6 +16,7 @@ on:
       - 'pengujian/os/uji_ring3_cpu_binding_fase735.*'
       - 'src/runtime/os/arch/x86_64/native-process-stack-abi.*'
       - 'pengujian/os/uji_native_process_stack_abi_fase736.*'
+      - 'docs/os/PHASE-736-SYSV-INITIAL-PROCESS-STACK.md'
       - 'src/runtime/os/arch/x86_64/native-user-stack.*'
       - 'src/runtime/os/memory/physical-frame-allocator.*'
       - 'pengujian/os/uji_native_process_image_fase732.*'
@@ -60,6 +61,7 @@ jobs:
           clang --target=x86_64-unknown-none-elf -std=c11 -O2 -ffreestanding -fno-builtin -Wall -Wextra -Werror -c src/runtime/os/arch/x86_64/ring3-launch-preflight.c -o /tmp/ring3-launch-preflight.o
           clang --target=x86_64-unknown-none-elf -std=c11 -O2 -ffreestanding -fno-builtin -Wall -Wextra -Werror -c src/runtime/os/arch/x86_64/ring3-cpu-binding.c -o /tmp/ring3-cpu-binding.o
           clang --target=x86_64-unknown-none-elf -std=c11 -O2 -ffreestanding -fno-builtin -Wall -Wextra -Werror -c src/runtime/os/arch/x86_64/native-process-stack-abi.c -o /tmp/native-process-stack-abi.o
+          clang --target=x86_64-unknown-none-elf -std=c11 -O2 -ffreestanding -fno-builtin -Wall -Wextra -Werror -c src/runtime/os/arch/x86_64/native-process-stack-abi.c -o /tmp/native-process-stack-abi-freestanding.o
           clang --target=x86_64-unknown-none-elf -std=c11 -O2 -ffreestanding -fno-builtin -Wall -Wextra -Werror -c src/runtime/os/arch/x86_64/x86-page-table.c -o /tmp/x86-page-table.o
           clang --target=x86_64-unknown-none-elf -std=c11 -O2 -ffreestanding -fno-builtin -Wall -Wextra -Werror -c src/runtime/os/arch/x86_64/native-elf64-pmm-backend.c -o /tmp/native-elf64-pmm-backend.o
           bash pengujian/os/uji_native_elf64_loader_fase726.sh
