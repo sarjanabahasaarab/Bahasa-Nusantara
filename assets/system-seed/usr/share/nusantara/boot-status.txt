@@ -1,1 +1,2 @@
-NUSANTARA OS\nNative init ELF64 disiapkan untuk x86_64. Kernel belum memuat atau meluncurkan /init dari initramfs.\n
+NUSANTARA OS
+Native init ELF64 disiapkan untuk x86_64. Kernel belum memuat atau meluncurkan /init dari initramfs.
