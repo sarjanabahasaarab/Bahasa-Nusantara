@@ -31,6 +31,9 @@ on:
       - 'src/runtime/os/arch/x86_64/native-timer-irq0.S'
       - 'pengujian/os/uji_native_timer_irq_fase746.*'
       - 'docs/os/PHASE-746-NATIVE-TIMER-IRQ0.md'
+      - 'src/runtime/os/arch/x86_64/native-timer-idt.*'
+      - 'pengujian/os/uji_native_timer_idt_fase747.*'
+      - 'docs/os/PHASE-747-NATIVE-TIMER-IDT-INTEGRATION.md'
       - 'pengujian/os/uji_iso_release_hardening_fase520.sh'
       - 'scripts/verify-system-initramfs.py'
       - 'scripts/build-system-seed.ts'
@@ -86,6 +89,9 @@ on:
       - 'src/runtime/os/arch/x86_64/native-timer-irq0.S'
       - 'pengujian/os/uji_native_timer_irq_fase746.*'
       - 'docs/os/PHASE-746-NATIVE-TIMER-IRQ0.md'
+      - 'src/runtime/os/arch/x86_64/native-timer-idt.*'
+      - 'pengujian/os/uji_native_timer_idt_fase747.*'
+      - 'docs/os/PHASE-747-NATIVE-TIMER-IDT-INTEGRATION.md'
       - 'pengujian/os/uji_iso_release_hardening_fase520.sh'
       - 'scripts/verify-system-initramfs.py'
       - 'scripts/build-system-seed.ts'
@@ -127,6 +133,7 @@ jobs:
           clang --target=x86_64-unknown-none-elf -std=c11 -O2 -ffreestanding -nostdinc -isystem "$(clang -print-resource-dir)/include" -isystem /usr/include/x86_64-linux-gnu -fno-builtin -Wall -Wextra -Werror -c src/runtime/os/arch/x86_64/native-reschedule-gate.c -o /tmp/native-reschedule-gate.o
           clang --target=x86_64-unknown-none-elf -std=c11 -O2 -ffreestanding -nostdinc -isystem "$(clang -print-resource-dir)/include" -isystem /usr/include/x86_64-linux-gnu -fno-builtin -Wall -Wextra -Werror -c src/runtime/os/arch/x86_64/native-reschedule-safe-point.c -o /tmp/native-reschedule-safe-point.o
           clang --target=x86_64-unknown-none-elf -std=c11 -O2 -ffreestanding -nostdinc -isystem "$(clang -print-resource-dir)/include" -isystem /usr/include/x86_64-linux-gnu -fno-builtin -Wall -Wextra -Werror -c src/runtime/os/arch/x86_64/native-timer-irq.c -o /tmp/native-timer-irq.o
+          clang --target=x86_64-unknown-none-elf -std=c11 -O2 -ffreestanding -nostdinc -isystem "$(clang -print-resource-dir)/include" -isystem /usr/include/x86_64-linux-gnu -fno-builtin -Wall -Wextra -Werror -c src/runtime/os/arch/x86_64/native-timer-idt.c -o /tmp/native-timer-idt.o
           clang --target=x86_64-unknown-none-elf -ffreestanding -fno-pic -c src/runtime/os/arch/x86_64/native-timer-irq0.S -o /tmp/native-timer-irq0.o
           clang --target=x86_64-unknown-none-elf -ffreestanding -fno-pic -c src/runtime/os/arch/x86_64/native-context-switch.S -o /tmp/native-context-switch.o
           clang --target=x86_64-unknown-none-elf -std=c11 -O2 -ffreestanding -nostdinc -isystem "$(clang -print-resource-dir)/include" -isystem /usr/include/x86_64-linux-gnu -fno-builtin -Wall -Wextra -Werror -c src/runtime/os/arch/x86_64/x86-page-table.c -o /tmp/x86-page-table.o
@@ -146,4 +153,5 @@ jobs:
           bash pengujian/os/uji_native_reschedule_gate_fase744.sh
           bash pengujian/os/uji_native_reschedule_safe_point_fase745.sh
           bash pengujian/os/uji_native_timer_irq_fase746.sh
+          bash pengujian/os/uji_native_timer_idt_fase747.sh
           bash pengujian/os/uji_iso_release_hardening_fase520.sh
