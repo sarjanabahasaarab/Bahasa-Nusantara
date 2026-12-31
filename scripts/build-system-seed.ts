@@ -34,7 +34,7 @@ const chunks:Buffer[]=[];let length=0;
 function push(data:Buffer){chunks.push(data);length+=data.length;}
 function pad(){const n=(4-(length&3))&3;if(n)push(Buffer.alloc(n));}
 function append(name:string,mode:number,data:Buffer,ino:number,nlink:number){
- const nameBytes=Buffer.from(name+'\\0','utf8');
+ const nameBytes=Buffer.from(name+'\0','utf8');
  const fields=[ino,mode,0,0,nlink,0,data.length,0,0,0,0,nameBytes.length,0];
  push(Buffer.from('070701'+fields.map(hex).join(''),'ascii'));
  push(nameBytes);pad();push(data);pad();
