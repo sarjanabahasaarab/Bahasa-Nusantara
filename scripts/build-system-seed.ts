@@ -8,6 +8,7 @@ import { fileURLToPath } from 'node:url';
 const root=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'..');
 const source=path.join(root,'assets/system-seed');
 const initSource=path.join(root,'src/runtime/os/userland/init.c');
+const initLinker=path.join(root,'src/runtime/os/userland/init.ld');
 const output=path.resolve(process.argv[2]??'bin/nusantara-system-seed.cpio');
 const entries:{name:string;kind:'directory'|'file';mode:number;data:Buffer}[]=[];
 async function walk(dir:string,relative=''):Promise<void>{
@@ -45,7 +46,7 @@ try{
  execFileSync(process.env.CLANG??'clang',[
   '--target=x86_64-unknown-none-elf','-std=c11','-O2','-ffreestanding','-fno-builtin',
   '-fno-stack-protector','-fno-pic','-fno-pie','-mno-red-zone','-nostdlib','-static',
-  '-fuse-ld=lld','-Wl,-e,_start','-Wl,-Ttext=0x400000','-Wl,--build-id=none',
+  '-fuse-ld=lld','-Wl,-T,'+initLinker,'-Wl,--build-id=none',
   '-Wl,-z,max-page-size=0x1000',initSource,'-o',initElf
  ]);
  const initData=await readFile(initElf);
