@@ -17,7 +17,7 @@ static void put64(uint8_t *p,uint64_t v){for(unsigned i=0;i<8;i++)p[i]=(uint8_t)
 static void make_elf(void){
  memset(init_elf,0,sizeof init_elf);init_elf[0]=0x7f;init_elf[1]='E';init_elf[2]='L';init_elf[3]='F';
  init_elf[4]=2;init_elf[5]=1;init_elf[6]=1;put16(init_elf+16,2);put16(init_elf+18,62);
- put32(init_elf+20,1);put64(init_elf+24,0x400078);put64(init_elf+32,64);
+ put32(init_elf+20,1);put64(init_elf+24,0x400076);put64(init_elf+32,64);
  put16(init_elf+52,64);put16(init_elf+54,56);put16(init_elf+56,1);
  put32(init_elf+64,1);put32(init_elf+68,5);put64(init_elf+72,0);
  put64(init_elf+80,0x400000);put64(init_elf+96,sizeof init_elf);put64(init_elf+104,sizeof init_elf);put64(init_elf+112,0x1000);
@@ -27,7 +27,7 @@ static void append(const char *name,uint32_t mode,const void *data,uint32_t size
  char header[111];uint32_t fields[13]={ino,mode,0u,0u,nlink,0u,size,0u,0u,0u,0u,(uint32_t)strlen(name)+1u,0u};
  int n=snprintf(header,sizeof header,"070701%08x%08x%08x%08x%08x%08x%08x%08x%08x%08x%08x%08x%08x",fields[0],fields[1],fields[2],fields[3],fields[4],fields[5],fields[6],fields[7],fields[8],fields[9],fields[10],fields[11],fields[12]);
  assert(n==110);memcpy(archive+used,header,110);used+=110;memcpy(archive+used,name,strlen(name)+1);used+=strlen(name)+1;
- while((used&3u)!=0u)archive[used++]=0;if(size){memcpy(archive+used,data,size);used+=size;}while((used&3u)!=0u)archive[used++]=0;
+ while((used&3u)!=0u) archive[used++]=0;\n if(size){memcpy(archive+used,data,size);used+=size;}\n while((used&3u)!=0u) archive[used++]=0;
 }
 static void build(int valid_locale,int valid_init){
  static const char good_locale[]="LANG=id_ID.UTF-8\n",bad_locale[]="LANG=en_US.UTF-8\n";
