@@ -33,7 +33,7 @@ jobs:
         with:
           node-version: "22"
           cache: npm
-      - run: npm ci
+      - name: Install native init build toolchain\n        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends clang lld\n      - run: npm ci
       - name: Build and validate system seed archive
         run: bash pengujian/os/uji_system_seed_archive_fase645.sh
       - name: Check ISO boot config includes seed module
