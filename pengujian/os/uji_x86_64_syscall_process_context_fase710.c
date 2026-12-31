@@ -11,6 +11,7 @@ int main(void) {
     nusantara_os_task_t *task = NULL;
     nus_x86_64_syscall_process_context context;
     uint64_t pid = 0u;
+    uint64_t duplicate_pid = 0u;
     uint64_t task_id = 0u;
 
     memset(&context, 0, sizeof(context));
@@ -47,20 +48,20 @@ int main(void) {
            NUS_X86_64_SYSCALL_CONTEXT_PROCESS_NOT_RUNNING);
 
     assert(nusantara_os_process_resume(&manager, pid) == NUSANTARA_OS_PROCESS_OK);
-    assert(nusantara_os_process_mark_running(&manager, pid) ==
-           NUSANTARA_OS_PROCESS_INVALID_STATE);
-    /* Resume changes BLOCKED -> READY; transition it through the process API. */
-    manager.processes[0].state = NUSANTARA_OS_PROCESS_RUNNING;
-    manager.processes[1] = manager.processes[0];
-    manager.processes[1].pid = pid + 1u;
-    assert(nus_x86_64_resolve_syscall_process_context(
-               &manager, &scheduler, task, &context) ==
-           NUS_X86_64_SYSCALL_CONTEXT_AMBIGUOUS_TASK);
+    assert(nusantara_os_process_mark_running(&manager, pid) == NUSANTARA_OS_PROCESS_OK);
 
-    manager.processes[1].state = NUSANTARA_OS_PROCESS_UNUSED;
     manager.processes[0].page_table_root = 0u;
     assert(nus_x86_64_resolve_syscall_process_context(
                &manager, &scheduler, task, &context) ==
            NUS_X86_64_SYSCALL_CONTEXT_INVALID_ADDRESS_SPACE);
+    manager.processes[0].page_table_root = 0x1000u;
+
+    assert(nusantara_os_process_create(&manager, 0u, task_id, 0x2000u,
+                                       NUSANTARA_OS_PROCESS_USER, &duplicate_pid) ==
+           NUSANTARA_OS_PROCESS_OK);
+    assert(duplicate_pid != pid);
+    assert(nus_x86_64_resolve_syscall_process_context(
+               &manager, &scheduler, task, &context) ==
+           NUS_X86_64_SYSCALL_CONTEXT_AMBIGUOUS_TASK);
     return 0;
 }
