@@ -47,7 +47,7 @@ int main(void) {
         0x720000u, 0x403000u, 0x202u, 2u, 0u, 0u) ==
         NUS_X86_64_SYSCALL_CPU_OK);
     assert(cpu1.current_task_id == 31u && cpu1.current_process_id == 41u);
-    assert(cpu0.current_task_id == 0u, "CPU1 must not mutate CPU0 state");
+    assert(cpu0.current_task_id == 0u);
 
     assert(nus_x86_64_syscall_cpu_local_begin(&cpu1, 32u, 42u,
         0x720000u, 0x403000u, 0x202u, 2u, 0u, 0u) ==
