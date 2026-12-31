@@ -25,12 +25,14 @@ int main(void) {
     packet.scheduler=&scheduler; packet.current_task=current; packet.copy_ops=NULL; packet.platform=NULL;
     packet.user_rsp=UINT64_C(0x700000); packet.user_rip=UINT64_C(0x401000); packet.user_rflags=UINT64_C(0x202);
     packet.syscall_number=NUS_X86_64_SYSCALL_PROCESS_ID; packet.argument1=0u; packet.argument2=0u; packet.out_result=&result;
-    assert(nus_x86_64_syscall_c_adapter_dispatch(&packet)==NUS_X86_64_SYSCALL_C_ADAPTER_OK);
+    assert(nus_x86_64_syscall_packet_slot_dispatch(&slot,&packet,&slot_adapter_status)==NUS_X86_64_SYSCALL_PACKET_SLOT_OK);
+    assert(slot_adapter_status==NUS_X86_64_SYSCALL_C_ADAPTER_OK && slot.phase==NUS_X86_64_SYSCALL_PACKET_SLOT_IDLE && slot.generation==1u);
     assert(result.status==NUS_X86_64_SYSCALL_DISPATCH_OK && result.value==(int64_t)pid);
     assert(state.phase==NUS_X86_64_SYSCALL_CPU_RETURN_READY && state.return_value==(int64_t)pid);
     assert(nus_x86_64_syscall_cpu_local_retire(&state)==NUS_X86_64_SYSCALL_CPU_OK);
     packet.syscall_number=UINT64_C(0xffff);
-    assert(nus_x86_64_syscall_c_adapter_dispatch(&packet)==NUS_X86_64_SYSCALL_C_ADAPTER_OK);
+    assert(nus_x86_64_syscall_packet_slot_dispatch(&slot,&packet,&slot_adapter_status)==NUS_X86_64_SYSCALL_PACKET_SLOT_OK);
+    assert(slot_adapter_status==NUS_X86_64_SYSCALL_C_ADAPTER_OK && slot.generation==2u);
     assert(result.value==-38 && state.generation==2u);
     assert(nus_x86_64_syscall_cpu_local_retire(&state)==NUS_X86_64_SYSCALL_CPU_OK);
     packet.user_rsp=0u; assert(nus_x86_64_syscall_c_adapter_dispatch(&packet)==NUS_X86_64_SYSCALL_C_ADAPTER_BRIDGE_FAILURE);
