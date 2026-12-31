@@ -21,6 +21,8 @@ on:
       - "pengujian/os/uji_fs_v3_publish_staged_file_fase632.*"
       - "pengujian/os/uji_bootloader_install_loopback_fase638.sh"
       - ".github/workflows/phase581-pc-iso-release-validation.yml"
+      - ".github/workflows/pc-iso-durable-release.yml"
+      - "docs/os/PHASE-723-DURABLE-PC-ISO-RELEASE.md"
   workflow_dispatch:
 
 permissions:
@@ -119,4 +121,4 @@ jobs:
           name: nusantara-os-phase581-pc-iso
           path: artifacts/phase581/
           if-no-files-found: error
-          retention-days: 30
+          retention-days: 90
