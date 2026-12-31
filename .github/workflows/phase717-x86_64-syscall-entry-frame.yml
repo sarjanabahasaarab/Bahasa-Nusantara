@@ -1,0 +1,21 @@
+name: Phase 717 x86_64 syscall entry frame contract
+on:
+  pull_request:
+    paths:
+      - 'src/runtime/os/arch/x86_64/native-syscall-entry-frame.*'
+      - 'src/runtime/os/arch/x86_64/native-syscall-cpu-local.h'
+      - 'pengujian/os/uji_x86_64_syscall_entry_frame_fase717.*'
+      - '.github/workflows/phase717-x86_64-syscall-entry-frame.yml'
+  push:
+    paths:
+      - 'src/runtime/os/arch/x86_64/native-syscall-entry-frame.*'
+      - 'src/runtime/os/arch/x86_64/native-syscall-cpu-local.h'
+      - 'pengujian/os/uji_x86_64_syscall_entry_frame_fase717.*'
+      - '.github/workflows/phase717-x86_64-syscall-entry-frame.yml'
+jobs:
+  syscall-entry-frame:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compile and test syscall entry frame ABI
+        run: sh pengujian/os/uji_x86_64_syscall_entry_frame_fase717.sh
