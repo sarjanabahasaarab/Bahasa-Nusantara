@@ -22,6 +22,10 @@ nus_x86_64_launch_status nus_x86_64_ring3_launch_preflight(
   return NUS_X86_64_LAUNCH_INVALID_ARGUMENT;
  if(image->elf_backend->committed==0u||
     image->user_stack->initialized==0u||image->user_stack->active==0u||
+    image->user_stack->mapped==0||image->user_stack->page_count==0u||
+    image->user_stack->page_count>image->user_stack->capacity||
+    image->user_stack->mapped[image->user_stack->page_count-1u]==0u||
+    image->user_stack->stack_top==0u||
     image->elf_backend->pml4_physical==0u||
     (image->elf_backend->pml4_physical&UINT64_C(0xfff))!=0u||
     image->elf_backend->pml4_physical!=image->user_stack->pml4_physical||
@@ -35,6 +39,8 @@ nus_x86_64_launch_status nus_x86_64_ring3_launch_preflight(
     !user_address(entry->iret.rip)||!user_address(entry->iret.rsp)||
     (entry->iret.rsp&15u)!=8u||
     entry->iret.rsp!=entry->initial_return_slot||
+    entry->iret.rsp>UINT64_MAX-8u||
+    entry->iret.rsp+8u!=image->user_stack->stack_top||
     !user_address(entry->initial_return_slot)||
     entry->initial_return_value!=0u)
   return NUS_X86_64_LAUNCH_USER_FRAME_NOT_READY;
@@ -42,7 +48,8 @@ nus_x86_64_launch_status nus_x86_64_ring3_launch_preflight(
     kernel->page_table==0||kernel->page_count==0u||
     kernel->frame_storage==0||kernel->mapped_storage==0||
     kernel->page_count>kernel->capacity||
-    kernel->stack_base<NUS_X86_64_KERNEL_STACK_HIGHER_HALF)
+    kernel->stack_base<NUS_X86_64_KERNEL_STACK_HIGHER_HALF||
+    (kernel->stack_base&(NUS_X86_64_PT_PAGE_SIZE-1u))!=0u)
   return NUS_X86_64_LAUNCH_KERNEL_STACK_INVALID;
  if(kernel->page_count>UINT64_MAX/NUS_X86_64_PT_PAGE_SIZE)
   return NUS_X86_64_LAUNCH_KERNEL_STACK_INVALID;
@@ -54,10 +61,12 @@ nus_x86_64_launch_status nus_x86_64_ring3_launch_preflight(
     (top>>48)!=UINT64_C(0xffff)||((top>>47)&1u)==0u)
   return NUS_X86_64_LAUNCH_KERNEL_STACK_INVALID;
  for(i=0u;i<kernel->page_count;i++)
-  if(kernel->frame_storage[i]==0u||kernel->mapped_storage[i]==0u)
+  if(kernel->frame_storage[i]==0u||
+     (kernel->frame_storage[i]&(NUS_X86_64_PT_PAGE_SIZE-1u))!=0u||
+     kernel->mapped_storage[i]==0u)
    return NUS_X86_64_LAUNCH_KERNEL_STACK_INVALID;
  if(gdt->initialized==0u||gdt->installed==0u||
-    gdt->tss.rsp0!=top||gdt->tss_address==0u||
+    gdt->tss.rsp0!=top||gdt->tss_address<UINT64_C(0xffff800000000000)||
     (gdt->tss_address&15u)!=0u)
   return NUS_X86_64_LAUNCH_TSS_INVALID;
  out->pml4_physical=kernel->pml4_physical;
