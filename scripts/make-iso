@@ -6,9 +6,11 @@ REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 resolve_repo_path() {
     local value="$1"
     if [[ "$value" = /* ]]; then
-        printf '%s\n' "$value"
+        printf '%s
+' "$value"
     else
-        printf '%s/%s\n' "$REPO_ROOT" "$value"
+        printf '%s/%s
+' "$REPO_ROOT" "$value"
     fi
 }
 
@@ -110,7 +112,8 @@ cp "$BRANDING_DIR/nusantara-os-logo.svg" "$ISODIR/boot/branding/nusantara-os-log
 cp "$BRANDING_DIR/nusantara-os-boot.svg" "$ISODIR/boot/branding/nusantara-os-boot.svg"
 cp "$BRANDING_DIR/nusantara-os-desktop.svg" "$ISODIR/boot/branding/nusantara-os-desktop.svg"
 cp "$BRANDING_DIR/nusantara-os-login.svg" "$ISODIR/boot/branding/nusantara-os-login.svg"
-cp "$REPO_ROOT/scripts/install-bootloader" "$ISODIR/installer/install-bootloader"\ncp "$REPO_ROOT/scripts/verify-system-initramfs.py" "$ISODIR/installer/verify-system-initramfs.py"
+cp "$REPO_ROOT/scripts/install-bootloader" "$ISODIR/installer/install-bootloader"
+cp "$REPO_ROOT/scripts/verify-system-initramfs.py" "$ISODIR/installer/verify-system-initramfs.py"
 cp "$REPO_ROOT/docs/os/PHASE-638-BIOS-UEFI-BOOTLOADER-INSTALL.md" "$ISODIR/installer/README.md"
 chmod 0755 "$ISODIR/installer/install-bootloader"
 
@@ -148,7 +151,8 @@ fi
 # Pastikan ISO memiliki boot catalog BIOS dan, bila tersedia/diminta,
 # entri UEFI yang benar-benar tertulis pada image hasil build.
 ELTORITO_REPORT="$(xorriso -indev "$ISO_TMP" -report_el_torito plain 2>&1)"
-printf '%s\n' "$ELTORITO_REPORT"
+printf '%s
+' "$ELTORITO_REPORT"
 if ! grep -Eiq 'BIOS' <<<"$ELTORITO_REPORT"; then
     echo "[GAGAL] Katalog El Torito ISO tidak menunjukkan entri boot BIOS." >&2
     exit 1
