@@ -1,0 +1,44 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+#include "native-process-image.h"
+nus_x86_64_process_image_status nus_x86_64_process_image_init(
+ nus_x86_64_native_process_image *p,nus_elf64_pmm_backend *elf,
+ nus_x86_64_native_user_stack *stack) {
+ if(!p||!elf||!stack||p->initialized||!stack->initialized||
+    elf->active||elf->committed||elf->page_count||stack->active||
+    stack->page_count||elf->pml4_physical!=stack->pml4_physical||
+    elf->page_tables!=stack->page_table||
+    elf->physical_address_bits!=stack->physical_address_bits)
+  return NUS_X86_64_PROCESS_IMAGE_INVALID_ARGUMENT;
+ p->elf_backend=elf;p->user_stack=stack;p->entry_point=0;
+ p->user_stack_top=0;p->loaded=0;p->initialized=1;
+ nus_elf64_pmm_backend_make_ops(elf,&p->elf_ops);
+ return NUS_X86_64_PROCESS_IMAGE_OK;
+}
+nus_x86_64_process_image_status nus_x86_64_process_image_create(
+ nus_x86_64_native_process_image *p,const void *image,size_t image_size,
+ uint64_t stack_base,size_t stack_pages) {
+ uint64_t entry=0;
+ if(!p||!p->initialized||p->loaded||!image||!image_size||
+    !stack_pages)return NUS_X86_64_PROCESS_IMAGE_INVALID_ARGUMENT;
+ if(nus_elf64_load_user_image(image,image_size,&p->elf_ops,&entry)!=NUS_ELF64_LOAD_OK)
+  return NUS_X86_64_PROCESS_IMAGE_ELF_FAILURE;
+ if(nus_x86_64_native_user_stack_create(p->user_stack,stack_base,stack_pages)!=0) {
+  if(nus_x86_64_native_user_stack_destroy(p->user_stack)!=0||
+     nus_elf64_pmm_backend_destroy(p->elf_backend)!=0)
+   return NUS_X86_64_PROCESS_IMAGE_CLEANUP_FAILURE;
+  return NUS_X86_64_PROCESS_IMAGE_STACK_FAILURE;
+ }
+ p->entry_point=entry;p->user_stack_top=p->user_stack->stack_top;p->loaded=1;
+ return NUS_X86_64_PROCESS_IMAGE_OK;
+}
+nus_x86_64_process_image_status nus_x86_64_process_image_destroy(
+ nus_x86_64_native_process_image *p) {
+ if(!p||!p->initialized)return NUS_X86_64_PROCESS_IMAGE_INVALID_ARGUMENT;
+ if(nus_x86_64_native_user_stack_destroy(p->user_stack)!=0)
+  return NUS_X86_64_PROCESS_IMAGE_CLEANUP_FAILURE;
+ if(nus_elf64_pmm_backend_destroy(p->elf_backend)!=0)
+  return NUS_X86_64_PROCESS_IMAGE_CLEANUP_FAILURE;
+ p->entry_point=0;p->user_stack_top=0;p->loaded=0;p->initialized=0;
+ p->elf_backend=0;p->user_stack=0;
+ return NUS_X86_64_PROCESS_IMAGE_OK;
+}

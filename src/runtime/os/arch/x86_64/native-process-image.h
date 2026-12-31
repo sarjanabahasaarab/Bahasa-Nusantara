@@ -1,0 +1,39 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+#ifndef NUSANTARA_X86_64_NATIVE_PROCESS_IMAGE_H
+#define NUSANTARA_X86_64_NATIVE_PROCESS_IMAGE_H
+#include <stddef.h>
+#include <stdint.h>
+#include "native-elf64-pmm-backend.h"
+#include "native-user-stack.h"
+#ifdef __cplusplus
+extern "C" {
+#endif
+typedef enum nus_x86_64_process_image_status {
+ NUS_X86_64_PROCESS_IMAGE_OK=0,
+ NUS_X86_64_PROCESS_IMAGE_INVALID_ARGUMENT,
+ NUS_X86_64_PROCESS_IMAGE_ELF_FAILURE,
+ NUS_X86_64_PROCESS_IMAGE_STACK_FAILURE,
+ NUS_X86_64_PROCESS_IMAGE_CLEANUP_FAILURE
+} nus_x86_64_process_image_status;
+typedef struct nus_x86_64_native_process_image {
+ nus_elf64_pmm_backend *elf_backend;
+ nus_x86_64_native_user_stack *user_stack;
+ nus_elf64_loader_ops elf_ops;
+ uint64_t entry_point;
+ uint64_t user_stack_top;
+ uint8_t initialized;
+ uint8_t loaded;
+} nus_x86_64_native_process_image;
+/* Components must share one inactive PML4 and be externally serialized.
+ * The caller supplies storage/lifetimes for both managers and their metadata. */
+nus_x86_64_process_image_status nus_x86_64_process_image_init(
+ nus_x86_64_native_process_image *,nus_elf64_pmm_backend *,
+ nus_x86_64_native_user_stack *);
+nus_x86_64_process_image_status nus_x86_64_process_image_create(
+ nus_x86_64_native_process_image *,const void *,size_t,uint64_t,size_t);
+nus_x86_64_process_image_status nus_x86_64_process_image_destroy(
+ nus_x86_64_native_process_image *);
+#ifdef __cplusplus
+}
+#endif
+#endif
