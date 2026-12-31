@@ -27,7 +27,12 @@ on:
       - 'src/runtime/os/arch/x86_64/native-reschedule-safe-point.*'
       - 'pengujian/os/uji_native_reschedule_safe_point_fase745.*'
       - 'docs/os/PHASE-745-RESCHEDULE-SAFE-POINT.md'
+      - 'src/runtime/os/arch/x86_64/native-timer-irq.*'
+      - 'src/runtime/os/arch/x86_64/native-timer-irq0.S'
+      - 'pengujian/os/uji_native_timer_irq_fase746.*'
+      - 'docs/os/PHASE-746-NATIVE-TIMER-IRQ0.md'
       - 'pengujian/os/uji_iso_release_hardening_fase520.sh'
+      - 'scripts/verify-system-initramfs.py'
       - 'scripts/build-system-seed.ts'
       - 'scripts/make-iso'
       - 'src/runtime/os/userland/init.c'
@@ -77,7 +82,12 @@ on:
       - 'src/runtime/os/arch/x86_64/native-reschedule-safe-point.*'
       - 'pengujian/os/uji_native_reschedule_safe_point_fase745.*'
       - 'docs/os/PHASE-745-RESCHEDULE-SAFE-POINT.md'
+      - 'src/runtime/os/arch/x86_64/native-timer-irq.*'
+      - 'src/runtime/os/arch/x86_64/native-timer-irq0.S'
+      - 'pengujian/os/uji_native_timer_irq_fase746.*'
+      - 'docs/os/PHASE-746-NATIVE-TIMER-IRQ0.md'
       - 'pengujian/os/uji_iso_release_hardening_fase520.sh'
+      - 'scripts/verify-system-initramfs.py'
       - 'scripts/build-system-seed.ts'
       - 'scripts/make-iso'
       - 'src/runtime/os/userland/init.c'
@@ -104,21 +114,23 @@ jobs:
         run: sudo apt-get update && sudo apt-get install -y --no-install-recommends clang libc6-dev
       - name: Compile loader and PMM backend
         run: |
-          clang --target=x86_64-unknown-none-elf -std=c11 -O2 -ffreestanding -nostdinc -isystem "$(clang -print-resource-dir)/include" -fno-builtin -Wall -Wextra -Werror -c src/runtime/os/arch/x86_64/native-elf64-loader.c -o /tmp/native-elf64-loader.o
-          clang --target=x86_64-unknown-none-elf -std=c11 -O2 -ffreestanding -nostdinc -isystem "$(clang -print-resource-dir)/include" -fno-builtin -Wall -Wextra -Werror -c src/runtime/os/arch/x86_64/native-process-image.c -o /tmp/native-process-image.o
-          clang --target=x86_64-unknown-none-elf -std=c11 -O2 -ffreestanding -nostdinc -isystem "$(clang -print-resource-dir)/include" -fno-builtin -Wall -Wextra -Werror -c src/runtime/os/arch/x86_64/native-user-entry.c -o /tmp/native-user-entry.o
-          clang --target=x86_64-unknown-none-elf -std=c11 -O2 -ffreestanding -nostdinc -isystem "$(clang -print-resource-dir)/include" -fno-builtin -Wall -Wextra -Werror -c src/runtime/os/arch/x86_64/ring3-launch-preflight.c -o /tmp/ring3-launch-preflight.o
-          clang --target=x86_64-unknown-none-elf -std=c11 -O2 -ffreestanding -nostdinc -isystem "$(clang -print-resource-dir)/include" -fno-builtin -Wall -Wextra -Werror -c src/runtime/os/arch/x86_64/ring3-cpu-binding.c -o /tmp/ring3-cpu-binding.o
-          clang --target=x86_64-unknown-none-elf -std=c11 -O2 -ffreestanding -nostdinc -isystem "$(clang -print-resource-dir)/include" -fno-builtin -Wall -Wextra -Werror -c src/runtime/os/arch/x86_64/native-process-stack-abi.c -o /tmp/native-process-stack-abi.o
-          clang --target=x86_64-unknown-none-elf -std=c11 -O2 -ffreestanding -nostdinc -isystem "$(clang -print-resource-dir)/include" -fno-builtin -Wall -Wextra -Werror -c src/runtime/os/arch/x86_64/native-kernel-thread.c -o /tmp/native-kernel-thread.o
-          clang --target=x86_64-unknown-none-elf -std=c11 -O2 -ffreestanding -nostdinc -isystem "$(clang -print-resource-dir)/include" -fno-builtin -Wall -Wextra -Werror -c src/runtime/os/arch/x86_64/native-scheduler-dispatch.c -o /tmp/native-scheduler-dispatch.o
-          clang --target=x86_64-unknown-none-elf -std=c11 -O2 -ffreestanding -nostdinc -isystem "$(clang -print-resource-dir)/include" -fno-builtin -Wall -Wextra -Werror -c src/runtime/os/arch/x86_64/native-kernel-thread-lifecycle.c -o /tmp/native-kernel-thread-lifecycle.o
-          clang --target=x86_64-unknown-none-elf -std=c11 -O2 -ffreestanding -nostdinc -isystem "$(clang -print-resource-dir)/include" -fno-builtin -Wall -Wextra -Werror -c src/runtime/os/arch/x86_64/native-tss-scheduler-handoff.c -o /tmp/native-tss-scheduler-handoff.o
-          clang --target=x86_64-unknown-none-elf -std=c11 -O2 -ffreestanding -nostdinc -isystem "$(clang -print-resource-dir)/include" -fno-builtin -Wall -Wextra -Werror -c src/runtime/os/arch/x86_64/native-reschedule-gate.c -o /tmp/native-reschedule-gate.o
-          clang --target=x86_64-unknown-none-elf -std=c11 -O2 -ffreestanding -nostdinc -isystem "$(clang -print-resource-dir)/include" -fno-builtin -Wall -Wextra -Werror -c src/runtime/os/arch/x86_64/native-reschedule-safe-point.c -o /tmp/native-reschedule-safe-point.o
+          clang --target=x86_64-unknown-none-elf -std=c11 -O2 -ffreestanding -nostdinc -isystem "$(clang -print-resource-dir)/include" -isystem /usr/include/x86_64-linux-gnu -fno-builtin -Wall -Wextra -Werror -c src/runtime/os/arch/x86_64/native-elf64-loader.c -o /tmp/native-elf64-loader.o
+          clang --target=x86_64-unknown-none-elf -std=c11 -O2 -ffreestanding -nostdinc -isystem "$(clang -print-resource-dir)/include" -isystem /usr/include/x86_64-linux-gnu -fno-builtin -Wall -Wextra -Werror -c src/runtime/os/arch/x86_64/native-process-image.c -o /tmp/native-process-image.o
+          clang --target=x86_64-unknown-none-elf -std=c11 -O2 -ffreestanding -nostdinc -isystem "$(clang -print-resource-dir)/include" -isystem /usr/include/x86_64-linux-gnu -fno-builtin -Wall -Wextra -Werror -c src/runtime/os/arch/x86_64/native-user-entry.c -o /tmp/native-user-entry.o
+          clang --target=x86_64-unknown-none-elf -std=c11 -O2 -ffreestanding -nostdinc -isystem "$(clang -print-resource-dir)/include" -isystem /usr/include/x86_64-linux-gnu -fno-builtin -Wall -Wextra -Werror -c src/runtime/os/arch/x86_64/ring3-launch-preflight.c -o /tmp/ring3-launch-preflight.o
+          clang --target=x86_64-unknown-none-elf -std=c11 -O2 -ffreestanding -nostdinc -isystem "$(clang -print-resource-dir)/include" -isystem /usr/include/x86_64-linux-gnu -fno-builtin -Wall -Wextra -Werror -c src/runtime/os/arch/x86_64/ring3-cpu-binding.c -o /tmp/ring3-cpu-binding.o
+          clang --target=x86_64-unknown-none-elf -std=c11 -O2 -ffreestanding -nostdinc -isystem "$(clang -print-resource-dir)/include" -isystem /usr/include/x86_64-linux-gnu -fno-builtin -Wall -Wextra -Werror -c src/runtime/os/arch/x86_64/native-process-stack-abi.c -o /tmp/native-process-stack-abi.o
+          clang --target=x86_64-unknown-none-elf -std=c11 -O2 -ffreestanding -nostdinc -isystem "$(clang -print-resource-dir)/include" -isystem /usr/include/x86_64-linux-gnu -fno-builtin -Wall -Wextra -Werror -c src/runtime/os/arch/x86_64/native-kernel-thread.c -o /tmp/native-kernel-thread.o
+          clang --target=x86_64-unknown-none-elf -std=c11 -O2 -ffreestanding -nostdinc -isystem "$(clang -print-resource-dir)/include" -isystem /usr/include/x86_64-linux-gnu -fno-builtin -Wall -Wextra -Werror -c src/runtime/os/arch/x86_64/native-scheduler-dispatch.c -o /tmp/native-scheduler-dispatch.o
+          clang --target=x86_64-unknown-none-elf -std=c11 -O2 -ffreestanding -nostdinc -isystem "$(clang -print-resource-dir)/include" -isystem /usr/include/x86_64-linux-gnu -fno-builtin -Wall -Wextra -Werror -c src/runtime/os/arch/x86_64/native-kernel-thread-lifecycle.c -o /tmp/native-kernel-thread-lifecycle.o
+          clang --target=x86_64-unknown-none-elf -std=c11 -O2 -ffreestanding -nostdinc -isystem "$(clang -print-resource-dir)/include" -isystem /usr/include/x86_64-linux-gnu -fno-builtin -Wall -Wextra -Werror -c src/runtime/os/arch/x86_64/native-tss-scheduler-handoff.c -o /tmp/native-tss-scheduler-handoff.o
+          clang --target=x86_64-unknown-none-elf -std=c11 -O2 -ffreestanding -nostdinc -isystem "$(clang -print-resource-dir)/include" -isystem /usr/include/x86_64-linux-gnu -fno-builtin -Wall -Wextra -Werror -c src/runtime/os/arch/x86_64/native-reschedule-gate.c -o /tmp/native-reschedule-gate.o
+          clang --target=x86_64-unknown-none-elf -std=c11 -O2 -ffreestanding -nostdinc -isystem "$(clang -print-resource-dir)/include" -isystem /usr/include/x86_64-linux-gnu -fno-builtin -Wall -Wextra -Werror -c src/runtime/os/arch/x86_64/native-reschedule-safe-point.c -o /tmp/native-reschedule-safe-point.o
+          clang --target=x86_64-unknown-none-elf -std=c11 -O2 -ffreestanding -nostdinc -isystem "$(clang -print-resource-dir)/include" -isystem /usr/include/x86_64-linux-gnu -fno-builtin -Wall -Wextra -Werror -c src/runtime/os/arch/x86_64/native-timer-irq.c -o /tmp/native-timer-irq.o
+          clang --target=x86_64-unknown-none-elf -ffreestanding -fno-pic -c src/runtime/os/arch/x86_64/native-timer-irq0.S -o /tmp/native-timer-irq0.o
           clang --target=x86_64-unknown-none-elf -ffreestanding -fno-pic -c src/runtime/os/arch/x86_64/native-context-switch.S -o /tmp/native-context-switch.o
-          clang --target=x86_64-unknown-none-elf -std=c11 -O2 -ffreestanding -nostdinc -isystem "$(clang -print-resource-dir)/include" -fno-builtin -Wall -Wextra -Werror -c src/runtime/os/arch/x86_64/x86-page-table.c -o /tmp/x86-page-table.o
-          clang --target=x86_64-unknown-none-elf -std=c11 -O2 -ffreestanding -nostdinc -isystem "$(clang -print-resource-dir)/include" -fno-builtin -Wall -Wextra -Werror -c src/runtime/os/arch/x86_64/native-elf64-pmm-backend.c -o /tmp/native-elf64-pmm-backend.o
+          clang --target=x86_64-unknown-none-elf -std=c11 -O2 -ffreestanding -nostdinc -isystem "$(clang -print-resource-dir)/include" -isystem /usr/include/x86_64-linux-gnu -fno-builtin -Wall -Wextra -Werror -c src/runtime/os/arch/x86_64/x86-page-table.c -o /tmp/x86-page-table.o
+          clang --target=x86_64-unknown-none-elf -std=c11 -O2 -ffreestanding -nostdinc -isystem "$(clang -print-resource-dir)/include" -isystem /usr/include/x86_64-linux-gnu -fno-builtin -Wall -Wextra -Werror -c src/runtime/os/arch/x86_64/native-elf64-pmm-backend.c -o /tmp/native-elf64-pmm-backend.o
           bash pengujian/os/uji_native_elf64_loader_fase726.sh
           bash pengujian/os/uji_native_elf64_pmm_backend_fase730.sh
           bash pengujian/os/uji_native_process_image_fase732.sh
@@ -133,4 +145,5 @@ jobs:
           bash pengujian/os/uji_native_tss_scheduler_handoff_fase743.sh
           bash pengujian/os/uji_native_reschedule_gate_fase744.sh
           bash pengujian/os/uji_native_reschedule_safe_point_fase745.sh
+          bash pengujian/os/uji_native_timer_irq_fase746.sh
           bash pengujian/os/uji_iso_release_hardening_fase520.sh
