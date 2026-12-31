@@ -1,0 +1,20 @@
+import assert from 'node:assert/strict';
+import { X86BootstrapEncoder } from '../../src/compiler/targets/kernel/x86-bootstrap-encoder.js';
+import { BOOTSTRAP_CPU_LOCAL_RESERVATIONS, BOOTSTRAP_PHYSICAL_MEMORY_RESERVATIONS } from '../../src/runtime/os/boot/multiboot2-memory-regions.js';
+const code = X86BootstrapEncoder.generateBootstrapBinary().codeBytes;
+function has(n: number[]) { outer: for (let i=0;i<=code.length-n.length;i++){ for(let j=0;j<n.length;j++) if(code[i+j]!==n[j]) continue outer; return true; } return false; }
+const u32=(n:number)=>[n&255,(n>>>8)&255,(n>>>16)&255,(n>>>24)&255];
+const u64=(n:bigint)=>[...u32(Number(n&0xffffffffn)),...u32(Number((n>>32n)&0xffffffffn))];
+const stack=BOOTSTRAP_PHYSICAL_MEMORY_RESERVATIONS.find(r=>r.base===0x24c000n);
+const gs=BOOTSTRAP_PHYSICAL_MEMORY_RESERVATIONS.find(r=>r.base===0x251000n);
+assert.equal(BOOTSTRAP_CPU_LOCAL_RESERVATIONS.length,2);
+assert.ok(stack); assert.ok(gs);
+assert.equal(stack.length,0x4000n); assert.equal(gs.length,0x1000n);
+assert.equal(stack.base+stack.length,0x250000n); assert.equal(0x250000n%16n,0n);
+assert.ok(has([0xb9,1,1,0,0xc0,0x48,0xb8,...u64(0x251000n)]),'IA32_GS_BASE must target reserved GS page');
+assert.ok(has([0xb9,2,1,0,0xc0]),'IA32_KERNEL_GS_BASE must be initialized');
+assert.ok(has([0x48,0xb8,...u64(0x250000n),0x65,0x48,0x89,0x04,0x25,0,0,0,0]),'GS:[0] must receive reserved stack top');
+assert.ok(has([0x65,0x48,0x89,0x24,0x25,8,0,0,0]),'entry must save user RSP at GS:[8]');
+assert.ok(has([0x65,0x48,0x8b,0x24,0x25,0,0,0,0]),'entry must load kernel RSP from GS:[0]');
+console.log('PHASE719_BOOTSTRAP_GS_MEMORY_CONTRACT_OK');
+console.log('Structural contract only; no claim of GS+16 ABI installation, AP/SMP, or live hardware mapping.');
