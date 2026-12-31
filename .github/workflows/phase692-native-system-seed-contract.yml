@@ -4,6 +4,7 @@ on:
     paths:
       - 'src/runtime/os/components/09-system-seed-contract.*'
       - 'src/runtime/os/userland/init.c'
+      - 'src/runtime/os/userland/init.ld'
       - 'scripts/build-system-seed.ts'
       - '.github/workflows/phase645-iso-system-seed.yml'
       - 'src/runtime/os/arch/x86_64/initramfs-native-boot.c'
