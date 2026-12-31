@@ -38,3 +38,7 @@ jobs:
           grep -q 'kernel-stack-pmm.c' /tmp/nusantara-phase597.elf.native.json
           grep -q '"nativeKernelStackPmmLinked": true' /tmp/nusantara-phase597.elf.native.json
           grep -q '"nativeKernelStackPmmInvokedAtRuntime": false' /tmp/nusantara-phase597.elf.native.json
+          grep -q 'native-legacy-timer-platform.c' /tmp/nusantara-phase597.elf.native.json
+          grep -q 'native-timer-irq0.S' /tmp/nusantara-phase597.elf.native.json
+          grep -q '"nativeLegacyTimerSubsystemLinked": true' /tmp/nusantara-phase597.elf.native.json
+          grep -q '"nativeLegacyTimerSubsystemInvokedAtRuntime": false' /tmp/nusantara-phase597.elf.native.json
