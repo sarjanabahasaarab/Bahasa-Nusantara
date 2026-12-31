@@ -6,6 +6,7 @@
 typedef struct {
  uint64_t root[512], tables[8][512]; uint8_t table_used[8];
  uint8_t data[8][4096]; uint8_t data_used[8]; unsigned invalidations;
+ unsigned resolve_calls, fail_resolve_call; uint8_t fail_free_once;
 } fixture;
 static int table_ptr(void *c,uint64_t p,uint64_t **out){
  fixture*f=c;unsigned i;if(p==0x1000){*out=f->root;return 0;}
@@ -17,8 +18,8 @@ static int table_alloc(void*c,uint64_t*p,uint64_t**out){
 static int table_free(void*c,uint64_t p){fixture*f=c;unsigned i;for(i=0;i<8;i++)if(p==0x2000u+(uint64_t)i*4096u&&f->table_used[i]){f->table_used[i]=0;return 0;}return -1;}
 static int invalidate(void*c,uint64_t va){fixture*f=c;(void)va;f->invalidations++;return 0;}
 static int frame_alloc(void*c,uint64_t*p){fixture*f=c;unsigned i;for(i=0;i<8;i++)if(!f->data_used[i]){f->data_used[i]=1;memset(f->data[i],0,4096);*p=0x100000u+(uint64_t)i*4096u;return 0;}return -1;}
-static int frame_free(void*c,uint64_t p){fixture*f=c;unsigned i;for(i=0;i<8;i++)if(p==0x100000u+(uint64_t)i*4096u&&f->data_used[i]){f->data_used[i]=0;return 0;}return -1;}
-static int frame_resolve(void*c,uint64_t p,uint8_t**out){fixture*f=c;unsigned i;for(i=0;i<8;i++)if(p==0x100000u+(uint64_t)i*4096u&&f->data_used[i]){*out=f->data[i];return 0;}return -1;}
+static int frame_free(void*c,uint64_t p){fixture*f=c;unsigned i;if(f->fail_free_once){f->fail_free_once=0;return -1;}for(i=0;i<8;i++)if(p==0x100000u+(uint64_t)i*4096u&&f->data_used[i]){f->data_used[i]=0;return 0;}return -1;}
+static int frame_resolve(void*c,uint64_t p,uint8_t**out){fixture*f=c;unsigned i;f->resolve_calls++;if(f->fail_resolve_call&&f->resolve_calls==f->fail_resolve_call)return -1;for(i=0;i<8;i++)if(p==0x100000u+(uint64_t)i*4096u&&f->data_used[i]){*out=f->data[i];return 0;}return -1;}
 static void w16(uint8_t*p,uint16_t v){p[0]=(uint8_t)v;p[1]=(uint8_t)(v>>8);}
 static void w32(uint8_t*p,uint32_t v){unsigned i;for(i=0;i<4;i++)p[i]=(uint8_t)(v>>(8*i));}
 static void w64(uint8_t*p,uint64_t v){unsigned i;for(i=0;i<8;i++)p[i]=(uint8_t)(v>>(8*i));}
@@ -54,6 +55,17 @@ int main(void){
  assert(nus_elf64_pmm_backend_destroy(&backend)==0);
  assert(backend.page_count==0&&!backend.committed);
  for(unsigned i=0;i<8;i++)assert(!f.data_used[i]&&!f.table_used[i]);
- puts("[LULUS] Phase 730: ELF RX copied through physical alias, user PTE is RX, BSS zeroed, teardown frees mappings and frames.");
+ /* Force copy failure after mapping, then force the first abort-time frame
+  * release to fail. The abort must unlock the backend and retain ownership
+  * metadata so an explicit destroy retry can finish cleanup safely. */
+ f.fail_resolve_call=f.resolve_calls+2u;
+ f.fail_free_once=1u;
+ assert(nus_elf64_load_user_image(elf,sizeof elf,&ops,&entry)==NUS_ELF64_LOAD_BACKEND);
+ assert(!backend.active&&backend.page_count==1u&&!backend.committed);
+ assert(f.data_used[0]);
+ assert(nus_elf64_pmm_backend_destroy(&backend)==0);
+ assert(backend.page_count==0u&&!backend.active&&!backend.committed);
+ for(unsigned i=0;i<8;i++)assert(!f.data_used[i]&&!f.table_used[i]);
+ puts("[LULUS] Phase 731: abort releases transaction lock on cleanup failure; retained frame ownership is safely reclaimed by destroy retry.");
  return 0;
 }
