@@ -62,3 +62,21 @@ nus_x86_64_syscall_packet_slot_status nus_x86_64_syscall_packet_slot_retire(
     slot->phase = NUS_X86_64_SYSCALL_PACKET_SLOT_IDLE;
     return NUS_X86_64_SYSCALL_PACKET_SLOT_OK;
 }
+
+nus_x86_64_syscall_packet_slot_status nus_x86_64_syscall_packet_slot_dispatch(
+    nus_x86_64_syscall_packet_slot_t *slot,
+    const nus_x86_64_syscall_c_call_packet_t *packet,
+    nus_x86_64_syscall_c_adapter_status *adapter_status_out) {
+    uint64_t generation = 0u;
+    nus_x86_64_syscall_c_adapter_status adapter_status;
+    nus_x86_64_syscall_packet_slot_status status;
+    if (adapter_status_out == NULL)
+        return NUS_X86_64_SYSCALL_PACKET_SLOT_INVALID_ARGUMENT;
+    status = nus_x86_64_syscall_packet_slot_prepare(slot, packet, &generation);
+    if (status != NUS_X86_64_SYSCALL_PACKET_SLOT_OK) return status;
+    adapter_status = nus_x86_64_syscall_c_adapter_dispatch(&slot->packet);
+    status = nus_x86_64_syscall_packet_slot_complete(slot, generation, adapter_status);
+    if (status != NUS_X86_64_SYSCALL_PACKET_SLOT_OK) return status;
+    *adapter_status_out = adapter_status;
+    return nus_x86_64_syscall_packet_slot_retire(slot, generation);
+}
