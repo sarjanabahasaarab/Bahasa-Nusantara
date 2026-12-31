@@ -1,0 +1,92 @@
+name: NUSANTARA OS PC ISO Durable Release
+
+on:
+  push:
+    tags:
+      - "pc-v*"
+
+permissions:
+  contents: write
+
+jobs:
+  build-and-publish:
+    name: Build, boot-verify and publish PC ISO
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Checkout tagged source
+        uses: actions/checkout@v4
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+      - name: Install native PC ISO toolchain
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends clang lld llvm gcc nasm make grub-common grub-pc-bin grub-efi-amd64-bin xorriso mtools qemu-system-x86 dosfstools gdisk util-linux file ovmf kmod
+      - name: Install project dependencies
+        run: npm ci
+      - name: Run ISO and installer safety regressions
+        run: |
+          set -euo pipefail
+          bash -n scripts/make-iso
+          bash -n scripts/install-bootloader
+          bash pengujian/os/uji_make_iso_branding_fase214.sh
+          bash pengujian/os/uji_iso_release_hardening_fase520.sh
+          bash pengujian/os/uji_pci_boot_fase528.sh
+          bash pengujian/os/uji_fs_v3_publish_staged_file_fase632.sh
+          sudo modprobe loop
+          sudo bash pengujian/os/uji_bootloader_install_loopback_fase638.sh
+      - name: Build native kernel and BIOS/UEFI ISO
+        run: |
+          set -euo pipefail
+          mkdir -p release
+          bash scripts/build-kernel release/nusantara-kernel.elf
+          NUSANTARA_REQUIRE_UEFI=1 bash scripts/make-iso release/nusantara-kernel.elf release/nusantara-os-pc.iso
+      - name: Verify boot catalog, kernel and ISO checksums
+        run: |
+          set -euo pipefail
+          test -s release/nusantara-os-pc.iso
+          grub-file --is-x86-multiboot2 release/nusantara-kernel.elf
+          xorriso -indev release/nusantara-os-pc.iso -report_el_torito plain | tee release/el-torito-report.txt
+          grep -Eiq 'BIOS' release/el-torito-report.txt
+          grep -Eiq 'UEFI' release/el-torito-report.txt
+          sha256sum release/nusantara-kernel.elf release/nusantara-os-pc.iso > release/SHA256SUMS
+          sha256sum -c release/SHA256SUMS
+      - name: Boot ISO in QEMU
+        shell: bash
+        run: |
+          set -euo pipefail
+          log=release/qemu-serial.log
+          qemu_exit=0
+          timeout --signal=TERM --kill-after=2s 20s qemu-system-x86_64 -machine pc -cpu qemu64,+nx -m 512M -cdrom release/nusantara-os-pc.iso -boot d -serial "file:$log" -display none -no-reboot -no-shutdown || qemu_exit=$?
+          if [[ "$qemu_exit" -ne 124 && "$qemu_exit" -ne 0 ]]; then
+            echo "[GAGAL] QEMU exit tidak terduga: $qemu_exit" >&2
+            exit 1
+          fi
+          grep -Fq "NUSANTARA_KERNEL_BOOT_OK" "$log"
+          cat "$log"
+      - name: Finalize release manifest
+        run: |
+          set -euo pipefail
+          printf 'tag=%s\ncommit=%s\n' "$GITHUB_REF_NAME" "$GITHUB_SHA" > release/RELEASE-METADATA.txt
+          sha256sum release/nusantara-kernel.elf release/nusantara-os-pc.iso release/el-torito-report.txt release/qemu-serial.log release/RELEASE-METADATA.txt > release/SHA256SUMS
+          sha256sum -c release/SHA256SUMS
+      - name: Publish durable GitHub Release assets
+        uses: softprops/action-gh-release@v2
+        with:
+          name: "NUSANTARA OS PC ${{ github.ref_name }}"
+          generate_release_notes: true
+          fail_on_unmatched_files: true
+          files: |
+            release/nusantara-os-pc.iso
+            release/nusantara-kernel.elf
+            release/SHA256SUMS
+            release/RELEASE-METADATA.txt
+            release/el-torito-report.txt
+            release/qemu-serial.log
+          body: |
+            ISO PC x86_64 yang dibangun dari tag ini dan diverifikasi boot melalui QEMU BIOS/UEFI.
+
+            **Batas dukungan:** kelulusan ini membuktikan build ISO dan boot kernel pada konfigurasi QEMU yang tercatat. Ini bukan sertifikasi dukungan semua perangkat keras PC dan bukan bukti installer end-to-end/root filesystem persisten siap produksi. Lihat audit 20 komponen untuk matriks dukungan dan gerbang instalasi.
