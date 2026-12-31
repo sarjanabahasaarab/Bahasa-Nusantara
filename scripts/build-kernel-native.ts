@@ -49,7 +49,15 @@ const initramfsBootSource = join(root, 'src/runtime/os/arch/x86_64/initramfs-nat
 const initramfsRofsSource = join(root, 'src/runtime/os/components/09-initramfs-rofs.c');
 const systemSeedContractSource = join(root, 'src/runtime/os/components/09-system-seed-contract.c');
 const nativeElf64LoaderSource = join(root, 'src/runtime/os/arch/x86_64/native-elf64-loader.c');
-for (const file of [pciSource, pciHeader, contractSource, pciProbeSource, virtioPciSource, virtioBlkDiscoverySource, virtioBlkResourcesSource, freestandingMemorySource, bootstrapDmaSource, bootstrapDmaProbeSource, dmaBufferSource, dmaSyncSource, dmaSyncNativeSource, bootstrapPmmSource, bootstrapDirectMapSource, bootstrapPmmProbeSource, pageTableSource, physicalFrameAllocatorSource, kernelStackPmmSource, rootDeviceSource, initramfsParserSource, moduleCatalogSource, pmmRangeReservationSource, initramfsBootSource, initramfsRofsSource, systemSeedContractSource, nativeElf64LoaderSource]) {
+const nativeIdtSource = join(root, 'src/runtime/os/arch/x86_64/native-idt.c');
+const nativeTimerIdtSource = join(root, 'src/runtime/os/arch/x86_64/native-timer-idt.c');
+const nativePicSource = join(root, 'src/runtime/os/arch/x86_64/native-pic8259.c');
+const nativePitSource = join(root, 'src/runtime/os/arch/x86_64/native-pit8254.c');
+const nativeRescheduleGateSource = join(root, 'src/runtime/os/arch/x86_64/native-reschedule-gate.c');
+const nativeTimerIrqSource = join(root, 'src/runtime/os/arch/x86_64/native-timer-irq.c');
+const nativeLegacyTimerPlatformSource = join(root, 'src/runtime/os/arch/x86_64/native-legacy-timer-platform.c');
+const nativeTimerIrqStubSource = join(root, 'src/runtime/os/arch/x86_64/native-timer-irq0.S');
+for (const file of [pciSource, pciHeader, contractSource, pciProbeSource, virtioPciSource, virtioBlkDiscoverySource, virtioBlkResourcesSource, freestandingMemorySource, bootstrapDmaSource, bootstrapDmaProbeSource, dmaBufferSource, dmaSyncSource, dmaSyncNativeSource, bootstrapPmmSource, bootstrapDirectMapSource, bootstrapPmmProbeSource, pageTableSource, physicalFrameAllocatorSource, kernelStackPmmSource, rootDeviceSource, initramfsParserSource, moduleCatalogSource, pmmRangeReservationSource, initramfsBootSource, initramfsRofsSource, systemSeedContractSource, nativeElf64LoaderSource, nativeIdtSource, nativeTimerIdtSource, nativePicSource, nativePitSource, nativeRescheduleGateSource, nativeTimerIrqSource, nativeLegacyTimerPlatformSource, nativeTimerIrqStubSource]) {
   if (!existsSync(file)) throw new Error(`Phase 528 source missing: ${file}`);
 }
 
@@ -81,6 +89,14 @@ try {
   const initramfsRofsObject = join(temp, 'initramfs-rofs.o');
   const systemSeedContractObject = join(temp, 'system-seed-contract.o');
   const nativeElf64LoaderObject = join(temp, 'native-elf64-loader.o');
+  const nativeIdtObject = join(temp, 'native-idt.o');
+  const nativeTimerIdtObject = join(temp, 'native-timer-idt.o');
+  const nativePicObject = join(temp, 'native-pic8259.o');
+  const nativePitObject = join(temp, 'native-pit8254.o');
+  const nativeRescheduleGateObject = join(temp, 'native-reschedule-gate.o');
+  const nativeTimerIrqObject = join(temp, 'native-timer-irq.o');
+  const nativeLegacyTimerPlatformObject = join(temp, 'native-legacy-timer-platform.o');
+  const nativeTimerIrqStubObject = join(temp, 'native-timer-irq0.o');
   const nativeElf = join(temp, 'native-modules.elf');
   const nativeBinary = join(temp, 'native-modules.bin');
   const linkerScript = join(temp, 'native-modules.ld');
@@ -133,6 +149,14 @@ try {
   run('clang', [...commonFlags, '-I' + join(root, 'src/runtime/os/arch/x86_64/freestanding'), initramfsRofsSource, '-o', initramfsRofsObject]);
   run('clang', [...commonFlags, systemSeedContractSource, '-o', systemSeedContractObject]);
   run('clang', [...commonFlags, nativeElf64LoaderSource, '-o', nativeElf64LoaderObject]);
+  run('clang', [...commonFlags, nativeIdtSource, '-o', nativeIdtObject]);
+  run('clang', [...commonFlags, nativeTimerIdtSource, '-o', nativeTimerIdtObject]);
+  run('clang', [...commonFlags, nativePicSource, '-o', nativePicObject]);
+  run('clang', [...commonFlags, nativePitSource, '-o', nativePitObject]);
+  run('clang', [...commonFlags, nativeRescheduleGateSource, '-o', nativeRescheduleGateObject]);
+  run('clang', [...commonFlags, nativeTimerIrqSource, '-o', nativeTimerIrqObject]);
+  run('clang', [...commonFlags, nativeLegacyTimerPlatformSource, '-o', nativeLegacyTimerPlatformObject]);
+  run('clang', ['--target=x86_64-unknown-none-elf', '-ffreestanding', '-fno-pic', '-c', nativeTimerIrqStubSource, '-o', nativeTimerIrqStubObject]);
   const nativeAlignmentPadding = (16 - (bootstrap.byteLength % 16)) % 16;
   const nativePhysicalAddress = textPhysicalAddress + bootstrap.byteLength + nativeAlignmentPadding;
 
@@ -149,9 +173,9 @@ SECTIONS
 }
 `;
   writeFileSync(linkerScript, linker);
-  run('ld.lld', ['-m', 'elf_x86_64', '-T', linkerScript, pciProbeObject, virtioPciObject, virtioBlkDiscoveryObject, virtioBlkResourcesObject, freestandingMemoryObject, bootstrapDmaObject, bootstrapDmaProbeObject, dmaBufferObject, dmaSyncObject, dmaSyncNativeObject, bootstrapPmmProbeObject, pageTableObject, bootstrapPmmObject, bootstrapDirectMapObject, kernelStackPmmObject, physicalFrameAllocatorObject, rootDeviceObject, initramfsParserObject, moduleCatalogObject, pmmRangeReservationObject, initramfsBootObject, initramfsRofsObject, systemSeedContractObject, nativeElf64LoaderObject, pciObject, contractObject, '-o', nativeElf]);
+  run('ld.lld', ['-m', 'elf_x86_64', '-T', linkerScript, pciProbeObject, virtioPciObject, virtioBlkDiscoveryObject, virtioBlkResourcesObject, freestandingMemoryObject, bootstrapDmaObject, bootstrapDmaProbeObject, dmaBufferObject, dmaSyncObject, dmaSyncNativeObject, bootstrapPmmProbeObject, pageTableObject, bootstrapPmmObject, bootstrapDirectMapObject, kernelStackPmmObject, physicalFrameAllocatorObject, rootDeviceObject, initramfsParserObject, moduleCatalogObject, pmmRangeReservationObject, initramfsBootObject, initramfsRofsObject, systemSeedContractObject, nativeElf64LoaderObject, nativeIdtObject, nativeTimerIdtObject, nativePicObject, nativePitObject, nativeRescheduleGateObject, nativeTimerIrqObject, nativeLegacyTimerPlatformObject, nativeTimerIrqStubObject, pciObject, contractObject, '-o', nativeElf]);
   const symbols = execFileSync('llvm-readelf', ['-s', nativeElf], { encoding: 'utf8' });
-  for (const symbol of ['nusantara_kernel_native_pci_probe', 'nus_pci_cf8cfc_init', 'nus_pci_cf8cfc_read32', 'nus_x86_64_in32', 'nus_x86_64_out32', 'nusantara_kernel_native_contract', 'nusantara_kernel_native_bootstrap_pmm_probe', 'nus_x86_64_bootstrap_pmm_page_table_init', 'nus_x86_64_bootstrap_direct_map_resolve', 'nus_x86_64_pt_map_mmio_page', 'nus_x86_64_pt_unmap_mmio_page', 'nus_x86_64_kernel_stack_pmm_init', 'nus_x86_64_kernel_stack_pmm_map', 'nus_x86_64_kernel_stack_pmm_unmap', 'nusantara_os_pmm_init', 'nusantara_os_pmm_allocate', 'nusantara_os_pmm_free', 'nus_mb2_parse_root_device', 'nus_mb2_find_module', 'nus_initramfs_newc_walk', 'nusantara_kernel_native_initramfs_probe', 'nus_initramfs_rofs_mount', 'nus_initramfs_rofs_lookup', 'nus_initramfs_rofs_read', 'nus_system_seed_validate', 'nus_elf64_load_user_image', 'nus_virtio_blk_pci_discover', 'nus_virtio_blk_pci_probe_resources', 'nus_virtio_pci_parse_capabilities', 'nusantara_kernel_native_bootstrap_dma_probe', 'nus_x86_64_bootstrap_dma_allocate', 'nus_x86_64_dma_sync_ops_init']) {
+  for (const symbol of ['nusantara_kernel_native_pci_probe', 'nus_pci_cf8cfc_init', 'nus_pci_cf8cfc_read32', 'nus_x86_64_in32', 'nus_x86_64_out32', 'nusantara_kernel_native_contract', 'nusantara_kernel_native_bootstrap_pmm_probe', 'nus_x86_64_bootstrap_pmm_page_table_init', 'nus_x86_64_bootstrap_direct_map_resolve', 'nus_x86_64_pt_map_mmio_page', 'nus_x86_64_pt_unmap_mmio_page', 'nus_x86_64_kernel_stack_pmm_init', 'nus_x86_64_kernel_stack_pmm_map', 'nus_x86_64_kernel_stack_pmm_unmap', 'nusantara_os_pmm_init', 'nusantara_os_pmm_allocate', 'nusantara_os_pmm_free', 'nus_mb2_parse_root_device', 'nus_mb2_find_module', 'nus_initramfs_newc_walk', 'nusantara_kernel_native_initramfs_probe', 'nus_initramfs_rofs_mount', 'nus_initramfs_rofs_lookup', 'nus_initramfs_rofs_read', 'nus_system_seed_validate', 'nus_elf64_load_user_image', 'nus_virtio_blk_pci_discover', 'nus_virtio_blk_pci_probe_resources', 'nus_virtio_pci_parse_capabilities', 'nusantara_kernel_native_bootstrap_dma_probe', 'nus_x86_64_bootstrap_dma_allocate', 'nus_x86_64_dma_sync_ops_init', 'nus_x86_64_native_idt_attach', 'nus_x86_64_native_timer_idt_configure', 'nus_x86_64_pic8259_init', 'nus_x86_64_pit8254_set_frequency', 'nus_x86_64_reschedule_gate_request', 'nus_x86_64_timer_irq_dispatch', 'nus_x86_64_legacy_timer_platform_start', 'nus_x86_64_timer_irq0_stub']) {
     if (!symbols.includes(symbol)) throw new Error('Phase 528 native symbol missing: ' + symbol);
   }
   run('llvm-objcopy', ['-O', 'binary', '--only-section=.text', '--only-section=.rodata', '--only-section=.data', nativeElf, nativeBinary]);
@@ -196,7 +220,7 @@ SECTIONS
     nativePayloadSha256: sha256(nativePayload),
     kernelBytes: kernelBytes.byteLength,
     kernelSha256: sha256(kernelBytes),
-    modules: ['pci-config.c', 'kernel-native-contract.c', 'pci-enumeration-boot.c', 'virtio-pci.c', 'virtio-block-pci-discovery.c', 'virtio-block-pci-resources.c', 'freestanding-memory.c', 'bootstrap-dma-buffer.c', 'bootstrap-dma-runtime-probe.c', 'dma-buffer.c', 'dma-sync.c', 'dma-sync-native.c', 'bootstrap-pmm-runtime-probe.c', 'x86-bootstrap-pmm-page-table.c', 'x86-bootstrap-direct-map.c', 'x86-page-table.c', 'physical-frame-allocator.c', 'kernel-stack-pmm.c', '09-multiboot2-root-device.c', '09-multiboot2-module.c', '09-initramfs-newc.c', '09-pmm-range-reservation.c', '09-initramfs-rofs.c', '09-system-seed-contract.c', 'initramfs-native-boot.c', 'native-elf64-loader.c'],
+    modules: ['pci-config.c', 'kernel-native-contract.c', 'pci-enumeration-boot.c', 'virtio-pci.c', 'virtio-block-pci-discovery.c', 'virtio-block-pci-resources.c', 'freestanding-memory.c', 'bootstrap-dma-buffer.c', 'bootstrap-dma-runtime-probe.c', 'dma-buffer.c', 'dma-sync.c', 'dma-sync-native.c', 'bootstrap-pmm-runtime-probe.c', 'x86-bootstrap-pmm-page-table.c', 'x86-bootstrap-direct-map.c', 'x86-page-table.c', 'physical-frame-allocator.c', 'kernel-stack-pmm.c', '09-multiboot2-root-device.c', '09-multiboot2-module.c', '09-initramfs-newc.c', '09-pmm-range-reservation.c', '09-initramfs-rofs.c', '09-system-seed-contract.c', 'initramfs-native-boot.c', 'native-elf64-loader.c', 'native-idt.c', 'native-timer-idt.c', 'native-pic8259.c', 'native-pit8254.c', 'native-reschedule-gate.c', 'native-timer-irq.c', 'native-legacy-timer-platform.c', 'native-timer-irq0.S'],
     nativeMultiboot2RootPartuuidParserLinked: true,
     nativeMultiboot2RootPartuuidParserExecutedBeforeBootSentinel: true,
     nativeInitramfsNewcParserLinked: true,
@@ -221,6 +245,9 @@ SECTIONS
     nativeKernelStackPmmLinked: true,
     nativeKernelStackPmmInvokedAtRuntime: false,
     nativeKernelStackPmmIntegrationBoundary: 'Not initialized by boot path: bootstrap PMM ABI, memory-map reservation, active page-table context, and synchronous SMP TLB invalidation are not yet bridged.'
+    nativeLegacyTimerSubsystemLinked: true,
+    nativeLegacyTimerSubsystemInvokedAtRuntime: false,
+    nativeLegacyTimerSubsystemIntegrationBoundary: 'PIC/PIT/IDT/IRQ0 bridge and deferred reschedule gate are compiled and linked. The BSP boot path does not yet attach the live bootstrap IDT, initialize a persistent per-CPU timer platform, or unmask IRQ0. No timer interrupt delivery is claimed.'
   };
   writeFileSync(`${outputPath}.native.json`, JSON.stringify(manifest, null, 2) + '\n');
   console.log('[LULUS] Native kernel-stack PMM dan physical-frame allocator terkompilasi serta tertaut; runtime activation belum dilakukan.');
