@@ -26,8 +26,10 @@ typedef struct nus_x86_64_legacy_timer_platform {
  uint32_t reserved;
 } nus_x86_64_legacy_timer_platform;
 /*
- * Call with local interrupts disabled and a valid IDT table address, GDT/TSS,
- * kernel stack, and exception gates already prepared. Installs vector 32,
+ * Caller must zero-initialize the platform and preinitialize/populate the IDT,
+ * including all exception gates. This routine preserves those gates. Call with
+ * local interrupts disabled and valid GDT/TSS and kernel interrupt stack.
+ * Installs vector 32,
  * programs PIT channel 0, then unmasks IRQ0 as the final operation.
  */
 int nus_x86_64_legacy_timer_platform_start(
@@ -35,8 +37,6 @@ int nus_x86_64_legacy_timer_platform_start(
  nus_x86_64_native_idt *idt,
  nus_x86_64_reschedule_gate *gate,
  uint32_t frequency_hz,
- const nus_x86_64_idt_ops *idt_ops,
- uint64_t idt_address,
  nus_x86_64_interrupts_disabled_fn interrupts_disabled,
  void *context);
 #ifdef __cplusplus
