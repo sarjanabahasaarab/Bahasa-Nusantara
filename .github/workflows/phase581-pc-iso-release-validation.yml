@@ -116,8 +116,7 @@ jobs:
           cd artifacts/phase581
           sha256sum nusantara-kernel.elf nusantara-os.iso el-torito-report.txt qemu-serial.log bootloader-loopback.log > SHA256SUMS
           sha256sum -c SHA256SUMS
-          printf 'commit=%s
-' "$GITHUB_SHA" > RELEASE-METADATA.txt
+          printf 'commit=%s\n' "$GITHUB_SHA" > RELEASE-METADATA.txt
 
       - name: Upload boot-verified PC ISO
         uses: actions/upload-artifact@v4
