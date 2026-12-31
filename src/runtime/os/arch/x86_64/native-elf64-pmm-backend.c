@@ -67,6 +67,10 @@ static int backend_commit(void *opaque){
 static void backend_abort(void *opaque){
  nus_elf64_pmm_backend *b=(nus_elf64_pmm_backend*)opaque;
  if(!b||b->committed)return;
+ /* Abort is best-effort and cannot return an error to the loader. Drop the
+  * transaction lock even when cleanup stalls so backend_destroy can retry
+  * using the ownership metadata retained below. */
+ b->active=0;
  while(b->page_count){
   nus_elf64_pmm_page *p=&b->pages[b->page_count-1u];
   if(p->mapped){
