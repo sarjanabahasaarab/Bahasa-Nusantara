@@ -3,21 +3,25 @@
 #include <assert.h>
 #include <stdint.h>
 #include <string.h>
-typedef struct {uint64_t root[512],tables[4][512];uint8_t used[4];uint8_t frames[4][4096];uint8_t frame_used[4];} fixture;
-static int table_ptr(void*c,uint64_t p,uint64_t**out){fixture*f=c;unsigned i;if(p==0x1000){*out=f->root;return 0;}for(i=0;i<4;i++)if(f->used[i]&&p==0x2000u+(uint64_t)i*4096u){*out=f->tables[i];return 0;}return -1;}
-static int table_alloc(void*c,uint64_t*p,uint64_t**out){fixture*f=c;unsigned i;for(i=0;i<4;i++)if(!f->used[i]){f->used[i]=1;memset(f->tables[i],0,4096);*p=0x2000u+(uint64_t)i*4096u;*out=f->tables[i];return 0;}return -1;}
-static int table_free(void*c,uint64_t p){fixture*f=c;unsigned i;for(i=0;i<4;i++)if(f->used[i]&&p==0x2000u+(uint64_t)i*4096u){f->used[i]=0;return 0;}return -1;}
+typedef struct {uint64_t root[512],tables[8][512];uint8_t used[8];uint8_t frames[4][4096];uint8_t frame_used[4];uint8_t pmm_frames[4][4096];} fixture;
+static int table_ptr(void*c,uint64_t p,uint64_t**out){fixture*f=c;unsigned i;if(p==0x1000){*out=f->root;return 0;}for(i=0;i<8;i++)if(f->used[i]&&p==0x2000u+(uint64_t)i*4096u){*out=f->tables[i];return 0;}return -1;}
+static int table_alloc(void*c,uint64_t*p,uint64_t**out){fixture*f=c;unsigned i;for(i=0;i<8;i++)if(!f->used[i]){f->used[i]=1;memset(f->tables[i],0,4096);*p=0x2000u+(uint64_t)i*4096u;*out=f->tables[i];return 0;}return -1;}
+static int table_free(void*c,uint64_t p){fixture*f=c;unsigned i;for(i=0;i<8;i++)if(f->used[i]&&p==0x2000u+(uint64_t)i*4096u){f->used[i]=0;return 0;}return -1;}
 static int invalidate(void*c,uint64_t a){(void)c;(void)a;return 0;}
 static int frame_alloc(void*c,uint64_t*p){fixture*f=c;unsigned i;for(i=0;i<4;i++)if(!f->frame_used[i]){f->frame_used[i]=1;*p=0x100000u+(uint64_t)i*4096u;return 0;}return -1;}
 static int frame_free(void*c,uint64_t p){fixture*f=c;unsigned i;for(i=0;i<4;i++)if(f->frame_used[i]&&p==0x100000u+(uint64_t)i*4096u){f->frame_used[i]=0;return 0;}return -1;}
 static int frame_resolve(void*c,uint64_t p,uint8_t**out){fixture*f=c;unsigned i;for(i=0;i<4;i++)if(f->frame_used[i]&&p==0x100000u+(uint64_t)i*4096u){*out=f->frames[i];return 0;}return -1;}
-static int zero_frame(void*c,uint64_t p){uint8_t*alias=0;if(frame_resolve(c,p,&alias))return -1;memset(alias,0,4096);return 0;}
+static int zero_frame(void*c,uint64_t p){fixture*f=c;unsigned i;if(p<0x200000u)return -1;i=(unsigned)((p-0x200000u)/4096u);if(i>=4u)return -1;memset(f->pmm_frames[i],0,4096);return 0;}
+static void w16(uint8_t*p,uint16_t v){p[0]=(uint8_t)v;p[1]=(uint8_t)(v>>8);}
+static void w32(uint8_t*p,uint32_t v){unsigned i;for(i=0;i<4;i++)p[i]=(uint8_t)(v>>(8*i));}
+static void w64(uint8_t*p,uint64_t v){unsigned i;for(i=0;i<8;i++)p[i]=(uint8_t)(v>>(8*i));}
+static void make_elf(uint8_t*b){memset(b,0,256);b[0]=0x7f;b[1]='E';b[2]='L';b[3]='F';b[4]=2;b[5]=1;b[6]=1;w16(b+16,2);w16(b+18,62);w32(b+20,1);w64(b+24,0x400000);w64(b+32,64);w16(b+52,64);w16(b+54,56);w16(b+56,1);w32(b+64,1);w32(b+68,5);w64(b+72,120);w64(b+80,0x400000);w64(b+96,4);w64(b+104,16);w64(b+112,4096);memcpy(b+120,"CODE",4);}
 int main(void){
  fixture f={0};nus_x86_64_page_table_ops pt={0};nusantara_os_physical_frame_allocator_t pmm={0};
  nusantara_os_memory_extent_t extent={0x200000u,0x4000u};uint8_t bitmap[1]={0};
  nus_elf64_pmm_backend elf={0};nus_elf64_pmm_page elf_pages[NUS_ELF64_PMM_MAX_PAGES];
  nus_x86_64_native_user_stack stack={0};uint64_t stack_frames[2];uint8_t stack_mapped[2];
- nus_x86_64_native_process_image process={0};uint8_t invalid_elf[64]={0};
+ nus_x86_64_native_process_image process={0};uint8_t invalid_elf[64]={0},valid_elf[256];
  assert(nusantara_os_pmm_init(&pmm,&extent,1,bitmap,sizeof bitmap)==NUSANTARA_OS_PMM_OK);
  pt.context=&f;pt.table_pointer=table_ptr;pt.allocate_table=table_alloc;pt.release_table=table_free;pt.invalidate_page_sync=invalidate;
  assert(nus_elf64_pmm_backend_init(&elf,&pt,0x1000,48,frame_alloc,frame_free,frame_resolve,&f,elf_pages,NUS_ELF64_PMM_MAX_PAGES)==0);
@@ -25,7 +29,14 @@ int main(void){
  assert(nus_x86_64_process_image_init(&process,&elf,&stack)==NUS_X86_64_PROCESS_IMAGE_OK);
  assert(nus_x86_64_process_image_create(&process,invalid_elf,sizeof invalid_elf,0x70000000u,2)==NUS_X86_64_PROCESS_IMAGE_ELF_FAILURE);
  assert(!process.loaded&&elf.page_count==0&&!stack.active&&stack.page_count==0);
+ make_elf(valid_elf);
+ assert(nus_x86_64_process_image_create(&process,valid_elf,sizeof valid_elf,0x70000000u,2)==NUS_X86_64_PROCESS_IMAGE_OK);
+ assert(process.loaded&&process.entry_point==0x400000u&&process.user_stack_top==0x70002000u);
+ assert(elf.committed&&elf.page_count==1u&&stack.active&&stack.page_count==2u);
+ assert(nusantara_os_pmm_free_frames(&pmm)==2u);
  assert(nus_x86_64_process_image_destroy(&process)==NUS_X86_64_PROCESS_IMAGE_OK);
  assert(!process.initialized&&nusantara_os_pmm_free_frames(&pmm)==4u);
+ for(unsigned i=0;i<4;i++)assert(!f.frame_used[i]);
+ for(unsigned i=0;i<8;i++)assert(!f.used[i]);
  return 0;
 }
