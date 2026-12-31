@@ -1,8 +1,13 @@
 /* SPDX-License-Identifier: Apache-2.0 */
 #include "../../src/runtime/os/arch/x86_64/native-context-switch.h"
 #include <assert.h>
+#include <stddef.h>
 #include <stdint.h>
 #include <string.h>
+_Static_assert(sizeof(nus_x86_64_kernel_context)==56u,"context ABI size");
+_Static_assert(offsetof(nus_x86_64_kernel_context,rsp)==0u,"RSP offset");
+_Static_assert(offsetof(nus_x86_64_kernel_context,rbx)==8u,"RBX offset");
+_Static_assert(offsetof(nus_x86_64_kernel_context,r15)==48u,"R15 offset");
 static nus_x86_64_kernel_context main_context;
 static nus_x86_64_kernel_context worker_context;
 static unsigned char worker_stack[16384] __attribute__((aligned(16)));
