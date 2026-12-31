@@ -14,9 +14,10 @@ nus_x86_64_dispatch_status nus_x86_64_scheduler_yield(
  if(status!=NUSANTARA_OS_SCHEDULER_OK||!next)
   return NUS_X86_64_DISPATCH_INVALID_CONTEXT;
  next_context=(nus_x86_64_kernel_context *)next->architecture_context;
- if(!next_context||next->saved_stack_pointer==0u||
-    next->saved_stack_pointer!=next_context->rsp)
+ if(!next_context||next_context->rsp==0u)
   return NUS_X86_64_DISPATCH_INVALID_CONTEXT;
+ /* RSP changes whenever a context is suspended; refresh the scheduler mirror. */
+ next->saved_stack_pointer=(uintptr_t)next_context->rsp;
  *selected_task_id=next->id;
  if(next_context!=active_context)
   nus_x86_64_context_switch(active_context,next_context);
