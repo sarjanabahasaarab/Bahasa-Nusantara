@@ -13,10 +13,12 @@ int main(void) {
  nus_x86_64_page_table_ops page_table={0};
  uint64_t frames[2]={0x3000u,0x4000u};
  uint8_t mapped[2]={1u,1u};
+ uint8_t user_mapped[2]={1u,1u};
  uint64_t base=NUS_X86_64_KERNEL_STACK_HIGHER_HALF+UINT64_C(0x20000);
  uint64_t top=base+2u*NUS_X86_64_PT_PAGE_SIZE;
  elf.pml4_physical=0x1000u;elf.committed=1u;
  user_stack.pml4_physical=0x1000u;user_stack.initialized=1u;user_stack.active=1u;
+ user_stack.stack_top=0x70002000u;user_stack.page_count=2u;user_stack.capacity=2u;user_stack.mapped=user_mapped;
  image.initialized=1u;image.loaded=1u;image.elf_backend=&elf;
  image.user_stack=&user_stack;image.entry_point=0x400000u;
  entry.ready_for_iret=1u;entry.iret.rip=0x400000u;
