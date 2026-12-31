@@ -21,6 +21,11 @@ on:
       - 'src/runtime/os/arch/x86_64/native-kernel-thread-lifecycle.*'
       - 'src/runtime/os/arch/x86_64/native-tss-scheduler-handoff.*'
       - 'pengujian/os/uji_native_tss_scheduler_handoff_fase743.*'
+      - 'pengujian/os/uji_iso_release_hardening_fase520.sh'
+      - 'scripts/build-system-seed.ts'
+      - 'scripts/make-iso'
+      - 'src/runtime/os/userland/init.c'
+      - 'src/runtime/os/userland/init.ld'
       - 'docs/os/PHASE-743-TSS-RSP0-SCHEDULER-HANDOFF.md'
       - 'pengujian/os/uji_native_kernel_thread_lifecycle_fase742.*'
       - 'docs/os/PHASE-742-SAFE-KERNEL-THREAD-REAPING.md'
@@ -60,6 +65,11 @@ on:
       - 'src/runtime/os/arch/x86_64/native-kernel-thread-lifecycle.*'
       - 'src/runtime/os/arch/x86_64/native-tss-scheduler-handoff.*'
       - 'pengujian/os/uji_native_tss_scheduler_handoff_fase743.*'
+      - 'pengujian/os/uji_iso_release_hardening_fase520.sh'
+      - 'scripts/build-system-seed.ts'
+      - 'scripts/make-iso'
+      - 'src/runtime/os/userland/init.c'
+      - 'src/runtime/os/userland/init.ld'
       - 'docs/os/PHASE-743-TSS-RSP0-SCHEDULER-HANDOFF.md'
       - 'pengujian/os/uji_native_kernel_thread_lifecycle_fase742.*'
       - 'docs/os/PHASE-742-SAFE-KERNEL-THREAD-REAPING.md'
@@ -107,3 +117,4 @@ jobs:
           bash pengujian/os/uji_native_scheduler_dispatch_fase741.sh
           bash pengujian/os/uji_native_kernel_thread_lifecycle_fase742.sh
           bash pengujian/os/uji_native_tss_scheduler_handoff_fase743.sh
+          bash pengujian/os/uji_iso_release_hardening_fase520.sh
