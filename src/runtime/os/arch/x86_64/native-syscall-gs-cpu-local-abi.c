@@ -13,8 +13,7 @@ nus_x86_64_gs_cpu_local_status nus_x86_64_gs_cpu_local_init(
     if (abi == NULL || extended_state == NULL ||
         !kernel_canonical(syscall_stack_top) ||
         (syscall_stack_top & UINT64_C(0xf)) != 0u ||
-        ((uintptr_t)extended_state & (uintptr_t)7u) != 0u ||
-        !kernel_canonical((uint64_t)(uintptr_t)extended_state)) {
+        ((uintptr_t)extended_state & (uintptr_t)7u) != 0u) {
         return NUS_X86_64_GS_CPU_LOCAL_INVALID_ARGUMENT;
     }
     if (extended_state->magic != NUS_X86_64_SYSCALL_CPU_LOCAL_MAGIC ||
@@ -33,12 +32,10 @@ nus_x86_64_gs_cpu_local_status nus_x86_64_gs_cpu_local_init(
 
 nus_x86_64_gs_cpu_local_status nus_x86_64_gs_cpu_local_validate(
     const nus_x86_64_gs_cpu_local_abi_t *abi) {
-    if (abi == NULL || !kernel_canonical((uint64_t)(uintptr_t)abi) ||
-        ((uintptr_t)abi & (uintptr_t)7u) != 0u ||
+    if (abi == NULL || ((uintptr_t)abi & (uintptr_t)7u) != 0u ||
         !kernel_canonical(abi->syscall_stack_top) ||
         (abi->syscall_stack_top & UINT64_C(0xf)) != 0u ||
         abi->extended_state == NULL ||
-        !kernel_canonical((uint64_t)(uintptr_t)abi->extended_state) ||
         ((uintptr_t)abi->extended_state & (uintptr_t)7u) != 0u) {
         return NUS_X86_64_GS_CPU_LOCAL_INVALID_ARGUMENT;
     }
