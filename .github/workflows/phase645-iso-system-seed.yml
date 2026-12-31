@@ -4,7 +4,7 @@ on:
   pull_request:
     paths:
       - "assets/system-seed/**"
-      - "scripts/build-system-seed.ts"
+      - "scripts/build-system-seed.ts"\n      - "src/runtime/os/userland/init.c"\n      - "src/runtime/os/components/09-system-seed-contract.*"\n      - "pengujian/os/uji_system_seed_contract_fase692.*"
       - "scripts/make-iso"
       - "src/runtime/os/components/09-initramfs-newc.*"
       - "pengujian/os/uji_system_seed_archive_fase645.*"
