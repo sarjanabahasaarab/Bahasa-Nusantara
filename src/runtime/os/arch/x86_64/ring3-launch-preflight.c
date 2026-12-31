@@ -1,6 +1,9 @@
 /* SPDX-License-Identifier: Apache-2.0 */
 #include "ring3-launch-preflight.h"
 #include <stddef.h>
+static int user_address(uint64_t a) {
+ return a>=UINT64_C(0x10000)&&a<UINT64_C(0x0000800000000000);
+}
 nus_x86_64_launch_status nus_x86_64_ring3_launch_preflight(
  const nus_x86_64_native_process_image *image,
  const nus_x86_64_user_entry_context *entry,
@@ -9,11 +12,18 @@ nus_x86_64_launch_status nus_x86_64_ring3_launch_preflight(
  nus_x86_64_ring3_launch_packet *out) {
  uint64_t top,bytes;
  size_t i;
- if(image==0||entry==0||kernel==0||gdt==0||out==0||
+ if(out==0)return NUS_X86_64_LAUNCH_INVALID_ARGUMENT;
+ out->pml4_physical=0u;out->kernel_stack_top=0u;
+ out->user_frame=(nus_x86_64_user_iret_frame){0};
+ out->validated=0u;
+ if(image==0||entry==0||kernel==0||gdt==0||
     image->initialized==0u||image->loaded==0u||
     image->elf_backend==0||image->user_stack==0)
   return NUS_X86_64_LAUNCH_INVALID_ARGUMENT;
- if(image->elf_backend->pml4_physical==0u||
+ if(image->elf_backend->committed==0u||
+    image->user_stack->initialized==0u||image->user_stack->active==0u||
+    image->elf_backend->pml4_physical==0u||
+    (image->elf_backend->pml4_physical&UINT64_C(0xfff))!=0u||
     image->elf_backend->pml4_physical!=image->user_stack->pml4_physical||
     image->elf_backend->pml4_physical!=kernel->pml4_physical)
   return NUS_X86_64_LAUNCH_IMAGE_MISMATCH;
@@ -22,13 +32,17 @@ nus_x86_64_launch_status nus_x86_64_ring3_launch_preflight(
     entry->iret.ss!=NUS_X86_64_USER_DATA_SELECTOR||
     entry->iret.rflags!=NUS_X86_64_USER_INITIAL_RFLAGS||
     entry->iret.rip!=image->entry_point||
+    !user_address(entry->iret.rip)||!user_address(entry->iret.rsp)||
+    (entry->iret.rsp&15u)!=8u||
     entry->iret.rsp!=entry->initial_return_slot||
+    !user_address(entry->initial_return_slot)||
     entry->initial_return_value!=0u)
   return NUS_X86_64_LAUNCH_USER_FRAME_NOT_READY;
  if(kernel->initialized==0u||kernel->active==0u||
-    kernel->page_count==0u||kernel->frame_storage==0||
-    kernel->mapped_storage==0||kernel->page_count>kernel->capacity||
-    kernel->stack_base< NUS_X86_64_KERNEL_STACK_HIGHER_HALF)
+    kernel->page_table==0||kernel->page_count==0u||
+    kernel->frame_storage==0||kernel->mapped_storage==0||
+    kernel->page_count>kernel->capacity||
+    kernel->stack_base<NUS_X86_64_KERNEL_STACK_HIGHER_HALF)
   return NUS_X86_64_LAUNCH_KERNEL_STACK_INVALID;
  if(kernel->page_count>UINT64_MAX/NUS_X86_64_PT_PAGE_SIZE)
   return NUS_X86_64_LAUNCH_KERNEL_STACK_INVALID;
@@ -36,7 +50,8 @@ nus_x86_64_launch_status nus_x86_64_ring3_launch_preflight(
  if(kernel->stack_base>UINT64_MAX-bytes)
   return NUS_X86_64_LAUNCH_KERNEL_STACK_INVALID;
  top=kernel->stack_base+bytes;
- if((top&15u)!=0u||top<=kernel->stack_base)
+ if((top&15u)!=0u||top<=kernel->stack_base||
+    (top>>48)!=UINT64_C(0xffff)||((top>>47)&1u)==0u)
   return NUS_X86_64_LAUNCH_KERNEL_STACK_INVALID;
  for(i=0u;i<kernel->page_count;i++)
   if(kernel->frame_storage[i]==0u||kernel->mapped_storage[i]==0u)
