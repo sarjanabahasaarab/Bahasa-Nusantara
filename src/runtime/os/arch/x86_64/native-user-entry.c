@@ -52,7 +52,7 @@ int nus_x86_64_user_entry_prepare_sysv(
     p->user_stack==0||p->elf_backend==0||abi->ready==0u)return -1;
  s=p->user_stack;
  if(s->initialized==0u||s->active==0u||s->page_count==0u||
-    s->mapped==0||s->stack_top!=p->user_stack_top||
+    s->page_count>s->capacity||s->mapped==0||s->stack_top!=p->user_stack_top||
     abi->stack_top!=s->stack_top||abi->stack_pointer<s->stack_base||
     abi->stack_pointer>=abi->stack_top||(abi->stack_pointer&15u)!=0u||
     abi->stack_top-abi->stack_pointer!=UINT64_C(48)||
