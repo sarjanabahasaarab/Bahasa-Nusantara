@@ -1,0 +1,27 @@
+name: Phase 712 x86_64 Syscall Frame Contract
+on:
+  pull_request:
+    paths:
+      - 'src/compiler/targets/kernel/x86-bootstrap-encoder.ts'
+      - 'pengujian/os/uji_x86_64_syscall_frame_contract_fase712.ts'
+      - 'docs/os/PHASE-712-X86_64-SYSCALL-FRAME-CONTRACT.md'
+      - '.github/workflows/phase712-x86_64-syscall-frame-contract.yml'
+  push:
+    paths:
+      - 'src/compiler/targets/kernel/x86-bootstrap-encoder.ts'
+      - 'pengujian/os/uji_x86_64_syscall_frame_contract_fase712.ts'
+      - 'docs/os/PHASE-712-X86_64-SYSCALL-FRAME-CONTRACT.md'
+      - '.github/workflows/phase712-x86_64-syscall-frame-contract.yml'
+jobs:
+  syscall-frame-contract:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22.13.1'
+          cache: npm
+      - name: Install reproducible dependencies
+        run: npm ci
+      - name: Verify generated x86_64 syscall frame
+        run: npx tsx pengujian/os/uji_x86_64_syscall_frame_contract_fase712.ts
