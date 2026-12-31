@@ -2,9 +2,12 @@
 #include "../../src/runtime/os/arch/x86_64/native-user-entry.h"
 #include <assert.h>
 #include <stdint.h>
+static int write_ok(void *ctx,uint64_t address,uint64_t value) {uint64_t *seen=(uint64_t *)ctx;seen[0]=address;seen[1]=value;return 0;}
+static int write_fail(void *ctx,uint64_t address,uint64_t value) {(void)ctx;(void)address;(void)value;return -1;}
 int main(void) {
  nus_x86_64_native_process_image image={0};
  nus_x86_64_user_entry_context context={0};
+ uint64_t written[2]={0u,UINT64_MAX};
  nus_elf64_pmm_backend backend={0};
  nus_elf64_pmm_page executable={0};
  nus_x86_64_native_user_stack stack={0};
@@ -26,6 +29,11 @@ int main(void) {
  assert((context.iret.rsp&15u)==8u);
  assert(context.initial_return_slot==context.iret.rsp);
  assert(context.initial_return_value==0u&&!context.ready_for_iret);
+ assert(nus_x86_64_user_entry_seed_return(&context,write_fail,0)==-1);
+ assert(!context.ready_for_iret);
+ assert(nus_x86_64_user_entry_seed_return(&context,write_ok,written)==0);
+ assert(context.ready_for_iret&&written[0]==context.iret.rsp&&written[1]==0u);
+ assert(nus_x86_64_user_entry_seed_return(&context,write_ok,written)==-1);
  image.entry_point=UINT64_C(0xffff800000001000);
  assert(nus_x86_64_user_entry_prepare(&image,&context)==-1);
  image.entry_point=UINT64_C(0x400000);image.user_stack_top+=8u;
