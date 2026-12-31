@@ -18,6 +18,8 @@ on:
       - "src/runtime/os/components/09-fs-v3-install-tree.*"
       - "src/runtime/os/components/09-fs-v3-install-file-stream.*"
       - "scripts/install-bootloader"
+      - "scripts/verify-system-initramfs.py"
+      - "pengujian/build/uji_verify_system_initramfs_fase724.py"
       - "pengujian/os/uji_fs_v3_publish_staged_file_fase632.*"
       - "pengujian/os/uji_bootloader_install_loopback_fase638.sh"
       - ".github/workflows/phase581-pc-iso-release-validation.yml"
@@ -63,6 +65,7 @@ jobs:
           bash pengujian/os/uji_iso_release_hardening_fase520.sh
           bash pengujian/os/uji_pci_boot_fase528.sh
           bash pengujian/os/uji_fs_v3_publish_staged_file_fase632.sh
+          python3 pengujian/build/uji_verify_system_initramfs_fase724.py
           bash -n scripts/install-bootloader
           bash -n pengujian/os/uji_bootloader_install_loopback_fase638.sh
 

@@ -111,6 +111,7 @@ cp "$BRANDING_DIR/nusantara-os-boot.svg" "$ISODIR/boot/branding/nusantara-os-boo
 cp "$BRANDING_DIR/nusantara-os-desktop.svg" "$ISODIR/boot/branding/nusantara-os-desktop.svg"
 cp "$BRANDING_DIR/nusantara-os-login.svg" "$ISODIR/boot/branding/nusantara-os-login.svg"
 cp "$REPO_ROOT/scripts/install-bootloader" "$ISODIR/installer/install-bootloader"
+cp "$REPO_ROOT/scripts/verify-system-initramfs.py" "$ISODIR/installer/verify-system-initramfs.py"
 cp "$REPO_ROOT/docs/os/PHASE-638-BIOS-UEFI-BOOTLOADER-INSTALL.md" "$ISODIR/installer/README.md"
 chmod 0755 "$ISODIR/installer/install-bootloader"
 

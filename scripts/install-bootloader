@@ -62,6 +62,8 @@ SEED_ARCHIVE="$(readlink -f -- "$SEED_ARCHIVE")"
 [[ -s "$KERNEL" ]] || { echo "[GAGAL] Kernel ELF tidak ada atau kosong: $KERNEL" >&2; exit 1; }
 [[ -s "$SEED_ARCHIVE" ]] || { echo "[GAGAL] Arsip seed initramfs tidak ada atau kosong: $SEED_ARCHIVE" >&2; exit 1; }
 [[ "$(head -c 6 -- "$SEED_ARCHIVE")" == "070701" ]] || { echo "[GAGAL] Arsip seed harus menggunakan format newc 070701." >&2; exit 1; }
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+python3 "$SCRIPT_DIR/verify-system-initramfs.py" "$SEED_ARCHIVE" || { echo "[GAGAL] Initramfs belum memenuhi kontrak boot; disk tidak akan diubah." >&2; exit 1; }
 grub-file --is-x86-multiboot2 "$KERNEL" || { echo "[GAGAL] Kernel bukan ELF Multiboot2 x86 yang valid." >&2; exit 1; }
 
 DISK_TYPE="$(lsblk -dn -o TYPE "$DISK" | tr -d '[:space:]')"
