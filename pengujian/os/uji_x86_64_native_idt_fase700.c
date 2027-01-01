@@ -5,7 +5,7 @@
 typedef struct fixture {unsigned calls;uint64_t base;uint16_t limit;} fixture;
 static int load(void*c,uint64_t b,uint16_t l){fixture*f=c;f->calls++;f->base=b;f->limit=l;return 0;}
 int main(void){
- fixture f={0};nus_x86_64_idt_ops o={&f,load};nus_x86_64_native_idt idt;nus_x86_64_idt_gate g;
+ fixture f={0};nus_x86_64_idt_ops o={&f,load,0};nus_x86_64_native_idt idt;nus_x86_64_idt_gate g;
  memset(&idt,0,sizeof(idt));
  assert(sizeof(nus_x86_64_idt_gate)==16u);
  assert(nus_x86_64_native_idt_init(&idt,&o,UINT64_C(0xffff800000100000))==0);

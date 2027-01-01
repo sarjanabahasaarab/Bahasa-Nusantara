@@ -20,6 +20,8 @@ typedef struct nus_x86_64_idtr {uint16_t limit;uint64_t base;} nus_x86_64_idtr;
 typedef struct nus_x86_64_idt_ops {
  void *context;
  int (*load_idt)(void *,uint64_t,uint16_t);
+ /* Optional explicit proof for low identity-mapped bootstrap ranges. */
+ int (*validate_kernel_range)(void *,uint64_t,uint64_t,uint8_t);
 } nus_x86_64_idt_ops;
 typedef struct nus_x86_64_native_idt {
  nus_x86_64_idt_gate gates[NUS_X86_64_IDT_VECTOR_COUNT];

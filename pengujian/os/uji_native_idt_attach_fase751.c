@@ -12,7 +12,7 @@ int main(void) {
  nus_x86_64_idt_gate existing[NUS_X86_64_IDT_VECTOR_COUNT];
  nus_x86_64_idt_gate gate;
  fixture f={0u,0u,0u};
- nus_x86_64_idt_ops ops={&f,load_idt};
+ nus_x86_64_idt_ops ops={&f,load_idt,0};
  const uint64_t idt_address=UINT64_C(0xffff80000021a000);
  const uint64_t exception_handler=UINT64_C(0xffff800000123450);
  const uint64_t timer_handler=UINT64_C(0xffff800000234560);

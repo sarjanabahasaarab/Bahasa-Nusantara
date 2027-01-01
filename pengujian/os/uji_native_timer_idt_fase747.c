@@ -10,7 +10,7 @@ static int load_idt(void *context,uint64_t base,uint16_t limit) {
 }
 int main(void) {
     fixture f={0u,0u,0u};
-    nus_x86_64_idt_ops ops={&f,load_idt};
+    nus_x86_64_idt_ops ops={&f,load_idt,0};
     nus_x86_64_native_idt idt;
     nus_x86_64_idt_gate gate;
     const uint64_t handler=UINT64_C(0xffff800000123450);
