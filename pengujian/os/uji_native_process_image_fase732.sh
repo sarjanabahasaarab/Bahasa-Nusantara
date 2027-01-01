@@ -5,6 +5,7 @@ OUT=$(mktemp)
 trap 'rm -f "$OUT"' EXIT HUP INT TERM
 cc -std=c11 -Wall -Wextra -Werror -pedantic -O2 \
  "$ROOT/src/runtime/os/arch/x86_64/native-process-image.c" \
+ "$ROOT/src/runtime/os/arch/x86_64/native-user-entry.c" \
  "$ROOT/src/runtime/os/arch/x86_64/native-process-stack-abi.c" \
  "$ROOT/src/runtime/os/arch/x86_64/native-elf64-loader.c" \
  "$ROOT/src/runtime/os/arch/x86_64/native-elf64-pmm-backend.c" \
