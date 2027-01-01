@@ -38,6 +38,9 @@ int nusantara_kernel_native_initramfs_probe(const void *mbi, size_t mbi_bytes) {
             NUS_INITRAMFS_ROFS_OK) return -7;
     if (!nus_initramfs_rofs_is_mounted() ||
             nus_initramfs_rofs_entry_count() == 0u) return -8;
-    if (nus_system_seed_validate() != NUS_SYSTEM_SEED_OK) return -9;
+    {
+        nus_system_seed_result seed_result = nus_system_seed_validate();
+        if (seed_result != NUS_SYSTEM_SEED_OK) return -100 - (int)seed_result;
+    }
     return 0;
 }
