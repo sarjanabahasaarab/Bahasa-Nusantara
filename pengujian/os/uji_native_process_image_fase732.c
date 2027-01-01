@@ -32,7 +32,9 @@ int main(void){
  assert(!process.loaded&&elf.page_count==0&&!stack.active&&stack.page_count==0);
  make_elf(valid_elf);
  assert(nus_x86_64_process_image_create_with_stack_abi(&process,valid_elf,sizeof valid_elf,0x70000000u,2,write_user,&f)==NUS_X86_64_PROCESS_IMAGE_OK);
- assert(process.loaded&&process.entry_point==0x400000u&&process.user_stack_top==0x70002000u);\n assert(process.stack_abi.ready&&process.stack_abi.stack_pointer==0x70001fd0u);\n {uint64_t words[6];memcpy(words,f.user_stack+sizeof f.user_stack-48u,sizeof words);assert(words[0]==0u&&words[1]==0u&&words[2]==0u&&words[3]==NUS_X86_64_SYSV_AT_NULL&&words[4]==0u&&words[5]==0u);}
+ assert(process.loaded&&process.entry_point==0x400000u&&process.user_stack_top==0x70002000u);
+ assert(process.stack_abi.ready&&process.stack_abi.stack_pointer==0x70001fd0u);
+ {uint64_t words[6];memcpy(words,f.user_stack+sizeof f.user_stack-48u,sizeof words);assert(words[0]==0u&&words[1]==0u&&words[2]==0u&&words[3]==NUS_X86_64_SYSV_AT_NULL&&words[4]==0u&&words[5]==0u);}
  assert(elf.committed&&elf.page_count==1u&&stack.active&&stack.page_count==2u);
  assert(nusantara_os_pmm_free_frames(&pmm)==2u);
  assert(nus_x86_64_process_image_destroy(&process)==NUS_X86_64_PROCESS_IMAGE_OK);
