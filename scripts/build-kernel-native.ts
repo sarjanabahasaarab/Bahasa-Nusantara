@@ -196,7 +196,7 @@ SECTIONS
   mkdirSync(dirname(outputPath), { recursive: true });
   writeFileSync(outputPath, kernelBytes);
   const manifest = {
-    phase: 728,
+    phase: 528,
     phase528NativeKernelBuildPipeline: true,
     nativeElf64UserLoaderLinked: true,
     nativeElf64UserLoaderInvokedAtRuntime: false,
