@@ -1,5 +1,6 @@
 /* SPDX-License-Identifier: Apache-2.0 */
 #include "native-legacy-timer-platform.h"
+#include "native-timer-idt.h"
 #include "native-port-io.h"
 extern void nus_x86_64_timer_irq0_stub(void);
 static int pic_read(void *context,uint16_t port,uint8_t *value) {

@@ -244,7 +244,7 @@ SECTIONS
     nativeBootstrapPmmDmaBufferScope: 'Allocates, validates direct-map alias and releases contiguous bootstrap PMM frames; does not submit device DMA.',
     nativeKernelStackPmmLinked: true,
     nativeKernelStackPmmInvokedAtRuntime: false,
-    nativeKernelStackPmmIntegrationBoundary: 'Not initialized by boot path: bootstrap PMM ABI, memory-map reservation, active page-table context, and synchronous SMP TLB invalidation are not yet bridged.'
+    nativeKernelStackPmmIntegrationBoundary: 'Not initialized by boot path: bootstrap PMM ABI, memory-map reservation, active page-table context, and synchronous SMP TLB invalidation are not yet bridged.',
     nativeLegacyTimerSubsystemLinked: true,
     nativeLegacyTimerSubsystemInvokedAtRuntime: false,
     nativeLegacyTimerSubsystemIntegrationBoundary: 'PIC/PIT/IDT/IRQ0 bridge and deferred reschedule gate are compiled and linked. The BSP boot path does not yet attach the live bootstrap IDT, initialize a persistent per-CPU timer platform, or unmask IRQ0. No timer interrupt delivery is claimed.'
