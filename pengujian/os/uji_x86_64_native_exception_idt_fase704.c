@@ -20,6 +20,7 @@ int main(void) {
     uint64_t handlers[NUS_X86_64_EXCEPTION_GATE_COUNT];
     uint8_t ist[NUS_X86_64_EXCEPTION_GATE_COUNT];
     nus_x86_64_idt_gate gate;
+    nus_x86_64_idt_gate before_invalid;
     unsigned i;
 
     memset(&idt, 0, sizeof(idt));
@@ -46,10 +47,11 @@ int main(void) {
     assert(gate.ist == 0u && (gate.type_attributes & 0x60u) == 0u);
 
     /* Invalid input must not partially overwrite the existing table. */
+    assert(nus_x86_64_native_idt_get_gate(&idt, 17u, &before_invalid) == 0);
     handlers[17] = UINT64_C(0x1234);
     assert(nus_x86_64_native_exception_idt_configure(&idt, handlers, ist) == -1);
     assert(nus_x86_64_native_idt_get_gate(&idt, 17u, &gate) == 0);
-    assert(gate.offset_low == 0u && gate.type_attributes == 0u);
+    assert(memcmp(&gate, &before_invalid, sizeof(gate)) == 0);
     handlers[17] = UINT64_C(0xffff800000200110);
     ist[17] = 8u;
     assert(nus_x86_64_native_exception_idt_configure(&idt, handlers, ist) == -1);
