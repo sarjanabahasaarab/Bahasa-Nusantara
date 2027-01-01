@@ -12,7 +12,7 @@ int main(void){
  assert(nus_x86_64_native_idt_set_gate(&idt,14,UINT64_C(0xffff800000200123),8,0,14,0)==0);
  assert(nus_x86_64_native_idt_get_gate(&idt,14,&g)==0);
  assert(g.selector==8u&&g.ist==0u&&g.type_attributes==0x8eu);
- assert(g.offset_low==0x0123u&&g.offset_middle==0x0000u&&g.offset_high==0xffff8000u);
+ assert(g.offset_low==0x0123u&&g.offset_middle==0x0020u&&g.offset_high==0xffff8000u);
  assert(nus_x86_64_native_idt_set_gate(&idt,8,UINT64_C(0xffff800000200000),8,1,14,0)==0);
  assert(nus_x86_64_native_idt_set_gate(&idt,256,UINT64_C(0xffff800000200000),8,0,14,0)!=0);
  assert(nus_x86_64_native_idt_set_gate(&idt,13,0x400000u,8,0,14,0)!=0);
