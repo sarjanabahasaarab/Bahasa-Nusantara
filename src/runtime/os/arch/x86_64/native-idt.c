@@ -1,6 +1,13 @@
 /* SPDX-License-Identifier: Apache-2.0 */
 #include "native-idt.h"
-#include <string.h>
+static void idt_zero(void *destination,uint64_t bytes) {
+ uint8_t *out=(uint8_t *)destination;uint64_t i;
+ for(i=0u;i<bytes;i++)out[i]=0u;
+}
+static void idt_copy(void *destination,const void *source,uint64_t bytes) {
+ uint8_t *out=(uint8_t *)destination;const uint8_t *in=(const uint8_t *)source;uint64_t i;
+ for(i=0u;i<bytes;i++)out[i]=in[i];
+}
 static int canonical_kernel(uint64_t p) {
  return p>=UINT64_C(0xffff800000000000);
 }
@@ -13,7 +20,7 @@ static int valid_range(const nus_x86_64_idt_ops *ops,uint64_t address,
 int nus_x86_64_native_idt_init(nus_x86_64_native_idt *idt,
  const nus_x86_64_idt_ops *ops,uint64_t address) {
  if(idt==0||ops==0||ops->load_idt==0||!valid_range(ops,address,NUS_X86_64_IDT_BYTES,0u)||(address&15u)!=0u)return -1;
- memset(idt->gates,0,sizeof(idt->gates));
+ idt_zero(idt->gates,sizeof(idt->gates));
  idt->ops=ops;idt->table_address=address;idt->installed_limit=(uint16_t)(NUS_X86_64_IDT_BYTES-1u);
  idt->initialized=1u;idt->installed=0u;return 0;
 }
@@ -22,7 +29,7 @@ int nus_x86_64_native_idt_attach(nus_x86_64_native_idt *idt,
  const nus_x86_64_idt_gate *existing_gates) {
  if(idt==0||ops==0||ops->load_idt==0||existing_gates==0||
     !valid_range(ops,address,NUS_X86_64_IDT_BYTES,0u)||(address&15u)!=0u)return -1;
- memcpy(idt->gates,existing_gates,sizeof(idt->gates));
+ idt_copy(idt->gates,existing_gates,sizeof(idt->gates));
  idt->ops=ops;idt->table_address=address;
  idt->installed_limit=(uint16_t)(NUS_X86_64_IDT_BYTES-1u);
  idt->initialized=1u;idt->installed=0u;
