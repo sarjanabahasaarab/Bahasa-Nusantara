@@ -1,5 +1,6 @@
 /* SPDX-License-Identifier: Apache-2.0 */
 #include "native-timer-idt.h"
+#include "native-timer-irq.h"
 int nus_x86_64_native_timer_idt_configure(
     nus_x86_64_native_idt *idt,
     uint64_t timer_irq0_handler) {
