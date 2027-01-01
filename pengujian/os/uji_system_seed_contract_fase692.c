@@ -10,7 +10,7 @@ static uint8_t init_elf[128];
 static const char release_data[] =
  "NAMA=NUSANTARA OS\nVERSI=0.1.0-dev\nBAHASA=Indonesia\nFORMAT_ROOTFS=NUSFS-v3\nSTATUS=INIT-ELF-PREPARED-NOT-LAUNCHED\n";
 static const char boot_data[] =
- "NUSANTARA OS\nBerkas ini menyatakan native init ELF64 disiapkan; kernel belum meluncurkannya.\n";
+ "NUSANTARA OS\nnative init ELF64 disiapkan; kernel belum meluncurkannya.\n";
 static void put16(uint8_t *p,uint16_t v){p[0]=(uint8_t)v;p[1]=(uint8_t)(v>>8);}
 static void put32(uint8_t *p,uint32_t v){for(unsigned i=0;i<4;i++)p[i]=(uint8_t)(v>>(8*i));}
 static void put64(uint8_t *p,uint64_t v){for(unsigned i=0;i<8;i++)p[i]=(uint8_t)(v>>(8*i));}
