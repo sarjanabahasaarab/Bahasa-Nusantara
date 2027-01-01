@@ -88,6 +88,7 @@ int nusantara_kernel_native_pci_probe(const void *multiboot_info, size_t multibo
     uint16_t virtio_count = 0u;
     uint16_t virtio_malformed = 0u;
     int virtio_parse_error = 0;
+    int initramfs_status;
     nus_mb2_root_device root_device;
     nus_mb2_root_result root_result =
         nus_mb2_parse_root_device(multiboot_info, multiboot_info_bytes, &root_device);
@@ -104,8 +105,12 @@ int nusantara_kernel_native_pci_probe(const void *multiboot_info, size_t multibo
         serial_text("NUSANTARA_ROOT_DEVICE_UNSET\r\n");
     }
 
-    if (nusantara_kernel_native_initramfs_probe(multiboot_info, multiboot_info_bytes) != 0) {
-        serial_text("NUSANTARA_INITRAMFS_NATIVE_VALIDATION_FAILED\r\n");
+    initramfs_status = nusantara_kernel_native_initramfs_probe(
+        multiboot_info, multiboot_info_bytes);
+    if (initramfs_status != 0) {
+        serial_text("NUSANTARA_INITRAMFS_NATIVE_VALIDATION_FAILED status=0x");
+        serial_hex32((uint32_t)(int32_t)initramfs_status);
+        serial_text("\r\n");
         return -9;
     }
     serial_text("NUSANTARA_INITRAMFS_MODULE_RESERVED_AND_VALIDATED\r\n");
