@@ -10,6 +10,7 @@ on:
       - 'src/runtime/os/arch/x86_64/initramfs-native-boot.c'
       - 'scripts/build-kernel-native.ts'
       - 'pengujian/os/uji_system_seed_contract_fase692.*'
+      - 'assets/system-seed/usr/share/nusantara/boot-status.txt'
       - '.github/workflows/phase692-native-system-seed-contract.yml'
   push:
     branches: [main]
@@ -21,6 +22,7 @@ on:
       - 'src/runtime/os/arch/x86_64/initramfs-native-boot.c'
       - 'scripts/build-kernel-native.ts'
       - 'pengujian/os/uji_system_seed_contract_fase692.*'
+      - 'assets/system-seed/usr/share/nusantara/boot-status.txt'
       - '.github/workflows/phase692-native-system-seed-contract.yml'
 jobs:
   seed-contract:
