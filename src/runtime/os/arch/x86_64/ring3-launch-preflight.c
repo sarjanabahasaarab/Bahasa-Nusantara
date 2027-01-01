@@ -4,6 +4,24 @@
 static int user_address(uint64_t a) {
  return a>=UINT64_C(0x10000)&&a<UINT64_C(0x0000800000000000);
 }
+static int executable_user_address(const nus_elf64_pmm_backend *elf,uint64_t a) {
+ size_t i;
+ if(elf==0||elf->pages==0||elf->committed==0u)return 0;
+ for(i=0u;i<elf->page_count;i++) {
+  const nus_elf64_pmm_page *p=&elf->pages[i];
+  if(p->mapped!=0u&&p->executable!=0u&&a>=p->virtual_page&&
+     a-p->virtual_page<NUS_X86_64_PT_PAGE_SIZE)return 1;
+ }
+ return 0;
+}
+static int writable_user_stack_address(const nus_x86_64_native_user_stack *s,uint64_t a) {
+ uint64_t offset,index;
+ if(s==0||s->mapped==0||s->page_count==0u||a<s->stack_base||a>=s->stack_top)
+  return 0;
+ offset=a-s->stack_base;
+ index=offset/NUS_X86_64_PT_PAGE_SIZE;
+ return index<s->page_count&&s->mapped[index]!=0u;
+}
 nus_x86_64_launch_status nus_x86_64_ring3_launch_preflight(
  const nus_x86_64_native_process_image *image,
  const nus_x86_64_user_entry_context *entry,
@@ -36,12 +54,15 @@ nus_x86_64_launch_status nus_x86_64_ring3_launch_preflight(
     entry->iret.ss!=NUS_X86_64_USER_DATA_SELECTOR||
     entry->iret.rflags!=NUS_X86_64_USER_INITIAL_RFLAGS||
     entry->iret.rip!=image->entry_point||
-    !user_address(entry->iret.rip)||!user_address(entry->iret.rsp))
+    !user_address(entry->iret.rip)||!user_address(entry->iret.rsp)||
+    !executable_user_address(image->elf_backend,entry->iret.rip))
   return NUS_X86_64_LAUNCH_USER_FRAME_NOT_READY;
  if(entry->sysv_process_stack!=0u) {
   if((entry->iret.rsp&15u)!=0u||
      entry->iret.rsp>UINT64_MAX-UINT64_C(48)||
      entry->iret.rsp+UINT64_C(48)!=image->user_stack->stack_top||
+     !writable_user_stack_address(image->user_stack,entry->iret.rsp)||
+     !writable_user_stack_address(image->user_stack,entry->iret.rsp+UINT64_C(40))||
      entry->initial_return_slot!=0u||entry->initial_return_value!=0u)
    return NUS_X86_64_LAUNCH_USER_FRAME_NOT_READY;
  } else {
@@ -49,6 +70,7 @@ nus_x86_64_launch_status nus_x86_64_ring3_launch_preflight(
      entry->iret.rsp!=entry->initial_return_slot||
      entry->iret.rsp>UINT64_MAX-8u||
      entry->iret.rsp+8u!=image->user_stack->stack_top||
+     !writable_user_stack_address(image->user_stack,entry->iret.rsp)||
      !user_address(entry->initial_return_slot)||
      entry->initial_return_value!=0u)
    return NUS_X86_64_LAUNCH_USER_FRAME_NOT_READY;
