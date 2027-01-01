@@ -28,7 +28,7 @@ int main(void) {
  nus_x86_64_idt_gate before,after; nus_x86_64_timer_irq_frame frame;
  uint32_t pending=0u;unsigned i;int saw_unmask=0;
  memset(&f,0,sizeof(f));memset(&platform,0,sizeof(platform));memset(&idt,0,sizeof(idt));
- f.interrupts_off=1;idt_ops.context=&f;idt_ops.load_idt=load_idt;
+ f.interrupts_off=1;idt_ops.context=&f;idt_ops.load_idt=load_idt;idt_ops.validate_kernel_range=0;
  io_ops.context=&f;io_ops.read8=read8;io_ops.write8=write8;io_ops.io_wait=io_wait;
  assert(nus_x86_64_reschedule_gate_init(&gate)==NUS_X86_64_RESCHEDULE_GATE_OK);
  assert(nus_x86_64_native_idt_init(&idt,&idt_ops,UINT64_C(0xffff80000021a000))==0);
