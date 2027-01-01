@@ -10,7 +10,7 @@ nus_x86_64_process_image_status nus_x86_64_process_image_init(
     elf->physical_address_bits!=stack->physical_address_bits)
   return NUS_X86_64_PROCESS_IMAGE_INVALID_ARGUMENT;
  p->elf_backend=elf;p->user_stack=stack;p->entry_point=0;
- p->user_stack_top=0;p->loaded=0;p->initialized=1;
+ p->user_stack_top=0;p->stack_abi=(nus_x86_64_process_stack_abi){0};p->loaded=0;p->initialized=1;
  nus_elf64_pmm_backend_make_ops(elf,&p->elf_ops);
  return NUS_X86_64_PROCESS_IMAGE_OK;
 }
@@ -31,6 +31,24 @@ nus_x86_64_process_image_status nus_x86_64_process_image_create(
  p->entry_point=entry;p->user_stack_top=p->user_stack->stack_top;p->loaded=1;
  return NUS_X86_64_PROCESS_IMAGE_OK;
 }
+nus_x86_64_process_image_status nus_x86_64_process_image_create_with_stack_abi(
+ nus_x86_64_native_process_image *p,const void *image,size_t image_size,
+ uint64_t stack_base,size_t stack_pages,
+ nus_x86_64_process_stack_write_fn write_user,void *write_context) {
+ nus_x86_64_process_image_status status;
+ if(!p||!p->initialized||!write_user)
+  return NUS_X86_64_PROCESS_IMAGE_INVALID_ARGUMENT;
+ status=nus_x86_64_process_image_create(p,image,image_size,stack_base,stack_pages);
+ if(status!=NUS_X86_64_PROCESS_IMAGE_OK)return status;
+ status=nus_x86_64_process_stack_abi_build(stack_base,p->user_stack_top,
+  write_user,write_context,&p->stack_abi);
+ if(status!=NUS_X86_64_PROCESS_STACK_ABI_OK) {
+  if(nus_x86_64_process_image_destroy(p)!=NUS_X86_64_PROCESS_IMAGE_OK)
+   return NUS_X86_64_PROCESS_IMAGE_CLEANUP_FAILURE;
+  return NUS_X86_64_PROCESS_IMAGE_STACK_ABI_FAILURE;
+ }
+ return NUS_X86_64_PROCESS_IMAGE_OK;
+}
 nus_x86_64_process_image_status nus_x86_64_process_image_destroy(
  nus_x86_64_native_process_image *p) {
  if(!p||!p->initialized)return NUS_X86_64_PROCESS_IMAGE_INVALID_ARGUMENT;
@@ -38,7 +56,9 @@ nus_x86_64_process_image_status nus_x86_64_process_image_destroy(
   return NUS_X86_64_PROCESS_IMAGE_CLEANUP_FAILURE;
  if(nus_elf64_pmm_backend_destroy(p->elf_backend)!=0)
   return NUS_X86_64_PROCESS_IMAGE_CLEANUP_FAILURE;
- p->entry_point=0;p->user_stack_top=0;p->loaded=0;p->initialized=0;
+ p->entry_point=0;p->user_stack_top=0;
+ p->stack_abi=(nus_x86_64_process_stack_abi){0};
+ p->loaded=0;p->initialized=0;
  p->elf_backend=0;p->user_stack=0;
  return NUS_X86_64_PROCESS_IMAGE_OK;
 }
