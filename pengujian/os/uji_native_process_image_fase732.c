@@ -3,11 +3,12 @@
 #include <assert.h>
 #include <stdint.h>
 #include <string.h>
-typedef struct {uint64_t root[512],tables[8][512];uint8_t used[8];uint8_t frames[4][4096];uint8_t frame_used[4];uint8_t pmm_frames[4][4096];} fixture;
+typedef struct {uint64_t root[512],tables[8][512];uint8_t used[8];uint8_t frames[4][4096];uint8_t frame_used[4];uint8_t pmm_frames[4][4096];uint8_t user_stack[8192];int user_write_fail;} fixture;
 static int table_ptr(void*c,uint64_t p,uint64_t**out){fixture*f=c;unsigned i;if(p==0x1000){*out=f->root;return 0;}for(i=0;i<8;i++)if(f->used[i]&&p==0x2000u+(uint64_t)i*4096u){*out=f->tables[i];return 0;}return -1;}
 static int table_alloc(void*c,uint64_t*p,uint64_t**out){fixture*f=c;unsigned i;for(i=0;i<8;i++)if(!f->used[i]){f->used[i]=1;memset(f->tables[i],0,4096);*p=0x2000u+(uint64_t)i*4096u;*out=f->tables[i];return 0;}return -1;}
 static int table_free(void*c,uint64_t p){fixture*f=c;unsigned i;for(i=0;i<8;i++)if(f->used[i]&&p==0x2000u+(uint64_t)i*4096u){f->used[i]=0;return 0;}return -1;}
 static int invalidate(void*c,uint64_t a){(void)c;(void)a;return 0;}
+static int write_user(void*c,uint64_t a,const void*src,uint64_t n){fixture*f=c;if(f->user_write_fail||a<0x70000000u||n>sizeof f->user_stack||a-0x70000000u>sizeof f->user_stack-n)return -1;memcpy(f->user_stack+(size_t)(a-0x70000000u),src,(size_t)n);return 0;}
 static int frame_alloc(void*c,uint64_t*p){fixture*f=c;unsigned i;for(i=0;i<4;i++)if(!f->frame_used[i]){f->frame_used[i]=1;*p=0x100000u+(uint64_t)i*4096u;return 0;}return -1;}
 static int frame_free(void*c,uint64_t p){fixture*f=c;unsigned i;for(i=0;i<4;i++)if(f->frame_used[i]&&p==0x100000u+(uint64_t)i*4096u){f->frame_used[i]=0;return 0;}return -1;}
 static int frame_resolve(void*c,uint64_t p,uint8_t**out){fixture*f=c;unsigned i;for(i=0;i<4;i++)if(f->frame_used[i]&&p==0x100000u+(uint64_t)i*4096u){*out=f->frames[i];return 0;}return -1;}
@@ -30,8 +31,8 @@ int main(void){
  assert(nus_x86_64_process_image_create(&process,invalid_elf,sizeof invalid_elf,0x70000000u,2)==NUS_X86_64_PROCESS_IMAGE_ELF_FAILURE);
  assert(!process.loaded&&elf.page_count==0&&!stack.active&&stack.page_count==0);
  make_elf(valid_elf);
- assert(nus_x86_64_process_image_create(&process,valid_elf,sizeof valid_elf,0x70000000u,2)==NUS_X86_64_PROCESS_IMAGE_OK);
- assert(process.loaded&&process.entry_point==0x400000u&&process.user_stack_top==0x70002000u);
+ assert(nus_x86_64_process_image_create_with_stack_abi(&process,valid_elf,sizeof valid_elf,0x70000000u,2,write_user,&f)==NUS_X86_64_PROCESS_IMAGE_OK);
+ assert(process.loaded&&process.entry_point==0x400000u&&process.user_stack_top==0x70002000u);\n assert(process.stack_abi.ready&&process.stack_abi.stack_pointer==0x70001fd0u);\n {uint64_t words[6];memcpy(words,f.user_stack+sizeof f.user_stack-48u,sizeof words);assert(words[0]==0u&&words[1]==0u&&words[2]==0u&&words[3]==NUS_X86_64_SYSV_AT_NULL&&words[4]==0u&&words[5]==0u);}
  assert(elf.committed&&elf.page_count==1u&&stack.active&&stack.page_count==2u);
  assert(nusantara_os_pmm_free_frames(&pmm)==2u);
  assert(nus_x86_64_process_image_destroy(&process)==NUS_X86_64_PROCESS_IMAGE_OK);
