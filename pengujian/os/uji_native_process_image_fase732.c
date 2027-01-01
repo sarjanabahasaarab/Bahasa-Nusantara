@@ -39,6 +39,11 @@ int main(void){
  assert(nusantara_os_pmm_free_frames(&pmm)==2u);
  assert(nus_x86_64_process_image_destroy(&process)==NUS_X86_64_PROCESS_IMAGE_OK);
  assert(!process.initialized&&nusantara_os_pmm_free_frames(&pmm)==4u);
+ assert(nus_x86_64_process_image_init(&process,&elf,&stack)==NUS_X86_64_PROCESS_IMAGE_OK);
+ f.user_write_fail=1;
+ assert(nus_x86_64_process_image_create_with_stack_abi(&process,valid_elf,sizeof valid_elf,0x70000000u,2,write_user,&f)==NUS_X86_64_PROCESS_IMAGE_STACK_ABI_FAILURE);
+ assert(!process.initialized&&!stack.active&&stack.page_count==0u&&elf.page_count==0u);
+ assert(nusantara_os_pmm_free_frames(&pmm)==4u);
  for(unsigned i=0;i<4;i++)assert(!f.frame_used[i]);
  for(unsigned i=0;i<8;i++)assert(!f.used[i]);
  return 0;
