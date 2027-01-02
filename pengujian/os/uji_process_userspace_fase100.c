@@ -11,9 +11,15 @@ int main(void) {
  assert(p1!=0u&&m.count==1u);
  assert(nusantara_os_process_create(&m,p1,12u,0x2000u,NUSANTARA_OS_PROCESS_USER,&p2)==NUSANTARA_OS_PROCESS_OK);
  assert(p2!=p1&&m.count==2u);
+ p2=UINT64_C(0xfeedface);
  assert(nusantara_os_process_create(&m,999u,13u,0x3000u,NUSANTARA_OS_PROCESS_USER,&p2)==NUSANTARA_OS_PROCESS_INVALID_PARENT);
+ assert(p2==0u);
+ p2=UINT64_C(0xfeedface);
  assert(nusantara_os_process_create(&m,0u,14u,0x2001u,NUSANTARA_OS_PROCESS_USER,&p2)==NUSANTARA_OS_PROCESS_INVALID_ADDRESS_SPACE);
+ assert(p2==0u);
+ p2=UINT64_C(0xfeedface);
  assert(nusantara_os_process_create(&m,0u,0u,0x3000u,NUSANTARA_OS_PROCESS_USER,&p2)==NUSANTARA_OS_PROCESS_INVALID_ARGUMENT);
+ assert(p2==0u);
  assert(nusantara_os_process_mark_ready(&m,p1)==NUSANTARA_OS_PROCESS_OK);
  assert(nusantara_os_process_mark_running(&m,p1)==NUSANTARA_OS_PROCESS_OK);
  assert(nusantara_os_process_block(&m,p1)==NUSANTARA_OS_PROCESS_OK);
