@@ -146,5 +146,70 @@ int main(void) {
         &mount,&inodes,&dirs)==NUS_FS_MOUNT_V2_DIRECTORY);
     assert(dirs.count==1u);
     assert(nus_fs_directory_find(&dirs,1u,"catatan.txt",11u)!=0);
+
+    /* Full v2 mount reads LBA-0 superblock itself, recovers first, then
+       publishes bitmap/inodes/directories as one validated mount result. */
+    {
+        disk_t full_disk;
+        nus_block_device full_dev;
+        nus_fs_journal_durable_device full_durable;
+        nus_fs_superblock_v2 full_sb = {
+            2u,128u,BS,2u,80u,1u,24u,
+            NB,1u,1u,4u,4u,19u,1u,0u,
+            2u,88u,8u,11u
+        };
+        uint8_t full_bitmap[NB/8u]={0u};
+        uint8_t full_super_scratch[BS], full_inode_scratch[BS*4u];
+        uint8_t full_journal_payload[BS*7u], full_journal_header[BS];
+        uint8_t full_dir_scratch[BS*11u];
+        nus_fs_inode_v2_slot full_slots[25], full_candidate_slots[25];
+        nus_fs_inode_v2_table full_inodes={full_slots,25u,0u};
+        nus_fs_directory_entry full_entries[64], full_candidate_entries[64];
+        nus_fs_directory_table full_dirs={full_entries,64u,0u};
+        nus_fs_v2_mount full_mount;
+        nus_fs_journal_range full_allowed[3]={{1u,1u},{4u,4u},{8u,11u}};
+        uint64_t full_replayed=99u, full_written=0u;
+        nus_fs_inode_v2 full_root={
+            {1u,0u,1u,1u,0u,0u,0755u,2u,0u,NUS_FS_NODE_DIRECTORY},0u,0u
+        };
+        nus_fs_inode_v2 full_file={
+            {2u,12u,1u,1u,1u,1u,0644u,1u,0u,NUS_FS_NODE_REGULAR},20u,1u
+        };
+        nus_fs_block_bitmap full_bm;
+        memset(&full_disk,0,sizeof full_disk);
+        full_disk.fail_lba=-1;
+        full_dev.context=&full_disk; full_dev.total_blocks=NB;
+        full_dev.block_size=BS; full_dev.read_blocks=rd; full_dev.write_blocks=wr;
+        full_durable.device=&full_dev; full_durable.flush_context=&full_disk;
+        full_durable.flush=flush_disk;
+        assert(nus_fs_superblock_v2_encode(&full_sb,full_disk.bytes,BS)==NUS_FS_SB_V2_OK);
+        assert(nus_fs_block_bitmap_init(&full_bm,full_bitmap,sizeof full_bitmap,
+            NB,full_sb.data_start)==NUS_FS_BITMAP_OK);
+        memcpy(full_disk.bytes+BS,full_bitmap,sizeof full_bitmap);
+        assert(nus_fs_inode_v2_table_init(&full_inodes,full_slots,25u)==NUS_FS_INODE_V2_IO_OK);
+        full_slots[0].inode=full_root; full_slots[0].occupied=1;
+        full_slots[1].inode=full_file; full_slots[1].occupied=1;
+        full_inodes.count=2u;
+        assert(nus_fs_inode_v2_table_store(&full_dev,4u,4u,1u,&full_inodes,
+            full_inode_scratch,sizeof full_inode_scratch,&full_written)==NUS_FS_INODE_V2_IO_OK);
+        assert(full_written==4u);
+        assert(nus_fs_directory_table_init(&full_dirs,full_entries,64u)==NUS_FS_DIR_OK);
+        assert(nus_fs_directory_insert(&full_dirs,1u,2u,"catatan.txt",11u)==NUS_FS_DIR_OK);
+        assert(nus_fs_directory_record_v2_encode(&full_inodes,&full_dirs,
+            full_disk.bytes+8u*BS,sizeof full_dir_scratch)==NUS_FS_DIR_RECORD_OK);
+        assert(nus_fs_mount_v2_durable_with_directories(
+            &full_durable,100u,8u,full_allowed,3u,
+            full_journal_payload,sizeof full_journal_payload,
+            full_journal_header,sizeof full_journal_header,&full_replayed,
+            full_bitmap,sizeof full_bitmap,full_super_scratch,sizeof full_super_scratch,
+            full_inode_scratch,sizeof full_inode_scratch,
+            full_candidate_slots,25u,full_dir_scratch,sizeof full_dir_scratch,
+            full_candidate_entries,64u,&full_mount,&full_inodes,&full_dirs)
+            ==NUS_FS_V2_FULL_MOUNT_OK);
+        assert(full_replayed==0u && full_mount.mounted==1);
+        assert(full_inodes.count==2u && full_dirs.count==1u);
+        assert(nus_fs_directory_find(&full_dirs,1u,"catatan.txt",11u)!=0);
+    }
+
     return 0;
 }
