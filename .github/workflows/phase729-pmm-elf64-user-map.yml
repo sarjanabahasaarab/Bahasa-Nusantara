@@ -26,6 +26,8 @@ on:
       - 'src/runtime/os/arch/x86_64/native-exception-dispatcher.*'
       - 'src/runtime/os/arch/x86_64/native-exception-bridge.*'
       - 'src/runtime/os/arch/x86_64/native-exception-idt.*'
+      - 'src/runtime/os/arch/x86_64/native-exception-platform.*'
+      - 'pengujian/os/uji_native_exception_platform_fase788.*'
       - 'src/runtime/os/arch/x86_64/native-isr-stubs.*'
       - 'pengujian/os/uji_x86_64_native_exception_bridge_fase706.*'
       - 'pengujian/os/uji_x86_64_native_exception_idt_fase704.*'
@@ -209,6 +211,7 @@ jobs:
           bash pengujian/os/uji_x86_64_native_exception_dispatcher_fase702.sh
           bash pengujian/os/uji_x86_64_native_exception_bridge_fase706.sh
           bash pengujian/os/uji_x86_64_native_exception_idt_fase704.sh
+          bash pengujian/os/uji_native_exception_platform_fase788.sh
           bash pengujian/os/uji_x86_64_native_isr_fase701.sh
           bash pengujian/os/uji_x86_64_native_exception_bridge_fase706.sh
           bash pengujian/os/uji_native_user_copy_asm_fase785.sh

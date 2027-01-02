@@ -1,0 +1,44 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+#include <assert.h>
+#include <stdint.h>
+#include <string.h>
+#include "native-exception-platform.h"
+
+typedef struct fixture {
+    unsigned order, gdt_order, tr_order, idt_order, resolve_calls, fatal_calls;
+    uint64_t idt_base;
+    uint16_t idt_limit;
+} fixture;
+static int load_gdt(void *p,uint64_t b,uint16_t l){fixture*f=p;(void)b;(void)l;f->gdt_order=++f->order;return 0;}
+static int load_tr(void *p,uint16_t s){fixture*f=p;assert(s==NUS_X86_64_TSS_SELECTOR);f->tr_order=++f->order;return 0;}
+static int load_idt(void *p,uint64_t b,uint16_t l){fixture*f=p;f->idt_order=++f->order;f->idt_base=b;f->idt_limit=l;return 0;}
+static nus_x86_64_exception_dispatcher *resolve(void *p){fixture*f=p;f->resolve_calls++;return 0;}
+static void fatal(void *p,const nus_x86_64_exception_frame *fr,nus_x86_64_exception_disposition d){fixture*f=p;(void)fr;(void)d;f->fatal_calls++;}
+int main(void){
+ fixture f={0};
+ nus_x86_64_gdt_tss_ops go={&f,load_gdt,load_tr};
+ nus_x86_64_idt_ops io={&f,load_idt,0};
+ nus_x86_64_native_gdt_tss gt;
+ nus_x86_64_native_idt idt;
+ nus_x86_64_exception_bridge_ops bo={&f,resolve,fatal};
+ uint64_t handlers[32];uint8_t ist[32]={0};
+ nus_x86_64_exception_platform_config c;
+ unsigned i;
+ memset(&gt,0,sizeof(gt));memset(&idt,0,sizeof(idt));memset(&c,0,sizeof(c));
+ assert(nus_x86_64_native_gdt_tss_init(&gt,&go,UINT64_C(0xffff800000001000),UINT64_C(0xffff800000002000))==0);
+ assert(nus_x86_64_native_idt_init(&idt,&io,UINT64_C(0xffff800000003000))==0);
+ for(i=0;i<32;i++)handlers[i]=UINT64_C(0xffff800000100000)+(uint64_t)i*16u;
+ ist[2]=2u;ist[8]=1u;ist[18]=3u;
+ c.gdt_tss=&gt;c.idt=&idt;c.bridge_ops=&bo;c.handler_addresses=handlers;c.ist_by_vector=ist;
+ c.rsp0_top=UINT64_C(0xffff800000010000);
+ c.ist_top[0]=UINT64_C(0xffff800000020000);
+ c.ist_top[1]=UINT64_C(0xffff800000030000);
+ c.ist_top[2]=UINT64_C(0xffff800000040000);
+ assert(nus_x86_64_exception_platform_activate(&c)==0);
+ assert(gt.installed==1u&&idt.installed==1u);
+ assert(gt.tss.rsp0==c.rsp0_top&&gt.tss.ist1==c.ist_top[0]&&gt.tss.ist2==c.ist_top[1]&&gt.tss.ist3==c.ist_top[2]);
+ assert(f.gdt_order<f.tr_order&&f.tr_order<f.idt_order);
+ assert(f.idt_base==idt.table_address&&f.idt_limit==NUS_X86_64_IDT_BYTES-1u);
+ assert(nus_x86_64_exception_platform_activate(&c)!=0);
+ return 0;
+}
