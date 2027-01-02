@@ -17,6 +17,9 @@ on:
       - 'src/runtime/os/arch/x86_64/native-syscall-process-context.*'
       - 'src/runtime/os/arch/x86_64/native-paged-user-copy.*'
       - 'src/runtime/os/arch/x86_64/native-user-copy-asm.*'
+      - 'src/runtime/os/arch/x86_64/native-paged-user-copy-asm-adapter.*'
+      - 'pengujian/os/uji_native_paged_user_copy_asm_adapter_fase786.*'
+      - 'docs/os/PHASE-786-PAGED-USER-COPY-ASSEMBLY-ADAPTER.md'
       - 'pengujian/os/uji_native_user_copy_asm_fase785.sh'
       - 'docs/os/PHASE-785-NATIVE-USER-COPY-ASSEMBLY.md'
       - 'src/runtime/os/arch/x86_64/native-user-page-validation.*'
@@ -199,6 +202,7 @@ jobs:
           bash pengujian/os/uji_x86_64_native_exception_dispatcher_fase702.sh
           bash pengujian/os/uji_x86_64_native_exception_bridge_fase706.sh
           bash pengujian/os/uji_native_user_copy_asm_fase785.sh
+          bash pengujian/os/uji_native_paged_user_copy_asm_adapter_fase786.sh
           bash pengujian/os/uji_native_elf64_loader_fase726.sh
           bash pengujian/os/uji_native_elf64_pmm_backend_fase730.sh
           bash pengujian/os/uji_native_process_image_fase732.sh
