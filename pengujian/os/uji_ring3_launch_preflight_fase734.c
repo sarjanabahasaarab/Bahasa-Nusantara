@@ -17,9 +17,9 @@ int main(void) {
  uint8_t user_mapped[2]={1u,1u};
  uint64_t base=NUS_X86_64_KERNEL_STACK_HIGHER_HALF+UINT64_C(0x20000);
  uint64_t top=base+2u*NUS_X86_64_PT_PAGE_SIZE;
- elf.pml4_physical=0x1000u;elf.committed=1u;elf.pages=&elf_page;elf.page_count=1u;
+ elf.pml4_physical=0x1000u;elf.physical_address_bits=52u;elf.committed=1u;elf.pages=&elf_page;elf.page_count=1u;
  elf_page.virtual_page=0x400000u;elf_page.executable=1u;elf_page.mapped=1u;
- user_stack.pml4_physical=0x1000u;user_stack.initialized=1u;user_stack.active=1u;
+ user_stack.pml4_physical=0x1000u;user_stack.physical_address_bits=52u;user_stack.initialized=1u;user_stack.active=1u;
  user_stack.stack_base=0x70000000u;user_stack.stack_top=0x70002000u;user_stack.page_count=2u;user_stack.capacity=2u;user_stack.mapped=user_mapped;
  image.initialized=1u;image.loaded=1u;image.elf_backend=&elf;
  image.user_stack=&user_stack;image.entry_point=0x400000u;
@@ -36,6 +36,17 @@ int main(void) {
  assert(nus_x86_64_ring3_launch_preflight(&image,&entry,&kernel,&gdt,&packet)==NUS_X86_64_LAUNCH_OK);
  assert(packet.validated==1u&&packet.pml4_physical==0x1000u);
  assert(packet.kernel_stack_top==top&&packet.user_frame.rip==0x400000u);
+
+ /* Every allocator feeding this address space must enforce the same CPU
+  * physical-address width; a wider user allocator could return unreachable frames. */
+ elf.physical_address_bits=48u;
+ assert(nus_x86_64_ring3_launch_preflight(&image,&entry,&kernel,&gdt,&packet)==NUS_X86_64_LAUNCH_IMAGE_MISMATCH);
+ assert(packet.validated==0u&&packet.pml4_physical==0u);
+ elf.physical_address_bits=52u;
+ user_stack.physical_address_bits=48u;
+ assert(nus_x86_64_ring3_launch_preflight(&image,&entry,&kernel,&gdt,&packet)==NUS_X86_64_LAUNCH_IMAGE_MISMATCH);
+ assert(packet.validated==0u&&packet.pml4_physical==0u);
+ user_stack.physical_address_bits=52u;
 
  /* PML4 root must fit the physical-address width reported for this CPU. */
  elf.pml4_physical=UINT64_C(1)<<52;
