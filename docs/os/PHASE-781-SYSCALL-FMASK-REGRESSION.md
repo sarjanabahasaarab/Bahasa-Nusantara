@@ -2,7 +2,7 @@
 
 ## Coverage
 
-Adds a reproducible TypeScript regression that generates the actual x86 bootstrap bytecode and asserts the exact WRMSR sequence writes IA32_FMASK (MSR 0xC0000084) with value 0x00040200. The mask clears IF and AC on SYSCALL entry. The test also checks the SWAPGS; CLD entry prologue.
+Adds a reproducible TypeScript regression that generates the actual x86 bootstrap bytecode and asserts the exact WRMSR sequence writes IA32_FMASK (MSR 0xC0000084) with value 0x00077700. The mask clears TF, IF, DF, IOPL, NT, RF, VM and AC on SYSCALL entry. The test also checks the SWAPGS; CLD entry prologue.
 
 ## Execution
 
