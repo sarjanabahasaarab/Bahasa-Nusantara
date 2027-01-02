@@ -1,6 +1,5 @@
 #include "09-directory-record-io.h"
 #include <string.h>
-#include "09-inode-table.h"
 
 static nus_fs_directory_io_result io_result(nus_block_io_result r) {
     if (r == NUS_BLOCK_IO_OK) return NUS_FS_DIR_IO_OK;
@@ -95,32 +94,4 @@ nus_fs_directory_io_result nus_fs_directory_records_load(
     if (decoded != NUS_FS_DIR_RECORD_OK) return NUS_FS_DIR_IO_CORRUPT;
     *blocks_read = metadata_blocks;
     return NUS_FS_DIR_IO_OK;
-}
-
-nus_fs_directory_io_result nus_fs_directory_records_load_v2(
-    const nus_block_device *device, uint64_t metadata_lba,
-    uint64_t metadata_blocks, const nus_fs_inode_v2_table *inodes,
-    nus_fs_inode_slot *adapter_slots, size_t adapter_capacity,
-    nus_fs_directory_table *directories,
-    uint8_t *buffer, size_t buffer_capacity, uint64_t *blocks_read) {
-    nus_fs_inode_table adapter;
-    if (inodes == 0 || inodes->slots == 0 || adapter_slots == 0 ||
-        adapter_capacity < inodes->capacity || directories == 0)
-        return NUS_FS_DIR_IO_INVALID;
-    if (nus_fs_inode_table_init(&adapter, adapter_slots, adapter_capacity) !=
-        NUS_FS_INODE_OK)
-        return NUS_FS_DIR_IO_INVALID;
-    for (size_t i = 0u; i < inodes->capacity; ++i) {
-        const nus_fs_inode_v2_slot *slot = &inodes->slots[i];
-        if (slot->occupied != 0 && slot->occupied != 1)
-            return NUS_FS_DIR_IO_TABLE;
-        if (!slot->occupied) continue;
-        if (nus_fs_inode_table_insert(&adapter, &slot->inode.metadata) !=
-            NUS_FS_INODE_OK)
-            return NUS_FS_DIR_IO_TABLE;
-    }
-    if (adapter.count != inodes->count) return NUS_FS_DIR_IO_TABLE;
-    return nus_fs_directory_records_load(device, metadata_lba,
-        metadata_blocks, &adapter, directories, buffer, buffer_capacity,
-        blocks_read);
 }
