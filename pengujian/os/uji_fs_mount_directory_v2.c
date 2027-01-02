@@ -66,6 +66,22 @@ int main(void) {
     assert(mount.mounted==1 && inodes.count==2u && dirs.count==1u);
     assert(nus_fs_directory_find(&dirs,1u,"catatan.txt",11u)!=0);
 
+    /* Live output arrays must never double as staging buffers. */
+    assert(nus_fs_mount_metadata_v2_with_durable_journal_and_directories(
+        &durable,&layout,100u,8u,allowed,2u,journal_payload,
+        sizeof journal_payload,journal_header,sizeof journal_header,&replayed,
+        8u,1u,bitmap,sizeof bitmap,mount_scratch,sizeof mount_scratch,
+        inode_scratch,sizeof inode_scratch,inode_slots,25u,
+        dir_scratch,sizeof dir_scratch,dir_candidate,8u,
+        &mount,&inodes,&dirs)==NUS_FS_MOUNT_V2_INVALID);
+    assert(nus_fs_mount_metadata_v2_with_durable_journal_and_directories(
+        &durable,&layout,100u,8u,allowed,2u,journal_payload,
+        sizeof journal_payload,journal_header,sizeof journal_header,&replayed,
+        8u,1u,bitmap,sizeof bitmap,mount_scratch,sizeof mount_scratch,
+        inode_scratch,sizeof inode_scratch,inode_candidate,25u,
+        dir_scratch,sizeof dir_scratch,dir_entries,8u,
+        &mount,&inodes,&dirs)==NUS_FS_MOUNT_V2_INVALID);
+
     /* Exercise an actual committed multi-target redo replay: the inode table
        and directory region are both restored before the directory-aware mount. */
     {
