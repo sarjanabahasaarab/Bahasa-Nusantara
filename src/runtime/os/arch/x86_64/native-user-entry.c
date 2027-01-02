@@ -37,7 +37,9 @@ int nus_x86_64_user_entry_prepare(const nus_x86_64_native_process_image *p,
  nus_x86_64_user_entry_context *out) {
  const nus_x86_64_native_user_stack *s;
  uint64_t rsp;
- if(p==0||out==0||p->initialized==0u||p->loaded==0u||
+ if(out==0)return -1;
+ *out=(nus_x86_64_user_entry_context){0};
+ if(p==0||p->initialized==0u||p->loaded==0u||
     p->user_stack==0||p->elf_backend==0)return -1;
  s=p->user_stack;
  if(s->stack_top!=p->user_stack_top||
@@ -65,7 +67,9 @@ int nus_x86_64_user_entry_prepare_sysv(
  const nus_x86_64_process_stack_abi *abi,
  nus_x86_64_user_entry_context *out) {
  const nus_x86_64_native_user_stack *s;
- if(p==0||abi==0||out==0||p->initialized==0u||p->loaded==0u||
+ if(out==0)return -1;
+ *out=(nus_x86_64_user_entry_context){0};
+ if(p==0||abi==0||p->initialized==0u||p->loaded==0u||
     p->user_stack==0||p->elf_backend==0||abi->ready==0u)return -1;
  s=p->user_stack;
  if(s->stack_top!=p->user_stack_top||
