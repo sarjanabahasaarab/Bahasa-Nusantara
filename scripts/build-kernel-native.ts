@@ -230,7 +230,7 @@ SECTIONS
     nativeProcessLaunchInvokedAtRuntime: false,
     nativeProcessLaunchIntegrationBoundary: 'ELF64 PMM backend, user stack, System V initial stack, user-entry descriptor, Ring-3 preflight, and GDT/TSS modules are linked into the native payload. The bootstrap does not construct their live callback/PMM/page-table objects, activate a user address space, execute IRETQ, or launch /init.',
     nativeElf64UserLoaderInvokedAtRuntime: false,
-    nativeElf64UserLoaderIntegrationBoundary: 'The bounded transactional ELF64 loader is compiled and linked into the native x86_64 payload. No PMM-backed user-page mapping backend, process address-space ownership, user stack, or initramfs /init Ring3 launch is wired by this phase.',
+    nativeElf64UserLoaderIntegrationBoundary: 'The bounded transactional ELF64 loader, PMM mapping backend, user stack, process-image coordinator, initial System V stack builder, user-entry descriptor, Ring-3 preflight, and GDT/TSS manager are compiled and linked into the native x86_64 payload. Runtime callbacks, process creation, address-space activation, IRETQ, and initramfs /init launch remain unwired.',
     phase597BootstrapPmmRuntimeWiring: true,
     architecture: 'x86_64',
     format: 'ELF64',
