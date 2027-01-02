@@ -186,7 +186,7 @@ nus_fs_mount_v2_result nus_fs_mount_metadata_v2_with_directories(
             candidate_directory_entries, candidate_directory_capacity,
             directory_scratch, directory_scratch_capacity,
             &blocks_read) != NUS_FS_DIR_IO_OK)
-        return NUS_FS_MOUNT_V2_INODE_TABLE;
+        return NUS_FS_MOUNT_V2_DIRECTORY;
 
     memcpy(inode_table->slots, candidate_inode_slots,
            inode_table->capacity * sizeof(*candidate_inode_slots));
