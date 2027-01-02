@@ -64,4 +64,21 @@ nus_fs_v3_file_publish_result nus_fs_v3_publish_staged_regular_file(
  uint64_t last_committed_sequence,uint64_t sequence,
  nus_fs_v3_file_publish_workspace *workspace,
  uint64_t *new_inode_number_out);
+
+/*
+ * Atomically unlink a regular file, symlink, or empty directory and reclaim
+ * its data and extent-map blocks. Bitmap, inode and directory images are
+ * committed together; a crash cannot expose freed blocks while the inode
+ * still references them. Hard links and recursive directory removal are
+ * deliberately rejected. Caller holds the exclusive mutation lock.
+ */
+nus_fs_v3_file_publish_result nus_fs_v3_unlink_and_reclaim(
+ const nus_fs_journal_durable_device *durable,
+ nus_fs_v3_mount *mount,
+ nus_fs_inode_v2_table *inode_table,
+ nus_fs_directory_table *directories,
+ uint64_t root_inode,uint64_t parent_inode,
+ const char *name,size_t name_length,
+ uint64_t last_committed_sequence,uint64_t sequence,
+ nus_fs_v3_file_publish_workspace *workspace);
 #endif
