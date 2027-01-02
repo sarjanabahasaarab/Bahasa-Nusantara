@@ -55,8 +55,10 @@ nus_x86_64_syscall_result nus_x86_64_dispatch_syscall(
    return make_result(NUS_X86_64_SYSCALL_DISPATCH_INVALID_ARGUMENT,-NUS_EINVAL);
   if(platform->request_process_exit(platform->context,process.process_id,(int32_t)arg1)!=0)
    return make_result(NUS_X86_64_SYSCALL_DISPATCH_PLATFORM_FAILURE,-NUS_EIO);
-  /* A successful exit handoff must not return to this task. */
-  return make_result(NUS_X86_64_SYSCALL_DISPATCH_PLATFORM_FAILURE,-NUS_EIO);
+  /* Returning from a successful exit callback violates the non-returning
+   * handoff contract. Never publish a normal syscall return frame for it.
+   */
+  return make_result(NUS_X86_64_SYSCALL_DISPATCH_EXIT_HANDOFF_RETURNED,-NUS_EIO);
  default:
   return make_result(NUS_X86_64_SYSCALL_DISPATCH_OK,-NUS_ENOSYS);
  }
