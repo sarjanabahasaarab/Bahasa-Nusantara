@@ -13,7 +13,9 @@ nus_x86_64_syscall_runtime_status nus_x86_64_syscall_dispatch_from_cpu_local(
  if(!local||!manager||!scheduler||!task)
   return NUS_X86_64_SYSCALL_RUNTIME_INVALID_ARGUMENT;
  if(local->magic!=NUS_X86_64_SYSCALL_CPU_LOCAL_MAGIC||
-    local->phase!=NUS_X86_64_SYSCALL_CPU_IN_SYSCALL)
+    local->phase!=NUS_X86_64_SYSCALL_CPU_IN_SYSCALL||
+    local->cpu_id>UINT32_MAX||
+    !nusantara_os_scheduler_owner_matches(scheduler,(uint32_t)local->cpu_id))
   return NUS_X86_64_SYSCALL_RUNTIME_INVALID_CPU_STATE;
  if(nus_x86_64_resolve_syscall_process_context(manager,scheduler,task,&process)!=
     NUS_X86_64_SYSCALL_CONTEXT_OK||
