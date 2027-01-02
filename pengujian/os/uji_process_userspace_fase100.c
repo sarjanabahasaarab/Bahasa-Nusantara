@@ -20,6 +20,33 @@ int main(void) {
  p2=UINT64_C(0xfeedface);
  assert(nusantara_os_process_create(&m,0u,0u,0x3000u,NUSANTARA_OS_PROCESS_USER,&p2)==NUSANTARA_OS_PROCESS_INVALID_ARGUMENT);
  assert(p2==0u);
+ {
+  nusantara_os_process_manager_t full;
+  uint64_t pid=0u;
+  size_t i;
+  nusantara_os_process_manager_init(&full);
+  for(i=0u;i<NUSANTARA_OS_PROCESS_MAX;++i)
+   assert(nusantara_os_process_create(&full,0u,(uint64_t)(100u+i),0x1000u,
+    NUSANTARA_OS_PROCESS_USER,&pid)==NUSANTARA_OS_PROCESS_OK);
+  assert(full.count==NUSANTARA_OS_PROCESS_MAX);
+  pid=UINT64_C(0xfeedface);
+  assert(nusantara_os_process_create(&full,0u,999u,0x1000u,
+   NUSANTARA_OS_PROCESS_USER,&pid)==NUSANTARA_OS_PROCESS_FULL);
+  assert(pid==0u);
+ }
+ {
+  nusantara_os_process_manager_t exhausted;
+  uint64_t pid=0u;
+  nusantara_os_process_manager_init(&exhausted);
+  exhausted.next_pid=UINT64_MAX;
+  assert(nusantara_os_process_create(&exhausted,0u,1u,0x1000u,
+   NUSANTARA_OS_PROCESS_USER,&pid)==NUSANTARA_OS_PROCESS_OK);
+  assert(pid==UINT64_MAX);
+  pid=UINT64_C(0xfeedface);
+  assert(nusantara_os_process_create(&exhausted,0u,2u,0x2000u,
+   NUSANTARA_OS_PROCESS_USER,&pid)==NUSANTARA_OS_PROCESS_FULL);
+  assert(pid==0u);
+ }
  assert(nusantara_os_process_mark_ready(&m,p1)==NUSANTARA_OS_PROCESS_OK);
  assert(nusantara_os_process_mark_running(&m,p1)==NUSANTARA_OS_PROCESS_OK);
  assert(nusantara_os_process_block(&m,p1)==NUSANTARA_OS_PROCESS_OK);
