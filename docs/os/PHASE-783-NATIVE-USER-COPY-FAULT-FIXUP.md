@@ -6,6 +6,7 @@ Phase 707/709 define fault-safe user-copy callbacks but intentionally leave thei
 
 ## Contract
 
+- Initialize the per-CPU scope with `nus_x86_64_user_copy_scope_init()` before first use.
 - Only one active scope per CPU; caller must prevent migration/preemption while active.
 - Match the exact faulting kernel instruction pointer.
 - Match the faulting address to the registered user buffer interval.
