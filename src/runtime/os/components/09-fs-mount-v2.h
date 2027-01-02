@@ -69,4 +69,26 @@ nus_fs_mount_v2_result nus_fs_mount_metadata_v2_with_directories(
     nus_fs_mount *mount_output, nus_fs_inode_v2_table *inode_table,
     nus_fs_directory_table *directories);
 
+/* Durable recovery followed by atomic inode + directory publication. The
+ * allowed journal ranges must include every metadata target the journal may
+ * replay, including the caller-reserved directory region. */
+nus_fs_mount_v2_result nus_fs_mount_metadata_v2_with_durable_journal_and_directories(
+    const nus_fs_journal_durable_device *durable, const nus_fs_layout *layout,
+    uint64_t journal_lba, uint64_t journal_blocks,
+    const nus_fs_journal_range *allowed_ranges, size_t allowed_range_count,
+    uint8_t *journal_payload_scratch, size_t journal_payload_capacity,
+    uint8_t *journal_header_scratch, size_t journal_header_capacity,
+    uint64_t *replayed_sequence,
+    uint64_t directory_lba, uint64_t directory_blocks,
+    uint8_t *bitmap_buffer, size_t bitmap_capacity,
+    uint8_t *mount_scratch, size_t mount_scratch_capacity,
+    uint8_t *inode_scratch, size_t inode_scratch_capacity,
+    nus_fs_inode_v2_slot *candidate_inode_slots,
+    size_t candidate_inode_capacity,
+    uint8_t *directory_scratch, size_t directory_scratch_capacity,
+    nus_fs_directory_entry *candidate_directory_entries,
+    size_t candidate_directory_capacity,
+    nus_fs_mount *mount_output, nus_fs_inode_v2_table *inode_table,
+    nus_fs_directory_table *directories);
+
 #endif
