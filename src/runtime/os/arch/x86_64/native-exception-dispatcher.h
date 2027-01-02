@@ -4,6 +4,7 @@
 #include <stdint.h>
 #include "native-isr-stubs.h"
 #include "native-gdt-tss.h"
+#include "native-user-copy-fixup.h"
 #ifdef __cplusplus
 extern "C" {
 #endif
@@ -16,13 +17,14 @@ typedef struct nus_x86_64_exception_dispatch_ops {
  int (*handle_user_exception)(void *,const nus_x86_64_exception_frame *,uint64_t);
  void (*handle_kernel_exception)(void *,const nus_x86_64_exception_frame *,uint64_t);
  uint64_t (*read_cr2)(void *);
+ nus_x86_64_user_copy_fault_scope *user_copy_scope;
 } nus_x86_64_exception_dispatch_ops;
 typedef struct nus_x86_64_exception_dispatcher {
  const nus_x86_64_exception_dispatch_ops *ops;
  uint32_t initialized,dispatch_count,user_fault_count,kernel_fault_count,rejected_count;
 } nus_x86_64_exception_dispatcher;
 int nus_x86_64_exception_dispatcher_init(nus_x86_64_exception_dispatcher *,const nus_x86_64_exception_dispatch_ops *);
-nus_x86_64_exception_disposition nus_x86_64_exception_dispatch_frame(nus_x86_64_exception_dispatcher *,const nus_x86_64_exception_frame *);
+nus_x86_64_exception_disposition nus_x86_64_exception_dispatch_frame(nus_x86_64_exception_dispatcher *,nus_x86_64_exception_frame *);
 #ifdef __cplusplus
 }
 #endif
