@@ -11,8 +11,13 @@ nus_x86_64_ring3_cpu_binding_status nus_x86_64_ring3_cpu_binding_prepare(
  out->cpu_id=0u;out->pml4_physical=0u;out->kernel_stack_top=0u;
  out->user_frame=(nus_x86_64_user_iret_frame){0};out->prepared=0u;
  if(packet==0||local==0||gs==0)return NUS_X86_64_RING3_CPU_BINDING_INVALID_ARGUMENT;
+ /* x86-64 paging structures can address at most physical bits 51:12.
+  * The earlier launch preflight establishes the CPU-specific physical width;
+  * this boundary also rejects impossible/truncated roots in a forged packet.
+  */
  if(packet->validated==0u||packet->pml4_physical==0u||
     (packet->pml4_physical&UINT64_C(0xfff))!=0u||
+    packet->pml4_physical>=UINT64_C(0x0010000000000000)||
     packet->kernel_stack_top<NUS_X86_64_SYSCALL_KERNEL_MIN||
     (packet->kernel_stack_top&UINT64_C(0xf))!=0u||
     packet->user_frame.rip<NUS_X86_64_SYSCALL_USER_MIN||
