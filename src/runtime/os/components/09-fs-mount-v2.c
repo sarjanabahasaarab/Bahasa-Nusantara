@@ -194,3 +194,89 @@ nus_fs_mount_v2_result nus_fs_mount_metadata_v2_with_directories(
     *mount_output = completed_mount;
     return NUS_FS_MOUNT_V2_OK;
 }
+
+nus_fs_mount_v2_result nus_fs_mount_metadata_v2_with_durable_journal_and_directories(
+    const nus_fs_journal_durable_device *durable, const nus_fs_layout *layout,
+    uint64_t journal_lba, uint64_t journal_blocks,
+    const nus_fs_journal_range *allowed_ranges, size_t allowed_range_count,
+    uint8_t *journal_payload_scratch, size_t journal_payload_capacity,
+    uint8_t *journal_header_scratch, size_t journal_header_capacity,
+    uint64_t *replayed_sequence,
+    uint64_t directory_lba, uint64_t directory_blocks,
+    uint8_t *bitmap_buffer, size_t bitmap_capacity,
+    uint8_t *mount_scratch, size_t mount_scratch_capacity,
+    uint8_t *inode_scratch, size_t inode_scratch_capacity,
+    nus_fs_inode_v2_slot *candidate_inode_slots,
+    size_t candidate_inode_capacity,
+    uint8_t *directory_scratch, size_t directory_scratch_capacity,
+    nus_fs_directory_entry *candidate_directory_entries,
+    size_t candidate_directory_capacity,
+    nus_fs_mount *mount_output, nus_fs_inode_v2_table *inode_table,
+    nus_fs_directory_table *directories) {
+    uint64_t completed_sequence = 0u;
+    nus_fs_mount completed_mount;
+    nus_fs_inode_v2_table completed_inodes;
+    nus_fs_directory_table completed_directories;
+    nus_fs_mount_v2_result result;
+
+    if (durable == 0 || durable->device == 0 || durable->flush == 0 ||
+        layout == 0 || replayed_sequence == 0 || mount_output == 0 ||
+        inode_table == 0 || directories == 0)
+        return NUS_FS_MOUNT_V2_INVALID;
+
+    /* Recovery is deliberately first: mount must never consume stale metadata
+       while a committed multi-target transaction is waiting to be replayed. */
+    {
+        static const uint8_t batch_magic[8] = {
+            'N','U','S','J','N','B','0','2'
+        };
+        nus_fs_journal_result journal_result;
+        if (journal_payload_scratch == 0 || journal_header_scratch == 0 ||
+            durable->device->block_size == 0u ||
+            journal_header_capacity < (size_t)durable->device->block_size)
+            return NUS_FS_MOUNT_V2_INVALID;
+        if (nus_block_device_read(durable->device, journal_lba, 1u,
+                journal_header_scratch, journal_header_capacity) != NUS_BLOCK_IO_OK)
+            return NUS_FS_MOUNT_V2_JOURNAL_RECOVERY;
+        if (memcmp(journal_header_scratch, batch_magic,
+                   sizeof(batch_magic)) == 0) {
+            journal_result = nus_fs_journal_batch_recover_durable_scoped(
+                durable, journal_lba, journal_blocks, allowed_ranges,
+                allowed_range_count, journal_payload_scratch,
+                journal_payload_capacity, journal_header_scratch,
+                journal_header_capacity, &completed_sequence);
+        } else {
+            journal_result = nus_fs_journal_recover_durable(
+                durable, journal_lba, journal_blocks, journal_header_scratch,
+                journal_header_capacity, &completed_sequence);
+        }
+        if (journal_result != NUS_FS_JOURNAL_OK)
+            return NUS_FS_MOUNT_V2_JOURNAL_RECOVERY;
+    }
+
+    /* Work on caller-owned candidate storage. The directory-aware mount
+       publishes neither inode slots nor directory entries until validation. */
+    completed_inodes = *inode_table;
+    completed_inodes.slots = candidate_inode_slots;
+    completed_directories = *directories;
+    completed_directories.entries = candidate_directory_entries;
+    result = nus_fs_mount_metadata_v2_with_directories(
+        durable->device, layout, directory_lba, directory_blocks,
+        bitmap_buffer, bitmap_capacity, mount_scratch,
+        mount_scratch_capacity, inode_scratch, inode_scratch_capacity,
+        candidate_inode_slots, candidate_inode_capacity,
+        directory_scratch, directory_scratch_capacity,
+        candidate_directory_entries, candidate_directory_capacity,
+        &completed_mount, &completed_inodes, &completed_directories);
+    if (result != NUS_FS_MOUNT_V2_OK) return result;
+
+    memcpy(inode_table->slots, candidate_inode_slots,
+           inode_table->capacity * sizeof(*candidate_inode_slots));
+    inode_table->count = completed_inodes.count;
+    memcpy(directories->entries, candidate_directory_entries,
+           directories->capacity * sizeof(*candidate_directory_entries));
+    directories->count = completed_directories.count;
+    *mount_output = completed_mount;
+    *replayed_sequence = completed_sequence;
+    return NUS_FS_MOUNT_V2_OK;
+}
