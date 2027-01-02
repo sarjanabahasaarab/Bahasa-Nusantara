@@ -13,23 +13,41 @@ static int executable_entry(const nus_elf64_pmm_backend *b,uint64_t entry) {
  }
  return 0;
 }
+/* Validate every page touched by the complete initial user-stack payload.
+ * stack_top is exclusive: a page beginning exactly at stack_top is not part
+ * of the range and must not be required to be mapped. */
+static int mapped_user_stack_range(const nus_x86_64_native_user_stack *s,
+ uint64_t address,uint64_t length) {
+ uint64_t end,first,last,page;
+ if(s==0||s->initialized==0u||s->active==0u||s->mapped==0||
+    s->page_count==0u||s->page_count>s->capacity||length==0u||
+    s->stack_top<=s->stack_base||address<s->stack_base||
+    address>=s->stack_top||length>UINT64_MAX-address)
+  return 0;
+ end=address+length;
+ if(end> s->stack_top||end<=address)return 0;
+ first=(address-s->stack_base)/UINT64_C(4096);
+ last=(end-UINT64_C(1)-s->stack_base)/UINT64_C(4096);
+ if(last>=s->page_count)return 0;
+ for(page=first;page<=last;page++)
+  if(s->mapped[page]==0u)return 0;
+ return 1;
+}
 int nus_x86_64_user_entry_prepare(const nus_x86_64_native_process_image *p,
  nus_x86_64_user_entry_context *out) {
  const nus_x86_64_native_user_stack *s;
  uint64_t rsp;
- size_t top_index;
  if(p==0||out==0||p->initialized==0u||p->loaded==0u||
     p->user_stack==0||p->elf_backend==0)return -1;
  s=p->user_stack;
- if(s->initialized==0u||s->active==0u||s->page_count==0u||
-    s->mapped==0||s->stack_top!=p->user_stack_top||
+ if(s->stack_top!=p->user_stack_top||
     !user_address(p->entry_point)||!user_address(s->stack_top)||
-    (s->stack_top&15u)!=0u||s->stack_top<s->stack_base+8u||
+    (s->stack_top&15u)!=0u||s->stack_top<s->stack_base||
+    s->stack_top-s->stack_base<UINT64_C(8)||
     !executable_entry(p->elf_backend,p->entry_point))return -1;
- rsp=s->stack_top-8u;
- if(!user_address(rsp)||(rsp&15u)!=8u||rsp<s->stack_base)return -1;
- top_index=s->page_count-1u;
- if(s->mapped[top_index]==0u)return -1;
+ rsp=s->stack_top-UINT64_C(8);
+ if(!user_address(rsp)||(rsp&15u)!=8u||
+    !mapped_user_stack_range(s,rsp,UINT64_C(8)))return -1;
  out->iret.rip=p->entry_point;
  out->iret.cs=NUS_X86_64_USER_CODE_SELECTOR;
  out->iret.rflags=NUS_X86_64_USER_INITIAL_RFLAGS;
@@ -47,21 +65,18 @@ int nus_x86_64_user_entry_prepare_sysv(
  const nus_x86_64_process_stack_abi *abi,
  nus_x86_64_user_entry_context *out) {
  const nus_x86_64_native_user_stack *s;
- size_t top_index;
  if(p==0||abi==0||out==0||p->initialized==0u||p->loaded==0u||
     p->user_stack==0||p->elf_backend==0||abi->ready==0u)return -1;
  s=p->user_stack;
- if(s->initialized==0u||s->active==0u||s->page_count==0u||
-    s->page_count>s->capacity||s->mapped==0||s->stack_top!=p->user_stack_top||
+ if(s->stack_top!=p->user_stack_top||
     abi->stack_top!=s->stack_top||abi->stack_pointer<s->stack_base||
     abi->stack_pointer>=abi->stack_top||(abi->stack_pointer&15u)!=0u||
     abi->stack_top-abi->stack_pointer!=UINT64_C(48)||
     abi->argc!=0u||abi->argv!=abi->stack_pointer+8u||
     abi->envp!=abi->stack_pointer+16u||abi->auxv!=abi->stack_pointer+24u||
-    !user_address(p->entry_point)||!executable_entry(p->elf_backend,p->entry_point))
+    !user_address(p->entry_point)||!executable_entry(p->elf_backend,p->entry_point)||
+    !mapped_user_stack_range(s,abi->stack_pointer,UINT64_C(48)))
   return -1;
- top_index=s->page_count-1u;
- if(s->mapped[top_index]==0u)return -1;
  out->iret.rip=p->entry_point;
  out->iret.cs=NUS_X86_64_USER_CODE_SELECTOR;
  out->iret.rflags=NUS_X86_64_USER_INITIAL_RFLAGS;
