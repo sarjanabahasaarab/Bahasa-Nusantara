@@ -54,6 +54,54 @@ int main(void) {
     assert(context.process_id == 0u && context.scheduler_task_id == 0u &&
            context.pml4_physical == 0u && context.process_kind == 0);
 
+    context.process_id = 999u;
+    context.scheduler_task_id = 999u;
+    context.pml4_physical = 0x9000u;
+    context.process_kind = NUSANTARA_OS_PROCESS_KERNEL;
+    assert(nus_x86_64_resolve_syscall_process_context(
+               &manager, NULL, task, &context) ==
+           NUS_X86_64_SYSCALL_CONTEXT_INVALID_ARGUMENT);
+    assert(context.process_id == 0u && context.scheduler_task_id == 0u &&
+           context.pml4_physical == 0u && context.process_kind == 0);
+
+    context.process_id = 999u;
+    context.scheduler_task_id = 999u;
+    context.pml4_physical = 0x9000u;
+    context.process_kind = NUSANTARA_OS_PROCESS_KERNEL;
+    assert(nus_x86_64_resolve_syscall_process_context(
+               NULL, &scheduler, task, &context) ==
+           NUS_X86_64_SYSCALL_CONTEXT_INVALID_ARGUMENT);
+    assert(context.process_id == 0u && context.scheduler_task_id == 0u &&
+           context.pml4_physical == 0u && context.process_kind == 0);
+
+    {
+        nusantara_os_task_t detached = *task;
+        detached.id = UINT64_C(0xabcdef);
+        context.process_id = 999u;
+        context.scheduler_task_id = 999u;
+        context.pml4_physical = 0x9000u;
+        context.process_kind = NUSANTARA_OS_PROCESS_KERNEL;
+        assert(nus_x86_64_resolve_syscall_process_context(
+                   &manager, &scheduler, &detached, &context) ==
+               NUS_X86_64_SYSCALL_CONTEXT_TASK_NOT_CURRENT);
+        assert(context.process_id == 0u && context.scheduler_task_id == 0u &&
+               context.pml4_physical == 0u && context.process_kind == 0);
+    }
+
+    {
+        nusantara_os_process_manager_t empty_manager;
+        nusantara_os_process_manager_init(&empty_manager);
+        context.process_id = 999u;
+        context.scheduler_task_id = 999u;
+        context.pml4_physical = 0x9000u;
+        context.process_kind = NUSANTARA_OS_PROCESS_KERNEL;
+        assert(nus_x86_64_resolve_syscall_process_context(
+                   &empty_manager, &scheduler, task, &context) ==
+               NUS_X86_64_SYSCALL_CONTEXT_PROCESS_NOT_FOUND);
+        assert(context.process_id == 0u && context.scheduler_task_id == 0u &&
+               context.pml4_physical == 0u && context.process_kind == 0);
+    }
+
     assert(nusantara_os_process_block(&manager, pid) == NUSANTARA_OS_PROCESS_OK);
     assert(nus_x86_64_resolve_syscall_process_context(
                &manager, &scheduler, task, &context) ==
