@@ -4,7 +4,7 @@
 #include "09-fs-file-stage.h"
 #include "09-extent-map-format.h"
 #define BS 512u
-#define MAX_BLOCKS 32u
+#define MAX_BLOCKS 64u
 typedef struct {
  uint8_t bytes[MAX_BLOCKS*BS];
  uint64_t fail_lba;
@@ -27,11 +27,11 @@ static int fl(void*p){
 static void setup(disk_t*d,nus_block_device*dev,nus_fs_block_bitmap*a,uint8_t*bitmap){
  memset(d,0,sizeof *d);
  *dev=(nus_block_device){d,MAX_BLOCKS,BS,rd,wr};
- assert(nus_fs_block_bitmap_init(a,bitmap,4u,MAX_BLOCKS,8u)==NUS_FS_BITMAP_OK);
+ assert(nus_fs_block_bitmap_init(a,bitmap,(MAX_BLOCKS+7u)/8u,MAX_BLOCKS,8u)==NUS_FS_BITMAP_OK);
 }
 int main(void){
  disk_t disk; nus_block_device dev; nus_fs_block_bitmap alloc;
- uint8_t bitmap[4],map[BS],block[BS],file[700];
+ uint8_t bitmap[8],map[BS],block[BS],file[700];
  nus_fs_data_extent ext[16],decoded[16];size_t count=99u,decoded_count=0u;
  uint64_t map_lba=99u,map_blocks=99u,written=99u;
  nus_fs_journal_durable_device durable;
@@ -62,7 +62,7 @@ int main(void){
  }
  /* Data flush failure releases every reservation. */
  {
-  uint8_t bm[4];nus_fs_block_bitmap a;setup(&disk,&dev,&a,bm);
+  uint8_t bm[8];nus_fs_block_bitmap a;setup(&disk,&dev,&a,bm);
   durable=(nus_fs_journal_durable_device){&dev,&disk,fl};disk.fail_flush_at=1u;
   assert(nus_fs_file_stage_durable(&durable,&a,8u,file,sizeof file,ext,16u,
     map,sizeof map,block,sizeof block,&map_lba,&map_blocks,&count,&written)==NUS_FS_FILE_STAGE_FLUSH);
@@ -92,6 +92,42 @@ int main(void){
     map,sizeof map,block,sizeof block,&map_lba,&map_blocks,&count,&written)==NUS_FS_FILE_STAGE_FLUSH);
   assert(a.allocated_count==8u);
  }
+
+ /* A fragmented disk cannot provide a contiguous two-block extent-map run.
+    Staging must release every data block and the partial map reservation. */
+ {
+  uint8_t fragmented_bitmap[8];
+  nus_fs_block_bitmap fragmented;
+  nus_block_device fragmented_dev;
+  nus_fs_journal_durable_device fragmented_durable;
+  uint8_t large_file[22u*BS];
+  nus_fs_data_extent fragmented_extents[32];
+  uint64_t out_lba=0xA1u,out_blocks=0xA2u,out_written=0xA3u;
+  size_t out_count=0xA4u;
+  memset(&disk,0,sizeof disk);
+  fragmented_dev=(nus_block_device){&disk,MAX_BLOCKS,BS,rd,wr};
+  assert(nus_fs_block_bitmap_init(&fragmented,fragmented_bitmap,
+      sizeof fragmented_bitmap,MAX_BLOCKS,8u)==NUS_FS_BITMAP_OK);
+  /* Occupy odd data blocks, leaving enough total space but no adjacent pair
+     after the even blocks have been reserved for file data. */
+  for(uint64_t b=9u;b<MAX_BLOCKS;b+=2u) {
+   fragmented_bitmap[b/8u]|=(uint8_t)(1u<<(b%8u));
+   ++fragmented.allocated_count;
+  }
+  fragmented_durable=(nus_fs_journal_durable_device){&fragmented_dev,&disk,fl};
+  memset(large_file,0x6Du,sizeof large_file);
+  uint64_t before=fragmented.allocated_count;
+  assert(nus_fs_file_stage_durable(&fragmented_durable,&fragmented,8u,
+    large_file,sizeof large_file,fragmented_extents,32u,map,sizeof map,
+    block,sizeof block,&out_lba,&out_blocks,&out_count,&out_written)
+    ==NUS_FS_FILE_STAGE_NO_SPACE);
+  assert(fragmented.allocated_count==before);
+  assert(out_lba==0xA1u&&out_blocks==0xA2u&&out_count==0xA4u&&out_written==0xA3u);
+  assert(disk.writes==0u&&disk.flushes==0u);
+  for(uint64_t b=8u;b<MAX_BLOCKS;b+=2u)
+   assert((fragmented_bitmap[b/8u]&(uint8_t)(1u<<(b%8u)))==0u);
+ }
+
  /* Empty file is a valid zero-allocation staging result. */
  {
   uint8_t bm[4];nus_fs_block_bitmap a;setup(&disk,&dev,&a,bm);
