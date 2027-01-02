@@ -17,13 +17,13 @@ function findBytes(needle: readonly number[]): number {
   return -1;
 }
 
-// IA32_FMASK = 0x00040200: clear IF (bit 9) and AC (bit 18).
+// IA32_FMASK = 0x00077700: clear TF, IF, DF, IOPL, NT, RF, VM and AC.
 const fmaskWrite = findBytes([
   0xb9, 0x84, 0x00, 0x00, 0xc0,
-  0xb8, 0x00, 0x02, 0x04, 0x00,
+  0xb8, 0x00, 0x77, 0x07, 0x00,
   0x31, 0xd2, 0x0f, 0x30
 ]);
-assert.ok(fmaskWrite >= 0, 'bootstrap must write IA32_FMASK with IF+AC mask');
+assert.ok(fmaskWrite >= 0, 'bootstrap must clear unsafe flags before entering kernel code');
 assert.ok(findBytes([0x0f, 0x01, 0xf8, 0xfc]) >= 0,
   'syscall entry must SWAPGS then CLD before running kernel code');
 console.log('PHASE781_SYSCALL_FMASK_POLICY_OK');
