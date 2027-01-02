@@ -32,17 +32,37 @@ int main(void){
    &it,&dt,cis,12u,cde,16u,&file,1u,"catatan",7u,payload,sizeof payload,
    scratch,sizeof scratch,20u,6u,2u)==NUS_FS_NAMESPACE_BATCH_OK);
  assert(it.count==2u&&dt.count==1u&&nus_fs_directory_find(&dt,1u,"catatan",7u));
- /* Failure after durable COMMITTED header must not publish either RAM table. */
- d.fail_flush=2u;d.flushes=0u;
+ /* Create a second file so the pending-journal check still has a live target. */
  file.metadata.inode_number=3u;
  assert(nus_fs_namespace_create_journaled_durable(&durable,1u,2u,2u,4u,2u,
-   &it,&dt,cis,8u,cde,16u,&file,1u,"gagal",5u,payload,sizeof payload,
-   scratch,sizeof scratch,20u,6u,3u)==NUS_FS_NAMESPACE_BATCH_STORAGE);
+   &it,&dt,cis,12u,cde,16u,&file,1u,"keep",4u,payload,sizeof payload,
+   scratch,sizeof scratch,20u,6u,3u)==NUS_FS_NAMESPACE_BATCH_OK);
+ assert(it.count==3u&&dt.count==2u&&nus_fs_directory_find(&dt,1u,"keep",4u));
+ /* Successful unlink atomically removes the name and inode from live tables. */
+ assert(nus_fs_namespace_unlink_journaled_durable(&durable,1u,2u,2u,4u,2u,
+   &it,&dt,cis,12u,cde,16u,1u,"catatan",7u,payload,sizeof payload,
+   scratch,sizeof scratch,20u,6u,4u)==NUS_FS_NAMESPACE_BATCH_OK);
+ assert(it.count==2u&&dt.count==1u&&!nus_fs_directory_find(&dt,1u,"catatan",7u));
+ for(size_t i=0u;i<it.capacity;++i)
+  assert(!it.slots[i].occupied||it.slots[i].inode.metadata.inode_number!=2u);
+ /* Root cannot be unlinked even if an alias is present in the directory. */
+ assert(nus_fs_directory_insert(&dt,1u,1u,"root-alias",10u)==NUS_FS_DIR_OK);
+ assert(nus_fs_namespace_unlink_journaled_durable(&durable,1u,2u,2u,4u,2u,
+   &it,&dt,cis,12u,cde,16u,1u,"root-alias",10u,payload,sizeof payload,
+   scratch,sizeof scratch,20u,6u,5u)==NUS_FS_NAMESPACE_BATCH_NAMESPACE);
+ assert(it.count==2u&&dt.count==2u);
+ assert(nus_fs_directory_remove(&dt,1u,"root-alias",10u)==NUS_FS_DIR_OK);
+ /* Failure after durable COMMITTED header must not publish either RAM table. */
+ d.fail_flush=2u;d.flushes=0u;
+ file.metadata.inode_number=4u;
+ assert(nus_fs_namespace_create_journaled_durable(&durable,1u,2u,2u,4u,2u,
+   &it,&dt,cis,12u,cde,16u,&file,1u,"gagal",5u,payload,sizeof payload,
+   scratch,sizeof scratch,20u,6u,6u)==NUS_FS_NAMESPACE_BATCH_STORAGE);
  assert(it.count==2u&&dt.count==1u&&!nus_fs_directory_find(&dt,1u,"gagal",5u));
  d.fail_flush=0u;d.flushes=0u;
  /* A new transaction cannot overwrite the pending journal; recovery is caller's mount duty. */
  assert(nus_fs_namespace_unlink_journaled_durable(&durable,1u,2u,2u,4u,2u,
-   &it,&dt,cis,8u,cde,16u,1u,"catatan",7u,payload,sizeof payload,
-   scratch,sizeof scratch,20u,6u,4u)==NUS_FS_NAMESPACE_BATCH_STORAGE);
+   &it,&dt,cis,12u,cde,16u,1u,"keep",4u,payload,sizeof payload,
+   scratch,sizeof scratch,20u,6u,7u)==NUS_FS_NAMESPACE_BATCH_STORAGE);
  return 0;
 }
