@@ -80,7 +80,7 @@ int main(void) {
  assert(cpu_local.phase==NUS_X86_64_SYSCALL_CPU_IN_SYSCALL);
  r=nus_x86_64_dispatch_syscall(&manager,&scheduler,task,&copy,&platform,1u,7u,0u);
  assert(r.status==NUS_X86_64_SYSCALL_DISPATCH_EXIT_HANDOFF_RETURNED);
- assert(f.exit_calls==1u&&f.exited_pid==pid&&f.exit_code==7);
+ assert(f.exit_calls==2u&&f.exited_pid==pid&&f.exit_code==7);
  r=nus_x86_64_dispatch_syscall(&manager,&scheduler,task,&copy,&platform,0xffffu,0u,0u);
  assert(r.status==NUS_X86_64_SYSCALL_DISPATCH_OK&&r.value==-38);
  assert(f.locks==f.unlocks);

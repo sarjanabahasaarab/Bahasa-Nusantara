@@ -9,9 +9,9 @@ nus_x86_64_kernel_thread_status nus_x86_64_kernel_context_init(
  if(context==0||stack_base==0||entry==0||exit_trampoline==0)
   return NUS_X86_64_KERNEL_THREAD_INVALID_ARGUMENT;
  *context=(nus_x86_64_kernel_context){0};
- if(stack_bytes<256u)return NUS_X86_64_KERNEL_THREAD_STACK_TOO_SMALL;
  base=(uintptr_t)stack_base;
  if(stack_bytes>UINTPTR_MAX-base)return NUS_X86_64_KERNEL_THREAD_STACK_OVERFLOW;
+ if(stack_bytes<256u)return NUS_X86_64_KERNEL_THREAD_STACK_TOO_SMALL;
  top=base+stack_bytes;
  aligned_top=top&~(uintptr_t)15u;
  if(aligned_top<base||aligned_top-base<16u)
