@@ -4,7 +4,7 @@
 #include "../../src/runtime/os/components/09-fs-mount-v2.h"
 #define BS 512u
 #define NB 128u
-typedef struct { uint8_t bytes[BS * NB]; } disk_t;
+typedef struct { uint8_t bytes[BS * NB]; int fail_lba; } disk_t;
 static int flush_disk(void *ctx) { (void)ctx; return 0; }
 static int rd(void *ctx,uint64_t lba,uint64_t n,void *out) {
     disk_t *d=(disk_t *)ctx;
@@ -13,7 +13,7 @@ static int rd(void *ctx,uint64_t lba,uint64_t n,void *out) {
 }
 static int wr(void *ctx,uint64_t lba,uint64_t n,const void *in) {
     disk_t *d=(disk_t *)ctx;
-    if(lba>NB || n>NB-lba) return -1;
+    if((int)lba==d->fail_lba || lba>NB || n>NB-lba) return -1;
     memcpy(d->bytes+(size_t)lba*BS,in,(size_t)n*BS); return 0;
 }
 int main(void) {
@@ -36,7 +36,7 @@ int main(void) {
     nus_fs_inode_v2 root={{1u,0u,1u,1u,0u,0u,0755u,2u,0u,NUS_FS_NODE_DIRECTORY},0u,0u};
     nus_fs_inode_v2 file={{2u,12u,1u,1u,1u,1u,0644u,1u,0u,NUS_FS_NODE_REGULAR},20u,1u};
 
-    memset(&disk,0,sizeof disk); memset(inode_slots,0,sizeof inode_slots);
+    memset(&disk,0,sizeof disk); disk.fail_lba=-1; memset(inode_slots,0,sizeof inode_slots);
     dev.context=&disk; dev.total_blocks=NB; dev.block_size=BS;
     dev.read_blocks=rd; dev.write_blocks=wr;
     durable.device=&dev; durable.flush_context=&disk; durable.flush=flush_disk;
@@ -65,6 +65,35 @@ int main(void) {
     assert(replayed==0u);
     assert(mount.mounted==1 && inodes.count==2u && dirs.count==1u);
     assert(nus_fs_directory_find(&dirs,1u,"catatan.txt",11u)!=0);
+
+    /* Exercise an actual committed multi-target redo replay: the inode table
+       and directory region are both restored before the directory-aware mount. */
+    {
+        uint8_t batch_payload[BS*5u];
+        nus_fs_journal_target targets[2]={{4u,4u,0u},{8u,1u,4u}};
+        uint64_t sequence=0u;
+        memcpy(batch_payload,disk.bytes+4u*BS,BS*4u);
+        assert(nus_fs_directory_record_v2_encode(&inodes,&dirs,
+            batch_payload+BS*4u,BS)==NUS_FS_DIR_RECORD_OK);
+        disk.fail_lba=4;
+        assert(nus_fs_journal_batch_commit_durable(&durable,100u,8u,
+            targets,2u,batch_payload,sizeof batch_payload,42u,
+            journal_header,sizeof journal_header)==NUS_FS_JOURNAL_DEVICE);
+        disk.fail_lba=-1;
+        memset(disk.bytes+4u*BS,0,BS*4u);
+        memset(disk.bytes+8u*BS,0,BS);
+        assert(nus_fs_mount_metadata_v2_with_durable_journal_and_directories(
+            &durable,&layout,100u,8u,allowed,2u,journal_payload,
+            sizeof journal_payload,journal_header,sizeof journal_header,&replayed,
+            8u,1u,bitmap,sizeof bitmap,mount_scratch,sizeof mount_scratch,
+            inode_scratch,sizeof inode_scratch,inode_candidate,25u,
+            dir_scratch,sizeof dir_scratch,dir_candidate,8u,
+            &mount,&inodes,&dirs)==NUS_FS_MOUNT_V2_OK);
+        assert(replayed==42u);
+        assert(mount.mounted==1 && inodes.count==2u && dirs.count==1u);
+        assert(nus_fs_directory_find(&dirs,1u,"catatan.txt",11u)!=0);
+        assert(memcmp(disk.bytes+8u*BS,batch_payload+BS*4u,BS)==0);
+    }
 
     /* Corrupt metadata must not replace the previously published directory table. */
     disk.bytes[8u*BS+20u]=1u;
