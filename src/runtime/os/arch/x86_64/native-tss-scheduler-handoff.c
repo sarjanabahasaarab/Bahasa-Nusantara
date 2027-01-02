@@ -13,7 +13,9 @@ nus_x86_64_tss_handoff_status nus_x86_64_scheduler_yield_with_tss(
  nusantara_os_scheduler_status_t status;
  nus_x86_64_kernel_context *next_context;
  uint64_t stack_top=0u;
- if(!scheduler||!active_context||!resolve_stack_top||!install_rsp0||!selected_task_id)
+ if(!selected_task_id)return NUS_X86_64_TSS_HANDOFF_INVALID_ARGUMENT;
+ *selected_task_id=0u;
+ if(!scheduler||!active_context||!resolve_stack_top||!install_rsp0)
   return NUS_X86_64_TSS_HANDOFF_INVALID_ARGUMENT;
  status=nusantara_os_scheduler_schedule(scheduler,&next);
  if(status==NUSANTARA_OS_SCHEDULER_NO_RUNNABLE_TASK)

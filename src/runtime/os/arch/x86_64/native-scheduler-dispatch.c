@@ -6,8 +6,9 @@ nus_x86_64_dispatch_status nus_x86_64_scheduler_yield(
  nusantara_os_task_t *next=0;
  nusantara_os_scheduler_status_t status;
  nus_x86_64_kernel_context *next_context;
- if(!scheduler||!active_context||!selected_task_id)
-  return NUS_X86_64_DISPATCH_INVALID_ARGUMENT;
+ if(!selected_task_id)return NUS_X86_64_DISPATCH_INVALID_ARGUMENT;
+ *selected_task_id=0u;
+ if(!scheduler||!active_context)return NUS_X86_64_DISPATCH_INVALID_ARGUMENT;
  status=nusantara_os_scheduler_schedule(scheduler,&next);
  if(status==NUSANTARA_OS_SCHEDULER_NO_RUNNABLE_TASK)
   return NUS_X86_64_DISPATCH_NO_RUNNABLE_TASK;
