@@ -310,3 +310,35 @@ nus_fs_mount_v2_result nus_fs_mount_metadata_v2_with_durable_journal_and_directo
     *replayed_sequence = completed_sequence;
     return NUS_FS_MOUNT_V2_OK;
 }
+
+nus_fs_mount_v2_result nus_fs_mount_metadata_v2_with_superblock_directories(
+    const nus_block_device *device, const nus_fs_layout *layout,
+    const nus_fs_superblock_v2 *superblock,
+    uint8_t *bitmap_buffer, size_t bitmap_capacity,
+    uint8_t *mount_scratch, size_t mount_scratch_capacity,
+    uint8_t *inode_scratch, size_t inode_scratch_capacity,
+    nus_fs_inode_v2_slot *candidate_inode_slots,
+    size_t candidate_inode_capacity,
+    uint8_t *directory_scratch, size_t directory_scratch_capacity,
+    nus_fs_directory_entry *candidate_directory_entries,
+    size_t candidate_directory_capacity,
+    nus_fs_mount *mount_output, nus_fs_inode_v2_table *inode_table,
+    nus_fs_directory_table *directories) {
+    if (device == 0 || superblock == 0 ||
+        nus_fs_superblock_v2_validate(superblock) != NUS_FS_SB_V2_OK ||
+        superblock->directory_table_start == 0u ||
+        superblock->directory_table_blocks == 0u ||
+        device->total_blocks != superblock->total_blocks ||
+        device->block_size != superblock->block_size)
+        return NUS_FS_MOUNT_V2_INVALID;
+
+    return nus_fs_mount_metadata_v2_with_directories(
+        device, layout, superblock->directory_table_start,
+        superblock->directory_table_blocks,
+        bitmap_buffer, bitmap_capacity, mount_scratch,
+        mount_scratch_capacity, inode_scratch, inode_scratch_capacity,
+        candidate_inode_slots, candidate_inode_capacity,
+        directory_scratch, directory_scratch_capacity,
+        candidate_directory_entries, candidate_directory_capacity,
+        mount_output, inode_table, directories);
+}
