@@ -16,8 +16,8 @@ int main(void){
  memset(&d,0,sizeof d);memset(is,0,sizeof is);memset(de,0,sizeof de);
  dev.context=&d;dev.total_blocks=NB;dev.block_size=BS;dev.read_blocks=rd;dev.write_blocks=wr;
  durable.device=&dev;durable.flush_context=&d;durable.flush=fl;
- it.slots=is;it.capacity=16u;it.count=1u;
- root.metadata.inode_number=1u;root.metadata.type=NUS_FS_NODE_DIRECTORY;root.metadata.mode=0755u;
+ it.slots=is;it.capacity=12u;it.count=1u;
+ root.metadata.inode_number=1u;root.metadata.type=NUS_FS_NODE_DIRECTORY;root.metadata.permissions=0755u;
  is[0].inode=root;is[0].occupied=1;
  dt.entries=de;dt.capacity=16u;dt.count=0u;
  assert(nus_fs_inode_v2_table_encode(&it,2u,BS,1u,payload,BS*2u)==NUS_FS_INODE_V2_IO_OK);
@@ -26,10 +26,10 @@ int main(void){
    &it,&dt,cis,16u,cde,16u,&file,1u,"catatan",7u,payload,sizeof payload,
    scratch,sizeof scratch,20u,6u,1u)==NUS_FS_NAMESPACE_BATCH_INVALID);
  /* A valid new inode is committed to both metadata ranges. */
- file.metadata.inode_number=2u;file.metadata.type=NUS_FS_NODE_FILE;
- file.metadata.mode=0644u;
+ file.metadata.inode_number=2u;file.metadata.type=NUS_FS_NODE_REGULAR;
+ file.metadata.permissions=0644u;
  assert(nus_fs_namespace_create_journaled_durable(&durable,1u,2u,2u,4u,2u,
-   &it,&dt,cis,8u,cde,16u,&file,1u,"catatan",7u,payload,sizeof payload,
+   &it,&dt,cis,12u,cde,16u,&file,1u,"catatan",7u,payload,sizeof payload,
    scratch,sizeof scratch,20u,6u,2u)==NUS_FS_NAMESPACE_BATCH_OK);
  assert(it.count==2u&&dt.count==1u&&nus_fs_directory_find(&dt,1u,"catatan",7u));
  /* Failure after durable COMMITTED header must not publish either RAM table. */
