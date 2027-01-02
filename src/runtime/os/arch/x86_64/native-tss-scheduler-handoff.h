@@ -2,6 +2,7 @@
 #ifndef NUSANTARA_X86_64_NATIVE_TSS_SCHEDULER_HANDOFF_H
 #define NUSANTARA_X86_64_NATIVE_TSS_SCHEDULER_HANDOFF_H
 #include <stdint.h>
+#include "native-gdt-tss.h"
 #include "../../scheduler/scheduler.h"
 #include "native-context-switch.h"
 #ifdef __cplusplus
@@ -15,8 +16,9 @@ typedef enum nus_x86_64_tss_handoff_status {
  NUS_X86_64_TSS_HANDOFF_STACK_RESOLUTION_FAILED=-4,
  NUS_X86_64_TSS_HANDOFF_TSS_UPDATE_FAILED=-5
 } nus_x86_64_tss_handoff_status;
-/* Resolve the selected kernel thread's exclusive stack top. Must return a
- * canonical, writable, mapped ring-0 stack top, 16-byte aligned.
+/* Resolve the selected kernel thread's exclusive stack top. It must be a
+ * mapped, writable, canonical upper-half ring-0 address, 16-byte aligned.
+ * Handoff independently enforces canonicality and alignment before RSP0.
  */
 typedef int (*nus_x86_64_resolve_kernel_stack_top_fn)(
  void *architecture_context,uint64_t *stack_top,void *resolver_context);
