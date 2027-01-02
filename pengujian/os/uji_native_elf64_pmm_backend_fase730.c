@@ -10,7 +10,13 @@ typedef struct {
 } fixture;
 static int table_ptr(void *c,uint64_t p,uint64_t **out){
  fixture*f=c;unsigned i;if(p==0x1000){*out=f->root;return 0;}
- for(i=0;i<8;i++)if(f->table_used[i]&&p==0x2000u+(uint64_t)i*4096u){*out=f->tables[i];return 0;}return -1;
+ for(i=0;i<8;i++) {
+  if(f->table_used[i]&&p==UINT64_C(0x2000)+(uint64_t)i*4096u) {
+   *out=f->tables[i];
+   return 0;
+  }
+ }
+ return -1;
 }
 static int table_alloc(void*c,uint64_t*p,uint64_t**out){
  fixture*f=c;unsigned i;for(i=0;i<8;i++)if(!f->table_used[i]){f->table_used[i]=1;memset(f->tables[i],0,4096);*p=0x2000u+(uint64_t)i*4096u;*out=f->tables[i];return 0;}return -1;
@@ -44,12 +50,12 @@ int main(void){
  assert(f.data_used[0]&&memcmp(f.data[0],"CODE",4)==0);
  for(unsigned i=4;i<16;i++)assert(f.data[0][i]==0);
  {
-  uint64_t e1=f.root[(0x400000u>>39)&511u];uint64_t e2,e3,leaf;
+  uint64_t e1=f.root[(UINT64_C(0x400000)>>39)&511u];uint64_t e2,e3,leaf;
   uint64_t *pdpt=0,*pd=0,*ptab=0;
   assert((e1&NUS_X86_64_PTE_USER)!=0u);assert(table_ptr(&f,e1&NUS_X86_64_PTE_ADDRESS_MASK,&pdpt)==0);
-  e2=pdpt[(0x400000u>>30)&511u];assert((e2&NUS_X86_64_PTE_USER)!=0u);assert(table_ptr(&f,e2&NUS_X86_64_PTE_ADDRESS_MASK,&pd)==0);
-  e3=pd[(0x400000u>>21)&511u];assert((e3&NUS_X86_64_PTE_USER)!=0u);assert(table_ptr(&f,e3&NUS_X86_64_PTE_ADDRESS_MASK,&ptab)==0);
-  leaf=ptab[(0x400000u>>12)&511u];assert((leaf&NUS_X86_64_PTE_USER)!=0u);
+  e2=pdpt[(UINT64_C(0x400000)>>30)&511u];assert((e2&NUS_X86_64_PTE_USER)!=0u);assert(table_ptr(&f,e2&NUS_X86_64_PTE_ADDRESS_MASK,&pd)==0);
+  e3=pd[(UINT64_C(0x400000)>>21)&511u];assert((e3&NUS_X86_64_PTE_USER)!=0u);assert(table_ptr(&f,e3&NUS_X86_64_PTE_ADDRESS_MASK,&ptab)==0);
+  leaf=ptab[(UINT64_C(0x400000)>>12)&511u];assert((leaf&NUS_X86_64_PTE_USER)!=0u);
   assert((leaf&NUS_X86_64_PTE_WRITABLE)==0u);assert((leaf&NUS_X86_64_PTE_NO_EXECUTE)==0u);
  }
  assert(nus_elf64_pmm_backend_destroy(&backend)==0);
