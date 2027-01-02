@@ -27,7 +27,7 @@ int nus_x86_64_native_idt_init(nus_x86_64_native_idt *idt,
 int nus_x86_64_native_idt_attach(nus_x86_64_native_idt *idt,
  const nus_x86_64_idt_ops *ops,uint64_t address,
  const nus_x86_64_idt_gate *existing_gates) {
- if(idt==0||ops==0||ops->load_idt==0||existing_gates==0||
+ if(idt==0||idt->initialized!=0u||ops==0||ops->load_idt==0||existing_gates==0||
     !valid_range(ops,address,NUS_X86_64_IDT_BYTES,0u)||(address&15u)!=0u)return -1;
  idt_copy(idt->gates,existing_gates,sizeof(idt->gates));
  idt->ops=ops;idt->table_address=address;
