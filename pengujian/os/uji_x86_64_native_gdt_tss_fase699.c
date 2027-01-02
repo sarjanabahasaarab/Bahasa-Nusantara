@@ -12,11 +12,19 @@ int main(void){
  assert(sizeof(s.tss)==104u&&s.gdt[0]==0u);
  assert(s.gdt[1]==UINT64_C(0x00af9a000000ffff));
  assert(((s.gdt[5]>>40)&255u)==0x89u);
+ assert(nus_x86_64_native_gdt_tss_init(&s,&o,UINT64_C(0xffff800000003000),UINT64_C(0xffff800000004000))!=0);
+ assert(s.gdt_address==UINT64_C(0xffff800000001000));
  assert(nus_x86_64_native_gdt_tss_set_rsp0(&s,UINT64_C(0xffff800000010000))==0);
  assert(nus_x86_64_native_gdt_tss_set_rsp0(&s,0x70000000u)!=0);
  assert(nus_x86_64_native_gdt_tss_set_ist(&s,1,UINT64_C(0xffff800000020000))==0);
  assert(nus_x86_64_native_gdt_tss_set_ist(&s,8,UINT64_C(0xffff800000020000))!=0);
  assert(nus_x86_64_native_gdt_tss_install(&s)==0);
  assert(f.gdts==1u&&f.tr==1u&&f.base==s.gdt_address&&f.limit==55u&&f.selector==0x28u&&s.installed);
+ assert(nus_x86_64_native_gdt_tss_install(&s)!=0);
+ assert(nus_x86_64_native_gdt_tss_set_ist(&s,1,UINT64_C(0xffff800000030000))!=0);
+ assert(s.tss.ist1==UINT64_C(0xffff800000020000));
+ assert(nus_x86_64_native_gdt_tss_set_rsp0(&s,UINT64_C(0xffff800000040000))==0);
+ assert(s.tss.rsp0==UINT64_C(0xffff800000040000));
+ assert(f.gdts==1u&&f.tr==1u);
  return 0;
 }
