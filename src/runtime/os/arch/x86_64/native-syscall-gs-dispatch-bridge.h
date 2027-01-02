@@ -12,7 +12,8 @@ typedef enum nus_x86_64_gs_dispatch_bridge_status {
  NUS_X86_64_GS_BRIDGE_INVALID_CPU_LOCAL,
  NUS_X86_64_GS_BRIDGE_CONTEXT_FAILURE,
  NUS_X86_64_GS_BRIDGE_STATE_FAILURE,
- NUS_X86_64_GS_BRIDGE_EXIT_HANDOFF_RETURNED
+ NUS_X86_64_GS_BRIDGE_EXIT_HANDOFF_RETURNED,
+ NUS_X86_64_GS_BRIDGE_CPU_OWNERSHIP_MISMATCH
 } nus_x86_64_gs_dispatch_bridge_status;
 /*
  * C-side bridge contract for the eventual assembly entry. Caller must run on
@@ -20,6 +21,8 @@ typedef enum nus_x86_64_gs_dispatch_bridge_status {
  * and process-table mutations, and keep interrupts/preemption policy safe.
  * EXIT_HANDOFF_RETURNED is fail-stop: the CPU-local state remains IN_SYSCALL
  * and the caller must not restore the user frame or return to Ring 3.
+ * A claimed scheduler must be entered from its owner CPU; a mismatch returns
+ * CPU_OWNERSHIP_MISMATCH before changing the per-CPU syscall state.
  * This function does not read GS_BASE or perform a context switch.
  */
 nus_x86_64_gs_dispatch_bridge_status nus_x86_64_syscall_gs_dispatch_bridge(

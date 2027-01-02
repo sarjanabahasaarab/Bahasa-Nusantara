@@ -19,6 +19,12 @@ nus_x86_64_gs_dispatch_bridge_status nus_x86_64_syscall_gs_dispatch_bridge(
   return NUS_X86_64_GS_BRIDGE_INVALID_ARGUMENT;
  if(nus_x86_64_gs_cpu_local_validate(abi)!=NUS_X86_64_GS_CPU_LOCAL_OK)
   return NUS_X86_64_GS_BRIDGE_INVALID_CPU_LOCAL;
+ /* A claimed scheduler is owned by one logical CPU. Do not let a valid
+  * per-CPU GS block dispatch against that scheduler from another CPU. */
+ if(nusantara_os_scheduler_owner_claimed(scheduler) &&
+    (abi->cpu_id>UINT32_MAX ||
+     !nusantara_os_scheduler_owner_matches(scheduler,(uint32_t)abi->cpu_id)))
+  return NUS_X86_64_GS_BRIDGE_CPU_OWNERSHIP_MISMATCH;
  if(current_task->id==0u||abi->extended_state->phase!=NUS_X86_64_SYSCALL_CPU_IDLE)
   return NUS_X86_64_GS_BRIDGE_STATE_FAILURE;
  context_status=nus_x86_64_resolve_syscall_process_context(

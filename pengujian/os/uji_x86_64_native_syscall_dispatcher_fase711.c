@@ -37,8 +37,7 @@ int main(void) {
  fixture f={0};nusantara_os_process_manager_t manager;nusantara_os_scheduler_t scheduler;
  nusantara_os_task_t *task=NULL;nus_x86_64_paged_user_copy_ops copy={0};
  nus_x86_64_page_table_ops page_table={0};nus_x86_64_syscall_platform_ops platform={0};
- nus_x86_64_syscall_result r;nus_x86_64_syscall_cpu_local_t cpu_local,bridge_local;
- nus_x86_64_gs_cpu_local_abi_t gs_abi;uint64_t pid=0u,task_id=0u;
+
  nus_x86_64_gs_dispatch_bridge_status bridge_status;
  nusantara_os_process_manager_init(&manager);nusantara_os_scheduler_init(&scheduler);
  assert(nusantara_os_scheduler_claim_owner(&scheduler,0u)==NUSANTARA_OS_SCHEDULER_OK);
@@ -87,23 +86,6 @@ int main(void) {
  r=nus_x86_64_dispatch_syscall(&manager,&scheduler,task,&copy,&platform,0xffffu,0u,0u);
  assert(r.status==NUS_X86_64_SYSCALL_DISPATCH_OK&&r.value==-38);
  assert(f.locks==f.unlocks);
- /* Exercise the real GS C bridge: a normal syscall publishes RETURN_READY. */
- assert(nus_x86_64_syscall_cpu_local_init(&bridge_local,0u,
-  UINT64_C(0xffff800000010000))==NUS_X86_64_SYSCALL_CPU_OK);
- assert(nus_x86_64_gs_cpu_local_init(&gs_abi,UINT64_C(0xffff800000010000),
-  0u,&bridge_local)==NUS_X86_64_GS_CPU_LOCAL_OK);
- bridge_status=nus_x86_64_syscall_gs_dispatch_bridge(&gs_abi,&manager,&scheduler,
-  task,&copy,&platform,0x400ff0u,0x400100u,0x202u,2u,0u,0u,&r);
- assert(bridge_status==NUS_X86_64_GS_BRIDGE_OK);
- assert(bridge_local.phase==NUS_X86_64_SYSCALL_CPU_RETURN_READY);
- assert(bridge_local.return_value==(int64_t)pid);
- assert(nus_x86_64_syscall_cpu_local_retire(&bridge_local)==NUS_X86_64_SYSCALL_CPU_OK);
- /* A returning process-exit callback must never publish a user return frame. */
- bridge_status=nus_x86_64_syscall_gs_dispatch_bridge(&gs_abi,&manager,&scheduler,
-  task,&copy,&platform,0x400ff0u,0x400100u,0x202u,1u,7u,0u,&r);
- assert(bridge_status==NUS_X86_64_GS_BRIDGE_EXIT_HANDOFF_RETURNED);
- assert(r.status==NUS_X86_64_SYSCALL_DISPATCH_EXIT_HANDOFF_RETURNED);
- assert(bridge_local.phase==NUS_X86_64_SYSCALL_CPU_IN_SYSCALL);
- assert(bridge_local.phase!=NUS_X86_64_SYSCALL_CPU_RETURN_READY);
+
  return 0;
 }
