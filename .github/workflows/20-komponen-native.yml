@@ -26,7 +26,7 @@ on:
       - "pengujian/os/uji_inode_v2.*"
       - "pengujian/os/uji_inode_v2_table_io.*"
       - "pengujian/os/uji_inode_extent_map_io.*"
-      - "pengujian/os/uji_fs_mount_v2.*"
+      - "pengujian/os/uji_fs_mount_v2.*"\n      - "pengujian/os/uji_fs_mount_batch_journal.*"
       - ".github/workflows/20-komponen-native.yml"
   push:
     paths:
@@ -98,7 +98,7 @@ jobs:
         run: bash pengujian/os/uji_inode_extent_map_io.sh
       - name: Compile and run integrated filesystem v2 mount tests
         run: bash pengujian/os/uji_fs_mount_v2.sh
-      - name: Compile and run filesystem superblock v2 tests
+      - name: Compile and run batch journal recovery before filesystem mount\n        run: CC=clang sh pengujian/os/uji_fs_mount_batch_journal.sh\n      - name: Compile and run filesystem superblock v2 tests
         run: bash pengujian/os/uji_fs_superblock_v2.sh
       - name: Compile and run filesystem v2 mount tests
         run: bash pengujian/os/uji_fs_mount_v2_format.sh
