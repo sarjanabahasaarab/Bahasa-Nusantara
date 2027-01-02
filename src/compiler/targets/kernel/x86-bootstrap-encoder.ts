@@ -1693,7 +1693,7 @@ export class X86BootstrapEncoder {
 
     // IA32_FMASK (0xC0000084): mask IF (0x200)
     a.movRegImm32(Reg64.RCX, 0xc000_0084);
-    a.movRegImm32(Reg64.RAX, 0x0004_0200); // mask IF + AC (SMAP safety)
+    a.movRegImm32(Reg64.RAX, 0x0007_7700); // mask TF, IF, DF, IOPL, NT, RF, VM and AC
     a.emit(0x31, 0xd2); // xor edx, edx
     a.emit(0x0f, 0x30); // wrmsr
 
