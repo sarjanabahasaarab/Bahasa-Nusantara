@@ -3,6 +3,7 @@
 #include <stdint.h>
 #include <string.h>
 #include "native-syscall-dispatcher.h"
+#include "native-syscall-runtime-bridge.h"
 typedef struct fixture {
  uint64_t pages[4][512],physical[4];
  char user[4096],output[4096];
@@ -35,7 +36,7 @@ int main(void) {
  fixture f={0};nusantara_os_process_manager_t manager;nusantara_os_scheduler_t scheduler;
  nusantara_os_task_t *task=NULL;nus_x86_64_paged_user_copy_ops copy={0};
  nus_x86_64_page_table_ops page_table={0};nus_x86_64_syscall_platform_ops platform={0};
- nus_x86_64_syscall_result r;uint64_t pid=0u,task_id=0u;
+ nus_x86_64_syscall_result r;nus_x86_64_syscall_cpu_local_t cpu_local;uint64_t pid=0u,task_id=0u;
  nusantara_os_process_manager_init(&manager);nusantara_os_scheduler_init(&scheduler);
  assert(nusantara_os_scheduler_add(&scheduler,0x8000u,NULL,5u,&task_id)==NUSANTARA_OS_SCHEDULER_OK);
  assert(nusantara_os_process_create(&manager,0u,task_id,0x1000u,NUSANTARA_OS_PROCESS_USER,&pid)==NUSANTARA_OS_PROCESS_OK);
@@ -50,6 +51,11 @@ int main(void) {
  copy.acquire_address_space=acquire;copy.release_address_space=release;
  copy.copy_from_user_fault_safe=copy_from;copy.copy_to_user_fault_safe=copy_to;
  platform.context=&f;platform.console_write=console_write;platform.request_process_exit=request_exit;
+ assert(nus_x86_64_syscall_cpu_local_init(&cpu_local,0u,UINT64_C(0xffff800000010000))==NUS_X86_64_SYSCALL_CPU_OK);
+ assert(nus_x86_64_syscall_cpu_local_begin(&cpu_local,task_id,pid,0x400ff0u,0x400100u,0x202u,2u,0u,0u)==NUS_X86_64_SYSCALL_CPU_OK);
+ assert(nus_x86_64_syscall_dispatch_from_cpu_local(&cpu_local,&manager,&scheduler,task,&copy,&platform)==NUS_X86_64_SYSCALL_RUNTIME_OK);
+ assert(cpu_local.phase==NUS_X86_64_SYSCALL_CPU_RETURN_READY&&cpu_local.return_value==(int64_t)pid);
+ assert(nus_x86_64_syscall_cpu_local_retire(&cpu_local)==NUS_X86_64_SYSCALL_CPU_OK);
  r=nus_x86_64_dispatch_syscall(&manager,&scheduler,task,&copy,&platform,2u,0u,0u);
  assert(r.status==NUS_X86_64_SYSCALL_DISPATCH_OK&&r.value==(int64_t)pid);
  r=nus_x86_64_dispatch_syscall(&manager,&scheduler,task,&copy,&platform,6u,0x400000u,9u);
