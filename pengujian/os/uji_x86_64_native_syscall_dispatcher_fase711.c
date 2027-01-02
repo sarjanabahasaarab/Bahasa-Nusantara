@@ -3,7 +3,7 @@
 #include <stdint.h>
 #include <string.h>
 #include "native-syscall-dispatcher.h"
-#include "native-syscall-runtime-bridge.h"
+#include "native-syscall-runtime-bridge.h"\n#include "native-syscall-gs-dispatch-bridge.h"
 typedef struct fixture {
  uint64_t pages[4][512],physical[4];
  char user[4096],output[4096];
@@ -36,7 +36,7 @@ int main(void) {
  fixture f={0};nusantara_os_process_manager_t manager;nusantara_os_scheduler_t scheduler;
  nusantara_os_task_t *task=NULL;nus_x86_64_paged_user_copy_ops copy={0};
  nus_x86_64_page_table_ops page_table={0};nus_x86_64_syscall_platform_ops platform={0};
- nus_x86_64_syscall_result r;nus_x86_64_syscall_cpu_local_t cpu_local;uint64_t pid=0u,task_id=0u;
+ nus_x86_64_syscall_result r;nus_x86_64_syscall_cpu_local_t cpu_local,bridge_local;\n nus_x86_64_gs_cpu_local_abi_t gs_abi;uint64_t pid=0u,task_id=0u;\n nus_x86_64_gs_dispatch_bridge_status bridge_status;
  nusantara_os_process_manager_init(&manager);nusantara_os_scheduler_init(&scheduler);
  assert(nusantara_os_scheduler_claim_owner(&scheduler,0u)==NUSANTARA_OS_SCHEDULER_OK);
  assert(nusantara_os_scheduler_add(&scheduler,0x8000u,NULL,5u,&task_id)==NUSANTARA_OS_SCHEDULER_OK);
