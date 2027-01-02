@@ -35,7 +35,8 @@ int main(void) {
  nusantara_os_scheduler_init(&scheduler);
  boot_context.rsp=1u;
  boot_stack_top=UINT64_C(0xffff800000010000);
- worker_stack_top=((uint64_t)(uintptr_t)worker_stack+sizeof worker_stack)&~UINT64_C(15);
+ /* Test the kernel virtual stack-top contract independently of host storage. */
+ worker_stack_top=UINT64_C(0xffff800000020000);
  assert(nusantara_os_scheduler_add(&scheduler,(uintptr_t)boot_context.rsp,&boot_context,1u,&boot_id)==NUSANTARA_OS_SCHEDULER_OK);
  invalid_stack=1;
  assert(nus_x86_64_scheduler_yield_with_tss(&scheduler,&boot_context,
