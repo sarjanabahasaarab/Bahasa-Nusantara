@@ -24,6 +24,8 @@ nus_x86_64_syscall_runtime_status nus_x86_64_syscall_dispatch_from_cpu_local(
   return NUS_X86_64_SYSCALL_RUNTIME_CONTEXT_MISMATCH;
  result=nus_x86_64_dispatch_syscall(manager,scheduler,task,copy_ops,platform,
     local->syscall_number,local->argument1,local->argument2);
+ if(result.status==NUS_X86_64_SYSCALL_DISPATCH_EXIT_HANDOFF_RETURNED)
+  return NUS_X86_64_SYSCALL_RUNTIME_EXIT_HANDOFF_RETURNED;
  if(nus_x86_64_syscall_cpu_local_finish(local,result.value)!=NUS_X86_64_SYSCALL_CPU_OK)
   return NUS_X86_64_SYSCALL_RUNTIME_INVALID_CPU_STATE;
  return NUS_X86_64_SYSCALL_RUNTIME_OK;
