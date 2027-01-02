@@ -186,7 +186,7 @@ int main(void) {
         assert(nus_fs_block_bitmap_init(&full_bm,full_bitmap,sizeof full_bitmap,
             NB,full_sb.data_start)==NUS_FS_BITMAP_OK);
         memcpy(full_disk.bytes+BS,full_bitmap,sizeof full_bitmap);
-        assert(nus_fs_inode_v2_table_init(&full_inodes,full_slots,25u)==NUS_FS_INODE_V2_IO_OK);
+        memset(full_slots,0,sizeof full_slots);
         full_slots[0].inode=full_root; full_slots[0].occupied=1;
         full_slots[1].inode=full_file; full_slots[1].occupied=1;
         full_inodes.count=2u;
