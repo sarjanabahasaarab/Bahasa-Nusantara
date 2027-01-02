@@ -80,6 +80,8 @@ on:
       - 'pengujian/os/uji_native_process_image_fase732.*'
       - 'src/runtime/os/arch/x86_64/x86-page-table.*'
       - 'pengujian/os/uji_native_elf64_pmm_backend_fase730.*'
+      - 'scripts/build-kernel-native.ts'
+      - 'docs/os/PHASE-776-LINK-NATIVE-SCHEDULER-TSS-HANDOFF.md'
       - '.github/workflows/phase729-pmm-elf64-user-map.yml'
   push:
     branches: [main]
@@ -150,6 +152,8 @@ on:
       - 'pengujian/os/uji_native_process_image_fase732.*'
       - 'src/runtime/os/arch/x86_64/x86-page-table.*'
       - 'pengujian/os/uji_native_elf64_pmm_backend_fase730.*'
+      - 'scripts/build-kernel-native.ts'
+      - 'docs/os/PHASE-776-LINK-NATIVE-SCHEDULER-TSS-HANDOFF.md'
       - '.github/workflows/phase729-pmm-elf64-user-map.yml'
 jobs:
   freestanding-compile:
