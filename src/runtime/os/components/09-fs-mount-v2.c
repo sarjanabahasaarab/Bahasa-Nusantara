@@ -84,3 +84,62 @@ nus_fs_mount_v2_result nus_fs_mount_metadata_v2_with_journal(
     *replayed_sequence = completed_sequence;
     return NUS_FS_MOUNT_V2_OK;
 }
+
+nus_fs_mount_v2_result nus_fs_mount_metadata_v2_with_durable_journal(
+    const nus_fs_journal_durable_device *durable, const nus_fs_layout *layout,
+    uint64_t journal_lba, uint64_t journal_blocks,
+    const nus_fs_journal_range *allowed_ranges, size_t allowed_range_count,
+    uint8_t *journal_payload_scratch, size_t journal_payload_capacity,
+    uint8_t *journal_header_scratch, size_t journal_header_capacity,
+    uint64_t *replayed_sequence,
+    uint8_t *bitmap_buffer, size_t bitmap_capacity,
+    uint8_t *mount_scratch, size_t mount_scratch_capacity,
+    uint8_t *inode_scratch, size_t inode_scratch_capacity,
+    nus_fs_mount *mount_output, nus_fs_inode_v2_table *inode_table) {
+    static const uint8_t batch_magic[8] = {
+        'N','U','S','J','N','B','0','2'
+    };
+    const nus_block_device *device;
+    nus_fs_journal_result journal_result;
+    uint64_t completed_sequence = 0u;
+    if (durable == 0 || durable->device == 0 || durable->flush == 0 ||
+        layout == 0 || journal_payload_scratch == 0 ||
+        journal_header_scratch == 0 || replayed_sequence == 0 ||
+        mount_output == 0 || inode_table == 0)
+        return NUS_FS_MOUNT_V2_INVALID;
+    device = durable->device;
+    if (device->block_size == 0u ||
+        journal_header_capacity < (size_t)device->block_size)
+        return NUS_FS_MOUNT_V2_INVALID;
+    if (nus_block_device_read(device, journal_lba, 1u,
+            journal_header_scratch, journal_header_capacity) != NUS_BLOCK_IO_OK)
+        return NUS_FS_MOUNT_V2_JOURNAL_RECOVERY;
+
+    if (memcmp(journal_header_scratch, batch_magic, sizeof(batch_magic)) == 0) {
+        journal_result = nus_fs_journal_batch_recover_durable_scoped(
+            durable, journal_lba, journal_blocks, allowed_ranges,
+            allowed_range_count, journal_payload_scratch,
+            journal_payload_capacity, journal_header_scratch,
+            journal_header_capacity, &completed_sequence);
+    } else {
+        journal_result = nus_fs_journal_recover_durable(
+            durable, journal_lba, journal_blocks, journal_header_scratch,
+            journal_header_capacity, &completed_sequence);
+    }
+    if (journal_result != NUS_FS_JOURNAL_OK)
+        return NUS_FS_MOUNT_V2_JOURNAL_RECOVERY;
+
+    {
+        nus_fs_mount completed_mount;
+        nus_fs_inode_v2_table completed_table = *inode_table;
+        nus_fs_mount_v2_result result = nus_fs_mount_metadata_v2(
+            device, layout, bitmap_buffer, bitmap_capacity,
+            mount_scratch, mount_scratch_capacity, inode_scratch,
+            inode_scratch_capacity, &completed_mount, &completed_table);
+        if (result != NUS_FS_MOUNT_V2_OK) return result;
+        *mount_output = completed_mount;
+        *inode_table = completed_table;
+    }
+    *replayed_sequence = completed_sequence;
+    return NUS_FS_MOUNT_V2_OK;
+}
