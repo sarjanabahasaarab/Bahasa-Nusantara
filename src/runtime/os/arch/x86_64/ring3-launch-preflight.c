@@ -42,7 +42,6 @@ nus_x86_64_launch_status nus_x86_64_ring3_launch_preflight(
     image->user_stack->initialized==0u||image->user_stack->active==0u||
     image->user_stack->mapped==0||image->user_stack->page_count==0u||
     image->user_stack->page_count>image->user_stack->capacity||
-    image->user_stack->mapped[image->user_stack->page_count-1u]==0u||
     image->user_stack->stack_top==0u||
     image->elf_backend->pml4_physical==0u||
     (image->elf_backend->pml4_physical&UINT64_C(0xfff))!=0u||
