@@ -23,7 +23,29 @@ int main(void) {
             0x700000u, 0x401000u, 0x202u, 2u, 0u, 0u) ==
             NUS_X86_64_SYSCALL_CPU_INVALID_ARGUMENT);
         assert(memcmp(&cpu0, &before, sizeof(cpu0)) == 0);
-        assert(nus_x86_64_syscall_cpu_local_begin(&cpu0, 11u, 21u,
+        /* Invalid magic must reject both transitions without changing any byte. */
+    invalid = cpu0;
+    invalid.magic ^= UINT64_C(1);
+    {
+        nus_x86_64_syscall_cpu_local_t before = invalid;
+        assert(nus_x86_64_syscall_cpu_local_finish(&invalid, 77) ==
+            NUS_X86_64_SYSCALL_CPU_INVALID_ARGUMENT);
+        assert(memcmp(&invalid, &before, sizeof(invalid)) == 0);
+        assert(nus_x86_64_syscall_cpu_local_retire(&invalid) ==
+            NUS_X86_64_SYSCALL_CPU_INVALID_ARGUMENT);
+        assert(memcmp(&invalid, &before, sizeof(invalid)) == 0);
+    }
+    /* IDLE rejects finish and retire without partial state mutation. */
+    {
+        nus_x86_64_syscall_cpu_local_t before = cpu0;
+        assert(nus_x86_64_syscall_cpu_local_finish(&cpu0, 77) ==
+            NUS_X86_64_SYSCALL_CPU_INVALID_STATE);
+        assert(memcmp(&cpu0, &before, sizeof(cpu0)) == 0);
+        assert(nus_x86_64_syscall_cpu_local_retire(&cpu0) ==
+            NUS_X86_64_SYSCALL_CPU_INVALID_STATE);
+        assert(memcmp(&cpu0, &before, sizeof(cpu0)) == 0);
+    }
+    assert(nus_x86_64_syscall_cpu_local_begin(&cpu0, 11u, 21u,
             0x700000u, 0x401000u, 0x3202u, 2u, 0u, 0u) ==
             NUS_X86_64_SYSCALL_CPU_INVALID_ARGUMENT);
         assert(memcmp(&cpu0, &before, sizeof(cpu0)) == 0);
@@ -46,6 +68,13 @@ int main(void) {
     assert(nus_x86_64_syscall_cpu_local_begin(&cpu0, 12u, 22u,
         0x710000u, 0x402000u, 0x202u, 2u, 0u, 0u) ==
         NUS_X86_64_SYSCALL_CPU_INVALID_STATE);
+    /* IN_SYSCALL rejects retire without changing the active frame. */
+    {
+        nus_x86_64_syscall_cpu_local_t before = cpu0;
+        assert(nus_x86_64_syscall_cpu_local_retire(&cpu0) ==
+            NUS_X86_64_SYSCALL_CPU_INVALID_STATE);
+        assert(memcmp(&cpu0, &before, sizeof(cpu0)) == 0);
+    }
     assert(nus_x86_64_syscall_cpu_local_finish(&cpu0, 9) ==
         NUS_X86_64_SYSCALL_CPU_OK);
     assert(cpu0.phase == NUS_X86_64_SYSCALL_CPU_RETURN_READY);
