@@ -12,6 +12,8 @@ extern "C" {
 #define NUS_X86_64_USER_DATA_SELECTOR 0x1bu
 #define NUS_X86_64_USER_CODE_SELECTOR 0x23u
 #define NUS_X86_64_TSS_SELECTOR 0x28u
+/* Intel SDM TSS64 layout is byte-packed: RSP0 begins at byte offset 4. */
+#pragma pack(push, 1)
 typedef struct nus_x86_64_tss64 {
  uint32_t reserved0;
  uint64_t rsp0,rsp1,rsp2,reserved1;
@@ -19,6 +21,7 @@ typedef struct nus_x86_64_tss64 {
  uint64_t reserved2;
  uint16_t reserved3,iomap_base;
 } nus_x86_64_tss64;
+#pragma pack(pop)
 typedef struct nus_x86_64_gdt_tss_ops {
  void *context;
  int (*load_gdt)(void *,uint64_t,uint16_t);
