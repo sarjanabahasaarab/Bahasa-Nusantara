@@ -39,9 +39,10 @@ const pidSave = findBytes([0x56, 0x57], pidCompare);
 assert.ok(pidSave > pidCompare, 'SYS_PROCESS_ID must preserve argument registers');
 const pidDone = assertDiagnosticPreservesArguments(pidSave, 'SYS_PROCESS_ID');
 
-const writeLabel = findBytes([0x73, 0x79, 0x73, 0x5f, 0x77, 0x72, 0x69, 0x74, 0x65, 0x00]);
-assert.ok(writeLabel >= 0, 'SYS_CONSOLE_WRITE handler label must exist');
-const writeSave = findBytes([0x56, 0x57], writeLabel);
+// Locate the first SYS_CONSOLE_WRITE buffer-bound check (mov rbx, 0x00400000).
+const writeHandler = findBytes([0x48, 0xbb, 0x00, 0x00, 0x40, 0x00, 0x00, 0x00, 0x00, 0x00], pidDone);
+assert.ok(writeHandler > pidDone, 'SYS_CONSOLE_WRITE buffer guard must follow the PID handler');
+const writeSave = findBytes([0x56, 0x57], writeHandler);
 assert.ok(writeSave > writeLabel, 'SYS_CONSOLE_WRITE must preserve argument registers');
 assertDiagnosticPreservesArguments(writeSave, 'SYS_CONSOLE_WRITE');
 
