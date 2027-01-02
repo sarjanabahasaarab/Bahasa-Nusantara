@@ -2103,9 +2103,9 @@ export class X86BootstrapEncoder {
     a.emit(0x48, 0x39, 0xd3); // cmp rbx, rdx
     a.jb('panic64_syscall');
 
-    // SYSRETQ memulihkan RFLAGS dari R11. Tolak IOPL, NT, dan VM dari user,
-    // lalu pastikan reserved bit 1 selalu bernilai satu.
-    a.emit(0x48, 0x81, 0x64, 0x24, 0x10, 0xff, 0x8f, 0xfc, 0xff); // and qword [rsp+16], ~0x37000
+    // SYSRETQ memulihkan RFLAGS dari R11. Bersihkan TF, DF, IOPL, NT, RF, VM,
+    // dan AC; pertahankan IF agar interrupt user mode tetap dapat berjalan.
+    a.emit(0x48, 0x81, 0x64, 0x24, 0x10, 0xff, 0x8a, 0xf8, 0xff); // and qword [rsp+16], ~0x77500 (TF, DF, IOPL, NT, RF, VM, AC)
     a.emit(0x48, 0x83, 0x4c, 0x24, 0x10, 0x02); // or qword [rsp+16], 2
 
     a.emit(0x5a);             // pop rdx (restore caller scratch register)
