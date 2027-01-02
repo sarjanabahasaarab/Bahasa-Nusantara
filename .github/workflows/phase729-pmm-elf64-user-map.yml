@@ -12,6 +12,13 @@ on:
       - 'pengujian/os/uji_ring3_launch_preflight_fase734.*'
       - 'src/runtime/os/arch/x86_64/ring3-cpu-binding.*'
       - 'src/runtime/os/arch/x86_64/native-syscall-cpu-local.*'
+      - 'src/runtime/os/arch/x86_64/native-syscall-dispatcher.*'
+      - 'src/runtime/os/arch/x86_64/native-syscall-process-context.*'
+      - 'src/runtime/os/arch/x86_64/native-paged-user-copy.*'
+      - 'src/runtime/os/arch/x86_64/native-user-page-validation.*'
+      - 'src/runtime/os/process/process.*'
+      - 'src/runtime/os/scheduler/scheduler.*'
+      - 'pengujian/os/uji_x86_64_native_syscall_dispatcher_fase711.*'
       - 'src/runtime/os/arch/x86_64/native-syscall-gs-cpu-local-abi.*'
       - 'pengujian/os/uji_ring3_cpu_binding_fase735.*'
       - 'src/runtime/os/arch/x86_64/native-process-stack-abi.*'
@@ -181,6 +188,7 @@ jobs:
           bash pengujian/os/uji_ring3_launch_preflight_fase734.sh
           bash pengujian/os/uji_ring3_cpu_binding_fase735.sh
           bash pengujian/os/uji_native_process_stack_abi_fase736.sh
+          bash pengujian/os/uji_x86_64_native_syscall_dispatcher_fase711.sh
           bash pengujian/os/uji_native_context_switch_fase739.sh
           bash pengujian/os/uji_native_kernel_thread_fase740.sh
           bash pengujian/os/uji_native_scheduler_dispatch_fase741.sh
