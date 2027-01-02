@@ -27,7 +27,7 @@ int nus_x86_64_native_idt_init(nus_x86_64_native_idt *idt,
 int nus_x86_64_native_idt_attach(nus_x86_64_native_idt *idt,
  const nus_x86_64_idt_ops *ops,uint64_t address,
  const nus_x86_64_idt_gate *existing_gates) {
- if(idt==0||ops==0||ops->load_idt==0||existing_gates==0||
+ if(idt==0||idt->initialized!=0u||ops==0||ops->load_idt==0||existing_gates==0||
     !valid_range(ops,address,NUS_X86_64_IDT_BYTES,0u)||(address&15u)!=0u)return -1;
  idt_copy(idt->gates,existing_gates,sizeof(idt->gates));
  idt->ops=ops;idt->table_address=address;
@@ -38,7 +38,7 @@ int nus_x86_64_native_idt_attach(nus_x86_64_native_idt *idt,
 int nus_x86_64_native_idt_set_gate(nus_x86_64_native_idt *idt,uint16_t vector,
  uint64_t handler,uint16_t selector,uint8_t ist,uint8_t type,uint8_t dpl) {
  nus_x86_64_idt_gate *g;
- if(idt==0||idt->initialized==0u||vector>=NUS_X86_64_IDT_VECTOR_COUNT||
+ if(idt==0||idt->initialized==0u||idt->installed!=0u||vector>=NUS_X86_64_IDT_VECTOR_COUNT||
   !valid_range(idt->ops,handler,1u,1u)||selector!=NUS_X86_64_IDT_KERNEL_CODE_SELECTOR||
   ist>7u||dpl>3u||(type!=NUS_X86_64_IDT_INTERRUPT_GATE&&type!=NUS_X86_64_IDT_TRAP_GATE))return -1;
  g=&idt->gates[vector];

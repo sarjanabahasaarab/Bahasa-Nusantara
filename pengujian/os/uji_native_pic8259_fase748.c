@@ -13,11 +13,11 @@ int main(void){
  nus_x86_64_pic8259 pic;
  assert(nus_x86_64_pic8259_init(&pic,&ops)==0);
  assert(pic.initialized==1u&&pic.mask==0xffffu);
- assert(f.ports[NUS_X86_64_PIC_MASTER_DATA]==0xffu);
- assert(f.ports[NUS_X86_64_PIC_SLAVE_DATA]==0xffu);
+ assert(f.writes[0]==NUS_X86_64_PIC_MASTER_DATA&&f.values[0]==0xffu);
+ assert(f.writes[1]==NUS_X86_64_PIC_SLAVE_DATA&&f.values[1]==0xffu);
  assert(f.ports[NUS_X86_64_PIC_MASTER_COMMAND]==0x11u);
  assert(f.ports[NUS_X86_64_PIC_SLAVE_COMMAND]==0x11u);
- assert(f.waits==8u);
+ assert(f.waits==10u);
  assert(nus_x86_64_pic8259_set_mask(&pic,0u,0u)==0);
  assert((pic.mask&1u)==0u);
  assert(nus_x86_64_pic8259_set_mask(&pic,10u,0u)==0);
