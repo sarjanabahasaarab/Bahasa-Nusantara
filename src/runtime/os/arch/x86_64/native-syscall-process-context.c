@@ -14,8 +14,17 @@ nus_x86_64_resolve_syscall_process_context(
     size_t i;
     size_t matches = 0u;
 
+    if (out_context == NULL) {
+        return NUS_X86_64_SYSCALL_CONTEXT_INVALID_ARGUMENT;
+    }
+
+    /* Never leave a previous caller-visible identity/address space behind
+     * when resolution fails. Callers must still check the status, but a
+     * failed lookup now has a deterministic, fail-closed output. */
+    *out_context = (nus_x86_64_syscall_process_context){0};
+
     if (manager == NULL || scheduler == NULL || current_task == NULL ||
-        out_context == NULL || current_task->id == 0u) {
+        current_task->id == 0u) {
         return NUS_X86_64_SYSCALL_CONTEXT_INVALID_ARGUMENT;
     }
 
