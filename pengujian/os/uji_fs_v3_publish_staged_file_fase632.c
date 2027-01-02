@@ -275,6 +275,11 @@ int main(void){
    INODE_BYTES/80u,&remount_dirs,remount_dir_candidates,64u,&r_sequence)==NUS_FS_V3_MOUNT_OK);
   assert(remounted.mounted&&remount_inodes.count==1u&&remount_dirs.count==0u);
   assert(remount_inodes.slots[0].inode.metadata.link_count==2u);
+  for(uint64_t b=0u;b<file_map_blocks;b++)
+   assert(!nus_fs_block_is_allocated(&remounted.allocator,file_inode.extent_map_lba+b));
+  for(size_t i=0u;i<file_extent_count;i++)
+   for(uint64_t b=0u;b<q_extents[i].block_count;b++)
+    assert(!nus_fs_block_is_allocated(&remounted.allocator,q_extents[i].physical_lba+b));
  }
  return 0;
 }
