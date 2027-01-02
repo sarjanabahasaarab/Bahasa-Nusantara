@@ -1,6 +1,17 @@
 #include "09-fs-mount-v2.h"
 #include <string.h>
 
+#include <stdint.h>
+
+static int fs_mount_buffers_overlap(const void *left, size_t left_size,
+                                    const void *right, size_t right_size) {
+    uintptr_t a = (uintptr_t)left;
+    uintptr_t b = (uintptr_t)right;
+    if (left_size > UINTPTR_MAX - a || right_size > UINTPTR_MAX - b)
+        return 1;
+    return a < b + right_size && b < a + left_size;
+}
+
 nus_fs_mount_v2_result nus_fs_mount_metadata_v2(
     const nus_block_device *device, const nus_fs_layout *layout,
     uint8_t *bitmap_buffer, size_t bitmap_capacity,
@@ -166,8 +177,10 @@ nus_fs_mount_v2_result nus_fs_mount_metadata_v2_with_directories(
         directories == 0 || directories->entries == 0 ||
         candidate_inode_slots == 0 ||
         candidate_inode_capacity < inode_table->capacity ||
+        candidate_inode_capacity > SIZE_MAX / sizeof(*candidate_inode_slots) ||
         candidate_directory_entries == 0 ||
         candidate_directory_capacity < directories->capacity ||
+        candidate_directory_capacity > SIZE_MAX / sizeof(*candidate_directory_entries) ||
         directory_scratch == 0)
         return NUS_FS_MOUNT_V2_INVALID;
 
@@ -221,7 +234,24 @@ nus_fs_mount_v2_result nus_fs_mount_metadata_v2_with_durable_journal_and_directo
 
     if (durable == 0 || durable->device == 0 || durable->flush == 0 ||
         layout == 0 || replayed_sequence == 0 || mount_output == 0 ||
-        inode_table == 0 || directories == 0)
+        inode_table == 0 || inode_table->slots == 0 ||
+        inode_table->capacity == 0u ||
+        inode_table->capacity > SIZE_MAX / sizeof(*inode_table->slots) ||
+        directories == 0 || directories->entries == 0 ||
+        directories->capacity == 0u ||
+        directories->capacity > SIZE_MAX / sizeof(*directories->entries) ||
+        candidate_inode_slots == 0 ||
+        candidate_inode_capacity < inode_table->capacity ||
+        candidate_directory_entries == 0 ||
+        candidate_directory_capacity < directories->capacity ||
+        fs_mount_buffers_overlap(inode_table->slots,
+            inode_table->capacity * sizeof(*inode_table->slots),
+            candidate_inode_slots,
+            candidate_inode_capacity * sizeof(*candidate_inode_slots)) ||
+        fs_mount_buffers_overlap(directories->entries,
+            directories->capacity * sizeof(*directories->entries),
+            candidate_directory_entries,
+            candidate_directory_capacity * sizeof(*candidate_directory_entries)))
         return NUS_FS_MOUNT_V2_INVALID;
 
     /* Recovery is deliberately first: mount must never consume stale metadata
