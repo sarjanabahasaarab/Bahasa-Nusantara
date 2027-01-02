@@ -2,6 +2,7 @@
 #include <stdint.h>
 #include <string.h>
 #include "../../src/runtime/os/components/09-fs-mount-v2.h"
+#include "../../src/runtime/os/components/09-fs-v2-durable-mount.h"
 #define BS 512u
 #define NB 128u
 typedef struct { uint8_t bytes[BS * NB]; int fail_lba; } disk_t;
