@@ -22,6 +22,14 @@ static int full_mount_range_contains(const nus_fs_journal_range *ranges,
     return 0;
 }
 
+static int full_mount_region_contains(uint64_t region_lba,
+                                         uint64_t region_blocks,
+                                         uint64_t lba, uint64_t blocks) {
+    return blocks!=0u && lba>=region_lba &&
+        lba-region_lba<=region_blocks &&
+        blocks<=region_blocks-(lba-region_lba);
+}
+
 static int full_mount_regions_overlap(uint64_t a, uint64_t an,
                                          uint64_t b, uint64_t bn) {
     return an!=0u && bn!=0u && a<b+bn && b<a+an;
@@ -125,12 +133,12 @@ nus_fs_v2_full_mount_result nus_fs_mount_v2_durable_with_directories(
                 journal_lba,journal_blocks))
             return NUS_FS_V2_FULL_MOUNT_INVALID;
         metadata_range =
-            full_mount_range_contains((const nus_fs_journal_range *)&(nus_fs_journal_range){superblock.bitmap_start,superblock.bitmap_blocks},
-                1u,range->start_lba,range->block_count) ||
-            full_mount_range_contains((const nus_fs_journal_range *)&(nus_fs_journal_range){superblock.inode_table_start,superblock.inode_table_blocks},
-                1u,range->start_lba,range->block_count) ||
-            full_mount_range_contains((const nus_fs_journal_range *)&(nus_fs_journal_range){superblock.directory_table_start,superblock.directory_table_blocks},
-                1u,range->start_lba,range->block_count);
+            full_mount_region_contains(superblock.bitmap_start,superblock.bitmap_blocks,
+                range->start_lba,range->block_count) ||
+            full_mount_region_contains(superblock.inode_table_start,superblock.inode_table_blocks,
+                range->start_lba,range->block_count) ||
+            full_mount_region_contains(superblock.directory_table_start,superblock.directory_table_blocks,
+                range->start_lba,range->block_count);
         if (!metadata_range) return NUS_FS_V2_FULL_MOUNT_INVALID;
         for (size_t j=0u;j<i;++j)
             if (full_mount_regions_overlap(range->start_lba,range->block_count,
