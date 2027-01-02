@@ -20,6 +20,13 @@ int main(void) {
  assert(nus_x86_64_ring3_cpu_binding_prepare(&packet,&local,&gs,3u,&plan)==NUS_X86_64_RING3_CPU_BINDING_OK);
  assert(plan.prepared==1u&&plan.cpu_id==3u&&plan.pml4_physical==0x1000u);
  assert(plan.kernel_stack_top==stack&&plan.user_frame.rip==packet.user_frame.rip);
+
+ /* Reject impossible physical roots before publishing a handoff plan. */
+ packet.pml4_physical=UINT64_C(0x0010000000000000);
+ assert(nus_x86_64_ring3_cpu_binding_prepare(&packet,&local,&gs,3u,&plan)==NUS_X86_64_RING3_CPU_BINDING_PACKET_INVALID);
+ assert(plan.prepared==0u&&plan.pml4_physical==0u);
+ packet.pml4_physical=UINT64_C(0x1000);
+
  packet.validated=0u;
  assert(nus_x86_64_ring3_cpu_binding_prepare(&packet,&local,&gs,3u,&plan)==NUS_X86_64_RING3_CPU_BINDING_PACKET_INVALID);
  assert(plan.prepared==0u);
