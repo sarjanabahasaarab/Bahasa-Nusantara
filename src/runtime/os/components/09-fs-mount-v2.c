@@ -177,8 +177,10 @@ nus_fs_mount_v2_result nus_fs_mount_metadata_v2_with_directories(
         directories == 0 || directories->entries == 0 ||
         candidate_inode_slots == 0 ||
         candidate_inode_capacity < inode_table->capacity ||
+        candidate_inode_capacity > SIZE_MAX / sizeof(*candidate_inode_slots) ||
         candidate_directory_entries == 0 ||
         candidate_directory_capacity < directories->capacity ||
+        candidate_directory_capacity > SIZE_MAX / sizeof(*candidate_directory_entries) ||
         directory_scratch == 0)
         return NUS_FS_MOUNT_V2_INVALID;
 
