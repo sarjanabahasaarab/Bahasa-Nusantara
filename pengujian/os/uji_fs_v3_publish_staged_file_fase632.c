@@ -250,19 +250,48 @@ int main(void){
    ==NUS_FS_V3_FILE_PUBLISH_PARENT);
   assert(recovered.mounted&&recovered_inodes.count==3u&&recovered_dirs.count==2u);
   uint64_t allocated_before=recovered.allocator.allocated_count;
+  /* Simulate power loss after the redo record is durable but before the first
+     home metadata target (the allocation bitmap) can be written. */
+  disk.fail_write=1;disk.fail_lba=(int)layout.bitmap_start;
   assert(nus_fs_v3_unlink_and_reclaim(&durable,&recovered,&recovered_inodes,
    &recovered_dirs,1u,2u,"kernel.bin",10u,q_sequence,delete_sequence,&w)
-   ==NUS_FS_V3_FILE_PUBLISH_OK);
-  assert(recovered.mounted&&recovered_inodes.count==2u&&recovered_dirs.count==1u);
-  assert(recovered.allocator.allocated_count+reclaimed_blocks==allocated_before);
-  assert(!nus_fs_directory_find(&recovered_dirs,2u,"kernel.bin",10u));
-  assert(nus_fs_v3_unlink_and_reclaim(&durable,&recovered,&recovered_inodes,
-   &recovered_dirs,1u,1u,"boot",4u,delete_sequence,delete_sequence+1u,&w)
-   ==NUS_FS_V3_FILE_PUBLISH_OK);
-  assert(recovered.mounted&&recovered_inodes.count==1u&&recovered_dirs.count==0u);
-  assert(recovered_inodes.slots[0].inode.metadata.link_count==2u);
+   ==NUS_FS_V3_FILE_PUBLISH_RECOVERY_REQUIRED);
+  assert(!recovered.mounted);
+  assert(recovered_inodes.count==3u&&recovered_dirs.count==2u);
+  assert(recovered.allocator.allocated_count==allocated_before);
+  assert(nus_fs_directory_find(&recovered_dirs,2u,"kernel.bin",10u)!=0);
+  disk.fail_write=0;
 
-  /* A fresh mount observes both metadata removal and reclaimed allocation bits. */
+  /* Mount recovery must replay the committed unlink and free the extents. */
+  remounted=(nus_fs_v3_mount){0};
+  memset(remount_slots,0,sizeof remount_slots);
+  memset(remount_candidates,0,sizeof remount_candidates);
+  assert(nus_fs_directory_table_init(&remount_dirs,remount_dirs_entries,64u)==NUS_FS_DIR_OK);
+  r_sequence=0u;
+  assert(nus_fs_mount_v3_durable(&durable,r_journal_payload,sizeof r_journal_payload,
+   r_journal_header,sizeof r_journal_header,r_bitmap,sizeof r_bitmap,r_io,sizeof r_io,
+   r_inode_io,sizeof r_inode_io,r_dir_io,sizeof r_dir_io,r_map_io,sizeof r_map_io,
+   r_extents,4u,r_claim,sizeof r_claim,&remounted,&remount_inodes,remount_candidates,
+   INODE_BYTES/80u,&remount_dirs,remount_dir_candidates,64u,&r_sequence)==NUS_FS_V3_MOUNT_OK);
+  assert(remounted.mounted&&r_sequence==delete_sequence);
+  assert(remount_inodes.count==2u&&remount_dirs.count==2u);
+  assert(nus_fs_directory_find(&remount_dirs,2u,"kernel.bin",10u)==0);
+  assert(nus_fs_directory_find(&remount_dirs,1u,"boot",4u)!=0);
+  assert(remounted.allocator.allocated_count+reclaimed_blocks==allocated_before);
+  for(uint64_t b=0u;b<file_map_blocks;b++)
+   assert(!nus_fs_block_is_allocated(&remounted.allocator,file_inode.extent_map_lba+b));
+  for(size_t i=0u;i<file_extent_count;i++)
+   for(uint64_t b=0u;b<q_extents[i].block_count;b++)
+    assert(!nus_fs_block_is_allocated(&remounted.allocator,q_extents[i].physical_lba+b));
+
+  /* With the file gone, the now-empty directory can be removed normally. */
+  assert(nus_fs_v3_unlink_and_reclaim(&durable,&remounted,&remount_inodes,
+   &remount_dirs,1u,1u,"boot",4u,r_sequence,r_sequence+1u,&w)
+   ==NUS_FS_V3_FILE_PUBLISH_OK);
+  assert(remounted.mounted&&remount_inodes.count==1u&&remount_dirs.count==0u);
+  assert(remount_inodes.slots[0].inode.metadata.link_count==2u);
+
+  /* A final independent mount sees the empty root and the reclaimed blocks. */
   remounted=(nus_fs_v3_mount){0};
   memset(remount_slots,0,sizeof remount_slots);
   memset(remount_candidates,0,sizeof remount_candidates);
