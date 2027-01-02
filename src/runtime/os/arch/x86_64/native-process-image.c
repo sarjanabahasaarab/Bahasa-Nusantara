@@ -50,6 +50,26 @@ nus_x86_64_process_image_status nus_x86_64_process_image_create_with_stack_abi(
  }
  return NUS_X86_64_PROCESS_IMAGE_OK;
 }
+nus_x86_64_process_image_status nus_x86_64_process_image_create_from_initramfs(
+ nus_x86_64_native_process_image *p,const char *path,void *scratch,
+ size_t scratch_capacity,uint64_t stack_base,size_t stack_pages,
+ nus_x86_64_process_stack_write_fn write_user,void *write_context) {
+ nus_initramfs_rofs_node node;
+ size_t bytes_read=0u;
+ if(!p||!p->initialized||p->loaded||!path||!scratch||
+    !scratch_capacity||!write_user)
+  return NUS_X86_64_PROCESS_IMAGE_INVALID_ARGUMENT;
+ if(nus_initramfs_rofs_lookup(path,&node)!=NUS_INITRAMFS_ROFS_OK||
+    node.kind!=NUS_INITRAMFS_NEWC_REGULAR||(node.mode&0111u)==0u||
+    node.size==0u||node.size>scratch_capacity||
+    node.size>NUS_ELF64_USER_MAX_IMAGE_BYTES)
+  return NUS_X86_64_PROCESS_IMAGE_INITRAMFS_FAILURE;
+ if(nus_initramfs_rofs_read(path,0u,scratch,node.size,&bytes_read)!=
+      NUS_INITRAMFS_ROFS_OK||bytes_read!=node.size)
+  return NUS_X86_64_PROCESS_IMAGE_INITRAMFS_FAILURE;
+ return nus_x86_64_process_image_create_with_stack_abi(
+  p,scratch,node.size,stack_base,stack_pages,write_user,write_context);
+}
 nus_x86_64_process_image_status nus_x86_64_process_image_destroy(
  nus_x86_64_native_process_image *p) {
  if(!p||!p->initialized)return NUS_X86_64_PROCESS_IMAGE_INVALID_ARGUMENT;
