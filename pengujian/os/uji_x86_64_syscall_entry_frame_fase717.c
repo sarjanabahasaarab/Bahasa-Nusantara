@@ -54,6 +54,39 @@ int main(void) {
             bad_snapshot) == NUS_X86_64_ENTRY_FRAME_INVALID_ARGUMENT);
         assert(memcmp(&snapshot, &before, sizeof(snapshot)) == 0);
     }
+
+    /* Exact source/destination aliasing is explicitly supported. */
+    {
+        nus_x86_64_syscall_entry_frame_t alias = source;
+        assert(nus_x86_64_syscall_entry_frame_capture(&alias, 0x700000u,
+            &alias) == NUS_X86_64_ENTRY_FRAME_OK);
+        assert(memcmp(&alias, &source, sizeof(alias)) == 0);
+    }
+
+    /* Partial overlap in either direction must be rejected without writes. */
+    {
+        _Alignas(8) unsigned char overlap[sizeof(source) + sizeof(snapshot)] = {0};
+        nus_x86_64_syscall_entry_frame_t before;
+
+        memcpy(overlap, &source, sizeof(source));
+        memcpy(&before, overlap + sizeof(uint64_t), sizeof(before));
+        assert(nus_x86_64_syscall_entry_frame_capture(
+            (const nus_x86_64_syscall_entry_frame_t *)(const void *)overlap,
+            0x700000u,
+            (nus_x86_64_syscall_entry_frame_t *)(void *)(overlap + sizeof(uint64_t)))
+            == NUS_X86_64_ENTRY_FRAME_INVALID_ARGUMENT);
+        assert(memcmp(overlap + sizeof(uint64_t), &before, sizeof(before)) == 0);
+
+        memcpy(overlap, &source, sizeof(source));
+        memcpy(&before, overlap + sizeof(uint64_t), sizeof(before));
+        assert(nus_x86_64_syscall_entry_frame_capture(
+            (const nus_x86_64_syscall_entry_frame_t *)(const void *)(overlap + sizeof(uint64_t)),
+            0x700000u,
+            (nus_x86_64_syscall_entry_frame_t *)(void *)overlap)
+            == NUS_X86_64_ENTRY_FRAME_INVALID_ARGUMENT);
+        assert(memcmp(overlap + sizeof(uint64_t), &before, sizeof(before)) == 0);
+    }
+
     /* Both user addresses must be inside the supported lower user range. */
     assert(nus_x86_64_syscall_entry_frame_capture(&source,
         NUS_X86_64_SYSCALL_USER_MIN, &snapshot) == NUS_X86_64_ENTRY_FRAME_OK);
