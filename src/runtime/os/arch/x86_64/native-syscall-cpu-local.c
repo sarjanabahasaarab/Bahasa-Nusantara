@@ -34,7 +34,9 @@ nus_x86_64_syscall_cpu_status nus_x86_64_syscall_cpu_local_begin(
     uint64_t user_rflags, uint64_t syscall_number,
     uint64_t argument1, uint64_t argument2) {
     if (!valid_local(local) || task_id == 0u || process_id == 0u ||
-        !valid_user_address(user_rsp) || !valid_user_address(user_rip)) {
+        !valid_user_address(user_rsp) || !valid_user_address(user_rip) ||
+        (user_rflags & NUS_X86_64_SYSCALL_RFLAGS_RESERVED_ONE) == 0u ||
+        (user_rflags & NUS_X86_64_SYSCALL_RFLAGS_FORBIDDEN) != 0u) {
         return NUS_X86_64_SYSCALL_CPU_INVALID_ARGUMENT;
     }
     if (local->phase != NUS_X86_64_SYSCALL_CPU_IDLE) {
