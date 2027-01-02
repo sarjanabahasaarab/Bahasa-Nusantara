@@ -34,6 +34,10 @@ int main(void) {
  uint64_t boot_id=0u,worker_id=0u,previous_rsp0;
  unsigned previous_install_count;
  nusantara_os_scheduler_init(&scheduler);
+ selected=UINT64_MAX;
+ assert(nus_x86_64_scheduler_yield_with_tss(&scheduler,&boot_context,
+   resolve_stack,0,install_rsp0,0,&selected)==NUS_X86_64_TSS_HANDOFF_NO_RUNNABLE_TASK);
+ assert(selected==0u&&install_count==0u);
  boot_context.rsp=1u;
  boot_stack_top=UINT64_C(0xffff800000010000);
  /* Test the kernel virtual stack-top contract independently of host storage. */
