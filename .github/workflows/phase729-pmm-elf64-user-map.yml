@@ -4,6 +4,7 @@ on:
     paths:
       - 'src/runtime/os/arch/x86_64/native-elf64-pmm-backend.*'
       - 'src/runtime/os/arch/x86_64/native-elf64-loader.*'
+      - 'pengujian/os/uji_native_elf64_loader_fase726.*'
       - 'src/runtime/os/arch/x86_64/native-process-image.*'
       - 'src/runtime/os/arch/x86_64/native-user-entry.*'
       - 'src/runtime/os/arch/x86_64/ring3-launch-preflight.*'
@@ -111,6 +112,7 @@ on:
     paths:
       - 'src/runtime/os/arch/x86_64/native-elf64-pmm-backend.*'
       - 'src/runtime/os/arch/x86_64/native-elf64-loader.*'
+      - 'pengujian/os/uji_native_elf64_loader_fase726.*'
       - 'src/runtime/os/arch/x86_64/native-process-image.*'
       - 'src/runtime/os/arch/x86_64/native-user-entry.*'
       - 'src/runtime/os/arch/x86_64/ring3-launch-preflight.*'
