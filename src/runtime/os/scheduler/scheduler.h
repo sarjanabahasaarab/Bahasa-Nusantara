@@ -50,6 +50,7 @@ nusantara_os_scheduler_status_t nusantara_os_scheduler_claim_owner(nusantara_os_
 /* True for any nonzero ownership marker; use owner_matches() to validate it. */
 int nusantara_os_scheduler_owner_claimed(const nusantara_os_scheduler_t *);
 int nusantara_os_scheduler_owner_matches(const nusantara_os_scheduler_t *, uint32_t logical_cpu_id);
+/* On failure, a non-null task ID output is cleared to zero. */
 nusantara_os_scheduler_status_t nusantara_os_scheduler_add(nusantara_os_scheduler_t *,uintptr_t,void *,uint32_t,uint64_t *);
 nusantara_os_scheduler_status_t nusantara_os_scheduler_schedule(nusantara_os_scheduler_t *,nusantara_os_task_t **);
 nusantara_os_scheduler_status_t nusantara_os_scheduler_tick(nusantara_os_scheduler_t *,nusantara_os_task_t **);

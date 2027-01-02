@@ -66,7 +66,9 @@ void nusantara_os_scheduler_init(nusantara_os_scheduler_t *s) {
  s->total_ticks=0u;s->context_switches=0u;s->total_preemptions=0u;s->aging_interval_ticks=NUSANTARA_OS_SCHEDULER_DEFAULT_AGING_INTERVAL;
 }
 nusantara_os_scheduler_status_t nusantara_os_scheduler_add(nusantara_os_scheduler_t *s,uintptr_t sp,void *ctx,uint32_t q,uint64_t *id) {
- size_t i;if(!s||!id||sp==0u)return NUSANTARA_OS_SCHEDULER_INVALID_ARGUMENT;
+ size_t i;if(!id)return NUSANTARA_OS_SCHEDULER_INVALID_ARGUMENT;
+ *id=0u;
+ if(!s||sp==0u)return NUSANTARA_OS_SCHEDULER_INVALID_ARGUMENT;
  if(q==0u)q=NUSANTARA_OS_SCHEDULER_DEFAULT_QUANTUM;
  for(i=0;i<NUSANTARA_OS_SCHEDULER_MAX_TASKS;++i)if(s->tasks[i].state==NUSANTARA_OS_TASK_UNUSED){
   uint64_t n;if(s->next_id==0u)return NUSANTARA_OS_SCHEDULER_FULL;n=s->next_id++;

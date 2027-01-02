@@ -27,6 +27,24 @@ int main(void){
  assert(nusantara_os_scheduler_terminate(&s,a)==NUSANTARA_OS_SCHEDULER_OK&&s.count==0u);
  assert(nusantara_os_scheduler_schedule(&s,&n)==NUSANTARA_OS_SCHEDULER_NO_RUNNABLE_TASK);
  assert(nusantara_os_scheduler_add(&s,0u,NULL,1u,&a)==NUSANTARA_OS_SCHEDULER_INVALID_ARGUMENT);
+ assert(a==0u);
+ a=UINT64_C(0xfeedface);
+ assert(nusantara_os_scheduler_add(NULL,0x4000u,NULL,1u,&a)==NUSANTARA_OS_SCHEDULER_INVALID_ARGUMENT);
+ assert(a==0u);
+ a=UINT64_C(0xfeedface);
+ assert(nusantara_os_scheduler_add(&s,0u,NULL,1u,&a)==NUSANTARA_OS_SCHEDULER_INVALID_ARGUMENT);
+ assert(a==0u);
+ {
+  nusantara_os_scheduler_t full;
+  uint64_t task_id=0u;
+  size_t i;
+  nusantara_os_scheduler_init(&full);
+  for(i=0u;i<NUSANTARA_OS_SCHEDULER_MAX_TASKS;++i)
+   assert(nusantara_os_scheduler_add(&full,(uintptr_t)(0x1000u+i*0x1000u),NULL,1u,&task_id)==NUSANTARA_OS_SCHEDULER_OK);
+  task_id=UINT64_C(0xfeedface);
+  assert(nusantara_os_scheduler_add(&full,0x90000u,NULL,1u,&task_id)==NUSANTARA_OS_SCHEDULER_FULL);
+  assert(task_id==0u);
+ }
  assert(nusantara_os_scheduler_find(&s,999u)==NULL);
  puts("Phase 99: scheduler contract tests passed");return 0;
 }
