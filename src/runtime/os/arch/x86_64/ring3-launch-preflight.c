@@ -53,8 +53,7 @@ nus_x86_64_launch_status nus_x86_64_ring3_launch_preflight(
     image->user_stack->mapped==0||image->user_stack->page_count==0u||
     image->user_stack->page_count>image->user_stack->capacity||
     image->user_stack->stack_top==0u||
-    image->elf_backend->pml4_physical==0u||
-    (image->elf_backend->pml4_physical&UINT64_C(0xfff))!=0u||
+    !valid_kernel_frame(kernel,image->elf_backend->pml4_physical)||
     image->elf_backend->pml4_physical!=image->user_stack->pml4_physical||
     image->elf_backend->pml4_physical!=kernel->pml4_physical)
   return NUS_X86_64_LAUNCH_IMAGE_MISMATCH;
