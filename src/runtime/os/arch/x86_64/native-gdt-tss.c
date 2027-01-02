@@ -40,10 +40,16 @@ int nus_x86_64_native_gdt_tss_set_ist(nus_x86_64_native_gdt_tss *s,uint8_t n,uin
 int nus_x86_64_native_gdt_tss_install(nus_x86_64_native_gdt_tss *s) {
  if(s==0||s->initialized==0u||s->installed!=NUS_X86_64_GDT_TSS_NOT_INSTALLED||
     s->ops==0||s->tss.rsp0==0u)return -1;
- if(s->ops->load_gdt(s->ops->context,s->gdt_address,(uint16_t)(NUS_X86_64_GDT_BYTES-1u))!=0)
+ /*
+  * A failing architecture callback cannot prove that the instruction had no
+  * side effect. Poison the object on either LGDT or LTR failure: CPU descriptor
+  * state is uncertain and retrying could activate an inconsistent GDT/TSS.
+  */
+ if(s->ops->load_gdt(s->ops->context,s->gdt_address,(uint16_t)(NUS_X86_64_GDT_BYTES-1u))!=0) {
+  s->installed=NUS_X86_64_GDT_TSS_PARTIAL_INSTALL;
   return -1;
+ }
  if(s->ops->load_task_register(s->ops->context,(uint16_t)NUS_X86_64_TSS_SELECTOR)!=0) {
-  /* LGDT has already changed CPU state; this object is now fail-stop poisoned. */
   s->installed=NUS_X86_64_GDT_TSS_PARTIAL_INSTALL;
   return -1;
  }
