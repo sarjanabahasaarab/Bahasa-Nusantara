@@ -40,7 +40,7 @@ int main(void) {
     assert(nus_fs_superblock_write(&dev,0u,&sb,scratch,sizeof scratch)==NUS_FS_SB_IO_OK);
     {
         nus_fs_block_bitmap bm;
-        assert(nus_fs_block_bitmap_init(&bm,bitmap,sizeof bitmap,NB,sb.data_start)==NUS_FS_BITMAP_OK);
+        assert(nus_fs_block_bitmap_init(&bm,bitmap,sizeof bitmap,NB,sb.data_start)==NUS_FS_BITMAP_OK);\n        memcpy(disk.bytes+BS,bitmap,sizeof bitmap);
         memcpy(disk.bytes+BS,bitmap,sizeof bitmap);
     }
     assert(nus_fs_inode_v2_encode(&root,disk.bytes+4u*BS,80u)==NUS_FS_INODE_V2_OK);
