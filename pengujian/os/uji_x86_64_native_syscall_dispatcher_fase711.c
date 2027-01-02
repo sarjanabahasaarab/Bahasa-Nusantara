@@ -72,8 +72,11 @@ int main(void) {
  assert(f.output_length==9u&&memcmp(f.output,"NUSANTARA",9u)==0);
  r=nus_x86_64_dispatch_syscall(&manager,&scheduler,task,&copy,&platform,6u,0x700000u,9u);
  assert(r.status==NUS_X86_64_SYSCALL_DISPATCH_COPY_FAILURE&&r.value==-14);
+ assert(nus_x86_64_syscall_cpu_local_begin(&cpu_local,task_id,pid,0x400ff0u,0x400100u,0x202u,1u,7u,0u)==NUS_X86_64_SYSCALL_CPU_OK);
+ assert(nus_x86_64_syscall_dispatch_from_cpu_local(&cpu_local,&manager,&scheduler,task,&copy,&platform)==NUS_X86_64_SYSCALL_RUNTIME_EXIT_HANDOFF_RETURNED);
+ assert(cpu_local.phase==NUS_X86_64_SYSCALL_CPU_IN_SYSCALL);
  r=nus_x86_64_dispatch_syscall(&manager,&scheduler,task,&copy,&platform,1u,7u,0u);
- assert(r.status==NUS_X86_64_SYSCALL_DISPATCH_PLATFORM_FAILURE);
+ assert(r.status==NUS_X86_64_SYSCALL_DISPATCH_EXIT_HANDOFF_RETURNED);
  assert(f.exit_calls==1u&&f.exited_pid==pid&&f.exit_code==7);
  r=nus_x86_64_dispatch_syscall(&manager,&scheduler,task,&copy,&platform,0xffffu,0u,0u);
  assert(r.status==NUS_X86_64_SYSCALL_DISPATCH_OK&&r.value==-38);
