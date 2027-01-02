@@ -8,12 +8,12 @@ static nus_x86_64_kernel_context boot_context,worker_context;
 static unsigned char worker_stack[8192] __attribute__((aligned(16)));
 static uint64_t installed_rsp0,boot_stack_top,worker_stack_top;
 static unsigned install_count;
-static int fail_install;
+static int fail_install,invalid_stack;
 static uint64_t selected;
 static int resolve_stack(void *context,uint64_t *top,void *opaque) {
  (void)opaque;
  if(!context||!top)return -1;
- if(context==&boot_context)*top=boot_stack_top;
+ if(context==&boot_context)*top=invalid_stack?UINT64_C(0x70000000):boot_stack_top;
  else if(context==&worker_context)*top=worker_stack_top;
  else return -1;
  return 0;
@@ -35,19 +35,26 @@ int main(void) {
  nusantara_os_scheduler_init(&scheduler);
  boot_context.rsp=1u;
  boot_stack_top=UINT64_C(0xffff800000010000);
- worker_stack_top=((uint64_t)(uintptr_t)worker_stack+sizeof worker_stack)&~UINT64_C(15);
+ /* Test the kernel virtual stack-top contract independently of host storage. */
+ worker_stack_top=UINT64_C(0xffff800000020000);
  assert(nusantara_os_scheduler_add(&scheduler,(uintptr_t)boot_context.rsp,&boot_context,1u,&boot_id)==NUSANTARA_OS_SCHEDULER_OK);
- assert(nus_x86_64_scheduler_add_kernel_thread(&scheduler,&worker_context,
-   worker_stack,sizeof worker_stack,worker,worker_exit,1u,&worker_id)==NUS_X86_64_KERNEL_THREAD_OK);
+ invalid_stack=1;
+ assert(nus_x86_64_scheduler_yield_with_tss(&scheduler,&boot_context,
+   resolve_stack,0,install_rsp0,0,&selected)==NUS_X86_64_TSS_HANDOFF_STACK_RESOLUTION_FAILED);
+ assert(install_count==0u);
+ invalid_stack=0;
  assert(nus_x86_64_scheduler_yield_with_tss(&scheduler,&boot_context,
    resolve_stack,0,install_rsp0,0,&selected)==NUS_X86_64_TSS_HANDOFF_OK);
  assert(selected==boot_id&&install_count==1u&&installed_rsp0==boot_stack_top);
  assert(nus_x86_64_scheduler_yield_with_tss(&scheduler,&boot_context,
    resolve_stack,0,install_rsp0,0,&selected)==NUS_X86_64_TSS_HANDOFF_OK);
- assert(selected==boot_id&&installed_rsp0==boot_stack_top&&install_count==3u);
- /* Force a final TSS update failure; caller must treat this as fatal and not
-  * continue scheduling because scheduler selection has already advanced.
-  */
+ assert(selected==boot_id&&installed_rsp0==boot_stack_top&&install_count==2u);
+ assert(nus_x86_64_scheduler_add_kernel_thread(&scheduler,&worker_context,
+   worker_stack,sizeof worker_stack,worker,worker_exit,1u,&worker_id)==NUS_X86_64_KERNEL_THREAD_OK);
+ assert(nus_x86_64_scheduler_yield_with_tss(&scheduler,&boot_context,
+   resolve_stack,0,install_rsp0,0,&selected)==NUS_X86_64_TSS_HANDOFF_OK);
+ /* The scheduler can select either runnable task; selected RSP0 is always valid. */
+ assert(installed_rsp0==boot_stack_top||installed_rsp0==worker_stack_top);
  fail_install=1;
  assert(nus_x86_64_scheduler_yield_with_tss(&scheduler,&boot_context,
    resolve_stack,0,install_rsp0,0,&selected)==NUS_X86_64_TSS_HANDOFF_TSS_UPDATE_FAILED);
