@@ -211,6 +211,25 @@ int main(void) {
         assert(full_inodes.count==2u && full_dirs.count==1u);
         assert(nus_fs_directory_find(&full_dirs,1u,"catatan.txt",11u)!=0);
 
+        /* Legacy v1 journal recovery uses the larger payload scratch buffer,
+           not the one-block header buffer. Simulate crash after COMMITTED. */
+        full_disk.fail_lba=4;
+        assert(nus_fs_journal_commit_durable(&full_durable,100u,12u,4u,4u,
+            full_disk.bytes+4u*BS,BS*4u,56u,
+            full_journal_header,sizeof full_journal_header)==NUS_FS_JOURNAL_DEVICE);
+        full_disk.fail_lba=-1;
+        memset(full_disk.bytes+4u*BS,0,BS*4u);
+        assert(nus_fs_mount_v2_durable_with_directories(
+            &full_durable,100u,12u,full_allowed,3u,
+            full_journal_payload,sizeof full_journal_payload,
+            full_journal_header,sizeof full_journal_header,&full_replayed,
+            full_bitmap,sizeof full_bitmap,full_super_scratch,sizeof full_super_scratch,
+            full_inode_scratch,sizeof full_inode_scratch,
+            full_candidate_slots,25u,full_dir_scratch,sizeof full_dir_scratch,
+            full_candidate_entries,64u,&full_mount,&full_inodes,&full_dirs)
+            ==NUS_FS_V2_FULL_MOUNT_OK);
+        assert(full_replayed==56u && full_inodes.count==2u);
+
         /* Journal reservations cannot overlap the superblock or filesystem
            metadata, and replay allow-lists cannot authorize arbitrary LBAs. */
         {
