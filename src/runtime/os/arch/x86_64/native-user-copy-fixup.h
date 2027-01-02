@@ -23,7 +23,9 @@ typedef struct nus_x86_64_user_copy_fault_scope {
  uint64_t user_end;
  uint32_t active;
  uint32_t direction;
+ uint32_t magic;
 } nus_x86_64_user_copy_fault_scope;
+void nus_x86_64_user_copy_scope_init(nus_x86_64_user_copy_fault_scope *);
 /* Begin one bounded copy scope. end is exclusive and must be lower-half user. */
 nus_x86_64_user_copy_fixup_status nus_x86_64_user_copy_scope_begin(
  nus_x86_64_user_copy_fault_scope *,uint64_t fault_ip,uint64_t fixup_ip,
