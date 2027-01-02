@@ -50,6 +50,12 @@ nus_x86_64_launch_status nus_x86_64_ring3_launch_preflight(
   return NUS_X86_64_LAUNCH_INVALID_ARGUMENT;
  if(kernel->physical_address_bits<12u||kernel->physical_address_bits>52u)
   return NUS_X86_64_LAUNCH_KERNEL_STACK_INVALID;
+ /* All three allocators must enforce the same CPU physical-address limit.
+  * Otherwise user ELF/stack frames may be allocated above the limit that
+  * the active kernel page-table root and kernel stack can address. */
+ if(image->elf_backend->physical_address_bits!=kernel->physical_address_bits||
+    image->user_stack->physical_address_bits!=kernel->physical_address_bits)
+  return NUS_X86_64_LAUNCH_IMAGE_MISMATCH;
  if(image->elf_backend->committed==0u||
     image->user_stack->initialized==0u||image->user_stack->active==0u||
     image->user_stack->mapped==0||image->user_stack->page_count==0u||
