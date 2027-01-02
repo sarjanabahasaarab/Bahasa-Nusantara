@@ -62,9 +62,8 @@ int main(void) {
  assert(nus_x86_64_syscall_dispatch_from_cpu_local(&cpu_local,&manager,&scheduler,task,&copy,&platform)==NUS_X86_64_SYSCALL_RUNTIME_INVALID_CPU_STATE);
  assert(cpu_local.phase==NUS_X86_64_SYSCALL_CPU_IN_SYSCALL);
  cpu_local.cpu_id=0u;
- assert(nus_x86_64_syscall_cpu_local_retire(&cpu_local)==NUS_X86_64_SYSCALL_CPU_INVALID_STATE);
- /* A rejected cross-CPU context remains active and must be explicitly reset by its owner. */
- cpu_local.phase=NUS_X86_64_SYSCALL_CPU_RETURN_READY;
+ assert(nus_x86_64_syscall_dispatch_from_cpu_local(&cpu_local,&manager,&scheduler,task,&copy,&platform)==NUS_X86_64_SYSCALL_RUNTIME_OK);
+ assert(cpu_local.phase==NUS_X86_64_SYSCALL_CPU_RETURN_READY&&cpu_local.return_value==(int64_t)pid);
  assert(nus_x86_64_syscall_cpu_local_retire(&cpu_local)==NUS_X86_64_SYSCALL_CPU_OK);
  r=nus_x86_64_dispatch_syscall(&manager,&scheduler,task,&copy,&platform,2u,0u,0u);
  assert(r.status==NUS_X86_64_SYSCALL_DISPATCH_OK&&r.value==(int64_t)pid);
