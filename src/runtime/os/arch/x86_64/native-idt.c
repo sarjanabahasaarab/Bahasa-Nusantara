@@ -13,13 +13,17 @@ static int canonical_kernel(uint64_t p) {
 }
 static int valid_range(const nus_x86_64_idt_ops *ops,uint64_t address,
  uint64_t bytes,uint8_t executable) {
- if(canonical_kernel(address))return 1;
+ uint64_t last;
+ if(bytes==0u||address>UINT64_MAX-(bytes-1u))return 0;
+ last=address+bytes-1u;
+ if(canonical_kernel(address))return canonical_kernel(last);
  return ops&&ops->validate_kernel_range&&
   ops->validate_kernel_range(ops->context,address,bytes,executable)==1;
 }
 int nus_x86_64_native_idt_init(nus_x86_64_native_idt *idt,
  const nus_x86_64_idt_ops *ops,uint64_t address) {
- if(idt==0||ops==0||ops->load_idt==0||!valid_range(ops,address,NUS_X86_64_IDT_BYTES,0u)||(address&15u)!=0u)return -1;
+ if(idt==0||idt->initialized!=0u||ops==0||ops->load_idt==0||
+    !valid_range(ops,address,NUS_X86_64_IDT_BYTES,0u)||(address&15u)!=0u)return -1;
  idt_zero(idt->gates,sizeof(idt->gates));
  idt->ops=ops;idt->table_address=address;idt->installed_limit=(uint16_t)(NUS_X86_64_IDT_BYTES-1u);
  idt->initialized=1u;idt->installed=0u;return 0;
