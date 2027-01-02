@@ -44,5 +44,17 @@ int main(void) {
         assert(slot.generation == generation_before);
         assert(adapter_status_out == NUS_X86_64_SYSCALL_C_ADAPTER_BRIDGE_FAILURE);
     }
+    /* Phase 838: generation exhaustion must not publish partial slot state. */
+    {
+        uint64_t generation_out = UINT64_C(0x1122334455667788);
+        slot.generation = UINT64_MAX;
+        packet.reserved = 0u;
+        assert(nus_x86_64_syscall_packet_slot_prepare(
+            &slot, &packet, &generation_out) ==
+            NUS_X86_64_SYSCALL_PACKET_SLOT_GENERATION_EXHAUSTED);
+        assert(slot.phase == NUS_X86_64_SYSCALL_PACKET_SLOT_IDLE);
+        assert(slot.generation == UINT64_MAX);
+        assert(generation_out == UINT64_C(0x1122334455667788));
+    }
     return 0;
 }
