@@ -7,9 +7,9 @@ _Static_assert(sizeof(nus_x86_64_tss64)==NUS_X86_64_TSS_BYTES,"TSS64 must be exa
 _Static_assert(offsetof(nus_x86_64_tss64,rsp0)==4u,"RSP0 hardware offset");
 _Static_assert(offsetof(nus_x86_64_tss64,ist1)==36u,"IST1 hardware offset");
 _Static_assert(offsetof(nus_x86_64_tss64,iomap_base)==102u,"I/O map hardware offset");
-typedef struct fixture {unsigned gdts,tr;uint64_t base;uint16_t limit,selector;} fixture;
+typedef struct fixture {unsigned gdts,tr;int fail_tr;uint64_t base;uint16_t limit,selector;} fixture;
 static int lg(void*c,uint64_t b,uint16_t l){fixture*f=c;f->gdts++;f->base=b;f->limit=l;return 0;}
-static int lt(void*c,uint16_t s){fixture*f=c;f->tr++;f->selector=s;return 0;}
+static int lt(void*c,uint16_t s){fixture*f=c;f->tr++;f->selector=s;return f->fail_tr?-1:0;}
 int main(void){
  fixture f={0};nus_x86_64_gdt_tss_ops o={&f,lg,lt};nus_x86_64_native_gdt_tss s;
  memset(&s,0,sizeof(s));
