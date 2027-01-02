@@ -4,7 +4,7 @@ ROOT=$(CDPATH= cd -- "$(dirname -- "$0")/../.." && pwd)
 TMP=$(mktemp -d)
 trap 'rm -rf "$TMP"' EXIT HUP INT TERM
 CLANG="${CLANG:-clang}"
-NM="${LLVM_NM:-llvm-nm}"
+NM="${NM:-nm}"
 "$CLANG" --target=x86_64-unknown-none-elf -std=c11 -O2 -ffreestanding -nostdinc \
   -isystem "$ROOT/src/runtime/os/freestanding-include" -fno-builtin \
   -Wall -Wextra -Werror -c "$ROOT/src/runtime/os/arch/x86_64/native-user-copy-asm.c" \

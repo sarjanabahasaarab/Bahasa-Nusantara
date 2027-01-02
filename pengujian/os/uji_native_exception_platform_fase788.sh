@@ -8,6 +8,7 @@ cc -std=c11 -Wall -Wextra -Werror -pedantic -O2 \
   "$ROOT/src/runtime/os/arch/x86_64/native-gdt-tss.c" \
   "$ROOT/src/runtime/os/arch/x86_64/native-idt.c" \
   "$ROOT/src/runtime/os/arch/x86_64/native-exception-idt.c" \
+  "$ROOT/src/runtime/os/arch/x86_64/native-user-copy-fixup.c" \
   "$ROOT/src/runtime/os/arch/x86_64/native-exception-dispatcher.c" \
   "$ROOT/src/runtime/os/arch/x86_64/native-exception-bridge.c" \
   "$ROOT/src/runtime/os/arch/x86_64/native-exception-platform.c" \

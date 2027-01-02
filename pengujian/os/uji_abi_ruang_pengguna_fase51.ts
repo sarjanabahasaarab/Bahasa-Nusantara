@@ -149,7 +149,7 @@ test('51.24 native SYSCALL frame preserves RDX and maintains helper-call alignme
     'SYSCALL entry saves RCX, R11, RBX, and RDX (four pushes)');
   assert.ok(find([0x48, 0x8b, 0x5c, 0x24, 0x18]) >= 0,
     'saved user RIP is read from the updated frame offset');
-  assert.ok(find([0x48, 0x81, 0x64, 0x24, 0x10, 0xff, 0x8f, 0xfc, 0xff]) >= 0,
+  assert.ok(find([0x48, 0x81, 0x64, 0x24, 0x10, 0xff, 0x8a, 0xf8, 0xff]) >= 0,
     'saved user RFLAGS is sanitized at the updated frame offset');
   assert.ok(find([0x5a, 0x5b, 0x41, 0x5b, 0x59]) >= 0,
     'RDX, RBX, R11, and RCX are restored in reverse stack order');
