@@ -13,6 +13,21 @@ int main(void) {
     assert(cpu0.cpu_id == 0u && cpu1.cpu_id == 1u);
     assert(cpu0.kernel_stack_top != cpu1.kernel_stack_top);
     assert(cpu0.phase == NUS_X86_64_SYSCALL_CPU_IDLE);
+    {
+        nus_x86_64_syscall_cpu_local_t before = cpu0;
+        assert(nus_x86_64_syscall_cpu_local_begin(&cpu0, 0u, 21u,
+            0x700000u, 0x401000u, 0x202u, 2u, 0u, 0u) ==
+            NUS_X86_64_SYSCALL_CPU_INVALID_ARGUMENT);
+        assert(memcmp(&cpu0, &before, sizeof(cpu0)) == 0);
+        assert(nus_x86_64_syscall_cpu_local_begin(&cpu0, 11u, 0u,
+            0x700000u, 0x401000u, 0x202u, 2u, 0u, 0u) ==
+            NUS_X86_64_SYSCALL_CPU_INVALID_ARGUMENT);
+        assert(memcmp(&cpu0, &before, sizeof(cpu0)) == 0);
+        assert(nus_x86_64_syscall_cpu_local_begin(&cpu0, 11u, 21u,
+            0x700000u, 0x401000u, 0x3202u, 2u, 0u, 0u) ==
+            NUS_X86_64_SYSCALL_CPU_INVALID_ARGUMENT);
+        assert(memcmp(&cpu0, &before, sizeof(cpu0)) == 0);
+    }
 
     assert(nus_x86_64_syscall_cpu_local_init(&invalid, 0u, 0x400000u) ==
         NUS_X86_64_SYSCALL_CPU_INVALID_ARGUMENT);
@@ -65,9 +80,13 @@ int main(void) {
         NUS_X86_64_SYSCALL_CPU_INVALID_ARGUMENT);
 
     cpu0.generation = UINT64_MAX;
-    assert(nus_x86_64_syscall_cpu_local_begin(&cpu0, 11u, 21u,
-        0x700000u, 0x401000u, 0x202u, 2u, 0u, 0u) ==
-        NUS_X86_64_SYSCALL_CPU_GENERATION_EXHAUSTED);
+    {
+        nus_x86_64_syscall_cpu_local_t before = cpu0;
+        assert(nus_x86_64_syscall_cpu_local_begin(&cpu0, 11u, 21u,
+            0x700000u, 0x401000u, 0x202u, 2u, 0u, 0u) ==
+            NUS_X86_64_SYSCALL_CPU_GENERATION_EXHAUSTED);
+        assert(memcmp(&cpu0, &before, sizeof(cpu0)) == 0);
+    }
     assert(cpu0.phase == NUS_X86_64_SYSCALL_CPU_IDLE);
     return 0;
 }
