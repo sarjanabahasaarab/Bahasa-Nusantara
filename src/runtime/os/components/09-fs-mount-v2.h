@@ -3,6 +3,7 @@
 
 #include "09-fs-mount.h"
 #include "09-filesystem-journal.h"
+#include "09-filesystem-journal-batch.h"
 #include "09-inode-v2-table-io.h"
 
 typedef enum {
