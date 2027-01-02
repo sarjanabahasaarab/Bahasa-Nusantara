@@ -66,6 +66,32 @@ int main(void) {
     assert(mount.mounted==1 && inodes.count==2u && dirs.count==1u);
     assert(nus_fs_directory_find(&dirs,1u,"catatan.txt",11u)!=0);
 
+    /* Directory location is sourced from validated superblock v2 metadata. */
+    {
+        nus_fs_superblock_v2 sbv2 = {
+            2u, 128u, BS, 2u, 80u, 1u, 24u,
+            NB, 1u, 1u, 4u, 4u, 9u, 1u, 0u,
+            2u, 88u, 8u, 1u
+        };
+        assert(nus_fs_mount_metadata_v2_with_superblock_directories(
+            &dev, &layout, &sbv2, bitmap, sizeof bitmap,
+            mount_scratch, sizeof mount_scratch,
+            inode_scratch, sizeof inode_scratch,
+            inode_candidate, 25u, dir_scratch, sizeof dir_scratch,
+            dir_candidate, 8u, &mount, &inodes, &dirs) ==
+            NUS_FS_MOUNT_V2_OK);
+        assert(dirs.count == 1u);
+        assert(nus_fs_directory_find(&dirs, 1u, "catatan.txt", 11u) != 0);
+        sbv2.directory_table_blocks = 0u;
+        assert(nus_fs_mount_metadata_v2_with_superblock_directories(
+            &dev, &layout, &sbv2, bitmap, sizeof bitmap,
+            mount_scratch, sizeof mount_scratch,
+            inode_scratch, sizeof inode_scratch,
+            inode_candidate, 25u, dir_scratch, sizeof dir_scratch,
+            dir_candidate, 8u, &mount, &inodes, &dirs) ==
+            NUS_FS_MOUNT_V2_INVALID);
+    }
+
     /* Live output arrays must never double as staging buffers. */
     assert(nus_fs_mount_metadata_v2_with_durable_journal_and_directories(
         &durable,&layout,100u,8u,allowed,2u,journal_payload,
