@@ -38,6 +38,7 @@ int main(void) {
  nus_x86_64_page_table_ops page_table={0};nus_x86_64_syscall_platform_ops platform={0};
  nus_x86_64_syscall_result r;nus_x86_64_syscall_cpu_local_t cpu_local;uint64_t pid=0u,task_id=0u;
  nusantara_os_process_manager_init(&manager);nusantara_os_scheduler_init(&scheduler);
+ assert(nusantara_os_scheduler_claim_owner(&scheduler,0u)==NUSANTARA_OS_SCHEDULER_OK);
  assert(nusantara_os_scheduler_add(&scheduler,0x8000u,NULL,5u,&task_id)==NUSANTARA_OS_SCHEDULER_OK);
  assert(nusantara_os_process_create(&manager,0u,task_id,0x1000u,NUSANTARA_OS_PROCESS_USER,&pid)==NUSANTARA_OS_PROCESS_OK);
  assert(nusantara_os_process_mark_ready(&manager,pid)==NUSANTARA_OS_PROCESS_OK);
@@ -55,6 +56,15 @@ int main(void) {
  assert(nus_x86_64_syscall_cpu_local_begin(&cpu_local,task_id,pid,0x400ff0u,0x400100u,0x202u,2u,0u,0u)==NUS_X86_64_SYSCALL_CPU_OK);
  assert(nus_x86_64_syscall_dispatch_from_cpu_local(&cpu_local,&manager,&scheduler,task,&copy,&platform)==NUS_X86_64_SYSCALL_RUNTIME_OK);
  assert(cpu_local.phase==NUS_X86_64_SYSCALL_CPU_RETURN_READY&&cpu_local.return_value==(int64_t)pid);
+ assert(nus_x86_64_syscall_cpu_local_retire(&cpu_local)==NUS_X86_64_SYSCALL_CPU_OK);
+ assert(nus_x86_64_syscall_cpu_local_begin(&cpu_local,task_id,pid,0x400ff0u,0x400100u,0x202u,2u,0u,0u)==NUS_X86_64_SYSCALL_CPU_OK);
+ cpu_local.cpu_id=1u;
+ assert(nus_x86_64_syscall_dispatch_from_cpu_local(&cpu_local,&manager,&scheduler,task,&copy,&platform)==NUS_X86_64_SYSCALL_RUNTIME_INVALID_CPU_STATE);
+ assert(cpu_local.phase==NUS_X86_64_SYSCALL_CPU_IN_SYSCALL);
+ cpu_local.cpu_id=0u;
+ assert(nus_x86_64_syscall_cpu_local_retire(&cpu_local)==NUS_X86_64_SYSCALL_CPU_INVALID_STATE);
+ /* A rejected cross-CPU context remains active and must be explicitly reset by its owner. */
+ cpu_local.phase=NUS_X86_64_SYSCALL_CPU_RETURN_READY;
  assert(nus_x86_64_syscall_cpu_local_retire(&cpu_local)==NUS_X86_64_SYSCALL_CPU_OK);
  r=nus_x86_64_dispatch_syscall(&manager,&scheduler,task,&copy,&platform,2u,0u,0u);
  assert(r.status==NUS_X86_64_SYSCALL_DISPATCH_OK&&r.value==(int64_t)pid);
