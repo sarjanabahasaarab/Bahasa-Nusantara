@@ -35,12 +35,24 @@ int main(void) {
     assert(context.pml4_physical == 0x1000u);
     assert(context.process_kind == NUSANTARA_OS_PROCESS_USER);
 
+    context.process_id = 999u;
+    context.scheduler_task_id = 999u;
+    context.pml4_physical = 0x9000u;
+    context.process_kind = NUSANTARA_OS_PROCESS_KERNEL;
     assert(nus_x86_64_resolve_syscall_process_context(
                &manager, &scheduler, NULL, &context) ==
            NUS_X86_64_SYSCALL_CONTEXT_INVALID_ARGUMENT);
+    assert(context.process_id == 0u && context.scheduler_task_id == 0u &&
+           context.pml4_physical == 0u && context.process_kind == 0);
+    context.process_id = 999u;
+    context.scheduler_task_id = 999u;
+    context.pml4_physical = 0x9000u;
+    context.process_kind = NUSANTARA_OS_PROCESS_KERNEL;
     assert(nus_x86_64_resolve_syscall_process_context(
                &manager, &scheduler, &scheduler.tasks[1], &context) ==
            NUS_X86_64_SYSCALL_CONTEXT_TASK_NOT_CURRENT);
+    assert(context.process_id == 0u && context.scheduler_task_id == 0u &&
+           context.pml4_physical == 0u && context.process_kind == 0);
 
     assert(nusantara_os_process_block(&manager, pid) == NUSANTARA_OS_PROCESS_OK);
     assert(nus_x86_64_resolve_syscall_process_context(
@@ -51,9 +63,15 @@ int main(void) {
     assert(nusantara_os_process_mark_running(&manager, pid) == NUSANTARA_OS_PROCESS_OK);
 
     manager.processes[0].page_table_root = 0u;
+    context.process_id = 999u;
+    context.scheduler_task_id = 999u;
+    context.pml4_physical = 0x9000u;
+    context.process_kind = NUSANTARA_OS_PROCESS_KERNEL;
     assert(nus_x86_64_resolve_syscall_process_context(
                &manager, &scheduler, task, &context) ==
            NUS_X86_64_SYSCALL_CONTEXT_INVALID_ADDRESS_SPACE);
+    assert(context.process_id == 0u && context.scheduler_task_id == 0u &&
+           context.pml4_physical == 0u && context.process_kind == 0);
     manager.processes[0].page_table_root = 0x1000u;
 
     assert(nusantara_os_process_create(&manager, 0u, task_id, 0x2000u,
