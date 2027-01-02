@@ -19,6 +19,12 @@ int main(void) {
     assert(generation == 1u && slot.phase == NUS_X86_64_SYSCALL_PACKET_SLOT_IN_FLIGHT);
     assert(slot.packet.magic == packet.magic && slot.packet.current_task == packet.current_task);
     assert(nus_x86_64_syscall_packet_slot_prepare(&slot, &packet, &generation) == NUS_X86_64_SYSCALL_PACKET_SLOT_INVALID_STATE);
+    /* Phase 839: negative enum values must be rejected without mutation. */
+    assert(nus_x86_64_syscall_packet_slot_complete(
+        &slot, generation, (nus_x86_64_syscall_c_adapter_status)-1) ==
+        NUS_X86_64_SYSCALL_PACKET_SLOT_INVALID_STATE);
+    assert(slot.phase == NUS_X86_64_SYSCALL_PACKET_SLOT_IN_FLIGHT);
+    assert(slot.adapter_status == NUS_X86_64_SYSCALL_C_ADAPTER_INVALID_ARGUMENT);
     assert(nus_x86_64_syscall_packet_slot_complete(&slot, generation + 1u, NUS_X86_64_SYSCALL_C_ADAPTER_OK) == NUS_X86_64_SYSCALL_PACKET_SLOT_STALE_GENERATION);
     assert(nus_x86_64_syscall_packet_slot_retire(&slot, generation) == NUS_X86_64_SYSCALL_PACKET_SLOT_INVALID_STATE);
     assert(nus_x86_64_syscall_packet_slot_complete(&slot, generation, NUS_X86_64_SYSCALL_C_ADAPTER_OK) == NUS_X86_64_SYSCALL_PACKET_SLOT_OK);
