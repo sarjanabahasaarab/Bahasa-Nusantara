@@ -25,7 +25,10 @@ nusantara_os_process_status_t nusantara_os_process_create(
  nusantara_os_process_manager_t *m,uint64_t parent,uint64_t task,uint64_t root,
  nusantara_os_process_kind_t kind,uint64_t *pid) {
  size_t i;uint64_t new_pid;
- if(!m||!pid||task==0u)return NUSANTARA_OS_PROCESS_INVALID_ARGUMENT;
+ if(!pid)return NUSANTARA_OS_PROCESS_INVALID_ARGUMENT;
+ /* A failed create must never leave a previous PID in caller-owned output. */
+ *pid=0u;
+ if(!m||task==0u)return NUSANTARA_OS_PROCESS_INVALID_ARGUMENT;
  if(kind!=NUSANTARA_OS_PROCESS_USER&&kind!=NUSANTARA_OS_PROCESS_KERNEL)return NUSANTARA_OS_PROCESS_INVALID_ARGUMENT;
  if(root==0u||(root&(NUSANTARA_OS_PROCESS_PAGE_SIZE-1u))!=0u||root>=NUSANTARA_OS_PROCESS_PHYSICAL_LIMIT)
   return NUSANTARA_OS_PROCESS_INVALID_ADDRESS_SPACE;
