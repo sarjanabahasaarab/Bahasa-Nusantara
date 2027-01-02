@@ -76,7 +76,7 @@
     "test:syscall-fmask-policy-v781": "tsx pengujian/os/uji_x86_64_syscall_fmask_policy_fase781.ts",
     "test:sysret-rflags-v782": "tsx pengujian/os/uji_x86_64_sysret_rflags_fase782.ts",
     "test:syscall-entry-preservation-v834": "tsx pengujian/os/uji_x86_64_syscall_entry_preservation_fase834.ts",
-    "test:usermode-v50": "tsx pengujian/os/uji_usermode_fase50.ts && npm run test:syscall-fmask-policy-v781 && npm run test:sysret-rflags-v782 && npm run test:syscall-entry-preservation-v834",
+    "test:usermode-v50": "tsx pengujian/os/uji_usermode_fase50.ts && npm run test:syscall-fmask-policy-v781 && npm run test:sysret-rflags-v782 && npm run test:syscall-entry-preservation-v834 && npm run test:syscall-diagnostic-args-v835",
     "test:process-capabilities": "tsx pengujian/os/uji_process_capabilities.ts",
     "test:file-descriptor-generation-v1": "tsx pengujian/os/uji_file_descriptor_generation_v1.ts",
     "build:artifacts-v50": "tsx scripts/generate-phase50-artifacts.ts",
