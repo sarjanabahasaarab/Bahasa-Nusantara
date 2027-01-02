@@ -44,6 +44,7 @@ nus_x86_64_syscall_packet_slot_status nus_x86_64_syscall_packet_slot_complete(
     if (generation != slot->generation)
         return NUS_X86_64_SYSCALL_PACKET_SLOT_STALE_GENERATION;
     if (slot->phase != NUS_X86_64_SYSCALL_PACKET_SLOT_IN_FLIGHT ||
+        adapter_status < NUS_X86_64_SYSCALL_C_ADAPTER_OK ||
         adapter_status > NUS_X86_64_SYSCALL_C_ADAPTER_BRIDGE_FAILURE)
         return NUS_X86_64_SYSCALL_PACKET_SLOT_INVALID_STATE;
     slot->adapter_status = adapter_status;
