@@ -117,7 +117,10 @@ try {
 
   const commonFlags = [
     '--target=x86_64-unknown-none-elf', '-std=c11', '-O2',
-    '-ffreestanding', '-fno-builtin', '-fno-stack-protector',
+    '-ffreestanding', '-nostdinc',
+    '-isystem', join(root, 'src/runtime/os/freestanding-include'),
+    '-isystem', join(root, 'src/runtime/os/arch/x86_64/freestanding'),
+    '-fno-builtin', '-fno-stack-protector',
     '-fno-pic', '-fno-pie', '-fno-asynchronous-unwind-tables',
     '-fno-unwind-tables', '-ffunction-sections', '-fdata-sections', '-mno-red-zone',
     '-mcmodel=small', '-mno-mmx', '-mno-sse', '-mno-sse2',
