@@ -2,7 +2,7 @@
 #include <stddef.h>
 #include <stdint.h>
 #include <string.h>
-#include "native-gdt-tss.h"
+#include "../../src/runtime/os/arch/x86_64/native-gdt-tss.h"
 _Static_assert(sizeof(nus_x86_64_tss64)==NUS_X86_64_TSS_BYTES,"TSS64 must be exactly 104 bytes");
 _Static_assert(offsetof(nus_x86_64_tss64,rsp0)==4u,"RSP0 hardware offset");
 _Static_assert(offsetof(nus_x86_64_tss64,ist1)==36u,"IST1 hardware offset");
