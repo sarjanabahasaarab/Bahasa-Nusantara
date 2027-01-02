@@ -36,6 +36,15 @@ int main(void) {
  assert(nus_x86_64_ring3_launch_preflight(&image,&entry,&kernel,&gdt,&packet)==NUS_X86_64_LAUNCH_OK);
  assert(packet.validated==1u&&packet.pml4_physical==0x1000u);
  assert(packet.kernel_stack_top==top&&packet.user_frame.rip==0x400000u);
+
+ /* PML4 root must fit the physical-address width reported for this CPU. */
+ elf.pml4_physical=UINT64_C(1)<<52;
+ user_stack.pml4_physical=elf.pml4_physical;
+ kernel.pml4_physical=elf.pml4_physical;
+ assert(nus_x86_64_ring3_launch_preflight(&image,&entry,&kernel,&gdt,&packet)==NUS_X86_64_LAUNCH_IMAGE_MISMATCH);
+ assert(packet.validated==0u&&packet.pml4_physical==0u);
+ elf.pml4_physical=0x1000u;user_stack.pml4_physical=0x1000u;kernel.pml4_physical=0x1000u;
+
  entry.iret.rip=0x500000u;
  assert(nus_x86_64_ring3_launch_preflight(&image,&entry,&kernel,&gdt,&packet)==NUS_X86_64_LAUNCH_USER_FRAME_NOT_READY);
  entry.iret.rip=0x400000u;entry.iret.rsp=0x70003000u;
@@ -64,7 +73,7 @@ int main(void) {
  mapped[1]=1u;frames[1]=UINT64_C(1)<<52;
  assert(nus_x86_64_ring3_launch_preflight(&image,&entry,&kernel,&gdt,&packet)==NUS_X86_64_LAUNCH_KERNEL_STACK_INVALID);
  frames[1]=0x4000u;kernel.physical_address_bits=53u;
- assert(nus_x86_64_ring3_launch_preflight(&image,&entry,&kernel,&gdt,&packet)==NUS_X86_64_LAUNCH_KERNEL_STACK_INVALID);
+ assert(nus_x86_64_ring3_launch_preflight(&image,&entry,&kernel,&gdt,&packet)==NUS_X86_64_LAUNCH_IMAGE_MISMATCH);
  kernel.physical_address_bits=52u;kernel.pml4_physical=0x2000u;
  assert(nus_x86_64_ring3_launch_preflight(&image,&entry,&kernel,&gdt,&packet)==NUS_X86_64_LAUNCH_IMAGE_MISMATCH);
  return 0;
