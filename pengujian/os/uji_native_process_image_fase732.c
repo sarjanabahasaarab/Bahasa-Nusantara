@@ -20,7 +20,7 @@ static void w32(uint8_t*p,uint32_t v){unsigned i;for(i=0;i<4;i++)p[i]=(uint8_t)(
 static void w64(uint8_t*p,uint64_t v){unsigned i;for(i=0;i<8;i++)p[i]=(uint8_t)(v>>(8*i));}
 static uint8_t seed[1024];static size_t seed_size;
 static void append_seed(const char *name,uint32_t mode,const uint8_t *data,uint32_t size,uint32_t ino,uint32_t links){char h[111];uint32_t v[13]={ino,mode,0u,0u,links,0u,size,0u,0u,0u,0u,(uint32_t)strlen(name)+1u,0u};int n=snprintf(h,sizeof h,"070701%08x%08x%08x%08x%08x%08x%08x%08x%08x%08x%08x%08x%08x",v[0],v[1],v[2],v[3],v[4],v[5],v[6],v[7],v[8],v[9],v[10],v[11],v[12]);assert(n==110);memcpy(seed+seed_size,h,110u);seed_size+=110u;memcpy(seed+seed_size,name,strlen(name)+1u);seed_size+=strlen(name)+1u;while(seed_size&3u)seed[seed_size++]=0u;if(size){memcpy(seed+seed_size,data,size);seed_size+=size;}while(seed_size&3u)seed[seed_size++]=0u;}
-static void make_seed(const uint8_t *elf,size_t size){seed_size=0u;memset(seed,0,sizeof seed);append_seed("init",0100755u,elf,(uint32_t)size,1u,1u);append_seed("TRAILER!!!",0u,0,0u,2u,1u);}
+static void make_seed(const uint8_t *elf,size_t size,uint32_t mode){seed_size=0u;memset(seed,0,sizeof seed);append_seed("init",mode,elf,(uint32_t)size,1u,1u);append_seed("TRAILER!!!",0u,0,0u,2u,1u);}
 static void make_elf(uint8_t*b){memset(b,0,256);b[0]=0x7f;b[1]='E';b[2]='L';b[3]='F';b[4]=2;b[5]=1;b[6]=1;w16(b+16,2);w16(b+18,62);w32(b+20,1);w64(b+24,0x400000);w64(b+32,64);w16(b+52,64);w16(b+54,56);w16(b+56,1);w32(b+64,1);w32(b+68,5);w64(b+72,120);w64(b+80,0x400000);w64(b+96,4);w64(b+104,16);w64(b+112,1);memcpy(b+120,"CODE",4);}
 int main(void){
  fixture f={0};nus_x86_64_page_table_ops pt={0};nusantara_os_physical_frame_allocator_t pmm={0};
@@ -36,8 +36,14 @@ int main(void){
  assert(nus_x86_64_process_image_create(&process,invalid_elf,sizeof invalid_elf,0x70000000u,2)==NUS_X86_64_PROCESS_IMAGE_ELF_FAILURE);
  assert(!process.loaded&&elf.page_count==0&&!stack.active&&stack.page_count==0);
  make_elf(valid_elf);
- make_seed(valid_elf,sizeof valid_elf);
+ make_seed(valid_elf,sizeof valid_elf,0100644u);
  assert(nus_initramfs_rofs_mount(seed,seed_size)==NUS_INITRAMFS_ROFS_OK);
+ assert(nus_x86_64_process_image_create_from_initramfs(&process,"/init",scratch,sizeof scratch,0x70000000u,2,write_user,&f)==NUS_X86_64_PROCESS_IMAGE_INITRAMFS_FAILURE);
+ assert(!process.loaded&&elf.page_count==0u&&!stack.active);
+ make_seed(valid_elf,sizeof valid_elf,0100755u);
+ assert(nus_initramfs_rofs_mount(seed,seed_size)==NUS_INITRAMFS_ROFS_OK);
+ assert(nus_x86_64_process_image_create_from_initramfs(&process,"/missing",scratch,sizeof scratch,0x70000000u,2,write_user,&f)==NUS_X86_64_PROCESS_IMAGE_INITRAMFS_FAILURE);
+ assert(nus_x86_64_process_image_create_from_initramfs(&process,"/init",scratch,128u,0x70000000u,2,write_user,&f)==NUS_X86_64_PROCESS_IMAGE_INITRAMFS_FAILURE);
  assert(nus_x86_64_process_image_create_from_initramfs(&process,"/init",scratch,sizeof scratch,0x70000000u,2,write_user,&f)==NUS_X86_64_PROCESS_IMAGE_OK);
  assert(memcmp(scratch,valid_elf,sizeof valid_elf)==0);
  assert(process.loaded&&process.entry_point==0x400000u&&process.user_stack_top==0x70002000u);
