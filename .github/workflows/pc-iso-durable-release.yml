@@ -1,20 +1,39 @@
 name: NUSANTARA OS PC ISO Durable Release
 
 on:
+  pull_request:
+    branches: ["main"]
+    paths:
+      - ".github/workflows/pc-iso-durable-release.yml"
+      - "scripts/make-iso"
+      - "scripts/build-kernel"
+      - "scripts/build-kernel-native.ts"
+      - "scripts/install-bootloader"
+      - "scripts/build-system-seed.ts"
+      - "scripts/verify-system-initramfs.py"
+      - "src/compiler/targets/kernel/**"
+      - "src/runtime/os/**"
+      - "src/runtime/os/userland/**"
+      - "assets/system-seed/**"
+      - "assets/branding/**"
+      - "pengujian/os/**"
+      - "pengujian/build/**"
+      - "package.json"
+      - "package-lock.json"
   push:
     tags:
       - "pc-v*"
 
 permissions:
-  contents: write
+  contents: read
 
 jobs:
-  build-and-publish:
-    name: Build, boot-verify and publish PC ISO
+  build-and-verify:
+    name: Build and boot-verify PC ISO (BIOS + UEFI)
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 50
     steps:
-      - name: Checkout tagged source
+      - name: Checkout source
         uses: actions/checkout@v4
       - name: Setup Node.js
         uses: actions/setup-node@v4
@@ -36,6 +55,7 @@ jobs:
           bash pengujian/os/uji_iso_release_hardening_fase520.sh
           bash pengujian/os/uji_pci_boot_fase528.sh
           bash pengujian/os/uji_fs_v3_publish_staged_file_fase632.sh
+          python3 pengujian/build/uji_verify_system_initramfs_fase724.py
           sudo modprobe loop
           sudo bash pengujian/os/uji_bootloader_install_loopback_fase638.sh
       - name: Build native kernel and BIOS/UEFI ISO
@@ -101,9 +121,37 @@ jobs:
       - name: Finalize release manifest
         run: |
           set -euo pipefail
-          printf 'tag=%s\ncommit=%s\n' "$GITHUB_REF_NAME" "$GITHUB_SHA" > release/RELEASE-METADATA.txt
+          printf 'ref=%s\ncommit=%s\n' "$GITHUB_REF" "$GITHUB_SHA" > release/RELEASE-METADATA.txt
           sha256sum release/nusantara-kernel.elf release/nusantara-os-pc.iso release/el-torito-report.txt release/qemu-serial.log release/qemu-uefi-serial.log release/RELEASE-METADATA.txt > release/SHA256SUMS
           sha256sum -c release/SHA256SUMS
+      - name: Upload verified build for PR evidence or release publication
+        uses: actions/upload-artifact@v4
+        with:
+          name: nusantara-os-pc-iso-${{ github.run_id }}
+          path: release/
+          if-no-files-found: error
+          retention-days: 30
+
+  publish-release:
+    name: Publish durable GitHub Release assets
+    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/pc-v')
+    needs: build-and-verify
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Download boot-verified ISO artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: nusantara-os-pc-iso-${{ github.run_id }}
+          path: release/
+      - name: Verify release manifest before publication
+        run: |
+          set -euo pipefail
+          test -s release/nusantara-os-pc.iso
+          test -s release/nusantara-kernel.elf
+          (cd release && sha256sum -c SHA256SUMS)
+          grep -Fq "refs/tags/" release/RELEASE-METADATA.txt
       - name: Publish durable GitHub Release assets
         uses: softprops/action-gh-release@v2
         with:
