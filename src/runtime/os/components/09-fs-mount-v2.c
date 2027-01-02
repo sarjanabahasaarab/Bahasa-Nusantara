@@ -1,4 +1,5 @@
 #include "09-fs-mount-v2.h"
+#include <string.h>
 
 nus_fs_mount_v2_result nus_fs_mount_metadata_v2(
     const nus_block_device *device, const nus_fs_layout *layout,
@@ -141,5 +142,55 @@ nus_fs_mount_v2_result nus_fs_mount_metadata_v2_with_durable_journal(
         *inode_table = completed_table;
     }
     *replayed_sequence = completed_sequence;
+    return NUS_FS_MOUNT_V2_OK;
+}
+
+nus_fs_mount_v2_result nus_fs_mount_metadata_v2_with_directories(
+    const nus_block_device *device, const nus_fs_layout *layout,
+    uint64_t directory_lba, uint64_t directory_blocks,
+    uint8_t *bitmap_buffer, size_t bitmap_capacity,
+    uint8_t *mount_scratch, size_t mount_scratch_capacity,
+    uint8_t *inode_scratch, size_t inode_scratch_capacity,
+    nus_fs_inode_v2_slot *candidate_inode_slots,
+    size_t candidate_inode_capacity,
+    uint8_t *directory_scratch, size_t directory_scratch_capacity,
+    nus_fs_directory_entry *candidate_directory_entries,
+    size_t candidate_directory_capacity,
+    nus_fs_mount *mount_output, nus_fs_inode_v2_table *inode_table,
+    nus_fs_directory_table *directories) {
+    nus_fs_mount completed_mount;
+    nus_fs_inode_v2_table completed_inodes;
+    uint64_t blocks_read = 0u;
+    if (device == 0 || layout == 0 || mount_output == 0 ||
+        inode_table == 0 || inode_table->slots == 0 ||
+        directories == 0 || directories->entries == 0 ||
+        candidate_inode_slots == 0 ||
+        candidate_inode_capacity < inode_table->capacity ||
+        candidate_directory_entries == 0 ||
+        candidate_directory_capacity < directories->capacity ||
+        directory_scratch == 0)
+        return NUS_FS_MOUNT_V2_INVALID;
+
+    completed_inodes = *inode_table;
+    completed_inodes.slots = candidate_inode_slots;
+    {
+        nus_fs_mount_v2_result result = nus_fs_mount_metadata_v2(
+            device, layout, bitmap_buffer, bitmap_capacity,
+            mount_scratch, mount_scratch_capacity, inode_scratch,
+            inode_scratch_capacity, &completed_mount, &completed_inodes);
+        if (result != NUS_FS_MOUNT_V2_OK) return result;
+    }
+
+    if (nus_fs_directory_records_v2_load(device, directory_lba,
+            directory_blocks, &completed_inodes, directories,
+            candidate_directory_entries, candidate_directory_capacity,
+            directory_scratch, directory_scratch_capacity,
+            &blocks_read) != NUS_FS_DIR_IO_OK)
+        return NUS_FS_MOUNT_V2_INODE_TABLE;
+
+    memcpy(inode_table->slots, candidate_inode_slots,
+           inode_table->capacity * sizeof(*candidate_inode_slots));
+    inode_table->count = completed_inodes.count;
+    *mount_output = completed_mount;
     return NUS_FS_MOUNT_V2_OK;
 }
