@@ -22,6 +22,19 @@ static int full_mount_range_contains(const nus_fs_journal_range *ranges,
     return 0;
 }
 
+static int full_mount_region_contains(uint64_t region_lba,
+                                         uint64_t region_blocks,
+                                         uint64_t lba, uint64_t blocks) {
+    return blocks!=0u && lba>=region_lba &&
+        lba-region_lba<=region_blocks &&
+        blocks<=region_blocks-(lba-region_lba);
+}
+
+static int full_mount_regions_overlap(uint64_t a, uint64_t an,
+                                         uint64_t b, uint64_t bn) {
+    return an!=0u && bn!=0u && a<b+bn && b<a+an;
+}
+
 static int full_mount_overlap(const void *a, size_t an,
                               const void *b, size_t bn) {
     uintptr_t x=(uintptr_t)a, y=(uintptr_t)b;
@@ -101,18 +114,35 @@ nus_fs_v2_full_mount_result nus_fs_mount_v2_durable_with_directories(
        Legacy v1 redo records remain supported for existing installations. */
     if (journal_blocks<2u || journal_lba>=device->total_blocks ||
         journal_blocks>device->total_blocks-journal_lba ||
+        full_mount_regions_overlap(journal_lba,journal_blocks,0u,1u) ||
+        full_mount_regions_overlap(journal_lba,journal_blocks,
+            superblock.bitmap_start,superblock.bitmap_blocks) ||
+        full_mount_regions_overlap(journal_lba,journal_blocks,
+            superblock.inode_table_start,superblock.inode_table_blocks) ||
+        full_mount_regions_overlap(journal_lba,journal_blocks,
+            superblock.directory_table_start,superblock.directory_table_blocks) ||
         (allowed_range_count!=0u && allowed_ranges==0))
         return NUS_FS_V2_FULL_MOUNT_INVALID;
     for (size_t i=0u;i<allowed_range_count;++i) {
-        if (allowed_ranges[i].block_count==0u ||
-            allowed_ranges[i].start_lba>=device->total_blocks ||
-            allowed_ranges[i].block_count>device->total_blocks-allowed_ranges[i].start_lba ||
-            (allowed_ranges[i].start_lba<journal_lba+journal_blocks &&
-             journal_lba<allowed_ranges[i].start_lba+allowed_ranges[i].block_count))
+        const nus_fs_journal_range *range=&allowed_ranges[i];
+        int metadata_range;
+        if (range->block_count==0u ||
+            range->start_lba>=device->total_blocks ||
+            range->block_count>device->total_blocks-range->start_lba ||
+            full_mount_regions_overlap(range->start_lba,range->block_count,
+                journal_lba,journal_blocks))
             return NUS_FS_V2_FULL_MOUNT_INVALID;
+        metadata_range =
+            full_mount_region_contains(superblock.bitmap_start,superblock.bitmap_blocks,
+                range->start_lba,range->block_count) ||
+            full_mount_region_contains(superblock.inode_table_start,superblock.inode_table_blocks,
+                range->start_lba,range->block_count) ||
+            full_mount_region_contains(superblock.directory_table_start,superblock.directory_table_blocks,
+                range->start_lba,range->block_count);
+        if (!metadata_range) return NUS_FS_V2_FULL_MOUNT_INVALID;
         for (size_t j=0u;j<i;++j)
-            if (allowed_ranges[i].start_lba<allowed_ranges[j].start_lba+allowed_ranges[j].block_count &&
-                allowed_ranges[j].start_lba<allowed_ranges[i].start_lba+allowed_ranges[i].block_count)
+            if (full_mount_regions_overlap(range->start_lba,range->block_count,
+                    allowed_ranges[j].start_lba,allowed_ranges[j].block_count))
                 return NUS_FS_V2_FULL_MOUNT_INVALID;
     }
     if (nus_block_device_read(device,journal_lba,1u,journal_header_scratch,
@@ -132,8 +162,8 @@ nus_fs_v2_full_mount_result nus_fs_mount_v2_durable_with_directories(
                                        target_lba,target_blocks))
             return NUS_FS_V2_FULL_MOUNT_JOURNAL;
         journal_result=nus_fs_journal_recover_durable(
-            durable,journal_lba,journal_blocks,journal_header_scratch,
-            journal_header_capacity,&completed_sequence);
+            durable,journal_lba,journal_blocks,journal_payload_scratch,
+            journal_payload_capacity,&completed_sequence);
     } else {
         /* Empty journal is a valid clean state; unknown nonzero headers fail closed. */
         uint8_t any=0u;
