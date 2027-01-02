@@ -37,8 +37,8 @@ int main(void) {
  fixture f={0};nusantara_os_process_manager_t manager;nusantara_os_scheduler_t scheduler;
  nusantara_os_task_t *task=NULL;nus_x86_64_paged_user_copy_ops copy={0};
  nus_x86_64_page_table_ops page_table={0};nus_x86_64_syscall_platform_ops platform={0};
- nus_x86_64_syscall_result r;nus_x86_64_syscall_cpu_local_t cpu_local,bridge_local;
- nus_x86_64_gs_cpu_local_abi_t gs_abi;uint64_t pid=0u,task_id=0u;
+ nus_x86_64_syscall_result r;nus_x86_64_syscall_cpu_local_t cpu_local,bridge_local,wrong_cpu_state;
+ nus_x86_64_gs_cpu_local_abi_t gs_abi,wrong_cpu_abi;uint64_t pid=0u,task_id=0u;
  nus_x86_64_gs_dispatch_bridge_status bridge_status;
  nusantara_os_process_manager_init(&manager);nusantara_os_scheduler_init(&scheduler);
  assert(nusantara_os_scheduler_claim_owner(&scheduler,0u)==NUSANTARA_OS_SCHEDULER_OK);
@@ -100,6 +100,17 @@ int main(void) {
  assert(r.status==NUS_X86_64_SYSCALL_DISPATCH_EXIT_HANDOFF_RETURNED);
  assert(bridge_local.phase==NUS_X86_64_SYSCALL_CPU_IN_SYSCALL);
  assert(bridge_local.current_task_id==task_id&&bridge_local.current_process_id==pid);
+ assert(f.exit_calls==3u);
+ /* A valid CPU-1 GS block must not dispatch through a scheduler claimed by CPU 0. */
+ assert(nus_x86_64_syscall_cpu_local_init(&wrong_cpu_state,1u,
+  UINT64_C(0xffff800000020000))==NUS_X86_64_SYSCALL_CPU_OK);
+ assert(nus_x86_64_gs_cpu_local_init(&wrong_cpu_abi,
+  UINT64_C(0xffff800000020000),1u,&wrong_cpu_state)==NUS_X86_64_GS_CPU_LOCAL_OK);
+ bridge_status=nus_x86_64_syscall_gs_dispatch_bridge(&wrong_cpu_abi,&manager,&scheduler,
+  task,&copy,&platform,0x400ff0u,0x400100u,0x202u,2u,0u,0u,&r);
+ assert(bridge_status==NUS_X86_64_GS_BRIDGE_CPU_OWNERSHIP_MISMATCH);
+ assert(wrong_cpu_state.phase==NUS_X86_64_SYSCALL_CPU_IDLE);
+ assert(wrong_cpu_state.generation==0u);
  assert(f.exit_calls==3u);
  return 0;
 }
