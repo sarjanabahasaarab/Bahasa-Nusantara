@@ -36,13 +36,14 @@ nus_x86_64_process_image_status nus_x86_64_process_image_create_with_stack_abi(
  uint64_t stack_base,size_t stack_pages,
  nus_x86_64_process_stack_write_fn write_user,void *write_context) {
  nus_x86_64_process_image_status status;
+ int stack_status;
  if(!p||!p->initialized||!write_user)
   return NUS_X86_64_PROCESS_IMAGE_INVALID_ARGUMENT;
  status=nus_x86_64_process_image_create(p,image,image_size,stack_base,stack_pages);
  if(status!=NUS_X86_64_PROCESS_IMAGE_OK)return status;
- status=nus_x86_64_process_stack_abi_build(stack_base,p->user_stack_top,
-  write_user,write_context,&p->stack_abi);
- if(status!=NUS_X86_64_PROCESS_STACK_ABI_OK) {
+ stack_status=(int)nus_x86_64_process_stack_abi_build(
+  stack_base,p->user_stack_top,write_user,write_context,&p->stack_abi);
+ if(stack_status!=(int)NUS_X86_64_PROCESS_STACK_ABI_OK) {
   if(nus_x86_64_process_image_destroy(p)!=NUS_X86_64_PROCESS_IMAGE_OK)
    return NUS_X86_64_PROCESS_IMAGE_CLEANUP_FAILURE;
   return NUS_X86_64_PROCESS_IMAGE_STACK_ABI_FAILURE;
