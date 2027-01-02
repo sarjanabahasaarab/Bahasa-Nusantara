@@ -30,5 +30,19 @@ int main(void) {
     packet.reserved = 1u;
     assert(nus_x86_64_syscall_packet_slot_prepare(&slot, &packet, &generation) == NUS_X86_64_SYSCALL_PACKET_SLOT_INVALID_ARGUMENT);
     assert(nus_x86_64_syscall_packet_slot_prepare(NULL, &packet, &generation) == NUS_X86_64_SYSCALL_PACKET_SLOT_INVALID_ARGUMENT);
+
+    /* Phase 837: dispatch preflight failure must preserve caller output and slot. */
+    {
+        nus_x86_64_syscall_c_adapter_status adapter_status_out =
+            NUS_X86_64_SYSCALL_C_ADAPTER_BRIDGE_FAILURE;
+        const uint64_t generation_before = slot.generation;
+        assert(slot.phase == NUS_X86_64_SYSCALL_PACKET_SLOT_IDLE);
+        assert(nus_x86_64_syscall_packet_slot_dispatch(
+            &slot, &packet, &adapter_status_out) ==
+            NUS_X86_64_SYSCALL_PACKET_SLOT_INVALID_ARGUMENT);
+        assert(slot.phase == NUS_X86_64_SYSCALL_PACKET_SLOT_IDLE);
+        assert(slot.generation == generation_before);
+        assert(adapter_status_out == NUS_X86_64_SYSCALL_C_ADAPTER_BRIDGE_FAILURE);
+    }
     return 0;
 }
