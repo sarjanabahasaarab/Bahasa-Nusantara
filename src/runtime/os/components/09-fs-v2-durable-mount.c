@@ -1,0 +1,134 @@
+#include "09-fs-v2-durable-mount.h"
+#include <string.h>
+#include <stdint.h>
+
+static int full_mount_overlap(const void *a, size_t an,
+                              const void *b, size_t bn) {
+    uintptr_t x=(uintptr_t)a, y=(uintptr_t)b;
+    if (an>UINTPTR_MAX-x || bn>UINTPTR_MAX-y) return 1;
+    return x<y+bn && y<x+an;
+}
+
+nus_fs_v2_full_mount_result nus_fs_mount_v2_durable_with_directories(
+    const nus_fs_journal_durable_device *durable,
+    uint64_t journal_lba, uint64_t journal_blocks,
+    const nus_fs_journal_range *allowed_ranges, size_t allowed_range_count,
+    uint8_t *journal_payload_scratch, size_t journal_payload_capacity,
+    uint8_t *journal_header_scratch, size_t journal_header_capacity,
+    uint64_t *replayed_sequence,
+    uint8_t *bitmap_buffer, size_t bitmap_capacity,
+    uint8_t *superblock_scratch, size_t superblock_scratch_capacity,
+    uint8_t *inode_scratch, size_t inode_scratch_capacity,
+    nus_fs_inode_v2_slot *candidate_inode_slots,
+    size_t candidate_inode_capacity,
+    uint8_t *directory_scratch, size_t directory_scratch_capacity,
+    nus_fs_directory_entry *candidate_directory_entries,
+    size_t candidate_directory_capacity,
+    nus_fs_v2_mount *mount_output,
+    nus_fs_inode_v2_table *inode_table,
+    nus_fs_directory_table *directories) {
+    static const uint8_t batch_magic[8]={'N','U','S','J','N','B','0','2'};
+    static const uint8_t v1_magic[8]={'N','U','S','J','N','L','0','1'};
+    const nus_block_device *device;
+    nus_fs_superblock_v2 superblock;
+    nus_fs_v2_mount completed_mount;
+    nus_fs_inode_v2_table completed_inodes;
+    nus_fs_directory_table completed_directories;
+    uint64_t completed_sequence=0u, directory_blocks_read=0u;
+    nus_fs_journal_result journal_result;
+
+    if (durable==0 || durable->device==0 || durable->flush==0 ||
+        durable->device->read_blocks==0 || durable->device->block_size==0u ||
+        durable->device->total_blocks==0u || replayed_sequence==0 ||
+        journal_payload_scratch==0 || journal_header_scratch==0 ||
+        bitmap_buffer==0 || superblock_scratch==0 || inode_scratch==0 ||
+        candidate_inode_slots==0 || directory_scratch==0 ||
+        candidate_directory_entries==0 || mount_output==0 ||
+        inode_table==0 || inode_table->slots==0 || inode_table->capacity==0u ||
+        directories==0 || directories->entries==0 || directories->capacity==0u ||
+        superblock_scratch_capacity<durable->device->block_size ||
+        journal_header_capacity<durable->device->block_size ||
+        inode_table->capacity>SIZE_MAX/sizeof(*inode_table->slots) ||
+        directories->capacity>SIZE_MAX/sizeof(*directories->entries) ||
+        candidate_inode_capacity<inode_table->capacity ||
+        candidate_directory_capacity<directories->capacity ||
+        candidate_inode_capacity>SIZE_MAX/sizeof(*candidate_inode_slots) ||
+        candidate_directory_capacity>SIZE_MAX/sizeof(*candidate_directory_entries) ||
+        full_mount_overlap(inode_table->slots,
+            inode_table->capacity*sizeof(*inode_table->slots),
+            candidate_inode_slots,
+            candidate_inode_capacity*sizeof(*candidate_inode_slots)) ||
+        full_mount_overlap(directories->entries,
+            directories->capacity*sizeof(*directories->entries),
+            candidate_directory_entries,
+            candidate_directory_capacity*sizeof(*candidate_directory_entries)))
+        return NUS_FS_V2_FULL_MOUNT_INVALID;
+
+    device=durable->device;
+    if (nus_block_device_read(device,0u,1u,superblock_scratch,
+            superblock_scratch_capacity)!=NUS_BLOCK_IO_OK)
+        return NUS_FS_V2_FULL_MOUNT_SUPERBLOCK_IO;
+    if (nus_fs_superblock_v2_decode(superblock_scratch,device->block_size,
+            &superblock)!=NUS_FS_SB_V2_OK)
+        return NUS_FS_V2_FULL_MOUNT_FORMAT;
+    if (superblock.block_size!=device->block_size ||
+        superblock.total_blocks!=device->total_blocks ||
+        superblock.directory_table_start==0u ||
+        superblock.directory_table_blocks==0u)
+        return NUS_FS_V2_FULL_MOUNT_FORMAT;
+
+    /* A v2 batch journal is replayed only through the caller's target allow-list.
+       Legacy v1 redo records remain supported for existing installations. */
+    if (nus_block_device_read(device,journal_lba,1u,journal_header_scratch,
+            journal_header_capacity)!=NUS_BLOCK_IO_OK)
+        return NUS_FS_V2_FULL_MOUNT_JOURNAL;
+    if (memcmp(journal_header_scratch,batch_magic,8u)==0) {
+        journal_result=nus_fs_journal_batch_recover_durable_scoped(
+            durable,journal_lba,journal_blocks,allowed_ranges,
+            allowed_range_count,journal_payload_scratch,
+            journal_payload_capacity,journal_header_scratch,
+            journal_header_capacity,&completed_sequence);
+    } else if (memcmp(journal_header_scratch,v1_magic,8u)==0) {
+        journal_result=nus_fs_journal_recover_durable(
+            durable,journal_lba,journal_blocks,journal_header_scratch,
+            journal_header_capacity,&completed_sequence);
+    } else {
+        /* Empty journal is a valid clean state; unknown nonzero headers fail closed. */
+        uint8_t any=0u;
+        for (size_t i=0u;i<8u;++i) any|=journal_header_scratch[i];
+        if (any!=0u) return NUS_FS_V2_FULL_MOUNT_JOURNAL;
+        journal_result=NUS_FS_JOURNAL_OK;
+    }
+    if (journal_result!=NUS_FS_JOURNAL_OK)
+        return NUS_FS_V2_FULL_MOUNT_JOURNAL;
+
+    /* Existing v2 mount rereads LBA 0, then loads and validates bitmap+inodes.
+       It writes only to the candidate inode table here. */
+    completed_inodes=*inode_table;
+    completed_inodes.slots=candidate_inode_slots;
+    if (nus_fs_mount_v2(device,bitmap_buffer,bitmap_capacity,
+            superblock_scratch,superblock_scratch_capacity,
+            inode_scratch,inode_scratch_capacity,&completed_mount,
+            &completed_inodes)!=NUS_FS_V2_MOUNT_OK)
+        return NUS_FS_V2_FULL_MOUNT_METADATA;
+
+    completed_directories=*directories;
+    completed_directories.entries=candidate_directory_entries;
+    if (nus_fs_directory_records_v2_load(device,
+            superblock.directory_table_start,
+            superblock.directory_table_blocks,&completed_inodes,
+            &completed_directories,candidate_directory_entries,
+            candidate_directory_capacity,directory_scratch,
+            directory_scratch_capacity,&directory_blocks_read)!=NUS_FS_DIR_IO_OK)
+        return NUS_FS_V2_FULL_MOUNT_DIRECTORY;
+
+    memcpy(inode_table->slots,candidate_inode_slots,
+           inode_table->capacity*sizeof(*candidate_inode_slots));
+    inode_table->count=completed_inodes.count;
+    memcpy(directories->entries,candidate_directory_entries,
+           directories->capacity*sizeof(*candidate_directory_entries));
+    directories->count=completed_directories.count;
+    *mount_output=completed_mount;
+    *replayed_sequence=completed_sequence;
+    return NUS_FS_V2_FULL_MOUNT_OK;
+}
