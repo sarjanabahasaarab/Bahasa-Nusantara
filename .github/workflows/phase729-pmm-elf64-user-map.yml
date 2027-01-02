@@ -29,7 +29,7 @@ on:
       - 'src/runtime/os/arch/x86_64/native-isr-stubs.*'
       - 'pengujian/os/uji_x86_64_native_exception_bridge_fase706.*'
       - 'pengujian/os/uji_x86_64_native_exception_idt_fase704.*'
-      - 'pengujian/os/uji_native_x86_64_isr_fase701.*'
+      - 'pengujian/os/uji_x86_64_native_isr_fase701.*'
       - 'docs/os/PHASE-787-NATIVE-EXCEPTION-BRIDGE-BUILD-INTEGRATION.md'
       - 'pengujian/os/uji_x86_64_native_exception_dispatcher_fase702.*'
       - 'pengujian/os/uji_x86_64_native_exception_bridge_fase706.*'
@@ -209,7 +209,7 @@ jobs:
           bash pengujian/os/uji_x86_64_native_exception_dispatcher_fase702.sh
           bash pengujian/os/uji_x86_64_native_exception_bridge_fase706.sh
           bash pengujian/os/uji_x86_64_native_exception_idt_fase704.sh
-          bash pengujian/os/uji_native_x86_64_isr_fase701.sh
+          bash pengujian/os/uji_x86_64_native_isr_fase701.sh
           bash pengujian/os/uji_x86_64_native_exception_bridge_fase706.sh
           bash pengujian/os/uji_native_user_copy_asm_fase785.sh
           bash pengujian/os/uji_native_paged_user_copy_asm_adapter_fase786.sh
