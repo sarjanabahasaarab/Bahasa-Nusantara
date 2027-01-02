@@ -55,6 +55,7 @@ int main(void) {
  assert(nus_x86_64_syscall_cpu_local_init(&cpu_local,0u,UINT64_C(0xffff800000010000))==NUS_X86_64_SYSCALL_CPU_OK);
  assert(nus_x86_64_syscall_cpu_local_begin(&cpu_local,task_id,pid,0x400ff0u,0x400100u,0x200u,2u,0u,0u)==NUS_X86_64_SYSCALL_CPU_INVALID_ARGUMENT);
  assert(nus_x86_64_syscall_cpu_local_begin(&cpu_local,task_id,pid,0x400ff0u,0x400100u,0x202u|0x3000u,2u,0u,0u)==NUS_X86_64_SYSCALL_CPU_INVALID_ARGUMENT);
+ assert(nus_x86_64_syscall_cpu_local_begin(&cpu_local,task_id,pid,0x400ff0u,0x400100u,0x40202u,2u,0u,0u)==NUS_X86_64_SYSCALL_CPU_INVALID_ARGUMENT);
  assert(nus_x86_64_syscall_cpu_local_begin(&cpu_local,task_id,pid,0x400ff0u,0x400100u,0x202u,2u,0u,0u)==NUS_X86_64_SYSCALL_CPU_OK);
  assert(nus_x86_64_syscall_dispatch_from_cpu_local(&cpu_local,&manager,&scheduler,task,&copy,&platform)==NUS_X86_64_SYSCALL_RUNTIME_OK);
  assert(cpu_local.phase==NUS_X86_64_SYSCALL_CPU_RETURN_READY&&cpu_local.return_value==(int64_t)pid);
