@@ -31,5 +31,20 @@ int main(void){
  assert(nus_x86_64_native_gdt_tss_set_rsp0(&s,UINT64_C(0xffff800000040000))==0);
  assert(s.tss.rsp0==UINT64_C(0xffff800000040000));
  assert(f.gdts==1u&&f.tr==1u);
+ /* LGDT can succeed before LTR fails; the partial transition must poison the object. */
+ {
+  fixture pf={0};
+  nus_x86_64_gdt_tss_ops po={&pf,lg,lt};
+  nus_x86_64_native_gdt_tss ps;
+  memset(&ps,0,sizeof(ps));pf.fail_tr=1;
+  assert(nus_x86_64_native_gdt_tss_init(&ps,&po,UINT64_C(0xffff800000005000),UINT64_C(0xffff800000006000))==0);
+  assert(nus_x86_64_native_gdt_tss_set_rsp0(&ps,UINT64_C(0xffff800000070000))==0);
+  assert(nus_x86_64_native_gdt_tss_install(&ps)!=0);
+  assert(ps.installed==NUS_X86_64_GDT_TSS_PARTIAL_INSTALL);
+  assert(pf.gdts==1u&&pf.tr==1u);
+  pf.fail_tr=0;
+  assert(nus_x86_64_native_gdt_tss_install(&ps)!=0);
+  assert(pf.gdts==1u&&pf.tr==1u);
+ }
  return 0;
 }
