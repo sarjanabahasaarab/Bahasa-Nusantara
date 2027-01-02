@@ -229,6 +229,52 @@ int main(void){
   assert(nus_fs_directory_find(&recovered_dirs,1u,"boot",4u)!=0);
   assert(nus_fs_directory_find(&recovered_dirs,2u,"kernel.bin",10u)!=0);
   assert(nus_fs_directory_find(&recovered_dirs,2u,"initrd.bin",9u)==0);
+
+  /* Non-empty directories are protected; file data and map blocks are reclaimed atomically. */
+  const nus_fs_inode_v2_slot *file_slot=0;
+  for(size_t i=0u;i<recovered_inodes.capacity;i++)
+   if(recovered_inodes.slots[i].occupied&&
+      recovered_inodes.slots[i].inode.metadata.inode_number==3u)
+    file_slot=&recovered_inodes.slots[i];
+  assert(file_slot!=0);
+  nus_fs_inode_v2 file_inode=file_slot->inode;
+  size_t file_extent_count=0u;uint64_t file_map_blocks=0u;
+  assert(nus_fs_inode_extent_map_load(&dev,&file_inode,q_map_io,sizeof q_map_io,
+   q_extents,4u,&file_extent_count,&file_map_blocks)==NUS_FS_INODE_EXTENT_IO_OK);
+  uint64_t reclaimed_blocks=file_map_blocks;
+  for(size_t i=0u;i<file_extent_count;i++)reclaimed_blocks+=q_extents[i].block_count;
+  assert(reclaimed_blocks>0u);
+  uint64_t delete_sequence=q_sequence+1u;
+  assert(nus_fs_v3_unlink_and_reclaim(&durable,&recovered,&recovered_inodes,
+   &recovered_dirs,1u,1u,"boot",4u,q_sequence,delete_sequence,&w)
+   ==NUS_FS_V3_FILE_PUBLISH_PARENT);
+  assert(recovered.mounted&&recovered_inodes.count==3u&&recovered_dirs.count==2u);
+  uint64_t allocated_before=recovered.allocator.allocated_count;
+  assert(nus_fs_v3_unlink_and_reclaim(&durable,&recovered,&recovered_inodes,
+   &recovered_dirs,1u,2u,"kernel.bin",10u,q_sequence,delete_sequence,&w)
+   ==NUS_FS_V3_FILE_PUBLISH_OK);
+  assert(recovered.mounted&&recovered_inodes.count==2u&&recovered_dirs.count==1u);
+  assert(recovered.allocator.allocated_count+reclaimed_blocks==allocated_before);
+  assert(!nus_fs_directory_find(&recovered_dirs,2u,"kernel.bin",10u));
+  assert(nus_fs_v3_unlink_and_reclaim(&durable,&recovered,&recovered_inodes,
+   &recovered_dirs,1u,1u,"boot",4u,delete_sequence,delete_sequence+1u,&w)
+   ==NUS_FS_V3_FILE_PUBLISH_OK);
+  assert(recovered.mounted&&recovered_inodes.count==1u&&recovered_dirs.count==0u);
+  assert(recovered_inodes.slots[0].inode.metadata.link_count==2u);
+
+  /* A fresh mount observes both metadata removal and reclaimed allocation bits. */
+  remounted=(nus_fs_v3_mount){0};
+  memset(remount_slots,0,sizeof remount_slots);
+  memset(remount_candidates,0,sizeof remount_candidates);
+  assert(nus_fs_directory_table_init(&remount_dirs,remount_dirs_entries,64u)==NUS_FS_DIR_OK);
+  r_sequence=0u;
+  assert(nus_fs_mount_v3_durable(&durable,r_journal_payload,sizeof r_journal_payload,
+   r_journal_header,sizeof r_journal_header,r_bitmap,sizeof r_bitmap,r_io,sizeof r_io,
+   r_inode_io,sizeof r_inode_io,r_dir_io,sizeof r_dir_io,r_map_io,sizeof r_map_io,
+   r_extents,4u,r_claim,sizeof r_claim,&remounted,&remount_inodes,remount_candidates,
+   INODE_BYTES/80u,&remount_dirs,remount_dir_candidates,64u,&r_sequence)==NUS_FS_V3_MOUNT_OK);
+  assert(remounted.mounted&&remount_inodes.count==1u&&remount_dirs.count==0u);
+  assert(remount_inodes.slots[0].inode.metadata.link_count==2u);
  }
  return 0;
 }
