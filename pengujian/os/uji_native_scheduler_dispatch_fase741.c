@@ -33,6 +33,9 @@ static void worker_two(void) {
 int main(void) {
  uint64_t boot_id=0u;
  nusantara_os_scheduler_init(&scheduler);
+ selected=UINT64_MAX;
+ assert(nus_x86_64_scheduler_yield(&scheduler,&boot_context,&selected)==NUS_X86_64_DISPATCH_NO_RUNNABLE_TASK);
+ assert(selected==0u);
  boot_context.rsp=1u; /* active bootstrap context; saved by the first real switch */
  /* Register the already-running bootstrap stack as the first schedulable context. */
  assert(nusantara_os_scheduler_add(&scheduler,1u,&boot_context,1u,&boot_id)==NUSANTARA_OS_SCHEDULER_OK);
