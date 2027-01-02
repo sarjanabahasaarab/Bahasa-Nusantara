@@ -15,6 +15,9 @@ static int load_tr(void *p,uint16_t s){fixture*f=p;assert(s==NUS_X86_64_TSS_SELE
 static int load_idt(void *p,uint64_t b,uint16_t l){fixture*f=p;f->idt_order=++f->order;f->idt_base=b;f->idt_limit=l;return 0;}
 static nus_x86_64_exception_dispatcher *resolve(void *p){fixture*f=p;f->resolve_calls++;return &f->dispatcher;}
 static void fatal(void *p,const nus_x86_64_exception_frame *fr,nus_x86_64_exception_disposition d){fixture*f=p;(void)fr;(void)d;f->fatal_calls++;}
+static int handle_user(void *p,const nus_x86_64_exception_frame *fr,uint64_t cr2){(void)p;(void)fr;(void)cr2;return 1;}
+static void handle_kernel(void *p,const nus_x86_64_exception_frame *fr,uint64_t cr2){(void)p;(void)fr;(void)cr2;}
+static uint64_t read_cr2(void *p){(void)p;return 0u;}
 int main(void){
  fixture f={0};
  nus_x86_64_exception_dispatch_ops dispatch_ops={0};
@@ -28,9 +31,9 @@ int main(void){
  unsigned i;
  memset(&gt,0,sizeof(gt));memset(&idt,0,sizeof(idt));memset(&c,0,sizeof(c));
  /* Preflight requires a fully initialized BSP dispatcher, not merely callbacks. */
- dispatch_ops.handle_user_exception=(int (*)(void *,const nus_x86_64_exception_frame *,uint64_t))fatal;
- dispatch_ops.handle_kernel_exception=(void (*)(void *,const nus_x86_64_exception_frame *,uint64_t))fatal;
- dispatch_ops.read_cr2=(uint64_t (*)(void *))fatal;
+ dispatch_ops.handle_user_exception=handle_user;
+ dispatch_ops.handle_kernel_exception=handle_kernel;
+ dispatch_ops.read_cr2=read_cr2;
  assert(nus_x86_64_exception_dispatcher_init(&f.dispatcher,&dispatch_ops)==0);
  assert(nus_x86_64_native_gdt_tss_init(&gt,&go,UINT64_C(0xffff800000001000),UINT64_C(0xffff800000002000))==0);
  assert(nus_x86_64_native_idt_init(&idt,&io,UINT64_C(0xffff800000003000))==0);
