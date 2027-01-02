@@ -5,15 +5,15 @@
 #include <stdint.h>
 #include <stdio.h>
 #include <string.h>
-typedef struct {uint64_t root[512],tables[8][512];uint8_t used[8];uint8_t frames[4][4096];uint8_t frame_used[4];uint8_t pmm_frames[4][4096];uint8_t user_stack[8192];int user_write_fail;} fixture;
+typedef struct {uint64_t root[512],tables[8][512];uint8_t used[8];uint8_t frames[4][4096];uint8_t frame_used[4];uint8_t pmm_frames[4][4096];uint8_t user_stack[8192];int user_write_fail;int resolve_fail_once;int release_fail_once;} fixture;
 static int table_ptr(void*c,uint64_t p,uint64_t**out){fixture*f=c;unsigned i;if(p==0x1000){*out=f->root;return 0;}for(i=0;i<8;i++)if(f->used[i]&&p==0x2000u+(uint64_t)i*4096u){*out=f->tables[i];return 0;}return -1;}
 static int table_alloc(void*c,uint64_t*p,uint64_t**out){fixture*f=c;unsigned i;for(i=0;i<8;i++)if(!f->used[i]){f->used[i]=1;memset(f->tables[i],0,4096);*p=0x2000u+(uint64_t)i*4096u;*out=f->tables[i];return 0;}return -1;}
 static int table_free(void*c,uint64_t p){fixture*f=c;unsigned i;for(i=0;i<8;i++)if(f->used[i]&&p==0x2000u+(uint64_t)i*4096u){f->used[i]=0;return 0;}return -1;}
 static int invalidate(void*c,uint64_t a){(void)c;(void)a;return 0;}
 static int write_user(void*c,uint64_t a,const void*src,uint64_t n){fixture*f=c;if(f->user_write_fail||a<0x70000000u||n>sizeof f->user_stack||a-0x70000000u>sizeof f->user_stack-n)return -1;memcpy(f->user_stack+(size_t)(a-0x70000000u),src,(size_t)n);return 0;}
 static int frame_alloc(void*c,uint64_t*p){fixture*f=c;unsigned i;for(i=0;i<4;i++)if(!f->frame_used[i]){f->frame_used[i]=1;*p=0x100000u+(uint64_t)i*4096u;return 0;}return -1;}
-static int frame_free(void*c,uint64_t p){fixture*f=c;unsigned i;for(i=0;i<4;i++)if(f->frame_used[i]&&p==0x100000u+(uint64_t)i*4096u){f->frame_used[i]=0;return 0;}return -1;}
-static int frame_resolve(void*c,uint64_t p,uint8_t**out){fixture*f=c;unsigned i;for(i=0;i<4;i++)if(f->frame_used[i]&&p==0x100000u+(uint64_t)i*4096u){*out=f->frames[i];return 0;}return -1;}
+static int frame_free(void*c,uint64_t p){fixture*f=c;unsigned i;if(f->release_fail_once){f->release_fail_once=0;return -1;}for(i=0;i<4;i++)if(f->frame_used[i]&&p==0x100000u+(uint64_t)i*4096u){f->frame_used[i]=0;return 0;}return -1;}
+static int frame_resolve(void*c,uint64_t p,uint8_t**out){fixture*f=c;unsigned i;if(f->resolve_fail_once){f->resolve_fail_once=0;return -1;}for(i=0;i<4;i++)if(f->frame_used[i]&&p==0x100000u+(uint64_t)i*4096u){*out=f->frames[i];return 0;}return -1;}
 static int zero_frame(void*c,uint64_t p){fixture*f=c;unsigned i;if(p<0x200000u)return -1;i=(unsigned)((p-0x200000u)/4096u);if(i>=4u)return -1;memset(f->pmm_frames[i],0,4096);return 0;}
 static void w16(uint8_t*p,uint16_t v){p[0]=(uint8_t)v;p[1]=(uint8_t)(v>>8);}
 static void w32(uint8_t*p,uint32_t v){unsigned i;for(i=0;i<4;i++)p[i]=(uint8_t)(v>>(8*i));}
@@ -36,6 +36,13 @@ int main(void){
  assert(nus_x86_64_process_image_create(&process,invalid_elf,sizeof invalid_elf,0x70000000u,2)==NUS_X86_64_PROCESS_IMAGE_ELF_FAILURE);
  assert(!process.loaded&&elf.page_count==0&&!stack.active&&stack.page_count==0);
  make_elf(valid_elf);
+ /* A failed ELF backend transaction may leave ownership metadata when its
+  * first release attempt fails. The process-image layer must retry cleanup
+  * and leave the backend reusable rather than strand the allocated frame. */
+ f.resolve_fail_once=1;f.release_fail_once=1;
+ assert(nus_x86_64_process_image_create(&process,valid_elf,sizeof valid_elf,0x70000000u,2)==NUS_X86_64_PROCESS_IMAGE_ELF_FAILURE);
+ assert(!process.loaded&&elf.page_count==0u&&!elf.active&&!elf.committed);
+ for(unsigned i=0;i<4;i++)assert(!f.frame_used[i]);
  make_seed(valid_elf,sizeof valid_elf,0100644u);
  assert(nus_initramfs_rofs_mount(seed,seed_size)==NUS_INITRAMFS_ROFS_OK);
  assert(nus_x86_64_process_image_create_from_initramfs(&process,"/init",scratch,sizeof scratch,0x70000000u,2,write_user,&f)==NUS_X86_64_PROCESS_IMAGE_INITRAMFS_FAILURE);
