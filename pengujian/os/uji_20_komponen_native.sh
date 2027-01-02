@@ -60,3 +60,6 @@ bash "$ROOT/pengujian/os/uji_pmm_dma_buffer_fase648.sh"
 bash "$ROOT/pengujian/os/uji_bootstrap_dma_buffer_fase650.sh"
 
 bash "$ROOT/pengujian/os/uji_virtio_block_pci_mmio_owner_fase651.sh"
+
+# Persistent filesystem block allocator lifecycle contract.
+bash "$ROOT/pengujian/os/uji_block_bitmap_allocate_release.sh"
