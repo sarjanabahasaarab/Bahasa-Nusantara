@@ -66,6 +66,7 @@ int main(void) {
     nus_x86_64_syscall_cpu_local_t cpu_local = {0};
     nus_x86_64_syscall_cpu_local_t gs_cpu_local = {0};
     nus_x86_64_syscall_cpu_local_t wrong_cpu_local = {0};
+    nus_x86_64_syscall_cpu_local_t mismatch_cpu_local = {0};
     nus_x86_64_gs_cpu_local_abi_t gs_abi = {0};
     nus_x86_64_gs_cpu_local_abi_t wrong_cpu_abi = {0};
     nus_x86_64_gs_dispatch_bridge_status bridge_status;
@@ -165,6 +166,31 @@ int main(void) {
     assert(gs_cpu_local.phase == NUS_X86_64_SYSCALL_CPU_IN_SYSCALL);
     assert(gs_cpu_local.current_task_id == task_id &&
         gs_cpu_local.current_process_id == pid);
+
+    /* A CPU-local process identity that disagrees with the resolved
+     * scheduler/process context must fail closed without preparing a return. */
+    assert(nus_x86_64_syscall_cpu_local_init(&mismatch_cpu_local, 0u,
+        UINT64_C(0xffff800000030000)) == NUS_X86_64_SYSCALL_CPU_OK);
+    assert(nus_x86_64_syscall_cpu_local_begin(&mismatch_cpu_local, task_id, pid,
+        0x400ff0u, 0x400100u, 0x202u, 2u, 0u, 0u) ==
+        NUS_X86_64_SYSCALL_CPU_OK);
+    mismatch_cpu_local.current_process_id = pid + 1u;
+    assert(nus_x86_64_syscall_dispatch_from_cpu_local(&mismatch_cpu_local,
+        &manager, &scheduler, task, &copy, &platform) ==
+        NUS_X86_64_SYSCALL_RUNTIME_CONTEXT_MISMATCH);
+    assert(mismatch_cpu_local.phase == NUS_X86_64_SYSCALL_CPU_IN_SYSCALL);
+    assert(mismatch_cpu_local.return_value == 0);
+
+    assert(nus_x86_64_syscall_cpu_local_init(&mismatch_cpu_local, 0u,
+        UINT64_C(0xffff800000030000)) == NUS_X86_64_SYSCALL_CPU_OK);
+    assert(nus_x86_64_syscall_cpu_local_begin(&mismatch_cpu_local, task_id + 1u,
+        pid, 0x400ff0u, 0x400100u, 0x202u, 2u, 0u, 0u) ==
+        NUS_X86_64_SYSCALL_CPU_OK);
+    assert(nus_x86_64_syscall_dispatch_from_cpu_local(&mismatch_cpu_local,
+        &manager, &scheduler, task, &copy, &platform) ==
+        NUS_X86_64_SYSCALL_RUNTIME_CONTEXT_MISMATCH);
+    assert(mismatch_cpu_local.phase == NUS_X86_64_SYSCALL_CPU_IN_SYSCALL);
+    assert(mismatch_cpu_local.return_value == 0);
 
     /* A valid GS block for CPU 1 must not dispatch through a CPU-0-owned
      * scheduler, and must be rejected before mutating CPU-local state. */
