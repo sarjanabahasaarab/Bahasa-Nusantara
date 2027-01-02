@@ -65,5 +65,32 @@ int main(void) {
         NUS_X86_64_GS_BRIDGE_STATE_FAILURE);
     assert(state.phase == NUS_X86_64_SYSCALL_CPU_IDLE);
     assert(state.generation == 2u);
+
+    /*
+     * A GS CPU ID wider than the scheduler's logical CPU field must fail
+     * closed even when the GS ABI and extended CPU-local state agree.
+     */
+    {
+        const uint64_t wide_cpu_id = UINT64_C(0x100000000);
+        nus_x86_64_syscall_cpu_local_t wide_state;
+        nus_x86_64_gs_cpu_local_abi_t wide_abi;
+        uint64_t generation;
+
+        assert(nusantara_os_scheduler_claim_owner(&scheduler, 0u) ==
+            NUSANTARA_OS_SCHEDULER_OK);
+        assert(nus_x86_64_syscall_cpu_local_init(&wide_state, wide_cpu_id,
+            UINT64_C(0xffff800000200000)) == NUS_X86_64_SYSCALL_CPU_OK);
+        assert(nus_x86_64_gs_cpu_local_init(&wide_abi,
+            UINT64_C(0xffff800000200000), wide_cpu_id, &wide_state) ==
+            NUS_X86_64_GS_CPU_LOCAL_OK);
+        generation = wide_state.generation;
+
+        assert(nus_x86_64_syscall_gs_dispatch_bridge(&wide_abi, &manager,
+            &scheduler, current, NULL, NULL, 0x700000u, 0x401000u, 0x202u,
+            NUS_X86_64_SYSCALL_PROCESS_ID, 0u, 0u, &result) ==
+            NUS_X86_64_GS_BRIDGE_CPU_OWNERSHIP_MISMATCH);
+        assert(wide_state.phase == NUS_X86_64_SYSCALL_CPU_IDLE);
+        assert(wide_state.generation == generation);
+    }
     return 0;
 }
