@@ -16,6 +16,9 @@ on:
       - 'src/runtime/os/arch/x86_64/native-syscall-runtime-bridge.*'
       - 'src/runtime/os/arch/x86_64/native-syscall-process-context.*'
       - 'src/runtime/os/arch/x86_64/native-paged-user-copy.*'
+      - 'src/runtime/os/arch/x86_64/native-user-copy-asm.*'
+      - 'pengujian/os/uji_native_user_copy_asm_fase785.sh'
+      - 'docs/os/PHASE-785-NATIVE-USER-COPY-ASSEMBLY.md'
       - 'src/runtime/os/arch/x86_64/native-user-page-validation.*'
       - 'src/runtime/os/arch/x86_64/native-exception-dispatcher.*'
       - 'pengujian/os/uji_x86_64_native_exception_dispatcher_fase702.*'
@@ -192,6 +195,7 @@ jobs:
           clang --target=x86_64-unknown-none-elf -std=c11 -O2 -ffreestanding -nostdinc -isystem src/runtime/os/freestanding-include -fno-builtin -Wall -Wextra -Werror -c src/runtime/os/arch/x86_64/native-elf64-pmm-backend.c -o /tmp/native-elf64-pmm-backend.o
           bash pengujian/os/uji_native_user_copy_fixup_fase783.sh
           bash pengujian/os/uji_x86_64_native_exception_dispatcher_fase702.sh
+          bash pengujian/os/uji_native_user_copy_asm_fase785.sh
           bash pengujian/os/uji_native_elf64_loader_fase726.sh
           bash pengujian/os/uji_native_elf64_pmm_backend_fase730.sh
           bash pengujian/os/uji_native_process_image_fase732.sh
