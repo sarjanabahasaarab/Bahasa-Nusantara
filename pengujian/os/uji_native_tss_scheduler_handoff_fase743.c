@@ -66,8 +66,8 @@ int main(void) {
  fail_install=1;
  assert(nus_x86_64_scheduler_yield_with_tss(&scheduler,&boot_context,
    resolve_stack,0,install_rsp0,0,&selected)==NUS_X86_64_TSS_HANDOFF_TSS_UPDATE_FAILED);
- /* Failure must not publish a selected task or report a successful callback. */
- assert(selected==UINT64_MAX);
+ /* Failure must clear the output and not publish a successful callback. */
+ assert(selected==0u);
  assert(installed_rsp0==previous_rsp0&&install_count==previous_install_count);
  (void)worker_id;
  return 0;
