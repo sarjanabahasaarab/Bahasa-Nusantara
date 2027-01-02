@@ -28,7 +28,7 @@ int main(void) {
  entry.iret.ss=NUS_X86_64_USER_DATA_SELECTOR;
  entry.iret.rflags=NUS_X86_64_USER_INITIAL_RFLAGS;
  entry.iret.rsp=0x70001ff8u;entry.initial_return_slot=entry.iret.rsp;
- kernel.initialized=1u;kernel.active=1u;kernel.pml4_physical=0x1000u;kernel.page_table=&page_table;
+ kernel.initialized=1u;kernel.active=1u;kernel.pml4_physical=0x1000u;kernel.physical_address_bits=52u;kernel.page_table=&page_table;
  kernel.stack_base=base;kernel.page_count=2u;kernel.capacity=2u;
  kernel.frame_storage=frames;kernel.mapped_storage=mapped;
  gdt.initialized=1u;gdt.installed=1u;gdt.tss_address=0xffff800000001000u;
@@ -53,11 +53,19 @@ int main(void) {
  entry.ready_for_iret=0u;
  assert(nus_x86_64_ring3_launch_preflight(&image,&entry,&kernel,&gdt,&packet)==NUS_X86_64_LAUNCH_USER_FRAME_NOT_READY);
  assert(packet.validated==0u&&packet.pml4_physical==0u);
- entry.ready_for_iret=1u;gdt.tss.rsp0=top-16u;
+ entry.ready_for_iret=2u;
+ assert(nus_x86_64_ring3_launch_preflight(&image,&entry,&kernel,&gdt,&packet)==NUS_X86_64_LAUNCH_USER_FRAME_NOT_READY);
+ entry.ready_for_iret=1u;entry.sysv_process_stack=2u;
+ assert(nus_x86_64_ring3_launch_preflight(&image,&entry,&kernel,&gdt,&packet)==NUS_X86_64_LAUNCH_USER_FRAME_NOT_READY);
+ entry.sysv_process_stack=0u; entry.ready_for_iret=1u;gdt.tss.rsp0=top-16u;
  assert(nus_x86_64_ring3_launch_preflight(&image,&entry,&kernel,&gdt,&packet)==NUS_X86_64_LAUNCH_TSS_INVALID);
  gdt.tss.rsp0=top;mapped[1]=0u;
  assert(nus_x86_64_ring3_launch_preflight(&image,&entry,&kernel,&gdt,&packet)==NUS_X86_64_LAUNCH_KERNEL_STACK_INVALID);
- mapped[1]=1u;kernel.pml4_physical=0x2000u;
+ mapped[1]=1u;frames[1]=UINT64_C(1)<<52;
+ assert(nus_x86_64_ring3_launch_preflight(&image,&entry,&kernel,&gdt,&packet)==NUS_X86_64_LAUNCH_KERNEL_STACK_INVALID);
+ frames[1]=0x4000u;kernel.physical_address_bits=53u;
+ assert(nus_x86_64_ring3_launch_preflight(&image,&entry,&kernel,&gdt,&packet)==NUS_X86_64_LAUNCH_KERNEL_STACK_INVALID);
+ kernel.physical_address_bits=52u;kernel.pml4_physical=0x2000u;
  assert(nus_x86_64_ring3_launch_preflight(&image,&entry,&kernel,&gdt,&packet)==NUS_X86_64_LAUNCH_IMAGE_MISMATCH);
  return 0;
 }
