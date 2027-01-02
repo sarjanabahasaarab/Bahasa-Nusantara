@@ -48,7 +48,7 @@ nus_x86_64_launch_status nus_x86_64_ring3_launch_preflight(
     image->elf_backend->pml4_physical!=image->user_stack->pml4_physical||
     image->elf_backend->pml4_physical!=kernel->pml4_physical)
   return NUS_X86_64_LAUNCH_IMAGE_MISMATCH;
- if(entry->ready_for_iret==0u||
+ if(entry->ready_for_iret!=1u||entry->sysv_process_stack>1u||
     entry->iret.cs!=NUS_X86_64_USER_CODE_SELECTOR||
     entry->iret.ss!=NUS_X86_64_USER_DATA_SELECTOR||
     entry->iret.rflags!=NUS_X86_64_USER_INITIAL_RFLAGS||
