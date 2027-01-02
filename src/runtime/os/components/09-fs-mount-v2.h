@@ -5,6 +5,7 @@
 #include "09-filesystem-journal.h"
 #include "09-filesystem-journal-batch.h"
 #include "09-inode-v2-table-io.h"
+#include "09-directory-record-v2-io.h"
 
 typedef enum {
     NUS_FS_MOUNT_V2_OK = 0,
@@ -48,5 +49,23 @@ nus_fs_mount_v2_result nus_fs_mount_metadata_v2_with_journal(
     uint8_t *mount_scratch, size_t mount_scratch_capacity,
     uint8_t *inode_scratch, size_t inode_scratch_capacity,
     nus_fs_mount *mount_output, nus_fs_inode_v2_table *inode_table);
+
+/* Mount v2 and load the persistent directory index after inode validation.
+ * The inode slot scratch array must hold inode_table->capacity entries.
+ * candidate_directory_entries must hold directories->capacity entries.
+ * The directory region is caller-reserved and must not overlap other metadata. */
+nus_fs_mount_v2_result nus_fs_mount_metadata_v2_with_directories(
+    const nus_block_device *device, const nus_fs_layout *layout,
+    uint64_t directory_lba, uint64_t directory_blocks,
+    uint8_t *bitmap_buffer, size_t bitmap_capacity,
+    uint8_t *mount_scratch, size_t mount_scratch_capacity,
+    uint8_t *inode_scratch, size_t inode_scratch_capacity,
+    nus_fs_inode_v2_slot *candidate_inode_slots,
+    size_t candidate_inode_capacity,
+    uint8_t *directory_scratch, size_t directory_scratch_capacity,
+    nus_fs_directory_entry *candidate_directory_entries,
+    size_t candidate_directory_capacity,
+    nus_fs_mount *mount_output, nus_fs_inode_v2_table *inode_table,
+    nus_fs_directory_table *directories);
 
 #endif
