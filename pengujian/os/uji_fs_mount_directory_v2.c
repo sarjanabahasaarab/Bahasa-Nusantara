@@ -210,6 +210,30 @@ int main(void) {
         assert(full_replayed==0u && full_mount.mounted==1);
         assert(full_inodes.count==2u && full_dirs.count==1u);
         assert(nus_fs_directory_find(&full_dirs,1u,"catatan.txt",11u)!=0);
+
+        /* Journal reservations cannot overlap the superblock or filesystem
+           metadata, and replay allow-lists cannot authorize arbitrary LBAs. */
+        {
+            nus_fs_journal_range bad_allowed[1]={{0u,1u}};
+            assert(nus_fs_mount_v2_durable_with_directories(
+                &full_durable,100u,12u,bad_allowed,1u,
+                full_journal_payload,sizeof full_journal_payload,
+                full_journal_header,sizeof full_journal_header,&full_replayed,
+                full_bitmap,sizeof full_bitmap,full_super_scratch,sizeof full_super_scratch,
+                full_inode_scratch,sizeof full_inode_scratch,
+                full_candidate_slots,25u,full_dir_scratch,sizeof full_dir_scratch,
+                full_candidate_entries,64u,&full_mount,&full_inodes,&full_dirs)
+                ==NUS_FS_V2_FULL_MOUNT_INVALID);
+            assert(nus_fs_mount_v2_durable_with_directories(
+                &full_durable,8u,12u,full_allowed,3u,
+                full_journal_payload,sizeof full_journal_payload,
+                full_journal_header,sizeof full_journal_header,&full_replayed,
+                full_bitmap,sizeof full_bitmap,full_super_scratch,sizeof full_super_scratch,
+                full_inode_scratch,sizeof full_inode_scratch,
+                full_candidate_slots,25u,full_dir_scratch,sizeof full_dir_scratch,
+                full_candidate_entries,64u,&full_mount,&full_inodes,&full_dirs)
+                ==NUS_FS_V2_FULL_MOUNT_INVALID);
+        }
     }
 
     return 0;
