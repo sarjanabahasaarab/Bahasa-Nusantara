@@ -162,8 +162,8 @@ nus_fs_v2_full_mount_result nus_fs_mount_v2_durable_with_directories(
                                        target_lba,target_blocks))
             return NUS_FS_V2_FULL_MOUNT_JOURNAL;
         journal_result=nus_fs_journal_recover_durable(
-            durable,journal_lba,journal_blocks,journal_header_scratch,
-            journal_header_capacity,&completed_sequence);
+            durable,journal_lba,journal_blocks,journal_payload_scratch,
+            journal_payload_capacity,&completed_sequence);
     } else {
         /* Empty journal is a valid clean state; unknown nonzero headers fail closed. */
         uint8_t any=0u;
