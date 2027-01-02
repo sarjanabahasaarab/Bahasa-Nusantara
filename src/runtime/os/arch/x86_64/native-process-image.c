@@ -20,8 +20,18 @@ nus_x86_64_process_image_status nus_x86_64_process_image_create(
  uint64_t entry=0;
  if(!p||!p->initialized||p->loaded||!image||!image_size||
     !stack_pages)return NUS_X86_64_PROCESS_IMAGE_INVALID_ARGUMENT;
- if(nus_elf64_load_user_image(image,image_size,&p->elf_ops,&entry)!=NUS_ELF64_LOAD_OK)
+ if(nus_elf64_load_user_image(image,image_size,&p->elf_ops,&entry)!=NUS_ELF64_LOAD_OK) {
+  /* The loader invokes abort after a backend transaction fails, but abort is
+   * best-effort: an unmap or frame-release failure can leave owned pages.
+   * Do not report a clean ELF failure while retaining a poisoned backend that
+   * cannot be used for a later create attempt. Preserve ownership metadata if
+   * cleanup itself fails so the caller can retry process_image_destroy(). */
+  if(p->elf_backend->active ||
+     ((p->elf_backend->page_count || p->elf_backend->committed) &&
+      nus_elf64_pmm_backend_destroy(p->elf_backend)!=0))
+   return NUS_X86_64_PROCESS_IMAGE_CLEANUP_FAILURE;
   return NUS_X86_64_PROCESS_IMAGE_ELF_FAILURE;
+ }
  if(nus_x86_64_native_user_stack_create(p->user_stack,stack_base,stack_pages)!=0) {
   if(nus_x86_64_native_user_stack_destroy(p->user_stack)!=0||
      nus_elf64_pmm_backend_destroy(p->elf_backend)!=0)
