@@ -2,6 +2,7 @@
 #include <assert.h>
 #include <stddef.h>
 #include <stdint.h>
+#include <string.h>
 #include "native-syscall-entry-frame.h"
 
 int main(void) {
@@ -30,6 +31,29 @@ int main(void) {
     assert(snapshot.user_rflags == source.user_rflags);
     assert(snapshot.user_rip == source.user_rip);
 
+    /* Rejected captures must leave the caller's snapshot byte-for-byte intact. */
+    {
+        nus_x86_64_syscall_entry_frame_t before;
+        snapshot.saved_rdx = UINT64_C(0xaaaaaaaaaaaaaaaa);
+        snapshot.saved_rbx = UINT64_C(0xbbbbbbbbbbbbbbbb);
+        snapshot.user_rflags = UINT64_C(0xcccccccccccccccc);
+        snapshot.user_rip = UINT64_C(0xdddddddddddddddd);
+        before = snapshot;
+        assert(nus_x86_64_syscall_entry_frame_capture(&source, 0u,
+            &snapshot) == NUS_X86_64_ENTRY_FRAME_INVALID_USER_STATE);
+        assert(memcmp(&snapshot, &before, sizeof(snapshot)) == 0);
+        source.user_rip = NUS_X86_64_SYSCALL_USER_LIMIT;
+        assert(nus_x86_64_syscall_entry_frame_capture(&source, 0x700000u,
+            &snapshot) == NUS_X86_64_ENTRY_FRAME_INVALID_USER_STATE);
+        assert(memcmp(&snapshot, &before, sizeof(snapshot)) == 0);
+        source.user_rip = 0x401000u;
+        assert(nus_x86_64_syscall_entry_frame_capture(bad_source, 0x700000u,
+            &snapshot) == NUS_X86_64_ENTRY_FRAME_INVALID_ARGUMENT);
+        assert(memcmp(&snapshot, &before, sizeof(snapshot)) == 0);
+        assert(nus_x86_64_syscall_entry_frame_capture(&source, 0x700000u,
+            bad_snapshot) == NUS_X86_64_ENTRY_FRAME_INVALID_ARGUMENT);
+        assert(memcmp(&snapshot, &before, sizeof(snapshot)) == 0);
+    }
     /* Both user addresses must be inside the supported lower user range. */
     assert(nus_x86_64_syscall_entry_frame_capture(&source,
         NUS_X86_64_SYSCALL_USER_MIN, &snapshot) == NUS_X86_64_ENTRY_FRAME_OK);
