@@ -27,7 +27,7 @@ static void fatal(void *p, const nus_x86_64_exception_frame *f,
 }
 int main(void) {
     fixture x={0};
-    nus_x86_64_exception_dispatch_ops dispatch_ops={&x,user_fault,kernel_fault,read_cr2};
+    nus_x86_64_exception_dispatch_ops dispatch_ops={&x,user_fault,kernel_fault,read_cr2,0};
     nus_x86_64_exception_bridge_ops bridge_ops={&x,resolve,fatal};
     nus_x86_64_exception_frame frame={0};
     assert(nus_x86_64_exception_dispatcher_init(&x.dispatcher,&dispatch_ops)==0);
