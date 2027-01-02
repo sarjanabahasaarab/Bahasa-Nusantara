@@ -14,6 +14,16 @@ static int executable_user_address(const nus_elf64_pmm_backend *elf,uint64_t a) 
  }
  return 0;
 }
+static int valid_kernel_frame(const nus_x86_64_kernel_stack_pmm_t *kernel,uint64_t frame) {
+ uint8_t bits;
+ uint64_t limit;
+ if(kernel==0)return 0;
+ bits=kernel->physical_address_bits;
+ /* x86-64 paging entries expose at most physical address bits 51:12. */
+ if(bits<12u||bits>52u)return 0;
+ limit=UINT64_C(1)<<bits;
+ return frame!=0u&&(frame&(NUS_X86_64_PT_PAGE_SIZE-1u))==0u&&frame<limit;
+}
 static int writable_user_stack_address(const nus_x86_64_native_user_stack *s,uint64_t a) {
  uint64_t offset,index;
  if(s==0||s->mapped==0||s->page_count==0u||a<s->stack_base||a>=s->stack_top)
@@ -90,9 +100,10 @@ nus_x86_64_launch_status nus_x86_64_ring3_launch_preflight(
  if((top&15u)!=0u||top<=kernel->stack_base||
     (top>>48)!=UINT64_C(0xffff)||((top>>47)&1u)==0u)
   return NUS_X86_64_LAUNCH_KERNEL_STACK_INVALID;
+ if(kernel->physical_address_bits<12u||kernel->physical_address_bits>52u)
+  return NUS_X86_64_LAUNCH_KERNEL_STACK_INVALID;
  for(i=0u;i<kernel->page_count;i++)
-  if(kernel->frame_storage[i]==0u||
-     (kernel->frame_storage[i]&(NUS_X86_64_PT_PAGE_SIZE-1u))!=0u||
+  if(!valid_kernel_frame(kernel,kernel->frame_storage[i])||
      kernel->mapped_storage[i]==0u)
    return NUS_X86_64_LAUNCH_KERNEL_STACK_INVALID;
  if(gdt->initialized==0u||gdt->installed==0u||
