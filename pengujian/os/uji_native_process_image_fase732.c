@@ -43,6 +43,17 @@ int main(void){
  assert(nus_x86_64_process_image_create(&process,valid_elf,sizeof valid_elf,0x70000000u,2)==NUS_X86_64_PROCESS_IMAGE_ELF_FAILURE);
  assert(!process.loaded&&elf.page_count==0u&&!elf.active&&!elf.committed);
  for(unsigned i=0;i<4;i++)assert(!f.frame_used[i]);
+ /* If begin rejects a stale active flag, retry the backend abort hook before
+  * returning so the process image is not left permanently un-recoverable. */
+ {
+  uint64_t stale_frame=0u;
+  assert(frame_alloc(&f,&stale_frame)==0);
+  elf_pages[0]=(nus_elf64_pmm_page){0x500000u,stale_frame,0u,0u,0u};
+  elf.page_count=1u;elf.active=1u;
+  assert(nus_x86_64_process_image_create(&process,valid_elf,sizeof valid_elf,0x70000000u,2)==NUS_X86_64_PROCESS_IMAGE_ELF_FAILURE);
+  assert(!elf.active&&!elf.page_count&&!elf.committed);
+  assert(!f.frame_used[0]&&!f.frame_used[1]&&!f.frame_used[2]&&!f.frame_used[3]);
+ }
  make_seed(valid_elf,sizeof valid_elf,0100644u);
  assert(nus_initramfs_rofs_mount(seed,seed_size)==NUS_INITRAMFS_ROFS_OK);
  assert(nus_x86_64_process_image_create_from_initramfs(&process,"/init",scratch,sizeof scratch,0x70000000u,2,write_user,&f)==NUS_X86_64_PROCESS_IMAGE_INITRAMFS_FAILURE);
