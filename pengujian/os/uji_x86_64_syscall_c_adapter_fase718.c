@@ -35,8 +35,14 @@ int main(void) {
     assert(slot_adapter_status==NUS_X86_64_SYSCALL_C_ADAPTER_OK && slot.generation==2u);
     assert(result.value==-38 && state.generation==2u);
     assert(nus_x86_64_syscall_cpu_local_retire(&state)==NUS_X86_64_SYSCALL_CPU_OK);
-    packet.user_rsp=0u; assert(nus_x86_64_syscall_c_adapter_dispatch(&packet)==NUS_X86_64_SYSCALL_C_ADAPTER_BRIDGE_FAILURE);
+    /* Phase 836: rejected bridge preflight must not publish a partial result. */
+    result.status=NUS_X86_64_SYSCALL_DISPATCH_INVALID_ARGUMENT;
+    result.value=INT64_C(0x12345678);
+    packet.user_rsp=0u;
+    assert(nus_x86_64_syscall_c_adapter_dispatch(&packet)==NUS_X86_64_SYSCALL_C_ADAPTER_BRIDGE_FAILURE);
     assert(state.phase==NUS_X86_64_SYSCALL_CPU_IDLE && state.generation==2u);
+    assert(result.status==NUS_X86_64_SYSCALL_DISPATCH_INVALID_ARGUMENT);
+    assert(result.value==INT64_C(0x12345678));
     packet.user_rsp=UINT64_C(0x700000);
     packet.magic=0u; assert(nus_x86_64_syscall_c_adapter_dispatch(&packet)==NUS_X86_64_SYSCALL_C_ADAPTER_INVALID_ARGUMENT);
     packet.magic=NUS_X86_64_SYSCALL_C_PACKET_MAGIC; packet.abi_version=2u;
