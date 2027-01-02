@@ -17,8 +17,11 @@ static int mock_read(void *context, uint64_t lba, uint64_t count, void *buffer) 
 }
 static int mock_write(void *context, uint64_t lba, uint64_t count,
                       const void *buffer) {
-    (void)context; (void)lba; (void)count; (void)buffer;
-    return -1;
+    mock_disk *disk = (mock_disk *)context;
+    if (disk == 0 || buffer == 0 || count != 1u ||
+        lba >= DISK_BLOCKS || (int)lba == disk->fail_lba) return -1;
+    memcpy(disk->bytes[lba], buffer, BLOCK_SIZE);
+    return 0;
 }
 
 int main(void) {
@@ -62,5 +65,53 @@ int main(void) {
         output, sizeof output, scratch, sizeof scratch) == NUS_FS_DATA_DEVICE);
     assert(nus_fs_file_read_extents(&device, extents, 2u, 0u,
         output, sizeof output, scratch, sizeof scratch) == NUS_FS_DATA_OK);
+
+    /* Writing file extents only touches caller-reserved data blocks and
+       zero-pads the final physical block before it is published. */
+    {
+        uint8_t input[600];
+        uint64_t written = 99u;
+        nus_fs_data_extent write_map[2] = {{0u,3u,1u},{1u,5u,1u}};
+        for (size_t i=0u;i<sizeof input;++i) input[i]=(uint8_t)(i*3u+1u);
+        disk.fail_lba=-1;
+        memset(disk.bytes[3],0xA5,BLOCK_SIZE);
+        memset(disk.bytes[5],0xA5,BLOCK_SIZE);
+        assert(nus_fs_file_write_extents(&device,3u,write_map,2u,input,
+            sizeof input,scratch,sizeof scratch,&written)==NUS_FS_DATA_OK);
+        assert(written==2u);
+        assert(memcmp(disk.bytes[3],input,BLOCK_SIZE)==0);
+        assert(memcmp(disk.bytes[5],input+BLOCK_SIZE,88u)==0);
+        for(size_t i=88u;i<BLOCK_SIZE;++i) assert(disk.bytes[5][i]==0u);
+
+        /* Reject metadata LBAs and malformed/overlapping maps before writing. */
+        {
+            nus_fs_data_extent bad={0u,2u,2u};
+            written=77u;
+            assert(nus_fs_file_write_extents(&device,3u,&bad,1u,input,
+                sizeof input,scratch,sizeof scratch,&written)==NUS_FS_DATA_RANGE);
+            assert(written==0u);
+        }
+        {
+            nus_fs_data_extent overlap[2]={{0u,3u,1u},{1u,3u,1u}};
+            written=77u;
+            assert(nus_fs_file_write_extents(&device,3u,overlap,2u,input,
+                sizeof input,scratch,sizeof scratch,&written)==NUS_FS_DATA_EXTENT_CORRUPT);
+            assert(written==0u);
+        }
+
+        /* A mid-stream device error reports only completed blocks. The caller
+           must leave the extents unpublished and reclaim them on recovery. */
+        disk.fail_lba=5;
+        written=77u;
+        assert(nus_fs_file_write_extents(&device,3u,write_map,2u,input,
+            sizeof input,scratch,sizeof scratch,&written)==NUS_FS_DATA_DEVICE);
+        assert(written==1u);
+        disk.fail_lba=-1;
+
+        written=77u;
+        assert(nus_fs_file_write_extents(&device,3u,0,0u,0,0u,
+            scratch,sizeof scratch,&written)==NUS_FS_DATA_OK);
+        assert(written==0u);
+    }
     return 0;
 }
