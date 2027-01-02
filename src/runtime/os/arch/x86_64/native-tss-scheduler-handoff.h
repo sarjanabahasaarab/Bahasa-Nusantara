@@ -22,12 +22,17 @@ typedef enum nus_x86_64_tss_handoff_status {
  */
 typedef int (*nus_x86_64_resolve_kernel_stack_top_fn)(
  void *architecture_context,uint64_t *stack_top,void *resolver_context);
-/* Update the current CPU's TSS.RSP0. The implementation should call
- * nus_x86_64_native_gdt_tss_set_rsp0() on its installed per-CPU TSS.
+/* Update the current CPU's TSS.RSP0. A nonzero return may follow a partial
+ * hardware/software side effect: the caller must fail-stop this CPU and must
+ * not continue or retry scheduling on the assumption that the old RSP0 holds.
+ * The implementation should update its installed per-CPU TSS.
  */
 typedef int (*nus_x86_64_install_rsp0_fn)(uint64_t stack_top,void *tss_context);
 /* Select, validate, install RSP0, then switch. Caller serializes scheduler
- * and guarantees this is running on the active task's kernel stack.
+ * and guarantees this is running on the active task's kernel stack. Any
+ * failure after scheduler selection must be treated as fatal by the caller:
+ * scheduler state may have advanced and a failed TSS update may be partial.
+ * selected_task_id is published only after successful RSP0 installation.
  */
 nus_x86_64_tss_handoff_status nus_x86_64_scheduler_yield_with_tss(
  nusantara_os_scheduler_t *scheduler,nus_x86_64_kernel_context *active_context,
