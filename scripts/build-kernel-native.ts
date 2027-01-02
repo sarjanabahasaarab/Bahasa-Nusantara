@@ -238,7 +238,7 @@ SECTIONS
     nativeProcessImageLinked: true,
     nativeUserEntryLinked: true,
     nativeRing3LaunchPreflightLinked: true,
-    nativeGdtTssLinked: true, nativeSyscallCpuLocalLinked: true, nativeSyscallGsCpuLocalAbiLinked: true, nativeRing3CpuBindingLinked: true,
+    nativeGdtTssLinked: true,
     nativeSyscallCpuLocalLinked: true,
     nativeSyscallGsCpuLocalAbiLinked: true,
     nativeRing3CpuBindingLinked: true,
