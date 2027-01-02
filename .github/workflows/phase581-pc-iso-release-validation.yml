@@ -117,13 +117,14 @@ jobs:
             if [[ -s "$candidate" ]]; then ovmf_vars="$candidate"; break; fi
           done
           [[ -n "$ovmf_code" && -n "$ovmf_vars" ]] || { echo "[GAGAL] OVMF firmware files not found."; exit 1; }
-          cp "$ovmf_vars" artifacts/phase581/OVMF_VARS.fd
+          vars_copy="${RUNNER_TEMP}/nusantara-ovmf-vars.fd"
+          cp "$ovmf_vars" "$vars_copy"
           log="artifacts/phase581/qemu-uefi-serial.log"
           qemu_exit=0
           timeout --signal=TERM --kill-after=2s 20s qemu-system-x86_64 \
             -machine q35 -cpu qemu64,+nx -m 512M \
             -drive "if=pflash,format=raw,readonly=on,file=$ovmf_code" \
-            -drive "if=pflash,format=raw,file=artifacts/phase581/OVMF_VARS.fd" \
+            -drive "if=pflash,format=raw,file=$vars_copy" \
             -cdrom artifacts/phase581/nusantara-os.iso -boot d \
             -serial "file:$log" -display none -no-reboot -no-shutdown || qemu_exit=$?
           if [[ "$qemu_exit" -ne 124 && "$qemu_exit" -ne 0 ]]; then
@@ -144,7 +145,7 @@ jobs:
         run: |
           set -euo pipefail
           cd artifacts/phase581
-          sha256sum nusantara-kernel.elf nusantara-os.iso el-torito-report.txt qemu-serial.log qemu-uefi-serial.log OVMF_VARS.fd bootloader-loopback.log > SHA256SUMS
+          sha256sum nusantara-kernel.elf nusantara-os.iso el-torito-report.txt qemu-serial.log qemu-uefi-serial.log bootloader-loopback.log > SHA256SUMS
           sha256sum -c SHA256SUMS
           printf 'commit=%s\n' "$GITHUB_SHA" > RELEASE-METADATA.txt
 
