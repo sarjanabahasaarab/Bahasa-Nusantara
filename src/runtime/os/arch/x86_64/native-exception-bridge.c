@@ -2,15 +2,25 @@
 #include "native-exception-bridge.h"
 
 /*
- * Boot-time publication only. Installation is deliberately one-shot and must
- * happen before IDT activation/AP startup; no runtime replacement is allowed.
+ * BSP boot-time publication only. The BSP serializes preflight/install before
+ * enabling exceptions or starting APs; runtime replacement is forbidden.
  */
 static const nus_x86_64_exception_bridge_ops *bridge_ops;
 
-int nus_x86_64_exception_bridge_install(
+int nus_x86_64_exception_bridge_can_install(
     const nus_x86_64_exception_bridge_ops *ops) {
+    nus_x86_64_exception_dispatcher *dispatcher;
     if (ops == 0 || ops->resolve_current == 0 || ops->fatal == 0 ||
         bridge_ops != 0) return -1;
+    dispatcher = ops->resolve_current(ops->context);
+    if (dispatcher == 0 || dispatcher->initialized != 1u ||
+        dispatcher->ops == 0) return -1;
+    return 0;
+}
+
+int nus_x86_64_exception_bridge_install(
+    const nus_x86_64_exception_bridge_ops *ops) {
+    if (nus_x86_64_exception_bridge_can_install(ops) != 0) return -1;
     bridge_ops = ops;
     return 0;
 }
