@@ -120,7 +120,7 @@ int main(void){
   assert(nus_fs_file_stage_durable(&fragmented_durable,&fragmented,8u,
     large_file,sizeof large_file,fragmented_extents,32u,map,sizeof map,
     block,sizeof block,&out_lba,&out_blocks,&out_count,&out_written)
-    ==NUS_FS_FILE_STAGE_NO_SPACE);
+    ==NUS_FS_FILE_STAGE_EXTENTS);
   assert(fragmented.allocated_count==before);
   assert(out_lba==0xA1u&&out_blocks==0xA2u&&out_count==0xA4u&&out_written==0xA3u);
   assert(disk.writes==0u&&disk.flushes==0u);
