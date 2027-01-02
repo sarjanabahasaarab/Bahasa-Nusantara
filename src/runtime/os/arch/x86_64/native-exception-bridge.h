@@ -17,6 +17,9 @@ typedef struct nus_x86_64_exception_bridge_ops {
     void (*fatal)(void *, const nus_x86_64_exception_frame *,
                   nus_x86_64_exception_disposition);
 } nus_x86_64_exception_bridge_ops;
+/* BSP-only preflight. Does not publish callbacks or mutate bridge state. */
+int nus_x86_64_exception_bridge_can_install(
+    const nus_x86_64_exception_bridge_ops *ops);
 int nus_x86_64_exception_bridge_install(
     const nus_x86_64_exception_bridge_ops *ops);
 /* Exact symbol referenced by native-isr-stubs.S. */
