@@ -13,6 +13,7 @@ on:
       - 'src/runtime/os/arch/x86_64/ring3-cpu-binding.*'
       - 'src/runtime/os/arch/x86_64/native-syscall-cpu-local.*'
       - 'src/runtime/os/arch/x86_64/native-syscall-dispatcher.*'
+      - 'src/runtime/os/arch/x86_64/native-syscall-runtime-bridge.*'
       - 'src/runtime/os/arch/x86_64/native-syscall-process-context.*'
       - 'src/runtime/os/arch/x86_64/native-paged-user-copy.*'
       - 'src/runtime/os/arch/x86_64/native-user-page-validation.*'
