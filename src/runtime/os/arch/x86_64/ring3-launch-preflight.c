@@ -48,6 +48,8 @@ nus_x86_64_launch_status nus_x86_64_ring3_launch_preflight(
     image->initialized==0u||image->loaded==0u||
     image->elf_backend==0||image->user_stack==0)
   return NUS_X86_64_LAUNCH_INVALID_ARGUMENT;
+ if(kernel->physical_address_bits<12u||kernel->physical_address_bits>52u)
+  return NUS_X86_64_LAUNCH_KERNEL_STACK_INVALID;
  if(image->elf_backend->committed==0u||
     image->user_stack->initialized==0u||image->user_stack->active==0u||
     image->user_stack->mapped==0||image->user_stack->page_count==0u||
