@@ -20,7 +20,7 @@ int nus_x86_64_native_gdt_tss_init(nus_x86_64_native_gdt_tss *s,
  s->gdt[3]=UINT64_C(0x00cff2000000ffff);
  s->gdt[4]=UINT64_C(0x00affa000000ffff);
  s->tss=(nus_x86_64_tss64){0};s->tss.iomap_base=(uint16_t)NUS_X86_64_TSS_BYTES;
- put_tss_descriptor(s->gdt,ta);s->initialized=1u;s->installed=0u;return 0;
+ put_tss_descriptor(s->gdt,ta);s->initialized=1u;s->installed=NUS_X86_64_GDT_TSS_NOT_INSTALLED;return 0;
 }
 int nus_x86_64_native_gdt_tss_set_rsp0(nus_x86_64_native_gdt_tss *s,uint64_t p) {
  if(s==0||s->initialized==0u||!kernel_pointer(p))return -1;
@@ -29,7 +29,7 @@ int nus_x86_64_native_gdt_tss_set_rsp0(nus_x86_64_native_gdt_tss *s,uint64_t p) 
 }
 int nus_x86_64_native_gdt_tss_set_ist(nus_x86_64_native_gdt_tss *s,uint8_t n,uint64_t p) {
  uint64_t *slot;
- if(s==0||s->initialized==0u||s->installed!=0u||n<1u||n>7u||
+ if(s==0||s->initialized==0u||s->installed!=NUS_X86_64_GDT_TSS_NOT_INSTALLED||n<1u||n>7u||
   (p!=0u&&!kernel_pointer(p)))return -1;
  switch(n){case 1:slot=&s->tss.ist1;break;case 2:slot=&s->tss.ist2;break;
  case 3:slot=&s->tss.ist3;break;case 4:slot=&s->tss.ist4;break;
@@ -38,8 +38,14 @@ int nus_x86_64_native_gdt_tss_set_ist(nus_x86_64_native_gdt_tss *s,uint8_t n,uin
  *slot=p;return 0;
 }
 int nus_x86_64_native_gdt_tss_install(nus_x86_64_native_gdt_tss *s) {
- if(s==0||s->initialized==0u||s->installed!=0u||s->ops==0||s->tss.rsp0==0u)return -1;
- if(s->ops->load_gdt(s->ops->context,s->gdt_address,(uint16_t)(NUS_X86_64_GDT_BYTES-1u))!=0)return -1;
- if(s->ops->load_task_register(s->ops->context,(uint16_t)NUS_X86_64_TSS_SELECTOR)!=0)return -1;
- s->installed=1u;return 0;
+ if(s==0||s->initialized==0u||s->installed!=NUS_X86_64_GDT_TSS_NOT_INSTALLED||
+    s->ops==0||s->tss.rsp0==0u)return -1;
+ if(s->ops->load_gdt(s->ops->context,s->gdt_address,(uint16_t)(NUS_X86_64_GDT_BYTES-1u))!=0)
+  return -1;
+ if(s->ops->load_task_register(s->ops->context,(uint16_t)NUS_X86_64_TSS_SELECTOR)!=0) {
+  /* LGDT has already changed CPU state; this object is now fail-stop poisoned. */
+  s->installed=NUS_X86_64_GDT_TSS_PARTIAL_INSTALL;
+  return -1;
+ }
+ s->installed=NUS_X86_64_GDT_TSS_INSTALLED;return 0;
 }
