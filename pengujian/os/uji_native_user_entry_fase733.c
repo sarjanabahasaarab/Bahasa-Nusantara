@@ -43,6 +43,16 @@ int main(void) {
  assert(context.iret.rsp==abi.stack_pointer&&(context.iret.rsp&15u)==0u);
  assert(context.iret.rip==image.entry_point&&context.initial_return_slot==0u);
  assert(nus_x86_64_user_entry_seed_return(&context,write_ok,written)==-1);
+ /* stack_top is exclusive: the page starting at 0x70002000 is unused. */
+ mapped[1]=0u;
+ assert(nus_x86_64_user_entry_prepare(&image,&context)==0);
+ assert(nus_x86_64_user_entry_prepare_sysv(&image,&abi,&context)==0);
+ mapped[1]=1u;
+ /* Both initial stack layouts live entirely in page zero. Reject that page. */
+ mapped[0]=0u;
+ assert(nus_x86_64_user_entry_prepare(&image,&context)==-1);
+ assert(nus_x86_64_user_entry_prepare_sysv(&image,&abi,&context)==-1);
+ mapped[0]=1u;
  abi.stack_pointer+=8u;
  assert(nus_x86_64_user_entry_prepare_sysv(&image,&abi,&context)==-1);
  abi.stack_pointer-=8u;abi.argv+=8u;
@@ -56,7 +66,7 @@ int main(void) {
  assert(nus_x86_64_user_entry_prepare(&image,&context)==-1);
  executable.executable=1u;stack.active=0u;
  assert(nus_x86_64_user_entry_prepare(&image,&context)==-1);
- stack.active=1u;mapped[1]=0u;
+ stack.active=1u;mapped[0]=0u;
  assert(nus_x86_64_user_entry_prepare(&image,&context)==-1);
  return 0;
 }
