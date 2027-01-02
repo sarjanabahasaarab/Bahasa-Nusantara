@@ -10,6 +10,13 @@ int main(void) {
         UINT64_C(0x202), UINT64_C(0x401000)
     };
     nus_x86_64_syscall_entry_frame_t snapshot = {0};
+    _Alignas(8) unsigned char unaligned_source[sizeof(source) + 8u] = {0};
+    _Alignas(8) unsigned char unaligned_snapshot[sizeof(snapshot) + 8u] = {0};
+    nus_x86_64_syscall_entry_frame_t *bad_source =
+        (nus_x86_64_syscall_entry_frame_t *)(void *)(unaligned_source + 1u);
+    nus_x86_64_syscall_entry_frame_t *bad_snapshot =
+        (nus_x86_64_syscall_entry_frame_t *)(void *)(unaligned_snapshot + 1u);
+
     assert(sizeof(source) == 32u);
     assert(offsetof(nus_x86_64_syscall_entry_frame_t, saved_rdx) == 0u);
     assert(offsetof(nus_x86_64_syscall_entry_frame_t, saved_rbx) == 8u);
@@ -23,14 +30,35 @@ int main(void) {
     assert(snapshot.user_rflags == source.user_rflags);
     assert(snapshot.user_rip == source.user_rip);
 
+    /* Both user addresses must be inside the supported lower user range. */
+    assert(nus_x86_64_syscall_entry_frame_capture(&source,
+        NUS_X86_64_SYSCALL_USER_MIN, &snapshot) == NUS_X86_64_ENTRY_FRAME_OK);
+    assert(nus_x86_64_syscall_entry_frame_capture(&source,
+        NUS_X86_64_SYSCALL_USER_LIMIT - 1u, &snapshot) ==
+        NUS_X86_64_ENTRY_FRAME_OK);
     assert(nus_x86_64_syscall_entry_frame_capture(&source, 0u,
+        &snapshot) == NUS_X86_64_ENTRY_FRAME_INVALID_USER_STATE);
+    assert(nus_x86_64_syscall_entry_frame_capture(&source,
+        NUS_X86_64_SYSCALL_USER_MIN - 1u, &snapshot) ==
+        NUS_X86_64_ENTRY_FRAME_INVALID_USER_STATE);
+    assert(nus_x86_64_syscall_entry_frame_capture(&source,
+        NUS_X86_64_SYSCALL_USER_LIMIT, &snapshot) ==
+        NUS_X86_64_ENTRY_FRAME_INVALID_USER_STATE);
+
+    source.user_rip = NUS_X86_64_SYSCALL_USER_MIN - 1u;
+    assert(nus_x86_64_syscall_entry_frame_capture(&source, 0x700000u,
         &snapshot) == NUS_X86_64_ENTRY_FRAME_INVALID_USER_STATE);
     source.user_rip = NUS_X86_64_SYSCALL_USER_LIMIT;
     assert(nus_x86_64_syscall_entry_frame_capture(&source, 0x700000u,
         &snapshot) == NUS_X86_64_ENTRY_FRAME_INVALID_USER_STATE);
+
     assert(nus_x86_64_syscall_entry_frame_capture(NULL, 0x700000u,
         &snapshot) == NUS_X86_64_ENTRY_FRAME_INVALID_ARGUMENT);
     assert(nus_x86_64_syscall_entry_frame_capture(&source, 0x700000u,
         NULL) == NUS_X86_64_ENTRY_FRAME_INVALID_ARGUMENT);
+    assert(nus_x86_64_syscall_entry_frame_capture(bad_source, 0x700000u,
+        &snapshot) == NUS_X86_64_ENTRY_FRAME_INVALID_ARGUMENT);
+    assert(nus_x86_64_syscall_entry_frame_capture(&source, 0x700000u,
+        bad_snapshot) == NUS_X86_64_ENTRY_FRAME_INVALID_ARGUMENT);
     return 0;
 }
