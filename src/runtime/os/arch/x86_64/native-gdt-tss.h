@@ -14,7 +14,7 @@ extern "C" {
 #define NUS_X86_64_TSS_SELECTOR 0x28u
 #define NUS_X86_64_GDT_TSS_NOT_INSTALLED 0u
 #define NUS_X86_64_GDT_TSS_INSTALLED 1u
-/* LGDT succeeded but LTR failed; CPU descriptor state may be partial. */
+/* An architecture load callback failed; CPU descriptor state is uncertain. */
 #define NUS_X86_64_GDT_TSS_PARTIAL_INSTALL 2u
 /* Intel SDM TSS64 layout is byte-packed: RSP0 begins at byte offset 4. */
 #pragma pack(push, 1)
@@ -28,6 +28,7 @@ typedef struct nus_x86_64_tss64 {
 #pragma pack(pop)
 typedef struct nus_x86_64_gdt_tss_ops {
  void *context;
+ /* A nonzero result does not guarantee that the CPU instruction had no effect. */
  int (*load_gdt)(void *,uint64_t,uint16_t);
  int (*load_task_register)(void *,uint16_t);
 } nus_x86_64_gdt_tss_ops;
