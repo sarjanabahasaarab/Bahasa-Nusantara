@@ -5,6 +5,7 @@
 #define BS 512u
 #define NB 128u
 typedef struct { uint8_t bytes[BS * NB]; } disk_t;
+static int flush_disk(void *ctx) { (void)ctx; return 0; }
 static int rd(void *ctx,uint64_t lba,uint64_t n,void *out) {
     disk_t *d=(disk_t *)ctx;
     if(lba>NB || n>NB-lba) return -1;
@@ -18,6 +19,10 @@ static int wr(void *ctx,uint64_t lba,uint64_t n,const void *in) {
 int main(void) {
     disk_t disk;
     nus_block_device dev;
+    nus_fs_journal_durable_device durable;
+    nus_fs_journal_range allowed[2]={{4u,4u},{8u,1u}};
+    uint8_t journal_payload[BS*7u], journal_header[BS];
+    uint64_t replayed=0u;
     nus_fs_layout layout={0u,1u,1u};
     nus_fs_superblock sb={1u,BS,NB,4u,4u,16u,1u,0u};
     uint8_t bitmap[NB/8u]={0}, mount_scratch[BS], inode_scratch[BS*4u];
@@ -34,6 +39,7 @@ int main(void) {
     memset(&disk,0,sizeof disk); memset(inode_slots,0,sizeof inode_slots);
     dev.context=&disk; dev.total_blocks=NB; dev.block_size=BS;
     dev.read_blocks=rd; dev.write_blocks=wr;
+    durable.device=&dev; durable.flush_context=&disk; durable.flush=flush_disk;
     assert(nus_fs_superblock_write(&dev,0u,&sb,mount_scratch,sizeof mount_scratch)==NUS_FS_SB_IO_OK);
     {
         nus_fs_block_bitmap bm;
@@ -49,11 +55,14 @@ int main(void) {
     assert(nus_fs_directory_record_encode(1u,2u,"catatan.txt",11u,
         disk.bytes+8u*BS,BS)==NUS_FS_DIR_RECORD_OK);
 
-    assert(nus_fs_mount_metadata_v2_with_directories(&dev,&layout,8u,1u,
-        bitmap,sizeof bitmap,mount_scratch,sizeof mount_scratch,
+    assert(nus_fs_mount_metadata_v2_with_durable_journal_and_directories(
+        &durable,&layout,100u,8u,allowed,2u,journal_payload,
+        sizeof journal_payload,journal_header,sizeof journal_header,&replayed,
+        8u,1u,bitmap,sizeof bitmap,mount_scratch,sizeof mount_scratch,
         inode_scratch,sizeof inode_scratch,inode_candidate,25u,
         dir_scratch,sizeof dir_scratch,dir_candidate,8u,
         &mount,&inodes,&dirs)==NUS_FS_MOUNT_V2_OK);
+    assert(replayed==0u);
     assert(mount.mounted==1 && inodes.count==2u && dirs.count==1u);
     assert(nus_fs_directory_find(&dirs,1u,"catatan.txt",11u)!=0);
 
