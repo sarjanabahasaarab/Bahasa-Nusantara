@@ -32,6 +32,13 @@ nus_x86_64_gs_dispatch_bridge_status nus_x86_64_syscall_gs_dispatch_bridge(
   return NUS_X86_64_GS_BRIDGE_STATE_FAILURE;
  *out_result=nus_x86_64_dispatch_syscall(manager,scheduler,current_task,
   copy_ops,platform,number,arg1,arg2);
+ /* A successful process-exit request is required to transfer control away
+  * without returning. If the platform callback returns, keep the CPU-local
+  * state in IN_SYSCALL: publishing RETURN_READY would permit user-mode
+  * execution to resume after a failed exit handoff.
+  */
+ if(out_result->status==NUS_X86_64_SYSCALL_DISPATCH_EXIT_HANDOFF_RETURNED)
+  return NUS_X86_64_GS_BRIDGE_EXIT_HANDOFF_RETURNED;
  state_status=nus_x86_64_syscall_cpu_local_finish(state,out_result->value);
  if(state_status!=NUS_X86_64_SYSCALL_CPU_OK)
   return NUS_X86_64_GS_BRIDGE_STATE_FAILURE;
