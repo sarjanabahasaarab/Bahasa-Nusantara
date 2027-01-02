@@ -405,7 +405,7 @@ nus_fs_v3_file_publish_result nus_fs_v3_unlink_and_reclaim(
  nus_fs_inode_v2_table candidate_inodes;
  nus_fs_directory_table candidate_dirs;
  nus_fs_block_bitmap candidate_allocator;
- uint64_t bitmap_bytes64,inode_bytes64,dir_bytes64,map_lba,map_blocks;
+ uint64_t bitmap_bytes64,inode_bytes64,dir_bytes64,map_lba=0u,map_blocks=0u;
  uint64_t target_id;
  size_t extent_count=0u,parent_index=SIZE_MAX,target_index=SIZE_MAX;
  uint64_t unused_output=0u;
