@@ -21,11 +21,11 @@ nus_x86_64_process_image_status nus_x86_64_process_image_create(
  if(!p||!p->initialized||p->loaded||!image||!image_size||
     !stack_pages)return NUS_X86_64_PROCESS_IMAGE_INVALID_ARGUMENT;
  if(nus_elf64_load_user_image(image,image_size,&p->elf_ops,&entry)!=NUS_ELF64_LOAD_OK) {
-  /* The loader invokes abort after a backend transaction fails, but abort is
-   * best-effort: an unmap or frame-release failure can leave owned pages.
-   * Do not report a clean ELF failure while retaining a poisoned backend that
-   * cannot be used for a later create attempt. Preserve ownership metadata if
-   * cleanup itself fails so the caller can retry process_image_destroy(). */
+  /* The loader aborts failed transactions, but its callback is deliberately
+   * best-effort. Retry abort if a begin failure exposed a stale active state,
+   * then retry release of any ownership metadata left by an earlier abort. */
+  if(p->elf_backend->active)
+   p->elf_ops.abort(p->elf_ops.context);
   if(p->elf_backend->active ||
      ((p->elf_backend->page_count || p->elf_backend->committed) &&
       nus_elf64_pmm_backend_destroy(p->elf_backend)!=0))
