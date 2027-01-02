@@ -73,6 +73,7 @@
     "test:game-v47": "tsx pengujian/game/uji_game_sdk_fase47.ts",
     "test:os-v48": "tsx pengujian/os/uji_kernel_fase48.ts",
     "test:boot-v49": "tsx pengujian/os/uji_boot_fase49.ts",
+    "test:syscall-fmask-policy-v781": "tsx pengujian/os/uji_x86_64_syscall_fmask_policy_fase781.ts",
     "test:usermode-v50": "tsx pengujian/os/uji_usermode_fase50.ts",
     "test:process-capabilities": "tsx pengujian/os/uji_process_capabilities.ts",
     "test:file-descriptor-generation-v1": "tsx pengujian/os/uji_file_descriptor_generation_v1.ts",
