@@ -2,6 +2,26 @@
 #include <string.h>
 #include <stdint.h>
 
+static uint64_t full_mount_le64(const uint8_t *p) {
+    uint64_t value=0u;
+    for (unsigned i=0u;i<8u;++i) value|=(uint64_t)p[i]<<(i*8u);
+    return value;
+}
+
+static int full_mount_range_contains(const nus_fs_journal_range *ranges,
+                                     size_t count, uint64_t lba,
+                                     uint64_t blocks) {
+    if (ranges==0 || blocks==0u) return 0;
+    for (size_t i=0u;i<count;++i) {
+        if (ranges[i].block_count!=0u &&
+            lba>=ranges[i].start_lba &&
+            lba-ranges[i].start_lba<=ranges[i].block_count &&
+            blocks<=ranges[i].block_count-(lba-ranges[i].start_lba))
+            return 1;
+    }
+    return 0;
+}
+
 static int full_mount_overlap(const void *a, size_t an,
                               const void *b, size_t bn) {
     uintptr_t x=(uintptr_t)a, y=(uintptr_t)b;
@@ -79,6 +99,22 @@ nus_fs_v2_full_mount_result nus_fs_mount_v2_durable_with_directories(
 
     /* A v2 batch journal is replayed only through the caller's target allow-list.
        Legacy v1 redo records remain supported for existing installations. */
+    if (journal_blocks<2u || journal_lba>=device->total_blocks ||
+        journal_blocks>device->total_blocks-journal_lba ||
+        (allowed_range_count!=0u && allowed_ranges==0))
+        return NUS_FS_V2_FULL_MOUNT_INVALID;
+    for (size_t i=0u;i<allowed_range_count;++i) {
+        if (allowed_ranges[i].block_count==0u ||
+            allowed_ranges[i].start_lba>=device->total_blocks ||
+            allowed_ranges[i].block_count>device->total_blocks-allowed_ranges[i].start_lba ||
+            (allowed_ranges[i].start_lba<journal_lba+journal_blocks &&
+             journal_lba<allowed_ranges[i].start_lba+allowed_ranges[i].block_count))
+            return NUS_FS_V2_FULL_MOUNT_INVALID;
+        for (size_t j=0u;j<i;++j)
+            if (allowed_ranges[i].start_lba<allowed_ranges[j].start_lba+allowed_ranges[j].block_count &&
+                allowed_ranges[j].start_lba<allowed_ranges[i].start_lba+allowed_ranges[i].block_count)
+                return NUS_FS_V2_FULL_MOUNT_INVALID;
+    }
     if (nus_block_device_read(device,journal_lba,1u,journal_header_scratch,
             journal_header_capacity)!=NUS_BLOCK_IO_OK)
         return NUS_FS_V2_FULL_MOUNT_JOURNAL;
@@ -89,6 +125,12 @@ nus_fs_v2_full_mount_result nus_fs_mount_v2_durable_with_directories(
             journal_payload_capacity,journal_header_scratch,
             journal_header_capacity,&completed_sequence);
     } else if (memcmp(journal_header_scratch,v1_magic,8u)==0) {
+        uint64_t target_lba=full_mount_le64(journal_header_scratch+24u);
+        uint64_t target_blocks=full_mount_le64(journal_header_scratch+32u);
+        if (target_blocks==0u ||
+            !full_mount_range_contains(allowed_ranges,allowed_range_count,
+                                       target_lba,target_blocks))
+            return NUS_FS_V2_FULL_MOUNT_JOURNAL;
         journal_result=nus_fs_journal_recover_durable(
             durable,journal_lba,journal_blocks,journal_header_scratch,
             journal_header_capacity,&completed_sequence);
